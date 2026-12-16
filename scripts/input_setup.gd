@@ -1,0 +1,25 @@
+class_name InputSetup
+extends RefCounted
+## Registers the game's input actions in code, so they live in a readable
+## text file instead of the long serialized block in project.godot.
+
+const KEY_ACTIONS := {
+	"move_forward": [KEY_W, KEY_UP],
+	"move_back": [KEY_S, KEY_DOWN],
+	"move_left": [KEY_A, KEY_LEFT],
+	"move_right": [KEY_D, KEY_RIGHT],
+	"jump": [KEY_SPACE],
+	"sprint": [KEY_SHIFT],
+	"release_mouse": [KEY_ESCAPE],
+}
+
+
+static func register() -> void:
+	for action: String in KEY_ACTIONS:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for keycode: Key in KEY_ACTIONS[action]:
+			var event := InputEventKey.new()
+			event.physical_keycode = keycode
+			InputMap.action_add_event(action, event)

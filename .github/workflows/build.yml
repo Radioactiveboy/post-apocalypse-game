@@ -1,0 +1,80 @@
+name: Build and publish
+
+# Exports web, Windows and Linux builds on every push to main.
+# If the BUTLER_API_KEY secret and ITCH_GAME variable are set
+# (ITCH_GAME looks like "username/game-slug"), builds go to itch.io too.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_RELEASE: "stable"
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}
+
+      - name: Install Godot and export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          TAG="${GODOT_VERSION}-${GODOT_RELEASE}"
+          BASE="https://github.com/godotengine/godot/releases/download/${TAG}"
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "${BASE}/Godot_v${TAG}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${TAG}_linux.x86_64 ~/godot/godot
+          curl -fsSL -o /tmp/templates.tpz "${BASE}/Godot_v${TAG}_export_templates.tpz"
+          DEST=~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}
+          mkdir -p "$DEST"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* "$DEST"/
+
+      - name: Import project
+        run: ~/godot/godot --headless --import || true
+
+      - name: Check scripts parse
+        run: |
+          ~/godot/godot --headless --quit 2>&1 | tee /tmp/godot.log
+          ! grep -E "SCRIPT ERROR|Parse Error" /tmp/godot.log
+
+      - name: Export builds
+        run: |
+          mkdir -p build/web build/windows build/linux
+          ~/godot/godot --headless --export-release "Web" build/web/index.html
+          ~/godot/godot --headless --export-release "Windows" build/windows/PostApocalypse.exe
+          ~/godot/godot --headless --export-release "Linux" build/linux/PostApocalypse.x86_64
+          ls -la build/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builds
+          path: build/
+
+      - name: Publish to itch.io
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ITCH_GAME != ''
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_GAME: ${{ vars.ITCH_GAME }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo "BUTLER_API_KEY not set, skipping"; exit 0; fi
+          curl -fsSL -o /tmp/butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q /tmp/butler.zip -d ~/butler && chmod +x ~/butler/butler
+          VERSION="0.1.${{ github.run_number }}"
+          ~/butler/butler push build/web     "$ITCH_GAME:web"     --userversion "$VERSION"
+          ~/butler/butler push build/windows "$ITCH_GAME:windows" --userversion "$VERSION"
+          ~/butler/butler push build/linux   "$ITCH_GAME:linux"   --userversion "$VERSION"
