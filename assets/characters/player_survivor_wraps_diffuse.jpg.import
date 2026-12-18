@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwdv1y50c82ej"
-path="res://.godot/imported/player_survivor_outfit_diffuse.jpg-9cc832e3a635e54964f86a471604adb7.ctex"
+uid="uid://b61mvx4tdreal"
+path="res://.godot/imported/player_survivor_wraps_diffuse.jpg-d6596225867186777cf4a330e554c9ea.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "38f64ffcaf7bcee60814666e6b26feba"
+"md5": "0067ee134ee5853922646abd7ff21dc2"
 }
 
 [deps]
 
-source_file="res://assets/characters/player_survivor_outfit_diffuse.jpg"
-dest_files=["res://.godot/imported/player_survivor_outfit_diffuse.jpg-9cc832e3a635e54964f86a471604adb7.ctex"]
+source_file="res://assets/characters/player_survivor_wraps_diffuse.jpg"
+dest_files=["res://.godot/imported/player_survivor_wraps_diffuse.jpg-d6596225867186777cf4a330e554c9ea.ctex"]
 
 [params]
 

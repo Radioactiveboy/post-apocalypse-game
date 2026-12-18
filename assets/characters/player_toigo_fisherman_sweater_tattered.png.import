@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bk2g1q543x042"
-path="res://.godot/imported/player_male_worksuit01_normal.jpg-9a574eedf8c1a57966309380d1e6ec6a.ctex"
+uid="uid://17fwvafo3mfj"
+path="res://.godot/imported/player_toigo_fisherman_sweater_tattered.png-67d178770d8a99b60e495e2e54f4ee28.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "3b92eeef102f00077b4558034f015c3c"
+"md5": "e44a93fad7c6729c40b79cd1f8906e52"
 }
 
 [deps]
 
-source_file="res://assets/characters/player_male_worksuit01_normal.jpg"
-dest_files=["res://.godot/imported/player_male_worksuit01_normal.jpg-9a574eedf8c1a57966309380d1e6ec6a.ctex"]
+source_file="res://assets/characters/player_toigo_fisherman_sweater_tattered.png"
+dest_files=["res://.godot/imported/player_toigo_fisherman_sweater_tattered.png-67d178770d8a99b60e495e2e54f4ee28.ctex"]
 
 [params]
 

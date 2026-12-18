@@ -103,6 +103,14 @@ static func _soft_alpha(m: BaseMaterial3D) -> void:
 
 
 static func _cloth(m: BaseMaterial3D) -> void:
+	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		# Torn cloth: holes and ragged edges are cut out of the texture's alpha.
+		# A hard cut sorts correctly against the body; both sides are drawn so
+		# the inside of the garment shows through the holes.
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+		m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.9
 	m.metallic_specular = 0.25
 	m.rim_enabled = true
