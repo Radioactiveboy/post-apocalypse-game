@@ -14,7 +14,10 @@ extends Node3D
 ##   0 .. 18    atrium floor, open to the sky
 ##   18 .. 20   under the first gallery, pillars at 19.4
 ##   20 .. 32   concourse, ceiling at 10 m
-##   32 .. 44   shop units (and the gate hall and lift lobby)
+##   32 .. 40.8 shop units (the gate hall and lift lobby run to 44)
+##   40.8 .. 44 service corridor behind the shops, reached by alleys off
+##              the concourse; maintenance rooms in the corners
+##              (see BackOfHouse)
 ##
 ## Hooks for the atmosphere system are Marker3D nodes in `atmo_*` groups
 ## under the Hooks node; the practical lights are in `atmo_faulty_light`.
@@ -40,6 +43,8 @@ const SLOT_WIDTH := 8.0
 const SLOTS := 8
 ## Slots taken by the gate hall (south) and lift lobby (north).
 const HALL_SLOTS: Array[int] = [3, 4]
+## Slots, by side, that are alleys through to the service corridor.
+const ALLEY_SLOTS: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 4), Vector2i(2, 5), Vector2i(3, 1)]
 const SIDE_NAMES: Array[String] = ["SOUTH", "EAST", "NORTH", "WEST"]
 ## [title, colour, lit]. Read in side order, skipping the hall slots.
 const SHOP_SIGNS: Array = [
@@ -75,12 +80,14 @@ var _hooks: Node3D
 var _props: Node3D
 ## Floor areas loot shouldn't land on, as XZ rectangles in world space.
 var _keep_clear: Array[Rect2] = []
+var _back: BackOfHouse
 
 
 func _ready() -> void:
 	_rng.seed = 914
 	_hooks = _group_node("Hooks")
 	_props = _group_node("Props")
+	_back = BackOfHouse.new(self)
 	_build_floor()
 	for side in 4:
 		_build_side(side)
@@ -156,11 +163,14 @@ func _build_side(side: int) -> void:
 	var corner := MeshBatch.new()
 	corner.box(MegablockKit.concrete(), Vector3(OUTER - CONCOURSE_INNER, CEILING, 0.6), Transform3D(Basis.IDENTITY, Vector3(-(OUTER + CONCOURSE_INNER) / 2.0, CEILING / 2.0, OUTER + 0.3)))
 	# Wall closing off the corner core behind the last shop.
-	corner.box(MegablockKit.concrete(), Vector3(0.3, CEILING, OUTER - SHOP_FRONT), Transform3D(Basis.IDENTITY, Vector3(SHOP_FRONT + 0.15, CEILING / 2.0, (OUTER + SHOP_FRONT) / 2.0)))
+	# (only as deep as the shops: behind them it opens into the corner room).
+	var core_depth := BackOfHouse.CORRIDOR_START - SHOP_FRONT
+	corner.box(MegablockKit.concrete(), Vector3(0.3, CEILING, core_depth), Transform3D(Basis.IDENTITY, Vector3(SHOP_FRONT + 0.15, CEILING / 2.0, SHOP_FRONT + core_depth / 2.0)))
 	corner.build(root, "Corner")
 
 	_build_gallery_edge(root, side)
 	_build_shops(root, side)
+	_build_back_of_house(root, side)
 	_build_concourse_lights(root, side)
 	_build_concourse_dressing(root, side)
 
@@ -198,6 +208,9 @@ func _build_shops(root: Node3D, side: int) -> void:
 	for slot in SLOTS:
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
+		if Vector2i(side, slot) in ALLEY_SLOTS:
+			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
+			continue
 		var index := _shop_index(side, slot)
 		var sign_def: Array = SHOP_SIGNS[index % SHOP_SIGNS.size()]
 		var key := Vector2i(side, slot)
@@ -216,8 +229,8 @@ func _build_shops(root: Node3D, side: int) -> void:
 		root.add_child(shop)
 		if shop.open:
 			var center := side_frame(side) * Vector3(shop.position.x, 2.0, SHOP_FRONT + Shop.DEPTH / 2.0)
-			_hook("atmo_dust", center, {"extents": Vector3(3.5, 2.0, 5.5), "strength": 0.6})
-			_hook("atmo_drip", side_frame(side) * Vector3(shop.position.x + 2.0, Shop.INSIDE_HEIGHT, SHOP_FRONT + 8.0))
+			_hook("atmo_dust", center, {"extents": Vector3(3.5, 2.0, 4.0), "strength": 0.6})
+			_hook("atmo_drip", side_frame(side) * Vector3(shop.position.x + 2.0, Shop.INSIDE_HEIGHT, SHOP_FRONT + 6.0))
 
 
 func _shop_index(side: int, slot: int) -> int:
@@ -228,6 +241,25 @@ func _shop_index(side: int, slot: int) -> int:
 		if not ((side == 0 or side == 2) and i in HALL_SLOTS):
 			index += 1
 	return index
+
+
+## The corridor behind this side's shops, its lights, and the corner room.
+func _build_back_of_house(root: Node3D, side: int) -> void:
+	var hall := side == 0 or side == 2
+	var gaps: Array[Vector2] = []
+	if hall:
+		gaps.append(Vector2(-8.0, 8.3))
+	_back.build_corridor(root, side, gaps)
+	var lights: Array[float] = []
+	for key in ALLEY_SLOTS:
+		if key.x == side:
+			lights.append(-SHOP_FRONT + SLOT_WIDTH * (key.y + 0.5))
+	if hall:
+		# The half of the corridor without an alley gets its own light.
+		lights.append(20.0 if lights[0] < 0.0 else -20.0)
+	_back.light_corridor(root, lights)
+	_back.build_corner_room(root, side)
+	_clear(side, Vector3(38.0, 0.0, 38.0), 6.0)
 
 
 ## Sodium lamps hung from the concourse ceiling, a few of them failing.
@@ -413,7 +445,8 @@ func _build_gate_hall() -> void:
 		MegablockKit.barrel(root, Vector3(bx - side * 1.6, 0.0, 35.4), side * 30.0)
 		MegablockKit.barrel(root, Vector3(bx + side * 1.4, 0.0, 35.6), side * -70.0)
 		MegablockKit.crate(root, Vector3(bx, 0.0, 36.0), side * 12.0)
-	MegablockKit.neon_sign(root, Vector3(-7.7, 3.4, 37.0), "KINGS TURF", Color(0.9, 0.15, 0.1), 90.0, 2.0)
+	_build_gate_colonnade(root)
+	MegablockKit.neon_sign(root, Vector3(-7.7, 3.2, 39.5), "KINGS TURF", Color(0.9, 0.15, 0.1), 90.0, 2.0)
 	_burn_barrel(root, Vector3(3.6, 0.0, 37.8))
 	MegablockKit.rubbish_pile(root, Vector3(6.4, 0.0, 41.5), 1.3, 7)
 	MegablockKit.rubbish_pile(root, Vector3(-6.2, 0.0, 42.0), 1.0, 8)
@@ -422,6 +455,99 @@ func _build_gate_hall() -> void:
 	_hook("atmo_dust", Vector3(0.0, 4.0, 38.0), {"extents": Vector3(7.0, 4.0, 5.5)})
 	_hook("atmo_drip", Vector3(-5.0, CEILING - 0.1, 40.0))
 	_clear(0, Vector3(0.0, 0.0, 38.0), 8.5)
+
+
+## Heavy pillars down both sides of the gate hall, with holographic
+## adverts projected on the walls between them and a Krylaton crystal
+## turning over the blast doors.
+func _build_gate_colonnade(root: Node3D) -> void:
+	var batch := MeshBatch.new()
+	var concrete := MegablockKit.concrete()
+	var steel := MegablockKit.metal_panel(Color(0.4, 0.4, 0.38))
+	var hazard := MegablockKit.hazard_stripes()
+	var pillar_zs: Array[float] = [33.2, 37.4, 41.6]
+	for x: float in [-7.1, 7.45]:
+		for z in pillar_zs:
+			var at := Vector3(x, 0.0, z)
+			batch.box(concrete, Vector3(1.0, CEILING, 1.0), Transform3D(Basis.IDENTITY, at + Vector3(0.0, CEILING / 2.0, 0.0)))
+			batch.box(steel, Vector3(1.4, 0.6, 1.4), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.3, 0.0)), false)
+			batch.box(hazard, Vector3(1.06, 0.8, 1.06), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 1.0, 0.0)), false)
+			batch.box(steel, Vector3(1.5, 0.5, 1.5), Transform3D(Basis.IDENTITY, at + Vector3(0.0, CEILING - 2.0, 0.0)), false)
+			batch.box(concrete, Vector3(1.3, 0.25, 1.3), Transform3D(Basis.IDENTITY, at + Vector3(0.0, CEILING - 2.4, 0.0)), false)
+			# A strip of light up the inner face of each pillar.
+			var inner := -signf(x) * 0.51
+			batch.box(MegablockKit.glow(Color(0.35, 0.85, 1.0), 2.0), Vector3(0.02, 5.0, 0.08), Transform3D(Basis.IDENTITY, at + Vector3(inner, 4.6, 0.0)), false)
+		# A beam along the tops of the pillars.
+		batch.box(steel, Vector3(0.8, 0.6, 9.4), Transform3D(Basis.IDENTITY, Vector3(x, CEILING - 1.5, 37.4)), false)
+	# Projector rigs above each advert.
+	var ads: Array = [
+		[-7.7, 35.3, 90.0, "KRYLATON CONSOLIDATED", "POWERING THE STARS", Color(0.3, 0.85, 1.0)],
+		[-7.7, 39.5, 90.0, "VOSS AUGMETICS", "BE MORE THAN FLESH", Color(1.0, 0.3, 0.8)],
+		[8.0, 35.3, -90.0, "SYNTH-RATION", "NOW 12% PROTEIN", Color(0.5, 1.0, 0.4)],
+		[8.0, 39.5, -90.0, "SECTOR 14 MILITIA", "SERVE. EAT. LIVE.", Color(1.0, 0.65, 0.2)],
+	]
+	for ad: Array in ads:
+		var facing := Basis(Vector3.UP, deg_to_rad(ad[2]))
+		var wall := Vector3(ad[0], 6.2, ad[1])
+		batch.box(steel, Vector3(0.6, 0.15, 0.3), Transform3D(facing, wall + facing * Vector3(0.0, 1.6, 0.4)), false)
+		batch.box(MegablockKit.glow(ad[5], 3.0), Vector3(0.3, 0.05, 0.1), Transform3D(facing, wall + facing * Vector3(0.0, 1.52, 0.5)), false)
+		_holo_advert(root, Transform3D(facing, wall + facing * Vector3(0.0, 0.0, 0.25)), ad[3], ad[4], ad[5])
+	batch.build(root, "Colonnade")
+	# The crystal: an octahedron of light, turning slowly over the doors.
+	var spinner := KitSpinner.new()
+	spinner.name = "HoloCrystal"
+	spinner.position = Vector3(0.0, 8.0, OUTER - 2.0)
+	# KitSpinner turns about its local Z, so tip it up to turn about the
+	# vertical, and tip the crystal back upright inside it.
+	spinner.rotation_degrees.x = 90.0
+	spinner.turns_per_second = 0.12
+	root.add_child(spinner)
+	var crystal := MeshInstance3D.new()
+	var shape := SphereMesh.new()
+	shape.radius = 0.7
+	shape.height = 2.4
+	shape.radial_segments = 4
+	shape.rings = 2
+	shape.material = MegablockKit.holo_material(Color(0.3, 0.85, 1.0), 0.7)
+	crystal.mesh = shape
+	crystal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	crystal.rotation_degrees.x = -90.0
+	spinner.add_child(crystal)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.3, 0.8, 1.0)
+	glow.light_energy = 1.2
+	glow.omni_range = 9.0
+	glow.position = Vector3(0.0, 7.0, OUTER - 3.0)
+	root.add_child(PracticalLight.make(glow, PracticalLight.Kind.NEON))
+
+
+## A projected advert: a flat sheet of hologram light with two lines of text
+## and a frame of brighter edges. `xform` faces the viewer along +Z.
+func _holo_advert(root: Node3D, xform: Transform3D, headline: String, strapline: String, color: Color) -> void:
+	var node := Node3D.new()
+	node.name = "HoloAdvert"
+	node.transform = xform
+	root.add_child(node)
+	var size := Vector2(3.2, 1.8)
+	var batch := MeshBatch.new()
+	var sheet := MegablockKit.holo_material(color, 0.35).duplicate() as ShaderMaterial
+	sheet.set_shader_parameter("flat_fill", 1.0)
+	batch.quad(sheet, size, Transform3D.IDENTITY, Color.WHITE, true)
+	var edge := MegablockKit.holo_material(color, 1.2)
+	for y: float in [-1.0, 1.0]:
+		batch.box(edge, Vector3(size.x, 0.03, 0.01), Transform3D(Basis.IDENTITY, Vector3(0.0, y * size.y / 2.0, 0.0)), false)
+	for x: float in [-1.0, 1.0]:
+		batch.box(edge, Vector3(0.03, size.y, 0.01), Transform3D(Basis.IDENTITY, Vector3(x * size.x / 2.0, 0.0, 0.0)), false)
+	batch.build(node, "Projection", false)
+	for line: Array in [[headline, 0.25, 0.0042], [strapline, -0.4, 0.0026]]:
+		var label := Label3D.new()
+		label.text = line[0]
+		label.font_size = 96
+		label.pixel_size = line[2]
+		label.outline_size = 0
+		label.modulate = Color(color.r * 1.8, color.g * 1.8, color.b * 1.8, 0.9)
+		label.position = Vector3(0.0, line[1], 0.02)
+		node.add_child(label)
 
 
 ## The north hall: lifts up into the hab floors, all dead, and a chained
@@ -482,6 +608,9 @@ func _hall_shell(side: int, node_name: String, title: String) -> Node3D:
 	var concrete := MegablockKit.concrete()
 	var depth := OUTER - SHOP_FRONT
 	batch.box(concrete, Vector3(0.3, CEILING, depth), Transform3D(Basis.IDENTITY, Vector3(-7.85, CEILING / 2.0, SHOP_FRONT + depth / 2.0)))
+	# The shop next door only reaches the corridor; close the hall off behind it.
+	var behind := OUTER - (BackOfHouse.CORRIDOR_START - Shop.BACK_WALL)
+	batch.box(concrete, Vector3(0.3, CEILING, behind), Transform3D(Basis.IDENTITY, Vector3(8.15, CEILING / 2.0, OUTER - behind / 2.0)))
 	batch.box(concrete, Vector3(16.0, 2.8, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, CEILING - 1.4, SHOP_FRONT + 0.3)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(16.0, 0.3, 0.64), Transform3D(Basis.IDENTITY, Vector3(0.0, CEILING - 2.8, SHOP_FRONT + 0.3)), false)
 	for wx: float in [-7.7, 7.7]:
@@ -836,6 +965,11 @@ func _add_atmosphere_hooks() -> void:
 	for y: float in [40.0, 95.0, 150.0]:
 		_hook("atmo_crowd", Vector3(_rng.randf_range(-8.0, 8.0), y, _rng.randf_range(-8.0, 8.0)), {"strength": 1.0 - y / 300.0})
 	_hook("atmo_hum", Vector3(0.0, 30.0, 0.0), {"strength": 0.6})
+
+
+## Adds a Marker3D in an atmosphere group at a level-space position.
+func add_hook(group: String, pos: Vector3, metas := {}) -> Marker3D:
+	return _hook(group, pos, metas)
 
 
 ## Adds a Marker3D in an atmosphere group at a world position, with metas.

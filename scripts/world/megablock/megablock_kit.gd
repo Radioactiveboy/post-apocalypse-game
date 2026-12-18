@@ -66,6 +66,52 @@ void fragment() {
 	return _materials["window_glow"]
 
 
+## See-through, flickering hologram light with scanlines crawling up it.
+## Additive and unlit; brightest at grazing angles so shapes read as shells.
+static func holo_material(tint: Color, strength := 0.55) -> ShaderMaterial:
+	var key := "holo_%s_%.2f" % [tint.to_html(), strength]
+	if not _materials.has(key):
+		if not _materials.has("holo_shader"):
+			var shader := Shader.new()
+			shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+
+uniform vec4 tint : source_color = vec4(0.35, 1.0, 0.65, 1.0);
+uniform float strength = 0.55;
+// 0 shades by viewing angle (for solid shapes), 1 lights flat panels evenly.
+uniform float flat_fill = 0.0;
+
+varying vec3 world_pos;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+float hash(float n) {
+	return fract(sin(n) * 43758.5453);
+}
+
+void fragment() {
+	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
+	float shape = mix(0.18 + rim * 1.4, 0.6, flat_fill);
+	float scan = 0.55 + 0.45 * sin(world_pos.y * 28.0 - TIME * 5.0);
+	float band = smoothstep(0.0, 0.1, fract(world_pos.y * 0.15 - TIME * 0.35)) * 0.5 + 0.5;
+	float flicker = 0.88 + 0.12 * sin(TIME * 21.0) * sin(TIME * 3.3);
+	// Every so often the projection drops out for a moment.
+	float glitch = step(0.96, hash(floor(TIME * 9.0) + world_pos.x * 0.01)) * 0.7;
+	ALBEDO = tint.rgb * strength * shape * scan * band * (flicker - glitch);
+}
+"""
+			_materials["holo_shader"] = shader
+		var material := ShaderMaterial.new()
+		material.shader = _materials["holo_shader"]
+		material.set_shader_parameter("tint", tint)
+		material.set_shader_parameter("strength", strength)
+		_materials[key] = material
+	return _materials[key]
+
+
 static func glow(color: Color, strength := 2.0) -> StandardMaterial3D:
 	var key := "glow_%s_%.2f" % [color.to_html(), strength]
 	if not _materials.has(key):
