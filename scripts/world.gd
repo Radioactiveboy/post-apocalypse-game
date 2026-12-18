@@ -132,6 +132,24 @@ func _add_hud() -> void:
 	player.prompt_changed.connect(hud.set_prompt)
 	player.message.connect(hud.show_message)
 
+	var backpack := InventoryScreen.new()
+	backpack.name = "InventoryScreen"
+	add_child(backpack)
+	backpack.bind(player.inventory, player.equipment, player.MODEL_PATH)
+	backpack.opened_changed.connect(func(open: bool) -> void: player.input_locked = open)
+	backpack.use_requested.connect(player.use_slot)
+	backpack.drop_requested.connect(player.drop)
+	player.stats.died.connect(backpack.set_open.bind(false))
+	player.equipment.changed.connect(_refresh_portrait.bind(hud), CONNECT_DEFERRED)
+
+
+## Redraws the HUD's character headshot so worn gear shows on it. Looked up by
+## name so this works whether or not the HUD has a character card yet.
+func _refresh_portrait(hud: Hud) -> void:
+	var card: Variant = hud.get("_card")
+	if card is Object and (card as Object).has_method("refresh_portrait"):
+		(card as Object).call("refresh_portrait")
+
 
 func _static_body(mesh: Mesh, shape: Shape3D, pos: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()

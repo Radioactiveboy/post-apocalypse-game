@@ -14,6 +14,7 @@ const KEY_ACTIONS := {
 	"use_food": [KEY_1],
 	"use_water": [KEY_2],
 	"use_medkit": [KEY_3],
+	"inventory": [KEY_TAB, KEY_I],
 	"release_mouse": [KEY_ESCAPE],
 }
 
