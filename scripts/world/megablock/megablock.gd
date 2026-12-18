@@ -287,21 +287,22 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 	MegablockKit.cable_run(root, Vector3(-CONCOURSE_INNER, CEILING - 0.2, 27.5), Vector3(4.0, CEILING - 0.3, 28.0), 0.8, 3)
 	MegablockKit.cable_run(root, Vector3(4.0, CEILING - 0.3, 28.0), Vector3(30.0, CEILING - 0.2, 27.0), 1.1, 2)
 	# Vents over the shop row, one blowing steam.
-	MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT - 0.08), 180.0, true)
-	MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT - 0.08), 180.0, false)
+	MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT), 180.0, true, 1.4)
+	MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT), 180.0, false, 1.2)
 	_hook("atmo_hum", side_frame(side) * Vector3(-16.0, 7.5, SHOP_FRONT - 0.5))
 	_hook("atmo_steam_vent", side_frame(side) * Vector3(20.0, 7.5, SHOP_FRONT - 0.4), {"direction": side_frame(side).basis * Vector3.BACK * -1.0, "strength": 0.5})
 	_posters(root, side)
+	_wall_grime(root, side)
 
 	# Rubbish banked against the shop fronts and pillars.
-	for i in 5:
+	for i in 3:
 		var spot := Vector3(_rng.randf_range(-28.0, 28.0), 0.0, _rng.randf_range(30.0, 31.2))
 		if (side == 0 or side == 2) and absf(spot.x) < 9.0:
 			continue
 		MegablockKit.rubbish_pile(root, spot, _rng.randf_range(0.6, 1.3), side * 100 + i)
 		_clear(side, spot, 1.5)
 	for px: float in [-16.0, 0.0, 16.0]:
-		if _rng.randf() < 0.6:
+		if _rng.randf() < 0.35:
 			var spot := Vector3(px + _rng.randf_range(-1.0, 1.0), 0.0, PILLAR_Z + 1.3)
 			MegablockKit.rubbish_pile(root, spot, 0.7, side * 100 + 50 + int(px))
 			_clear(side, spot, 1.0)
@@ -314,6 +315,22 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		MegablockKit.decal(root, kind, Vector3(_rng.randf_range(-26.0, 26.0), 0.0, _rng.randf_range(21.0, 31.0)), Vector3(size, 0.0, size * _rng.randf_range(0.5, 1.0)), _rng.randf() * 360.0)
 	_hook("atmo_dust", side_frame(side) * Vector3(6.0, 4.0, 26.0), {"extents": side_frame(side).basis * Vector3(24.0, 4.0, 6.0)})
 	_hook("atmo_drip", side_frame(side) * Vector3(_rng.randf_range(-12.0, 12.0), CEILING - 0.6, 18.3))
+
+
+## Tags, stencils, leaks and rust streaks on the shop row and pillars.
+func _wall_grime(root: Node3D, side: int) -> void:
+	var kinds: Array[String] = ["graffiti_1", "graffiti_2", "graffiti_3", "leak", "rust_streak", "stencil_sector", "leak", "graffiti_2"]
+	for i in kinds.size():
+		var px := -30.0 + i * 8.0 + _rng.randf_range(-2.0, 2.0)
+		if (side == 0 or side == 2) and absf(px) < 9.0:
+			continue
+		var kind := kinds[(i + side * 3) % kinds.size()]
+		var tall := kind == "leak" or kind == "rust_streak"
+		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
+		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
+		MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
+	for px: float in [-8.0, 8.0]:
+		MegablockKit.wall_decal(root, "leak", Vector3(px, 7.0, PILLAR_Z - 0.61), Vector2(1.0, 4.0), 180.0)
 
 
 func _posters(root: Node3D, side: int) -> void:
@@ -368,7 +385,7 @@ func _build_gate_hall() -> void:
 	label.pixel_size = 0.008
 	label.outline_size = 0
 	label.modulate = Color(0.85, 0.8, 0.7)
-	label.position = Vector3(0.0, 5.6, OUTER - 0.8)
+	label.position = Vector3(0.0, 5.6, OUTER - 0.9)
 	label.rotation_degrees.y = 180.0
 	root.add_child(label)
 	for side: float in [-1.0, 1.0]:
@@ -391,10 +408,10 @@ func _build_gate_hall() -> void:
 		sheets.box(MegablockKit.rusted_metal(), Vector3(5.0, 1.8, 0.08), Transform3D(Basis.from_euler(Vector3(-0.12, side * 0.1, side * 0.04)), Vector3(bx, 0.9, 34.6)))
 		sheets.box(MegablockKit.metal_panel(Color(0.35, 0.4, 0.35)), Vector3(2.4, 1.4, 0.08), Transform3D(Basis.from_euler(Vector3(-0.2, side * -0.2, 0.0)), Vector3(bx + side * 0.8, 0.7, 34.2)), false)
 		sheets.build(root, "Barricade")
-		MegablockKit.barrel(root, Vector3(bx - side * 1.6, 0.0, 35.4), true)
-		MegablockKit.barrel(root, Vector3(bx + side * 1.4, 0.0, 35.6), side > 0.0)
+		MegablockKit.barrel(root, Vector3(bx - side * 1.6, 0.0, 35.4), side * 30.0)
+		MegablockKit.barrel(root, Vector3(bx + side * 1.4, 0.0, 35.6), side * -70.0)
 		MegablockKit.crate(root, Vector3(bx, 0.0, 36.0), side * 12.0)
-	MegablockKit.sign(root, Vector3(-6.8, 3.0, 36.0), "KINGS TURF", Color(0.9, 0.15, 0.1), 90.0)
+	MegablockKit.neon_sign(root, Vector3(-7.7, 3.4, 37.0), "KINGS TURF", Color(0.9, 0.15, 0.1), 90.0, 2.0)
 	_burn_barrel(root, Vector3(3.6, 0.0, 37.8))
 	MegablockKit.rubbish_pile(root, Vector3(6.4, 0.0, 41.5), 1.3, 7)
 	MegablockKit.rubbish_pile(root, Vector3(-6.2, 0.0, 42.0), 1.0, 8)
@@ -567,7 +584,7 @@ func _build_atrium_clutter() -> void:
 		var p := Vector3(4.0, 0.08, -12.0).lerp(Vector3(6.5, 0.1, -13.2), k / 3.0)
 		debris.rod(steel, 0.03, p, p + Vector3(0.2, 0.9, 0.5))
 	debris.build(_props, "FallenDebris")
-	for i in 12:
+	for i in 7:
 		var a := _rng.randf() * TAU
 		var r := _rng.randf_range(FOUNTAIN_RADIUS + 2.0, 15.0)
 		MegablockKit.rubbish_pile(_props, Vector3(cos(a) * r, 0.0, sin(a) * r), _rng.randf_range(0.5, 1.2), 500 + i)
@@ -587,19 +604,10 @@ func _build_atrium_clutter() -> void:
 
 
 func _burn_barrel(parent: Node3D, pos: Vector3) -> void:
-	var barrel := MegablockKit.barrel(parent, pos, true)
+	var barrel := GrimeKit.burn_barrel(parent, pos)
 	barrel.name = "BurnBarrel"
-	var batch := MeshBatch.new()
-	batch.cylinder(MegablockKit.glow(Color(1.0, 0.4, 0.1), 3.0), 0.26, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.86, 0.0)), true)
-	batch.build(barrel, "Embers", false)
-	_add_flames(barrel, Vector3(0.0, 0.9, 0.0))
-	var light := OmniLight3D.new()
-	light.name = "FireLight"
-	light.light_color = Color(1.0, 0.55, 0.25)
-	light.light_energy = 2.0
-	light.omni_range = 7.0
-	light.position = Vector3(0.0, 1.4, 0.0)
-	barrel.add_child(PracticalLight.make(light, PracticalLight.Kind.FIRE))
+	var top := GrimeKit.bounds_of(barrel.get_child(0) as Node3D).end.y
+	_add_flames(barrel, Vector3(0.0, top - 0.05, 0.0))
 	var world_pos := to_local(parent.to_global(pos))
 	_hook("atmo_steam_vent", world_pos + Vector3(0.0, 1.2, 0.0), {"direction": Vector3.UP, "strength": 0.4, "smoke": true})
 	_clear_world(world_pos, 1.5)
@@ -659,8 +667,8 @@ func _stall(pos: Vector3, index: int) -> void:
 	batch.box(MegablockKit.metal_panel(Color(0.4, 0.36, 0.3)), Vector3(3.2, 0.9, 0.8), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.6)))
 	batch.build(root, "Frame")
 	if index != 1:
-		MegablockKit.crate(root, Vector3(-1.0, 0.0, -0.4), 8.0, "small")
-		MegablockKit.crate(root, Vector3(1.1, 0.0, -0.5), -15.0, "small")
+		MegablockKit.crate(root, Vector3(-1.0, 0.0, -0.4), 8.0, "plastic")
+		MegablockKit.crate(root, Vector3(1.1, 0.0, -0.5), -15.0, "cardboard")
 	else:
 		# This one's lamp still works.
 		var light := OmniLight3D.new()

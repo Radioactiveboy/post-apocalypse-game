@@ -96,7 +96,7 @@ func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool) 
 		batch.box(steel, Vector3(0.08, 1.1, 0.08), frame * Transform3D(Basis.IDENTITY, Vector3(x0, y + 0.55, z)), false)
 		var sag := _rng.randf_range(-0.06, 0.0) if _rng.randf() < 0.2 else 0.0
 		batch.box(steel, Vector3(3.0, 0.07, 0.1), frame * Transform3D(Basis(Vector3.FORWARD, sag), Vector3(x0 + 1.5, y + 1.1, z)), false)
-		batch.quad(MegablockKit.floor_grate(), Vector2(3.0, 0.9), frame * Transform3D(Basis(Vector3.UP, PI), Vector3(x0 + 1.5, y + 0.55, z)))
+		batch.quad(MegablockKit.railing_mesh(), Vector2(3.0, 0.9), frame * Transform3D(Basis(Vector3.UP, PI), Vector3(x0 + 1.5, y + 0.55, z)))
 
 
 func _build_units(batch: MeshBatch, frame: Transform3D, y: float, dead: bool) -> void:
@@ -165,7 +165,7 @@ func _build_bridge(batch: MeshBatch, f: int) -> void:
 			# Side panels, some knocked out.
 			if _rng.randf() < 0.8:
 				var face := Basis(Vector3.UP, PI / 2.0 if side > 0.0 else -PI / 2.0)
-				batch.quad(MegablockKit.floor_grate(), Vector2(4.0, 1.0), frame * Transform3D(face, Vector3(x + side * 1.1, y + 0.5, z0 + 2.0)), Color.WHITE, true)
+				batch.quad(MegablockKit.railing_mesh(), Vector2(4.0, 1.0), frame * Transform3D(face, Vector3(x + side * 1.1, y + 0.5, z0 + 2.0)), Color.WHITE, true)
 	# A strip of lights under the deck.
 	batch.box(MegablockKit.window_glow(), Vector3(0.15, 0.05, length - 2.0), frame * Transform3D(Basis.IDENTITY, Vector3(x, y - 0.62, 0.0)), false, Color(1.0, 0.6, 0.3) * 0.8)
 

@@ -118,18 +118,8 @@ func _build_shutter() -> void:
 
 
 func _build_sign() -> void:
-	var color := sign_color if sign_lit else sign_color.darkened(0.75)
-	var sign_node := MegablockKit.sign(self, Vector3(0.0, 4.6, -0.3), title, color, 180.0)
+	var sign_node := MegablockKit.neon_sign(self, Vector3(0.0, 4.6, 0.0), title, sign_color, 180.0, 2.2, sign_lit)
 	sign_node.name = "ShopSign"
-	if not sign_lit:
-		return
-	var light := OmniLight3D.new()
-	light.name = "SignLight"
-	light.light_color = sign_color
-	light.light_energy = 0.9
-	light.omni_range = 5.0
-	light.position = Vector3(0.0, 4.4, -1.2)
-	add_child(PracticalLight.make(light, PracticalLight.Kind.NEON))
 
 
 func _build_light() -> void:
@@ -208,7 +198,7 @@ func _furnish() -> void:
 		stash.contents = stash_contents
 		stash.position = Vector3(3.2, 0.0, 9.0)
 		add_child(stash)
-		MegablockKit.crate(self, stash.position, 90.0, "small")
+		MegablockKit.crate(self, stash.position, 90.0, "military")
 
 
 ## A bare steel shelving unit, 2 m long, its back on the local +Z side.
