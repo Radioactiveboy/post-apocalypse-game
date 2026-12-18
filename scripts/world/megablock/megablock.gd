@@ -95,6 +95,8 @@ func _ready() -> void:
 	tower.facade_z = 21.2
 	add_child(tower)
 	_build_memorial()
+	_build_noodle_stall(Vector3(-3.0, 0.0, -12.5))
+	_build_benches()
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
 	_add_loot()
@@ -499,8 +501,8 @@ func _hall_shell(side: int, node_name: String, title: String) -> Node3D:
 
 # --- Atrium floor ----------------------------------------------------------
 
-## The founders' memorial: a dry fountain basin, the statue on its plinth
-## (head knocked off and lying in the basin) holding up a Krylaton shard.
+## The founders' memorial: a dry fountain basin round the plinth where
+## their statue stood. A projector there now throws up a holographic tree.
 func _build_memorial() -> void:
 	var root := Node3D.new()
 	root.name = "Memorial"
@@ -516,30 +518,21 @@ func _build_memorial() -> void:
 		batch.box(stone, Vector3(length, 0.8, 0.6), xform)
 		batch.box(dark, Vector3(length, 0.08, 0.7), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.44, 0.0)), false)
 	batch.cylinder(MegablockKit.flat(Color(0.08, 0.075, 0.07), 0.7), FOUNTAIN_RADIUS - 0.3, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.02, 0.0)), true)
-	# Plinth and statue.
-	batch.cylinder(stone, 1.6, 2.4, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, 0.0)), true, true)
-	batch.cylinder(dark, 1.75, 0.2, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.5, 0.0)), true)
-	var bronze := MegablockKit.metal_panel(Color(0.45, 0.4, 0.3))
-	var stand := Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.0, 2.6, 0.0))
-	for leg: float in [-0.3, 0.3]:
-		batch.box(bronze, Vector3(0.4, 2.0, 0.5), stand * Transform3D(Basis.IDENTITY, Vector3(leg, 1.0, 0.0)), false)
-	batch.box(bronze, Vector3(1.2, 1.8, 0.7), stand * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.9, 0.0)), false)
-	batch.box(bronze, Vector3(1.4, 2.4, 0.9), stand * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.6, 0.05)), false)  # Coat.
-	batch.box(bronze, Vector3(0.3, 1.6, 0.3), stand * Transform3D(Basis(Vector3.BACK, 0.25), Vector3(-0.85, 3.9, 0.0)), false)  # Raised arm.
-	batch.box(bronze, Vector3(0.3, 1.4, 0.3), stand * Transform3D(Basis(Vector3.BACK, -0.15), Vector3(0.75, 2.6, 0.1)), false)
-	batch.box(MegablockKit.rusted_metal(), Vector3(0.35, 0.25, 0.35), stand * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.9, 0.0)), false)  # Neck stump.
-	var shard := MegablockKit.glow(Color(0.35, 0.9, 1.0), 5.0)
-	batch.box(shard, Vector3(0.3, 0.9, 0.3), stand * Transform3D(Basis.from_euler(Vector3(0.3, 0.6, 0.5)), Vector3(-1.1, 5.0, 0.0)), false)
-	# The head, fallen into the basin.
-	batch.box(bronze, Vector3(0.55, 0.65, 0.6), Transform3D(Basis.from_euler(Vector3(1.2, 0.4, 0.3)), Vector3(3.4, 0.3, 2.1)), false)
+	# Where the founders' statue stood, a projector now throws up a tree.
+	batch.cylinder(stone, 1.6, 0.9, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.0)), true, true)
+	batch.cylinder(dark, 1.75, 0.12, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.96, 0.0)), true)
+	batch.cylinder(MegablockKit.glow(Color(0.35, 1.0, 0.65), 3.0), 0.9, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.03, 0.0)), true)
+	for k in 6:
+		var a := TAU * k / 6.0
+		batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(0.25, 0.18, 0.25), Transform3D(Basis(Vector3.UP, -a), Vector3(cos(a) * 1.3, 1.1, sin(a) * 1.3)), false)
+		batch.box(MegablockKit.glow(Color(0.35, 1.0, 0.65), 2.0), Vector3(0.08, 0.05, 0.08), Transform3D(Basis.IDENTITY, Vector3(cos(a) * 1.3, 1.21, sin(a) * 1.3)), false)
 	batch.build(root, "Fountain")
-	var shard_light := OmniLight3D.new()
-	shard_light.light_color = Color(0.4, 0.9, 1.0)
-	shard_light.light_energy = 1.5
-	shard_light.omni_range = 7.0
-	shard_light.position = stand * Vector3(-1.1, 5.0, 0.4)
-	root.add_child(PracticalLight.make(shard_light, PracticalLight.Kind.NEON))
-	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nKRYLATON CONSOLIDATED", Vector3(0.0, 1.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0]]:
+	var tree := HoloTree.new()
+	tree.name = "HoloTree"
+	tree.position.y = 1.05
+	tree.height = 9.0
+	root.add_child(tree)
+	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nKRYLATON CONSOLIDATED", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0]]:
 		var label := Label3D.new()
 		label.text = line[0]
 		label.font_size = 48
@@ -553,6 +546,133 @@ func _build_memorial() -> void:
 	MegablockKit.rubbish_pile(root, Vector3(3.0, 0.0, -3.2), 1.1, 402)
 	MegablockKit.litter(root, Vector3.ZERO, FOUNTAIN_RADIUS - 0.5, 80, 403)
 	_keep_clear.append(Rect2(-FOUNTAIN_RADIUS - 1.0, -FOUNTAIN_RADIUS - 1.0, FOUNTAIN_RADIUS * 2.0 + 2.0, FOUNTAIN_RADIUS * 2.0 + 2.0))
+
+
+## A street-food counter still trading: a tin canopy, steaming pots, a
+## neon sign, stools at the counter and a few battered tables in front.
+## Faces +Z (toward the fountain).
+func _build_noodle_stall(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "NoodleStall"
+	root.position = pos
+	_props.add_child(root)
+	var batch := MeshBatch.new()
+	var steel := MegablockKit.metal_panel(Color(0.45, 0.45, 0.43))
+	var rust := MegablockKit.rusted_metal()
+	var red := MegablockKit.metal_panel(Color(0.6, 0.22, 0.18))
+	# Back wall, counter and canopy.
+	batch.box(rust, Vector3(4.4, 2.8, 0.15), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.4, -1.2)))
+	batch.box(red, Vector3(4.2, 1.05, 0.8), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.525, 0.4)))
+	batch.box(steel, Vector3(4.4, 0.06, 1.0), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.08, 0.45)), false)
+	for x: float in [-2.1, 2.1]:
+		batch.box(steel, Vector3(0.1, 2.9, 0.1), Transform3D(Basis.IDENTITY, Vector3(x, 1.45, 0.8)), false)
+	batch.box(MegablockKit.metal_panel(Color(0.35, 0.4, 0.35)), Vector3(5.0, 0.08, 2.6), Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0.0, 2.95, -0.1)), false)
+	# Hob with three pots behind the counter.
+	batch.box(MegablockKit.flat(Color(0.12, 0.12, 0.12), 0.5, 0.6), Vector3(3.0, 0.9, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, -0.75)))
+	for x: float in [-1.0, 0.0, 1.0]:
+		batch.cylinder(MegablockKit.flat(Color(0.35, 0.35, 0.36), 0.35, 0.9), 0.22, 0.35, Transform3D(Basis.IDENTITY, Vector3(x, 1.08, -0.75)), true)
+		batch.cylinder(MegablockKit.glow(Color(1.0, 0.35, 0.1), 1.5), 0.18, 0.02, Transform3D(Basis.IDENTITY, Vector3(x, 0.91, -0.75)), true)
+	# Hanging paper lanterns along the canopy edge.
+	for i in 4:
+		var lx := -1.6 + i * 1.07
+		batch.rod(steel, 0.008, Vector3(lx, 2.98, 1.0), Vector3(lx, 2.55, 1.0))
+		batch.cylinder(MegablockKit.glow(Color(1.0, 0.45, 0.25), 1.6), 0.14, 0.3, Transform3D(Basis.IDENTITY, Vector3(lx, 2.4, 1.0)), true)
+	# Stools at the counter, one knocked over.
+	for i in 4:
+		var sx := -1.5 + i * 1.0
+		var stool := Transform3D(Basis(Vector3.RIGHT, PI / 2.0) if i == 3 else Basis.IDENTITY, Vector3(sx, 0.25 if i == 3 else 0.0, 1.4 if i == 3 else 1.15))
+		batch.cylinder(steel, 0.04, 0.7, stool * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.35, 0.0)), false)
+		batch.cylinder(MegablockKit.flat(Color(0.5, 0.12, 0.1), 0.7), 0.19, 0.07, stool * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.72, 0.0)), true)
+	batch.add_solid(Vector3(4.4, 1.1, 2.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.55, -0.3)))
+	batch.build(root, "Stall")
+	MegablockKit.neon_sign(root, Vector3(0.0, 3.4, 1.1), "NOODLES", Color(1.0, 0.3, 0.45), 0.0, 1.8)
+	var cook := OmniLight3D.new()
+	cook.light_color = Color(1.0, 0.6, 0.35)
+	cook.light_energy = 1.6
+	cook.omni_range = 7.0
+	cook.position = Vector3(0.0, 2.3, 0.6)
+	root.add_child(PracticalLight.make(cook, PracticalLight.Kind.STEADY))
+	_hook("atmo_steam_vent", pos + Vector3(0.0, 1.3, -0.75), {"direction": Vector3.UP, "strength": 0.35})
+	# Tables out front, worn and patched.
+	var tables: Array[Vector3] = [Vector3(-2.4, 0.0, 3.4), Vector3(0.6, 0.0, 3.9), Vector3(3.2, 0.0, 2.8)]
+	for i in tables.size():
+		_cafe_table(root, tables[i], i)
+	MegablockKit.litter(root, Vector3(0.0, 0.0, 2.5), 4.0, 50, 811)
+	MegablockKit.decal(root, "oil", Vector3(0.5, 0.0, 1.6), Vector3(2.5, 0.0, 1.6), 10.0)
+	_clear_world(pos + Vector3(0.0, 0.0, 1.5), 4.5)
+
+
+## A plastic table with mismatched chairs, one of them broken.
+func _cafe_table(parent: Node3D, pos: Vector3, index: int) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation_degrees.y = _rng.randf_range(-25.0, 25.0)
+	parent.add_child(root)
+	var batch := MeshBatch.new()
+	var plastic: Array[Material] = [MegablockKit.flat(Color(0.55, 0.52, 0.45), 0.8), MegablockKit.flat(Color(0.2, 0.35, 0.4), 0.8), MegablockKit.flat(Color(0.5, 0.2, 0.15), 0.8)]
+	var top := plastic[index % plastic.size()]
+	batch.cylinder(top, 0.55, 0.05, Transform3D(Basis(Vector3.FORWARD, 0.03 if index == 1 else 0.0), Vector3(0.0, 0.74, 0.0)), true)
+	batch.cylinder(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), 0.05, 0.72, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.36, 0.0)), false)
+	batch.cylinder(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), 0.3, 0.03, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.015, 0.0)), true)
+	batch.add_solid(Vector3(1.0, 0.75, 1.0), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.375, 0.0)))
+	for c in 3:
+		var a := TAU * c / 3.0 + _rng.randf_range(-0.3, 0.3)
+		var broken := c == (index + 1) % 3
+		var chair := Transform3D(Basis(Vector3.UP, -a + PI / 2.0), Vector3(cos(a), 0.0, sin(a)) * 0.95)
+		if broken:
+			chair = chair * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, 0.22, 0.0))
+		_chair(batch, plastic[(index + c + 1) % plastic.size()], chair, broken)
+	batch.build(root, "Table")
+	MegablockKit.litter(root, Vector3.ZERO, 1.3, 10, 820 + index)
+
+
+## A cheap moulded chair facing its local -Z; `broken` ones lose a leg and
+## the back hangs split.
+func _chair(batch: MeshBatch, material: Material, xform: Transform3D, broken: bool) -> void:
+	var leg := MegablockKit.metal_panel(Color(0.3, 0.3, 0.3))
+	for x: float in [-0.2, 0.2]:
+		for z: float in [-0.2, 0.2]:
+			if broken and x > 0.0 and z > 0.0:
+				continue
+			batch.box(leg, Vector3(0.03, 0.45, 0.03), xform * Transform3D(Basis.IDENTITY, Vector3(x, 0.225, z)), false)
+	batch.box(material, Vector3(0.46, 0.05, 0.46), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.47, 0.0)), false)
+	var back_tilt := Basis(Vector3.RIGHT, 0.5 if broken else -0.12)
+	batch.box(material, Vector3(0.46, 0.45, 0.04), xform * Transform3D(back_tilt, Vector3(0.0, 0.72, 0.22)), false)
+
+
+## Worn benches round the memorial, facing the tree: split seats, a missing
+## slat or two, and a torn bedroll on one where someone sleeps.
+func _build_benches() -> void:
+	var batch := MeshBatch.new()
+	var frame := MegablockKit.metal_panel(Color(0.32, 0.32, 0.3))
+	var slat := MegablockKit.rusted_metal()
+	var cloth := MegablockKit.flat(Color(0.3, 0.28, 0.22), 0.95)
+	var angles: Array[float] = [20.0, 100.0, 160.0, 205.0, 330.0]
+	for i in angles.size():
+		var a := deg_to_rad(angles[i])
+		var r := FOUNTAIN_RADIUS + 2.6
+		var pos := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		# Local -Z faces the tree.
+		var xform := Transform3D(Basis(Vector3.UP, -a - PI / 2.0), pos)
+		for x: float in [-1.0, 1.0]:
+			batch.box(frame, Vector3(0.08, 0.45, 0.5), xform * Transform3D(Basis.IDENTITY, Vector3(x * 0.95, 0.225, 0.0)), false)
+			batch.box(frame, Vector3(0.08, 0.9, 0.06), xform * Transform3D(Basis(Vector3.RIGHT, 0.15), Vector3(x * 0.95, 0.7, 0.25)), false)
+		for k in 4:
+			if (i + k) % 5 == 3:
+				continue  # Slat missing.
+			var sag := Basis(Vector3.FORWARD, 0.05) if (i + k) % 4 == 1 else Basis.IDENTITY
+			batch.box(slat, Vector3(2.1, 0.04, 0.1), xform * Transform3D(sag, Vector3(0.0, 0.47, -0.18 + k * 0.12)), false)
+		for k in 3:
+			if (i * 2 + k) % 4 == 0:
+				continue
+			batch.box(slat, Vector3(2.1, 0.1, 0.03), xform * Transform3D(Basis(Vector3.RIGHT, 0.15), Vector3(0.0, 0.7 + k * 0.17, 0.29)), false)
+		batch.add_solid(Vector3(2.1, 0.5, 0.6), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.25, 0.0)))
+		if i == 2:
+			# A torn bedroll and a bundle of rags.
+			batch.box(cloth, Vector3(1.8, 0.1, 0.45), xform * Transform3D(Basis(Vector3.FORWARD, 0.04), Vector3(-0.05, 0.54, 0.0)), false)
+			batch.box(MegablockKit.flat(Color(0.25, 0.2, 0.18), 0.95), Vector3(0.4, 0.22, 0.35), xform * Transform3D(Basis(Vector3.UP, 0.4), Vector3(0.75, 0.68, 0.0)), false)
+		_clear_world(pos, 1.6)
+	batch.build(_props, "Benches")
 
 
 func _build_atrium_clutter() -> void:
@@ -573,7 +693,7 @@ func _build_atrium_clutter() -> void:
 	for i in 14:
 		var size := Vector3(_rng.randf_range(0.3, 1.2), _rng.randf_range(0.15, 0.5), _rng.randf_range(0.3, 1.0))
 		var spot := Vector3(_rng.randf_range(-16.0, 16.0), size.y / 2.0, _rng.randf_range(-16.0, 16.0))
-		if Vector2(spot.x, spot.z).length() < FOUNTAIN_RADIUS + 1.0:
+		if Vector2(spot.x, spot.z).length() < FOUNTAIN_RADIUS + 1.0 or not _is_clear(spot):
 			continue
 		debris.box(MegablockKit.concrete(), size, Transform3D(Basis.from_euler(Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2))), spot), size.x > 0.8)
 	# A length of gallery railing, bent where it hit the floor.
@@ -587,7 +707,10 @@ func _build_atrium_clutter() -> void:
 	for i in 7:
 		var a := _rng.randf() * TAU
 		var r := _rng.randf_range(FOUNTAIN_RADIUS + 2.0, 15.0)
-		MegablockKit.rubbish_pile(_props, Vector3(cos(a) * r, 0.0, sin(a) * r), _rng.randf_range(0.5, 1.2), 500 + i)
+		var spot := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		if not _is_clear(spot):
+			continue
+		MegablockKit.rubbish_pile(_props, spot, _rng.randf_range(0.5, 1.2), 500 + i)
 	for i in 4:
 		MegablockKit.litter(_props, Vector3(_rng.randf_range(-10.0, 10.0), 0.0, _rng.randf_range(-10.0, 10.0)), 7.0, 70, 600 + i)
 	for i in 14:

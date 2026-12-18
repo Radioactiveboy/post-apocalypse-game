@@ -74,7 +74,11 @@ month.
 - Most shop units are shuttered and locked. A few can be opened; they have
   been stripped nearly bare.
 - The atrium floor holds a dried-up memorial fountain to the block's
-  corporate founders, now buried in rubbish and graffiti.
+  corporate founders, buried in rubbish and graffiti. The founders' statue
+  is gone; a projector on its plinth throws up a **holographic tree**, the
+  illusion of something living and nothing more.
+- A noodle stall still trades in the atrium, with a few battered tables,
+  and worn benches ring the fountain.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Krylaton Consolidated (the corporation), Kryl-Mart, Synth Noodle,
