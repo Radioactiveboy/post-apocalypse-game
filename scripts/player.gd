@@ -1,8 +1,8 @@
 extends CharacterBody3D
 ## Third-person player: WASD to move, Shift to sprint, Space to jump,
 ## mouse to look, E to pick things up or use doors and containers, 1/2/3 to eat, drink or heal,
-## Tab or I for the backpack. Click the window to capture the mouse, Esc to
-## release it.
+## Tab or I for the backpack, left click to punch. Click the window to capture
+## the mouse, Esc to release it.
 
 signal prompt_changed(text: String)
 signal message(text: String)
@@ -24,6 +24,10 @@ const DROP_DISTANCE := 1.2
 const STARTING_ITEMS := {"straw_hat": 1}
 ## Drop a rigged humanoid here to replace the capsule (see docs/characters.md).
 const MODEL_PATH := "res://assets/characters/player.glb"
+## Fighting clips retargeted onto the same skeleton (tools/character/combat.py).
+const COMBAT_CLIPS_PATH := "res://assets/characters/player_combat.glb"
+## Share of normal speed while throwing a punch.
+const PUNCH_MOVE_FACTOR := 0.3
 
 var stats: SurvivalStats
 var inventory := Inventory.new()
@@ -36,6 +40,7 @@ var _spawn: Vector3
 var _pivot: Node3D
 var _spring_arm: SpringArm3D
 var _model: CharacterModel
+var _fists: Fists
 var _interact_area: Area3D
 ## The pickup, door or container the interact key acts on.
 var _focused: Area3D
@@ -69,7 +74,13 @@ func _build_body() -> void:
 	_model = CharacterModel.new()
 	_model.name = "Model"
 	_model.model_path = MODEL_PATH
+	_model.extra_clips_path = COMBAT_CLIPS_PATH
 	add_child(_model)
+
+	_fists = Fists.new()
+	_fists.name = "Fists"
+	add_child(_fists)
+	_fists.bind(self, stats, _model)
 
 	var gear := GearVisuals.new()
 	gear.name = "Gear"
@@ -110,8 +121,12 @@ func _build_interact_area() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if input_locked:
 		return
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		# The first click only grabs the mouse; it doesn't throw a punch.
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event.is_action_pressed("attack"):
+		if not stats.dead:
+			_fists.punch(-_pivot.global_basis.z)
 	elif event.is_action_pressed("release_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -149,15 +164,18 @@ func _physics_process(delta: float) -> void:
 	direction = direction.normalized()
 
 	var moving := direction.length_squared() > 0.0
-	var sprinting := moving and not input_locked and Input.is_action_pressed("sprint") and stats.can_sprint()
+	var punching := _fists.is_swinging()
+	var sprinting := moving and not input_locked and not punching and Input.is_action_pressed("sprint") and stats.can_sprint()
 	if sprinting:
 		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * delta)
 	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
+	if punching:
+		speed *= PUNCH_MOVE_FACTOR
 	var target := direction * speed
 	velocity.x = move_toward(velocity.x, target.x, ACCELERATION * speed * delta)
 	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * speed * delta)
 
-	if moving:
+	if moving and not punching:
 		_model.face_direction(direction, delta)
 
 	move_and_slide()
@@ -249,5 +267,6 @@ func _respawn() -> void:
 	equipment.clear()
 	_give_starting_items()
 	stats.reset()
+	_fists.cancel()
 	global_position = _spawn
 	velocity = Vector3.ZERO
