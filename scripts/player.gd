@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## Third-person player: WASD to move, Shift to sprint, Space to jump,
-## mouse to look, E to pick things up, 1/2/3 to eat, drink or heal,
+## mouse to look, E to pick things up or use doors and containers, 1/2/3 to eat, drink or heal,
 ## Tab or I for the backpack. Click the window to capture the mouse, Esc to
 ## release it.
 
@@ -36,7 +36,8 @@ var _pivot: Node3D
 var _spring_arm: SpringArm3D
 var _model: CharacterModel
 var _interact_area: Area3D
-var _focused: Pickup
+## The pickup, door or container the interact key acts on.
+var _focused: Area3D
 
 
 func _ready() -> void:
@@ -118,8 +119,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		if stats.dead:
 			_respawn()
+		elif _focused is Pickup:
+			_pick_up(_focused as Pickup)
 		elif _focused:
-			_pick_up(_focused)
+			_focused.interact(self)
+			# The prompt may change (open/close) or go away (searched).
+			var text: String = _focused.prompt()
+			if text == "":
+				_focused = null
+			prompt_changed.emit(text)
 	else:
 		for action: String in Items.USABLE:
 			if event.is_action_pressed(action):
@@ -157,16 +165,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_focus() -> void:
-	var nearest: Pickup = null
+	var nearest: Area3D = null
 	var nearest_distance := INF
 	if not stats.dead:
 		for area in _interact_area.get_overlapping_areas():
-			var pickup := area as Pickup
-			if pickup == null:
+			# Pickups, plus anything with prompt() and interact(player), such as Door and Stash.
+			if not (area is Pickup or area.has_method("interact")) or area.prompt() == "":
 				continue
-			var distance := global_position.distance_squared_to(pickup.global_position)
+			var distance := global_position.distance_squared_to(area.global_position)
 			if distance < nearest_distance:
-				nearest = pickup
+				nearest = area
 				nearest_distance = distance
 	if nearest != _focused:
 		_focused = nearest

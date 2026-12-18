@@ -1,12 +1,15 @@
 extends Node3D
-## Builds the placeholder test world: sky and sun, flat ground, and scattered
-## crates and ruined pillars to walk around, and loot to scavenge.
+## Builds the placeholder test world: sky and sun, flat ground, the camp
+## around the spawn point (see StartingArea), scattered crates and ruined
+## pillars to walk around, and loot to scavenge.
 ## Replaced by Terrain3D later.
 
 const GROUND_SIZE := 400.0
 const PROP_COUNT := 120
 const PROP_RADIUS := 150.0
 const RNG_SEED := 1337
+## Random props stay outside this radius, so the camp keeps its open ground.
+const CAMP_RADIUS := 22.0
 const LOOT_COUNT := 60
 const LOOT_RADIUS := 60.0
 ## Rarer items are listed fewer times.
@@ -18,6 +21,7 @@ func _ready() -> void:
 	_add_environment()
 	_add_sun()
 	_add_ground()
+	_add_starting_area()
 	_add_props()
 	_add_loot()
 	_add_hud()
@@ -81,6 +85,12 @@ func _add_ground() -> void:
 	ground.get_child(0).position.y = 0.5
 
 
+func _add_starting_area() -> void:
+	var area := StartingArea.new()
+	area.name = "StartingArea"
+	add_child(area)
+
+
 func _add_props() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RNG_SEED
@@ -89,8 +99,8 @@ func _add_props() -> void:
 
 	for i in PROP_COUNT:
 		var pos := Vector3(rng.randf_range(-PROP_RADIUS, PROP_RADIUS), 0.0, rng.randf_range(-PROP_RADIUS, PROP_RADIUS))
-		if pos.length() < 6.0:
-			continue  # Keep the spawn point clear.
+		if pos.length() < CAMP_RADIUS:
+			continue  # Keep the camp around the spawn point clear.
 		var size: Vector3
 		var material: Material
 		if rng.randf() < 0.6:
@@ -117,9 +127,14 @@ func _add_loot() -> void:
 		var pickup := Pickup.new()
 		pickup.item_id = LOOT_TABLE[rng.randi() % LOOT_TABLE.size()]
 		# Ring around the spawn so the first few finds are close by.
-		var angle := rng.randf() * TAU
-		var distance := rng.randf_range(4.0, LOOT_RADIUS)
-		pickup.position = Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+		var pos := Vector3.ZERO
+		while true:
+			var angle := rng.randf() * TAU
+			var distance := rng.randf_range(4.0, LOOT_RADIUS)
+			pos = Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+			if not StartingArea.is_blocked(pos):
+				break  # Not inside the shack walls or under the car.
+		pickup.position = pos
 		add_child(pickup)
 
 
