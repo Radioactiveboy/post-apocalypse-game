@@ -24,7 +24,8 @@ Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
 2. Get an API key at <https://itch.io/user/settings/api-keys>.
 3. In this repo: Settings → Secrets and variables → Actions:
    - Secret `BUTLER_API_KEY` = the API key
-   - Variable `ITCH_GAME` = `your-itch-username/your-game-slug`
+   - The itch.io page (`radioactiveboy/post-apoc-game`) is set in the workflow;
+     a repo variable `ITCH_GAME` overrides it.
 
 ## Layout
 

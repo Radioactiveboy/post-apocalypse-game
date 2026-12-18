@@ -1,8 +1,8 @@
 name: Build and publish
 
 # Exports web, Windows and Linux builds on every push to main.
-# If the BUTLER_API_KEY secret and ITCH_GAME variable are set
-# (ITCH_GAME looks like "username/game-slug"), builds go to itch.io too.
+# If the BUTLER_API_KEY secret is set, builds also go to the itch.io page
+# below (override with an ITCH_GAME repo variable, "username/game-slug").
 
 on:
   push:
@@ -13,6 +13,7 @@ on:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
+  ITCH_GAME: ${{ vars.ITCH_GAME || 'radioactiveboy/post-apoc-game' }}
 
 jobs:
   export:
@@ -66,10 +67,9 @@ jobs:
           path: build/
 
       - name: Publish to itch.io
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ITCH_GAME != ''
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-          ITCH_GAME: ${{ vars.ITCH_GAME }}
         run: |
           if [ -z "$BUTLER_API_KEY" ]; then echo "BUTLER_API_KEY not set, skipping"; exit 0; fi
           curl -fsSL -o /tmp/butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
