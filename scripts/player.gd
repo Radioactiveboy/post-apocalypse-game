@@ -6,7 +6,8 @@ extends CharacterBody3D
 signal prompt_changed(text: String)
 signal message(text: String)
 
-const WALK_SPEED := 2.6
+## Matches the walk clip at about 1.6x, so steps keep up with the ground.
+const WALK_SPEED := 1.8
 const SPRINT_SPEED := 6.5
 const JUMP_VELOCITY := 5.0
 const ACCELERATION := 12.0
@@ -131,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		_model.face_direction(direction, delta)
 
 	move_and_slide()
-	_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor(), SPRINT_SPEED)
+	_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor(), SPRINT_SPEED, velocity.y)
 	_update_focus()
 
 
