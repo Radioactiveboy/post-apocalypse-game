@@ -218,9 +218,10 @@ func _build_roof(batch: MeshBatch) -> void:
 
 ## Huge corporate screens hung over the shaft.
 func _build_adverts() -> void:
-	_advert(Transform3D(Basis.IDENTITY, Vector3(0.0, base_y + 4.0 * 5.0, -shaft_half + 0.6)), Vector2(18.0, 7.0), "KRYLATON CONSOLIDATED", "THE CRYSTAL CARRIES US TO THE STARS", Color(0.3, 0.85, 1.0))
-	_advert(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(shaft_half - 0.6, base_y + 4.0 * 14.0, 4.0)), Vector2(12.0, 5.0), "WORK. OBEY. ASCEND.", "SECTOR 14 LABOUR OFFICE", Color(1.0, 0.35, 0.2))
+	_advert(Transform3D(Basis.IDENTITY, Vector3(0.0, base_y + 4.0 * 5.0, -shaft_half + 0.6)), Vector2(18.0, 7.0), "DAGBORE INDUSTRIES", "WE DIG DEEP SO YOU CAN STAND TALL", Color(1.0, 0.6, 0.15))
+	_advert(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(shaft_half - 0.6, base_y + 4.0 * 14.0, 4.0)), Vector2(12.0, 5.0), "WORK. OBEY. ASCEND.", "DAGBORE INDUSTRIES LABOUR OFFICE", Color(1.0, 0.35, 0.2))
 	_advert(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-shaft_half + 0.6, base_y + 4.0 * 26.0, -6.0)), Vector2(10.0, 6.0), "SYNTH-RATION", "NOW 12% PROTEIN", Color(0.6, 1.0, 0.4))
+	_advert(Transform3D(Basis(Vector3.UP, PI), Vector3(-5.0, base_y + 4.0 * 9.0, shaft_half - 0.6)), Vector2(17.0, 5.5), "NOW HIRING", "DAGBORE INDUSTRIES  ::  DEEP SHAFT 7", Color(1.0, 0.75, 0.3))
 
 
 func _advert(xform: Transform3D, size: Vector2, headline: String, strapline: String, color: Color) -> void:
