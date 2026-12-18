@@ -1,19 +1,11 @@
 class_name Hud
 extends CanvasLayer
-## On-screen survival bars, inventory, interaction prompt and death screen.
+## Character card (headshot and survival icons), inventory, interaction prompt and death screen.
 ## Built in code; call bind() with the player's stats and inventory.
-
-const BAR_COLORS := {
-	"health": Color(0.8, 0.2, 0.2),
-	"stamina": Color(0.85, 0.75, 0.25),
-	"hunger": Color(0.75, 0.5, 0.25),
-	"thirst": Color(0.3, 0.6, 0.9),
-}
-const BAR_LABELS := {"health": "Health", "stamina": "Stamina", "hunger": "Food", "thirst": "Water"}
 
 var _stats: SurvivalStats
 var _inventory: Inventory
-var _bars := {}
+var _card: CharacterCard
 var _inventory_label: Label
 var _prompt_label: Label
 var _message_label: Label
@@ -27,12 +19,9 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	var bars := VBoxContainer.new()
-	bars.position = Vector2(20, 20)
-	bars.add_theme_constant_override("separation", 6)
-	root.add_child(bars)
-	for key: String in BAR_COLORS:
-		bars.add_child(_make_bar(key))
+	_card = CharacterCard.new()
+	_card.position = Vector2(16, 16)
+	root.add_child(_card)
 
 	_inventory_label = _make_label(16)
 	_inventory_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_KEEP_SIZE, 20)
@@ -78,8 +67,14 @@ func bind(stats: SurvivalStats, inventory: Inventory) -> void:
 	_inventory = inventory
 	stats.changed.connect(_refresh_stats)
 	inventory.changed.connect(_refresh_inventory)
+	_card.bind(stats)
 	_refresh_stats()
 	_refresh_inventory()
+
+
+## Shows this model's headshot on the character card.
+func set_portrait_model(model_path: String) -> void:
+	_card.set_model(model_path)
 
 
 func set_prompt(text: String) -> void:
@@ -92,11 +87,6 @@ func show_message(text: String, seconds: float = 2.5) -> void:
 
 
 func _refresh_stats() -> void:
-	_bars["health"].value = _stats.health
-	_bars["stamina"].value = _stats.stamina
-	_bars["hunger"].value = _stats.hunger
-	_bars["thirst"].value = _stats.thirst
-	_bars["stamina"].modulate.a = 0.5 if _stats.exhausted else 1.0
 	_death_panel.visible = _stats.dead
 
 
@@ -110,28 +100,6 @@ func _refresh_inventory() -> void:
 		var prefix := "[%s] " % key if key != "" else ""
 		lines.append("%s%s x%d" % [prefix, Items.display_name(id), count])
 	_inventory_label.text = "\n".join(lines) if not lines.is_empty() else "Inventory empty"
-
-
-func _make_bar(key: String) -> Control:
-	var row := HBoxContainer.new()
-	var label := _make_label(14)
-	label.text = BAR_LABELS[key]
-	label.custom_minimum_size.x = 70
-	row.add_child(label)
-
-	var bar := ProgressBar.new()
-	bar.max_value = SurvivalStats.MAX_VALUE
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(200, 14)
-	var background := StyleBoxFlat.new()
-	background.bg_color = Color(0, 0, 0, 0.5)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = BAR_COLORS[key]
-	bar.add_theme_stylebox_override("background", background)
-	bar.add_theme_stylebox_override("fill", fill)
-	row.add_child(bar)
-	_bars[key] = bar
-	return row
 
 
 func _make_label(size: int) -> Label:
