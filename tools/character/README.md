@@ -20,6 +20,9 @@ python3 weather.py                                     # grimy, patched, holed r
 # https://quaternius.com/packs/universalanimationlibrary.html and unzip it
 /tmp/bpyvenv/bin/python finish.py -- survivor.blend survivor_anim.blend survivor.glb \
     "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb"
+# Fighting clips only (no MPFB needed; REPO is this repository's path)
+/tmp/bpyvenv/bin/python combat.py -- $REPO/assets/characters/player.glb $REPO/assets/characters/player_combat.glb \
+    "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb"
 /tmp/bpyvenv/bin/python render.py -- survivor_anim.blend preview.png 8 Walk   # optional preview
 ```
 
@@ -30,6 +33,8 @@ python3 weather.py                                     # grimy, patched, holed r
 - `finish.py`: simplifies materials for glTF, tears the jumper's hem and
   sleeves, shrinks clothing textures to 1K, removes the eyes' cornea shell,
   retargets the UAL clips listed in `CLIPS`, and exports the .glb.
+- `combat.py`: retargets the UAL punches onto the rig read from `player.glb`
+  and exports `player_combat.glb` (skeleton and clips only).
 - `retarget.py`: copies UAL's T-pose mannequin animation onto the A-pose MPFB
   rig bone by bone in world space, so limbs point where the clip says despite
   different rest poses and proportions.

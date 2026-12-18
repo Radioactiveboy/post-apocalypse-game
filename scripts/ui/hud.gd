@@ -10,6 +10,7 @@ var _inventory_label: Label
 var _prompt_label: Label
 var _message_label: Label
 var _death_panel: ColorRect
+var _hurt_flash: ColorRect
 var _message_time := 0.0
 
 
@@ -40,6 +41,12 @@ func _ready() -> void:
 	_message_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_message_label)
+
+	_hurt_flash = ColorRect.new()
+	_hurt_flash.color = Color(0.6, 0.02, 0.0, 0.0)
+	_hurt_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hurt_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_hurt_flash)
 
 	_death_panel = ColorRect.new()
 	_death_panel.color = Color(0.15, 0.0, 0.0, 0.6)
@@ -79,6 +86,14 @@ func set_portrait_model(model_path: String, equipment: Equipment = null) -> void
 
 func set_prompt(text: String) -> void:
 	_prompt_label.text = text
+
+
+## A red flash over the screen when the player takes a blow; harder hits flash
+## brighter.
+func flash_hurt(damage: float) -> void:
+	_hurt_flash.color.a = clampf(0.12 + damage * 0.015, 0.0, 0.35)
+	var tween := _hurt_flash.create_tween()
+	tween.tween_property(_hurt_flash, "color:a", 0.0, 0.35).set_ease(Tween.EASE_OUT)
 
 
 func show_message(text: String, seconds: float = 2.5) -> void:
