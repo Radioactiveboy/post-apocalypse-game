@@ -14,6 +14,11 @@ const WALK_NAMES: Array[String] = ["walk", "walk_loop", "walking", "walk_fwd_loo
 const RUN_NAMES: Array[String] = ["run", "sprint", "sprint_loop", "jog_fwd_loop", "running"]
 const AIR_NAMES: Array[String] = ["jump", "jump_loop", "fall", "falling", "jump_idle"]
 const BLEND_TIME := 0.2
+## Ground speed (m/s) each clip was animated for. Playback is sped up or slowed
+## down to match the character's real speed, so the feet don't skate as much.
+const CLIP_SPEEDS := {"walk": 1.5, "run": 3.2}
+const MIN_PLAYBACK := 0.7
+const MAX_PLAYBACK := 2.0
 
 @export_file("*.glb", "*.gltf", "*.tscn") var model_path := ""
 ## glTF models face +Z while Godot's forward is -Z, so models are turned around.
@@ -45,10 +50,13 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 		state = "walk"
 	if not _clips.has(state):
 		state = "walk" if state == "run" and _clips.has("walk") else "idle"
-	if state == _current or not _clips.has(state):
+	if not _clips.has(state):
 		return
-	_current = state
-	_anim.play(_clips[state], BLEND_TIME)
+	if state != _current:
+		_current = state
+		_anim.play(_clips[state], BLEND_TIME)
+	var clip_speed: float = CLIP_SPEEDS.get(state, 0.0)
+	_anim.speed_scale = clampf(horizontal_speed / clip_speed, MIN_PLAYBACK, MAX_PLAYBACK) if clip_speed > 0.0 else 1.0
 
 
 ## Turns the body smoothly to face a world-space direction.

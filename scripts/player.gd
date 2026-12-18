@@ -6,8 +6,8 @@ extends CharacterBody3D
 signal prompt_changed(text: String)
 signal message(text: String)
 
-const WALK_SPEED := 5.0
-const SPRINT_SPEED := 9.0
+const WALK_SPEED := 2.6
+const SPRINT_SPEED := 6.5
 const JUMP_VELOCITY := 5.0
 const ACCELERATION := 12.0
 const MOUSE_SENSITIVITY := 0.0025

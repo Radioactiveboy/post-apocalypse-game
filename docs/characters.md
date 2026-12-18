@@ -6,6 +6,15 @@ into `assets/characters/`. `scripts/character/character_model.gd` loads it,
 finds its animations and plays idle/walk/run/jump from the player's movement.
 Until a model exists, a capsule stands in.
 
+## Current player model
+
+`assets/characters/player.glb` is a survivor built with MPFB 2 entirely from
+scripts (`tools/character/`): male, about 1.89 m, olive work overalls with dirt
+and wear, boots, short hair, `game_engine` rig (UE-style bone names), and
+hand-keyed Idle, Walk, Run and Jump clips. About 30k triangles and 7 MB.
+Everything is CC0. Swap in Mixamo or Quaternius animations later for more
+natural motion.
+
 ## Recommended pipeline (free)
 
 1. **Body: MPFB 2 (MakeHuman for Blender).** Free Blender add-on; its output is
