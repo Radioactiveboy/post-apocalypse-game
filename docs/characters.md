@@ -8,10 +8,19 @@ Until a model exists, a capsule stands in.
 
 ## Current player model
 
-`assets/characters/player.glb` is a survivor built with MPFB 2 entirely from
-scripts (`tools/character/`): male, about 1.89 m, olive work overalls with dirt
-and wear, boots, short hair, `game_engine` rig (UE-style bone names). About 30k
-triangles and 7.7 MB. Everything is CC0.
+`assets/characters/player.glb` is an underhive scavenger built with MPFB 2
+entirely from scripts (`tools/character/`): male, about 1.89 m, short hair,
+`game_engine` rig (UE-style bone names). He wears scavenged rags: a moth-eaten
+knit jumper gone grey-brown with soot, its sleeves torn off below the elbow and
+its hem ragged, with darned patches and see-through holes; wrapped trousers
+with patches and holes; cracked leather boots; fingerless cloth hand wraps. His
+skin carries grime smudges. About 34k polygons and 10 MB. Everything is CC0
+(clothes from MakeHuman's shirts01, suits02 and gloves01 packs).
+
+The rips are cut into the textures' alpha (`weather.py` paints holes and
+patches; `finish.py` bakes the jumper's 3D shape into texture space to tear its
+hem and sleeves), and `CharacterLook` draws torn cloth with an alpha cut-out on
+both sides, so skin and the garment's inside show through.
 
 Its animations are motion capture from Quaternius' Universal Animation Library
 (CC0), retargeted onto the MPFB rig by `tools/character/retarget.py`:

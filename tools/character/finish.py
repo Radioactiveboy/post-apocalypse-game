@@ -3,10 +3,14 @@ args = sys.argv[sys.argv.index("--")+1:]
 src, out_blend, out_glb, UAL = args
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 bpy.ops.wm.open_mainfile(filepath=src)
-TEX = {"male_worksuit01_diffuse": "/tmp/character-build/tex/survivor_outfit_diffuse.png",
-       "shoes06_diffuse": "/tmp/character-build/tex/survivor_boots_diffuse.png",
-       "brown_eye": "/tmp/character-build/tex/survivor_eye.png"}
-ALPHA_PARTS = ("short02", "eyebrow", "eyelashes")
+T = "/tmp/character-build/tex/"
+TEX = {"shirt-knit": T + "survivor_sweater_diffuse.png",
+       "PantsViking": T + "survivor_pants_diffuse.png",
+       "BootsViking": T + "survivor_boots_diffuse.png",
+       "tex2": T + "survivor_wraps_diffuse.png",
+       "middleage_lightskinned_male_diffuse": T + "survivor_skin_diffuse.png",
+       "brown_eye": T + "survivor_eye.png"}
+ALPHA_PARTS = ("short02", "eyebrow", "eyelashes", "fisherman_sweater", "viking_pants")
 
 # --- Materials: plain Principled BSDF with direct texture links (exports cleanly to glTF).
 for mat in bpy.data.materials:
@@ -31,6 +35,70 @@ for mat in bpy.data.materials:
     if "high-poly" in mat.name:
         bsdf.inputs["Roughness"].default_value = 0.12  # wet, glossy eyes
     bsdf.inputs["Metallic"].default_value = 0.0
+    # Clothing detail maps at 1K are plenty at game distance and keep the
+    # web download down.
+    for n in nt.nodes:
+        if n.type == 'TEX_IMAGE' and n.image and n.image.size[0] > 1024 and mat.name.split(".", 1)[1] not in ("body", "short02", "teeth_base"):
+            n.image.scale(1024, 1024)
+
+# --- Rags: tear the jumper's hem and cut its sleeves off raggedly below the
+# elbow, through the texture's alpha (the body underneath is kept, so skin
+# shows through). Positions are baked from the mesh into texture space first.
+import numpy as np
+def tatter(obj, keep, res=512):
+    mat = obj.active_material
+    tex = next(n for n in mat.node_tree.nodes if n.type == 'TEX_IMAGE' and n.name.lower().startswith("diffuse"))
+    img = tex.image
+    w, h = img.size
+    pos = np.full((res, res, 3), np.nan, np.float32)
+    me = obj.data
+    me.calc_loop_triangles()
+    uv = me.uv_layers.active.data
+    for tri in me.loop_triangles:
+        p = np.array([me.vertices[v].co for v in tri.vertices], np.float32)
+        t = np.array([uv[l].uv for l in tri.loops], np.float32) * res
+        t[:, 1] = res - t[:, 1]
+        x0, y0 = np.floor(t.min(0)).astype(int).clip(0, res - 1)
+        x1, y1 = np.ceil(t.max(0)).astype(int).clip(0, res - 1)
+        ys, xs = np.mgrid[y0:y1 + 1, x0:x1 + 1]
+        q = np.stack([xs + 0.5, ys + 0.5], -1)
+        a, b, c = t
+        den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(den) < 1e-9:
+            continue
+        l0 = ((b[1] - c[1]) * (q[..., 0] - c[0]) + (c[0] - b[0]) * (q[..., 1] - c[1])) / den
+        l1 = ((c[1] - a[1]) * (q[..., 0] - c[0]) + (a[0] - c[0]) * (q[..., 1] - c[1])) / den
+        l2 = 1 - l0 - l1
+        inside = (l0 >= -0.02) & (l1 >= -0.02) & (l2 >= -0.02)
+        val = l0[..., None] * p[0] + l1[..., None] * p[1] + l2[..., None] * p[2]
+        pos[ys[inside], xs[inside]] = val[inside]
+    # Upsample to the texture size, filling gaps with the nearest baked value.
+    from PIL import Image
+    chans = []
+    for k in range(3):
+        ch = pos[..., k]
+        filled = np.where(np.isnan(ch), np.nanmean(ch), ch)
+        chans.append(np.asarray(Image.fromarray(filled).resize((w, h), Image.BILINEAR)))
+    full = np.stack(chans, -1)
+    rng = np.random.default_rng(11)
+    def nz(scales):
+        o = np.zeros((h, w), np.float32)
+        for sc, wt in scales:
+            o += np.asarray(Image.fromarray(rng.random((sc, sc)).astype(np.float32)).resize((w, h), Image.BICUBIC)) * wt
+        return o
+    ragged = nz(((12, .55), (48, .3), (400, .15)))
+    cut = keep(full, ragged)  # True where the cloth stays
+    px = np.array(img.pixels[:], np.float32).reshape(h, w, 4)[::-1]
+    px[..., 3] = np.minimum(px[..., 3], cut.astype(np.float32))
+    out_path = T + obj.name.split(".", 1)[1] + "_tattered.png"
+    rag = Image.fromarray((px.clip(0, 1) * 255).astype(np.uint8), "RGBA")
+    rag.resize((min(w, 1024), min(h, 1024)), Image.LANCZOS).save(out_path)  # PNG keeps alpha; 1K keeps it small
+    tex.image = bpy.data.images.load(out_path)
+    mat.node_tree.links.new(tex.outputs["Alpha"], next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs["Alpha"])
+
+sweater = next(o for o in bpy.data.objects if o.name.endswith("fisherman_sweater"))
+hem = min(v.co.z for v in sweater.data.vertices)
+tatter(sweater, lambda p, n: (p[..., 2] > hem - 0.01 + n * 0.05) & (np.abs(p[..., 0]) < 0.47 - n * 0.07))
 
 # --- Eyes: MPFB's eye mesh has a cornea shell whose texture area is
 # transparent. glTF can't keep that cheaply, so the shell would render as a pale
