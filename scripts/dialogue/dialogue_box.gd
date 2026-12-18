@@ -1,0 +1,437 @@
+class_name DialogueBox
+extends CanvasLayer
+## The conversation window: the speaker's name, their line typed out with
+## their voice (DialogueVoice), and the player's replies as numbered choices.
+## Conversations come from DialogueLibrary.
+##
+## Keys: 1-9 or click to pick a reply, E / Space / Enter to skip the typing or
+## carry on, Esc to walk away. The player can't move while it's open.
+
+signal closed
+
+const GROUP := "dialogue_box"
+const HOVER_PATH := "res://assets/audio/ui/hover.ogg"
+const CONFIRM_PATH := "res://assets/audio/ui/confirm.ogg"
+## A voice blip every this many letters.
+const LETTERS_PER_BLIP := 2
+## Ignore keys for this long after opening, so the E that opened it doesn't
+## also skip the first line.
+const OPEN_GRACE_MS := 200
+const WIDTH := 820.0
+## The conversation camera: over the player's shoulder, looking at the NPC.
+const SHOT_SHOULDER := 0.8
+const SHOT_BACK := 0.9
+const SHOT_HEIGHT := 1.7
+const SHOT_BLEND := 0.45
+
+var _npc: Npc
+var _player: Node
+var _conversation := {}
+var _node := {}
+## Choices on screen: [choice Dictionary, affordable bool].
+var _choices: Array = []
+var _reveal := 0.0
+var _letters := 0
+var _opened_at := 0
+var _had_mouse_captured := false
+var _camera: Camera3D
+var _previous_camera: Camera3D
+
+var _panel: PanelContainer
+var _name_label: Label
+var _line: Label
+var _choice_list: VBoxContainer
+var _hint: Label
+var _voice: AudioStreamPlayer
+var _ui_sound: AudioStreamPlayer
+
+
+## Opens a conversation between the player and an NPC, making the box the
+## first time it's needed.
+static func open_for(npc: Npc, player: Node) -> void:
+	var box := player.get_tree().get_first_node_in_group(GROUP) as DialogueBox
+	if box == null:
+		box = DialogueBox.new()
+		box.name = "DialogueBox"
+		player.get_tree().current_scene.add_child(box)
+	box.start(npc, player)
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	layer = 5
+	visible = false
+	_build()
+	_voice = AudioStreamPlayer.new()
+	_voice.bus = &"Voices"
+	add_child(_voice)
+	_ui_sound = AudioStreamPlayer.new()
+	_ui_sound.bus = &"SFX"
+	_ui_sound.volume_db = -8.0
+	add_child(_ui_sound)
+
+
+func is_open() -> bool:
+	return _npc != null
+
+
+func start(npc: Npc, player: Node) -> void:
+	if is_open():
+		return
+	_conversation = DialogueLibrary.get_conversation(npc.dialogue_id)
+	if _conversation.is_empty():
+		return
+	_npc = npc
+	_player = player
+	_opened_at = Time.get_ticks_msec()
+	npc.in_conversation = true
+	npc.stop()
+	npc.stop_action()
+	npc.face(player.global_position)
+	npc.talk_started.emit()
+	player.set("input_locked", true)
+	_had_mouse_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_voice.stream = DialogueVoice.stream_for(npc.voice)
+	_frame_shot()
+	visible = true
+	var first := "again" if DialogueState.knows(npc.npc_id) and _conversation.has("again") else "start"
+	_go(first)
+
+
+func close() -> void:
+	if not is_open():
+		return
+	var npc := _npc
+	_npc = null
+	visible = false
+	_voice.stop()
+	if is_instance_valid(npc):
+		npc.in_conversation = false
+		npc.talk_ended.emit()
+	if is_instance_valid(_player):
+		_player.set("input_locked", false)
+	if _had_mouse_captured:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if _camera:
+		_camera.queue_free()
+		_camera = null
+	if is_instance_valid(_previous_camera):
+		_previous_camera.make_current()
+	closed.emit()
+
+
+## Turns the player to the NPC and cuts to a camera over their shoulder,
+## blending from the game camera.
+func _frame_shot() -> void:
+	var player_3d := _player as Node3D
+	if player_3d == null:
+		return
+	var to_npc := _npc.global_position - player_3d.global_position
+	to_npc.y = 0.0
+	if to_npc.length_squared() < 0.01:
+		return
+	to_npc = to_npc.normalized()
+	var body := player_3d.get_node_or_null("Model") as Node3D
+	if body:
+		body.rotation.y = atan2(-to_npc.x, -to_npc.z)
+	_previous_camera = get_viewport().get_camera_3d()
+	var right := to_npc.cross(Vector3.UP)
+	var eye := player_3d.global_position + Vector3.UP * SHOT_HEIGHT + right * SHOT_SHOULDER - to_npc * SHOT_BACK
+	var target := _npc.global_position + Vector3.UP * (1.05 * _npc.model.scale.y)
+	_camera = Camera3D.new()
+	_camera.name = "ConversationCamera"
+	_camera.fov = 50.0
+	_camera.far = 600.0
+	get_tree().current_scene.add_child(_camera)
+	var shot := Transform3D(Basis.IDENTITY, eye).looking_at(target)
+	if _previous_camera:
+		_camera.global_transform = _previous_camera.global_transform
+		_camera.fov = _previous_camera.fov
+		var tween := _camera.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(_camera, "global_transform", shot, SHOT_BLEND)
+		tween.tween_property(_camera, "fov", 50.0, SHOT_BLEND)
+	else:
+		_camera.global_transform = shot
+	_camera.make_current()
+
+
+func _go(node_id: String) -> void:
+	if node_id == "" or not _conversation.has(node_id):
+		close()
+		return
+	_node = _conversation[node_id]
+	_apply(_node)
+	_name_label.text = _npc.shown_name().to_upper()
+	var text: Variant = _node.get("text", "...")
+	if text is Array:
+		text = (text as Array).pick_random()
+	_line.text = String(text).format({"name": _npc.display_name})
+	_line.visible_characters = 0
+	_reveal = 0.0
+	_letters = 0
+	_choices = _available_choices()
+	_clear_choices()
+	_hint.text = "[E] Skip"
+
+
+## Effects of reaching a node: introductions, flags, gifts.
+func _apply(node: Dictionary) -> void:
+	if node.get("intro", false):
+		DialogueState.meet(_npc.npc_id)
+	_set_flags(node.get("set", []))
+	var gifts: Dictionary = node.get("give", {})
+	for id: String in gifts:
+		var inventory: Inventory = _player.get("inventory")
+		var given := inventory.add(id, gifts[id]) if inventory else 0
+		var item := Items.display_name(id).to_lower()
+		_tell_player("Received %s" % item if given > 0 else "No room for the %s" % item)
+
+
+func _available_choices() -> Array:
+	var result: Array = []
+	var source: Dictionary = _node
+	if not _node.has("choices") and _node.has("choices_from"):
+		source = _conversation.get(_node["choices_from"], {})
+	for choice: Dictionary in source.get("choices", []):
+		if choice.has("if") and not DialogueState.has_flag(choice["if"]):
+			continue
+		if choice.has("unless") and DialogueState.has_flag(choice["unless"]):
+			continue
+		if choice.get("once", false) and DialogueState.has_flag(_once_flag(choice)):
+			continue
+		result.append([choice, _can_pay(choice.get("cost", {}))])
+	return result
+
+
+func _process(delta: float) -> void:
+	if not is_open():
+		return
+	if not is_instance_valid(_npc):
+		close()
+		return
+	_npc.face(_player.global_position)
+	var total := _line.get_total_character_count()
+	if _line.visible_characters >= total or _line.visible_characters < 0:
+		return
+	_reveal += DialogueVoice.chars_per_second(_npc.voice) * delta
+	var shown := mini(int(_reveal), total)
+	var text := _line.text
+	for i in range(_line.visible_characters, shown):
+		if i < text.length() and _is_letter(text[i]):
+			_letters += 1
+			if _letters % LETTERS_PER_BLIP == 1:
+				DialogueVoice.blip(_voice, _npc.voice)
+		elif i < text.length() and text[i] in ".!?":
+			_reveal -= 4.0  # A beat at the end of a sentence.
+	_line.visible_characters = shown
+	if shown >= total:
+		_show_choices()
+
+
+func _finish_reveal() -> void:
+	_line.visible_characters = -1
+	_show_choices()
+
+
+func _show_choices() -> void:
+	if _choice_list.get_child_count() > 0:
+		return
+	if _choices.is_empty():
+		var label := "Continue" if _node.has("next") else "Leave"
+		_add_choice_button(1, label, true, _advance)
+		_hint.text = "[E] %s" % label
+		return
+	for i in _choices.size():
+		var choice: Dictionary = _choices[i][0]
+		var affordable: bool = _choices[i][1]
+		var text: String = choice["text"]
+		if choice.has("cost"):
+			text += "  (%s)" % _cost_text(choice["cost"])
+		_add_choice_button(i + 1, text, affordable, _pick.bind(i))
+	_hint.text = "[1-%d] Reply   [Esc] Leave" % _choices.size()
+
+
+func _advance() -> void:
+	_play_ui(CONFIRM_PATH)
+	_go(_node.get("next", ""))
+
+
+func _pick(index: int) -> void:
+	if index < 0 or index >= _choices.size() or not _choices[index][1]:
+		return
+	var choice: Dictionary = _choices[index][0]
+	_play_ui(CONFIRM_PATH)
+	var cost: Dictionary = choice.get("cost", {})
+	var inventory: Inventory = _player.get("inventory")
+	for id: String in cost:
+		inventory.remove(id, cost[id])
+	if not cost.is_empty():
+		_tell_player("Gave %s" % _cost_text(cost))
+	if choice.get("once", false):
+		DialogueState.set_flag(_once_flag(choice))
+	_set_flags(choice.get("set", []))
+	_go(choice.get("next", ""))
+
+
+func _input(event: InputEvent) -> void:
+	if not is_open() or not event is InputEventKey:
+		return
+	get_viewport().set_input_as_handled()
+	if not event.pressed or event.echo or Time.get_ticks_msec() - _opened_at < OPEN_GRACE_MS:
+		return
+	var key := (event as InputEventKey).physical_keycode
+	if event.is_action("release_mouse"):
+		close()
+	elif event.is_action("interact") or key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		if _line.visible_characters >= 0 and _line.visible_characters < _line.get_total_character_count():
+			_finish_reveal()
+		elif _choices.is_empty():
+			_advance()
+	elif key >= KEY_1 and key <= KEY_9:
+		if _line.visible_characters >= 0 and _line.visible_characters < _line.get_total_character_count():
+			_finish_reveal()
+		elif _choices.is_empty() and key == KEY_1:
+			_advance()
+		else:
+			_pick(key - KEY_1)
+
+
+func _can_pay(cost: Dictionary) -> bool:
+	var inventory: Inventory = _player.get("inventory")
+	for id: String in cost:
+		if inventory == null or inventory.count(id) < int(cost[id]):
+			return false
+	return true
+
+
+func _cost_text(cost: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for id: String in cost:
+		var item := Items.display_name(id).to_lower()
+		parts.append("%d %s" % [cost[id], item])
+	return ", ".join(parts)
+
+
+func _once_flag(choice: Dictionary) -> String:
+	return "once:%s:%s" % [_npc.npc_id, choice["text"]]
+
+
+func _set_flags(flags: Variant) -> void:
+	if flags is String:
+		DialogueState.set_flag(flags)
+	elif flags is Array:
+		for flag: String in flags:
+			DialogueState.set_flag(flag)
+
+
+func _tell_player(text: String) -> void:
+	if _player.has_signal("message"):
+		_player.emit_signal("message", text)
+
+
+func _play_ui(path: String) -> void:
+	if ResourceLoader.exists(path):
+		_ui_sound.stream = load(path)
+		_ui_sound.play()
+
+
+static func _is_letter(c: String) -> bool:
+	var code := c.unicode_at(0)
+	return (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or (code >= 48 and code <= 57)
+
+
+# --- Layout ----------------------------------------------------------------
+
+func _build() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	_panel = PanelContainer.new()
+	_panel.add_theme_stylebox_override("panel", UiStyle.window_box())
+	_panel.anchor_left = 0.5
+	_panel.anchor_right = 0.5
+	_panel.anchor_top = 1.0
+	_panel.anchor_bottom = 1.0
+	_panel.offset_left = -WIDTH / 2.0
+	_panel.offset_right = WIDTH / 2.0
+	_panel.offset_bottom = -36.0
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	root.add_child(_panel)
+
+	var grunge := TextureRect.new()
+	grunge.texture = UiStyle.grunge()
+	grunge.stretch_mode = TextureRect.STRETCH_TILE
+	grunge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	grunge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(grunge)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	_panel.add_child(column)
+
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	_name_label = UiStyle.title("", 18)
+	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_name_label)
+	_hint = Label.new()
+	_hint.add_theme_font_size_override("font_size", 13)
+	_hint.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	header.add_child(_hint)
+
+	var rule := ColorRect.new()
+	rule.color = UiStyle.EDGE_DIM
+	rule.custom_minimum_size = Vector2(0.0, 1.0)
+	column.add_child(rule)
+
+	_line = Label.new()
+	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_line.custom_minimum_size = Vector2(WIDTH - 40.0, 54.0)
+	_line.add_theme_font_size_override("font_size", 19)
+	_line.add_theme_color_override("font_color", UiStyle.TEXT)
+	_line.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_line.add_theme_constant_override("shadow_offset_y", 1)
+	column.add_child(_line)
+
+	_choice_list = VBoxContainer.new()
+	_choice_list.add_theme_constant_override("separation", 2)
+	column.add_child(_choice_list)
+
+
+func _clear_choices() -> void:
+	for child in _choice_list.get_children():
+		_choice_list.remove_child(child)
+		child.queue_free()
+
+
+func _add_choice_button(number: int, text: String, enabled: bool, action: Callable) -> void:
+	var button := Button.new()
+	button.text = "%d.  %s" % [number, text]
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.disabled = not enabled
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_color_override("font_color", UiStyle.ACCENT)
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.92, 0.7))
+	button.add_theme_color_override("font_disabled_color", UiStyle.TEXT_DIM.darkened(0.3))
+	var empty := StyleBoxEmpty.new()
+	empty.content_margin_left = 8.0
+	empty.content_margin_top = 4.0
+	empty.content_margin_bottom = 4.0
+	button.add_theme_stylebox_override("normal", empty)
+	button.add_theme_stylebox_override("disabled", empty)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var hover := UiStyle.box(Color(0.9, 0.72, 0.38, 0.12), Color(0.9, 0.72, 0.38, 0.35), 1, 2)
+	hover.content_margin_left = 8.0
+	hover.content_margin_top = 4.0
+	hover.content_margin_bottom = 4.0
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
+	button.mouse_entered.connect(func() -> void:
+		if not button.disabled:
+			_play_ui(HOVER_PATH))
+	button.pressed.connect(action)
+	_choice_list.add_child(button)

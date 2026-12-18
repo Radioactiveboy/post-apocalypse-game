@@ -1,0 +1,268 @@
+class_name Npc
+extends CharacterBody3D
+## A person in the world, built on the same body as the player: the player's
+## model and animations (CharacterModel), dressed differently (NpcLook), with
+## a NavigationAgent3D to find its way round the level.
+##
+## Npc only knows how to walk somewhere, face something, play an action and
+## be talked to. What it decides to do comes from a brain node added as a
+## child: NpcRoutine for townsfolk going about their day; an enemy can bring
+## its own. Brains call walk_to(), face(), play_action() and listen for
+## `arrived`.
+##
+## Give it a `dialogue_id` (a conversation in DialogueLibrary) and the player
+## can walk up and press E to talk.
+
+signal arrived
+## Walking was given up: no path, or stuck behind something.
+signal blocked
+signal talk_started
+signal talk_ended
+
+const MODEL_PATH := "res://assets/characters/player.glb"
+## A stroll; the walk clip plays at about 1.15x.
+const WALK_SPEED := 1.3
+const RUN_SPEED := 4.5
+const ACCELERATION := 8.0
+## How fast an NPC turns to face something, against 10 for walking turns.
+const TURN_RATE := 5.0
+## Stuck if slower than this for STUCK_TIME seconds while trying to walk.
+const STUCK_SPEED := 0.15
+const STUCK_TIME := 2.5
+const TALK_RADIUS := 1.2
+## Clips NPCs use for their tasks, on top of the locomotion set.
+const ACTIONS := {
+	"interact": [["interact"], false],
+	"pick_up": [["pick_up", "pickup"], false],
+	"crouch": [["crouch", "crouch_idle", "crouch_idle_loop"], true],
+	"hit": [["hit", "hit_chest"], false],
+	"death": [["death", "death01"], false],
+}
+
+## Stable id, used for what the player has learned about this person.
+@export var npc_id := ""
+## Shown once the player knows it; until then `role` is shown.
+@export var display_name := "Stranger"
+## Shown before the player knows their name ("Noodle cook").
+@export var role := "Stranger"
+@export var dialogue_id := ""
+## See NpcLook.
+@export var look := {}
+## See DialogueVoice.
+@export var voice := {}
+## Stays exactly where it was put, even inside other collision (a cook
+## behind a counter): no walking, gravity or pushing.
+@export var anchored := false
+
+var model: CharacterModel
+var agent: NavigationAgent3D
+## True while the player is talking to this NPC; brains should pause.
+var in_conversation := false
+
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _walking := false
+var _speed := WALK_SPEED
+var _safe_velocity := Vector3.ZERO
+var _face_point := Vector3.INF
+var _stuck_time := 0.0
+var _action := ""
+var _chatter: AudioStreamPlayer3D
+var _bubble: Label3D
+var _bubble_time := 0.0
+
+
+func _ready() -> void:
+	add_to_group("npcs")
+	collision_layer = 1
+	collision_mask = 1
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = 1.8
+	var collision := CollisionShape3D.new()
+	collision.shape = capsule
+	collision.position.y = 0.9
+	add_child(collision)
+
+	model = CharacterModel.new()
+	model.name = "Model"
+	model.model_path = MODEL_PATH
+	add_child(model)
+	for key: String in ACTIONS:
+		var names: Array[String] = []
+		names.assign(ACTIONS[key][0])
+		model.add_action(key, names, ACTIONS[key][1])
+	NpcLook.apply(model, look)
+
+	agent = NavigationAgent3D.new()
+	agent.name = "Agent"
+	agent.radius = 0.4
+	agent.height = 1.8
+	agent.path_desired_distance = 0.6
+	agent.target_desired_distance = 0.35
+	agent.path_max_distance = 2.0
+	agent.avoidance_enabled = true
+	agent.neighbor_distance = 6.0
+	agent.max_speed = RUN_SPEED
+	agent.time_horizon_agents = 1.2
+	agent.velocity_computed.connect(func(safe: Vector3) -> void: _safe_velocity = safe)
+	add_child(agent)
+	if anchored:
+		agent.avoidance_enabled = false
+		collision_mask = 0
+
+	if dialogue_id != "":
+		var zone := NpcTalkZone.new()
+		zone.name = "TalkZone"
+		zone.npc = self
+		add_child(zone)
+
+	_chatter = AudioStreamPlayer3D.new()
+	_chatter.name = "Voice"
+	_chatter.bus = &"Voices"
+	_chatter.unit_size = 3.0
+	_chatter.max_distance = 18.0
+	_chatter.volume_db = -6.0
+	_chatter.position.y = 1.65
+	add_child(_chatter)
+
+
+## The name to show the player: their name once introduced, else their role.
+func shown_name() -> String:
+	return display_name if DialogueState.knows(npc_id) else role
+
+
+## Starts walking to a point on the navigation mesh.
+func walk_to(target: Vector3, run := false) -> void:
+	stop_action()
+	_speed = RUN_SPEED if run else WALK_SPEED
+	agent.target_position = target
+	_walking = true
+	_stuck_time = 0.0
+	_face_point = Vector3.INF
+
+
+func stop() -> void:
+	_walking = false
+	if agent:
+		agent.target_position = global_position
+
+
+func is_walking() -> bool:
+	return _walking
+
+
+## Turns (smoothly) to look at a point, until told otherwise or walking.
+func face(point: Vector3) -> void:
+	_face_point = point
+
+
+## Plays a task clip from ACTIONS ("interact", "pick_up", "crouch"...).
+## One-shots end by themselves (see is_action_done); "crouch" holds until
+## stop_action() or walking.
+func play_action(key: String) -> void:
+	if model == null:
+		return
+	_action = key
+	model.play_action_smooth(key)
+
+
+func stop_action() -> void:
+	_action = ""
+
+
+func is_action_done() -> bool:
+	return _action == "" or model.is_action_done()
+
+
+## Says a short line out loud: a speech bubble over the head for a few
+## seconds, with the voice muttering along.
+func say(text: String, seconds := 3.5) -> void:
+	if _bubble == null:
+		_bubble = Label3D.new()
+		_bubble.name = "Speech"
+		_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_bubble.font_size = 36
+		_bubble.pixel_size = 0.004
+		_bubble.outline_size = 10
+		_bubble.outline_modulate = Color(0.0, 0.0, 0.0, 0.85)
+		_bubble.modulate = Color(1.0, 0.93, 0.78)
+		_bubble.width = 420.0
+		_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_bubble.position.y = 2.15
+		add_child(_bubble)
+	_bubble.text = text
+	_bubble.visible = true
+	_bubble.modulate.a = 1.0
+	_bubble.outline_modulate.a = 0.85
+	_bubble_time = seconds
+	mutter(clampi(text.length() / 3, 3, 14))
+
+
+## A line of muttered chatter, heard nearby (see DialogueVoice).
+func mutter(syllables: int) -> void:
+	if _chatter == null:
+		return
+	DialogueVoice.babble(_chatter, voice, syllables)
+
+
+func _process(delta: float) -> void:
+	if _bubble_time > 0.0:
+		_bubble_time -= delta
+		var fade := clampf(_bubble_time / 0.5, 0.0, 1.0)
+		_bubble.modulate.a = fade
+		_bubble.outline_modulate.a = fade * 0.85
+		if _bubble_time <= 0.0:
+			_bubble.visible = false
+
+
+func _physics_process(delta: float) -> void:
+	if anchored:
+		_turn_and_animate(Vector3.ZERO, delta)
+		return
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	else:
+		velocity.y = 0.0
+
+	var desired := Vector3.ZERO
+	if _walking and not in_conversation:
+		if agent.is_navigation_finished():
+			_walking = false
+			arrived.emit()
+		else:
+			var next := agent.get_next_path_position()
+			var to_next := next - global_position
+			to_next.y = 0.0
+			if to_next.length_squared() > 0.0001:
+				desired = to_next.normalized() * _speed
+	agent.velocity = desired
+	var target := _safe_velocity if _walking and not in_conversation else Vector3.ZERO
+	velocity.x = move_toward(velocity.x, target.x, ACCELERATION * delta)
+	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * delta)
+	move_and_slide()
+
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if _walking and not in_conversation:
+		_stuck_time = _stuck_time + delta if flat.length() < STUCK_SPEED else 0.0
+		if _stuck_time > STUCK_TIME:
+			_walking = false
+			blocked.emit()
+	_turn_and_animate(flat, delta)
+
+
+func _turn_and_animate(flat: Vector3, delta: float) -> void:
+	var speed := flat.length()
+	if speed > 0.3:
+		model.face_direction(flat, delta)
+	elif _face_point != Vector3.INF:
+		var to_point := _face_point - global_position
+		to_point.y = 0.0
+		if to_point.length_squared() > 0.01:
+			model.face_direction(to_point, delta * TURN_RATE / 10.0)  # Slower than walking turns.
+
+	if _action != "":
+		if model.is_action_done():
+			_action = ""
+		else:
+			return
+	model.update_locomotion(speed, anchored or is_on_floor(), RUN_SPEED)

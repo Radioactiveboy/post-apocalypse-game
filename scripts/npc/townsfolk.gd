@@ -1,0 +1,126 @@
+class_name Townsfolk
+extends Node3D
+## Brings a level to life: bakes the navigation mesh NPCs walk on, spawns the
+## people in NpcCast, and hands out the spots they go to (Marker3Ds in the
+## "npc_spot" group, with a "task" meta and a "face" meta for where to look),
+## one person per spot.
+##
+## Add it as the last child of a level, after the level has placed its
+## spots. Everything happens a frame later, once the level is in the tree.
+
+const SPOT_GROUP := "npc_spot"
+## Time between any two NPCs calling out, so they don't all shout at once.
+const BARK_GAP_MS := 6000
+
+## Where NPCs can walk: the navigation mesh is only baked inside this box.
+@export var bounds := AABB(Vector3(-31.5, -0.5, -31.5), Vector3(63.0, 3.5, 63.0))
+## Random wander points are picked inside this square (half-size, metres).
+@export var wander_half_size := 17.0
+
+var player: Node3D
+var region: NavigationRegion3D
+
+var _spots: Array[Marker3D] = []
+var _claims := {}  # Marker3D -> Npc
+var _last_bark := -BARK_GAP_MS
+
+
+func _ready() -> void:
+	_setup.call_deferred()
+
+
+func _setup() -> void:
+	player = get_tree().current_scene.get_node_or_null("Player") as Node3D
+	region = NpcNavigation.bake(self, get_parent(), bounds)
+	for node in get_tree().get_nodes_in_group(SPOT_GROUP):
+		if node is Marker3D and get_parent().is_ancestor_of(node):
+			_spots.append(node)
+	_spawn(NpcCast.atrium())
+
+
+## Claims a free spot whose task is one of `tasks` (repeats weigh more).
+## Returns null if they're all taken.
+func claim_spot(tasks: Array[String], npc: Npc) -> Marker3D:
+	var free: Array[Marker3D] = []
+	for spot in _spots:
+		if _claims.has(spot):
+			continue
+		var task: String = spot.get_meta("task", "")
+		for i in tasks.count(task):
+			free.append(spot)
+	if free.is_empty():
+		return null
+	var spot: Marker3D = free.pick_random()
+	_claims[spot] = npc
+	return spot
+
+
+func release_spot(spot: Marker3D) -> void:
+	_claims.erase(spot)
+
+
+## A random reachable point near the middle of the level.
+func random_point() -> Vector3:
+	var map := get_world_3d().navigation_map
+	for attempt in 12:
+		var target := Vector3(randf_range(-wander_half_size, wander_half_size), 0.0, randf_range(-wander_half_size, wander_half_size))
+		var point := NavigationServer3D.map_get_closest_point(map, target)
+		if point.distance_to(target) < 1.0:
+			return point
+	return NavigationServer3D.map_get_random_point(map, 1, true)
+
+
+## True if nobody has called out for a while; reserves the next shout.
+func can_bark() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _last_bark < BARK_GAP_MS:
+		return false
+	_last_bark = now
+	return true
+
+
+func _spawn(people: Array) -> void:
+	var people_node := Node3D.new()
+	people_node.name = "People"
+	add_child(people_node)
+	for entry: Dictionary in people:
+		var npc := Npc.new()
+		npc.name = String(entry["name"]).to_pascal_case()
+		npc.npc_id = entry["id"]
+		npc.display_name = entry["name"]
+		npc.role = entry["role"]
+		npc.dialogue_id = entry.get("dialogue", "")
+		npc.look = entry.get("look", {})
+		npc.voice = entry.get("voice", {})
+		var routine := NpcRoutine.new()
+		routine.name = "Routine"
+		routine.town = self
+		routine.likes.assign(entry.get("likes", []))
+		routine.wander_chance = entry.get("wander", 0.25)
+		var spot: Marker3D = null
+		if entry.has("post"):
+			spot = _first_spot(entry["post"])
+			routine.post = spot
+			npc.anchored = true
+			if spot:
+				_claims[spot] = npc
+		else:
+			spot = claim_spot(routine.likes, npc)
+		if spot:
+			npc.position = to_local(spot.global_position)
+		else:
+			npc.position = Vector3(randf_range(-10.0, 10.0), 0.05, randf_range(-10.0, 10.0))
+		npc.add_child(routine)
+		people_node.add_child(npc)
+		if spot:
+			var facing: Vector3 = spot.get_meta("face", spot.global_position + Vector3.FORWARD)
+			var to_face := facing - spot.global_position
+			npc.model.rotation.y = atan2(-to_face.x, -to_face.z)
+			routine.begin_at(spot)
+
+
+func _first_spot(task: String) -> Marker3D:
+	for spot in _spots:
+		if spot.get_meta("task", "") == task and not _claims.has(spot):
+			return spot
+	return null
