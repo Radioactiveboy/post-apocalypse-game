@@ -3,7 +3,7 @@ extends PanelContainer
 ## Top-left HUD card: a headshot of the player with small Health, Food and
 ## Water icons under it, and a thin stamina strip along the bottom of the
 ## portrait. Call bind() with the player's stats and set_model() with their
-## model scene.
+## model scene and equipment, so worn gear shows on the headshot.
 
 const PORTRAIT_SIZE := 88
 const HEALTH_COLOR := Color(0.85, 0.22, 0.2)
@@ -53,11 +53,12 @@ func bind(stats: SurvivalStats) -> void:
 	_refresh()
 
 
-func set_model(model_path: String) -> void:
+func set_model(model_path: String, equipment: Equipment = null) -> void:
 	_portrait.set_model_path(model_path)
+	_portrait.set_equipment(equipment)
 
 
-## Redraws the headshot, e.g. after equipping a hat.
+## Redraws the headshot. Gear changes already redraw it on their own.
 func refresh_portrait() -> void:
 	_portrait.refresh()
 

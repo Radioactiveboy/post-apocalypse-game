@@ -129,7 +129,7 @@ func _add_hud() -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.bind(player.stats, player.inventory)
-	hud.set_portrait_model(player.MODEL_PATH)
+	hud.set_portrait_model(player.MODEL_PATH, player.equipment)
 	player.prompt_changed.connect(hud.set_prompt)
 	player.message.connect(hud.show_message)
 
@@ -141,15 +141,6 @@ func _add_hud() -> void:
 	backpack.use_requested.connect(player.use_slot)
 	backpack.drop_requested.connect(player.drop)
 	player.stats.died.connect(backpack.set_open.bind(false))
-	player.equipment.changed.connect(_refresh_portrait.bind(hud), CONNECT_DEFERRED)
-
-
-## Redraws the HUD's character headshot so worn gear shows on it. Looked up by
-## name so this works whether or not the HUD has a character card yet.
-func _refresh_portrait(hud: Hud) -> void:
-	var card: Variant = hud.get("_card")
-	if card is Object and (card as Object).has_method("refresh_portrait"):
-		(card as Object).call("refresh_portrait")
 
 
 func _static_body(mesh: Mesh, shape: Shape3D, pos: Vector3) -> StaticBody3D:
