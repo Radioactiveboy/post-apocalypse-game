@@ -11,7 +11,7 @@ const SLOT_BONES := {
 ## Where to put gear when the model has no skeleton (the capsule stand-in).
 const FALLBACK_OFFSETS := {"head": Vector3(0.0, 1.8, 0.0)}
 ## Offset from the head bone's origin (the top of the neck) to the hat's band.
-const HAT_OFFSET := Vector3(0.0, 0.085, 0.0)
+const HAT_OFFSET := Vector3(0.0, 0.1, 0.0)
 
 var _model: Node3D
 var _equipment: Equipment
@@ -47,16 +47,16 @@ static func make_straw_hat() -> Node3D:
 	hat.add_child(_mesh(brim, Vector3(0.0, 0.006, 0.0)))
 
 	var crown := CylinderMesh.new()
-	crown.top_radius = 0.075
-	crown.bottom_radius = 0.1
-	crown.height = 0.1
+	crown.top_radius = 0.08
+	crown.bottom_radius = 0.108
+	crown.height = 0.11
 	crown.radial_segments = 20
 	crown.material = straw
-	hat.add_child(_mesh(crown, Vector3(0.0, 0.06, 0.0)))
+	hat.add_child(_mesh(crown, Vector3(0.0, 0.065, 0.0)))
 
 	var ribbon := CylinderMesh.new()
-	ribbon.top_radius = 0.098
-	ribbon.bottom_radius = 0.102
+	ribbon.top_radius = 0.105
+	ribbon.bottom_radius = 0.11
 	ribbon.height = 0.025
 	ribbon.radial_segments = 20
 	ribbon.material = band

@@ -15,6 +15,7 @@ var key: Variant = 0
 var item_id := ""
 
 var _swatch: Panel
+var _icon: TextureRect
 var _name_label: Label
 var _count_label: Label
 var _placeholder: Label
@@ -28,14 +29,21 @@ func _init(slot_kind: String, slot_key: Variant, placeholder: String = "") -> vo
 	custom_minimum_size = Vector2(SIZE, SIZE)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	_style = StyleBoxFlat.new()
-	_style.bg_color = Color(0.1, 0.1, 0.09, 0.85)
-	_style.border_color = Color(0.35, 0.33, 0.28)
-	_style.set_border_width_all(2)
-	_style.set_corner_radius_all(4)
+	_style = UiStyle.box(UiStyle.BG_DARK, UiStyle.EDGE_DIM, 1, 3)
+	_style.shadow_color = Color(UiStyle.ACCENT, 0.0)
+	_style.shadow_size = 5
 	add_theme_stylebox_override("panel", _style)
+	# A faint inner bevel so empty slots read as recessed.
+	var bevel := Panel.new()
+	bevel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bevel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	var bevel_style := UiStyle.box(Color(1, 1, 1, 0.02), Color(0, 0, 0, 0.5), 1, 2)
+	bevel_style.border_width_bottom = 0
+	bevel_style.border_width_right = 0
+	bevel.add_theme_stylebox_override("panel", bevel_style)
+	add_child(bevel)
 
-	_placeholder = _label(11, Color(1, 1, 1, 0.25))
+	_placeholder = _label(10, Color(UiStyle.TEXT_DIM, 0.35))
 	_placeholder.text = placeholder
 	_placeholder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_placeholder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -47,6 +55,13 @@ func _init(slot_kind: String, slot_key: Variant, placeholder: String = "") -> vo
 	_swatch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7)
 	add_child(_swatch)
 
+	_icon = TextureRect.new()
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	add_child(_icon)
+
 	_name_label = _label(12, Color.WHITE)
 	_name_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_name_label.offset_bottom = -8.0  # Leave room for the count.
@@ -55,7 +70,7 @@ func _init(slot_kind: String, slot_key: Variant, placeholder: String = "") -> vo
 	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_name_label)
 
-	_count_label = _label(13, Color.WHITE)
+	_count_label = _label(13, UiStyle.TEXT)
 	_count_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 4)
 	_count_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_count_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -71,8 +86,11 @@ func _init(slot_kind: String, slot_key: Variant, placeholder: String = "") -> vo
 func set_item(id: String, count: int) -> void:
 	item_id = id
 	var has_item := id != ""
-	_swatch.visible = has_item
-	_name_label.visible = has_item
+	var icon: Texture2D = ItemIcons.icons.get(id) if has_item else null
+	_icon.texture = icon
+	_icon.visible = icon != null
+	_swatch.visible = has_item and icon == null
+	_name_label.visible = has_item and icon == null
 	_placeholder.visible = not has_item
 	_count_label.text = str(count) if count > 1 else ""
 	if has_item:
@@ -126,7 +144,8 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 
 func _set_hovered(on: bool) -> void:
 	_hovered = on
-	_style.border_color = Color(0.85, 0.75, 0.45) if on else Color(0.35, 0.33, 0.28)
+	_style.border_color = UiStyle.ACCENT if on else UiStyle.EDGE_DIM
+	_style.shadow_color = Color(UiStyle.ACCENT, 0.25 if on else 0.0)
 
 
 func _label(size: int, color: Color) -> Label:

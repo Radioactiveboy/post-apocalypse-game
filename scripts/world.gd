@@ -131,7 +131,7 @@ func _add_hud() -> void:
 	var backpack := InventoryScreen.new()
 	backpack.name = "InventoryScreen"
 	add_child(backpack)
-	backpack.bind(player.inventory, player.equipment)
+	backpack.bind(player.inventory, player.equipment, player.MODEL_PATH)
 	backpack.opened_changed.connect(func(open: bool) -> void: player.input_locked = open)
 	backpack.use_requested.connect(player.use_slot)
 	backpack.drop_requested.connect(player.drop)

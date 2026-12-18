@@ -21,7 +21,7 @@ func _ready() -> void:
 	collision.shape = shape
 	collision.position.y = 0.4
 	add_child(collision)
-	_visual = _build_visual()
+	_visual = build_visual(item_id)
 	add_child(_visual)
 
 
@@ -38,7 +38,8 @@ func prompt() -> String:
 	return "[E] Pick up %s" % label
 
 
-func _build_visual() -> Node3D:
+## The placeholder mesh for an item, also used for backpack icons.
+static func build_visual(item_id: String) -> Node3D:
 	if item_id == "straw_hat":
 		return GearVisuals.make_straw_hat()
 	var def: Dictionary = Items.DEFS.get(item_id, {})
