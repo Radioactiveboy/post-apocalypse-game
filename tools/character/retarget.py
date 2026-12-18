@@ -106,11 +106,48 @@ def root_speed(src, clip):
 	return Vector((b.x - a.x, b.y - a.y)).length / ((end - start) / scene.render.fps)
 
 
-def retarget(arm, src, clip, name, loop=True, pitch=None):
+def _mean(quats):
+	ref = quats[0]
+	acc = Quaternion((0.0, 0.0, 0.0, 0.0))
+	for q in quats:
+		acc = acc + (q if ref.dot(q) >= 0 else -q)
+	return acc.normalized()
+
+
+def _soften(poses, soften):
+	"""Calms a clip down bone by bone.
+
+	soften: {bone name prefix: (swing, settle)}. swing scales how far the bone
+	moves away from its average pose over the clip (0.6 = 60% of the swing);
+	settle moves that average pose part of the way back to the rest pose
+	(0.5 = halfway), e.g. to straighten a forward lean. The prefix "pelvis_bob"
+	scales the hip's up and down movement instead.
+	"""
+	names = poses[0][0].keys()
+	for bone in names:
+		rule = next((v for k, v in soften.items() if bone.startswith(k)), None)
+		if rule is None:
+			continue
+		swing, settle = rule
+		mean = _mean([p[0][bone] for p in poses])
+		target = Quaternion().slerp(mean, 1.0 - settle) if mean.w >= 0 else Quaternion().slerp(-mean, 1.0 - settle)
+		for basis, _ in poses:
+			q = basis[bone]
+			offset = mean.inverted() @ (q if mean.dot(q) >= 0 else -q)
+			basis[bone] = (target @ Quaternion().slerp(offset, swing)).normalized()
+	if "pelvis_bob" in soften:
+		bob = soften["pelvis_bob"][0]
+		mean_z = sum(loc.y for _, loc in poses) / len(poses)
+		for _, loc in poses:
+			loc.y = mean_z + (loc.y - mean_z) * bob
+
+
+def retarget(arm, src, clip, name, loop=True, pitch=None, soften=None):
 	"""Bakes UAL clip `clip` from armature `src` onto `arm` as action `name`.
 
 	pitch: {bone: degrees} tilts those bones up (+) or down in world space on
 	top of the clip, e.g. to lift the head of an idle that looks at the floor.
+	soften: see _soften().
 	"""
 	pitch = {k: Matrix.Rotation(math.radians(-v), 3, "X") for k, v in (pitch or {}).items()}
 	tb, sb = arm.data.bones, src.data.bones
@@ -160,6 +197,8 @@ def retarget(arm, src, clip, name, loop=True, pitch=None):
 			glob[n] = pg @ pr.inverted() @ tgt_rest[n] @ basis[n].to_matrix()
 		offset = (src.pose.bones["pelvis"].head - src_pelvis) * scale
 		poses.append((basis, tgt_pelvis_rest.inverted() @ offset))
+	if soften:
+		_soften(poses, soften)
 	if loop and len(poses) > 1:
 		poses[-1] = poses[0]
 

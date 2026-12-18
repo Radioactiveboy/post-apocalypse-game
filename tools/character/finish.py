@@ -57,10 +57,17 @@ FPS = 30
 bpy.context.scene.render.fps = FPS
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 src = retarget.import_source(UAL)
-CLIPS = [  # (UAL clip, our name, loops[, {bone: degrees to tilt up}])
+# UAL's jog pumps its arms hard and leans in; calm it to a steadier run.
+# {bone prefix: (share of swing kept, share of average pose eased back to rest)}
+CALM_RUN = {
+    "clavicle": (0.5, 0.4), "upperarm": (0.55, 0.35), "lowerarm": (0.65, 0.4), "hand": (0.7, 0.0),
+    "spine": (0.7, 0.5), "neck": (0.6, 0.5), "head": (0.5, 0.5), "pelvis": (0.75, 0.3),
+    "thigh": (0.85, 0.0), "calf": (0.75, 0.2), "pelvis_bob": (0.65, 0.0),
+}
+CLIPS = [  # (UAL clip, our name, loops[, {bone: degrees to tilt up}[, soften]])
     ("Idle_Loop", "Idle", True, {"neck_01": 4, "head": 10}),  # UAL's idle looks at the floor
     ("Walk_Loop", "Walk", True),
-    ("Jog_Fwd_Loop", "Run", True),
+    ("Jog_Fwd_Loop", "Run", True, None, CALM_RUN),
     ("Sprint_Loop", "Sprint", True),
     ("Jump_Start", "Jump_Start", False),
     ("Jump_Loop", "Jump", True),
