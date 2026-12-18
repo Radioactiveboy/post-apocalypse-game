@@ -16,7 +16,21 @@ are also uploaded to a private itch.io page.
 
 Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
 (click to capture the mouse, Esc to release it). E picks up loot,
-1 eats, 2 drinks, 3 uses a first aid kit.
+1 eats, 2 drinks, 3 uses a first aid kit. Tab or I opens the backpack.
+
+## Backpack and equipment
+
+The backpack has 24 slots and carries up to 25 kg. Each item has a weight and
+stacks up to a limit (10 cans, 5 water bottles, 3 first aid kits, 20 scrap).
+Drag a stack onto another slot to move it, onto the same item to stack it, or
+out of the window to drop it on the ground; Shift+click splits a stack in half,
+and Sort merges and tidies everything. Right-click uses food, water and medkits,
+or puts on and takes off wearable items. Loot that doesn't fit stays where it is.
+
+The Equipment tab has slots for head, face, torso, hands, legs, feet and back,
+with the backpack alongside so you can drag gear on and off. You start with a
+straw hat to try it out; worn items show on the character and don't count
+towards the weight limit. Items are defined in `scripts/survival/items.gd`.
 
 ## Survival basics
 

@@ -2,12 +2,15 @@ class_name Items
 extends RefCounted
 ## Item definitions. "eat", "drink" and "heal" say what using one does;
 ## items without them are materials, kept for crafting later.
+## "weight" is in kg per item, "stack" is how many fit in one backpack slot,
+## and "equip" names the equipment slot a wearable item goes in.
 
 const DEFS := {
-	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1"},
-	"water": {"name": "Water bottle", "drink": 45.0, "color": Color(0.35, 0.6, 0.85), "key": "2"},
-	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3"},
-	"scrap": {"name": "Scrap metal", "color": Color(0.5, 0.5, 0.52)},
+	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "stack": 10, "short": "Can"},
+	"water": {"name": "Water bottle", "drink": 45.0, "color": Color(0.35, 0.6, 0.85), "key": "2", "weight": 0.5, "stack": 5, "short": "H2O"},
+	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3", "weight": 0.8, "stack": 3, "short": "+"},
+	"scrap": {"name": "Scrap metal", "color": Color(0.5, 0.5, 0.52), "weight": 1.5, "stack": 20, "short": "Scrap"},
+	"straw_hat": {"name": "Straw hat", "color": Color(0.85, 0.72, 0.42), "weight": 0.3, "stack": 1, "equip": "head", "short": "Hat", "description": "Keeps the sun off. Barely."},
 }
 
 ## The order items show in the HUD and the action that uses each.
@@ -25,6 +28,45 @@ static func display_name(id: String) -> String:
 static func is_usable(id: String) -> bool:
 	var def: Dictionary = DEFS.get(id, {})
 	return def.has("eat") or def.has("drink") or def.has("heal")
+
+
+static func weight(id: String) -> float:
+	return DEFS.get(id, {}).get("weight", 0.0)
+
+
+static func max_stack(id: String) -> int:
+	return DEFS.get(id, {}).get("stack", 1)
+
+
+static func color(id: String) -> Color:
+	return DEFS.get(id, {}).get("color", Color.WHITE)
+
+
+static func short_name(id: String) -> String:
+	return DEFS.get(id, {}).get("short", display_name(id).left(4))
+
+
+## The equipment slot an item is worn in, or "" if it can't be worn.
+static func equip_slot(id: String) -> String:
+	return DEFS.get(id, {}).get("equip", "")
+
+
+## One or two lines describing an item, for tooltips.
+static func describe(id: String) -> String:
+	var def: Dictionary = DEFS.get(id, {})
+	var lines: PackedStringArray = [display_name(id)]
+	if def.has("description"):
+		lines.append(def["description"])
+	if def.has("eat"):
+		lines.append("Food +%d" % int(def["eat"]))
+	if def.has("drink"):
+		lines.append("Water +%d" % int(def["drink"]))
+	if def.has("heal"):
+		lines.append("Health +%d" % int(def["heal"]))
+	if def.has("equip"):
+		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
+	lines.append("%.1f kg each, stacks to %d" % [weight(id), max_stack(id)])
+	return "\n".join(lines)
 
 
 ## Applies an item's effect to the stats.

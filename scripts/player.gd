@@ -1,7 +1,8 @@
 extends CharacterBody3D
 ## Third-person player: WASD to move, Shift to sprint, Space to jump,
-## mouse to look, E to pick things up, 1/2/3 to eat, drink or heal.
-## Click the window to capture the mouse, Esc to release it.
+## mouse to look, E to pick things up, 1/2/3 to eat, drink or heal,
+## Tab or I for the backpack. Click the window to capture the mouse, Esc to
+## release it.
 
 signal prompt_changed(text: String)
 signal message(text: String)
@@ -16,11 +17,17 @@ const MAX_PITCH := deg_to_rad(30.0)
 const SPRINT_STAMINA_PER_SECOND := 15.0
 const JUMP_STAMINA := 10.0
 const INTERACT_RADIUS := 1.8
+const DROP_DISTANCE := 1.2
+## What a fresh survivor carries.
+const STARTING_ITEMS := {"straw_hat": 1}
 ## Drop a rigged humanoid here to replace the capsule (see docs/characters.md).
 const MODEL_PATH := "res://assets/characters/player.glb"
 
 var stats: SurvivalStats
 var inventory := Inventory.new()
+var equipment := Equipment.new()
+## True while a menu (the backpack) is open: no moving, looking or hotkeys.
+var input_locked := false
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _spawn: Vector3
@@ -39,6 +46,12 @@ func _ready() -> void:
 	_build_body()
 	_build_camera()
 	_build_interact_area()
+	_give_starting_items()
+
+
+func _give_starting_items() -> void:
+	for id: String in STARTING_ITEMS:
+		inventory.add(id, STARTING_ITEMS[id])
 
 
 func _build_body() -> void:
@@ -54,6 +67,11 @@ func _build_body() -> void:
 	_model.name = "Model"
 	_model.model_path = MODEL_PATH
 	add_child(_model)
+
+	var gear := GearVisuals.new()
+	gear.name = "Gear"
+	add_child(gear)
+	gear.bind(_model, equipment)
 
 
 func _build_camera() -> void:
@@ -87,6 +105,8 @@ func _build_interact_area() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if input_locked:
+		return
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("release_mouse"):
@@ -108,18 +128,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed("jump") and not stats.dead and stats.use_stamina(JUMP_STAMINA):
+	elif Input.is_action_just_pressed("jump") and not stats.dead and not input_locked and stats.use_stamina(JUMP_STAMINA):
 		velocity.y = JUMP_VELOCITY
 
 	var input := Vector2.ZERO
-	if not stats.dead:
+	if not stats.dead and not input_locked:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (_pivot.global_basis * Vector3(input.x, 0.0, input.y))
 	direction.y = 0.0
 	direction = direction.normalized()
 
 	var moving := direction.length_squared() > 0.0
-	var sprinting := moving and Input.is_action_pressed("sprint") and stats.can_sprint()
+	var sprinting := moving and not input_locked and Input.is_action_pressed("sprint") and stats.can_sprint()
 	if sprinting:
 		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * delta)
 	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
@@ -153,11 +173,55 @@ func _update_focus() -> void:
 
 
 func _pick_up(pickup: Pickup) -> void:
-	inventory.add(pickup.item_id, pickup.amount)
-	message.emit("Picked up %s" % Items.display_name(pickup.item_id))
+	var added := inventory.add(pickup.item_id, pickup.amount)
+	var item_name := Items.display_name(pickup.item_id)
+	if added == 0:
+		message.emit("No room in your backpack for %s" % item_name.to_lower())
+		return
+	if added < pickup.amount:
+		pickup.amount -= added
+		message.emit("Picked up %d %s, backpack full" % [added, item_name.to_lower()])
+		prompt_changed.emit(pickup.prompt())
+		return
+	message.emit("Picked up %s" % item_name)
 	_focused = null
 	prompt_changed.emit("")
 	pickup.queue_free()
+
+
+## Uses the item in a backpack slot (from the backpack screen).
+func use_slot(index: int) -> void:
+	var id: String = inventory.get_slot(index).get("id", "")
+	if id == "" or stats.dead or not Items.is_usable(id):
+		return
+	inventory.take_from_slot(index, 1)
+	Items.apply(id, stats)
+	message.emit("Used %s" % Items.display_name(id).to_lower())
+
+
+## Drops a whole backpack stack, or a worn item, on the ground in front.
+func drop(kind: String, key: Variant) -> void:
+	var id := ""
+	var amount := 1
+	if kind == "equipment":
+		id = equipment.get_item(key)
+		if id == "":
+			return
+		equipment.clear_slot(key)
+	else:
+		var taken := inventory.take_from_slot(key, 999)
+		if taken.is_empty():
+			return
+		id = taken["id"]
+		amount = taken["count"]
+	var pickup := Pickup.new()
+	pickup.item_id = id
+	pickup.amount = amount
+	var forward := -_model.global_basis.z
+	forward.y = 0.0
+	get_parent().add_child(pickup)
+	pickup.global_position = global_position + forward.normalized() * DROP_DISTANCE
+	message.emit("Dropped %s" % Items.display_name(id).to_lower())
 
 
 func _use_item(id: String) -> void:
@@ -172,6 +236,8 @@ func _use_item(id: String) -> void:
 
 func _respawn() -> void:
 	inventory.clear()
+	equipment.clear()
+	_give_starting_items()
 	stats.reset()
 	global_position = _spawn
 	velocity = Vector3.ZERO

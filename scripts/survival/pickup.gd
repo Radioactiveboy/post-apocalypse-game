@@ -39,6 +39,8 @@ func prompt() -> String:
 
 
 func _build_visual() -> Node3D:
+	if item_id == "straw_hat":
+		return GearVisuals.make_straw_hat()
 	var def: Dictionary = Items.DEFS.get(item_id, {})
 	var material := StandardMaterial3D.new()
 	material.albedo_color = def.get("color", Color.WHITE)
