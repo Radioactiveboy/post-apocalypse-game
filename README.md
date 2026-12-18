@@ -58,8 +58,9 @@ player uses it.
 ## Layout
 
 - `scenes/` Godot scenes (`main.tscn` is the entry point)
-- `scripts/` GDScript (`character/` models, `survival/` stats and items, `ui/` HUD)
+- `scripts/` GDScript (`character/` models, `survival/` stats and items, `ui/` HUD, `kit/` props kit)
 - `assets/characters/` character models (`.glb`)
+- `assets/kit/` CC0 textures, models and decals for the grime props kit (see [docs/props-kit.md](docs/props-kit.md))
 - `docs/` design notes
 - `export_presets.cfg` Web (single-threaded, no special headers needed), Windows, Linux
 - `.github/workflows/build.yml` CI build and itch.io upload
