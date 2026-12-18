@@ -40,7 +40,7 @@ Desktop can use 4K textures and the full face rig; web should get the LODs and
 
 ## Upgrades later
 
-- **Character Creator 5 + ActorCore (Reallusion, paid).** Most realistic
+- **Character Creator + ActorCore (Reallusion, paid).** Most realistic
   route that is still game-ready, with good skin, hair cards and facial
   expressions; exports FBX/glTF with LODs.
 - **MetaHuman.** Since June 2025 its licence allows use in Godot, but models
