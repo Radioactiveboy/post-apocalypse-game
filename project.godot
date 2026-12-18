@@ -5,11 +5,15 @@ config_version=5
 
 [application]
 
-config/name="Post Apocalypse Game"
-config/description="3D post-apocalyptic open-world simulator."
+config/name="Hive City - The Thirteenth Son"
+config/description="Grimdark sci-fi survival in the hive cities of Ichirio Prime."
 config/version="0.1.0"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
+
+[autoload]
+
+GameSettings="*res://scripts/settings/game_settings.gd"
 
 [display]
 

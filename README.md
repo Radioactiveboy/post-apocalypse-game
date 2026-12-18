@@ -1,6 +1,6 @@
-# Post Apocalypse Game
+# Hive City - The Thirteenth Son
 
-A 3D post-apocalyptic open-world simulator, built in [Godot 4.8](https://godotengine.org/) with GDScript.
+A 3D survival game set in the hive cities of Ichirio Prime, built in [Godot 4.8](https://godotengine.org/) with GDScript.
 
 ## Play the current build
 
@@ -17,6 +17,29 @@ are also uploaded to a private itch.io page.
 Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
 (click to capture the mouse, Esc to release it). E picks up loot,
 1 eats, 2 drinks, 3 uses a first aid kit. Tab or I opens the backpack.
+
+## Main menu and options
+
+The game opens on the title screen (`scenes/main_menu.tscn`): New Game, Load
+Game (a placeholder until saving exists), Options and Quit (desktop only).
+Options has volume sliders for Master, Music, Effects and Ambience, full
+screen, a screen effects strength slider and mouse sensitivity. Changes apply
+at once and are saved to `user://settings.cfg` by the `GameSettings` autoload
+(`scripts/settings/game_settings.gd`).
+
+Audio buses are laid out in `default_bus_layout.tres`: Music, SFX and Ambience,
+all sending to Master. Put new sounds on one of those so the sliders cover them.
+
+The menu theme and button blips are synthesised by scripts in `tools/audio/`
+(needs `numpy`, `scipy` and `ffmpeg`), so they have no third-party licences:
+
+```sh
+python3 tools/audio/menu_music.py assets/audio/music/hive_city_theme.ogg
+python3 tools/audio/ui_sounds.py assets/audio/ui
+```
+
+The title font is [Orbitron](https://github.com/theleagueof/orbitron) (SIL Open
+Font License, see `assets/fonts/OFL-Orbitron.txt`).
 
 ## Backpack and equipment
 
