@@ -205,7 +205,7 @@ func _build_environment() -> void:
 	environment.ssil_enabled = true
 
 	environment.glow_enabled = true
-	environment.glow_hdr_threshold = 0.9
+	environment.glow_hdr_threshold = 1.1
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	environment.set_glow_level(0, 0.0)
 	environment.set_glow_level(2, 1.0)

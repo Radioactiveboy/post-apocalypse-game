@@ -15,7 +15,7 @@ extends Resource
 @export var sun_energy := 1.2
 
 @export var ambient_color := Color(0.62, 0.5, 0.38)
-@export var ambient_energy := 0.8
+@export var ambient_energy := 1.15
 ## How much of the ambient light comes from the sky rather than ambient_color.
 @export var ambient_sky_contribution := 0.35
 
@@ -34,8 +34,8 @@ extends Resource
 @export var volumetric_emission := Color(0.04, 0.025, 0.015)
 @export var volumetric_anisotropy := 0.55
 
-@export var exposure := 1.4
-@export var glow_intensity := 0.7
+@export var exposure := 1.55
+@export var glow_intensity := 0.55
 @export var glow_bloom := 0.06
 
 ## Screen grade (see shaders/screen_grime.gdshader).
@@ -45,7 +45,7 @@ extends Resource
 @export var saturation := 0.78
 @export var contrast := 1.12
 @export var grain := 0.06
-@export var vignette := 0.55
+@export var vignette := 0.45
 
 
 ## Sodium street lamps through brown smog, teal shadows. The default mood
@@ -63,7 +63,7 @@ static func toxic() -> AtmospherePreset:
 	p.sun_color = Color(0.85, 1.0, 0.6)
 	p.sun_energy = 1.0
 	p.ambient_color = Color(0.3, 0.38, 0.22)
-	p.ambient_energy = 0.75
+	p.ambient_energy = 1.05
 	p.fog_color = Color(0.25, 0.32, 0.16)
 	p.fog_density = 0.012
 	p.fog_height_density = 0.07
@@ -89,7 +89,7 @@ static func neon() -> AtmospherePreset:
 	p.sun_color = Color(0.6, 0.72, 1.0)
 	p.sun_energy = 0.9
 	p.ambient_color = Color(0.2, 0.24, 0.38)
-	p.ambient_energy = 0.75
+	p.ambient_energy = 1.05
 	p.fog_color = Color(0.12, 0.14, 0.24)
 	p.fog_density = 0.008
 	p.fog_height_density = 0.04
