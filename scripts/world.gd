@@ -1,11 +1,16 @@
 extends Node3D
 ## Builds the placeholder test world: sky and sun, flat ground, and scattered
-## crates and ruined pillars to walk around. Replaced by Terrain3D later.
+## crates and ruined pillars to walk around, and loot to scavenge.
+## Replaced by Terrain3D later.
 
 const GROUND_SIZE := 400.0
 const PROP_COUNT := 120
 const PROP_RADIUS := 150.0
 const RNG_SEED := 1337
+const LOOT_COUNT := 60
+const LOOT_RADIUS := 60.0
+## Rarer items are listed fewer times.
+const LOOT_TABLE: Array[String] = ["canned_food", "canned_food", "canned_food", "water", "water", "water", "medkit", "scrap", "scrap"]
 
 
 func _ready() -> void:
@@ -14,6 +19,8 @@ func _ready() -> void:
 	_add_sun()
 	_add_ground()
 	_add_props()
+	_add_loot()
+	_add_hud()
 
 
 func _add_environment() -> void:
@@ -34,6 +41,10 @@ func _add_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.66, 0.58, 0.46)
 	env.fog_density = 0.008
+	# Desktop (Forward+) only; the web renderer skips these, so they cost nothing there.
+	env.ssao_enabled = true
+	env.ssil_enabled = true
+	env.glow_enabled = true
 
 	var world_env := WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
@@ -93,6 +104,29 @@ func _add_props() -> void:
 		var prop := _static_body(mesh, shape, pos)
 		prop.rotation.y = rng.randf_range(0.0, TAU)
 		add_child(prop)
+
+
+func _add_loot() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RNG_SEED + 1
+	for i in LOOT_COUNT:
+		var pickup := Pickup.new()
+		pickup.item_id = LOOT_TABLE[rng.randi() % LOOT_TABLE.size()]
+		# Ring around the spawn so the first few finds are close by.
+		var angle := rng.randf() * TAU
+		var distance := rng.randf_range(4.0, LOOT_RADIUS)
+		pickup.position = Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+		add_child(pickup)
+
+
+func _add_hud() -> void:
+	var player := $Player
+	var hud := Hud.new()
+	hud.name = "Hud"
+	add_child(hud)
+	hud.bind(player.stats, player.inventory)
+	player.prompt_changed.connect(hud.set_prompt)
+	player.message.connect(hud.show_message)
 
 
 func _static_body(mesh: Mesh, shape: Shape3D, pos: Vector3) -> StaticBody3D:

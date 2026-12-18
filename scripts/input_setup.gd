@@ -10,6 +10,10 @@ const KEY_ACTIONS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE],
 	"sprint": [KEY_SHIFT],
+	"interact": [KEY_E],
+	"use_food": [KEY_1],
+	"use_water": [KEY_2],
+	"use_medkit": [KEY_3],
 	"release_mouse": [KEY_ESCAPE],
 }
 
