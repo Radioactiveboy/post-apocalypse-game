@@ -40,6 +40,8 @@ var _audio: AmbientAudio
 var _camera_dust: DustMotes
 var _tween: Tween
 var _web := false
+## Graphics preset in use, "low", "medium" or "high" (see apply_quality).
+var _quality := "high"
 
 
 func _ready() -> void:
@@ -61,8 +63,11 @@ func _ready() -> void:
 		_camera_dust.density = 0.18
 		_camera_dust.local_coords = false
 		add_child(_camera_dust)
+	var settings := get_node_or_null("/root/GameSettings")
+	if settings:
+		_quality = settings.graphics_quality
 	current = AtmospherePreset.named(preset_name)
-	apply(current)
+	apply_quality(_quality)
 	populate.call_deferred()
 
 
@@ -91,8 +96,8 @@ func apply(preset: AtmospherePreset) -> void:
 	environment.ambient_light_energy = preset.ambient_energy
 	environment.ambient_light_sky_contribution = preset.ambient_sky_contribution
 
-	# The web build has no volumetric fog, so its depth fog does more work.
-	var fog_boost := 1.35 if _web else 1.0
+	# Without volumetric fog (web, low preset) the depth fog does more work.
+	var fog_boost := 1.0 if environment.volumetric_fog_enabled else 1.35
 	environment.fog_light_color = preset.fog_color
 	environment.fog_density = preset.fog_density * fog_boost
 	environment.fog_height = preset.fog_height
@@ -108,6 +113,56 @@ func apply(preset: AtmospherePreset) -> void:
 	environment.glow_intensity = preset.glow_intensity
 	environment.glow_bloom = preset.glow_bloom
 	screen.apply(preset)
+
+
+## Sets the graphics preset: "high" is the full look, "medium" drops the
+## costliest extras (screen-space indirect light, two of the sun's four
+## shadow cascades, finer AO and fog), "low" also drops ambient occlusion,
+## volumetric fog and fire and lamp shadows, and renders at 75% resolution.
+## On the web most of these effects don't exist, so there it mainly sets
+## lamp shadows, the sun's cascades and resolution.
+func apply_quality(level: String) -> void:
+	_quality = level
+	var high := level == "high"
+	var low := level == "low"
+	environment.ssil_enabled = high
+	environment.ssao_enabled = not low
+	RenderingServer.environment_set_ssao_quality(
+		RenderingServer.ENV_SSAO_QUALITY_MEDIUM if high else RenderingServer.ENV_SSAO_QUALITY_LOW,
+		true, 0.5, 2, 50.0, 300.0)
+	environment.volumetric_fog_enabled = not _web and not low
+	RenderingServer.environment_set_volumetric_fog_volume_size(64 if high else 48, 64 if high else 48)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 80.0 if not low else 50.0
+	var viewport := get_viewport()
+	viewport.scaling_3d_scale = 0.75 if low else 1.0
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if _web or not low else Viewport.SCALING_3D_MODE_FSR
+	_budget_lights()
+	apply(current)
+
+
+## Every lamp in the level fades out with distance, so far-off ones cost
+## nothing, and their shadows fade out sooner. Lamps marked
+## `optional_shadow` lose their shadows on Low. (On the web, a shadowed
+## lamp is also drawn in its own pass, so it isn't dropped when a surface
+## is already lit by the most lamps the web renderer allows.)
+func _budget_lights() -> void:
+	var level := get_parent()
+	if level == null:
+		return
+	for node in level.find_children("*", "Light3D", true, false):
+		var light := node as Light3D
+		if light is DirectionalLight3D:
+			continue
+		if light.get_meta("optional_shadow", false):
+			light.shadow_enabled = _quality != "low"
+		if not light.get_meta("atmo_faded", false):
+			light.set_meta("atmo_faded", true)
+			var reach := (light as OmniLight3D).omni_range if light is OmniLight3D else (light as SpotLight3D).spot_range
+			light.distance_fade_enabled = true
+			light.distance_fade_begin = clampf(reach * 4.0, 30.0, 60.0)
+			light.distance_fade_length = 10.0
+			light.distance_fade_shadow = light.distance_fade_begin * 0.5
 
 
 ## Fades from the current mood to another preset (by name) over `seconds`.
@@ -168,6 +223,7 @@ func populate() -> void:
 			var zone_preset := String(marker.get_meta("preset", "amber"))
 			marker.body_entered.connect(_on_zone_body.bind(zone_preset, true))
 			marker.body_exited.connect(_on_zone_body.bind(zone_preset, false))
+	_budget_lights()
 
 
 func _build_environment() -> void:
