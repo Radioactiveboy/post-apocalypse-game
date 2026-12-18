@@ -22,7 +22,24 @@ static func concrete_floor() -> StandardMaterial3D:
 ## Painted, rusting steel. Tints are given dark-ish here (as the level was
 ## first dressed); they're lifted to suit the kit's scan.
 static func metal_panel(tint := Color(0.5, 0.5, 0.5)) -> StandardMaterial3D:
-	return GrimeMaterials.metal_panel(Color(minf(tint.r * 1.5, 1.0), minf(tint.g * 1.5, 1.0), minf(tint.b * 1.5, 1.0)))
+	return GrimeMaterials.metal_panel(panel_tint(tint))
+
+
+## The colour metal_panel() actually uses for `tint`.
+static func panel_tint(tint: Color) -> Color:
+	return Color(minf(tint.r * 1.5, 1.0), minf(tint.g * 1.5, 1.0), minf(tint.b * 1.5, 1.0))
+
+
+## metal_panel() tinted per vertex instead: pass panel_tint(tint) as the
+## MeshBatch colour. Many differently painted panels then share one
+## material (one draw call) instead of one material each.
+static func tinted_metal_panel() -> StandardMaterial3D:
+	if not _materials.has("tinted_metal_panel"):
+		var material := GrimeMaterials.metal_panel(Color.WHITE).duplicate() as StandardMaterial3D
+		material.vertex_color_use_as_albedo = true
+		material.vertex_color_is_srgb = true
+		_materials["tinted_metal_panel"] = material
+	return _materials["tinted_metal_panel"]
 
 
 static func rusted_metal() -> StandardMaterial3D:
