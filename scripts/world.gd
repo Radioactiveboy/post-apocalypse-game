@@ -125,6 +125,7 @@ func _add_hud() -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.bind(player.stats, player.inventory)
+	hud.set_portrait_model(player.MODEL_PATH)
 	player.prompt_changed.connect(hud.set_prompt)
 	player.message.connect(hud.show_message)
 
