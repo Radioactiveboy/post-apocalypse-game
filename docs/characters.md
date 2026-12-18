@@ -1,0 +1,89 @@
+# Character models
+
+Characters are not built from primitives in code. Each one is a rigged,
+textured humanoid made in a character tool, exported as `.glb`, and dropped
+into `assets/characters/`. `scripts/character/character_model.gd` loads it,
+finds its animations and plays idle/walk/run/jump from the player's movement.
+Until a model exists, a capsule stands in.
+
+## Current player model
+
+`assets/characters/player.glb` is a survivor built with MPFB 2 entirely from
+scripts (`tools/character/`): male, about 1.89 m, olive work overalls with dirt
+and wear, boots, short hair, `game_engine` rig (UE-style bone names), and
+hand-keyed Idle, Walk, Run and Jump clips. About 30k triangles and 7 MB.
+Everything is CC0. Swap in Mixamo or Quaternius animations later for more
+natural motion.
+
+## Recommended pipeline (free)
+
+1. **Body: MPFB 2 (MakeHuman for Blender).** Free Blender add-on; its output is
+   CC0, so it can ship in the game with no credit or fees. Sliders for age,
+   build, face, skin; realistic PBR skin textures; game-ready "Game engine"
+   skeleton; built-in LODs ("proxy" meshes) and hair/eyebrow/eyelash assets.
+   Every character uses the same skeleton, so every NPC shares one animation set.
+2. **Clothing: post-apocalyptic gear.** Start with MPFB's clothes, then add
+   wear in Blender (dirt and rust masks, torn edges), or model/sculpt jackets,
+   gas masks, packs and kit. AI tools (Meshy, Tripo, Hunyuan3D) are useful for
+   quick props and gear pieces that are then cleaned up and skinned to the body.
+3. **Animations.** Quaternius Universal Animation Library 1 and 2 (CC0, 250+
+   clips, built for Godot), or Mixamo (free with an Adobe account, fine to use
+   in games). Retarget onto the MPFB skeleton in Blender, or in Godot with the
+   import dialog's Retarget > Bone Map set to `SkeletonProfileHumanoid`.
+4. **Export.** In Blender: File > Export > glTF 2.0 (.glb), with "Apply
+   modifiers", animations and skinning on. Name clips `Idle`, `Walk`, `Run`,
+   `Jump` (the loader also accepts Mixamo and Quaternius names).
+5. **Drop in.** Save as `assets/characters/player.glb`. Godot imports it on the
+   next editor open, and the player uses it automatically.
+
+## Step by step: the first character (MPFB 2)
+
+1. Install [Blender](https://www.blender.org/download/) (4.2 or newer).
+2. In Blender: Edit > Preferences > Get Extensions, search **MPFB**, Install.
+   ([extension page](https://extensions.blender.org/add-ons/mpfb/))
+3. Get the asset packs from [MPFB Downloads](https://static.makehumancommunity.org/mpfb/downloads.html)
+   (at least the system assets pack, plus clothes/hair packs you like), then
+   in the MPFB sidebar tab: Apply assets > Load pack from zip.
+4. MPFB tab > New human > From scratch. Under Model, set gender, age, muscle,
+   weight and face sliders. Under Skin, pick a realistic skin material.
+5. Add eyes, eyebrows, eyelashes and hair from Apply assets. Add base clothes
+   (trousers, shirt, boots) to dress up later.
+6. Rigging > Add standard rig, choose **Game engine**.
+7. Save the .blend into the repo as `assets/characters/source/player.blend`
+   so we can both keep editing it.
+8. Animations: load clips onto the rig (Quaternius or Mixamo), named
+   Idle/Walk/Run/Jump, or export without them and I'll retarget in Godot.
+9. File > Export > glTF 2.0, Format **glTF Binary (.glb)**, Include
+   "Selected objects" off, Mesh "Apply modifiers" on, Animation on. Save as
+   `assets/characters/player.glb`.
+
+## Budgets (so the web build still runs)
+
+| | Player | NPC (near) | NPC (far) |
+|---|---|---|---|
+| Triangles | 30-50k | 15-25k | 3-5k LOD |
+| Textures | 2K body, 2K head, 2K outfit | 1-2K atlased | shared 512 |
+| Bones | ~65 (no face bones on web) | same skeleton | same |
+
+Desktop can use 4K textures and the full face rig; web should get the LODs and
+2K textures via an export filter.
+
+## Upgrades later
+
+- **Character Creator + ActorCore (Reallusion, paid).** Most realistic
+  route that is still game-ready, with good skin, hair cards and facial
+  expressions; exports FBX/glTF with LODs.
+- **MetaHuman.** Since June 2025 its licence allows use in Godot, but models
+  are built for Unreal (very high poly, strand hair, Unreal-only face rig), so
+  they need heavy reduction before they would run here, and they would not run
+  on web at all without that.
+
+## Making it look "HD" in Godot
+
+The model is half of it; the other half is shading and light:
+
+- Skin: StandardMaterial3D with subsurface scattering (Forward+ only), a
+  normal map, and a roughness map. Eyes need a separate wet/clear coat layer.
+- Hair: hair cards with alpha-hash transparency, not strands.
+- Light: SSAO, SSIL and glow are on in the world environment (desktop only).
+  SDFGI or baked lightmaps come with the real terrain.
