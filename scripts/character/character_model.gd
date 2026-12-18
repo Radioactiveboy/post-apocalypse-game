@@ -19,7 +19,7 @@ const BLEND_TIME := 0.2
 ## Ground speed (m/s) each clip was animated for. Playback is sped up or slowed
 ## down to match the character's real speed, so the feet don't skate. Measured
 ## from the root motion of Quaternius' clips, scaled to the survivor's legs.
-const CLIP_SPEEDS := {"walk": 1.12, "run": 6.2}
+const CLIP_SPEEDS := {"walk": 1.12, "run": 5.4}
 const MIN_PLAYBACK := 0.7
 const MAX_PLAYBACK := 2.0
 ## Jump_Start opens with a crouch; by the time it plays the body is already

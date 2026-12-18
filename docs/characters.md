@@ -20,7 +20,7 @@ Its animations are motion capture from Quaternius' Universal Animation Library
 |---|---|---|
 | Idle | Idle_Loop (head lifted ~14 degrees) | standing |
 | Walk | Walk_Loop | walking (1.12 m/s at 1x) |
-| Run | Jog_Fwd_Loop | sprinting (6.2 m/s at 1x) |
+| Run | Jog_Fwd_Loop, calmed (smaller arm swing and stride, more upright, less bounce) | sprinting (about 5.4 m/s at 1x) |
 | Sprint | Sprint_Loop | not used yet |
 | Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | take-off, in the air, landing from a standstill |
 | Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | not used yet |
