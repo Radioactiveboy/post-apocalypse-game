@@ -39,6 +39,19 @@ kept above 60%, health slowly comes back. Sprinting and jumping cost stamina,
 and running it dry leaves you winded until it recovers a little. Cans, water
 bottles, first aid kits and scrap are scattered around the spawn.
 
+## Atmosphere
+
+`scripts/atmosphere/` sets the mood: `Atmosphere` builds the sky, sun, fog,
+bloom, a full-screen grime pass (grain, vignette, lens dirt, fringing, colour
+grade) and the ambient sound bed. Presets in `AtmospherePreset`: `amber` (the
+megablock default), `toxic`, `neon` and `wasteland`; `blend_to()` fades between
+them. Levels place `Marker3D`s in `atmo_*` groups (dust, drips, steam vents,
+beacons, falling litter, machinery hum, distant crowds, faulty lights, zones)
+and Atmosphere dresses them; see the comment at the top of `atmosphere.gd`.
+Run `scenes/atmosphere_demo.tscn` to see everything (1-4 switch presets, G
+toggles the screen grime). Sounds are synthesised by
+`tools/atmosphere/make_ambience.py`.
+
 ## Characters
 
 See [docs/characters.md](docs/characters.md) for how character models are
