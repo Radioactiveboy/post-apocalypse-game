@@ -3,7 +3,8 @@ extends SubViewport
 ## Renders a headshot of a character model into a small texture for the HUD.
 ## The model gets its own little world (camera, lights, no sky), is posed with
 ## its idle clip, and is drawn once; call refresh() to draw it again after the
-## model's look changes (new hat, new face).
+## model's look changes (new hat, new face). With set_equipment(), worn gear
+## shows on the headshot and it redraws whenever the gear changes.
 
 ## Bone to frame. MPFB, Mixamo and most humanoid rigs call it "head".
 const HEAD_BONES: Array[String] = ["head", "Head", "mixamorig:Head", "DEF-spine.006"]
@@ -19,6 +20,8 @@ const CAMERA_FOV := 30.0
 
 var _camera: Camera3D
 var _model: Node3D
+var _equipment: Equipment
+var _gear: GearVisuals
 
 
 func _init() -> void:
@@ -66,15 +69,29 @@ func set_model_path(path: String) -> bool:
 	_model = scene.instantiate() as Node3D
 	add_child(_model)
 	_pose_idle(_model)
+	_bind_gear()
 	refresh()
 	return true
+
+
+## Shows the items worn in this equipment on the headshot.
+func set_equipment(equipment: Equipment) -> void:
+	if _equipment:
+		_equipment.changed.disconnect(refresh)
+	_equipment = equipment
+	if equipment:
+		equipment.changed.connect(refresh)
+	_bind_gear()
+	refresh()
 
 
 ## Draws the portrait again on the next frame.
 func refresh() -> void:
 	if _model == null:
 		return
-	# Wait a frame so the idle pose and bone transforms are applied first.
+	# Wait so the idle pose, bone attachments and swapped gear (freed at the
+	# end of a frame) are all in place first.
+	await get_tree().process_frame
 	await get_tree().process_frame
 	if not is_instance_valid(_model):
 		return
@@ -82,6 +99,17 @@ func refresh() -> void:
 	var offset := Vector3(sin(CAMERA_YAW), 0.0, cos(CAMERA_YAW)) * CAMERA_DISTANCE
 	_camera.look_at_from_position(face + offset, face, Vector3.UP)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _bind_gear() -> void:
+	if _gear:
+		_gear.queue_free()
+		_gear = null
+	if _model == null or _equipment == null:
+		return
+	_gear = GearVisuals.new()
+	add_child(_gear)
+	_gear.bind(_model, _equipment)
 
 
 func _face_position() -> Vector3:

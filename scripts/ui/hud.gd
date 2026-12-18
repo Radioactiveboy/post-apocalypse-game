@@ -72,9 +72,9 @@ func bind(stats: SurvivalStats, inventory: Inventory) -> void:
 	_refresh_inventory()
 
 
-## Shows this model's headshot on the character card.
-func set_portrait_model(model_path: String) -> void:
-	_card.set_model(model_path)
+## Shows this model's headshot, wearing this equipment, on the character card.
+func set_portrait_model(model_path: String, equipment: Equipment = null) -> void:
+	_card.set_model(model_path, equipment)
 
 
 func set_prompt(text: String) -> void:
