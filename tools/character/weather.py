@@ -26,6 +26,7 @@ def weather(src, dst, recolor, grime=0.45, ramp=0.0):
     res = Image.fromarray((out * 255).astype(np.uint8))
     if alpha: res.putalpha(alpha)
     res.save(dst)
+
 D = "/root/.config/blender/5.3/extensions/.user/user_default/mpfb/data/clothes/"
 OLIVE = np.array([0.36, 0.34, 0.22], np.float32)
 SHIRT = np.array([0.62, 0.57, 0.48], np.float32)
@@ -39,3 +40,9 @@ def boots(a, lum, sat):
     return np.array([0.30, 0.20, 0.12], np.float32) * (lum / 0.4) ** 1.2
 weather(D + "male_worksuit01/male_worksuit01_diffuse.png", "/tmp/character-build/tex/survivor_outfit_diffuse.png", suit, grime=0.5, ramp=0.6)
 weather(D + "shoes06/shoes06_diffuse.png", "/tmp/character-build/tex/survivor_boots_diffuse.png", boots, grime=0.6)
+
+# Eyes: the raw sclera is near white and glows in sunlight; tone it down a bit.
+eye = Image.open(D + "../eyes/materials/brown_eye.png")
+e = np.asarray(eye, np.float32)
+e[..., :3] *= np.array([0.8, 0.77, 0.74], np.float32)
+Image.fromarray(e.astype(np.uint8), "RGBA").save("/tmp/character-build/tex/survivor_eye.png")

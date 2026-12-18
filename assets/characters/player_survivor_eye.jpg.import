@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://con1wi0r8dk6a"
-path="res://.godot/imported/player_brown_eye.jpg-6419d24e139efb8de4eae1c41f014252.ctex"
+uid="uid://daogog0ic2eii"
+path="res://.godot/imported/player_survivor_eye.jpg-e0816cfcc59a021a1818d1a34f0de460.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "2619616f665ec3b7547481057dc9a9bb"
+"md5": "47d129e4dd0c1df389e5fe3b23939c74"
 }
 
 [deps]
 
-source_file="res://assets/characters/player_brown_eye.jpg"
-dest_files=["res://.godot/imported/player_brown_eye.jpg-6419d24e139efb8de4eae1c41f014252.ctex"]
+source_file="res://assets/characters/player_survivor_eye.jpg"
+dest_files=["res://.godot/imported/player_survivor_eye.jpg-e0816cfcc59a021a1818d1a34f0de460.ctex"]
 
 [params]
 

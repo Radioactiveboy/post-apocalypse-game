@@ -10,10 +10,32 @@ Until a model exists, a capsule stands in.
 
 `assets/characters/player.glb` is a survivor built with MPFB 2 entirely from
 scripts (`tools/character/`): male, about 1.89 m, olive work overalls with dirt
-and wear, boots, short hair, `game_engine` rig (UE-style bone names), and
-hand-keyed Idle, Walk, Run and Jump clips. About 30k triangles and 7 MB.
-Everything is CC0. Swap in Mixamo or Quaternius animations later for more
-natural motion.
+and wear, boots, short hair, `game_engine` rig (UE-style bone names). About 30k
+triangles and 7.7 MB. Everything is CC0.
+
+Its animations are motion capture from Quaternius' Universal Animation Library
+(CC0), retargeted onto the MPFB rig by `tools/character/retarget.py`:
+
+| Clip | From UAL | Used for |
+|---|---|---|
+| Idle | Idle_Loop (head lifted ~14 degrees) | standing |
+| Walk | Walk_Loop | walking (1.12 m/s at 1x) |
+| Run | Jog_Fwd_Loop | sprinting (6.2 m/s at 1x) |
+| Sprint | Sprint_Loop | not used yet |
+| Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | take-off, in the air, landing from a standstill |
+| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | not used yet |
+| Pick_Up, Interact, Roll, Hit, Death | PickUp_Table, Interact, Roll, Hit_Chest, Death01 | not used yet |
+
+Godot strips a trailing `_Loop` from clip names on import, which is why the
+crouch idle shows up as `Crouch`. `scripts/character/character_model.gd` scales
+playback to the character's ground speed (clamped to 0.7x-2x) so the feet don't
+skate; the player's walk speed (1.8 m/s) was picked to suit the walk clip.
+
+`scripts/character/character_look.gd` adds the shading glTF can't carry:
+subsurface scattering and red transmittance on skin (Forward+ only), glossy
+clear-coated eyes, soft-edged double-sided hair and brows, and a light rim on
+everything. The eyes' cornea shell is removed at build time; it used to render
+as a pale film over the iris.
 
 ## Recommended pipeline (free)
 
@@ -28,8 +50,8 @@ natural motion.
    quick props and gear pieces that are then cleaned up and skinned to the body.
 3. **Animations.** Quaternius Universal Animation Library 1 and 2 (CC0, 250+
    clips, built for Godot), or Mixamo (free with an Adobe account, fine to use
-   in games). Retarget onto the MPFB skeleton in Blender, or in Godot with the
-   import dialog's Retarget > Bone Map set to `SkeletonProfileHumanoid`.
+   in games). `tools/character/retarget.py` retargets UAL onto the MPFB
+   skeleton; add a row to `CLIPS` in `finish.py` for each new clip.
 4. **Export.** In Blender: File > Export > glTF 2.0 (.glb), with "Apply
    modifiers", animations and skinning on. Name clips `Idle`, `Walk`, `Run`,
    `Jump` (the loader also accepts Mixamo and Quaternius names).

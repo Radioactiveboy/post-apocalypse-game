@@ -58,7 +58,11 @@ func _add_sun() -> void:
 	sun.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
 	sun.light_color = Color(1.0, 0.88, 0.7)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 120.0
+	# Shorter shadow range puts more shadow-map detail near the player, so the
+	# character's own shadows (arms on body, cap on face) come out crisp.
+	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_blur = 1.5
 	add_child(sun)
 
 
