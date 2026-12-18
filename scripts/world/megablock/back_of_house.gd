@@ -186,7 +186,7 @@ func build_corner_room(root: Node3D, side: int) -> void:
 			stash.contents = {"canned_food": 2, "water": 1}
 			stash.position = c + Vector3(-1.5, 0.0, -0.8)
 			root.add_child(stash)
-			_burn_barrel_light(root, c + Vector3(0.8, 0.0, 1.0))
+			level.burn_barrel(root, c + Vector3(0.8, 0.0, 1.0))
 		"storage":
 			for i in 3:
 				_shelf_row(batch, steel, Transform3D(Basis.IDENTITY, c + Vector3(-2.0 + i * 2.2, 0.0, -2.0)))
@@ -229,10 +229,6 @@ func _shelf_row(batch: MeshBatch, material: Material, xform: Transform3D) -> voi
 	for y: float in [0.2, 0.9, 1.6, 2.3]:
 		batch.box(material, Vector3(1.9, 0.04, 0.6), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, y, 0.0)), false)
 	batch.add_solid(Vector3(1.9, 2.4, 0.6), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, 0.0)))
-
-
-func _burn_barrel_light(root: Node3D, pos: Vector3) -> void:
-	GrimeKit.burn_barrel(root, pos)
 
 
 ## Splits the corridor's x span (-32..32) around the gaps.

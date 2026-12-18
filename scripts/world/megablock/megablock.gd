@@ -447,7 +447,7 @@ func _build_gate_hall() -> void:
 		MegablockKit.crate(root, Vector3(bx, 0.0, 36.0), side * 12.0)
 	_build_gate_colonnade(root)
 	MegablockKit.neon_sign(root, Vector3(-7.7, 3.2, 39.5), "KINGS TURF", Color(0.9, 0.15, 0.1), 90.0, 2.0)
-	_burn_barrel(root, Vector3(3.6, 0.0, 37.8))
+	burn_barrel(root, Vector3(3.6, 0.0, 37.8))
 	MegablockKit.rubbish_pile(root, Vector3(6.4, 0.0, 41.5), 1.3, 7)
 	MegablockKit.rubbish_pile(root, Vector3(-6.2, 0.0, 42.0), 1.0, 8)
 	MegablockKit.litter(root, Vector3(0.0, 0.0, 39.0), 6.0, 60, 77)
@@ -807,7 +807,7 @@ func _build_benches() -> void:
 func _build_atrium_clutter() -> void:
 	# Burn barrels where people gather.
 	for spot: Vector3 in [Vector3(-11.0, 0.0, 9.5), Vector3(12.5, 0.0, -10.0), Vector3(-12.0, 0.0, -13.0)]:
-		_burn_barrel(_props, spot)
+		burn_barrel(_props, spot)
 	# A row of market stalls on the west side, mostly abandoned.
 	for i in 3:
 		_stall(Vector3(-14.5, 0.0, -6.0 + i * 5.0), i)
@@ -855,51 +855,16 @@ func _build_atrium_clutter() -> void:
 	grates.build(_props, "Drains")
 
 
-func _burn_barrel(parent: Node3D, pos: Vector3) -> void:
+## A burn barrel from the kit with real flames in it (see BarrelFire).
+func burn_barrel(parent: Node3D, pos: Vector3) -> void:
 	var barrel := GrimeKit.burn_barrel(parent, pos)
 	barrel.name = "BurnBarrel"
 	var top := GrimeKit.bounds_of(barrel.get_child(0) as Node3D).end.y
-	_add_flames(barrel, Vector3(0.0, top - 0.05, 0.0))
+	var fire := BarrelFire.new()
+	fire.position.y = top - 0.05
+	barrel.add_child(fire)
 	var world_pos := to_local(parent.to_global(pos))
-	_hook("atmo_steam_vent", world_pos + Vector3(0.0, 1.2, 0.0), {"direction": Vector3.UP, "strength": 0.4, "smoke": true})
 	_clear_world(world_pos, 1.5)
-
-
-func _add_flames(parent: Node3D, pos: Vector3) -> void:
-	var flames := CPUParticles3D.new()
-	flames.name = "Flames"
-	flames.position = pos
-	flames.amount = 24
-	flames.lifetime = 0.7
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.vertex_color_use_as_albedo = true
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.albedo_texture = MegablockKit._soft_blot()
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
-	quad.material = material
-	flames.mesh = quad
-	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	flames.emission_sphere_radius = 0.18
-	flames.direction = Vector3.UP
-	flames.spread = 12.0
-	flames.gravity = Vector3(0.0, 1.5, 0.0)
-	flames.initial_velocity_min = 0.3
-	flames.initial_velocity_max = 0.8
-	flames.scale_amount_min = 0.2
-	flames.scale_amount_max = 0.4
-	var shrink := Curve.new()
-	shrink.add_point(Vector2(0.0, 1.0))
-	shrink.add_point(Vector2(1.0, 0.0))
-	flames.scale_amount_curve = shrink
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.8, 0.4))
-	ramp.set_color(1, Color(0.8, 0.15, 0.02, 0.0))
-	flames.color_ramp = ramp
-	parent.add_child(flames)
 
 
 func _stall(pos: Vector3, index: int) -> void:
