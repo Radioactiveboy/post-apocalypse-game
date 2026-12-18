@@ -27,6 +27,27 @@ Until a model exists, a capsule stands in.
 5. **Drop in.** Save as `assets/characters/player.glb`. Godot imports it on the
    next editor open, and the player uses it automatically.
 
+## Step by step: the first character (MPFB 2)
+
+1. Install [Blender](https://www.blender.org/download/) (4.2 or newer).
+2. In Blender: Edit > Preferences > Get Extensions, search **MPFB**, Install.
+   ([extension page](https://extensions.blender.org/add-ons/mpfb/))
+3. Get the asset packs from [MPFB Downloads](https://static.makehumancommunity.org/mpfb/downloads.html)
+   (at least the system assets pack, plus clothes/hair packs you like), then
+   in the MPFB sidebar tab: Apply assets > Load pack from zip.
+4. MPFB tab > New human > From scratch. Under Model, set gender, age, muscle,
+   weight and face sliders. Under Skin, pick a realistic skin material.
+5. Add eyes, eyebrows, eyelashes and hair from Apply assets. Add base clothes
+   (trousers, shirt, boots) to dress up later.
+6. Rigging > Add standard rig, choose **Game engine**.
+7. Save the .blend into the repo as `assets/characters/source/player.blend`
+   so we can both keep editing it.
+8. Animations: load clips onto the rig (Quaternius or Mixamo), named
+   Idle/Walk/Run/Jump, or export without them and I'll retarget in Godot.
+9. File > Export > glTF 2.0, Format **glTF Binary (.glb)**, Include
+   "Selected objects" off, Mesh "Apply modifiers" on, Animation on. Save as
+   `assets/characters/player.glb`.
+
 ## Budgets (so the web build still runs)
 
 | | Player | NPC (near) | NPC (far) |
