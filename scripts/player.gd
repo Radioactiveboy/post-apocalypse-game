@@ -14,7 +14,8 @@ const JUMP_VELOCITY := 5.0
 const ACCELERATION := 12.0
 const MOUSE_SENSITIVITY := 0.0025
 const MIN_PITCH := deg_to_rad(-70.0)
-const MAX_PITCH := deg_to_rad(30.0)
+## High enough to look up the megablock atrium to the sky.
+const MAX_PITCH := deg_to_rad(70.0)
 const SPRINT_STAMINA_PER_SECOND := 15.0
 const JUMP_STAMINA := 10.0
 const INTERACT_RADIUS := 1.8

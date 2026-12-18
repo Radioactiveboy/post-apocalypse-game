@@ -1,27 +1,12 @@
 extends Node3D
-## Builds the placeholder test world: flat ground, the camp
-## around the spawn point (see StartingArea), scattered crates and ruined
-## pillars to walk around, and loot to scavenge.
-## Replaced by Terrain3D later. Sky, sun, fog and mood come from Atmosphere.
-
-const GROUND_SIZE := 400.0
-const PROP_COUNT := 120
-const PROP_RADIUS := 150.0
-const RNG_SEED := 1337
-## Random props stay outside this radius, so the camp keeps its open ground.
-const CAMP_RADIUS := 22.0
-const LOOT_COUNT := 60
-const LOOT_RADIUS := 60.0
-## Rarer items are listed fewer times.
-const LOOT_TABLE: Array[String] = ["canned_food", "canned_food", "canned_food", "water", "water", "water", "medkit", "scrap", "scrap"]
+## Builds the world: the starting level (the ground floor of a megablock,
+## see Megablock and docs/lore.md), the HUD, and the atmosphere (sky, sun,
+## fog, mood and ambient sound, see Atmosphere).
 
 
 func _ready() -> void:
 	InputSetup.register()
-	_add_ground()
-	_add_starting_area()
-	_add_props()
-	_add_loot()
+	_add_level()
 	_add_hud()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
@@ -34,72 +19,10 @@ func _add_atmosphere() -> void:
 	add_child(atmosphere)
 
 
-func _add_ground() -> void:
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(GROUND_SIZE, GROUND_SIZE)
-	mesh.material = _flat_material(Color(0.36, 0.31, 0.24))
-
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(GROUND_SIZE, 1.0, GROUND_SIZE)
-
-	var ground := _static_body(mesh, shape, Vector3(0.0, -0.5, 0.0))
-	ground.name = "Ground"
-	add_child(ground)
-	# The plane mesh sits on the collision box's top face.
-	ground.get_child(0).position.y = 0.5
-
-
-func _add_starting_area() -> void:
-	var area := StartingArea.new()
-	area.name = "StartingArea"
-	add_child(area)
-
-
-func _add_props() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = RNG_SEED
-	var crate_material := _flat_material(Color(0.42, 0.3, 0.2))
-	var concrete_material := _flat_material(Color(0.55, 0.54, 0.5))
-
-	for i in PROP_COUNT:
-		var pos := Vector3(rng.randf_range(-PROP_RADIUS, PROP_RADIUS), 0.0, rng.randf_range(-PROP_RADIUS, PROP_RADIUS))
-		if pos.length() < CAMP_RADIUS:
-			continue  # Keep the camp around the spawn point clear.
-		var size: Vector3
-		var material: Material
-		if rng.randf() < 0.6:
-			size = Vector3.ONE * rng.randf_range(0.8, 1.6)
-			material = crate_material
-		else:
-			size = Vector3(rng.randf_range(1.0, 3.0), rng.randf_range(3.0, 10.0), rng.randf_range(1.0, 3.0))
-			material = concrete_material
-		var mesh := BoxMesh.new()
-		mesh.size = size
-		mesh.material = material
-		var shape := BoxShape3D.new()
-		shape.size = size
-		pos.y = size.y / 2.0
-		var prop := _static_body(mesh, shape, pos)
-		prop.rotation.y = rng.randf_range(0.0, TAU)
-		add_child(prop)
-
-
-func _add_loot() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = RNG_SEED + 1
-	for i in LOOT_COUNT:
-		var pickup := Pickup.new()
-		pickup.item_id = LOOT_TABLE[rng.randi() % LOOT_TABLE.size()]
-		# Ring around the spawn so the first few finds are close by.
-		var pos := Vector3.ZERO
-		while true:
-			var angle := rng.randf() * TAU
-			var distance := rng.randf_range(4.0, LOOT_RADIUS)
-			pos = Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
-			if not StartingArea.is_blocked(pos):
-				break  # Not inside the shack walls or under the car.
-		pickup.position = pos
-		add_child(pickup)
+func _add_level() -> void:
+	var level := Megablock.new()
+	level.name = "Megablock"
+	add_child(level)
 
 
 func _add_hud() -> void:
@@ -120,22 +43,3 @@ func _add_hud() -> void:
 	backpack.use_requested.connect(player.use_slot)
 	backpack.drop_requested.connect(player.drop)
 	player.stats.died.connect(backpack.set_open.bind(false))
-
-
-func _static_body(mesh: Mesh, shape: Shape3D, pos: Vector3) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.position = pos
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.mesh = mesh
-	body.add_child(mesh_instance)
-	var collision := CollisionShape3D.new()
-	collision.shape = shape
-	body.add_child(collision)
-	return body
-
-
-func _flat_material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.95
-	return material

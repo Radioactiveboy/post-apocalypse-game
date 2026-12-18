@@ -1,0 +1,164 @@
+class_name MegablockKit
+extends RefCounted
+## The megablock level's link to the shared grime kit (GrimeMaterials and
+## GrimeKit, see docs/props-kit.md), plus the few level-specific pieces the
+## kit doesn't have: see-through railing mesh, vertex-tinted window glow for
+## whole facades, and plain colour materials. Level code goes through here,
+## so retuning how the kit is used happens in one place.
+
+static var _materials: Dictionary = {}
+
+
+# --- Materials -------------------------------------------------------------
+
+static func concrete() -> StandardMaterial3D:
+	return GrimeMaterials.concrete()
+
+
+static func concrete_floor() -> StandardMaterial3D:
+	return GrimeMaterials.concrete_floor()
+
+
+## Painted, rusting steel. Tints are given dark-ish here (as the level was
+## first dressed); they're lifted to suit the kit's scan.
+static func metal_panel(tint := Color(0.5, 0.5, 0.5)) -> StandardMaterial3D:
+	return GrimeMaterials.metal_panel(Color(minf(tint.r * 1.5, 1.0), minf(tint.g * 1.5, 1.0), minf(tint.b * 1.5, 1.0)))
+
+
+static func rusted_metal() -> StandardMaterial3D:
+	return GrimeMaterials.rusted_metal()
+
+
+static func floor_grate() -> StandardMaterial3D:
+	return GrimeMaterials.floor_grate()
+
+
+static func hazard_stripes() -> StandardMaterial3D:
+	return GrimeMaterials.hazard_stripes()
+
+
+## See-through wire mesh for gallery railings and bridge sides. UVs in
+## metres (MeshBatch quads), tiled a few times per metre.
+static func railing_mesh() -> StandardMaterial3D:
+	if not _materials.has("railing"):
+		var material := Scenery.chain_link(Vector2.ONE * 4.0)
+		material.albedo_color = Color(0.32, 0.3, 0.28)
+		_materials["railing"] = material
+	return _materials["railing"]
+
+
+## Emissive window/panel light; the vertex colour picks the tint, so a
+## whole facade of lit windows is one material.
+static func window_glow() -> ShaderMaterial:
+	if not _materials.has("window_glow"):
+		var shader := Shader.new()
+		shader.code = """
+shader_type spatial;
+render_mode unshaded;
+uniform float energy = 1.4;
+void fragment() {
+	ALBEDO = COLOR.rgb * energy;
+}
+"""
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		_materials["window_glow"] = material
+	return _materials["window_glow"]
+
+
+static func glow(color: Color, strength := 2.0) -> StandardMaterial3D:
+	var key := "glow_%s_%.2f" % [color.to_html(), strength]
+	if not _materials.has(key):
+		_materials[key] = Scenery.glow(color, strength)
+	return _materials[key]
+
+
+static func flat(color: Color, roughness := 0.9, metallic := 0.0) -> StandardMaterial3D:
+	var key := "flat_%s_%.2f_%.2f" % [color.to_html(), roughness, metallic]
+	if not _materials.has(key):
+		_materials[key] = Scenery.flat(color, roughness, metallic)
+	return _materials[key]
+
+
+# --- Props -----------------------------------------------------------------
+
+static func rubbish_pile(parent: Node3D, pos: Vector3, radius := 1.0, rng_seed := 0) -> Node3D:
+	return GrimeKit.rubbish_pile(parent, pos, radius, rng_seed)
+
+
+static func litter(parent: Node3D, center: Vector3, radius: float, count := 30, rng_seed := 0) -> Node3D:
+	return GrimeKit.litter(parent, center, radius, count, rng_seed)
+
+
+## A stain on the floor; `size` is X by Z (Y is ignored).
+static func decal(parent: Node3D, kind: String, pos: Vector3, size: Vector3, rot_y_deg := 0.0) -> Node3D:
+	return GrimeKit.decal(parent, kind, pos, Vector2(size.x, size.z), rot_y_deg)
+
+
+## A stain or tag upright on a wall, facing +Z before `rot_y_deg`.
+static func wall_decal(parent: Node3D, kind: String, pos: Vector3, size: Vector2, rot_y_deg := 0.0) -> Node3D:
+	return GrimeKit.decal(parent, kind, pos, size, rot_y_deg, true)
+
+
+static func shutter(width: float, height: float) -> Node3D:
+	return GrimeKit.shutter(width, height)
+
+
+## `pos` is the top centre of the opening.
+static func shutter_housing(parent: Node3D, pos: Vector3, width: float, rot_y_deg := 0.0, height := 3.6) -> Node3D:
+	return GrimeKit.shutter_housing(parent, pos, width, rot_y_deg, height)
+
+
+## `kind` is "cargo", "military", "plastic" or "cardboard".
+static func crate(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, kind := "cargo") -> Node3D:
+	return GrimeKit.crate(parent, pos, rot_y_deg, kind)
+
+
+static func barrel(parent: Node3D, pos: Vector3, rot_y_deg := 0.0) -> Node3D:
+	return GrimeKit.barrel(parent, pos, rot_y_deg)
+
+
+static func pipe_run(parent: Node3D, from: Vector3, to: Vector3, radius := 0.08) -> Node3D:
+	return GrimeKit.pipe_run(parent, from, to, radius)
+
+
+static func cable_run(parent: Node3D, from: Vector3, to: Vector3, sag := 0.5, count := 3) -> Node3D:
+	return GrimeKit.cable_run(parent, from, to, sag, count)
+
+
+static func vent(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, fan := true, size := 0.8) -> Node3D:
+	return GrimeKit.vent(parent, pos, rot_y_deg, fan, size)
+
+
+## A neon sign, `scale` times the kit's size. Its light joins the
+## atmosphere's faulty-light group; a `lit` false sign is dead and dark.
+static func neon_sign(parent: Node3D, pos: Vector3, text: String, color: Color, rot_y_deg := 0.0, scale := 1.0, lit := true) -> Node3D:
+	var node := GrimeKit.neon_sign(parent, pos, text, color if lit else color.darkened(0.8))
+	node.rotation_degrees.y = rot_y_deg
+	node.scale = Vector3.ONE * scale
+	for light: Node in node.find_children("*", "OmniLight3D", false, false):
+		if lit:
+			(light as OmniLight3D).omni_range *= scale
+			PracticalLight.make(light as OmniLight3D, PracticalLight.Kind.NEON)
+		else:
+			light.queue_free()
+	return node
+
+
+# --- Internals -------------------------------------------------------------
+
+## A soft round dot, for particles.
+static func _soft_blot() -> GradientTexture2D:
+	if not _materials.has("blot"):
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color.WHITE)
+		gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5, 0.5)
+		texture.fill_to = Vector2(0.5, 0.0)
+		texture.width = 64
+		texture.height = 64
+		_materials["blot"] = texture
+	return _materials["blot"]

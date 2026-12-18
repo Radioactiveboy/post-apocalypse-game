@@ -1,0 +1,86 @@
+# Lore: Ichirio Prime
+
+The game is a sci-fi, open-world RPG set in a grim dark future. This file is
+the reference for the setting, so names, tone and details stay consistent as
+the world grows. Kai owns the canon; anything marked *(placeholder)* was
+invented to fill a gap and can be renamed freely.
+
+## Tone
+
+Grim, grimy and vast. Technology is everywhere but nobody understands or
+maintains it any more. Everything is old, patched, filthy and too big for the
+people living in it. Light comes from sodium lamps, failing fluorescents and
+corporate advertising, rarely from the sky. Violence is ordinary.
+
+## The planet
+
+**Ichirio Prime** is a *Hive World*: almost the whole habitable surface is
+one continuous city, a mega complex of stacked structures, warrens and
+industry that houses billions.
+
+- **The inner city** is virtually a palace: a ceremonial city of the ruling
+  elite and the corporations' boards, clean, guarded and mostly unseen by
+  ordinary people.
+- **The outer city** is the overwhelming majority of the planet: a huge
+  warren of hives and stacked blocks, divided into **Sectors** and **Zones**.
+  Each one is like its own city, or even its own country, with its own
+  bosses, customs and borders.
+
+## Krylaton Crystals
+
+The reason anyone cares about Ichirio Prime. Krylaton Crystals are mined and
+refined here and nowhere else in such quantity. They hold extreme amounts of
+energy and are what make space travel easy and **faster-than-light (FTL)
+travel** possible. Whoever controls the crystal flow controls far more than
+this one planet.
+
+## Power
+
+- **Mega corporations and industry** run the planet in practice. Mining,
+  refining, shipping and the hives built around them all belong to someone.
+  Corporate logos, propaganda and security are everywhere.
+- **Gangs** all but dominate most of the Sectors. Street gangs and gang
+  warfare are a law unto themselves; in many Zones the gang is the only
+  authority that actually shows up.
+
+## Megablocks
+
+A **megablock** is a single enormous residential tower, dozens of floors
+high, housing thousands of people. It is a town in its own right: shops,
+markets, chapels, clinics and gang turf all inside the same walls.
+
+The typical layout:
+
+- A **ground floor** of concourses lined with shop units behind thick
+  security shutters, opening onto a central **atrium**.
+- The **atrium**, a shaft running the full height of the block, open to the
+  sky at the top. Galleries ring every floor, and skybridges cross the shaft.
+  Rubbish, water and worse fall down it.
+- **Hab floors** above: apartment doors and windows facing the galleries.
+- **Lift cores** and stair towers at the corners, many of them broken or
+  sealed.
+
+## The starting area
+
+*(placeholder names)* The game starts on the ground floor of
+**Megablock Kessar-9**, in **Zone Cinderfall**, **Sector 14** of the outer
+city. The block sits in Krylaton Consolidated territory, but the corp left
+long ago and the ground floor now belongs to whichever gang holds it this
+month.
+
+- The **main transit gate** on the south side is sealed with blast doors.
+- The **hab lift lobby** on the north side leads up into the tower; the lifts
+  are down for now.
+- Most shop units are shuttered and locked. A few can be opened; they have
+  been stripped nearly bare.
+- The atrium floor holds a dried-up memorial fountain to the block's
+  corporate founders, buried in rubbish and graffiti. The founders' statue
+  is gone; a projector on its plinth throws up a **holographic tree**, the
+  illusion of something living and nothing more.
+- A noodle stall still trades in the atrium, with a few battered tables,
+  and worn benches ring the fountain.
+
+Shop and corporation names used in the level so far *(placeholders)*:
+Krylaton Consolidated (the corporation), Kryl-Mart, Synth Noodle,
+Augmetic Repairs, Pawn & Credit, Ration Depot 7, Sleep Pods, Slate Fix,
+Medicae, Chapel of the Shard.

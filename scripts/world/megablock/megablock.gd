@@ -1,0 +1,891 @@
+class_name Megablock
+extends Node3D
+## The starting area: the ground floor of Megablock Kessar-9 on Ichirio
+## Prime (see docs/lore.md). A square block with a central atrium open all
+## the way up to the sky, a roofed concourse round it, and shop units behind
+## thick roller shutters along the four sides. The south side has the sealed
+## transit gate (where the player starts), the north side the hab lift lobby.
+##
+## Layout, in metres, with the atrium centred on the origin and the floor at
+## y = 0. Each side is built in its own frame looking out from the atrium
+## along +Z, then turned into place; a side owns the corner on its +X end, so
+## nothing is built twice.
+##
+##   0 .. 18    atrium floor, open to the sky
+##   18 .. 20   under the first gallery, pillars at 19.4
+##   20 .. 32   concourse, ceiling at 10 m
+##   32 .. 44   shop units (and the gate hall and lift lobby)
+##
+## Hooks for the atmosphere system are Marker3D nodes in `atmo_*` groups
+## under the Hooks node; the practical lights are in `atmo_faulty_light`.
+
+## Clear width of the atrium shaft, railing to railing.
+const ATRIUM_SIZE := 36.0
+const ATRIUM_HALF := ATRIUM_SIZE / 2.0
+const PILLAR_Z := 19.4
+const CONCOURSE_INNER := 20.0
+const SHOP_FRONT := 32.0
+const OUTER := 44.0
+const CEILING := 10.0
+const CEILING_THICKNESS := 0.8
+const FLOORS := 48
+const FLOOR_HEIGHT := 4.0
+## Top of the hab floors, where the shaft opens to the sky.
+const ATRIUM_HEIGHT := CEILING + CEILING_THICKNESS + FLOORS * FLOOR_HEIGHT
+## Where the player starts (set on the Player in main.tscn): in the gate
+## hall, looking out over the atrium.
+const SPAWN := Vector3(0.0, 0.1, 39.0)
+
+const SLOT_WIDTH := 8.0
+const SLOTS := 8
+## Slots taken by the gate hall (south) and lift lobby (north).
+const HALL_SLOTS: Array[int] = [3, 4]
+const SIDE_NAMES: Array[String] = ["SOUTH", "EAST", "NORTH", "WEST"]
+## [title, colour, lit]. Read in side order, skipping the hall slots.
+const SHOP_SIGNS: Array = [
+	["KRYL-MART", Color(0.2, 0.9, 1.0), true], ["SYNTH NOODLE", Color(1.0, 0.3, 0.5), true], ["PAWN & CREDIT", Color(1.0, 0.75, 0.2), false],
+	["TATTOO", Color(0.8, 0.3, 1.0), false], ["WATER CREDITS", Color(0.3, 0.6, 1.0), true], ["SCRAP BUY", Color(1.0, 0.5, 0.15), false],
+	["AUGMETIC REPAIRS", Color(0.3, 1.0, 0.6), true], ["FILTER MASKS", Color(0.9, 0.9, 0.3), false], ["RATION DEPOT 7", Color(1.0, 0.6, 0.2), true],
+	["BONE SETTER", Color(1.0, 0.25, 0.2), false], ["LUCKY 9 BAR", Color(1.0, 0.2, 0.6), true], ["VOX & CABLE", Color(0.3, 0.8, 1.0), false],
+	["STIMS", Color(0.4, 1.0, 0.3), true], ["HAB SUPPLY", Color(1.0, 0.8, 0.5), false], ["SLEEP PODS", Color(0.5, 0.5, 1.0), true],
+	["SLATE FIX", Color(0.2, 1.0, 0.9), false], ["CREDIT EXCH", Color(1.0, 0.85, 0.2), true], ["SOUP KITCHEN", Color(1.0, 0.55, 0.3), false],
+	["MEDICAE", Color(0.3, 1.0, 0.4), true], ["PARTS", Color(0.9, 0.5, 0.2), false], ["TAILOR", Color(1.0, 0.4, 0.7), false],
+	["CHAPEL OF THE SHARD", Color(0.5, 0.9, 1.0), true], ["GRILL", Color(1.0, 0.35, 0.1), true], ["BLACK GLASS", Color(0.7, 0.3, 1.0), false],
+	["FIXER", Color(0.9, 0.9, 0.9), false], ["PRINT SHOP", Color(0.3, 0.7, 1.0), false], ["AMMO", Color(1.0, 0.2, 0.15), true],
+	["GENE-CLINIC", Color(0.4, 1.0, 0.8), false],
+]
+## Units that can be opened, by side and slot, with what's left inside.
+const OPEN_SHOPS := {
+	Vector2i(0, 1): {"interior": "counter", "stash": {"canned_food": 1, "water": 1}},
+	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3}},
+	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
+	Vector2i(1, 5): {"interior": "counter", "stash": {}},
+	Vector2i(2, 0): {"interior": "shelves", "stash": {"medkit": 1}},
+	Vector2i(2, 6): {"interior": "workshop", "stash": {}},
+	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
+	Vector2i(3, 6): {"interior": "shelves", "stash": {"scrap": 2, "medkit": 1}},
+}
+const LOOT_COUNT := 24
+## Rarer items are listed fewer times.
+const LOOT_TABLE: Array[String] = ["canned_food", "canned_food", "canned_food", "water", "water", "water", "medkit", "scrap", "scrap"]
+const FOUNTAIN_RADIUS := 6.0
+
+var _rng := RandomNumberGenerator.new()
+var _hooks: Node3D
+var _props: Node3D
+## Floor areas loot shouldn't land on, as XZ rectangles in world space.
+var _keep_clear: Array[Rect2] = []
+
+
+func _ready() -> void:
+	_rng.seed = 914
+	_hooks = _group_node("Hooks")
+	_props = _group_node("Props")
+	_build_floor()
+	for side in 4:
+		_build_side(side)
+	_build_gate_hall()
+	_build_lift_lobby()
+	var tower := Tower.new()
+	tower.name = "Tower"
+	tower.base_y = CEILING + CEILING_THICKNESS
+	tower.floors = FLOORS
+	tower.floor_height = FLOOR_HEIGHT
+	tower.shaft_half = ATRIUM_HALF
+	tower.facade_z = 21.2
+	add_child(tower)
+	_build_memorial()
+	_build_noodle_stall(Vector3(-3.0, 0.0, -12.5))
+	_build_benches()
+	_build_atrium_clutter()
+	_add_atmosphere_hooks()
+	_add_loot()
+
+
+func _group_node(node_name: String) -> Node3D:
+	var node := Node3D.new()
+	node.name = node_name
+	add_child(node)
+	return node
+
+
+static func side_frame(side: int) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, side * PI / 2.0), Vector3.ZERO)
+
+
+# --- Floor, walls and ceiling ---------------------------------------------
+
+func _build_floor() -> void:
+	var floor_node := _group_node("Floor")
+	# Visual tiles, small enough that each gets the lights near it on the web.
+	const TILE := 11.0
+	var count := int(OUTER * 2.0 / TILE)
+	for ix in count:
+		for iz in count:
+			var batch := MeshBatch.new()
+			var center := Vector3(-OUTER + TILE * (ix + 0.5), -0.25, -OUTER + TILE * (iz + 0.5))
+			batch.box(MegablockKit.concrete_floor(), Vector3(TILE, 0.5, TILE), Transform3D(Basis.IDENTITY, center), false)
+			batch.build(floor_node, "Tile%d_%d" % [ix, iz])
+	var collision := MeshBatch.new()
+	collision.add_solid(Vector3(OUTER * 2.0 + 2.0, 1.0, OUTER * 2.0 + 2.0), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0)))
+	collision.build(floor_node, "Ground")
+
+
+func _build_side(side: int) -> void:
+	var frame := side_frame(side)
+	var root := Node3D.new()
+	root.name = "Side" + SIDE_NAMES[side].capitalize()
+	root.transform = frame
+	add_child(root)
+
+	# Ceiling over the concourse and shops, in 8 m strips (light limits again).
+	var x := -CONCOURSE_INNER
+	var strip := 0
+	while x < OUTER - 0.01:
+		var width := minf(SLOT_WIDTH, OUTER - x)
+		var batch := MeshBatch.new()
+		var depth := OUTER - CONCOURSE_INNER
+		batch.box(MegablockKit.concrete(), Vector3(width, CEILING_THICKNESS, depth), Transform3D(Basis.IDENTITY, Vector3(x + width / 2.0, CEILING + CEILING_THICKNESS / 2.0, CONCOURSE_INNER + depth / 2.0)), false)
+		# Outer wall, owning the corner.
+		var wall_width := width + (0.6 if x + width >= OUTER - 0.01 else 0.0)
+		batch.box(MegablockKit.concrete(), Vector3(wall_width, CEILING, 0.6), Transform3D(Basis.IDENTITY, Vector3(x + wall_width / 2.0, CEILING / 2.0, OUTER + 0.3)))
+		batch.build(root, "Ceiling%d" % strip)
+		x += width
+		strip += 1
+	# The outer wall's stretch under the next side's corner.
+	var corner := MeshBatch.new()
+	corner.box(MegablockKit.concrete(), Vector3(OUTER - CONCOURSE_INNER, CEILING, 0.6), Transform3D(Basis.IDENTITY, Vector3(-(OUTER + CONCOURSE_INNER) / 2.0, CEILING / 2.0, OUTER + 0.3)))
+	# Wall closing off the corner core behind the last shop.
+	corner.box(MegablockKit.concrete(), Vector3(0.3, CEILING, OUTER - SHOP_FRONT), Transform3D(Basis.IDENTITY, Vector3(SHOP_FRONT + 0.15, CEILING / 2.0, (OUTER + SHOP_FRONT) / 2.0)))
+	corner.build(root, "Corner")
+
+	_build_gallery_edge(root, side)
+	_build_shops(root, side)
+	_build_concourse_lights(root, side)
+	_build_concourse_dressing(root, side)
+
+
+## Pillars along the atrium edge and the deep beam carrying the first gallery.
+func _build_gallery_edge(root: Node3D, side: int) -> void:
+	var batch := MeshBatch.new()
+	var concrete := MegablockKit.concrete()
+	var hazard := MegablockKit.hazard_stripes()
+	var pillar_xs: Array[float] = [-16.0, -8.0, 0.0, 8.0, 16.0, PILLAR_Z]
+	for px in pillar_xs:
+		batch.box(concrete, Vector3(1.2, CEILING, 1.2), Transform3D(Basis.IDENTITY, Vector3(px, CEILING / 2.0, PILLAR_Z)))
+		batch.box(hazard, Vector3(1.26, 1.2, 1.26), Transform3D(Basis.IDENTITY, Vector3(px, 0.6, PILLAR_Z)), false)
+		# Chipped corner guards.
+		batch.box(MegablockKit.metal_panel(Color(0.4, 0.4, 0.38)), Vector3(1.3, 0.2, 1.3), Transform3D(Basis.IDENTITY, Vector3(px, 2.4, PILLAR_Z)), false)
+	var beam_len := ATRIUM_HALF + 21.0
+	batch.box(concrete, Vector3(beam_len, 1.5, 3.0), Transform3D(Basis.IDENTITY, Vector3((21.0 - ATRIUM_HALF) / 2.0, CEILING - 0.45, 19.5)), false)
+	batch.box(hazard, Vector3(ATRIUM_HALF * 2.0, 0.25, 0.04), Transform3D(Basis.IDENTITY, Vector3(0.0, CEILING - 1.1, 17.98)), false)
+	# A gutter channel under the gallery edge, where the drips land.
+	batch.box(MegablockKit.floor_grate(), Vector3(ATRIUM_HALF * 2.0, 0.02, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.011, 18.2)), false)
+	batch.box(MegablockKit.flat(Color(0.03, 0.03, 0.03)), Vector3(ATRIUM_HALF * 2.0, 0.01, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.004, 18.2)), false)
+	batch.build(root, "GalleryEdge")
+	var label := Label3D.new()
+	label.text = "KESSAR-9  ::  CONCOURSE %s" % SIDE_NAMES[side]
+	label.font_size = 128
+	label.pixel_size = 0.008
+	label.outline_size = 0
+	label.modulate = Color(0.75, 0.72, 0.62)
+	label.position = Vector3(-6.0, CEILING - 0.45, 17.98)
+	label.rotation_degrees.y = 180.0
+	root.add_child(label)
+
+
+func _build_shops(root: Node3D, side: int) -> void:
+	for slot in SLOTS:
+		if (side == 0 or side == 2) and slot in HALL_SLOTS:
+			continue
+		var index := _shop_index(side, slot)
+		var sign_def: Array = SHOP_SIGNS[index % SHOP_SIGNS.size()]
+		var key := Vector2i(side, slot)
+		var shop := Shop.new()
+		shop.name = "Shop_%s" % (sign_def[0] as String).replace(" ", "_").replace("&", "and")
+		shop.title = sign_def[0]
+		shop.sign_color = sign_def[1]
+		shop.sign_lit = sign_def[2]
+		shop.layout_seed = 100 + index
+		shop.frontage_height = CEILING
+		if OPEN_SHOPS.has(key):
+			shop.open = true
+			shop.interior = OPEN_SHOPS[key]["interior"]
+			shop.stash_contents = (OPEN_SHOPS[key]["stash"] as Dictionary).duplicate()
+		shop.position = Vector3(-SHOP_FRONT + SLOT_WIDTH * (slot + 0.5), 0.0, SHOP_FRONT)
+		root.add_child(shop)
+		if shop.open:
+			var center := side_frame(side) * Vector3(shop.position.x, 2.0, SHOP_FRONT + Shop.DEPTH / 2.0)
+			_hook("atmo_dust", center, {"extents": Vector3(3.5, 2.0, 5.5), "strength": 0.6})
+			_hook("atmo_drip", side_frame(side) * Vector3(shop.position.x + 2.0, Shop.INSIDE_HEIGHT, SHOP_FRONT + 8.0))
+
+
+func _shop_index(side: int, slot: int) -> int:
+	var index := 0
+	for s in side:
+		index += SLOTS - (HALL_SLOTS.size() if s == 0 or s == 2 else 0)
+	for i in slot:
+		if not ((side == 0 or side == 2) and i in HALL_SLOTS):
+			index += 1
+	return index
+
+
+## Sodium lamps hung from the concourse ceiling, a few of them failing.
+func _build_concourse_lights(root: Node3D, side: int) -> void:
+	var spots: Array[Vector3] = [Vector3(-24.0, 0.0, 26.0), Vector3(-12.0, 0.0, 26.0), Vector3(0.0, 0.0, 26.0), Vector3(12.0, 0.0, 26.0), Vector3(24.0, 0.0, 26.0), Vector3(26.0, 0.0, 25.0)]
+	for i in spots.size():
+		var failing := (side * 7 + i) % 5 == 2
+		var dead := (side * 3 + i) % 7 == 4
+		_hanging_lamp(root, spots[i], failing, dead)
+
+
+func _hanging_lamp(root: Node3D, pos: Vector3, failing: bool, dead: bool) -> void:
+	var drop := 2.6
+	var lamp_y := CEILING - drop
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.7, 0.4)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.6, 0.25)
+	glow.emission_energy_multiplier = 0.0 if dead else 4.0
+	var batch := MeshBatch.new()
+	var steel := MegablockKit.metal_panel(Color(0.3, 0.3, 0.28))
+	batch.rod(steel, 0.02, Vector3(pos.x, CEILING, pos.z), Vector3(pos.x, lamp_y + 0.3, pos.z))
+	batch.cylinder(steel, 0.45, 0.3, Transform3D(Basis.IDENTITY, Vector3(pos.x, lamp_y + 0.15, pos.z)), true)
+	batch.cylinder(glow, 0.3, 0.12, Transform3D(Basis.IDENTITY, Vector3(pos.x, lamp_y - 0.04, pos.z)), true)
+	# Cage wires round the bulb.
+	for k in 4:
+		var a := k * PI / 2.0
+		batch.rod(steel, 0.01, Vector3(pos.x + cos(a) * 0.4, lamp_y, pos.z + sin(a) * 0.4), Vector3(pos.x + cos(a) * 0.15, lamp_y - 0.3, pos.z + sin(a) * 0.15))
+	var fixture := batch.build(root, "Lamp", false)
+	if dead:
+		return
+	var light := OmniLight3D.new()
+	light.name = "SodiumLamp"
+	light.light_color = Color(1.0, 0.62, 0.32)
+	light.light_energy = 2.4
+	light.omni_range = 14.0
+	light.omni_attenuation = 1.2
+	light.position = Vector3(pos.x, lamp_y - 0.4, pos.z)
+	root.add_child(PracticalLight.make(light, PracticalLight.Kind.FLUORESCENT if failing else PracticalLight.Kind.STEADY, glow))
+	light.set_meta("emissive_mesh", light.get_path_to(fixture))
+
+
+## Pipes and ducts along the concourse ceiling, vents, posters, rubbish.
+func _build_concourse_dressing(root: Node3D, side: int) -> void:
+	var batch := MeshBatch.new()
+	var pipe := MegablockKit.metal_panel(Color(0.5, 0.47, 0.42))
+	var rust := MegablockKit.rusted_metal()
+	batch.rod(pipe, 0.22, Vector3(-CONCOURSE_INNER, CEILING - 0.5, 30.8), Vector3(OUTER - 12.0, CEILING - 0.5, 30.8))
+	batch.rod(rust, 0.12, Vector3(-CONCOURSE_INNER, CEILING - 0.35, 30.2), Vector3(OUTER - 12.0, CEILING - 0.35, 30.2))
+	batch.rod(pipe, 0.08, Vector3(-CONCOURSE_INNER, CEILING - 0.3, 29.8), Vector3(OUTER - 12.0, CEILING - 0.3, 29.8))
+	# Square duct with hangers.
+	batch.box(MegablockKit.metal_panel(Color(0.42, 0.43, 0.42)), Vector3(52.0, 0.8, 1.2), Transform3D(Basis.IDENTITY, Vector3(6.0, CEILING - 0.6, 22.5)), false)
+	var x := -CONCOURSE_INNER + 1.0
+	while x < 32.0:
+		batch.rod(pipe, 0.02, Vector3(x, CEILING, 22.0), Vector3(x, CEILING - 1.0, 22.0))
+		batch.rod(pipe, 0.02, Vector3(x, CEILING, 23.0), Vector3(x, CEILING - 1.0, 23.0))
+		x += 4.0
+	batch.build(root, "CeilingServices", false)
+	MegablockKit.cable_run(root, Vector3(-CONCOURSE_INNER, CEILING - 0.2, 27.5), Vector3(4.0, CEILING - 0.3, 28.0), 0.8, 3)
+	MegablockKit.cable_run(root, Vector3(4.0, CEILING - 0.3, 28.0), Vector3(30.0, CEILING - 0.2, 27.0), 1.1, 2)
+	# Vents over the shop row, one blowing steam.
+	MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT), 180.0, true, 1.4)
+	MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT), 180.0, false, 1.2)
+	_hook("atmo_hum", side_frame(side) * Vector3(-16.0, 7.5, SHOP_FRONT - 0.5))
+	_hook("atmo_steam_vent", side_frame(side) * Vector3(20.0, 7.5, SHOP_FRONT - 0.4), {"direction": side_frame(side).basis * Vector3.BACK * -1.0, "strength": 0.5})
+	_posters(root, side)
+	_wall_grime(root, side)
+
+	# Rubbish banked against the shop fronts and pillars.
+	for i in 3:
+		var spot := Vector3(_rng.randf_range(-28.0, 28.0), 0.0, _rng.randf_range(30.0, 31.2))
+		if (side == 0 or side == 2) and absf(spot.x) < 9.0:
+			continue
+		MegablockKit.rubbish_pile(root, spot, _rng.randf_range(0.6, 1.3), side * 100 + i)
+		_clear(side, spot, 1.5)
+	for px: float in [-16.0, 0.0, 16.0]:
+		if _rng.randf() < 0.35:
+			var spot := Vector3(px + _rng.randf_range(-1.0, 1.0), 0.0, PILLAR_Z + 1.3)
+			MegablockKit.rubbish_pile(root, spot, 0.7, side * 100 + 50 + int(px))
+			_clear(side, spot, 1.0)
+	MegablockKit.litter(root, Vector3(0.0, 0.0, 26.0), 12.0, 90, side)
+	MegablockKit.litter(root, Vector3(-20.0, 0.0, 27.0), 8.0, 50, side + 10)
+	MegablockKit.litter(root, Vector3(22.0, 0.0, 26.0), 8.0, 50, side + 20)
+	for i in 6:
+		var kind: String = ["dirt", "oil", "dirt", "puddle"][i % 4]
+		var size := _rng.randf_range(1.5, 4.0)
+		MegablockKit.decal(root, kind, Vector3(_rng.randf_range(-26.0, 26.0), 0.0, _rng.randf_range(21.0, 31.0)), Vector3(size, 0.0, size * _rng.randf_range(0.5, 1.0)), _rng.randf() * 360.0)
+	_hook("atmo_dust", side_frame(side) * Vector3(6.0, 4.0, 26.0), {"extents": side_frame(side).basis * Vector3(24.0, 4.0, 6.0)})
+	_hook("atmo_drip", side_frame(side) * Vector3(_rng.randf_range(-12.0, 12.0), CEILING - 0.6, 18.3))
+
+
+## Tags, stencils, leaks and rust streaks on the shop row and pillars.
+func _wall_grime(root: Node3D, side: int) -> void:
+	var kinds: Array[String] = ["graffiti_1", "graffiti_2", "graffiti_3", "leak", "rust_streak", "stencil_sector", "leak", "graffiti_2"]
+	for i in kinds.size():
+		var px := -30.0 + i * 8.0 + _rng.randf_range(-2.0, 2.0)
+		if (side == 0 or side == 2) and absf(px) < 9.0:
+			continue
+		var kind := kinds[(i + side * 3) % kinds.size()]
+		var tall := kind == "leak" or kind == "rust_streak"
+		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
+		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
+		MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
+	for px: float in [-8.0, 8.0]:
+		MegablockKit.wall_decal(root, "leak", Vector3(px, 7.0, PILLAR_Z - 0.61), Vector2(1.0, 4.0), 180.0)
+
+
+func _posters(root: Node3D, side: int) -> void:
+	var batch := MeshBatch.new()
+	var paper: Array[Color] = [Color(0.6, 0.55, 0.45), Color(0.55, 0.2, 0.15), Color(0.25, 0.3, 0.4), Color(0.7, 0.65, 0.3)]
+	var face := Basis(Vector3.UP, PI)
+	for i in 10:
+		var px := _rng.randf_range(-30.0, 30.0)
+		if (side == 0 or side == 2) and absf(px) < 9.0:
+			continue
+		var size := Vector2(_rng.randf_range(0.6, 1.0), _rng.randf_range(0.8, 1.3))
+		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
+		batch.quad(MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95), size, Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02)))
+	batch.build(root, "Posters", false)
+	for text: String in ["CURFEW 22:00", "REPORT GANG ACTIVITY", "KINGS RULE 14"]:
+		var label := Label3D.new()
+		label.text = text
+		label.font_size = 64
+		label.pixel_size = 0.006
+		label.outline_size = 0
+		label.modulate = Color(0.12, 0.1, 0.09) if text != "KINGS RULE 14" else Color(0.75, 0.15, 0.1)
+		var px := _rng.randf_range(-28.0, 28.0)
+		if (side == 0 or side == 2) and absf(px) < 9.0:
+			px += 18.0
+		label.position = Vector3(px, _rng.randf_range(4.4, 6.2), SHOP_FRONT - 0.04)
+		label.rotation_degrees = Vector3(0.0, 180.0, _rng.randf_range(-6.0, 6.0))
+		root.add_child(label)
+
+
+# --- Gate hall and lift lobby ---------------------------------------------
+
+## The south hall: a tall passage to the sealed transit gate, with a gang
+## barricade across it. The player starts here.
+func _build_gate_hall() -> void:
+	var root := _hall_shell(0, "GateHall", "TRANSIT GATE 14-S")
+	var batch := MeshBatch.new()
+	var steel := MegablockKit.metal_panel(Color(0.38, 0.38, 0.36))
+	var hazard := MegablockKit.hazard_stripes()
+	# Blast doors: two heavy leaves in a frame, fused shut.
+	batch.box(steel, Vector3(14.0, 1.2, 1.0), Transform3D(Basis.IDENTITY, Vector3(0.0, 8.6, OUTER - 0.5)))
+	for side: float in [-1.0, 1.0]:
+		batch.box(steel, Vector3(1.0, 9.2, 1.0), Transform3D(Basis.IDENTITY, Vector3(side * 6.5, 4.6, OUTER - 0.5)))
+		batch.box(MegablockKit.metal_panel(Color(0.3, 0.32, 0.33)), Vector3(6.0, 8.0, 0.6), Transform3D(Basis.IDENTITY, Vector3(side * 3.0, 4.0, OUTER - 0.4)))
+		batch.box(hazard, Vector3(5.6, 0.6, 0.05), Transform3D(Basis.IDENTITY, Vector3(side * 3.0, 0.6, OUTER - 0.72)), false)
+		for k in 4:
+			batch.box(steel, Vector3(5.4, 0.12, 0.1), Transform3D(Basis.IDENTITY, Vector3(side * 3.0, 2.0 + k * 1.6, OUTER - 0.74)), false)
+	batch.box(MegablockKit.rusted_metal(), Vector3(0.3, 8.0, 0.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 4.0, OUTER - 0.75)), false)
+	batch.build(root, "BlastDoors")
+	var label := Label3D.new()
+	label.text = "SEALED\nBY ORDER OF KRYLATON SECURITY"
+	label.font_size = 96
+	label.pixel_size = 0.0055
+	label.outline_size = 0
+	label.modulate = Color(0.85, 0.8, 0.7)
+	label.position = Vector3(0.0, 6.2, OUTER - 1.05)
+	label.rotation_degrees.y = 180.0
+	root.add_child(label)
+	for side: float in [-1.0, 1.0]:
+		var beacon_pos := Vector3(side * 6.5, 9.4, OUTER - 1.1)
+		var batch_b := MeshBatch.new()
+		batch_b.cylinder(MegablockKit.glow(Color(1.0, 0.15, 0.05), 3.0), 0.18, 0.3, Transform3D(Basis.IDENTITY, beacon_pos), true)
+		batch_b.build(root, "Beacon", false)
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.2, 0.1)
+		light.light_energy = 1.4
+		light.omni_range = 8.0
+		light.position = beacon_pos + Vector3(0.0, -0.4, -0.5)
+		root.add_child(PracticalLight.make(light, PracticalLight.Kind.STEADY))
+		_hook("atmo_beacon", beacon_pos, {"color": Color(1.0, 0.15, 0.05)})
+
+	# The barricade: sheets, drums and crates across the inner end, with a gap.
+	for side: float in [-1.0, 1.0]:
+		var bx := side * 4.6
+		var sheets := MeshBatch.new()
+		sheets.box(MegablockKit.rusted_metal(), Vector3(5.0, 1.8, 0.08), Transform3D(Basis.from_euler(Vector3(-0.12, side * 0.1, side * 0.04)), Vector3(bx, 0.9, 34.6)))
+		sheets.box(MegablockKit.metal_panel(Color(0.35, 0.4, 0.35)), Vector3(2.4, 1.4, 0.08), Transform3D(Basis.from_euler(Vector3(-0.2, side * -0.2, 0.0)), Vector3(bx + side * 0.8, 0.7, 34.2)), false)
+		sheets.build(root, "Barricade")
+		MegablockKit.barrel(root, Vector3(bx - side * 1.6, 0.0, 35.4), side * 30.0)
+		MegablockKit.barrel(root, Vector3(bx + side * 1.4, 0.0, 35.6), side * -70.0)
+		MegablockKit.crate(root, Vector3(bx, 0.0, 36.0), side * 12.0)
+	MegablockKit.neon_sign(root, Vector3(-7.7, 3.4, 37.0), "KINGS TURF", Color(0.9, 0.15, 0.1), 90.0, 2.0)
+	_burn_barrel(root, Vector3(3.6, 0.0, 37.8))
+	MegablockKit.rubbish_pile(root, Vector3(6.4, 0.0, 41.5), 1.3, 7)
+	MegablockKit.rubbish_pile(root, Vector3(-6.2, 0.0, 42.0), 1.0, 8)
+	MegablockKit.litter(root, Vector3(0.0, 0.0, 39.0), 6.0, 60, 77)
+	MegablockKit.decal(root, "scorch", Vector3(3.6, 0.0, 37.8), Vector3(2.5, 0.0, 2.5))
+	_hook("atmo_dust", Vector3(0.0, 4.0, 38.0), {"extents": Vector3(7.0, 4.0, 5.5)})
+	_hook("atmo_drip", Vector3(-5.0, CEILING - 0.1, 40.0))
+	_clear(0, Vector3(0.0, 0.0, 38.0), 8.5)
+
+
+## The north hall: lifts up into the hab floors, all dead, and a chained
+## stair door.
+func _build_lift_lobby() -> void:
+	var root := _hall_shell(2, "LiftLobby", "HAB LIFTS 1-3")
+	var batch := MeshBatch.new()
+	var steel := MegablockKit.metal_panel(Color(0.45, 0.45, 0.42))
+	var door := MegablockKit.metal_panel(Color(0.55, 0.52, 0.45))
+	for i in 3:
+		var lx := -4.5 + i * 4.5
+		batch.box(steel, Vector3(3.2, 4.0, 0.3), Transform3D(Basis.IDENTITY, Vector3(lx, 2.0, OUTER - 0.15)), false)
+		for side: float in [-1.0, 1.0]:
+			# One lift's doors forced apart on a dark shaft.
+			var gap := 0.35 if i == 2 else 0.0
+			batch.box(door, Vector3(1.2, 3.0, 0.08), Transform3D(Basis.IDENTITY, Vector3(lx + side * (0.6 + gap), 1.5, OUTER - 0.34)))
+		if i == 2:
+			batch.box(MegablockKit.flat(Color(0.01, 0.01, 0.01)), Vector3(0.7, 3.0, 0.02), Transform3D(Basis.IDENTITY, Vector3(lx, 1.5, OUTER - 0.3)), false)
+		# Floor indicator, dead or stuck.
+		batch.box(MegablockKit.glow(Color(1.0, 0.3, 0.1), 2.0 if i == 1 else 0.2), Vector3(0.8, 0.25, 0.05), Transform3D(Basis.IDENTITY, Vector3(lx, 3.4, OUTER - 0.34)), false)
+		batch.box(MegablockKit.flat(Color(0.15, 0.15, 0.15), 0.5, 0.6), Vector3(0.2, 0.35, 0.06), Transform3D(Basis.IDENTITY, Vector3(lx + 1.9, 1.3, OUTER - 0.34)), false)
+	# Stair door with a chain across it.
+	batch.box(MegablockKit.rusted_metal(), Vector3(0.1, 2.3, 1.3), Transform3D(Basis.IDENTITY, Vector3(-7.65, 1.15, 38.0)))
+	batch.rod(MegablockKit.flat(Color(0.3, 0.28, 0.25), 0.5, 0.8), 0.03, Vector3(-7.55, 1.4, 37.4), Vector3(-7.55, 1.0, 38.6))
+	batch.build(root, "Lifts")
+	var label := Label3D.new()
+	label.text = "OUT OF ORDER"
+	label.font_size = 96
+	label.pixel_size = 0.006
+	label.outline_size = 0
+	label.modulate = Color(0.8, 0.75, 0.6)
+	label.position = Vector3(0.0, 4.6, OUTER - 0.36)
+	label.rotation_degrees.y = 180.0
+	root.add_child(label)
+	var tube := OmniLight3D.new()
+	tube.light_color = Color(0.7, 0.85, 0.9)
+	tube.light_energy = 1.2
+	tube.omni_range = 10.0
+	tube.position = Vector3(0.0, 6.0, 40.0)
+	root.add_child(PracticalLight.make(tube, PracticalLight.Kind.FLUORESCENT))
+	var frame := side_frame(2)
+	_hook("atmo_hum", frame * Vector3(4.5, 3.0, OUTER - 1.0))
+	_hook("atmo_beacon", frame * Vector3(0.0, 3.4, OUTER - 0.5), {"color": Color(1.0, 0.3, 0.1)})
+	_hook("atmo_dust", frame * Vector3(0.0, 4.0, 38.0), {"extents": Vector3(7.0, 4.0, 5.5)})
+	MegablockKit.rubbish_pile(root, Vector3(5.5, 0.0, 41.8), 1.4, 31)
+	MegablockKit.litter(root, Vector3(0.0, 0.0, 38.0), 6.0, 50, 32)
+	MegablockKit.decal(root, "puddle", Vector3(-2.0, 0.0, 37.0), Vector3(3.0, 0.0, 2.0), 20.0)
+	_hook("atmo_drip", frame * Vector3(-2.0, CEILING - 0.1, 37.0))
+
+
+## Side walls and a header over the opening, shared by both halls.
+func _hall_shell(side: int, node_name: String, title: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = node_name
+	root.transform = side_frame(side)
+	add_child(root)
+	var batch := MeshBatch.new()
+	var concrete := MegablockKit.concrete()
+	var depth := OUTER - SHOP_FRONT
+	batch.box(concrete, Vector3(0.3, CEILING, depth), Transform3D(Basis.IDENTITY, Vector3(-7.85, CEILING / 2.0, SHOP_FRONT + depth / 2.0)))
+	batch.box(concrete, Vector3(16.0, 2.8, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, CEILING - 1.4, SHOP_FRONT + 0.3)), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(16.0, 0.3, 0.64), Transform3D(Basis.IDENTITY, Vector3(0.0, CEILING - 2.8, SHOP_FRONT + 0.3)), false)
+	for wx: float in [-7.7, 7.7]:
+		batch.box(MegablockKit.metal_panel(Color(0.45, 0.45, 0.42)), Vector3(0.05, 1.2, depth - 1.0), Transform3D(Basis.IDENTITY, Vector3(wx, 0.6, SHOP_FRONT + depth / 2.0)), false)
+	batch.build(root, "Shell")
+	var label := Label3D.new()
+	label.text = title
+	label.font_size = 128
+	label.pixel_size = 0.012
+	label.outline_size = 0
+	label.modulate = Color(0.85, 0.8, 0.65)
+	label.position = Vector3(0.0, CEILING - 1.3, SHOP_FRONT - 0.02)
+	label.rotation_degrees.y = 180.0
+	root.add_child(label)
+	return root
+
+
+# --- Atrium floor ----------------------------------------------------------
+
+## The founders' memorial: a dry fountain basin round the plinth where
+## their statue stood. A projector there now throws up a holographic tree.
+func _build_memorial() -> void:
+	var root := Node3D.new()
+	root.name = "Memorial"
+	_props.add_child(root)
+	var batch := MeshBatch.new()
+	var stone := MegablockKit.concrete()
+	var dark := MegablockKit.metal_panel(Color(0.32, 0.3, 0.26))
+	const SEGMENTS := 16
+	for i in SEGMENTS:
+		var a := TAU * (i + 0.5) / SEGMENTS
+		var length := TAU * FOUNTAIN_RADIUS / SEGMENTS + 0.12
+		var xform := Transform3D(Basis(Vector3.UP, -a + PI / 2.0), Vector3(cos(a), 0.0, sin(a)) * FOUNTAIN_RADIUS + Vector3(0.0, 0.4, 0.0))
+		batch.box(stone, Vector3(length, 0.8, 0.6), xform)
+		batch.box(dark, Vector3(length, 0.08, 0.7), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.44, 0.0)), false)
+	batch.cylinder(MegablockKit.flat(Color(0.08, 0.075, 0.07), 0.7), FOUNTAIN_RADIUS - 0.3, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.02, 0.0)), true)
+	# Where the founders' statue stood, a projector now throws up a tree.
+	batch.cylinder(stone, 1.6, 0.9, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.0)), true, true)
+	batch.cylinder(dark, 1.75, 0.12, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.96, 0.0)), true)
+	batch.cylinder(MegablockKit.glow(Color(0.35, 1.0, 0.65), 3.0), 0.9, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.03, 0.0)), true)
+	for k in 6:
+		var a := TAU * k / 6.0
+		batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(0.25, 0.18, 0.25), Transform3D(Basis(Vector3.UP, -a), Vector3(cos(a) * 1.3, 1.1, sin(a) * 1.3)), false)
+		batch.box(MegablockKit.glow(Color(0.35, 1.0, 0.65), 2.0), Vector3(0.08, 0.05, 0.08), Transform3D(Basis.IDENTITY, Vector3(cos(a) * 1.3, 1.21, sin(a) * 1.3)), false)
+	batch.build(root, "Fountain")
+	var tree := HoloTree.new()
+	tree.name = "HoloTree"
+	tree.position.y = 1.05
+	tree.height = 9.0
+	root.add_child(tree)
+	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nKRYLATON CONSOLIDATED", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0]]:
+		var label := Label3D.new()
+		label.text = line[0]
+		label.font_size = 48
+		label.pixel_size = 0.006
+		label.outline_size = 0
+		label.modulate = line[2]
+		label.position = line[1]
+		label.rotation_degrees.y = line[3]
+		root.add_child(label)
+	MegablockKit.rubbish_pile(root, Vector3(-2.5, 0.0, 3.0), 1.4, 401)
+	MegablockKit.rubbish_pile(root, Vector3(3.0, 0.0, -3.2), 1.1, 402)
+	MegablockKit.litter(root, Vector3.ZERO, FOUNTAIN_RADIUS - 0.5, 80, 403)
+	_keep_clear.append(Rect2(-FOUNTAIN_RADIUS - 1.0, -FOUNTAIN_RADIUS - 1.0, FOUNTAIN_RADIUS * 2.0 + 2.0, FOUNTAIN_RADIUS * 2.0 + 2.0))
+
+
+## A street-food counter still trading: a tin canopy, steaming pots, a
+## neon sign, stools at the counter and a few battered tables in front.
+## Faces +Z (toward the fountain).
+func _build_noodle_stall(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "NoodleStall"
+	root.position = pos
+	_props.add_child(root)
+	var batch := MeshBatch.new()
+	var steel := MegablockKit.metal_panel(Color(0.45, 0.45, 0.43))
+	var rust := MegablockKit.rusted_metal()
+	var red := MegablockKit.metal_panel(Color(0.6, 0.22, 0.18))
+	# Back wall, counter and canopy.
+	batch.box(rust, Vector3(4.4, 2.8, 0.15), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.4, -1.2)))
+	batch.box(red, Vector3(4.2, 1.05, 0.8), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.525, 0.4)))
+	batch.box(steel, Vector3(4.4, 0.06, 1.0), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.08, 0.45)), false)
+	for x: float in [-2.1, 2.1]:
+		batch.box(steel, Vector3(0.1, 2.9, 0.1), Transform3D(Basis.IDENTITY, Vector3(x, 1.45, 0.8)), false)
+	batch.box(MegablockKit.metal_panel(Color(0.35, 0.4, 0.35)), Vector3(5.0, 0.08, 2.6), Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0.0, 2.95, -0.1)), false)
+	# Hob with three pots behind the counter.
+	batch.box(MegablockKit.flat(Color(0.12, 0.12, 0.12), 0.5, 0.6), Vector3(3.0, 0.9, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, -0.75)))
+	for x: float in [-1.0, 0.0, 1.0]:
+		batch.cylinder(MegablockKit.flat(Color(0.35, 0.35, 0.36), 0.35, 0.9), 0.22, 0.35, Transform3D(Basis.IDENTITY, Vector3(x, 1.08, -0.75)), true)
+		batch.cylinder(MegablockKit.glow(Color(1.0, 0.35, 0.1), 1.5), 0.18, 0.02, Transform3D(Basis.IDENTITY, Vector3(x, 0.91, -0.75)), true)
+	# Hanging paper lanterns along the canopy edge.
+	for i in 4:
+		var lx := -1.6 + i * 1.07
+		batch.rod(steel, 0.008, Vector3(lx, 2.98, 1.0), Vector3(lx, 2.55, 1.0))
+		batch.cylinder(MegablockKit.glow(Color(1.0, 0.45, 0.25), 1.6), 0.14, 0.3, Transform3D(Basis.IDENTITY, Vector3(lx, 2.4, 1.0)), true)
+	# Stools at the counter, one knocked over.
+	for i in 4:
+		var sx := -1.5 + i * 1.0
+		var stool := Transform3D(Basis(Vector3.RIGHT, PI / 2.0) if i == 3 else Basis.IDENTITY, Vector3(sx, 0.25 if i == 3 else 0.0, 1.4 if i == 3 else 1.15))
+		batch.cylinder(steel, 0.04, 0.7, stool * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.35, 0.0)), false)
+		batch.cylinder(MegablockKit.flat(Color(0.5, 0.12, 0.1), 0.7), 0.19, 0.07, stool * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.72, 0.0)), true)
+	batch.add_solid(Vector3(4.4, 1.1, 2.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.55, -0.3)))
+	batch.build(root, "Stall")
+	MegablockKit.neon_sign(root, Vector3(0.0, 3.4, 1.1), "NOODLES", Color(1.0, 0.3, 0.45), 0.0, 1.8)
+	var cook := OmniLight3D.new()
+	cook.light_color = Color(1.0, 0.6, 0.35)
+	cook.light_energy = 1.6
+	cook.omni_range = 7.0
+	cook.position = Vector3(0.0, 2.3, 0.6)
+	root.add_child(PracticalLight.make(cook, PracticalLight.Kind.STEADY))
+	_hook("atmo_steam_vent", pos + Vector3(0.0, 1.3, -0.75), {"direction": Vector3.UP, "strength": 0.35})
+	# Tables out front, worn and patched.
+	var tables: Array[Vector3] = [Vector3(-2.4, 0.0, 3.4), Vector3(0.6, 0.0, 3.9), Vector3(3.2, 0.0, 2.8)]
+	for i in tables.size():
+		_cafe_table(root, tables[i], i)
+	MegablockKit.litter(root, Vector3(0.0, 0.0, 2.5), 4.0, 50, 811)
+	MegablockKit.decal(root, "oil", Vector3(0.5, 0.0, 1.6), Vector3(2.5, 0.0, 1.6), 10.0)
+	_clear_world(pos + Vector3(0.0, 0.0, 1.5), 4.5)
+
+
+## A plastic table with mismatched chairs, one of them broken.
+func _cafe_table(parent: Node3D, pos: Vector3, index: int) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation_degrees.y = _rng.randf_range(-25.0, 25.0)
+	parent.add_child(root)
+	var batch := MeshBatch.new()
+	var plastic: Array[Material] = [MegablockKit.flat(Color(0.55, 0.52, 0.45), 0.8), MegablockKit.flat(Color(0.2, 0.35, 0.4), 0.8), MegablockKit.flat(Color(0.5, 0.2, 0.15), 0.8)]
+	var top := plastic[index % plastic.size()]
+	batch.cylinder(top, 0.55, 0.05, Transform3D(Basis(Vector3.FORWARD, 0.03 if index == 1 else 0.0), Vector3(0.0, 0.74, 0.0)), true)
+	batch.cylinder(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), 0.05, 0.72, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.36, 0.0)), false)
+	batch.cylinder(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), 0.3, 0.03, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.015, 0.0)), true)
+	batch.add_solid(Vector3(1.0, 0.75, 1.0), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.375, 0.0)))
+	for c in 3:
+		var a := TAU * c / 3.0 + _rng.randf_range(-0.3, 0.3)
+		var broken := c == (index + 1) % 3
+		var chair := Transform3D(Basis(Vector3.UP, -a + PI / 2.0), Vector3(cos(a), 0.0, sin(a)) * 0.95)
+		if broken:
+			chair = chair * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, 0.22, 0.0))
+		_chair(batch, plastic[(index + c + 1) % plastic.size()], chair, broken)
+	batch.build(root, "Table")
+	MegablockKit.litter(root, Vector3.ZERO, 1.3, 10, 820 + index)
+
+
+## A cheap moulded chair facing its local -Z; `broken` ones lose a leg and
+## the back hangs split.
+func _chair(batch: MeshBatch, material: Material, xform: Transform3D, broken: bool) -> void:
+	var leg := MegablockKit.metal_panel(Color(0.3, 0.3, 0.3))
+	for x: float in [-0.2, 0.2]:
+		for z: float in [-0.2, 0.2]:
+			if broken and x > 0.0 and z > 0.0:
+				continue
+			batch.box(leg, Vector3(0.03, 0.45, 0.03), xform * Transform3D(Basis.IDENTITY, Vector3(x, 0.225, z)), false)
+	batch.box(material, Vector3(0.46, 0.05, 0.46), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.47, 0.0)), false)
+	var back_tilt := Basis(Vector3.RIGHT, 0.5 if broken else -0.12)
+	batch.box(material, Vector3(0.46, 0.45, 0.04), xform * Transform3D(back_tilt, Vector3(0.0, 0.72, 0.22)), false)
+
+
+## Worn benches round the memorial, facing the tree: split seats, a missing
+## slat or two, and a torn bedroll on one where someone sleeps.
+func _build_benches() -> void:
+	var batch := MeshBatch.new()
+	var frame := MegablockKit.metal_panel(Color(0.32, 0.32, 0.3))
+	var slat := MegablockKit.rusted_metal()
+	var cloth := MegablockKit.flat(Color(0.3, 0.28, 0.22), 0.95)
+	var angles: Array[float] = [20.0, 100.0, 160.0, 205.0, 330.0]
+	for i in angles.size():
+		var a := deg_to_rad(angles[i])
+		var r := FOUNTAIN_RADIUS + 2.6
+		var pos := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		# Local -Z faces the tree.
+		var xform := Transform3D(Basis(Vector3.UP, -a - PI / 2.0), pos)
+		for x: float in [-1.0, 1.0]:
+			batch.box(frame, Vector3(0.08, 0.45, 0.5), xform * Transform3D(Basis.IDENTITY, Vector3(x * 0.95, 0.225, 0.0)), false)
+			batch.box(frame, Vector3(0.08, 0.9, 0.06), xform * Transform3D(Basis(Vector3.RIGHT, 0.15), Vector3(x * 0.95, 0.7, 0.25)), false)
+		for k in 4:
+			if (i + k) % 5 == 3:
+				continue  # Slat missing.
+			var sag := Basis(Vector3.FORWARD, 0.05) if (i + k) % 4 == 1 else Basis.IDENTITY
+			batch.box(slat, Vector3(2.1, 0.04, 0.1), xform * Transform3D(sag, Vector3(0.0, 0.47, -0.18 + k * 0.12)), false)
+		for k in 3:
+			if (i * 2 + k) % 4 == 0:
+				continue
+			batch.box(slat, Vector3(2.1, 0.1, 0.03), xform * Transform3D(Basis(Vector3.RIGHT, 0.15), Vector3(0.0, 0.7 + k * 0.17, 0.29)), false)
+		batch.add_solid(Vector3(2.1, 0.5, 0.6), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.25, 0.0)))
+		if i == 2:
+			# A torn bedroll and a bundle of rags.
+			batch.box(cloth, Vector3(1.8, 0.1, 0.45), xform * Transform3D(Basis(Vector3.FORWARD, 0.04), Vector3(-0.05, 0.54, 0.0)), false)
+			batch.box(MegablockKit.flat(Color(0.25, 0.2, 0.18), 0.95), Vector3(0.4, 0.22, 0.35), xform * Transform3D(Basis(Vector3.UP, 0.4), Vector3(0.75, 0.68, 0.0)), false)
+		_clear_world(pos, 1.6)
+	batch.build(_props, "Benches")
+
+
+func _build_atrium_clutter() -> void:
+	# Burn barrels where people gather.
+	for spot: Vector3 in [Vector3(-11.0, 0.0, 9.5), Vector3(12.5, 0.0, -10.0), Vector3(-12.0, 0.0, -13.0)]:
+		_burn_barrel(_props, spot)
+	# A row of market stalls on the west side, mostly abandoned.
+	for i in 3:
+		_stall(Vector3(-14.5, 0.0, -6.0 + i * 5.0), i)
+	# A cargo hauler that dropped dead and got stripped.
+	_hauler(Vector3(10.0, 0.0, 9.0), -35.0)
+	# Crates stacked by the east concourse.
+	for c: Array in [[Vector3(14.0, 0.0, -2.0), 10.0], [Vector3(15.3, 0.0, -1.5), -5.0], [Vector3(14.6, 1.0, -1.8), 30.0], [Vector3(13.6, 0.0, -3.4), 45.0]]:
+		MegablockKit.crate(_props, c[0], c[1])
+	_clear(1, Vector3(-1.8, 0.0, 14.5), 2.5)
+	# Things that have fallen down the shaft.
+	var debris := MeshBatch.new()
+	for i in 14:
+		var size := Vector3(_rng.randf_range(0.3, 1.2), _rng.randf_range(0.15, 0.5), _rng.randf_range(0.3, 1.0))
+		var spot := Vector3(_rng.randf_range(-16.0, 16.0), size.y / 2.0, _rng.randf_range(-16.0, 16.0))
+		if Vector2(spot.x, spot.z).length() < FOUNTAIN_RADIUS + 1.0 or not _is_clear(spot):
+			continue
+		debris.box(MegablockKit.concrete(), size, Transform3D(Basis.from_euler(Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2))), spot), size.x > 0.8)
+	# A length of gallery railing, bent where it hit the floor.
+	var steel := MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
+	debris.rod(steel, 0.05, Vector3(4.0, 0.08, -12.0), Vector3(6.5, 0.1, -13.2))
+	debris.rod(steel, 0.05, Vector3(6.5, 0.1, -13.2), Vector3(7.4, 0.7, -14.5))
+	for k in 4:
+		var p := Vector3(4.0, 0.08, -12.0).lerp(Vector3(6.5, 0.1, -13.2), k / 3.0)
+		debris.rod(steel, 0.03, p, p + Vector3(0.2, 0.9, 0.5))
+	debris.build(_props, "FallenDebris")
+	for i in 7:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(FOUNTAIN_RADIUS + 2.0, 15.0)
+		var spot := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		if not _is_clear(spot):
+			continue
+		MegablockKit.rubbish_pile(_props, spot, _rng.randf_range(0.5, 1.2), 500 + i)
+	for i in 4:
+		MegablockKit.litter(_props, Vector3(_rng.randf_range(-10.0, 10.0), 0.0, _rng.randf_range(-10.0, 10.0)), 7.0, 70, 600 + i)
+	for i in 14:
+		var kind: String = ["dirt", "oil", "puddle", "dirt", "scorch"][i % 5]
+		var size := _rng.randf_range(1.5, 5.0)
+		MegablockKit.decal(_props, kind, Vector3(_rng.randf_range(-16.0, 16.0), 0.0, _rng.randf_range(-16.0, 16.0)), Vector3(size, 0.0, size * _rng.randf_range(0.5, 1.0)), _rng.randf() * 360.0)
+	# Drain grates.
+	var grates := MeshBatch.new()
+	for spot: Vector3 in [Vector3(-9.0, 0.0, 0.0), Vector3(9.0, 0.0, 0.0), Vector3(0.0, 0.0, -9.0), Vector3(0.0, 0.0, 9.0)]:
+		grates.box(MegablockKit.flat(Color(0.02, 0.02, 0.02)), Vector3(1.2, 0.01, 1.2), Transform3D(Basis.IDENTITY, spot + Vector3(0.0, 0.005, 0.0)), false)
+		grates.box(MegablockKit.floor_grate(), Vector3(1.3, 0.02, 1.3), Transform3D(Basis.IDENTITY, spot + Vector3(0.0, 0.012, 0.0)), false)
+		_hook("atmo_steam_vent", spot, {"direction": Vector3.UP, "strength": 0.7})
+	grates.build(_props, "Drains")
+
+
+func _burn_barrel(parent: Node3D, pos: Vector3) -> void:
+	var barrel := GrimeKit.burn_barrel(parent, pos)
+	barrel.name = "BurnBarrel"
+	var top := GrimeKit.bounds_of(barrel.get_child(0) as Node3D).end.y
+	_add_flames(barrel, Vector3(0.0, top - 0.05, 0.0))
+	var world_pos := to_local(parent.to_global(pos))
+	_hook("atmo_steam_vent", world_pos + Vector3(0.0, 1.2, 0.0), {"direction": Vector3.UP, "strength": 0.4, "smoke": true})
+	_clear_world(world_pos, 1.5)
+
+
+func _add_flames(parent: Node3D, pos: Vector3) -> void:
+	var flames := CPUParticles3D.new()
+	flames.name = "Flames"
+	flames.position = pos
+	flames.amount = 24
+	flames.lifetime = 0.7
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_texture = MegablockKit._soft_blot()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	quad.material = material
+	flames.mesh = quad
+	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	flames.emission_sphere_radius = 0.18
+	flames.direction = Vector3.UP
+	flames.spread = 12.0
+	flames.gravity = Vector3(0.0, 1.5, 0.0)
+	flames.initial_velocity_min = 0.3
+	flames.initial_velocity_max = 0.8
+	flames.scale_amount_min = 0.2
+	flames.scale_amount_max = 0.4
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(1.0, 0.0))
+	flames.scale_amount_curve = shrink
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.8, 0.4))
+	ramp.set_color(1, Color(0.8, 0.15, 0.02, 0.0))
+	flames.color_ramp = ramp
+	parent.add_child(flames)
+
+
+func _stall(pos: Vector3, index: int) -> void:
+	var root := Node3D.new()
+	root.name = "Stall"
+	root.position = pos
+	root.rotation_degrees.y = 90.0 + _rng.randf_range(-6.0, 6.0)
+	_props.add_child(root)
+	var batch := MeshBatch.new()
+	var pole := MegablockKit.metal_panel(Color(0.35, 0.35, 0.33))
+	for x: float in [-1.6, 1.6]:
+		for z: float in [-0.9, 0.9]:
+			batch.box(pole, Vector3(0.08, 2.4 if z < 0.0 else 2.1, 0.08), Transform3D(Basis.IDENTITY, Vector3(x, 1.2 if z < 0.0 else 1.05, z)), false)
+	var tarps: Array[Color] = [Color(0.35, 0.4, 0.3), Color(0.45, 0.2, 0.15), Color(0.25, 0.3, 0.4)]
+	var tarp := MegablockKit.flat(tarps[index % tarps.size()], 0.95)
+	batch.quad(tarp, Vector2(3.6, 2.1), Transform3D(Basis(Vector3.RIGHT, -PI / 2.0 + 0.15), Vector3(0.0, 2.3, 0.0)), Color.WHITE, true)
+	batch.box(MegablockKit.metal_panel(Color(0.4, 0.36, 0.3)), Vector3(3.2, 0.9, 0.8), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.6)))
+	batch.build(root, "Frame")
+	if index != 1:
+		MegablockKit.crate(root, Vector3(-1.0, 0.0, -0.4), 8.0, "plastic")
+		MegablockKit.crate(root, Vector3(1.1, 0.0, -0.5), -15.0, "cardboard")
+	else:
+		# This one's lamp still works.
+		var light := OmniLight3D.new()
+		light.light_color = Color(0.9, 0.95, 0.7)
+		light.light_energy = 0.9
+		light.omni_range = 5.0
+		light.position = Vector3(0.0, 2.0, 0.0)
+		root.add_child(PracticalLight.make(light, PracticalLight.Kind.FLUORESCENT))
+	MegablockKit.litter(root, Vector3(0.0, 0.0, 1.2), 1.5, 15, 700 + index)
+	_clear_world(pos, 2.5)
+
+
+func _hauler(pos: Vector3, heading: float) -> void:
+	var root := Node3D.new()
+	root.name = "CargoHauler"
+	root.position = pos
+	root.rotation_degrees = Vector3(0.0, heading, 3.0)
+	_props.add_child(root)
+	var batch := MeshBatch.new()
+	var paint := MegablockKit.metal_panel(Color(0.55, 0.45, 0.2))
+	var dark := MegablockKit.metal_panel(Color(0.2, 0.2, 0.2))
+	batch.box(paint, Vector3(2.2, 1.2, 4.8), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.9, 0.0)))
+	batch.box(paint, Vector3(2.0, 1.0, 1.6), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 1.4)), false)
+	batch.box(MegablockKit.flat(Color(0.05, 0.06, 0.07), 0.2, 0.3), Vector3(1.8, 0.6, 0.05), Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(0.0, 2.1, 2.2)), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(2.24, 0.3, 4.84), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.0)), false)
+	# Repulsor pods, one torn off and lying beside it.
+	for p: Vector3 in [Vector3(-1.2, 0.35, 1.6), Vector3(1.2, 0.35, 1.6), Vector3(-1.2, 0.35, -1.6)]:
+		batch.cylinder(dark, 0.4, 0.5, Transform3D(Basis(Vector3.BACK, PI / 2.0), p), true)
+	batch.cylinder(dark, 0.4, 0.5, Transform3D(Basis.from_euler(Vector3(0.4, 0.0, PI / 2.0)), Vector3(2.4, 0.35, -2.8)), true)
+	# Cargo bed, stripped, a tarp hanging off the back.
+	batch.box(dark, Vector3(2.2, 0.5, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.75, -2.35)), false)
+	batch.quad(MegablockKit.flat(Color(0.3, 0.33, 0.28)), Vector2(1.8, 1.4), Transform3D(Basis(Vector3.RIGHT, 0.15) * Basis(Vector3.UP, PI), Vector3(0.0, 1.0, -2.45)), Color.WHITE, true)
+	batch.build(root, "Hauler")
+	_clear_world(pos, 3.5)
+
+
+# --- Hooks and loot --------------------------------------------------------
+
+func _add_atmosphere_hooks() -> void:
+	_hook("atmo_dust", Vector3(0.0, 8.0, 0.0), {"extents": Vector3(ATRIUM_HALF, 8.0, ATRIUM_HALF)})
+	_hook("atmo_falling_debris", Vector3(0.0, ATRIUM_HEIGHT - 20.0, 0.0), {"extents": Vector3(ATRIUM_HALF - 2.0, 10.0, ATRIUM_HALF - 2.0)})
+	for y: float in [40.0, 95.0, 150.0]:
+		_hook("atmo_crowd", Vector3(_rng.randf_range(-8.0, 8.0), y, _rng.randf_range(-8.0, 8.0)), {"strength": 1.0 - y / 300.0})
+	_hook("atmo_hum", Vector3(0.0, 30.0, 0.0), {"strength": 0.6})
+
+
+## Adds a Marker3D in an atmosphere group at a world position, with metas.
+func _hook(group: String, pos: Vector3, metas := {}) -> Marker3D:
+	var marker := Marker3D.new()
+	marker.name = group.trim_prefix("atmo_").to_pascal_case()
+	marker.position = pos
+	for key: String in metas:
+		marker.set_meta(key, metas[key])
+	marker.add_to_group(group)
+	_hooks.add_child(marker, true)
+	return marker
+
+
+func _clear(side: int, local_pos: Vector3, radius: float) -> void:
+	_clear_world(side_frame(side) * local_pos, radius)
+
+
+func _clear_world(pos: Vector3, radius: float) -> void:
+	_keep_clear.append(Rect2(pos.x - radius, pos.z - radius, radius * 2.0, radius * 2.0))
+
+
+func _is_clear(pos: Vector3) -> bool:
+	for rect in _keep_clear:
+		if rect.has_point(Vector2(pos.x, pos.z)):
+			return false
+	return true
+
+
+## Loot scattered over the atrium and concourse (the open shops have their
+## own lockers). The first few land near the spawn.
+func _add_loot() -> void:
+	var loot := _group_node("Loot")
+	var placed := 0
+	var tries := 0
+	while placed < LOOT_COUNT and tries < 500:
+		tries += 1
+		var pos: Vector3
+		if placed < 3:
+			pos = Vector3(_rng.randf_range(-6.0, 6.0), 0.0, _rng.randf_range(22.0, 30.0))
+		elif _rng.randf() < 0.5:
+			pos = Vector3(_rng.randf_range(-16.0, 16.0), 0.0, _rng.randf_range(-16.0, 16.0))
+		else:
+			var side := _rng.randi() % 4
+			pos = side_frame(side) * Vector3(_rng.randf_range(-30.0, 30.0), 0.0, _rng.randf_range(21.0, 30.5))
+		if not _is_clear(pos):
+			continue
+		var pickup := Pickup.new()
+		pickup.item_id = LOOT_TABLE[_rng.randi() % LOOT_TABLE.size()]
+		pickup.position = pos
+		loot.add_child(pickup)
+		_clear_world(pos, 0.8)
+		placed += 1
