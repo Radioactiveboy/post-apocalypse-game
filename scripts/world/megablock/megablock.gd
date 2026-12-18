@@ -382,10 +382,10 @@ func _build_gate_hall() -> void:
 	var label := Label3D.new()
 	label.text = "SEALED\nBY ORDER OF KRYLATON SECURITY"
 	label.font_size = 96
-	label.pixel_size = 0.008
+	label.pixel_size = 0.0055
 	label.outline_size = 0
 	label.modulate = Color(0.85, 0.8, 0.7)
-	label.position = Vector3(0.0, 5.6, OUTER - 0.9)
+	label.position = Vector3(0.0, 6.2, OUTER - 1.05)
 	label.rotation_degrees.y = 180.0
 	root.add_child(label)
 	for side: float in [-1.0, 1.0]:

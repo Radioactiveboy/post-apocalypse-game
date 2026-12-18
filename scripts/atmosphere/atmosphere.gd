@@ -1,0 +1,269 @@
+class_name Atmosphere
+extends Node3D
+## The world's mood in one node: WorldEnvironment (sky, smog, depth and
+## volumetric fog, bloom, ambient occlusion), the sun, the full-screen grime
+## pass and the ambient sound bed. Add one to the world:
+##
+##     var atmosphere := Atmosphere.new()
+##     atmosphere.preset_name = "amber"
+##     add_child(atmosphere)
+##
+## Levels don't need to know about the effect classes. One frame after it's
+## added, Atmosphere looks for nodes in these groups and dresses them:
+##   atmo_dust            DustMotes volume (meta `extents`: Vector3 half-size)
+##   atmo_falling_debris  FallingDebris volume (meta `extents`)
+##   atmo_drip            Drips falling from this point
+##   atmo_steam_vent      SteamVent (meta `direction`: Vector3, `strength`: float)
+##   atmo_beacon          WarningBeacon (meta `color`: Color)
+##   atmo_hum             machinery/ventilation hum, 3D loop
+##   atmo_crowd           distant crowd murmur, 3D loop
+##   atmo_faulty_light    a Light3D that gets a FaultyLight (meta `kind`:
+##                        "fluorescent", "neon" or "sodium"; `faultiness`;
+##                        `emissive_mesh`: NodePath to the lamp's glowing mesh)
+##   atmo_zone            an Area3D that blends to another preset while the
+##                        player is inside (meta `preset`: "toxic", "neon"...)
+## Any marker can also have meta `strength` (float) to scale its effect.
+
+## Preset used at start and when leaving a zone: "amber", "toxic", "neon"
+## or "wasteland" (see AtmospherePreset).
+@export var preset_name := "amber"
+## Keeps a cloud of dust motes round the camera wherever it goes.
+@export var dust_around_camera := true
+@export var ambient_audio := true
+
+var environment: Environment
+var sun: DirectionalLight3D
+var screen: ScreenEffects
+var current: AtmospherePreset
+
+var _audio: AmbientAudio
+var _camera_dust: DustMotes
+var _tween: Tween
+var _web := false
+
+
+func _ready() -> void:
+	add_to_group("atmosphere")
+	_web = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	_build_environment()
+	_build_sun()
+	screen = ScreenEffects.new()
+	screen.name = "ScreenEffects"
+	add_child(screen)
+	if ambient_audio:
+		_audio = AmbientAudio.new()
+		_audio.name = "AmbientAudio"
+		add_child(_audio)
+	if dust_around_camera:
+		_camera_dust = DustMotes.new()
+		_camera_dust.name = "CameraDust"
+		_camera_dust.extents = Vector3(9.0, 4.0, 9.0)
+		_camera_dust.density = 0.18
+		_camera_dust.local_coords = false
+		add_child(_camera_dust)
+	current = AtmospherePreset.named(preset_name)
+	apply(current)
+	populate.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	if _camera_dust:
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			_camera_dust.global_position = camera.global_position
+
+
+## Applies a preset straight away.
+func apply(preset: AtmospherePreset) -> void:
+	current = preset
+	var sky_material := environment.sky.sky_material as ProceduralSkyMaterial
+	sky_material.sky_top_color = preset.sky_top
+	sky_material.sky_horizon_color = preset.sky_horizon
+	sky_material.ground_horizon_color = preset.sky_horizon.darkened(0.2)
+	sky_material.ground_bottom_color = preset.sky_top.darkened(0.5)
+	sky_material.sky_energy_multiplier = preset.sky_energy
+	sky_material.ground_energy_multiplier = preset.sky_energy
+
+	sun.light_color = preset.sun_color
+	sun.light_energy = preset.sun_energy
+
+	environment.ambient_light_color = preset.ambient_color
+	environment.ambient_light_energy = preset.ambient_energy
+	environment.ambient_light_sky_contribution = preset.ambient_sky_contribution
+
+	# The web build has no volumetric fog, so its depth fog does more work.
+	var fog_boost := 1.35 if _web else 1.0
+	environment.fog_light_color = preset.fog_color
+	environment.fog_density = preset.fog_density * fog_boost
+	environment.fog_height = preset.fog_height
+	environment.fog_height_density = preset.fog_height_density * fog_boost
+	environment.fog_sun_scatter = preset.fog_sun_scatter
+
+	environment.volumetric_fog_density = preset.volumetric_density
+	environment.volumetric_fog_albedo = preset.volumetric_albedo
+	environment.volumetric_fog_emission = preset.volumetric_emission
+	environment.volumetric_fog_anisotropy = preset.volumetric_anisotropy
+
+	environment.tonemap_exposure = preset.exposure
+	environment.glow_intensity = preset.glow_intensity
+	environment.glow_bloom = preset.glow_bloom
+	screen.apply(preset)
+
+
+## Fades from the current mood to another preset (by name) over `seconds`.
+func blend_to(target_name: String, seconds := 3.0) -> void:
+	var from := current
+	var to := AtmospherePreset.named(target_name)
+	if _tween:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_method(func(t: float) -> void: apply(AtmospherePreset.mix(from, to, t)), 0.0, 1.0, seconds) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Dresses every marker in the atmo_* groups that hasn't been dressed yet.
+## Runs once automatically; call again after streaming in more level.
+func populate() -> void:
+	for marker in _fresh("atmo_dust"):
+		var dust := DustMotes.new()
+		dust.extents = _extents(marker, Vector3(8.0, 3.0, 8.0))
+		dust.density *= _strength(marker)
+		marker.add_child(dust)
+	for marker in _fresh("atmo_falling_debris"):
+		var debris := FallingDebris.new()
+		debris.extents = _extents(marker, Vector3(15.0, 60.0, 15.0))
+		debris.count = int(debris.count * _strength(marker))
+		marker.add_child(debris)
+	for marker in _fresh("atmo_drip"):
+		marker.add_child(Drips.new())
+	for marker in _fresh("atmo_steam_vent"):
+		var vent := SteamVent.new()
+		vent.direction = marker.get_meta("direction", Vector3.UP)
+		vent.strength = _strength(marker)
+		marker.add_child(vent)
+	for marker in _fresh("atmo_beacon"):
+		var beacon := WarningBeacon.new()
+		beacon.color = marker.get_meta("color", beacon.color)
+		marker.add_child(beacon)
+	for marker in _fresh("atmo_hum"):
+		marker.add_child(_loop_emitter("machinery_hum", -8.0, 4.0, 35.0, _strength(marker)))
+	for marker in _fresh("atmo_crowd"):
+		marker.add_child(_loop_emitter("distant_crowd", -10.0, 20.0, 150.0, _strength(marker)))
+	for marker in _fresh("atmo_faulty_light"):
+		if marker is Light3D:
+			var faulty := FaultyLight.new()
+			faulty.light = marker
+			match String(marker.get_meta("kind", "fluorescent")):
+				"neon":
+					faulty.kind = FaultyLight.Kind.NEON
+				"sodium":
+					faulty.kind = FaultyLight.Kind.SODIUM
+			faulty.faultiness = marker.get_meta("faultiness", randf_range(0.2, 0.7))
+			var mesh_path: NodePath = marker.get_meta("emissive_mesh", NodePath())
+			if not mesh_path.is_empty():
+				faulty.emissive_mesh = marker.get_node_or_null(mesh_path) as GeometryInstance3D
+			marker.add_child(faulty)
+	for marker in _fresh("atmo_zone"):
+		if marker is Area3D:
+			var zone_preset := String(marker.get_meta("preset", "amber"))
+			marker.body_entered.connect(_on_zone_body.bind(zone_preset, true))
+			marker.body_exited.connect(_on_zone_body.bind(zone_preset, false))
+
+
+func _build_environment() -> void:
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_curve = 0.12
+	sky_material.sun_angle_max = 8.0
+	sky_material.sun_curve = 0.2
+	sky.sky_material = sky_material
+
+	environment = Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_BG
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_white = 6.0
+
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	environment.fog_aerial_perspective = 0.25
+	environment.fog_sky_affect = 0.75
+
+	# Desktop (Forward+) only; the web renderer ignores these (and warns about
+	# volumetric fog, so that stays off there).
+	environment.volumetric_fog_enabled = not _web
+	environment.volumetric_fog_length = 96.0
+	environment.volumetric_fog_detail_spread = 2.0
+	environment.volumetric_fog_gi_inject = 1.0
+	environment.volumetric_fog_ambient_inject = 0.25
+	environment.volumetric_fog_sky_affect = 0.5
+	environment.ssao_enabled = true
+	environment.ssao_radius = 1.5
+	environment.ssao_intensity = 2.5
+	environment.ssil_enabled = true
+
+	environment.glow_enabled = true
+	environment.glow_hdr_threshold = 0.9
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	environment.set_glow_level(0, 0.0)
+	environment.set_glow_level(2, 1.0)
+	environment.set_glow_level(4, 0.8)
+
+	var world_env := WorldEnvironment.new()
+	world_env.name = "WorldEnvironment"
+	world_env.environment = environment
+	add_child(world_env)
+
+
+func _build_sun() -> void:
+	sun = DirectionalLight3D.new()
+	sun.name = "Sun"
+	# High, so a little daylight reaches down shafts and atriums.
+	sun.rotation_degrees = Vector3(-68.0, 30.0, 0.0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_blur = 1.5
+	sun.light_volumetric_fog_energy = 1.5
+	add_child(sun)
+
+
+func _loop_emitter(sound: String, volume_db: float, unit_size: float, max_distance: float, strength: float) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	player.stream = AmbientAudio.loop_stream(sound)
+	player.bus = &"Ambience"
+	player.volume_db = volume_db + linear_to_db(maxf(strength, 0.01))
+	player.unit_size = unit_size
+	player.max_distance = max_distance
+	player.autoplay = true
+	return player
+
+
+func _on_zone_body(body: Node, zone_preset: String, entered: bool) -> void:
+	if not (body.is_in_group("player") or body.name == "Player"):
+		return
+	blend_to(zone_preset if entered else preset_name)
+
+
+## Nodes in a group that haven't been dressed yet; marks them as dressed.
+func _fresh(group: String) -> Array[Node3D]:
+	var nodes: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(group):
+		if node is Node3D and not node.get_meta("atmo_done", false):
+			node.set_meta("atmo_done", true)
+			nodes.append(node)
+	return nodes
+
+
+static func _extents(marker: Node3D, fallback: Vector3) -> Vector3:
+	if marker.has_meta("extents"):
+		return marker.get_meta("extents")
+	if marker.has_meta("size"):
+		return (marker.get_meta("size") as Vector3) * 0.5
+	return fallback
+
+
+static func _strength(marker: Node3D) -> float:
+	return float(marker.get_meta("strength", 1.0))

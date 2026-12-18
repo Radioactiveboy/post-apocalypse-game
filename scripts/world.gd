@@ -1,57 +1,22 @@
 extends Node3D
-## Builds the world: the environment and sun, the starting level (the ground
-## floor of a megablock, see Megablock and docs/lore.md), and the HUD.
+## Builds the world: the starting level (the ground floor of a megablock,
+## see Megablock and docs/lore.md), the HUD, and the atmosphere (sky, sun,
+## fog, mood and ambient sound, see Atmosphere).
 
 
 func _ready() -> void:
 	InputSetup.register()
-	_add_environment()
-	_add_sun()
 	_add_level()
 	_add_hud()
+	# Last, so the level is in place when it looks for its atmo_* markers.
+	_add_atmosphere()
 
 
-func _add_environment() -> void:
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.45, 0.42, 0.36)
-	sky_material.sky_horizon_color = Color(0.72, 0.62, 0.48)
-	sky_material.ground_horizon_color = Color(0.5, 0.45, 0.38)
-	sky_material.ground_bottom_color = Color(0.2, 0.18, 0.15)
-
-	var sky := Sky.new()
-	sky.sky_material = sky_material
-
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.66, 0.58, 0.46)
-	env.fog_density = 0.008
-	# Desktop (Forward+) only; the web renderer skips these, so they cost nothing there.
-	env.ssao_enabled = true
-	env.ssil_enabled = true
-	env.glow_enabled = true
-
-	var world_env := WorldEnvironment.new()
-	world_env.name = "WorldEnvironment"
-	world_env.environment = env
-	add_child(world_env)
-
-
-func _add_sun() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
-	sun.light_color = Color(1.0, 0.88, 0.7)
-	sun.shadow_enabled = true
-	# Shorter shadow range puts more shadow-map detail near the player, so the
-	# character's own shadows (arms on body, cap on face) come out crisp.
-	sun.directional_shadow_max_distance = 80.0
-	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 1.5
-	add_child(sun)
+func _add_atmosphere() -> void:
+	var atmosphere := Atmosphere.new()
+	atmosphere.name = "Atmosphere"
+	atmosphere.preset_name = "amber"
+	add_child(atmosphere)
 
 
 func _add_level() -> void:
