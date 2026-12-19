@@ -33,3 +33,27 @@ python3 weather.py                                     # grimy, patched, holed r
 - `retarget.py`: copies UAL's T-pose mannequin animation onto the A-pose MPFB
   rig bone by bone in world space, so limbs point where the clip says despite
   different rest poses and proportions.
+
+## NPC faces
+
+NPCs share the survivor's mesh but each gets its own face: MakeHuman face
+shapes (head shape, nose, chin, cheeks, ears..., plus heritage and age) are
+mixed into a copy of the head meshes at spawn (`scripts/npc/npc_face.gd`).
+
+```sh
+/tmp/bpyvenv/bin/python extract_faces.py -- /tmp/faceshapes/   # sparse deltas, glTF coordinates
+godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
+python3 npc_skins.py ../../assets/characters/skins             # weathered 1K skins
+```
+
+- `extract_faces.py`: rebuilds the survivor (from `survivor.json`), loads each
+  face target onto the body and carries it to the eyes, brows, lashes, teeth,
+  tongue and hair through their .mhclo fitting weights. Heritage and age
+  shapes come from rebuilt humans, kept to the head with the head's overall
+  move taken out, so the face changes but the head stays on its bones.
+- `bake_face_shapes.gd`: matches those vertices to player.glb's imported
+  meshes by rest position and saves `assets/characters/face_shapes.res`.
+  Re-run both after rebuilding player.glb.
+- `npc_skins.py`: MakeHuman's young/middle-aged/old African, Asian and
+  Caucasian male skins plus bearded and tattooed ones, with the survivor's
+  grime, evened out in tone (CC0 packs).

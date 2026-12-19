@@ -12,6 +12,7 @@ extends RefCounted
 ##   "bald": true hides the hair; "bare_hands": true hides the hand wraps.
 ##   "height", "build": scale, 1.0 is the player's size (build is width).
 ##   "gear": Array of [kind, Color] pairs, see NpcGear.KINDS.
+##   "face": a face from NpcFace (head shape and skin texture).
 
 ## Mesh name fragment -> look key. Names come from the MPFB asset names.
 const PARTS := {
@@ -32,6 +33,9 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	var height: float = look.get("height", 1.0)
 	var build: float = look.get("build", 1.0)
 	model.scale = Vector3(build, height, build)
+	var face: Dictionary = look.get("face", {})
+	NpcFace.apply(model, face)
+	var skin_texture := NpcFace.skin_texture(face)
 	var bald: bool = look.get("bald", false)
 	for gear: Array in look.get("gear", []):
 		if gear[0] in HIDES_HAIR:
@@ -44,7 +48,9 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 		if (key == "hair" and bald and not mesh_instance.name.to_lower().contains("eyebrow")) or (key == "wraps" and look.get("bare_hands", false)):
 			mesh_instance.visible = false
 			continue
-		if look.has(key):
+		if key == "skin" and skin_texture != null:
+			_tint(mesh_instance, look.get(key, Color.WHITE), skin_texture)
+		elif look.has(key):
 			_tint(mesh_instance, look[key])
 	var skeleton := model.get_skeleton()
 	if skeleton == null:
@@ -62,7 +68,8 @@ static func _part_key(mesh_name: String) -> String:
 
 
 ## Gives this instance its own copies of the part's materials, tinted.
-static func _tint(mesh_instance: MeshInstance3D, tint: Color) -> void:
+## `texture` replaces the albedo texture when given.
+static func _tint(mesh_instance: MeshInstance3D, tint: Color, texture: Texture2D = null) -> void:
 	var mesh := mesh_instance.mesh
 	for i in mesh.get_surface_count():
 		var source := mesh.surface_get_material(i) as BaseMaterial3D
@@ -70,5 +77,7 @@ static func _tint(mesh_instance: MeshInstance3D, tint: Color) -> void:
 			continue
 		var material := source.duplicate() as BaseMaterial3D
 		# Alpha stays: torn cloth cuts its holes out of the texture's alpha.
+		if texture != null:
+			material.albedo_texture = texture
 		material.albedo_color = Color(source.albedo_color.r * tint.r, source.albedo_color.g * tint.g, source.albedo_color.b * tint.b, source.albedo_color.a)
 		mesh_instance.set_surface_override_material(i, material)

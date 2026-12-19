@@ -1,0 +1,119 @@
+class_name NpcFace
+extends RefCounted
+## Gives an NPC its own face. The player model's head is reshaped by mixing
+## MakeHuman face shapes (assets/characters/face_shapes.res, made by
+## tools/character/extract_faces.py and bake_face_shapes.gd) into a copy of
+## each head mesh, so every face still rides the same skeleton and clips.
+## A matching weathered skin texture comes from assets/characters/skins/.
+##
+## A face is a Dictionary:
+##   "shapes": {shape name: weight}, see FaceShapes and FEATURES below.
+##   "skin_texture": file name in SKIN_DIR without ".jpg".
+
+const SHAPES_PATH := "res://assets/characters/face_shapes.res"
+const SKIN_DIR := "res://assets/characters/skins/"
+const RACES: Array[String] = ["african", "asian", "caucasian"]
+const HEAD_SHAPES: Array[String] = [
+	"head-oval", "head-round", "head-square", "head-rectangular", "head-triangular", "head-invertedtriangular", "head-diamond",
+]
+## Two-way features: [one way, the other way, most of either].
+const FEATURES := [
+	["cheek-bones-incr", "cheek-bones-decr", 0.8], ["cheek-volume-incr", "cheek-volume-decr", 0.7],
+	["chin-width-incr", "chin-width-decr", 0.7], ["chin-prominent-incr", "chin-prominent-decr", 0.6],
+	["chin-height-incr", "chin-height-decr", 0.5], ["nose-scale-horiz-incr", "nose-scale-horiz-decr", 0.6],
+	["nose-scale-vert-incr", "nose-scale-vert-decr", 0.6], ["nose-curve-convex", "nose-curve-concave", 0.6],
+	["nose-hump-incr", "nose-hump-decr", 0.6], ["nose-flaring-incr", "nose-flaring-decr", 0.5],
+	["nose-point-width-incr", "nose-point-width-decr", 0.5], ["mouth-scale-horiz-incr", "mouth-scale-horiz-decr", 0.5],
+	["mouth-upperlip-volume-incr", "mouth-upperlip-volume-decr", 0.5], ["mouth-lowerlip-volume-incr", "mouth-lowerlip-volume-decr", 0.5],
+	["mouth-angles-up", "mouth-angles-down", 0.5], ["eye-scale-incr", "eye-scale-decr", 0.4],
+	["eye-bag-incr", "eye-bag-decr", 0.8], ["eyebrows-trans-up", "eyebrows-trans-down", 0.6],
+	["eyebrows-angle-up", "eyebrows-angle-down", 0.5], ["ear-scale-incr", "ear-scale-decr", 0.5],
+	["ear-flap-incr", "ear-flap-decr", 0.6], ["forehead-nubian-incr", "forehead-nubian-decr", 0.5],
+	["head-fat-incr", "head-fat-decr", 0.6], ["neck-scale-horiz-incr", "neck-scale-horiz-decr", 0.6],
+]
+
+static var _shapes: FaceShapes
+
+
+## A random face: a main heritage with a little of the others mixed in, an
+## age, a head shape and a handful of features pushed one way or the other.
+## `options` may fix "race" (one of RACES) or "age" (0 young .. 1 old).
+static func random(rng: RandomNumberGenerator, options := {}) -> Dictionary:
+	var race: String = options.get("race", RACES[rng.randi() % RACES.size()])
+	var age: float = options.get("age", clampf(rng.randfn(0.45, 0.25), 0.0, 1.0))
+	var shapes := {}
+	var mix := {}
+	var total := 0.0
+	for r in RACES:
+		mix[r] = rng.randf_range(0.0, 0.3) + (1.0 if r == race else 0.0)
+		total += mix[r]
+	for r in RACES:
+		shapes["race-" + r] = mix[r] / total
+	if age > 0.6:
+		shapes["age-old"] = (age - 0.6) / 0.4
+		shapes["head-age-incr"] = (age - 0.6) / 0.4 * 0.8
+	elif age < 0.3:
+		shapes["age-young"] = (0.3 - age) / 0.3
+	shapes[HEAD_SHAPES[rng.randi() % HEAD_SHAPES.size()]] = rng.randf_range(0.3, 0.9)
+	var features := FEATURES.duplicate()
+	for i in rng.randi_range(7, 12):
+		var feature: Array = features.pop_at(rng.randi() % features.size())
+		shapes[feature[rng.randi() % 2]] = rng.randf_range(0.15, feature[2])
+	var bracket := "young" if age < 0.3 else ("middleage" if age < 0.7 else "old")
+	var skin := "%s_%s" % [bracket, race]
+	if race == "caucasian" and bracket != "young" and rng.randf() < 0.35:
+		skin = "old_bearded" if bracket == "old" else "bearded"
+	elif rng.randf() < 0.08:
+		skin = "tattooed"
+	return {"shapes": shapes, "skin_texture": skin, "age": age, "race": race}
+
+
+## Reshapes the head meshes of `model` (a CharacterModel whose model has
+## loaded). Each mesh gets its own copy; materials stay as they were.
+static func apply(model: Node3D, face: Dictionary) -> void:
+	var weights: Dictionary = face.get("shapes", {})
+	if weights.is_empty():
+		return
+	if _shapes == null:
+		_shapes = load(SHAPES_PATH) as FaceShapes
+		if _shapes == null:
+			push_warning("NpcFace: no face shapes at " + SHAPES_PATH)
+			return
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		var surfaces: Array = _shapes.meshes.get(str(mesh_instance.name), [])
+		if surfaces.is_empty() or not mesh_instance.mesh is ArrayMesh:
+			continue
+		mesh_instance.mesh = _reshaped(mesh_instance.mesh as ArrayMesh, surfaces, weights)
+
+
+static func _reshaped(source: ArrayMesh, surfaces: Array, weights: Dictionary) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for s in source.get_surface_count():
+		var arrays := source.surface_get_arrays(s)
+		if s < surfaces.size():
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var shapes: Dictionary = surfaces[s]
+			for shape: String in weights:
+				if not shapes.has(shape):
+					continue
+				var weight: float = weights[shape]
+				var ids: PackedInt32Array = shapes[shape][0]
+				var deltas: PackedVector3Array = shapes[shape][1]
+				for j in ids.size():
+					vertices[ids[j]] += deltas[j] * weight
+			arrays[Mesh.ARRAY_VERTEX] = vertices
+		var flags := source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], {}, flags)
+		mesh.surface_set_material(s, source.surface_get_material(s))
+		mesh.surface_set_name(s, source.surface_get_name(s))
+	return mesh
+
+
+## The skin texture for `face`, or null.
+static func skin_texture(face: Dictionary) -> Texture2D:
+	var skin: String = face.get("skin_texture", "")
+	if skin == "":
+		return null
+	var path := SKIN_DIR + skin + ".jpg"
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
