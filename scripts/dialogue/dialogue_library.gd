@@ -17,7 +17,8 @@ extends RefCounted
 ## A choice can have:
 ##   "text": what the player says.  "next": the node it leads to ("" ends).
 ##   "if" / "unless": only shown when a flag is / isn't set.
-##   "once": true hides it after it has been picked (per NPC).
+## Replies the player has already said to this NPC stay available, greyed
+## out (except goodbyes and trades, which are meant to be repeated).
 ##   "cost": {item id: count} taken from the player; greyed out if they
 ##           can't pay.
 ##   "set": flag(s) to remember.
@@ -35,8 +36,8 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "Anything else?",
 			"choices": [
-				{"text": "Who are you?", "next": "who", "once": true},
-				{"text": "What's in the noodles?", "next": "noodles", "once": true},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What's in the noodles?", "next": "noodles"},
 				{"text": "I'll take a bowl.", "next": "bowl", "cost": {"scrap": 2}},
 				{"text": "Heard anything lately?", "next": "gossip"},
 				{"text": "Later.", "next": "bye"},
@@ -90,7 +91,7 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "Well? I've got scavenging to do.",
 			"choices": [
-				{"text": "Who are you?", "next": "who", "once": true},
+				{"text": "Who are you?", "next": "who"},
 				{"text": "Found anything good?", "next": "finds"},
 				{"text": "Want to trade?", "next": "trade"},
 				{"text": "See you around.", "next": "bye"},
@@ -139,8 +140,8 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "What do you want?",
 			"choices": [
-				{"text": "Who are you?", "next": "who", "once": true},
-				{"text": "Why are the lifts down?", "next": "lifts", "once": true},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Why are the lifts down?", "next": "lifts"},
 				{"text": "Can this hauler be fixed?", "next": "hauler"},
 				{"text": "Need a hand?", "next": "job", "if": "asked_lifts"},
 				{"text": "Take care.", "next": "bye"},
@@ -188,10 +189,10 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "What troubles you?",
 			"choices": [
-				{"text": "Who are you?", "next": "who", "once": true},
+				{"text": "Who are you?", "next": "who"},
 				{"text": "It's just a hologram.", "next": "hologram"},
-				{"text": "What is the Chapel of the Shard?", "next": "chapel", "once": true},
-				{"text": "Can you help me?", "next": "help", "once": true},
+				{"text": "What is the Chapel of the Shard?", "next": "chapel"},
+				{"text": "Can you help me?", "next": "help"},
 				{"text": "Goodbye.", "next": "bye"},
 			],
 		},
@@ -236,8 +237,8 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "Something else?",
 			"choices": [
-				{"text": "Who are you?", "next": "who", "once": true},
-				{"text": "Who runs this place?", "next": "runs", "once": true},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Who runs this place?", "next": "runs"},
 				{"text": "What's in the back alleys?", "next": "alleys"},
 				{"text": "I'm leaving.", "next": "bye"},
 			],
@@ -271,7 +272,7 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "What?",
 			"choices": [
-				{"text": "Who are you?", "next": "who", "once": true},
+				{"text": "Who are you?", "next": "who"},
 				{"text": "What's there to do around here?", "next": "todo"},
 				{"text": "Any news?", "next": "news"},
 				{"text": "Bye.", "next": "bye"},

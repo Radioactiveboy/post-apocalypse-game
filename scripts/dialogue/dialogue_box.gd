@@ -4,8 +4,11 @@ extends CanvasLayer
 ## their voice (DialogueVoice), and the player's replies as numbered choices.
 ## Conversations come from DialogueLibrary.
 ##
-## Keys: 1-9 or click to pick a reply, E / Space / Enter to skip the typing or
-## carry on, Esc to walk away. The player can't move while it's open.
+## Replies sit in a short scrolling list. Keys: Up/Down (or the mouse wheel)
+## to move through them, E / Space / Enter to pick (or to skip the typing),
+## 1-9 or click to pick directly, Esc to walk away. Replies already said to
+## this person stay available but are greyed out. The player can't move while
+## it's open.
 
 signal closed
 
@@ -18,6 +21,9 @@ const LETTERS_PER_BLIP := 2
 ## also skip the first line.
 const OPEN_GRACE_MS := 200
 const WIDTH := 820.0
+## Replies visible at once; more scroll.
+const VISIBLE_CHOICES := 3
+const SAID_COLOR := Color(0.55, 0.52, 0.46)
 ## The conversation camera: over the player's shoulder, looking at the NPC.
 const SHOT_SHOULDER := 0.8
 const SHOT_BACK := 0.9
@@ -41,6 +47,9 @@ var _panel: PanelContainer
 var _name_label: Label
 var _line: Label
 var _choice_list: VBoxContainer
+var _choice_scroll: ScrollContainer
+## Highlighted reply for keyboard picking, -1 for none.
+var _selected := -1
 var _hint: Label
 var _voice: AudioStreamPlayer
 var _ui_sound: AudioStreamPlayer
@@ -198,8 +207,6 @@ func _available_choices() -> Array:
 			continue
 		if choice.has("unless") and DialogueState.has_flag(choice["unless"]):
 			continue
-		if choice.get("once", false) and DialogueState.has_flag(_once_flag(choice)):
-			continue
 		result.append([choice, _can_pay(choice.get("cost", {}))])
 	return result
 
@@ -239,8 +246,9 @@ func _show_choices() -> void:
 		return
 	if _choices.is_empty():
 		var label := "Continue" if _node.has("next") else "Leave"
-		_add_choice_button(1, label, true, _advance)
+		_add_choice_button(1, label, true, false, _advance)
 		_hint.text = "[E] %s" % label
+		_fit_scroll()
 		return
 	for i in _choices.size():
 		var choice: Dictionary = _choices[i][0]
@@ -248,8 +256,19 @@ func _show_choices() -> void:
 		var text: String = choice["text"]
 		if choice.has("cost"):
 			text += "  (%s)" % _cost_text(choice["cost"])
-		_add_choice_button(i + 1, text, affordable, _pick.bind(i))
-	_hint.text = "[1-%d] Reply   [Esc] Leave" % _choices.size()
+		var said := _was_said(choice)
+		if said:
+			text += "   - said"
+		_add_choice_button(i + 1, text, affordable, said, _pick.bind(i))
+	_hint.text = "[Up/Down] [E] Reply   [Esc] Leave"
+	_fit_scroll()
+	# Start on the first reply not said yet.
+	var first := 0
+	for i in _choices.size():
+		if not _was_said(_choices[i][0]) and _choices[i][1]:
+			first = i
+			break
+	_select(first)
 
 
 func _advance() -> void:
@@ -268,8 +287,8 @@ func _pick(index: int) -> void:
 		inventory.remove(id, cost[id])
 	if not cost.is_empty():
 		_tell_player("Gave %s" % _cost_text(cost))
-	if choice.get("once", false):
-		DialogueState.set_flag(_once_flag(choice))
+	if _greys_out(choice):
+		DialogueState.set_flag(_said_flag(choice))
 	_set_flags(choice.get("set", []))
 	_go(choice.get("next", ""))
 
@@ -288,6 +307,12 @@ func _input(event: InputEvent) -> void:
 			_finish_reveal()
 		elif _choices.is_empty():
 			_advance()
+		elif _selected >= 0:
+			_pick(_selected)
+	elif key in [KEY_UP, KEY_W] and not _choices.is_empty():
+		_select(wrapi(_selected - 1, 0, _choices.size()))
+	elif key in [KEY_DOWN, KEY_S] and not _choices.is_empty():
+		_select(wrapi(_selected + 1, 0, _choices.size()))
 	elif key >= KEY_1 and key <= KEY_9:
 		if _line.visible_characters >= 0 and _line.visible_characters < _line.get_total_character_count():
 			_finish_reveal()
@@ -313,8 +338,20 @@ func _cost_text(cost: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-func _once_flag(choice: Dictionary) -> String:
-	return "once:%s:%s" % [_npc.npc_id, choice["text"]]
+func _said_flag(choice: Dictionary) -> String:
+	return "said:%s:%s" % [_npc.npc_id, choice["text"]]
+
+
+## Questions and remarks grey out once said; goodbyes and trades don't.
+func _greys_out(choice: Dictionary) -> bool:
+	if choice.has("cost"):
+		return false
+	var next: Dictionary = _conversation.get(choice.get("next", ""), {})
+	return not next.is_empty() and (next.has("choices") or next.has("choices_from") or next.has("next"))
+
+
+func _was_said(choice: Dictionary) -> bool:
+	return _greys_out(choice) and DialogueState.has_flag(_said_flag(choice))
 
 
 func _set_flags(flags: Variant) -> void:
@@ -396,25 +433,68 @@ func _build() -> void:
 	_line.add_theme_constant_override("shadow_offset_y", 1)
 	column.add_child(_line)
 
+	_choice_scroll = ScrollContainer.new()
+	_choice_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_choice_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var grabber := UiStyle.box(Color(0.9, 0.72, 0.38, 0.5), Color(0.9, 0.72, 0.38, 0.5), 0, 2)
+	grabber.content_margin_left = 3.0
+	grabber.content_margin_right = 3.0
+	var track := UiStyle.box(Color(0.0, 0.0, 0.0, 0.25), Color(0.0, 0.0, 0.0, 0.0), 0, 2)
+	track.content_margin_left = 3.0
+	track.content_margin_right = 3.0
+	var bar := _choice_scroll.get_v_scroll_bar()
+	bar.add_theme_stylebox_override("scroll", track)
+	bar.add_theme_stylebox_override("grabber", grabber)
+	bar.add_theme_stylebox_override("grabber_highlight", grabber)
+	bar.add_theme_stylebox_override("grabber_pressed", grabber)
+	column.add_child(_choice_scroll)
 	_choice_list = VBoxContainer.new()
+	_choice_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_choice_list.add_theme_constant_override("separation", 2)
-	column.add_child(_choice_list)
+	_choice_scroll.add_child(_choice_list)
 
 
 func _clear_choices() -> void:
 	for child in _choice_list.get_children():
 		_choice_list.remove_child(child)
 		child.queue_free()
+	_selected = -1
+	_choice_scroll.custom_minimum_size.y = 0.0
 
 
-func _add_choice_button(number: int, text: String, enabled: bool, action: Callable) -> void:
+## Sizes the reply list to show up to VISIBLE_CHOICES rows; the rest scroll.
+func _fit_scroll() -> void:
+	var rows := _choice_list.get_children()
+	var height := 0.0
+	for i in mini(rows.size(), VISIBLE_CHOICES):
+		height += (rows[i] as Control).get_combined_minimum_size().y + 2.0
+	if rows.size() > VISIBLE_CHOICES:
+		height += 12.0  # A peek at the next row, so it's clear there's more.
+	_choice_scroll.custom_minimum_size.y = height
+	_choice_scroll.scroll_vertical = 0
+
+
+## Highlights a reply for the keyboard and scrolls it into view.
+func _select(index: int) -> void:
+	var rows := _choice_list.get_children()
+	if index < 0 or index >= rows.size():
+		return
+	if _selected >= 0 and _selected < rows.size():
+		(rows[_selected] as Button).add_theme_stylebox_override("normal", rows[_selected].get_meta("plain"))
+	_selected = index
+	var button := rows[index] as Button
+	button.add_theme_stylebox_override("normal", button.get_meta("highlight"))
+	_choice_scroll.ensure_control_visible.call_deferred(button)
+
+
+func _add_choice_button(number: int, text: String, enabled: bool, said: bool, action: Callable) -> void:
 	var button := Button.new()
 	button.text = "%d.  %s" % [number, text]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.disabled = not enabled
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 17)
-	button.add_theme_color_override("font_color", UiStyle.ACCENT)
+	button.add_theme_color_override("font_color", SAID_COLOR if said else UiStyle.ACCENT)
 	button.add_theme_color_override("font_hover_color", Color(1.0, 0.92, 0.7))
 	button.add_theme_color_override("font_disabled_color", UiStyle.TEXT_DIM.darkened(0.3))
 	var empty := StyleBoxEmpty.new()
@@ -430,8 +510,12 @@ func _add_choice_button(number: int, text: String, enabled: bool, action: Callab
 	hover.content_margin_bottom = 4.0
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", hover)
+	button.set_meta("plain", empty)
+	button.set_meta("highlight", hover)
+	var index := number - 1
 	button.mouse_entered.connect(func() -> void:
 		if not button.disabled:
+			_select(index)
 			_play_ui(HOVER_PATH))
 	button.pressed.connect(action)
 	_choice_list.add_child(button)
