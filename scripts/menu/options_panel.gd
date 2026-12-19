@@ -5,7 +5,7 @@ extends PanelContainer
 
 signal closed
 
-const VOLUME_ROWS := [["Master", "Master volume"], ["Music", "Music"], ["SFX", "Effects"], ["Ambience", "Ambience"]]
+const VOLUME_ROWS := [["Master", "Master volume"], ["Music", "Music"], ["SFX", "Effects"], ["Ambience", "Ambience"], ["Voices", "Voices"]]
 
 ## Played when the effects slider is let go, so the player hears the level.
 var sfx_preview: AudioStreamPlayer
