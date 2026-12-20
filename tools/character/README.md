@@ -81,12 +81,22 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes
 ## NPC idles and walk
 
 ```sh
-/tmp/bpyvenv/bin/python npc_clips.py -- ../../assets/characters/player.glb ../../assets/characters/npc_clips.glb
+/tmp/bpyvenv/bin/python npc_clips.py -- ../../assets/characters/player.glb \
+    UAL1_Standard.glb UAL2_Standard.glb ../../assets/characters/npc_clips.glb [UAL1_Standard_RM.glb]
 ```
 
-Poses are written as directions for each bone in world space (`POSES`), so
-they're easy to read and tweak: standing straight, arms crossed, hands on
-hips, hands behind the back and weight on one leg, each breathing over six
-seconds. `Walk_Calm` is the player's walk with less arm swing and lean and
-loose hands instead of fists. NPCs load them through
-`CharacterModel.extra_clips_path` and `use_clip()`.
+The UAL files are Quaternius' Universal Animation Library 1 and 2 (Standard,
+CC0). The optional root-motion file is only used to print the walk's ground
+speed (1.13 m/s, which matches `CLIP_SPEEDS["walk"]`).
+
+- Standing, hands on hips, hands behind the back and weight on one leg are
+  written as directions for each bone in world space (`POSES`), so they're
+  easy to read and tweak, each breathing over six seconds. The rig rests in
+  an A-pose, so every pose drops the clavicles as well as the arms; lowering
+  only the arms leaves square, padded-looking shoulders.
+- `Idle_Arms_Crossed` is UAL2's `Idle_FoldArms_Loop`, with the legs, back and
+  head held in our standing pose.
+- `Walk_Calm` is UAL1's upright `Walk_Formal_Loop`, with a little less arm
+  swing, the head lifted and loose hands instead of fists.
+
+NPCs load them through `CharacterModel.extra_clips_path` and `use_clip()`.
