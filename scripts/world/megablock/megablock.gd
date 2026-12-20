@@ -360,6 +360,17 @@ func _posters(root: Node3D, side: int) -> void:
 		label.position = Vector3(px, _rng.randf_range(4.4, 6.2), SHOP_FRONT - 0.04)
 		label.rotation_degrees = Vector3(0.0, 180.0, _rng.randf_range(-6.0, 6.0))
 		root.add_child(label)
+	# One old imperial notice per concourse, half covered by newer paper. Its
+	# spot is fixed rather than rolled, so the rest of the layout keeps its seed.
+	var decree := Label3D.new()
+	decree.text = "BY IMPERIAL DECREE\nCRYSTAL TITHE DUE"
+	decree.font_size = 48
+	decree.pixel_size = 0.005
+	decree.outline_size = 0
+	decree.modulate = Color(0.32, 0.28, 0.2)
+	decree.position = Vector3(-24.0, 6.9, SHOP_FRONT - 0.04)
+	decree.rotation_degrees = Vector3(0.0, 180.0, 3.0)
+	root.add_child(decree)
 
 
 # --- Gate hall and lift lobby ---------------------------------------------
@@ -532,7 +543,7 @@ func _build_memorial() -> void:
 	tree.position.y = 1.05
 	tree.height = 9.0
 	root.add_child(tree)
-	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nKRYLATON CONSOLIDATED", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0]]:
+	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nKRYLATON CONSOLIDATED", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0], ["WHAT EMPEROR?", Vector3(-FOUNTAIN_RADIUS - 0.32, 0.5, -2.1), Color(0.9, 0.75, 0.2), -90.0]]:
 		var label := Label3D.new()
 		label.text = line[0]
 		label.font_size = 48
@@ -542,6 +553,17 @@ func _build_memorial() -> void:
 		label.position = line[1]
 		label.rotation_degrees.y = line[3]
 		root.add_child(label)
+	# Older and smaller than the founders' plaque: the Emperor's mandate,
+	# worn almost smooth, on the back of the plinth. Nobody here could tell you who House Takahashi is.
+	var mandate := Label3D.new()
+	mandate.text = "UNDER THE MANDATE OF\nHIS IMPERIAL MAJESTY\nHOUSE TAKAHASHI"
+	mandate.font_size = 20
+	mandate.pixel_size = 0.006
+	mandate.outline_size = 0
+	mandate.modulate = Color(0.42, 0.4, 0.33)
+	mandate.position = Vector3(0.0, 0.55, -1.62)
+	mandate.rotation_degrees.y = 180.0
+	root.add_child(mandate)
 	MegablockKit.rubbish_pile(root, Vector3(-2.5, 0.0, 3.0), 1.4, 401)
 	MegablockKit.rubbish_pile(root, Vector3(3.0, 0.0, -3.2), 1.1, 402)
 	MegablockKit.litter(root, Vector3.ZERO, FOUNTAIN_RADIUS - 0.5, 80, 403)
