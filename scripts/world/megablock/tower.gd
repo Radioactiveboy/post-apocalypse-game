@@ -251,6 +251,9 @@ func _build_adverts() -> void:
 	_advert(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(shaft_half - 0.6, base_y + 4.0 * 14.0, 4.0)), Vector2(12.0, 5.0), "WORK. OBEY. ASCEND.", "DAGBORE INDUSTRIES LABOUR OFFICE", Color(1.0, 0.35, 0.2))
 	_advert(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-shaft_half + 0.6, base_y + 4.0 * 26.0, -6.0)), Vector2(10.0, 6.0), "SYNTH-RATION", "NOW 12% PROTEIN", Color(0.6, 1.0, 0.4))
 	_advert(Transform3D(Basis(Vector3.UP, PI), Vector3(-5.0, base_y + 4.0 * 9.0, shaft_half - 0.6)), Vector2(17.0, 5.5), "NOW HIRING", "DAGBORE INDUSTRIES  ::  DEEP SHAFT 7", Color(1.0, 0.75, 0.3))
+	# The highest screen in the shaft, near the sky and mostly dead: the only
+	# sign of the Emperor anyone down here will ever see.
+	_advert(Transform3D(Basis(Vector3.UP, PI), Vector3(-3.0, base_y + 4.0 * 42.0, shaft_half - 0.6)), Vector2(16.0, 6.0), "HOUSE TAKAHASHI", "GLORY TO CROWN PRINCE ICHIRO", Color(0.6, 0.48, 0.2))
 
 
 func _advert(xform: Transform3D, size: Vector2, headline: String, strapline: String, color: Color) -> void:

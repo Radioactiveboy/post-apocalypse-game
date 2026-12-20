@@ -26,6 +26,36 @@ industry that houses billions.
   Each one is like its own city, or even its own country, with its own
   bosses, customs and borders.
 
+## The Emperor
+
+Ichirio Prime is ruled, in name and in law, by **Emperor Hirohito Takahashi**
+of **House Takahashi**. His son and heir, **Crown Prince Ichiro**, is the
+crown prince of the Takahashi empire, and the planet is named for him.
+
+To anyone in the hive the Emperor is almost inconceivable: further away than
+the sky, and less real. Nobody in the outer city has seen him or expects to.
+His name survives only where old authority left it, and most people read
+past it the way they read past the corporate logos:
+
+- Worn inscriptions under newer corporate plaques ("under the mandate of His
+  Imperial Majesty").
+- Imperial notices that only ever mean one thing: the **crystal tithe** is
+  due.
+- The occasional screen high in a megablock's atrium, near the sky, still
+  showing the House's name to people who can barely make it out.
+- Graffiti from people who've heard the word and can't imagine what it means.
+
+The corporations govern in his name when it suits them and ignore him when
+it doesn't. Whether the Emperor still holds real power over the crystal
+trade, or is just a name on a decree, is something the hive has no way to
+know.
+
+In the starting area: the back of the fountain plinth carries the old
+mandate, a faded "BY IMPERIAL DECREE / CRYSTAL TITHE DUE" notice sits high on
+each concourse wall, "WHAT EMPEROR?" is scrawled on the fountain rim, and a
+dim screen near the top of the atrium shaft reads "HOUSE TAKAHASHI / GLORY TO
+CROWN PRINCE ICHIRO".
+
 ## Krylaton Crystals
 
 The reason anyone cares about Ichirio Prime. Krylaton Crystals are mined and
