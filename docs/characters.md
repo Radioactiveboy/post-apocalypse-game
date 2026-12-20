@@ -33,7 +33,16 @@ Its animations are motion capture from Quaternius' Universal Animation Library
 | Sprint | Sprint_Loop | not used yet |
 | Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | take-off, in the air, landing from a standstill |
 | Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | not used yet |
-| Pick_Up, Interact, Roll, Hit, Death | PickUp_Table, Interact, Roll, Hit_Chest, Death01 | not used yet |
+| Hit, Death | Hit_Chest, Death01 | taking a punch, being knocked out (player and thug) |
+| Pick_Up, Interact, Roll | PickUp_Table, Interact, Roll | not used yet |
+| Punch_Jab, Punch_Cross | Punch_Jab, Punch_Cross | left-click punches (in `player_combat.glb`, see below) |
+
+Fighting clips live in their own small file, `assets/characters/player_combat.glb`
+(just the skeleton and its clips), built by `tools/character/combat.py` from
+`player.glb` and UAL. `CharacterModel.extra_clips_path` loads it into the
+model's AnimationPlayer as the `extra` library and points each track at the
+skeleton by bone name, so new moves can be added without re-exporting the
+whole character.
 
 Godot strips a trailing `_Loop` from clip names on import, which is why the
 crouch idle shows up as `Crouch`. `scripts/character/character_model.gd` scales
@@ -45,6 +54,15 @@ subsurface scattering and red transmittance on skin (Forward+ only), glossy
 clear-coated eyes, soft-edged double-sided hair and brows, and a light rim on
 everything. The eyes' cornea shell is removed at build time; it used to render
 as a pale film over the iris.
+
+## The thug
+
+The back-alley thug (`scripts/combat/thug.gd`) is the same `player.glb` and
+clips, restyled per instance by `scripts/combat/thug_look.gd`: shaved head
+(hair mesh hidden), the jumper dyed a dark oxblood, darker trousers and wraps,
+a red rag tied over his nose and jaw, and a sheet-metal plate strapped to his
+left shoulder. The tints are surface override materials, so the player's
+shared materials are untouched.
 
 ## Recommended pipeline (free)
 

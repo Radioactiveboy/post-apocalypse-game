@@ -20,7 +20,7 @@ func _ready() -> void:
 	_add_environment()
 	_build_street()
 	_build_shopfront(Vector3(-4.0, 0.0, -6.0), "MEDIKIT", Color(0.2, 0.9, 0.6), 0.0, false)
-	_build_shopfront(Vector3(3.0, 0.0, -6.0), "KRYL-FUEL", Color(1.0, 0.3, 0.15), 1.7, true)
+	_build_shopfront(Vector3(3.0, 0.0, -6.0), "DAG-FUEL", Color(1.0, 0.3, 0.15), 1.7, true)
 	_build_left_wall()
 	_build_dressing()
 	_camera = Camera3D.new()
