@@ -2,6 +2,9 @@ class_name DialogueBox
 extends CanvasLayer
 ## The conversation window: the speaker's name, their line typed out with
 ## their voice (DialogueVoice), and the player's replies as numbered choices.
+## The voice follows the line's words and punctuation (DialogueVoice.plan);
+## the box has its own soft open, close, move and pick sounds, and the music
+## dips while it's open (GameMusic.duck).
 ## Conversations come from DialogueLibrary.
 ##
 ## Replies sit in a short scrolling list. Keys: Up/Down (or the mouse wheel)
@@ -13,10 +16,16 @@ extends CanvasLayer
 signal closed
 
 const GROUP := "dialogue_box"
-const HOVER_PATH := "res://assets/audio/ui/hover.ogg"
-const CONFIRM_PATH := "res://assets/audio/ui/confirm.ogg"
-## A voice blip every this many letters.
-const LETTERS_PER_BLIP := 2
+const OPEN_SOUND := "res://assets/audio/ui/dialogue_open.ogg"
+const CLOSE_SOUND := "res://assets/audio/ui/dialogue_close.ogg"
+const MOVE_SOUND := "res://assets/audio/ui/dialogue_move.ogg"
+const PICK_SOUND := "res://assets/audio/ui/dialogue_pick.ogg"
+## Characters of extra pause after a sentence, and after a comma.
+const SENTENCE_PAUSE := 5.0
+const COMMA_PAUSE := 2.0
+## Voice level, and how much quieter the UI sounds sit.
+const VOICE_DB := -2.0
+const UI_DB := -6.0
 ## Ignore keys for this long after opening, so the E that opened it doesn't
 ## also skip the first line.
 const OPEN_GRACE_MS := 200
@@ -37,7 +46,9 @@ var _node := {}
 ## Choices on screen: [choice Dictionary, affordable bool].
 var _choices: Array = []
 var _reveal := 0.0
-var _letters := 0
+## The line's syllables (DialogueVoice.plan) and the next one to say.
+var _speech: Array[Dictionary] = []
+var _next_syllable := 0
 var _opened_at := 0
 var _had_mouse_captured := false
 var _camera: Camera3D
@@ -51,7 +62,10 @@ var _choice_scroll: ScrollContainer
 ## Highlighted reply for keyboard picking, -1 for none.
 var _selected := -1
 var _hint: Label
-var _voice: AudioStreamPlayer
+## Two voice players taking turns, so each syllable's tail rings out under
+## the next instead of being cut off or bent by its pitch.
+var _voices: Array[AudioStreamPlayer] = []
+var _voice_turn := 0
 var _ui_sound: AudioStreamPlayer
 
 
@@ -71,12 +85,15 @@ func _ready() -> void:
 	layer = 5
 	visible = false
 	_build()
-	_voice = AudioStreamPlayer.new()
-	_voice.bus = &"Voices"
-	add_child(_voice)
+	for i in 2:
+		var voice := AudioStreamPlayer.new()
+		voice.name = "Voice%d" % (i + 1)
+		voice.bus = &"Voices"
+		add_child(voice)
+		_voices.append(voice)
 	_ui_sound = AudioStreamPlayer.new()
 	_ui_sound.bus = &"SFX"
-	_ui_sound.volume_db = -8.0
+	_ui_sound.max_polyphony = 2
 	add_child(_ui_sound)
 
 
@@ -101,7 +118,9 @@ func start(npc: Npc, player: Node) -> void:
 	player.set("input_locked", true)
 	_had_mouse_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_voice.stream = DialogueVoice.stream_for(npc.voice)
+	DialogueVoice.warm_up(npc.voice)
+	GameMusic.duck(get_tree(), true)
+	_play_ui(OPEN_SOUND)
 	_frame_shot()
 	visible = true
 	var first := "again" if DialogueState.knows(npc.npc_id) and _conversation.has("again") else "start"
@@ -114,7 +133,10 @@ func close() -> void:
 	var npc := _npc
 	_npc = null
 	visible = false
-	_voice.stop()
+	for voice in _voices:
+		voice.stop()
+	GameMusic.duck(get_tree(), false)
+	_play_ui(CLOSE_SOUND)
 	if is_instance_valid(npc):
 		npc.in_conversation = false
 		npc.talk_ended.emit()
@@ -178,7 +200,8 @@ func _go(node_id: String) -> void:
 	_line.text = String(text).format({"name": _npc.display_name})
 	_line.visible_characters = 0
 	_reveal = 0.0
-	_letters = 0
+	_speech = DialogueVoice.plan(_line.text, _npc.voice)
+	_next_syllable = 0
 	_choices = _available_choices()
 	_clear_choices()
 	_hint.text = "[E] Skip"
@@ -222,22 +245,33 @@ func _process(delta: float) -> void:
 	if _line.visible_characters >= total or _line.visible_characters < 0:
 		return
 	_reveal += DialogueVoice.chars_per_second(_npc.voice) * delta
-	var shown := mini(int(_reveal), total)
+	# Pauses pull _reveal back; never hide letters already shown.
+	var shown := clampi(int(_reveal), _line.visible_characters, total)
 	var text := _line.text
 	for i in range(_line.visible_characters, shown):
-		if i < text.length() and _is_letter(text[i]):
-			_letters += 1
-			if _letters % LETTERS_PER_BLIP == 1:
-				DialogueVoice.blip(_voice, _npc.voice)
-		elif i < text.length() and text[i] in ".!?":
-			_reveal -= 4.0  # A beat at the end of a sentence.
+		if i >= text.length():
+			break
+		if text[i] in ".!?" and (i + 1 >= text.length() or not text[i + 1] in ".!?"):
+			_reveal -= SENTENCE_PAUSE  # A beat at the end of a sentence.
+		elif text[i] in ",;:":
+			_reveal -= COMMA_PAUSE
 	_line.visible_characters = shown
+	while _next_syllable < _speech.size() and int(_speech[_next_syllable]["at"]) < shown:
+		_say(_speech[_next_syllable])
+		_next_syllable += 1
 	if shown >= total:
 		_show_choices()
 
 
+func _say(syllable: Dictionary) -> void:
+	var player := _voices[_voice_turn]
+	_voice_turn = (_voice_turn + 1) % _voices.size()
+	DialogueVoice.speak(player, _npc.voice, syllable["id"], syllable["pitch"], VOICE_DB + float(syllable["db"]))
+
+
 func _finish_reveal() -> void:
 	_line.visible_characters = -1
+	_next_syllable = _speech.size()
 	_show_choices()
 
 
@@ -272,7 +306,7 @@ func _show_choices() -> void:
 
 
 func _advance() -> void:
-	_play_ui(CONFIRM_PATH)
+	_play_ui(PICK_SOUND)
 	_go(_node.get("next", ""))
 
 
@@ -280,7 +314,7 @@ func _pick(index: int) -> void:
 	if index < 0 or index >= _choices.size() or not _choices[index][1]:
 		return
 	var choice: Dictionary = _choices[index][0]
-	_play_ui(CONFIRM_PATH)
+	_play_ui(PICK_SOUND)
 	var cost: Dictionary = choice.get("cost", {})
 	var inventory: Inventory = _player.get("inventory")
 	for id: String in cost:
@@ -311,8 +345,10 @@ func _input(event: InputEvent) -> void:
 			_pick(_selected)
 	elif key in [KEY_UP, KEY_W] and not _choices.is_empty():
 		_select(wrapi(_selected - 1, 0, _choices.size()))
+		_play_ui(MOVE_SOUND)
 	elif key in [KEY_DOWN, KEY_S] and not _choices.is_empty():
 		_select(wrapi(_selected + 1, 0, _choices.size()))
+		_play_ui(MOVE_SOUND)
 	elif key >= KEY_1 and key <= KEY_9:
 		if _line.visible_characters >= 0 and _line.visible_characters < _line.get_total_character_count():
 			_finish_reveal()
@@ -367,15 +403,13 @@ func _tell_player(text: String) -> void:
 		_player.emit_signal("message", text)
 
 
-func _play_ui(path: String) -> void:
+func _play_ui(path: String, volume_db := UI_DB) -> void:
 	if ResourceLoader.exists(path):
 		_ui_sound.stream = load(path)
+		_ui_sound.volume_db = volume_db
 		_ui_sound.play()
 
 
-static func _is_letter(c: String) -> bool:
-	var code := c.unicode_at(0)
-	return (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or (code >= 48 and code <= 57)
 
 
 # --- Layout ----------------------------------------------------------------
@@ -516,6 +550,6 @@ func _add_choice_button(number: int, text: String, enabled: bool, said: bool, ac
 	button.mouse_entered.connect(func() -> void:
 		if not button.disabled:
 			_select(index)
-			_play_ui(HOVER_PATH))
+			_play_ui(MOVE_SOUND))
 	button.pressed.connect(action)
 	_choice_list.add_child(button)
