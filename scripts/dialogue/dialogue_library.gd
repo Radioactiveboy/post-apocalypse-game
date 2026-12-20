@@ -1,0 +1,322 @@
+class_name DialogueLibrary
+extends RefCounted
+## Every conversation in the game, by id. An NPC's `dialogue_id` picks one.
+##
+## A conversation is a set of nodes by name. It opens at "start", or at
+## "again" once the player knows the speaker's name. Each node can have:
+##   "text": what the NPC says; an Array picks one line at random.
+##           "{name}" becomes the speaker's name.
+##   "choices": the player's replies (below). With none, the line ends the
+##           conversation, or goes on to "next".
+##   "choices_from": use another node's choices (a shared "menu").
+##   "next": node to go to after this line, when it has no choices.
+##   "intro": true when the speaker says who they are; their name shows
+##           from then on.
+##   "set": a flag (or Array of flags) to remember, see DialogueState.
+##   "give": {item id: count} handed to the player.
+## A choice can have:
+##   "text": what the player says.  "next": the node it leads to ("" ends).
+##   "if" / "unless": only shown when a flag is / isn't set.
+## Replies the player has already said to this NPC stay available, greyed
+## out (except goodbyes and trades, which are meant to be repeated).
+##   "cost": {item id: count} taken from the player; greyed out if they
+##           can't pay.
+##   "set": flag(s) to remember.
+
+const CONVERSATIONS := {
+	"cook": {
+		"start": {
+			"text": "Noodles! Hot, wet, mostly noodle. You eating or loitering?",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Back again! Ozzo never forgets a face. Mostly.", "Ah, my best customer. My only customer, but still."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Anything else?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What's in the noodles?", "next": "noodles"},
+				{"text": "I'll take a bowl.", "next": "bowl", "cost": {"scrap": 2}},
+				{"text": "Heard anything lately?", "next": "gossip"},
+				{"text": "Later.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Ozzo. Been running this stall since the lifts worked. Ozzo's Synth Noodle, best in Kessar-9. Only in Kessar-9, but still the best.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"noodles": {
+			"text": "Synth starch, salt, and broth. The broth is a family secret. The family doesn't know either.",
+			"choices_from": "menu",
+		},
+		"bowl": {
+			"text": "Ha! Scrap's as good as credit down here. Here... I'm out of noodles, so it's beans. Same thing, really. Round.",
+			"give": {"canned_food": 1},
+			"choices_from": "menu",
+		},
+		"gossip": {
+			"text": [
+				"The Kronos Kings run the bottom floors. Big lads, pumped full of Kronos up in that gym of theirs on two. Pay them, nod at them, don't use long words. And stay out of the back alleys. Somebody's been jumping people back there.",
+				"Water credits went up again. Fourth time this month. I put it in the broth. Don't tell anyone.",
+			],
+			"set": "heard_alley_rumour",
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Come back hungry."},
+	},
+
+	"scavenger": {
+		"start": {
+			"text": "Oi! This pile's mine, I was here first. ...You're not a King, are you?",
+			"choices": [
+				{"text": "No. Just passing through.", "next": "not_king"},
+				{"text": "What if I was?", "next": "if_king"},
+			],
+		},
+		"again": {
+			"text": ["Oh, it's you. Still not a King?", "Back for more of my rubbish? Fair enough."],
+			"choices_from": "menu",
+		},
+		"not_king": {
+			"text": "Good. Kings take a cut of everything. Even rubbish.",
+			"choices_from": "menu",
+		},
+		"if_king": {
+			"text": "Then I'd say this pile is yours, sir, and very fine rubbish it is. ...You're not though. Kings have better boots.",
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Well? I've got scavenging to do.",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Found anything good?", "next": "finds"},
+				{"text": "Want to trade?", "next": "trade"},
+				{"text": "See you around.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Pip. I find things. Stuff falls down the shaft all day: cans, bottles, bits of people's flats. You just have to get there before the rats.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"finds": {
+			"text": [
+				"Found a whole bottle of water once. Sealed! Check under the galleries, where the drips land. Things roll there.",
+				"Some of the shops still have lockers in the back. Most are picked clean, but nobody checks properly. Except me.",
+			],
+			"choices_from": "menu",
+		},
+		"trade": {
+			"text": "I've got a spare bottle of water. Three scrap and it's yours.",
+			"choices": [
+				{"text": "Deal.", "next": "traded", "cost": {"scrap": 3}},
+				{"text": "Too steep.", "next": "no_trade"},
+			],
+		},
+		"traded": {
+			"text": "Pleasure doing business. Don't drink it all at once.",
+			"give": {"water": 1},
+			"choices_from": "menu",
+		},
+		"no_trade": {
+			"text": "Suit yourself. Price goes up tomorrow.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Watch your feet. Glass everywhere."},
+	},
+
+	"mechanic": {
+		"start": {
+			"text": "Mind the hauler. Repulsors still hold a charge. Touch the wrong bit and you'll be cooked like one of Ozzo's noodles.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still alive, then. Good.", "Back again. Don't touch anything."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What do you want?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Why are the lifts down?", "next": "lifts"},
+				{"text": "Can this hauler be fixed?", "next": "hauler"},
+				{"text": "Need a hand?", "next": "job", "if": "asked_lifts"},
+				{"text": "Take care.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Dunmore. I fix things. Used to fix them for Krylaton. Now I fix them for whoever pays, which is nobody.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"lifts": {
+			"text": "Power's routed to the upper floors. The corp rerouted it when they pulled out, and nobody down here has the codes. Up there they've got light and heat. Down here we've got the shaft.",
+			"set": "asked_lifts",
+			"choices_from": "menu",
+		},
+		"hauler": {
+			"text": "Fixed? It's been stripped to the bones. Find me a crystal cell and I'll have it humming. A Krylaton crystal, down here. Ha. Might as well find a sunset.",
+			"choices_from": "menu",
+		},
+		"job": {
+			"text": "Bring me scrap. Five pieces, and I'll lever open the hauler's emergency locker. There's a first aid kit in there, corp issue.",
+			"choices": [
+				{"text": "Here's five.", "next": "paid", "cost": {"scrap": 5}},
+				{"text": "I'll find some.", "next": "later"},
+			],
+		},
+		"paid": {
+			"text": "There. Old corp stock, probably still good. Probably.",
+			"give": {"medkit": 1},
+			"choices_from": "menu",
+		},
+		"later": {"text": "Locker's not going anywhere. Neither am I.", "choices_from": "menu"},
+		"bye": {"text": "Always do."},
+	},
+
+	"devotee": {
+		"start": {
+			"text": "Peace, traveller. Sit a while with the Tree. It grows for all of us, though none of us can touch it.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Welcome back. The Tree is still here. So are you. Both small miracles.", "Peace again, friend."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What troubles you?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "It's just a hologram.", "next": "hologram"},
+				{"text": "What is the Chapel of the Shard?", "next": "chapel"},
+				{"text": "Can you help me?", "next": "help"},
+				{"text": "Goodbye.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Brother Aske, of the Chapel of the Shard. The chapel is shuttered now. The faith is not.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"hologram": {
+			"text": "So are most things, if you look closely enough. The corps sell us light and call it the sun. This, at least, is honest about what it is.",
+			"choices_from": "menu",
+		},
+		"chapel": {
+			"text": "We keep the memory of the first crystal: the Shard that let us cross the stars. They mine its children by the billion now and sell them by the tonne. We remember it was a gift.",
+			"choices_from": "menu",
+		},
+		"help": {
+			"text": "Take this. The faithful drink last, they say. Most of the faithful are dead, so I suppose it is your turn.",
+			"give": {"water": 1},
+			"choices_from": "menu",
+		},
+		"bye": {"text": "The Tree watches over you."},
+	},
+
+	"ganger": {
+		"start": {
+			"text": "Kings' turf. You walk here, you walk... careful. Yeah. Got it?",
+			"choices": [
+				{"text": "Got it.", "next": "got_it"},
+				{"text": "Or what?", "next": "or_what"},
+			],
+		},
+		"again": {
+			"text": ["You again. Walking careful?", "Still here? Make it quick."],
+			"choices_from": "menu",
+		},
+		"got_it": {"text": "Good. Then we got no problem.", "choices_from": "menu"},
+		"or_what": {
+			"text": "Or I fold you up. Small. Like a... small thing. Ask Ozzo. He's not using all his meat for the broth.",
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Something else?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Who runs this place?", "next": "runs"},
+				{"text": "What's in the back alleys?", "next": "alleys"},
+				{"text": "I'm leaving.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Who's asking? ...Rook. Kronos Kings. Biggest Kings. Ask anyone. Ask the gym.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"runs": {
+			"text": "We do. First floors are Kings' floors. Got the gym on two, got the Kronos, got the muscle. Saints tried us last winter. Saints don't lift. You pay the Kings.",
+			"choices_from": "menu",
+		},
+		"alleys": {
+			"text": "Rats. Pipes. And some freelancer who thinks he doesn't pay the Kings. Jumps people. He jumps you, you put him down. We won't mind. Saves me a walk.",
+			"set": "rook_alley_warning",
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Yeah. You are."},
+	},
+
+	"drifter": {
+		"start": {
+			"text": ["What? I'm not buying anything.", "Another face. Don't see many new ones down here.", "If you're selling, I've got nothing. If you're buying, I've got less."],
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["You again.", "Still wandering about?", "Oh. Hello."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What's there to do around here?", "next": "todo"},
+				{"text": "Any news?", "next": "news"},
+				{"text": "Bye.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": ["{name}. Hab thirty-one, back when the lifts ran. Now I sleep wherever it's dry.", "{name}. Used to work the crystal docks. Now I work at not starving."],
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"todo": {
+			"text": [
+				"Ozzo's stall. The fire barrels. Staring at the Tree. Waiting for something good to fall down the shaft. That's the whole list.",
+				"Stay out of the Kings' way and out of the back alleys. That's a full day's work.",
+			],
+			"choices_from": "menu",
+		},
+		"news": {
+			"text": [
+				"Somebody said the gate's opening next week. Somebody says that every week.",
+				"Heard a whole skybridge came down on floor forty. Didn't hear it land. That's the worrying bit.",
+				"Kronos is getting scarce. The Kings are twitchy when it runs low. Twitchy and big. Bad mix.",
+			],
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Yeah.", "Mind how you go.", "Don't drink from the drains."]},
+	},
+}
+
+## Short lines an NPC calls out when the player walks past, by dialogue id.
+const BARKS := {
+	"cook": ["Noodles! Hot noodles!", "Bowl for two scrap!", "Fresh broth! Fresh-ish!"],
+	"scavenger": ["Finders keepers!", "Ooh, what's this...", "Rats got here first again."],
+	"mechanic": ["Come on, you old wreck...", "Who took my spanner?", "Mind the repulsors."],
+	"devotee": ["The Tree remembers.", "Peace be on you.", "Even false light is light."],
+	"ganger": ["Eyes front.", "Kings' turf.", "Keep walking."],
+	"drifter": ["Spare a can?", "Cold today. Always cold.", "Don't drink from the drains.", "Seen anything fall lately?"],
+}
+
+
+static func get_conversation(id: String) -> Dictionary:
+	return CONVERSATIONS.get(id, {})
+
+
+static func random_bark(id: String) -> String:
+	var lines: Array = BARKS.get(id, [])
+	return lines.pick_random() if not lines.is_empty() else ""

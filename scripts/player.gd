@@ -1,7 +1,8 @@
 extends CharacterBody3D
 ## Third-person player: WASD to move, Shift to sprint, Space to jump,
 ## mouse to look, E to pick things up or use doors and containers, 1/2/3 to eat, drink or heal,
-## Tab or I for the backpack, left click to punch. Click the window to capture
+## U for the character menu (Tab or I opens it on the backpack, J on the
+## journal, M on the map), left click to punch. Click the window to capture
 ## the mouse, Esc to release it.
 
 signal prompt_changed(text: String)
@@ -43,7 +44,8 @@ const ENEMY_LAYER := 2
 var stats: SurvivalStats
 var inventory := Inventory.new()
 var equipment := Equipment.new()
-## True while a menu (the backpack) is open: no moving, looking or hotkeys.
+var journal := Journal.new()
+## True while a menu (the character menu) is open: no moving, looking or hotkeys.
 var input_locked := false
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -69,6 +71,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_interact_area()
 	_give_starting_items()
+	journal.add_starting_entries()
 	collision_mask |= ENEMY_LAYER
 
 

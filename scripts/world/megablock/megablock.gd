@@ -107,6 +107,7 @@ func _ready() -> void:
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
 	_add_loot()
+	_add_townsfolk()
 
 
 func _group_node(node_name: String) -> Node3D:
@@ -211,7 +212,7 @@ func _build_shops(root: Node3D, side: int) -> void:
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			continue
-		var index := _shop_index(side, slot)
+		var index := shop_index(side, slot)
 		var sign_def: Array = SHOP_SIGNS[index % SHOP_SIGNS.size()]
 		var key := Vector2i(side, slot)
 		var shop := Shop.new()
@@ -233,7 +234,8 @@ func _build_shops(root: Node3D, side: int) -> void:
 			_hook("atmo_drip", side_frame(side) * Vector3(shop.position.x + 2.0, Shop.INSIDE_HEIGHT, SHOP_FRONT + 6.0))
 
 
-func _shop_index(side: int, slot: int) -> int:
+## Which entry of SHOP_SIGNS the unit in this side and slot shows.
+static func shop_index(side: int, slot: int) -> int:
 	var index := 0
 	for s in side:
 		index += SLOTS - (HALL_SLOTS.size() if s == 0 or s == 2 else 0)
@@ -672,7 +674,7 @@ func _build_memorial() -> void:
 	tree.position.y = 1.05
 	tree.height = 9.0
 	root.add_child(tree)
-	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nDAGBORE INDUSTRIES", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0], ["WHAT EMPEROR?", Vector3(-FOUNTAIN_RADIUS - 0.32, 0.5, -2.1), Color(0.9, 0.75, 0.2), -90.0]]:
+	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nDAGBORE INDUSTRIES", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KRONOS KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0], ["WHAT EMPEROR?", Vector3(-FOUNTAIN_RADIUS - 0.32, 0.5, -2.1), Color(0.9, 0.75, 0.2), -90.0]]:
 		var label := Label3D.new()
 		label.text = line[0]
 		label.font_size = 48
@@ -1010,3 +1012,65 @@ func _add_loot() -> void:
 		loot.add_child(pickup)
 		_clear_world(pos, 0.8)
 		placed += 1
+
+
+# --- People ----------------------------------------------------------------
+
+## Spots where the townsfolk go to do things (see NpcRoutine), then the
+## Townsfolk node that bakes their navigation and spawns them.
+func _add_townsfolk() -> void:
+	var spots := _group_node("NpcSpots")
+	# Warming hands round the burn barrels.
+	for barrel: Vector3 in [Vector3(-11.0, 0.0, 9.5), Vector3(12.5, 0.0, -10.0), Vector3(-12.0, 0.0, -13.0)]:
+		for k in 3:
+			var a := TAU * k / 3.0 + 0.4
+			_npc_spot(spots, "warm", barrel + Vector3(cos(a), 0.0, sin(a)) * 1.15, barrel + Vector3(0.0, 0.9, 0.0))
+	# The noodle counter: three places to eat and the cook's post behind it.
+	var stall := Vector3(-3.0, 0.0, -12.5)
+	for x: float in [-1.5, 0.0, 1.5]:
+		_npc_spot(spots, "eat", stall + Vector3(x, 0.0, 1.75), stall + Vector3(x, 1.0, 0.4))
+	var cook := _npc_spot(spots, "cook", stall + Vector3(0.0, 0.0, -0.2), stall + Vector3(0.0, 1.0, -1.2))
+	cook.set_meta("customers", stall + Vector3(0.0, 1.0, 3.0))
+	# Market stalls down the west side.
+	for i in 3:
+		var z := -6.0 + i * 5.0
+		_npc_spot(spots, "browse", Vector3(-12.75, 0.0, z), Vector3(-14.5, 1.0, z))
+	# Picking through what fell down the shaft, and the crates by the east side.
+	_npc_spot(spots, "scavenge", Vector3(5.0, 0.0, -11.2), Vector3(5.5, 0.0, -12.8))
+	_npc_spot(spots, "scavenge", Vector3(12.6, 0.0, -3.0), Vector3(13.6, 0.0, -3.4))
+	_npc_spot(spots, "scavenge", Vector3(-7.5, 0.0, 12.5), Vector3(-7.5, 0.0, 14.0))
+	# Tinkering with the dead cargo hauler.
+	var hauler := Vector3(10.0, 0.0, 9.0)
+	var heading := Basis(Vector3.UP, deg_to_rad(-35.0))
+	_npc_spot(spots, "fix", hauler + heading * Vector3(-1.75, 0.0, 0.9), hauler + heading * Vector3(-1.1, 0.6, 0.9))
+	_npc_spot(spots, "fix", hauler + heading * Vector3(1.75, 0.0, -1.2), hauler + heading * Vector3(1.1, 0.6, -1.2))
+	# Kneeling at the fountain rim to the Tree, and squatting by the benches.
+	for degrees: float in [60.0, 250.0, 290.0]:
+		var a := deg_to_rad(degrees)
+		_npc_spot(spots, "pray", Vector3(cos(a), 0.0, sin(a)) * (FOUNTAIN_RADIUS + 0.9), Vector3(0.0, 2.0, 0.0))
+	for degrees: float in [160.0, 330.0]:
+		var a := deg_to_rad(degrees + 14.0)
+		_npc_spot(spots, "squat", Vector3(cos(a), 0.0, sin(a)) * (FOUNTAIN_RADIUS + 2.2), Vector3(0.0, 0.5, 0.0))
+	# Pairs who stand and talk.
+	for pair: Array in [[Vector3(-4.0, 0.0, 23.5), Vector3(-2.8, 0.0, 24.2)], [Vector3(6.0, 0.0, -7.6), Vector3(7.1, 0.0, -6.9)], [Vector3(23.5, 0.0, 4.0), Vector3(24.4, 0.0, 5.0)]]:
+		_npc_spot(spots, "chat", pair[0], pair[1] + Vector3(0.0, 1.6, 0.0))
+		_npc_spot(spots, "chat", pair[1], pair[0] + Vector3(0.0, 1.6, 0.0))
+	# Watching the gate, and the shaft.
+	_npc_spot(spots, "watch", Vector3(2.5, 0.0, 17.0), Vector3(0.0, 1.6, 40.0))
+	_npc_spot(spots, "watch", Vector3(-17.0, 0.0, -2.0), Vector3(0.0, 1.6, -2.0))
+	_npc_spot(spots, "watch", Vector3(16.5, 0.0, 14.0), Vector3(0.0, 8.0, 0.0))
+
+	var town := Townsfolk.new()
+	town.name = "Townsfolk"
+	add_child(town)
+
+
+func _npc_spot(parent: Node3D, task: String, pos: Vector3, face: Vector3) -> Marker3D:
+	var marker := Marker3D.new()
+	marker.name = task.capitalize()
+	marker.position = pos
+	marker.set_meta("task", task)
+	marker.set_meta("face", face)
+	marker.add_to_group(Townsfolk.SPOT_GROUP)
+	parent.add_child(marker, true)
+	return marker

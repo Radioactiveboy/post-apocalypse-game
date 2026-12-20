@@ -38,3 +38,70 @@ python3 weather.py                                     # grimy, patched, holed r
 - `retarget.py`: copies UAL's T-pose mannequin animation onto the A-pose MPFB
   rig bone by bone in world space, so limbs point where the clip says despite
   different rest poses and proportions.
+
+## NPC faces
+
+NPCs share the survivor's mesh but each gets its own face: MakeHuman face
+shapes (head shape, nose, chin, cheeks, ears..., plus heritage and age) are
+mixed into a copy of the head meshes at spawn (`scripts/npc/npc_face.gd`).
+
+```sh
+/tmp/bpyvenv/bin/python extract_faces.py -- /tmp/faceshapes/   # sparse deltas, glTF coordinates
+godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
+python3 npc_skins.py ../../assets/characters/skins             # weathered 1K skins
+```
+
+- `extract_faces.py`: rebuilds the survivor (from `survivor.json`), loads each
+  face target onto the body and carries it to the eyes, brows, lashes, teeth,
+  tongue and hair through their .mhclo fitting weights. Heritage and age
+  shapes come from rebuilt humans, kept to the head with the head's overall
+  move taken out, so the face changes but the head stays on its bones.
+- `bake_face_shapes.gd`: matches those vertices to player.glb's imported
+  meshes by rest position and saves `assets/characters/face_shapes.res`.
+  Re-run both after rebuilding player.glb.
+- `npc_skins.py`: MakeHuman's young/middle-aged/old African, Asian and
+  Caucasian male skins plus bearded and tattooed ones, with the survivor's
+  grime, evened out in tone (CC0 packs).
+
+## NPC wardrobe
+
+```sh
+/tmp/bpyvenv/bin/python packs.py -- shirts01_cc0.zip pants01_cc0.zip shoes01_cc0.zip gloves01_cc0.zip \
+    hats01_cc0.zip masks01_cc0.zip suits01_cc0.zip suits02_cc0.zip bodyparts05_cc0.zip   # CC0 packs
+/tmp/bpyvenv/bin/python extract_faces.py -- /tmp/faceshapes/ --wardrobe wardrobe.json
+/tmp/bpyvenv/bin/python wardrobe.py -- /tmp/faceshapes/wardrobe.blend wardrobe.json \
+    ../../assets/characters/wardrobe.glb /tmp/faceshapes/wardrobe_hides.json /tmp/faceshapes/tex
+godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
+```
+
+- `wardrobe.json`: the clothing, its slot, recolour and grime.
+- `extract_faces.py --wardrobe`: fits every item to the survivor with MPFB
+  and records how each item vertex follows the body, so face shapes carry
+  over to hats, hoods, masks and beards.
+- `wardrobe.py`: one weathered texture per item (`wardrobe_tex.py`, 1K for
+  clothes, 512 for small pieces), heavy meshes decimated, and the list of body
+  vertices under each item (MPFB's delete groups plus a ray test along the
+  skin's normals), then exports a full body and all items on the survivor rig.
+
+## NPC idles and walk
+
+```sh
+/tmp/bpyvenv/bin/python npc_clips.py -- ../../assets/characters/player.glb \
+    UAL1_Standard.glb UAL2_Standard.glb ../../assets/characters/npc_clips.glb [UAL1_Standard_RM.glb]
+```
+
+The UAL files are Quaternius' Universal Animation Library 1 and 2 (Standard,
+CC0). The optional root-motion file is only used to print the walk's ground
+speed (1.13 m/s, which matches `CLIP_SPEEDS["walk"]`).
+
+- Standing, hands on hips, hands behind the back and weight on one leg are
+  written as directions for each bone in world space (`POSES`), so they're
+  easy to read and tweak, each breathing over six seconds. The rig rests in
+  an A-pose, so every pose drops the clavicles as well as the arms; lowering
+  only the arms leaves square, padded-looking shoulders.
+- `Idle_Arms_Crossed` is UAL2's `Idle_FoldArms_Loop`, with the legs, back and
+  head held in our standing pose.
+- `Walk_Calm` is UAL1's upright `Walk_Formal_Loop`, with a little less arm
+  swing, the head lifted and loose hands instead of fists.
+
+NPCs load them through `CharacterModel.extra_clips_path` and `use_clip()`.

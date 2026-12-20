@@ -16,10 +16,11 @@ are also uploaded to a private itch.io page.
 
 Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
 (click to capture the mouse, Esc to release it). E picks up loot,
-1 eats, 2 drinks, 3 uses a first aid kit. Tab or I opens the backpack.
-Left click punches: a jab, then a cross if you click again quickly. Each
-punch costs stamina. A training dummy stands just inside the gate hall
-barricade to practise on.
+1 eats, 2 drinks, 3 uses a first aid kit. U opens the character menu
+(Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
+switch tabs). Left click punches: a jab, then a cross if you click again
+quickly. Each punch costs stamina. A training dummy stands just inside the
+gate hall barricade to practise on.
 
 ## The back-alley thug
 
@@ -58,12 +59,29 @@ python3 tools/audio/ui_sounds.py assets/audio/ui
 The title font is [Orbitron](https://github.com/theleagueof/orbitron) (SIL Open
 Font License, see `assets/fonts/OFL-Orbitron.txt`).
 
+## Character menu
+
+U opens a full-screen character menu with five tabs: Inventory (the backpack
+and an item inspector), Equipment (the character on the block's registry wall,
+gear slots, condition and the backpack), Journal (leads and notes in the
+survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
+plan drawn from the level's layout, with your position) and Relations (a
+placeholder for now). The code is in `scripts/ui/character_menu/`.
+
+Its artwork (the hive skyline behind the menu, the registry wall, the journal
+paper, the map sheet, the relations wall, the panel frame and the tab icons) is
+painted by a script, so it can be tweaked and re-run:
+
+```sh
+python3 tools/ui/paint_character_menu.py
+```
+
 ## Backpack and equipment
 
 The backpack has 24 slots and carries up to 25 kg. Each item has a weight and
 stacks up to a limit (10 cans, 5 water bottles, 3 first aid kits, 20 scrap).
 Drag a stack onto another slot to move it, onto the same item to stack it, or
-out of the window to drop it on the ground; Shift+click splits a stack in half,
+onto the hazard-striped patch (or outside the panels) to drop it on the ground; Shift+click splits a stack in half,
 and Sort merges and tidies everything. Right-click uses food, water and medkits,
 or puts on and takes off wearable items. Loot that doesn't fit stays where it is.
 
@@ -92,6 +110,17 @@ Run `scenes/atmosphere_demo.tscn` to see everything (1-4 switch presets, G
 toggles the screen grime). Sounds are synthesised by
 `tools/atmosphere/make_ambience.py`.
 
+## People and dialogue
+
+The atrium has townsfolk going about their day: Ozzo at the noodle stall,
+Pip picking through rubbish, Dunmore tinkering with the dead hauler,
+Brother Aske kneeling to the holo-tree, Rook of the Kronos Kings keeping an eye
+on things, and a few drifters warming their hands, eating, browsing the
+stalls and chatting. Walk up to anyone and press E to talk; pick replies with
+1-9 or the mouse, E skips the typing, Esc walks away. Some replies trade
+scrap for supplies. See [docs/npcs.md](docs/npcs.md) for how NPCs, their
+routines and conversations are put together, and how to add more.
+
 ## Characters
 
 See [docs/characters.md](docs/characters.md) for how character models are
@@ -111,7 +140,7 @@ player uses it.
 ## Layout
 
 - `scenes/` Godot scenes (`main.tscn` is the entry point)
-- `scripts/` GDScript (`character/` models, `survival/` stats and items, `ui/` HUD, `kit/` props kit)
+- `scripts/` GDScript (`character/` models, `npc/` townsfolk, `dialogue/` conversations, `survival/` stats and items, `ui/` HUD, `kit/` props kit)
 - `assets/characters/` character models (`.glb`)
 - `assets/kit/` CC0 textures, models and decals for the grime props kit (see [docs/props-kit.md](docs/props-kit.md))
 - `docs/` design notes
