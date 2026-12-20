@@ -79,7 +79,7 @@ toggles the screen grime). Sounds are synthesised by
 
 The atrium has townsfolk going about their day: Ozzo at the noodle stall,
 Pip picking through rubbish, Dunmore tinkering with the dead hauler,
-Brother Aske kneeling to the holo-tree, Rook of the Kessar Kings keeping an eye
+Brother Aske kneeling to the holo-tree, Rook of the Kronos Kings keeping an eye
 on things, and a few drifters warming their hands, eating, browsing the
 stalls and chatting. Walk up to anyone and press E to talk; pick replies with
 1-9 or the mouse, E skips the typing, Esc walks away. Some replies trade

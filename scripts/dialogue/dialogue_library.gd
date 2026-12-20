@@ -59,7 +59,7 @@ const CONVERSATIONS := {
 		},
 		"gossip": {
 			"text": [
-				"The Kessar Kings run the ground floor this month. Pay them, nod at them, don't look at them too long. And stay out of the back alleys. Somebody's been jumping people back there.",
+				"The Kronos Kings run the bottom floors. Big lads, pumped full of Kronos up in that gym of theirs on two. Pay them, nod at them, don't use long words. And stay out of the back alleys. Somebody's been jumping people back there.",
 				"Water credits went up again. Fourth time this month. I put it in the broth. Don't tell anyone.",
 			],
 			"set": "heard_alley_rumour",
@@ -219,7 +219,7 @@ const CONVERSATIONS := {
 
 	"ganger": {
 		"start": {
-			"text": "Kings' turf. You walk here, you walk careful. Got it?",
+			"text": "Kings' turf. You walk here, you walk... careful. Yeah. Got it?",
 			"choices": [
 				{"text": "Got it.", "next": "got_it"},
 				{"text": "Or what?", "next": "or_what"},
@@ -231,7 +231,7 @@ const CONVERSATIONS := {
 		},
 		"got_it": {"text": "Good. Then we got no problem.", "choices_from": "menu"},
 		"or_what": {
-			"text": "Or you find out what's at the bottom of the drains. Ask Ozzo. He's not using all his meat for the broth.",
+			"text": "Or I fold you up. Small. Like a... small thing. Ask Ozzo. He's not using all his meat for the broth.",
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -244,16 +244,16 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Who's asking? ...Rook. Kessar Kings. That's all you need.",
+			"text": "Who's asking? ...Rook. Kronos Kings. Biggest Kings. Ask anyone. Ask the gym.",
 			"intro": true,
 			"choices_from": "menu",
 		},
 		"runs": {
-			"text": "This month? We do. Krylaton built it, the Ninth Street Saints had it last winter, and next month, who knows. Right now you pay the Kings.",
+			"text": "We do. First floors are Kings' floors. Got the gym on two, got the Kronos, got the muscle. Saints tried us last winter. Saints don't lift. You pay the Kings.",
 			"choices_from": "menu",
 		},
 		"alleys": {
-			"text": "Rats. Pipes. And some freelancer who thinks he doesn't pay the Kings. Jumps anyone walking alone. He jumps you, you put him down. We won't mind.",
+			"text": "Rats. Pipes. And some freelancer who thinks he doesn't pay the Kings. Jumps people. He jumps you, you put him down. We won't mind. Saves me a walk.",
 			"set": "rook_alley_warning",
 			"choices_from": "menu",
 		},
@@ -294,7 +294,7 @@ const CONVERSATIONS := {
 			"text": [
 				"Somebody said the gate's opening next week. Somebody says that every week.",
 				"Heard a whole skybridge came down on floor forty. Didn't hear it land. That's the worrying bit.",
-				"The Kings are short of muscle. Saints took a few of them last week, up on the gallery.",
+				"Kronos is getting scarce. The Kings are twitchy when it runs low. Twitchy and big. Bad mix.",
 			],
 			"choices_from": "menu",
 		},

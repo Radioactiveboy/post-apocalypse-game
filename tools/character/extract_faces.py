@@ -38,7 +38,11 @@ def target_exists(name):
     return False
 
 
-OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/faceshapes/"
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+OUT = ARGS[0] if ARGS else "/tmp/faceshapes/"
+# --wardrobe wardrobe.json: also fit these clothes, give them face shapes, and
+# save the human to OUT/wardrobe.blend for wardrobe.py.
+WARDROBE = json.load(open(ARGS[ARGS.index("--wardrobe") + 1]))["items"] if "--wardrobe" in ARGS else {}
 os.makedirs(OUT, exist_ok=True)
 cfg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "survivor.json")))
 
@@ -74,6 +78,12 @@ for name, over in [("race-african", {"race": {"african": 1.0, "asian": 0.0, "cau
     print("macro", name, np.abs(macro[name]).max())
 
 body = build()
+if WARDROBE:
+    from bl_ext.user_default.mpfb.services.humanservice import HumanService as HS
+    for item in WARDROBE:
+        path = AssetService.find_asset_absolute_path(f"{item}/{item}.mhclo", "clothes")
+        HS.add_mhclo_asset(path, body, asset_type="Clothes", subdiv_levels=0, material_type="MAKESKIN")
+        print("fitted", item)
 pos = mixed(body)
 z = pos[:, 2]
 head_mask = np.clip((z - 1.42) / 0.12, 0, 1)[:, None]  # fades out down the neck
@@ -128,3 +138,5 @@ for mname, (p, dd) in meshes.items():
 json.dump(header, open(os.path.join(OUT, "shapes.json"), "w"))
 open(os.path.join(OUT, "shapes.bin"), "wb").write(blob)
 print("bytes", len(blob))
+if WARDROBE:
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "wardrobe.blend"))

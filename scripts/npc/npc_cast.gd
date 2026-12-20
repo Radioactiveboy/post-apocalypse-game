@@ -63,7 +63,7 @@ const ATRIUM := [
 		"voice": {"pitch": 108.0, "vowels": "oua", "rasp": 0.1, "rate": 0.75, "wobble": 0.7},
 	},
 	{
-		"id": "rook", "name": "Rook", "role": "Kessar King", "dialogue": "ganger",
+		"id": "rook", "name": "Rook", "role": "Kronos King", "dialogue": "ganger",
 		"likes": ["watch", "watch", "warm", "chat"], "wander": 0.3,
 		"face": {"seed": 5, "race": "caucasian", "age": 0.4, "skin": "face_tattoos"},
 		"look": {
