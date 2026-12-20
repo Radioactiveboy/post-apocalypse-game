@@ -5,7 +5,7 @@ extends RefCounted
 ## look (NpcLook), a voice (DialogueVoice), a conversation id
 ## (DialogueLibrary) and the spot tasks they like (NpcRoutine.TASKS).
 ## "post" pins them to the first spot with that task for good.
-## "idle" is how they stand about (Npc.IDLES); drifters get one at random.
+## "idle" is how they stand about (Npc.IDLES); drifters get one of the plainer ones.
 ## "face" picks their face (NpcFace.random): "seed", and optionally "race",
 ## "age" and "skin" (a texture in assets/characters/skins/) to pin it down.
 
@@ -30,7 +30,7 @@ const ATRIUM := [
 		"voice": {"pitch": 122.0, "vowels": "aeo", "rasp": 0.2, "rate": 1.15},
 	},
 	{
-		"id": "pip", "idle": "Idle_Weight_Shift", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
+		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
 		"look": {
@@ -41,7 +41,7 @@ const ATRIUM := [
 		"voice": {"pitch": 180.0, "vowels": "eia", "rasp": 0.05, "rate": 1.3, "wobble": 0.5},
 	},
 	{
-		"id": "dunmore", "idle": "Idle_Stand", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
+		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"likes": ["fix", "fix", "fix", "warm", "eat"], "wander": 0.1,
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
@@ -62,7 +62,7 @@ const ATRIUM := [
 		"voice": {"pitch": 108.0, "vowels": "oua", "rasp": 0.1, "rate": 0.75, "wobble": 0.7},
 	},
 	{
-		"id": "rook", "idle": "Idle_Arms_Crossed", "name": "Rook", "role": "Kronos King", "dialogue": "ganger",
+		"id": "rook", "idle": "Idle_Tough", "name": "Rook", "role": "Kronos King", "dialogue": "ganger",
 		"likes": ["watch", "watch", "warm", "chat"], "wander": 0.3,
 		"face": {"seed": 5, "race": "caucasian", "age": 0.4, "skin": "face_tattoos"},
 		"look": {

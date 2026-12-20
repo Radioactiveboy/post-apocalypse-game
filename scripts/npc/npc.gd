@@ -20,10 +20,15 @@ signal talk_started
 signal talk_ended
 
 const MODEL_PATH := "res://assets/characters/player.glb"
-## NPC-only clips: standing idles and a calmer walk (tools/character/npc_clips.py).
+## NPC-only poses (tools/character/npc_clips.py). The rest of how NPCs stand
+## and walk is motion capture shared with the player (CharacterModel.MOTION_PATH).
 const CLIPS_PATH := "res://assets/characters/npc_clips.glb"
-const IDLES: Array[String] = ["Idle_Stand", "Idle_Arms_Crossed", "Idle_Hands_On_Hips", "Idle_Hands_Behind", "Idle_Weight_Shift"]
-## A stroll; the walk clip plays at about 1.15x.
+const IDLES: Array[String] = ["Idle", "Idle_Arms_Crossed", "Idle_Hands_On_Hips", "Idle_Hands_Behind", "Idle_Check_Watch", "Idle_Smoke", "Idle_Tough"]
+## What drifters pick from; the rest are for people with a reason to stand so.
+const COMMON_IDLES: Array[String] = ["Idle", "Idle_Arms_Crossed", "Idle_Hands_On_Hips", "Idle_Check_Watch"]
+## How they stand while the player talks to them.
+const TALK_IDLE := "Idle_Talk"
+## A stroll; the walk clip plays at about 1.1x.
 const WALK_SPEED := 1.3
 const RUN_SPEED := 4.5
 const ACCELERATION := 8.0
@@ -62,7 +67,11 @@ const ACTIONS := {
 var model: CharacterModel
 var agent: NavigationAgent3D
 ## True while the player is talking to this NPC; brains should pause.
-var in_conversation := false
+var in_conversation := false:
+	set(value):
+		in_conversation = value
+		if model:
+			model.use_clip("idle", TALK_IDLE if value else _idle)
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _walking := false
@@ -71,6 +80,7 @@ var _safe_velocity := Vector3.ZERO
 var _face_point := Vector3.INF
 var _stuck_time := 0.0
 var _action := ""
+var _idle := ""
 var _chatter: AudioStreamPlayer3D
 var _bubble: Label3D
 var _bubble_time := 0.0
@@ -98,8 +108,10 @@ func _ready() -> void:
 		names.assign(ACTIONS[key][0])
 		model.add_action(key, names, ACTIONS[key][1])
 	NpcLook.apply(model, look)
-	model.use_clip("walk", "Walk_Calm")
-	model.use_clip("idle", idle if idle != "" else IDLES[absi(hash(npc_id)) % IDLES.size()])
+	model.use_clip("walk", "Walk_Casual")
+	_idle = idle if idle != "" else COMMON_IDLES[absi(hash(npc_id)) % COMMON_IDLES.size()]
+	model.use_clip("idle", _idle)
+	model.scatter_phase()
 
 	agent = NavigationAgent3D.new()
 	agent.name = "Agent"
