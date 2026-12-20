@@ -32,6 +32,9 @@ const REACH := 0.75
 const HIT_RADIUS := 0.45
 const HIT_HEIGHT := 1.35
 
+## Multiplies every move's damage (enemies hit a little softer than MOVES).
+var damage_scale := 1.0
+
 var _body: CharacterBody3D
 var _stats: SurvivalStats
 var _model: CharacterModel
@@ -95,7 +98,7 @@ func _physics_process(delta: float) -> void:
 	_time += delta * PLAYBACK
 	if not _impact_done and _time >= move["impact"]:
 		_impact_done = true
-		_land_hit(move["damage"])
+		_land_hit(move["damage"] * damage_scale)
 	if _time >= move["chain"] and _buffered > 0.0:
 		_buffered = -1.0
 		_start()

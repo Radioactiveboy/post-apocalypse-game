@@ -37,11 +37,11 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	if _down_left > 0.0:
 		return
 	health = maxf(health - damage, 0.0)
-	_popup("%d" % roundi(damage), Color(1.0, 0.85, 0.4))
+	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
 	if health <= 0.0:
 		_down_left = DOWN_TIME
 		_rest_lean = push * KNOCKED_OUT_LEAN
-		_popup("KO", Color(1.0, 0.3, 0.2), 1.5)
+		CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
 
 
 func _physics_process(delta: float) -> void:
@@ -65,23 +65,6 @@ func _physics_process(delta: float) -> void:
 		# Turn into the dummy's own frame, then tip the top towards `top`.
 		var local_top := global_basis.inverse() * top
 		_swing.basis = Basis(Vector3.UP.cross(local_top).normalized(), angle)
-
-
-func _popup(text: String, color: Color, size := 1.0) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = 72
-	label.pixel_size = 0.004 * size
-	label.outline_size = 12
-	label.modulate = color
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.position = Vector3(randf_range(-0.2, 0.2), 1.8, randf_range(-0.2, 0.2))
-	add_child(label)
-	var tween := label.create_tween().set_parallel()
-	tween.tween_property(label, "position:y", label.position.y + 0.6, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.3)
-	tween.chain().tween_callback(label.queue_free)
 
 
 func _build() -> void:
