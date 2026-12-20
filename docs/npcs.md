@@ -19,7 +19,7 @@ extra download, and every NPC can use any clip the player has.
 | `scripts/npc/npc_navigation.gd` (`NpcNavigation`) | The run-time navmesh bake (synchronous, so it works on the single-threaded web build). |
 | `scripts/dialogue/dialogue_box.gd` (`DialogueBox`) | The conversation window and camera. |
 | `scripts/dialogue/dialogue_library.gd` (`DialogueLibrary`) | Every conversation and every call-out line. |
-| `scripts/dialogue/dialogue_voice.gd` (`DialogueVoice`) | Synthesised voice blips, one set per voice, on the Voices bus. |
+| `scripts/dialogue/dialogue_voice.gd` (`DialogueVoice`) | Synthesised made-up speech, a bank of syllables per voice, spoken with intonation from the line's words and punctuation, on the Voices bus. |
 | `scripts/dialogue/dialogue_state.gd` (`DialogueState`) | Names the player has learned and flags set by replies. |
 
 ## Adding someone
@@ -59,12 +59,24 @@ conversation can serve many drifters. Add short call-outs to `BARKS`.
 
 ## Voices
 
-Each voice is a few short vowel-like syllables synthesised when first
-needed (a buzzy tone through two formant filters, sometimes with a
-consonant click), played as the text types out, one blip every two letters,
-with a little random pitch. `pitch`, `vowels`, `rasp`, `rate` and `wobble`
-shape it; see `dialogue_voice.gd`. Nearby NPCs mutter with the same voices
-in 3D. They play on the **Voices** bus, which has its own volume slider.
+Each voice is a bank of syllables synthesised the first time it's needed,
+a few per frame: a glottal pulse with jitter and breath through four formant
+filters that glide from a consonant (stops, hisses, nasals, liquids) into a
+vowel, sometimes a second vowel or a nasal ending, with a little room echo.
+`DialogueVoice.plan()` turns a line into syllables: one per syllable of each
+word (thinned when they'd come too fast), the same word always said with the
+same sounds, pitch falling through a sentence, rising for questions and
+before commas, louder for "!" and CAPS, trailing off on "...". `pitch`,
+`vowels`, `rasp`, `rate` and `wobble` shape a voice; see `dialogue_voice.gd`.
+Nearby NPCs mutter with the same voices in 3D. They play on the **Voices**
+bus, which has its own volume slider. To hear the cast without playing:
+
+```sh
+godot --headless --script res://tools/audio/voice_preview.gd -- voices.wav
+```
+
+The conversation window has its own soft open, close, move and pick sounds
+(`tools/audio/dialogue_sounds.py`), and the music dips while it's open.
 
 ## Enemies
 

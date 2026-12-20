@@ -45,15 +45,24 @@ screen, a screen effects strength slider and mouse sensitivity. Changes apply
 at once and are saved to `user://settings.cfg` by the `GameSettings` autoload
 (`scripts/settings/game_settings.gd`).
 
-Audio buses are laid out in `default_bus_layout.tres`: Music, SFX and Ambience,
-all sending to Master. Put new sounds on one of those so the sliders cover them.
+Audio buses are laid out in `default_bus_layout.tres`: Music, SFX, Ambience and
+Voices, all sending to Master. Put new sounds on one of those so the sliders cover them.
 
-The menu theme and button blips are synthesised by scripts in `tools/audio/`
-(needs `numpy`, `scipy` and `ffmpeg`), so they have no third-party licences:
+In game, `GameMusic` (`scripts/audio/game_music.gd`) plays gentle synthwave
+that follows the action: three loops start together (a pad bed, a calm
+exploring layer and a drum and bass fight layer), and it fades between them
+when an enemy in the `enemies` group picks a fight or the fight ends, with a
+low hit as a fight starts and a resolving chord when you win. It dips under
+conversations.
+
+The music and UI sounds are synthesised by scripts in `tools/audio/` (needs
+`numpy`, `scipy` and `ffmpeg`), so they have no third-party licences:
 
 ```sh
 python3 tools/audio/menu_music.py assets/audio/music/hive_city_theme.ogg
+python3 tools/audio/game_music.py assets/audio/music
 python3 tools/audio/ui_sounds.py assets/audio/ui
+python3 tools/audio/dialogue_sounds.py assets/audio/ui
 ```
 
 The title font is [Orbitron](https://github.com/theleagueof/orbitron) (SIL Open

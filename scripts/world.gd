@@ -1,7 +1,7 @@
 extends Node3D
 ## Builds the world: the starting level (the ground floor of a megablock,
 ## see Megablock and docs/lore.md), the HUD, and the atmosphere (sky, sun,
-## fog, mood and ambient sound, see Atmosphere).
+## fog, mood and ambient sound, see Atmosphere) and the music (GameMusic).
 
 
 func _ready() -> void:
@@ -10,6 +10,7 @@ func _ready() -> void:
 	_add_training_dummy()
 	_add_hud()
 	_add_thug()
+	_add_music()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
 
@@ -19,6 +20,13 @@ func _add_atmosphere() -> void:
 	atmosphere.name = "Atmosphere"
 	atmosphere.preset_name = "amber"
 	add_child(atmosphere)
+
+
+## Background music that shifts between exploring and fighting (GameMusic).
+func _add_music() -> void:
+	var music := GameMusic.new()
+	music.name = "Music"
+	add_child(music)
 
 
 func _add_level() -> void:
@@ -52,6 +60,7 @@ func _add_thug() -> void:
 	# The back half of the alley and the corridor either side of it.
 	thug.ambush_zone = AABB(Vector3(alley_x - 3.5, -1.0, Megablock.SHOP_FRONT + 3.5), Vector3(7.5, 4.0, Megablock.OUTER - Megablock.SHOP_FRONT - 3.5))
 	thug.position = thug.home
+	thug.add_to_group(GameMusic.ENEMY_GROUP)
 	add_child(thug)
 	var player := $Player
 	thug.bind(player, player.stats)
