@@ -91,6 +91,7 @@ func _spawn(people: Array) -> void:
 		npc.role = entry["role"]
 		npc.dialogue_id = entry.get("dialogue", "")
 		npc.look = entry.get("look", {})
+		npc.idle = entry.get("idle", "")
 		npc.voice = entry.get("voice", {})
 		var routine := NpcRoutine.new()
 		routine.name = "Routine"

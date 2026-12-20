@@ -28,7 +28,7 @@ Add an entry to `NpcCast.ATRIUM`:
 
 ```gdscript
 {
-	"id": "vex", "name": "Vex", "role": "Fixer", "dialogue": "fixer",
+	"id": "vex", "idle": "Idle_Arms_Crossed", "name": "Vex", "role": "Fixer", "dialogue": "fixer",
 	"likes": ["watch", "chat", "warm"], "wander": 0.2,
 	"face": {"seed": 3, "race": "african", "age": 0.7},  # or leave out "race"/"age" for random
 	"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes03", "jujube_newsboy_cap"], "top": Color(0.4, 0.4, 0.5)},
@@ -36,6 +36,9 @@ Add an entry to `NpcCast.ATRIUM`:
 }
 ```
 
+- `idle` is how they stand about: `Idle_Stand`, `Idle_Arms_Crossed`,
+  `Idle_Hands_On_Hips`, `Idle_Hands_Behind` or `Idle_Weight_Shift`
+  (assets/characters/npc_clips.glb). NPCs walk with the calmer `Walk_Calm`.
 - `likes` are spot tasks from `NpcRoutine.TASKS`; repeat one to make it
   likelier. `"post": "cook"` pins someone to the first spot with that task
   for good (and lets them stand inside other collision, behind a counter).

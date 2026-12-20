@@ -20,6 +20,9 @@ signal talk_started
 signal talk_ended
 
 const MODEL_PATH := "res://assets/characters/player.glb"
+## NPC-only clips: standing idles and a calmer walk (tools/character/npc_clips.py).
+const CLIPS_PATH := "res://assets/characters/npc_clips.glb"
+const IDLES: Array[String] = ["Idle_Stand", "Idle_Arms_Crossed", "Idle_Hands_On_Hips", "Idle_Hands_Behind", "Idle_Weight_Shift"]
 ## A stroll; the walk clip plays at about 1.15x.
 const WALK_SPEED := 1.3
 const RUN_SPEED := 4.5
@@ -48,6 +51,8 @@ const ACTIONS := {
 @export var dialogue_id := ""
 ## See NpcLook.
 @export var look := {}
+## How they stand about: one of IDLES, or "" for one picked from their id.
+@export var idle := ""
 ## See DialogueVoice.
 @export var voice := {}
 ## Stays exactly where it was put, even inside other collision (a cook
@@ -86,12 +91,15 @@ func _ready() -> void:
 	model = CharacterModel.new()
 	model.name = "Model"
 	model.model_path = MODEL_PATH
+	model.extra_clips_path = CLIPS_PATH
 	add_child(model)
 	for key: String in ACTIONS:
 		var names: Array[String] = []
 		names.assign(ACTIONS[key][0])
 		model.add_action(key, names, ACTIONS[key][1])
 	NpcLook.apply(model, look)
+	model.use_clip("walk", "Walk_Calm")
+	model.use_clip("idle", idle if idle != "" else IDLES[absi(hash(npc_id)) % IDLES.size()])
 
 	agent = NavigationAgent3D.new()
 	agent.name = "Agent"

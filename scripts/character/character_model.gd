@@ -274,3 +274,19 @@ func play_action_smooth(key: String, blend := 0.35) -> void:
 	_current = key
 	_anim.speed_scale = 1.0
 	_anim.play(_clips[key], blend)
+
+
+## Swaps the clip behind a locomotion state ("idle", "walk", "run") for
+## another one, such as an NPC's own idle pose from extra_clips_path. Returns
+## false if the model has no clip called `clip` (alone or under "extra/").
+func use_clip(state: String, clip: String) -> bool:
+	if _anim == null:
+		return false
+	var full := clip if _anim.has_animation(clip) else "extra/" + clip
+	if not _anim.has_animation(full):
+		return false
+	_anim.get_animation(full).loop_mode = Animation.LOOP_LINEAR
+	_clips[state] = full
+	if _current == state:
+		_anim.play(full, BLEND_TIME * 2.0)
+	return true

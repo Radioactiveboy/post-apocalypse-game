@@ -77,3 +77,16 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes
   clothes, 512 for small pieces), heavy meshes decimated, and the list of body
   vertices under each item (MPFB's delete groups plus a ray test along the
   skin's normals), then exports a full body and all items on the survivor rig.
+
+## NPC idles and walk
+
+```sh
+/tmp/bpyvenv/bin/python npc_clips.py -- ../../assets/characters/player.glb ../../assets/characters/npc_clips.glb
+```
+
+Poses are written as directions for each bone in world space (`POSES`), so
+they're easy to read and tweak: standing straight, arms crossed, hands on
+hips, hands behind the back and weight on one leg, each breathing over six
+seconds. `Walk_Calm` is the player's walk with less arm swing and lean and
+loose hands instead of fists. NPCs load them through
+`CharacterModel.extra_clips_path` and `use_clip()`.

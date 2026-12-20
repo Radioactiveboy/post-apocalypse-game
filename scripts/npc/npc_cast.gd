@@ -5,6 +5,7 @@ extends RefCounted
 ## look (NpcLook), a voice (DialogueVoice), a conversation id
 ## (DialogueLibrary) and the spot tasks they like (NpcRoutine.TASKS).
 ## "post" pins them to the first spot with that task for good.
+## "idle" is how they stand about (Npc.IDLES); drifters get one at random.
 ## "face" picks their face (NpcFace.random): "seed", and optionally "race",
 ## "age" and "skin" (a texture in assets/characters/skins/) to pin it down.
 
@@ -19,7 +20,7 @@ const DRIFTER_NAMES: Array[String] = ["Hollis", "Brant", "Kesh", "Marlo", "Doyle
 
 const ATRIUM := [
 	{
-		"id": "ozzo", "name": "Ozzo", "role": "Noodle cook", "dialogue": "cook", "post": "cook",
+		"id": "ozzo", "idle": "Idle_Hands_On_Hips", "name": "Ozzo", "role": "Noodle cook", "dialogue": "cook", "post": "cook",
 		"face": {"seed": 11, "race": "asian", "age": 0.62},
 		"look": {
 			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "toigo_ankle_boots_male", "rehmanpolanski_moustache_viking"],
@@ -29,7 +30,7 @@ const ATRIUM := [
 		"voice": {"pitch": 122.0, "vowels": "aeo", "rasp": 0.2, "rate": 1.15},
 	},
 	{
-		"id": "pip", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
+		"id": "pip", "idle": "Idle_Weight_Shift", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
 		"look": {
@@ -40,7 +41,7 @@ const ATRIUM := [
 		"voice": {"pitch": 180.0, "vowels": "eia", "rasp": 0.05, "rate": 1.3, "wobble": 0.5},
 	},
 	{
-		"id": "dunmore", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
+		"id": "dunmore", "idle": "Idle_Stand", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"likes": ["fix", "fix", "fix", "warm", "eat"], "wander": 0.1,
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
@@ -50,7 +51,7 @@ const ATRIUM := [
 		"voice": {"pitch": 92.0, "vowels": "aou", "rasp": 0.3, "rate": 0.85},
 	},
 	{
-		"id": "aske", "name": "Brother Aske", "role": "Devotee", "dialogue": "devotee",
+		"id": "aske", "idle": "Idle_Hands_Behind", "name": "Brother Aske", "role": "Devotee", "dialogue": "devotee",
 		"likes": ["pray", "pray", "pray", "squat", "watch"], "wander": 0.15,
 		"face": {"seed": 9, "race": "caucasian", "age": 0.85, "skin": "old_bearded"},
 		"look": {
@@ -61,7 +62,7 @@ const ATRIUM := [
 		"voice": {"pitch": 108.0, "vowels": "oua", "rasp": 0.1, "rate": 0.75, "wobble": 0.7},
 	},
 	{
-		"id": "rook", "name": "Rook", "role": "Kronos King", "dialogue": "ganger",
+		"id": "rook", "idle": "Idle_Arms_Crossed", "name": "Rook", "role": "Kronos King", "dialogue": "ganger",
 		"likes": ["watch", "watch", "warm", "chat"], "wander": 0.3,
 		"face": {"seed": 5, "race": "caucasian", "age": 0.4, "skin": "face_tattoos"},
 		"look": {
