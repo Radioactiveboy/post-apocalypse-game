@@ -138,7 +138,11 @@ static func random_outfit(rng: RandomNumberGenerator) -> Array:
 		# The mail tunic is Kronos Kings kit.
 		outfit.append(["toigo_fisherman_sweater", "toigo_fisherman_sweater", "toigo_basic_tucked_t-shirt"][rng.randi() % 3])
 		outfit.append(pick.call("legs"))
-	outfit.append(pick.call("feet"))
+	# Tall boots only go under the wraps they were made for; elsewhere they poke through.
+	var feet := ["toigo_ankle_boots_male", "shoes02", "shoes03"]
+	if "rehmanpolanski_viking_pants" in outfit:
+		feet.append("rehmanpolanski_viking_boots")
+	outfit.append(feet[rng.randi() % feet.size()])
 	var hat := rng.randf()
 	if hat < 0.5:
 		outfit.append(["jujube_newsboy_cap", "aethelraed_unraed_cloche_hat", "aethelraed_unraed_cloche_hat", "fedora01", "culturalibre_motorcycle_helmet"][rng.randi() % 5])
