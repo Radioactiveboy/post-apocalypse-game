@@ -9,6 +9,7 @@ func _ready() -> void:
 	_add_level()
 	_add_training_dummy()
 	_add_hud()
+	_add_thug()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
 
@@ -36,6 +37,30 @@ func _add_training_dummy() -> void:
 	add_child(dummy)
 
 
+## A thug lurking round the corner at the end of the service alley off the
+## south concourse, west of the gate hall. Walking down the alley sets him off.
+func _add_thug() -> void:
+	var alley_x := -Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * 2.5
+	var corridor_z := BackOfHouse.CORRIDOR_START
+	var thug := Thug.new()
+	thug.name = "Thug"
+	# In the short dead end east of the alley, hidden by its wall.
+	thug.home = Vector3(alley_x + 2.9, 0.0, corridor_z + 1.5)
+	thug.lurk_facing = Vector3.LEFT
+	thug.alley_x = alley_x
+	thug.corridor_z = corridor_z
+	# The back half of the alley and the corridor either side of it.
+	thug.ambush_zone = AABB(Vector3(alley_x - 3.5, -1.0, Megablock.SHOP_FRONT + 3.5), Vector3(7.5, 4.0, Megablock.OUTER - Megablock.SHOP_FRONT - 3.5))
+	thug.position = thug.home
+	add_child(thug)
+	var player := $Player
+	thug.bind(player, player.stats)
+	var bar := EnemyHealthBar.new()
+	bar.name = "EnemyHealthBar"
+	add_child(bar)
+	bar.bind(thug)
+
+
 func _add_hud() -> void:
 	var player := $Player
 	var hud := Hud.new()
@@ -45,6 +70,7 @@ func _add_hud() -> void:
 	hud.set_portrait_model(player.MODEL_PATH, player.equipment)
 	player.prompt_changed.connect(hud.set_prompt)
 	player.message.connect(hud.show_message)
+	player.hurt.connect(hud.flash_hurt)
 
 	var menu := CharacterMenu.new()
 	menu.name = "CharacterMenu"

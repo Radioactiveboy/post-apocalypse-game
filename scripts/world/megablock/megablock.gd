@@ -48,7 +48,7 @@ const ALLEY_SLOTS: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 4), Vector2i(2
 const SIDE_NAMES: Array[String] = ["SOUTH", "EAST", "NORTH", "WEST"]
 ## [title, colour, lit]. Read in side order, skipping the hall slots.
 const SHOP_SIGNS: Array = [
-	["KRYL-MART", Color(0.2, 0.9, 1.0), true], ["SYNTH NOODLE", Color(1.0, 0.3, 0.5), true], ["PAWN & CREDIT", Color(1.0, 0.75, 0.2), false],
+	["DAG-MART", Color(1.0, 0.65, 0.2), true], ["SYNTH NOODLE", Color(1.0, 0.3, 0.5), true], ["PAWN & CREDIT", Color(1.0, 0.75, 0.2), false],
 	["TATTOO", Color(0.8, 0.3, 1.0), false], ["WATER CREDITS", Color(0.3, 0.6, 1.0), true], ["SCRAP BUY", Color(1.0, 0.5, 0.15), false],
 	["AUGMETIC REPAIRS", Color(0.3, 1.0, 0.6), true], ["FILTER MASKS", Color(0.9, 0.9, 0.3), false], ["RATION DEPOT 7", Color(1.0, 0.6, 0.2), true],
 	["BONE SETTER", Color(1.0, 0.25, 0.2), false], ["LUCKY 9 BAR", Color(1.0, 0.2, 0.6), true], ["VOX & CABLE", Color(0.3, 0.8, 1.0), false],
@@ -380,7 +380,7 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		batch.quad(MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95), size, Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02)))
 	batch.build(root, "Posters", false)
-	for text: String in ["CURFEW 22:00", "REPORT GANG ACTIVITY", "KINGS RULE 14"]:
+	for text: String in ["CURFEW 22:00", "REPORT GANG ACTIVITY", "KINGS RULE 14", "DAGBORE NEEDS YOU\nSHIFTS START 05:00"]:
 		var label := Label3D.new()
 		label.text = text
 		label.font_size = 64
@@ -415,7 +415,7 @@ func _build_gate_hall() -> void:
 	batch.box(MegablockKit.rusted_metal(), Vector3(0.3, 8.0, 0.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 4.0, OUTER - 0.75)), false)
 	batch.build(root, "BlastDoors")
 	var label := Label3D.new()
-	label.text = "SEALED\nBY ORDER OF KRYLATON SECURITY"
+	label.text = "SEALED\nBY ORDER OF DAGBORE SECURITY"
 	label.font_size = 96
 	label.pixel_size = 0.0055
 	label.outline_size = 0
@@ -662,7 +662,7 @@ func _build_memorial() -> void:
 	tree.position.y = 1.05
 	tree.height = 9.0
 	root.add_child(tree)
-	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nKRYLATON CONSOLIDATED", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0]]:
+	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nDAGBORE INDUSTRIES", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0]]:
 		var label := Label3D.new()
 		label.text = line[0]
 		label.font_size = 48

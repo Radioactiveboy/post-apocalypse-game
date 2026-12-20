@@ -22,6 +22,20 @@ switch tabs). Left click punches: a jab, then a cross if you click again
 quickly. Each punch costs stamina. A training dummy stands just inside the
 gate hall barricade to practise on.
 
+## The back-alley thug
+
+Take the service alley off the south concourse, west of the gate hall (the
+one marked SERVICE ACCESS), and a thug jumps you from round the corner at the
+far end. He fights with the same jab and cross as you (`scripts/combat/thug.gd`):
+he closes in, pauses for a beat, then swings, often following the jab with a
+cross. Each punch that lands staggers whoever it hits and breaks off their
+swing, so hitting first matters. Hit him twice in quick succession and he
+shrugs off the next blows for a moment and swings back; he sometimes sways
+out of reach when he sees a punch coming. Run far enough and he gives up.
+Knock him out (90 health) and he drops some scrap and a can of food; he's
+back in his corner a while after you leave. His health shows along the top
+of the screen while you fight.
+
 ## Main menu and options
 
 The game opens on the title screen (`scenes/main_menu.tscn`): New Game, Load
