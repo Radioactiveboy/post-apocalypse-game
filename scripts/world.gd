@@ -7,6 +7,7 @@ extends Node3D
 func _ready() -> void:
 	InputSetup.register()
 	_add_level()
+	_add_training_dummy()
 	_add_hud()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
@@ -23,6 +24,16 @@ func _add_level() -> void:
 	var level := Megablock.new()
 	level.name = "Megablock"
 	add_child(level)
+
+
+## A punching dummy just inside the gate hall barricade, beside the path out.
+func _add_training_dummy() -> void:
+	var dummy := TrainingDummy.new()
+	dummy.name = "TrainingDummy"
+	dummy.position = Vector3(-2.3, 0.0, 37.2)
+	# Chest (+Z) towards the spawn.
+	dummy.rotation.y = deg_to_rad(50.0)
+	add_child(dummy)
 
 
 func _add_hud() -> void:

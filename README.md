@@ -17,6 +17,9 @@ are also uploaded to a private itch.io page.
 Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
 (click to capture the mouse, Esc to release it). E picks up loot,
 1 eats, 2 drinks, 3 uses a first aid kit. Tab or I opens the backpack.
+Left click punches: a jab, then a cross if you click again quickly. Each
+punch costs stamina. A training dummy stands just inside the gate hall
+barricade to practise on.
 
 ## Main menu and options
 
