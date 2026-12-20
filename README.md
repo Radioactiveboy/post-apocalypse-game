@@ -16,7 +16,9 @@ are also uploaded to a private itch.io page.
 
 Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
 (click to capture the mouse, Esc to release it). E picks up loot,
-1 eats, 2 drinks, 3 uses a first aid kit. Tab or I opens the backpack.
+1 eats, 2 drinks, 3 uses a first aid kit. U opens the character menu
+(Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
+switch tabs).
 
 ## Main menu and options
 
@@ -41,12 +43,29 @@ python3 tools/audio/ui_sounds.py assets/audio/ui
 The title font is [Orbitron](https://github.com/theleagueof/orbitron) (SIL Open
 Font License, see `assets/fonts/OFL-Orbitron.txt`).
 
+## Character menu
+
+U opens a full-screen character menu with five tabs: Inventory (the backpack
+and an item inspector), Equipment (the character on the block's registry wall,
+gear slots, condition and the backpack), Journal (leads and notes in the
+survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
+plan drawn from the level's layout, with your position) and Relations (a
+placeholder for now). The code is in `scripts/ui/character_menu/`.
+
+Its artwork (the hive skyline behind the menu, the registry wall, the journal
+paper, the map sheet, the relations wall, the panel frame and the tab icons) is
+painted by a script, so it can be tweaked and re-run:
+
+```sh
+python3 tools/ui/paint_character_menu.py
+```
+
 ## Backpack and equipment
 
 The backpack has 24 slots and carries up to 25 kg. Each item has a weight and
 stacks up to a limit (10 cans, 5 water bottles, 3 first aid kits, 20 scrap).
 Drag a stack onto another slot to move it, onto the same item to stack it, or
-out of the window to drop it on the ground; Shift+click splits a stack in half,
+onto the hazard-striped patch (or outside the panels) to drop it on the ground; Shift+click splits a stack in half,
 and Sort merges and tidies everything. Right-click uses food, water and medkits,
 or puts on and takes off wearable items. Loot that doesn't fit stays where it is.
 

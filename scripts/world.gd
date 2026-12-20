@@ -35,11 +35,11 @@ func _add_hud() -> void:
 	player.prompt_changed.connect(hud.set_prompt)
 	player.message.connect(hud.show_message)
 
-	var backpack := InventoryScreen.new()
-	backpack.name = "InventoryScreen"
-	add_child(backpack)
-	backpack.bind(player.inventory, player.equipment, player.MODEL_PATH)
-	backpack.opened_changed.connect(func(open: bool) -> void: player.input_locked = open)
-	backpack.use_requested.connect(player.use_slot)
-	backpack.drop_requested.connect(player.drop)
-	player.stats.died.connect(backpack.set_open.bind(false))
+	var menu := CharacterMenu.new()
+	menu.name = "CharacterMenu"
+	add_child(menu)
+	menu.bind(player)
+	menu.opened_changed.connect(func(open: bool) -> void: player.input_locked = open)
+	menu.use_requested.connect(player.use_slot)
+	menu.drop_requested.connect(player.drop)
+	player.stats.died.connect(menu.set_open.bind(false))
