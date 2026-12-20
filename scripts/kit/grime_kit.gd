@@ -45,6 +45,13 @@ const DECAL_KINDS: Array[String] = [
 ## Small lift that keeps flat layers from flickering against the surface.
 const LAYER_OFFSET := 0.008
 
+## Beyond these distances (metres from the camera) small dressing isn't
+## drawn at all. Haze hides it well before then, and it saves hundreds of
+## draw calls when looking down a concourse.
+const LITTER_RANGE := 30.0
+const DECAL_RANGE := 45.0
+const CLUTTER_RANGE := 65.0
+
 static var _scenes: Dictionary[String, PackedScene] = {}
 static var _litter_materials: Array[StandardMaterial3D] = []
 
@@ -138,19 +145,27 @@ static func rubbish_pile(parent: Node3D, pos: Vector3, radius := 1.0, seed := 0)
 	collision.shape = mound
 	collision.position.y = mound.height / 2.0
 	pile.add_child(collision)
+	# A pile is ~20 scans and decals; drawn as one mesh per material instead.
+	merge_meshes(pile, CLUTTER_RANGE)
 	return pile
 
 
 ## Loose paper and wrappers lying flat around `center`, `count` of them
-## within `radius`. No collision; cheap (one multimesh per scrap type).
+## within `radius`. No collision; cheap (the whole patch is one mesh drawn
+## in one call, each scrap picking its picture from the litter atlas).
 static func litter(parent: Node3D, center: Vector3, radius: float, count := 30, seed := 0) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(seed) ^ 0x1177e2
-	var root := Node3D.new()
+	var root := MeshInstance3D.new()
 	root.name = "Litter"
 	root.position = center
-	parent.add_child(root)
-	var buckets: Array[Array] = [[], [], [], []]
+	root.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.visibility_range_end = LITTER_RANGE
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := Vector2(0.28, 0.22) / 2.0
+	var corners: Array[Vector3] = [Vector3(-half.x, 0.0, -half.y), Vector3(half.x, 0.0, -half.y), Vector3(half.x, 0.0, half.y), Vector3(-half.x, 0.0, half.y)]
+	var uvs: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)]
 	for i in count:
 		var spot := _scatter(rng, radius)
 		spot.y = LAYER_OFFSET + rng.randf() * 0.004
@@ -158,25 +173,17 @@ static func litter(parent: Node3D, center: Vector3, radius: float, count := 30, 
 		# Crumpled scraps sit a little tilted.
 		basis = basis * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25))
 		basis = basis.scaled(Vector3.ONE * rng.randf_range(0.6, 1.4))
-		buckets[rng.randi() % 4].append(Transform3D(basis, spot))
-	for kind in 4:
-		var transforms: Array = buckets[kind]
-		if transforms.is_empty():
-			continue
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.28, 0.22)
-		quad.orientation = PlaneMesh.FACE_Y
-		quad.material = _litter_material(kind)
-		var multimesh := MultiMesh.new()
-		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = quad
-		multimesh.instance_count = transforms.size()
-		for i in transforms.size():
-			multimesh.set_instance_transform(i, transforms[i])
-		var instance := MultiMeshInstance3D.new()
-		instance.multimesh = multimesh
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(instance)
+		var kind := rng.randi() % 4
+		var cell := Vector2((kind % 2) * 0.5, int(kind / 2.0) * 0.5)
+		var xform := Transform3D(basis, spot)
+		var normal := (basis * Vector3.UP).normalized()
+		for c: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(normal)
+			st.set_uv(cell + uvs[c] * 0.5)
+			st.add_vertex(xform * corners[c])
+	st.set_material(_litter_material())
+	root.mesh = st.commit()
+	parent.add_child(root)
 	return root
 
 
@@ -193,6 +200,7 @@ static func decal(parent: Node3D, kind: String, pos: Vector3, size: Vector2, rot
 	instance.name = "Decal_" + kind
 	instance.mesh = quad
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.visibility_range_end = DECAL_RANGE
 	instance.rotation_degrees.y = rot_y_deg
 	var lift := Vector3.BACK if wall else Vector3.UP
 	instance.position = pos + instance.basis * lift * LAYER_OFFSET
@@ -235,6 +243,7 @@ static func shutter(width: float, height: float, rusty := true) -> Node3D:
 		handle.mesh = grip
 		handle.position = Vector3(side * width * 0.25, 0.13, 0.05)
 		root.add_child(handle)
+	merge_meshes(root)
 	return root
 
 
@@ -255,6 +264,7 @@ static func shutter_housing(parent: Node3D, pos: Vector3, width: float, rot_y_de
 	if height > 0.0:
 		for side in [-1.0, 1.0]:
 			solid_box(root, Vector3(0.1, height, 0.16), Vector3(side * (width / 2.0 + 0.05), -height / 2.0, 0.0), GrimeMaterials.rusted_metal())
+	merge_meshes(root)
 	return root
 
 
@@ -319,6 +329,8 @@ static func burn_barrel(parent: Node3D, pos: Vector3) -> Node3D:
 	light.light_energy = 2.5
 	light.omni_range = 6.0
 	light.shadow_enabled = true
+	# Omni shadows are costly: Atmosphere keeps them for the High preset.
+	light.set_meta("optional_shadow", true)
 	light.flicker = 0.3
 	light.position.y = top + 0.35
 	body.add_child(light)
@@ -436,6 +448,7 @@ static func vent(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, fan := true, si
 			blade.rotation_degrees = Vector3(18.0, 0.0, b * 90.0)
 			blade.position = Basis(Vector3.FORWARD, deg_to_rad(b * 90.0)) * Vector3(inner * 0.22, 0.0, 0.0)
 		mesh_box(spinner, Vector3(0.08, 0.08, 0.04), Vector3.ZERO, blade_material)
+	merge_meshes(root, CLUTTER_RANGE, [root.get_node_or_null("Fan")])
 	return root
 
 
@@ -499,6 +512,7 @@ static func neon_sign(parent: Node3D, pos: Vector3, text: String, color: Color, 
 		stutter.light = light
 		stutter.targets.append(tube)
 		root.add_child(stutter)
+	merge_meshes(root)
 	return root
 
 
@@ -515,6 +529,7 @@ static func strip_light(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, flicker 
 	light.spot_angle = 70.0
 	light.spot_attenuation = 0.8
 	light.shadow_enabled = true
+	light.set_meta("optional_shadow", true)
 	light.rotation_degrees.x = -90.0
 	light.position = Vector3(0.0, bounds.position.y - lamp.position.y - 0.05, 0.0)
 	lamp.add_child(light)
@@ -536,6 +551,7 @@ static func cage_lamp(parent: Node3D, pos: Vector3, color := Color(1.0, 0.75, 0.
 	light.light_energy = 1.6
 	light.omni_range = 7.0
 	light.shadow_enabled = true
+	light.set_meta("optional_shadow", true)
 	light.position.y = bounds.position.y - lamp.position.y + 0.12
 	lamp.add_child(light)
 	return lamp
@@ -614,20 +630,16 @@ static func _scatter(rng: RandomNumberGenerator, radius: float) -> Vector3:
 	return Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
 
 
-static func _litter_material(kind: int) -> StandardMaterial3D:
+static func _litter_material() -> StandardMaterial3D:
 	if _litter_materials.is_empty():
-		var texture: Texture2D = load(GrimeMaterials.DECALS + "litter.png")
-		for i in 4:
-			var material := StandardMaterial3D.new()
-			material.albedo_texture = texture
-			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			material.alpha_scissor_threshold = 0.5
-			material.cull_mode = BaseMaterial3D.CULL_DISABLED
-			material.roughness = 0.9
-			material.uv1_scale = Vector3(0.5, 0.5, 1.0)
-			material.uv1_offset = Vector3((i % 2) * 0.5, int(i / 2.0) * 0.5, 0.0)
-			_litter_materials.append(material)
-	return _litter_materials[kind]
+		var material := StandardMaterial3D.new()
+		material.albedo_texture = load(GrimeMaterials.DECALS + "litter.png")
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		material.alpha_scissor_threshold = 0.5
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.roughness = 0.9
+		_litter_materials.append(material)
+	return _litter_materials[0]
 
 
 ## A rotation whose Y axis points along `direction`.
@@ -638,6 +650,103 @@ static func _basis_along(direction: Vector3) -> Basis:
 		side = up.cross(Vector3.RIGHT)
 	side = side.normalized()
 	return Basis(side, up, side.cross(up)).orthonormalized()
+
+
+## Batches the MeshInstance3Ds under `root` (except under `skip`), so a
+## prop built from many parts costs a few draw calls instead of one per
+## part. Primitive parts (boxes, quads) are baked into one mesh with a
+## surface per material; materials are world triplanar, so no texture
+## moves. Repeated scans become one MultiMesh per scan, which keeps their
+## LODs. Shadow-casting and non-casting parts stay apart. `visibility_range`
+## above zero hides the results beyond that distance.
+static func merge_meshes(root: Node3D, visibility_range := 0.0, skip: Array = []) -> void:
+	# cast_shadow setting -> {material: SurfaceTool}
+	var baked: Dictionary = {}
+	# [mesh, cast_shadow setting] -> Array of transforms
+	var repeated: Dictionary = {}
+	var parts: Dictionary = {}
+	_collect_meshes(root, Transform3D.IDENTITY, skip, baked, repeated, parts)
+	var done: Array[MeshInstance3D] = []
+	for setting: int in baked:
+		var tools: Dictionary = baked[setting]
+		var mesh := ArrayMesh.new()
+		for material: Material in tools:
+			var st: SurfaceTool = tools[material]
+			st.set_material(material)
+			st.commit(mesh)
+		_add_batched(root, mesh, null, setting, visibility_range)
+		done.append_array(parts[["baked", setting]])
+	for key: Array in repeated:
+		var transforms: Array = repeated[key]
+		if transforms.size() < 2:
+			continue
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = key[0]
+		multimesh.instance_count = transforms.size()
+		for i in transforms.size():
+			multimesh.set_instance_transform(i, transforms[i])
+		_add_batched(root, null, multimesh, key[1], visibility_range)
+		done.append_array(parts[key])
+	if done.size() < 2:
+		return
+	for part in done:
+		part.get_parent().remove_child(part)
+		part.queue_free()
+
+
+static func _add_batched(root: Node3D, mesh: Mesh, multimesh: MultiMesh, setting: int, visibility_range: float) -> void:
+	var instance: GeometryInstance3D
+	if mesh:
+		instance = MeshInstance3D.new()
+		(instance as MeshInstance3D).mesh = mesh
+	else:
+		instance = MultiMeshInstance3D.new()
+		(instance as MultiMeshInstance3D).multimesh = multimesh
+	instance.name = "Batched"
+	instance.cast_shadow = setting as GeometryInstance3D.ShadowCastingSetting
+	instance.visibility_range_end = visibility_range
+	root.add_child(instance)
+
+
+static func _collect_meshes(node: Node, xform: Transform3D, skip: Array, baked: Dictionary, repeated: Dictionary, parts: Dictionary) -> void:
+	for child in node.get_children():
+		if child in skip or not child is Node3D or child is Label3D:
+			continue
+		var child_xform := xform * (child as Node3D).transform
+		if child is MeshInstance3D and (child as MeshInstance3D).mesh != null and (child as MeshInstance3D).skin == null:
+			var part := child as MeshInstance3D
+			var setting := int(part.cast_shadow)
+			if part.mesh is PrimitiveMesh:
+				if not baked.has(setting):
+					baked[setting] = {}
+					parts[["baked", setting]] = []
+				var tools: Dictionary = baked[setting]
+				for s in part.mesh.get_surface_count():
+					var material := part.get_active_material(s)
+					if not tools.has(material):
+						var st := SurfaceTool.new()
+						st.begin(Mesh.PRIMITIVE_TRIANGLES)
+						tools[material] = st
+					(tools[material] as SurfaceTool).append_from(part.mesh, s, child_xform)
+				parts[["baked", setting]].append(part)
+			elif not _has_overrides(part):
+				var key := [part.mesh, setting]
+				if not repeated.has(key):
+					repeated[key] = []
+					parts[key] = []
+				repeated[key].append(child_xform)
+				parts[key].append(part)
+		_collect_meshes(child, child_xform, skip, baked, repeated, parts)
+
+
+static func _has_overrides(part: MeshInstance3D) -> bool:
+	if part.material_override or part.material_overlay:
+		return true
+	for s in part.get_surface_override_material_count():
+		if part.get_surface_override_material(s):
+			return true
+	return false
 
 
 ## A plain box mesh (no collision) with `material`, centred on `pos`.

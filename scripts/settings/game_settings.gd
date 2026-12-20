@@ -15,6 +15,7 @@ const DEFAULT_VOLUMES := {"Master": 0.8, "Music": 0.7, "SFX": 0.8, "Ambience": 0
 ## Wait this long after the last change before writing the file, so dragging
 ## a slider doesn't save on every step.
 const SAVE_DELAY := 0.6
+const QUALITY_LEVELS: Array[String] = ["low", "medium", "high"]
 
 ## Linear volume per bus, 0 to 1.
 var volumes: Dictionary[String, float] = {}
@@ -23,6 +24,9 @@ var fullscreen := false
 var mouse_sensitivity := 1.0
 ## 0 turns the full-screen grime pass (group "screen_effects") off, 1 is full.
 var screen_effects := 1.0
+## Graphics preset, "low", "medium" or "high" (see Atmosphere.apply_quality).
+## The web build starts on medium, desktop on high.
+var graphics_quality := "medium" if OS.has_feature("web") else "high"
 
 var _save_timer: Timer
 
@@ -73,12 +77,21 @@ func set_screen_effects(value: float) -> void:
 	_changed()
 
 
+func set_graphics_quality(value: String) -> void:
+	if not value in QUALITY_LEVELS:
+		return
+	graphics_quality = value
+	_apply_graphics_quality()
+	_changed()
+
+
 func save() -> void:
 	var config := ConfigFile.new()
 	for bus: String in BUSES:
 		config.set_value("audio", bus.to_lower(), volumes[bus])
 	config.set_value("display", "fullscreen", fullscreen)
 	config.set_value("display", "screen_effects", screen_effects)
+	config.set_value("display", "graphics_quality", graphics_quality)
 	config.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
 	var error := config.save(PATH)
 	if error != OK:
@@ -93,6 +106,9 @@ func _load() -> void:
 		volumes[bus] = clampf(float(config.get_value("audio", bus.to_lower(), volumes[bus])), 0.0, 1.0)
 	fullscreen = bool(config.get_value("display", "fullscreen", fullscreen))
 	screen_effects = clampf(float(config.get_value("display", "screen_effects", screen_effects)), 0.0, 1.0)
+	var quality := String(config.get_value("display", "graphics_quality", graphics_quality))
+	if quality in QUALITY_LEVELS:
+		graphics_quality = quality
 	mouse_sensitivity = clampf(float(config.get_value("controls", "mouse_sensitivity", mouse_sensitivity)), 0.2, 3.0)
 
 
@@ -136,6 +152,10 @@ func _apply_fullscreen() -> void:
 	var is_full := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 	if fullscreen != is_full:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _apply_graphics_quality() -> void:
+	get_tree().call_group("atmosphere", "apply_quality", graphics_quality)
 
 
 func _apply_screen_effects() -> void:

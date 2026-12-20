@@ -19,6 +19,8 @@ const LAND_NAMES: Array[String] = ["jump_land", "land", "landing"]
 const ACTION_NAMES := {
 	"punch_jab": ["punch_jab", "jab"],
 	"punch_cross": ["punch_cross", "cross", "punch"],
+	"hit": ["hit", "hit_chest", "hit_reaction"],
+	"death": ["death", "death01", "dying"],
 }
 ## Blend into a punch quickly so it reads as a snap, not a wind-up.
 const ACTION_BLEND := 0.08
