@@ -2,15 +2,16 @@ extends Node
 ## Autoload "GameSettings": player options that last between runs (volumes,
 ## display, mouse, screen effects), saved to user://settings.cfg.
 ##
-## Audio buses: Master, plus Music, SFX and Ambience which all send to Master.
+## Audio buses: Master, plus Music, SFX, Ambience and Voices (dialogue),
+## which all send to Master.
 ## They are laid out in res://default_bus_layout.tres; any that are missing
 ## are also created here, so a stream can always rely on those bus names.
 
 signal changed
 
 const PATH := "user://settings.cfg"
-const BUSES: Array[String] = ["Master", "Music", "SFX", "Ambience"]
-const DEFAULT_VOLUMES := {"Master": 0.8, "Music": 0.7, "SFX": 0.8, "Ambience": 0.8}
+const BUSES: Array[String] = ["Master", "Music", "SFX", "Ambience", "Voices"]
+const DEFAULT_VOLUMES := {"Master": 0.8, "Music": 0.7, "SFX": 0.8, "Ambience": 0.8, "Voices": 0.8}
 ## Wait this long after the last change before writing the file, so dragging
 ## a slider doesn't save on every step.
 const SAVE_DELAY := 0.6

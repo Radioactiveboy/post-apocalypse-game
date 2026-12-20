@@ -92,6 +92,17 @@ Run `scenes/atmosphere_demo.tscn` to see everything (1-4 switch presets, G
 toggles the screen grime). Sounds are synthesised by
 `tools/atmosphere/make_ambience.py`.
 
+## People and dialogue
+
+The atrium has townsfolk going about their day: Ozzo at the noodle stall,
+Pip picking through rubbish, Dunmore tinkering with the dead hauler,
+Brother Aske kneeling to the holo-tree, Rook of the Kronos Kings keeping an eye
+on things, and a few drifters warming their hands, eating, browsing the
+stalls and chatting. Walk up to anyone and press E to talk; pick replies with
+1-9 or the mouse, E skips the typing, Esc walks away. Some replies trade
+scrap for supplies. See [docs/npcs.md](docs/npcs.md) for how NPCs, their
+routines and conversations are put together, and how to add more.
+
 ## Characters
 
 See [docs/characters.md](docs/characters.md) for how character models are
@@ -111,7 +122,7 @@ player uses it.
 ## Layout
 
 - `scenes/` Godot scenes (`main.tscn` is the entry point)
-- `scripts/` GDScript (`character/` models, `survival/` stats and items, `ui/` HUD, `kit/` props kit)
+- `scripts/` GDScript (`character/` models, `npc/` townsfolk, `dialogue/` conversations, `survival/` stats and items, `ui/` HUD, `kit/` props kit)
 - `assets/characters/` character models (`.glb`)
 - `assets/kit/` CC0 textures, models and decals for the grime props kit (see [docs/props-kit.md](docs/props-kit.md))
 - `docs/` design notes

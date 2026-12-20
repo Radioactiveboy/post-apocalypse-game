@@ -238,3 +238,57 @@ func _build_fallback() -> void:
 	body.mesh = mesh
 	body.position.y = 0.9
 	add_child(body)
+
+
+## Registers another clip under `key` for play_action(), such as an NPC's
+## "crouch" or "interact". Returns false if the model has no such clip.
+## Looping actions keep playing until locomotion takes over again.
+func add_action(key: String, names: Array[String], looping := false) -> bool:
+	if _anim == null:
+		return false
+	var clip := _find_clip(names)
+	if clip == "":
+		return false
+	_clips[key] = clip
+	_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+	return true
+
+
+## True once a one-shot action started with play_action() has (nearly) ended.
+func is_action_done() -> bool:
+	if _anim == null or not _anim.is_playing():
+		return true
+	if _anim.get_animation(_anim.current_animation).loop_mode != Animation.LOOP_NONE:
+		return false
+	return _anim.current_animation_position >= _anim.current_animation_length - BLEND_TIME
+
+
+## The skeleton of the loaded model, or null for the capsule stand-in.
+func get_skeleton() -> Skeleton3D:
+	return _find_skeleton(self)
+
+
+## Like play_action(), with a slower blend for calm moves such as crouching
+## down or reaching for something.
+func play_action_smooth(key: String, blend := 0.35) -> void:
+	if _anim == null or not _clips.has(key):
+		return
+	_current = key
+	_anim.speed_scale = 1.0
+	_anim.play(_clips[key], blend)
+
+
+## Swaps the clip behind a locomotion state ("idle", "walk", "run") for
+## another one, such as an NPC's own idle pose from extra_clips_path. Returns
+## false if the model has no clip called `clip` (alone or under "extra/").
+func use_clip(state: String, clip: String) -> bool:
+	if _anim == null:
+		return false
+	var full := clip if _anim.has_animation(clip) else "extra/" + clip
+	if not _anim.has_animation(full):
+		return false
+	_anim.get_animation(full).loop_mode = Animation.LOOP_LINEAR
+	_clips[state] = full
+	if _current == state:
+		_anim.play(full, BLEND_TIME * 2.0)
+	return true
