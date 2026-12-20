@@ -41,6 +41,10 @@ func _ready() -> void:
 	column.add_child(full)
 	var effects := _slider_row(column, "Screen effects", 0.0, 1.0, 0.05, GameSettings.screen_effects, _percent)
 	effects.value_changed.connect(GameSettings.set_screen_effects)
+	var quality := _slider_row(column, "Graphics quality", 0.0, GameSettings.QUALITY_LEVELS.size() - 1, 1.0,
+		GameSettings.QUALITY_LEVELS.find(GameSettings.graphics_quality),
+		func(value: float) -> String: return GameSettings.QUALITY_LEVELS[roundi(value)].capitalize())
+	quality.value_changed.connect(func(value: float) -> void: GameSettings.set_graphics_quality(GameSettings.QUALITY_LEVELS[roundi(value)]))
 
 	column.add_child(_section("CONTROLS"))
 	var mouse := _slider_row(column, "Mouse sensitivity", 0.2, 3.0, 0.05, GameSettings.mouse_sensitivity,

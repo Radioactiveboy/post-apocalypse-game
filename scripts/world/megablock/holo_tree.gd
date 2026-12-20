@@ -17,7 +17,7 @@ var _light: OmniLight3D
 
 func _ready() -> void:
 	_rng.seed = tree_seed
-	_material = _holo_material()
+	_material = MegablockKit.holo_material(tint, 0.55).duplicate() as ShaderMaterial
 	var batch := MeshBatch.new()
 	_branch(batch, Vector3.ZERO, Vector3.UP, height * 0.32, 0.3, 0)
 	batch.build(self, "Branches", false)
@@ -104,39 +104,3 @@ func _leaves() -> void:
 	quad.material = material
 	drift.mesh = quad
 	add_child(drift)
-
-
-func _holo_material() -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
-
-uniform vec4 tint : source_color = vec4(0.35, 1.0, 0.65, 1.0);
-uniform float strength = 0.55;
-
-varying vec3 world_pos;
-
-void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-
-float hash(float n) {
-	return fract(sin(n) * 43758.5453);
-}
-
-void fragment() {
-	// Bright at grazing angles, faint face-on: reads as a shell of light.
-	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
-	float scan = 0.55 + 0.45 * sin(world_pos.y * 28.0 - TIME * 5.0);
-	float band = smoothstep(0.0, 0.1, fract(world_pos.y * 0.15 - TIME * 0.35)) * 0.5 + 0.5;
-	float flicker = 0.88 + 0.12 * sin(TIME * 21.0) * sin(TIME * 3.3);
-	// Every so often the projection drops out for a moment.
-	float glitch = step(0.96, hash(floor(TIME * 9.0))) * 0.7;
-	ALBEDO = tint.rgb * strength * (0.18 + rim * 1.4) * scan * band * (flicker - glitch);
-}
-"""
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	material.set_shader_parameter("tint", tint)
-	return material

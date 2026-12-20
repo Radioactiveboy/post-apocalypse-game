@@ -64,11 +64,27 @@ energy and are what make space travel easy and **faster-than-light (FTL)
 travel** possible. Whoever controls the crystal flow controls far more than
 this one planet.
 
+Krylaton is rare and precious. It goes straight from the refineries to the
+inner city, the shipyards and off-world; ordinary hivers never see it, and in
+the outer hives it is a rumour, a sermon or a swindle, not something on the
+shelves. Keep references to it in the hives scarce.
+
+## Dagbore Industries
+
+*(placeholder details)* An industrial powerhouse specialising in mining,
+heavy industry and the labour that runs them. Dagbore digs the deep shafts,
+runs the foundries and owns the hab blocks its workers sleep in. Where
+Krylaton is the prize, Dagbore is the machine that grinds it out of the
+ground, and in this Sector it is the corporation people actually see: on the
+adverts, on the labour office screens, on the security seals and on the
+founders' plaques.
+
 ## Power
 
 - **Mega corporations and industry** run the planet in practice. Mining,
   refining, shipping and the hives built around them all belong to someone.
   Corporate logos, propaganda and security are everywhere.
+  In Sector 14 the big name is **Dagbore Industries**.
 - **Gangs** all but dominate most of the Sectors. Street gangs and gang
   warfare are a law unto themselves; in many Zones the gang is the only
   authority that actually shows up.
@@ -94,8 +110,8 @@ The typical layout:
 
 *(placeholder names)* The game starts on the ground floor of
 **Megablock Kessar-9**, in **Zone Cinderfall**, **Sector 14** of the outer
-city. The block sits in Krylaton Consolidated territory, but the corp left
-long ago and the ground floor now belongs to whichever gang holds it this
+city. The block was built by Dagbore Industries to house its shaft workers and
+sits in Dagbore territory, but the corp's people left long ago and the ground floor now belongs to whichever gang holds it this
 month.
 
 - The **main transit gate** on the south side is sealed with blast doors.
@@ -111,6 +127,6 @@ month.
   and worn benches ring the fountain.
 
 Shop and corporation names used in the level so far *(placeholders)*:
-Krylaton Consolidated (the corporation), Kryl-Mart, Synth Noodle,
+Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
 Augmetic Repairs, Pawn & Credit, Ration Depot 7, Sleep Pods, Slate Fix,
 Medicae, Chapel of the Shard.

@@ -7,6 +7,11 @@ extends Node3D
 ## has no collision. Built in chunks of a few floors, each one mesh, so the
 ## whole stack costs a few dozen draw calls.
 ##
+## The detailed chunks cast no shadows. Instead each chunk has a plain
+## shadow-only stand-in (slabs, apartment fronts, bridge decks) in a single
+## material, so the sun's cascades draw the tower in one call per chunk
+## rather than one per material.
+##
 ## Works in "side" frames: each of the four sides is built facing the atrium
 ## from +Z, then turned into place. Each side owns one corner, so nothing is
 ## built twice.
@@ -31,6 +36,8 @@ var floor_height := 4.0
 var floors := 48
 
 var _rng := RandomNumberGenerator.new()
+## Shadow stand-in for the chunk being built.
+var _shadow: MeshBatch
 
 
 func _ready() -> void:
@@ -38,21 +45,37 @@ func _ready() -> void:
 	var chunk := 0
 	while chunk * FLOORS_PER_CHUNK < floors:
 		var batch := MeshBatch.new()
+		_shadow = MeshBatch.new()
 		var first := chunk * FLOORS_PER_CHUNK
 		for f in range(first, mini(first + FLOORS_PER_CHUNK, floors)):
 			for side in 4:
 				_build_floor(batch, f, side)
 			if f in BRIDGE_FLOORS:
 				_build_bridge(batch, f)
-		batch.build(self, "Floors%02d" % first)
+		batch.build(self, "Floors%02d" % first, false)
+		_build_shadow("Floors%02dShadow" % first)
 		chunk += 1
 	var extras := MeshBatch.new()
+	_shadow = MeshBatch.new()
 	for side in 4:
 		_build_risers(extras, side)
 	_build_roof(extras)
-	extras.build(self, "RisersAndRoof")
+	extras.build(self, "RisersAndRoof", false)
+	_build_shadow("RisersAndRoofShadow")
 	_build_adverts()
 	_build_cables()
+
+
+## Adds a box to the detailed batch and to the chunk's shadow stand-in.
+func _shadowed_box(batch: MeshBatch, material: Material, size: Vector3, xform: Transform3D) -> void:
+	batch.box(material, size, xform, false)
+	_shadow.box(MegablockKit.flat(Color(0.5, 0.5, 0.5)), size, xform, false)
+
+
+func _build_shadow(node_name: String) -> void:
+	var caster := _shadow.build(self, node_name)
+	if caster:
+		caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 func top_y() -> float:
@@ -71,12 +94,12 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 	var depth := facade_z - shaft_half
 	# Gallery slab, owning the corner on this side's +X end.
 	var slab_len := shaft_half + facade_z
-	batch.box(concrete, Vector3(slab_len, 0.5, depth), frame * Transform3D(Basis.IDENTITY, Vector3((facade_z - shaft_half) / 2.0, y - 0.25, shaft_half + depth / 2.0)), false)
+	_shadowed_box(batch, concrete, Vector3(slab_len, 0.5, depth), frame * Transform3D(Basis.IDENTITY, Vector3((facade_z - shaft_half) / 2.0, y - 0.25, shaft_half + depth / 2.0)))
 	# Dirty fascia strip along the slab edge.
 	batch.box(MegablockKit.metal_panel(Color(0.35, 0.33, 0.3)), Vector3(shaft_half * 2.0, 0.3, 0.05), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, y - 0.3, shaft_half - 0.03)), false)
 	# Apartment fronts, likewise owning their corner.
 	var wall_len := facade_z * 2.0 + 0.4
-	batch.box(concrete, Vector3(wall_len, floor_height, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3(0.2, y + floor_height / 2.0 - 0.5, facade_z + 0.2)), false)
+	_shadowed_box(batch, concrete, Vector3(wall_len, floor_height, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3(0.2, y + floor_height / 2.0 - 0.5, facade_z + 0.2)))
 	_build_railing(batch, frame, y, dead)
 	_build_units(batch, frame, y, dead)
 	# Some galleries have been fenced in or have washing strung out.
@@ -111,8 +134,14 @@ func _build_units(batch: MeshBatch, frame: Transform3D, y: float, dead: bool) ->
 		if _rng.randf() < 0.12:
 			door_material = MegablockKit.flat(Color(0.02, 0.02, 0.02))
 		else:
-			door_material = MegablockKit.metal_panel(Color(0.5, 0.5, 0.5).lerp(Color(0.45, 0.3, 0.22), _rng.randf()))
-		batch.quad(door_material, Vector2(1.1, 2.2), frame * Transform3D(front, Vector3(door_x, y + 1.1, z)))
+			door_material = null
+		var door_xform := frame * Transform3D(front, Vector3(door_x, y + 1.1, z))
+		if door_material == null:
+			# Each door a different shade of paint, all in one material.
+			var tint := Color(0.5, 0.5, 0.5).lerp(Color(0.45, 0.3, 0.22), _rng.randf())
+			batch.quad(MegablockKit.tinted_metal_panel(), Vector2(1.1, 2.2), door_xform, MegablockKit.panel_tint(tint))
+		else:
+			batch.quad(door_material, Vector2(1.1, 2.2), door_xform)
 		batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(1.3, 0.12, 0.12), frame * Transform3D(Basis.IDENTITY, Vector3(door_x, y + 2.26, z - 0.02)), false)
 		# Window: lit, dark, or plated over.
 		var window_xform := frame * Transform3D(front, Vector3(x + 0.9, y + 1.6, z))
@@ -153,10 +182,10 @@ func _build_bridge(batch: MeshBatch, f: int) -> void:
 	var concrete := MegablockKit.concrete()
 	var steel := MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	var length := shaft_half * 2.0
-	batch.box(concrete, Vector3(4.0, 0.6, length), frame * Transform3D(Basis.IDENTITY, Vector3(x, y - 0.3, 0.0)), false)
+	_shadowed_box(batch, concrete, Vector3(4.0, 0.6, length), frame * Transform3D(Basis.IDENTITY, Vector3(x, y - 0.3, 0.0)))
 	# Trusses underneath.
 	for side: float in [-1.8, 1.8]:
-		batch.box(steel, Vector3(0.25, 0.9, length), frame * Transform3D(Basis.IDENTITY, Vector3(x + side, y - 1.05, 0.0)), false)
+		_shadowed_box(batch, steel, Vector3(0.25, 0.9, length), frame * Transform3D(Basis.IDENTITY, Vector3(x + side, y - 1.05, 0.0)))
 	var bays := int(length / 4.0)
 	for b in bays:
 		var z0 := -shaft_half + b * 4.0
@@ -186,7 +215,7 @@ func _build_risers(batch: MeshBatch, side: int) -> void:
 		batch.box(steel, Vector3(1.2, 0.15, 0.6), frame * Transform3D(Basis.IDENTITY, Vector3(9.75, y, facade_z - 0.3)), false)
 		f += 3
 	# A huge corner duct, owned by this side's corner.
-	batch.box(MegablockKit.metal_panel(Color(0.32, 0.33, 0.32)), Vector3(1.4, top - base_y, 1.4), frame * Transform3D(Basis.IDENTITY, Vector3(shaft_half + 0.4, (top + base_y) / 2.0, shaft_half + 0.4)), false)
+	_shadowed_box(batch, MegablockKit.metal_panel(Color(0.32, 0.33, 0.32)), Vector3(1.4, top - base_y, 1.4), frame * Transform3D(Basis.IDENTITY, Vector3(shaft_half + 0.4, (top + base_y) / 2.0, shaft_half + 0.4)))
 
 
 ## The roof edge, against the sky: a parapet, masts, a water tower and a
@@ -197,7 +226,7 @@ func _build_roof(batch: MeshBatch) -> void:
 	var steel := MegablockKit.metal_panel(Color(0.3, 0.3, 0.3))
 	for side in 4:
 		var frame := _side(side)
-		batch.box(concrete, Vector3(shaft_half * 2.0 + 6.0, 2.0, 3.0), frame * Transform3D(Basis.IDENTITY, Vector3(3.0, top + 0.5, shaft_half + 1.5)), false)
+		_shadowed_box(batch, concrete, Vector3(shaft_half * 2.0 + 6.0, 2.0, 3.0), frame * Transform3D(Basis.IDENTITY, Vector3(3.0, top + 0.5, shaft_half + 1.5)))
 		# Masts and dishes along the edge.
 		for i in 3:
 			var x := _rng.randf_range(-shaft_half, shaft_half)
@@ -211,16 +240,17 @@ func _build_roof(batch: MeshBatch) -> void:
 		batch.rod(steel, 0.15, tank.origin + leg + Vector3(0.0, -3.0, 0.0), tank.origin + leg + Vector3(0.0, -7.5, 0.0))
 	# Crane arm over the shaft.
 	var base := Vector3(-shaft_half - 2.0, top + 1.5, shaft_half - 4.0)
-	batch.box(steel, Vector3(1.2, 14.0, 1.2), Transform3D(Basis.IDENTITY, base + Vector3(0.0, 7.0, 0.0)), false)
-	batch.box(MegablockKit.hazard_stripes(), Vector3(26.0, 1.0, 1.0), Transform3D(Basis(Vector3.UP, 0.5), base + Vector3(11.0, 14.0, -6.0)), false)
+	_shadowed_box(batch, steel, Vector3(1.2, 14.0, 1.2), Transform3D(Basis.IDENTITY, base + Vector3(0.0, 7.0, 0.0)))
+	_shadowed_box(batch, MegablockKit.hazard_stripes(), Vector3(26.0, 1.0, 1.0), Transform3D(Basis(Vector3.UP, 0.5), base + Vector3(11.0, 14.0, -6.0)))
 	batch.rod(steel, 0.03, base + Vector3(20.0, 14.0, -11.0), base + Vector3(20.0, 2.0, -11.0))
 
 
 ## Huge corporate screens hung over the shaft.
 func _build_adverts() -> void:
-	_advert(Transform3D(Basis.IDENTITY, Vector3(0.0, base_y + 4.0 * 5.0, -shaft_half + 0.6)), Vector2(18.0, 7.0), "KRYLATON CONSOLIDATED", "THE CRYSTAL CARRIES US TO THE STARS", Color(0.3, 0.85, 1.0))
-	_advert(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(shaft_half - 0.6, base_y + 4.0 * 14.0, 4.0)), Vector2(12.0, 5.0), "WORK. OBEY. ASCEND.", "SECTOR 14 LABOUR OFFICE", Color(1.0, 0.35, 0.2))
+	_advert(Transform3D(Basis.IDENTITY, Vector3(0.0, base_y + 4.0 * 5.0, -shaft_half + 0.6)), Vector2(18.0, 7.0), "DAGBORE INDUSTRIES", "WE DIG DEEP SO YOU CAN STAND TALL", Color(1.0, 0.6, 0.15))
+	_advert(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(shaft_half - 0.6, base_y + 4.0 * 14.0, 4.0)), Vector2(12.0, 5.0), "WORK. OBEY. ASCEND.", "DAGBORE INDUSTRIES LABOUR OFFICE", Color(1.0, 0.35, 0.2))
 	_advert(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-shaft_half + 0.6, base_y + 4.0 * 26.0, -6.0)), Vector2(10.0, 6.0), "SYNTH-RATION", "NOW 12% PROTEIN", Color(0.6, 1.0, 0.4))
+	_advert(Transform3D(Basis(Vector3.UP, PI), Vector3(-5.0, base_y + 4.0 * 9.0, shaft_half - 0.6)), Vector2(17.0, 5.5), "NOW HIRING", "DAGBORE INDUSTRIES  ::  DEEP SHAFT 7", Color(1.0, 0.75, 0.3))
 	# The highest screen in the shaft, near the sky and mostly dead: the only
 	# sign of the Emperor anyone down here will ever see.
 	_advert(Transform3D(Basis(Vector3.UP, PI), Vector3(-3.0, base_y + 4.0 * 42.0, shaft_half - 0.6)), Vector2(16.0, 6.0), "HOUSE TAKAHASHI", "GLORY TO CROWN PRINCE ICHIRO", Color(0.6, 0.48, 0.2))

@@ -15,6 +15,15 @@ const RUN_NAMES: Array[String] = ["run", "jog_fwd_loop", "sprint", "sprint_loop"
 const AIR_NAMES: Array[String] = ["jump", "jump_loop", "fall", "falling", "jump_idle"]
 const JUMP_NAMES: Array[String] = ["jump_start", "jumpstart"]
 const LAND_NAMES: Array[String] = ["jump_land", "land", "landing"]
+## One-shot actions (play_action), by key -> accepted clip names.
+const ACTION_NAMES := {
+	"punch_jab": ["punch_jab", "jab"],
+	"punch_cross": ["punch_cross", "cross", "punch"],
+	"hit": ["hit", "hit_chest", "hit_reaction"],
+	"death": ["death", "death01", "dying"],
+}
+## Blend into a punch quickly so it reads as a snap, not a wind-up.
+const ACTION_BLEND := 0.08
 const BLEND_TIME := 0.2
 ## Ground speed (m/s) each clip was animated for. Playback is sped up or slowed
 ## down to match the character's real speed, so the feet don't skate. Measured
@@ -29,6 +38,10 @@ const JUMP_START_SKIP := 0.15
 const LAND_MAX_SPEED := 0.5
 
 @export_file("*.glb", "*.gltf", "*.tscn") var model_path := ""
+## Extra clips for the same skeleton, kept in their own file (such as the
+## fighting moves in player_combat.glb) so they can be rebuilt without
+## re-exporting the whole character. Tracks are matched to bones by name.
+@export_file("*.glb", "*.gltf") var extra_clips_path := ""
 ## glTF models face +Z while Godot's forward is -Z, so models are turned around.
 @export var yaw_offset := PI
 @export var fallback_color := Color(0.25, 0.35, 0.3)
@@ -50,6 +63,8 @@ func _ready() -> void:
 func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float, vertical_speed := 0.0) -> void:
 	if _anim == null:
 		return
+	if ACTION_NAMES.has(_current) and _anim.is_playing() and _anim.current_animation_position < _anim.current_animation_length - BLEND_TIME:
+		return  # Let a punch (or other one-shot) finish.
 	var state := _pick_state(horizontal_speed, on_floor, run_speed, vertical_speed)
 	if not _clips.has(state):
 		return
@@ -84,6 +99,27 @@ func _pick_state(horizontal_speed: float, on_floor: bool, run_speed: float, vert
 	return state
 
 
+## True if the model has a clip for this action key (see ACTION_NAMES).
+func has_action(key: String) -> bool:
+	return _clips.has(key)
+
+
+## Plays a one-shot action such as "punch_jab" over the locomotion, at
+## `speed` times normal. Locomotion takes over again once it ends.
+func play_action(key: String, speed := 1.0) -> void:
+	if _anim == null or not _clips.has(key):
+		return
+	_current = key
+	_anim.speed_scale = 1.0
+	_anim.play(_clips[key], ACTION_BLEND, speed)
+
+
+## Turns the body to face a world-space direction at once (to throw a punch
+## where the camera looks).
+func snap_facing(direction: Vector3) -> void:
+	rotation.y = atan2(-direction.x, -direction.z)
+
+
 ## Turns the body smoothly to face a world-space direction.
 func face_direction(direction: Vector3, delta: float) -> void:
 	var target := atan2(-direction.x, -direction.z)
@@ -109,14 +145,63 @@ func _load_model() -> void:
 	_clips["air"] = _find_clip(AIR_NAMES)
 	_clips["jump"] = _find_clip(JUMP_NAMES)
 	_clips["land"] = _find_clip(LAND_NAMES)
+	_load_extra_clips(model)
+	for key: String in ACTION_NAMES:
+		var names: Array[String] = []
+		names.assign(ACTION_NAMES[key])
+		_clips[key] = _find_clip(names)
 	for key: String in _clips.keys():
 		if _clips[key] == "":
 			_clips.erase(key)
 		else:
 			var animation := _anim.get_animation(_clips[key])
-			animation.loop_mode = Animation.LOOP_NONE if key in ["jump", "land"] else Animation.LOOP_LINEAR
+			var one_shot: bool = key in ["jump", "land"] or ACTION_NAMES.has(key)
+			animation.loop_mode = Animation.LOOP_NONE if one_shot else Animation.LOOP_LINEAR
 	CharacterLook.apply(model)
 	update_locomotion(0.0, true, 1.0)
+
+
+## Copies the clips from `extra_clips_path` into the model's AnimationPlayer as
+## the "extra" library, pointing each track at the model's skeleton by bone name.
+func _load_extra_clips(model: Node3D) -> void:
+	if extra_clips_path == "" or not ResourceLoader.exists(extra_clips_path):
+		return
+	var scene := load(extra_clips_path) as PackedScene
+	var skeleton := _find_skeleton(model)
+	if scene == null or skeleton == null:
+		return
+	var source := scene.instantiate()
+	var source_anim := _find_animation_player(source)
+	if source_anim:
+		var skeleton_path := String(_anim.get_node(_anim.root_node).get_path_to(skeleton))
+		var library := AnimationLibrary.new()
+		for clip in source_anim.get_animation_list():
+			var animation := source_anim.get_animation(clip).duplicate(true) as Animation
+			for track in range(animation.get_track_count() - 1, -1, -1):
+				var path := animation.track_get_path(track)
+				# Bone tracks name the bone after ":"; a skeleton imported as plain
+				# nodes names it as the last node instead.
+				var bone := path.get_concatenated_subnames()
+				if bone == "" and path.get_name_count() > 0:
+					bone = String(path.get_name(path.get_name_count() - 1))
+				if skeleton.find_bone(bone) == -1:
+					animation.remove_track(track)
+				else:
+					animation.track_set_path(track, NodePath("%s:%s" % [skeleton_path, bone]))
+			var short := clip.get_slice("/", clip.get_slice_count("/") - 1)
+			library.add_animation(short, animation)
+		_anim.add_animation_library("extra", library)
+	source.free()
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found:
+			return found
+	return null
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:

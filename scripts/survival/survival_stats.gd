@@ -23,6 +23,9 @@ var hunger := 80.0  # 100 is full, 0 is starving.
 var thirst := 80.0  # 100 is hydrated, 0 is dehydrated.
 var exhausted := false
 var dead := false
+## False for characters that don't eat or drink (such as enemies): hunger and
+## thirst stay put and health doesn't regenerate on its own.
+var has_needs := true
 
 var _since_stamina_use := 0.0
 
@@ -30,17 +33,17 @@ var _since_stamina_use := 0.0
 func _process(delta: float) -> void:
 	if dead:
 		return
-	hunger = maxf(hunger - HUNGER_PER_SECOND * delta, 0.0)
-	thirst = maxf(thirst - THIRST_PER_SECOND * delta, 0.0)
-
-	var health_change := 0.0
-	if hunger <= 0.0:
-		health_change -= STARVING_DAMAGE
-	if thirst <= 0.0:
-		health_change -= STARVING_DAMAGE
-	if health_change == 0.0 and hunger > REGEN_THRESHOLD and thirst > REGEN_THRESHOLD:
-		health_change = HEALTH_REGEN
-	health = clampf(health + health_change * delta, 0.0, MAX_VALUE)
+	if has_needs:
+		hunger = maxf(hunger - HUNGER_PER_SECOND * delta, 0.0)
+		thirst = maxf(thirst - THIRST_PER_SECOND * delta, 0.0)
+		var health_change := 0.0
+		if hunger <= 0.0:
+			health_change -= STARVING_DAMAGE
+		if thirst <= 0.0:
+			health_change -= STARVING_DAMAGE
+		if health_change == 0.0 and hunger > REGEN_THRESHOLD and thirst > REGEN_THRESHOLD:
+			health_change = HEALTH_REGEN
+		health = clampf(health + health_change * delta, 0.0, MAX_VALUE)
 
 	_since_stamina_use += delta
 	if _since_stamina_use > STAMINA_REGEN_DELAY:
