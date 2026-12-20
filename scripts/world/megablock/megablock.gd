@@ -662,7 +662,7 @@ func _build_memorial() -> void:
 	tree.position.y = 1.05
 	tree.height = 9.0
 	root.add_child(tree)
-	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nDAGBORE INDUSTRIES", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KESSAR KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0]]:
+	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nDAGBORE INDUSTRIES", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KRONOS KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0]]:
 		var label := Label3D.new()
 		label.text = line[0]
 		label.font_size = 48

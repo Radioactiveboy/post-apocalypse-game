@@ -82,7 +82,7 @@ The typical layout:
 **Megablock Kessar-9**, in **Zone Cinderfall**, **Sector 14** of the outer
 city. The block was built by Dagbore Industries to house its shaft workers and
 sits in Dagbore territory, but the corp's people left long ago and the ground floor now belongs to whichever gang holds it this
-month.
+month: right now, the Kronos Kings.
 
 - The **main transit gate** on the south side is sealed with blast doors.
 - The **hab lift lobby** on the north side leads up into the tower; the lifts
@@ -100,3 +100,29 @@ Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
 Augmetic Repairs, Pawn & Credit, Ration Depot 7, Sleep Pods, Slate Fix,
 Medicae, Chapel of the Shard.
+
+## Gangs
+
+### The Kronos Kings
+
+The gang running Kessar-9's lower floors, from the ground-floor concourses
+up to floor 3. Hulking, stim-pumped and not very bright, they operate out of
+a huge gymnasium they have taken over on **floor 2**, the block's old
+corporate wellness centre.
+
+- **Kronos**, the drug they are named after, is a glowing amber endurance
+  and strength stimulant, once a corporate formula for keeping crystal-mine
+  labourers on triple shifts. Taken as auto-injector "pins", from
+  back-mounted pump tanks through a shoulder port, or as cheap dust. A dose
+  gives a surge of strength and numbness to pain, then a crash. Long-term
+  use bulks users up grotesquely and erodes memory and speech.
+- **Look:** huge upper bodies, small heads, worn-out gym gear, lifting belts
+  and weight plates as armour, amber glow from pins, pumps and veins. Their
+  tag is a three-spike crown over a barbell.
+- **Ranks:** the King, then Crowns (lieutenants, one per floor), Kings (full
+  members with a port), Reps (prospects) and Spotters (non-user hangers-on).
+- **Culture:** a gym cult. Rank is earned by lifting and in the Pit, the
+  drained pool where every dispute is settled with fists.
+
+The full design (types, named characters, the gymnasium, props and quest
+seeds) is in the [Kronos Kings gang bible](https://claude.ai/artifact/WRJCLiFEQc5seqrZAnsrjJ).
