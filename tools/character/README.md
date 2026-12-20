@@ -57,3 +57,23 @@ python3 npc_skins.py ../../assets/characters/skins             # weathered 1K sk
 - `npc_skins.py`: MakeHuman's young/middle-aged/old African, Asian and
   Caucasian male skins plus bearded and tattooed ones, with the survivor's
   grime, evened out in tone (CC0 packs).
+
+## NPC wardrobe
+
+```sh
+/tmp/bpyvenv/bin/python packs.py -- shirts01_cc0.zip pants01_cc0.zip shoes01_cc0.zip gloves01_cc0.zip \
+    hats01_cc0.zip masks01_cc0.zip suits01_cc0.zip suits02_cc0.zip bodyparts05_cc0.zip   # CC0 packs
+/tmp/bpyvenv/bin/python extract_faces.py -- /tmp/faceshapes/ --wardrobe wardrobe.json
+/tmp/bpyvenv/bin/python wardrobe.py -- /tmp/faceshapes/wardrobe.blend wardrobe.json \
+    ../../assets/characters/wardrobe.glb /tmp/faceshapes/wardrobe_hides.json /tmp/faceshapes/tex
+godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
+```
+
+- `wardrobe.json`: the clothing, its slot, recolour and grime.
+- `extract_faces.py --wardrobe`: fits every item to the survivor with MPFB
+  and records how each item vertex follows the body, so face shapes carry
+  over to hats, hoods, masks and beards.
+- `wardrobe.py`: one weathered texture per item (`wardrobe_tex.py`, 1K for
+  clothes, 512 for small pieces), heavy meshes decimated, and the list of body
+  vertices under each item (MPFB's delete groups plus a ray test along the
+  skin's normals), then exports a full body and all items on the survivor rig.

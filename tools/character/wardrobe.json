@@ -1,0 +1,33 @@
+{
+ "_comment": "NPC clothing fitted to the survivor by extract_faces.py --wardrobe and exported by wardrobe.py. slot: what it takes up (full = top and legs in one); tone: colour the texture is recoloured to (null keeps it); grime: soot amount; alpha: keep see-through parts of the texture.",
+ "items": {
+  "toigo_fisherman_sweater": {"slot": "top", "tone": [0.40, 0.37, 0.32], "grime": 0.6},
+  "toigo_basic_tucked_t-shirt": {"slot": "top", "tone": [0.5, 0.5, 0.48], "grime": 0.5},
+  "rehmanpolanski_viking_tunic": {"slot": "top", "tone": null, "grime": 0.5},
+  "male_casualsuit01": {"slot": "full", "tone": null, "grime": 0.5},
+  "male_casualsuit03": {"slot": "full", "tone": null, "grime": 0.5},
+  "male_casualsuit05": {"slot": "full", "tone": null, "grime": 0.55},
+  "male_worksuit01": {"slot": "full", "tone": [0.36, 0.4, 0.42], "grime": 0.65},
+  "toigo_male_suit_3": {"slot": "full", "tone": null, "grime": 0.55},
+  "donitz_monk_robe": {"slot": "full", "tone": null, "grime": 0.45},
+  "cortu_cargo_pants": {"slot": "legs", "tone": null, "grime": 0.6},
+  "toigo_wool_pants": {"slot": "legs", "tone": [0.3, 0.28, 0.25], "grime": 0.6},
+  "rehmanpolanski_viking_pants": {"slot": "legs", "tone": [0.27, 0.25, 0.21], "grime": 0.7},
+  "rehmanpolanski_viking_boots": {"slot": "feet", "tone": [0.2, 0.15, 0.11], "grime": 0.8},
+  "toigo_ankle_boots_male": {"slot": "feet", "tone": null, "grime": 0.7},
+  "shoes02": {"slot": "feet", "tone": null, "grime": 0.6},
+  "shoes03": {"slot": "feet", "tone": null, "grime": 0.6},
+  "jujube_newsboy_cap": {"slot": "head", "tone": [0.35, 0.33, 0.3], "grime": 0.5},
+  "aethelraed_unraed_cloche_hat": {"slot": "head", "tone": [0.3, 0.32, 0.28], "grime": 0.5},
+  "culturalibre_motorcycle_helmet": {"slot": "head", "tone": null, "grime": 0.5},
+  "fedora01": {"slot": "head", "tone": null, "grime": 0.5},
+  "donitz_monk_robe_hood_down": {"slot": "neck", "tone": null, "grime": 0.45},
+  "donitz_monk_robe_hood": {"slot": "head", "tone": null, "grime": 0.45},
+  "joepal_medical_mouth_protection": {"slot": "face", "tone": [0.6, 0.62, 0.58], "grime": 0.6},
+  "wdg_scruffy_beard": {"slot": "beard", "tone": null, "grime": 0.0},
+  "rehmanpolanski_beard_viking": {"slot": "beard", "tone": null, "grime": 0.0},
+  "rehmanpolanski_moustache_viking": {"slot": "beard", "tone": null, "grime": 0.0},
+  "toigo_gloves_short": {"slot": "hands", "tone": [0.25, 0.22, 0.2], "grime": 0.6},
+  "learning_mma_fighting_gloves": {"slot": "hands", "tone": [0.33, 0.3, 0.26], "grime": 0.8}
+ }
+}

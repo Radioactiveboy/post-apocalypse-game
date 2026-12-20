@@ -10,6 +10,7 @@ extra download, and every NPC can use any clip the player has.
 |---|---|
 | `scripts/npc/npc.gd` (`Npc`) | A CharacterBody3D with the player's `CharacterModel`, a `NavigationAgent3D` (with avoidance), a talk area and a voice. Knows how to `walk_to()`, `face()`, `play_action()`, `say()` and `mutter()`; emits `arrived` / `blocked`. No decisions of its own. |
 | `scripts/npc/npc_face.gd` (`NpcFace`) | Random faces: mixes face shapes into the head (heritage, age, head shape and 7-12 features) and picks a matching weathered skin texture. See tools/character/README.md. |
+| `scripts/npc/npc_outfit.gd` (`NpcOutfit`) | Clothing: swaps the player's body and clothes for fitted MakeHuman pieces from `assets/characters/wardrobe.glb` (shirts, jackets, overalls, a robe, trousers, boots, hats, a helmet, a mask, beards, gloves), and cuts the skin away under each piece so nothing pokes through. `ITEMS` lists them by slot. |
 | `scripts/npc/npc_look.gd` (`NpcLook`) | Dresses a model: tints for skin, hair, jumper, trousers, boots and wraps, height and build, hair or wraps left off, and gear. |
 | `scripts/npc/npc_gear.gd` (`NpcGear`) | Gear built from primitives and fixed to bones: beanie, cap, hood wrap, headband, goggles, respirator, scarf, backpack, satchel, apron, pauldron. Placeholders until there are gear models, like the straw hat. |
 | `scripts/npc/npc_routine.gd` (`NpcRoutine`) | The townsfolk brain: goes to spots, does the spot's task (holding a pose like `crouch` and repeating a gesture like `interact`), wanders in between, glances at the player and calls out lines. |
@@ -30,7 +31,7 @@ Add an entry to `NpcCast.ATRIUM`:
 	"id": "vex", "name": "Vex", "role": "Fixer", "dialogue": "fixer",
 	"likes": ["watch", "chat", "warm"], "wander": 0.2,
 	"face": {"seed": 3, "race": "african", "age": 0.7},  # or leave out "race"/"age" for random
-	"look": {"top": Color(0.4, 0.4, 0.5), "gear": [["goggles", Color(0.9, 0.5, 0.2)]]},
+	"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes03", "jujube_newsboy_cap"], "top": Color(0.4, 0.4, 0.5)},
 	"voice": {"pitch": 140.0, "vowels": "eia", "rasp": 0.2, "rate": 1.1},
 }
 ```

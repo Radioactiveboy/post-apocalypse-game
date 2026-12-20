@@ -16,16 +16,15 @@ const RAGS: Array[Color] = [
 ## Hair colours, multiplied into the brown hair texture.
 const HAIRS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.5, 0.45, 0.42), Color(1.25, 1.1, 0.9), Color(0.75, 0.5, 0.35), Color(0.3, 0.27, 0.25)]
 const DRIFTER_NAMES: Array[String] = ["Hollis", "Brant", "Kesh", "Marlo", "Doyle", "Tobin", "Grell", "Ansel"]
-const DRIFTER_GEAR: Array[String] = ["beanie", "scarf", "satchel", "headband", "cap", "hood_wrap", "backpack", "goggles", "respirator"]
 
 const ATRIUM := [
 	{
 		"id": "ozzo", "name": "Ozzo", "role": "Noodle cook", "dialogue": "cook", "post": "cook",
 		"face": {"seed": 11, "race": "asian", "age": 0.62},
 		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "toigo_ankle_boots_male", "rehmanpolanski_moustache_viking"],
 			"hair": Color(0.45, 0.4, 0.38), "top": Color(1.1, 1.05, 0.95),
-			"legs": Color(0.55, 0.55, 0.6), "bare_hands": true, "build": 1.08, "height": 0.96,
-			"gear": [["headband", Color(0.85, 0.2, 0.15)], ["apron", Color(0.5, 0.47, 0.4)]],
+			"legs": Color(0.75, 0.75, 0.8), "build": 1.08, "height": 0.96,
 		},
 		"voice": {"pitch": 122.0, "vowels": "aeo", "rasp": 0.2, "rate": 1.15},
 	},
@@ -34,9 +33,9 @@ const ATRIUM := [
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
 		"look": {
-			"top": Color(0.62, 0.68, 0.5), "legs": Color(0.75, 0.6, 0.5),
+			"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "aethelraed_unraed_cloche_hat"],
+			"top": Color(0.62, 0.68, 0.5), "hat": Color(1.6, 0.7, 0.55),
 			"height": 0.9, "build": 0.88,
-			"gear": [["beanie", Color(0.6, 0.18, 0.12)], ["goggles", Color(0.3, 0.7, 0.6)], ["backpack", Color(0.4, 0.38, 0.3)]],
 		},
 		"voice": {"pitch": 180.0, "vowels": "eia", "rasp": 0.05, "rate": 1.3, "wobble": 0.5},
 	},
@@ -45,9 +44,8 @@ const ATRIUM := [
 		"likes": ["fix", "fix", "fix", "warm", "eat"], "wander": 0.1,
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
-			"bald": true, "top": Color(0.5, 0.56, 0.7), "legs": Color(0.45, 0.45, 0.48),
-			"wraps": Color(0.5, 0.45, 0.4), "height": 1.03, "build": 1.12,
-			"gear": [["cap", Color(0.75, 0.55, 0.15)], ["satchel", Color(0.35, 0.25, 0.18)]],
+			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
+			"hair": Color(0.3, 0.27, 0.25), "height": 1.03, "build": 1.12,
 		},
 		"voice": {"pitch": 92.0, "vowels": "aou", "rasp": 0.3, "rate": 0.85},
 	},
@@ -56,9 +54,9 @@ const ATRIUM := [
 		"likes": ["pray", "pray", "pray", "squat", "watch"], "wander": 0.15,
 		"face": {"seed": 9, "race": "caucasian", "age": 0.85, "skin": "old_bearded"},
 		"look": {
-			"top": Color(1.05, 0.95, 0.8), "legs": Color(0.85, 0.75, 0.6),
-			"boots": Color(0.7, 0.6, 0.5), "bare_hands": true, "height": 0.97, "build": 0.92,
-			"gear": [["hood_wrap", Color(0.75, 0.62, 0.42)], ["scarf", Color(0.35, 0.55, 0.45)]],
+			"outfit": ["donitz_monk_robe", "donitz_monk_robe_hood", "shoes03", "rehmanpolanski_beard_viking"],
+			"top": Color(1.3, 1.15, 0.9), "hat": Color(1.3, 1.15, 0.9), "hair": Color(1.5, 1.45, 1.4),
+			"height": 0.97, "build": 0.92,
 		},
 		"voice": {"pitch": 108.0, "vowels": "oua", "rasp": 0.1, "rate": 0.75, "wobble": 0.7},
 	},
@@ -67,10 +65,11 @@ const ATRIUM := [
 		"likes": ["watch", "watch", "warm", "chat"], "wander": 0.3,
 		"face": {"seed": 5, "race": "caucasian", "age": 0.4, "skin": "face_tattoos"},
 		"look": {
-			"hair": Color(0.3, 0.28, 0.26), "top": Color(0.45, 0.4, 0.4),
-			"legs": Color(0.35, 0.33, 0.33), "boots": Color(0.5, 0.45, 0.45), "wraps": Color(0.8, 0.25, 0.2),
-			"height": 1.04, "build": 1.05,
-			"gear": [["headband", Color(0.8, 0.1, 0.08)], ["pauldron", Color(0.8, 0.12, 0.1)], ["respirator", Color(0.8, 0.15, 0.1)]],
+			# Kronos Kings run big: stim-pumped and broad.
+			"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves"],
+			"hair": Color(0.3, 0.28, 0.26), "wraps": Color(0.8, 0.25, 0.2),
+			"height": 1.07, "build": 1.18,
+			"gear": [["pauldron", Color(0.8, 0.12, 0.1)]],
 		},
 		"voice": {"pitch": 100.0, "vowels": "aoe", "rasp": 0.45, "rate": 1.05},
 	},
@@ -100,8 +99,8 @@ static func atrium(rng_seed := 77) -> Array:
 	return people
 
 
-## A scruffy look from the rag, skin and hair palettes, with one or two bits
-## of gear.
+## A scruffy look: a random face (NpcFace), a random outfit from the
+## wardrobe (NpcOutfit) and rag colours to tint it.
 static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 	var face := NpcFace.random(rng)
 	var hair: Color = HAIRS[rng.randi() % HAIRS.size()]
@@ -109,13 +108,9 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		hair = HAIRS[4]
 	if face["age"] > 0.75:
 		hair = Color(1.35, 1.3, 1.25)
-	var gear: Array = []
-	var kinds := DRIFTER_GEAR.duplicate()
-	for k in rng.randi_range(1, 2):
-		var kind: String = kinds.pop_at(rng.randi() % kinds.size())
-		gear.append([kind, RAGS[rng.randi() % RAGS.size()] * rng.randf_range(0.5, 0.9)])
 	return {
 		"face": face,
+		"outfit": random_outfit(rng),
 		"skin": Color(1.0, 1.0, 1.0) * rng.randf_range(0.92, 1.05),
 		"hair": hair,
 		"bald": rng.randf() < 0.2,
@@ -123,11 +118,37 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		"legs": RAGS[rng.randi() % RAGS.size()] * 0.85,
 		"boots": Color(1.0, 1.0, 1.0) * rng.randf_range(0.6, 1.0),
 		"wraps": RAGS[rng.randi() % RAGS.size()],
-		"bare_hands": rng.randf() < 0.3,
+		"hat": RAGS[rng.randi() % RAGS.size()],
 		"height": rng.randf_range(0.94, 1.04),
 		"build": rng.randf_range(0.92, 1.1),
-		"gear": gear,
 	}
+
+
+## A random set of wardrobe items (NpcOutfit): either a one-piece outfit or a
+## top and trousers, footwear, and maybe a hat, gloves, a beard or a mask.
+## Robes and good suits are left to named characters.
+static func random_outfit(rng: RandomNumberGenerator) -> Array:
+	var pick := func(slot: String) -> String:
+		var items: Array = NpcOutfit.ITEMS[slot]
+		return items[rng.randi() % items.size()]
+	var outfit: Array = []
+	if rng.randf() < 0.35:
+		outfit.append(["male_casualsuit01", "male_casualsuit03", "male_casualsuit05", "male_worksuit01"][rng.randi() % 4])
+	else:
+		# The mail tunic is Kronos Kings kit.
+		outfit.append(["toigo_fisherman_sweater", "toigo_fisherman_sweater", "toigo_basic_tucked_t-shirt"][rng.randi() % 3])
+		outfit.append(pick.call("legs"))
+	outfit.append(pick.call("feet"))
+	var hat := rng.randf()
+	if hat < 0.5:
+		outfit.append(["jujube_newsboy_cap", "aethelraed_unraed_cloche_hat", "aethelraed_unraed_cloche_hat", "fedora01", "culturalibre_motorcycle_helmet"][rng.randi() % 5])
+	if rng.randf() < 0.3:
+		outfit.append(pick.call("hands"))
+	if rng.randf() < 0.3:
+		outfit.append(pick.call("beard"))
+	elif rng.randf() < 0.1:
+		outfit.append("joepal_medical_mouth_protection")
+	return outfit
 
 
 ## A named character's face from their "face" entry.

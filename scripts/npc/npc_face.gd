@@ -69,7 +69,9 @@ static func random(rng: RandomNumberGenerator, options := {}) -> Dictionary:
 
 
 ## Reshapes the head meshes of `model` (a CharacterModel whose model has
-## loaded). Each mesh gets its own copy; materials stay as they were.
+## loaded, dressed by NpcOutfit first if it's going to be). Each mesh gets its
+## own copy; materials stay as they were. Wardrobe items follow the wardrobe
+## body's new shape through their fitting weights.
 static func apply(model: Node3D, face: Dictionary) -> void:
 	var weights: Dictionary = face.get("shapes", {})
 	if weights.is_empty():
@@ -79,29 +81,53 @@ static func apply(model: Node3D, face: Dictionary) -> void:
 		if _shapes == null:
 			push_warning("NpcFace: no face shapes at " + SHAPES_PATH)
 			return
-	for node in model.find_children("*", "MeshInstance3D", true, false):
+	var instances := model.find_children("*", "MeshInstance3D", true, false)
+	# The wardrobe body first: its per-vertex moves drive the clothes.
+	instances.sort_custom(func(a: Node, b: Node) -> bool: return str(a.name).ends_with(NpcOutfit.BODY) and not str(b.name).ends_with(NpcOutfit.BODY))
+	var body_moves := PackedVector3Array()
+	for node in instances:
 		var mesh_instance := node as MeshInstance3D
 		var surfaces: Array = _shapes.meshes.get(str(mesh_instance.name), [])
 		if surfaces.is_empty() or not mesh_instance.mesh is ArrayMesh:
 			continue
-		mesh_instance.mesh = _reshaped(mesh_instance.mesh as ArrayMesh, surfaces, weights)
+		var moves := PackedVector3Array()
+		mesh_instance.mesh = _reshaped(mesh_instance.mesh as ArrayMesh, surfaces, weights, body_moves, moves)
+		if str(mesh_instance.name).ends_with(NpcOutfit.BODY):
+			body_moves = moves
 
 
-static func _reshaped(source: ArrayMesh, surfaces: Array, weights: Dictionary) -> ArrayMesh:
+## `body_moves`: how far each wardrobe body vertex moved, for "__ref"
+## surfaces. `moves` is filled with this mesh's first surface's moves.
+static func _reshaped(source: ArrayMesh, surfaces: Array, weights: Dictionary, body_moves: PackedVector3Array, moves: PackedVector3Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for s in source.get_surface_count():
 		var arrays := source.surface_get_arrays(s)
 		if s < surfaces.size():
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var shapes: Dictionary = surfaces[s]
-			for shape: String in weights:
-				if not shapes.has(shape):
-					continue
-				var weight: float = weights[shape]
-				var ids: PackedInt32Array = shapes[shape][0]
-				var deltas: PackedVector3Array = shapes[shape][1]
-				for j in ids.size():
-					vertices[ids[j]] += deltas[j] * weight
+			if shapes.has("__ref"):
+				if body_moves.is_empty():
+					return source
+				var ids: PackedInt32Array = shapes["__ref"][0]
+				var ws: PackedFloat32Array = shapes["__ref"][1]
+				for i in vertices.size():
+					var k := i * 3
+					vertices[i] += body_moves[ids[k]] * ws[k] + body_moves[ids[k + 1]] * ws[k + 1] + body_moves[ids[k + 2]] * ws[k + 2]
+			else:
+				var track := s == 0
+				if track:
+					moves.resize(vertices.size())
+					moves.fill(Vector3.ZERO)
+				for shape: String in weights:
+					if not shapes.has(shape):
+						continue
+					var weight: float = weights[shape]
+					var ids: PackedInt32Array = shapes[shape][0]
+					var deltas: PackedVector3Array = shapes[shape][1]
+					for j in ids.size():
+						vertices[ids[j]] += deltas[j] * weight
+						if track:
+							moves[ids[j]] += deltas[j] * weight
 			arrays[Mesh.ARRAY_VERTEX] = vertices
 		var flags := source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], {}, flags)

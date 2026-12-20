@@ -1,13 +1,18 @@
 extends SceneTree
 ## Turns the face shapes written by extract_faces.py into
-## assets/characters/face_shapes.res, keyed to the vertices of player.glb's
-## meshes as Godot imported them (matched by rest position).
+## assets/characters/face_shapes.res, keyed to the vertices of player.glb's and
+## wardrobe.glb's meshes as Godot imported them (matched by rest position),
+## along with the body vertices each wardrobe item hides (wardrobe_hides.json).
 ## godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
 
-const MODEL := "res://assets/characters/player.glb"
+const MODELS: Array[String] = ["res://assets/characters/player.glb", "res://assets/characters/wardrobe.glb"]
+const WARDROBE_BODY := "survivor_npcbody"
 const OUT := "res://assets/characters/face_shapes.res"
 ## Deltas below this (metres) are dropped.
-const MIN_DELTA := 0.0001
+const MIN_DELTA := 0.0003
+## player.glb meshes NPCs swap for wardrobe ones; no shapes needed.
+const SKIP: Array[String] = ["survivor_body", "survivor_toigo_fisherman_sweater", "survivor_rehmanpolanski_viking_pants",
+	"survivor_rehmanpolanski_viking_boots", "survivor_learning_mma_fighting_gloves"]
 
 
 func _init() -> void:
@@ -15,13 +20,24 @@ func _init() -> void:
 	var dir: String = args[0] if args.size() > 0 else "/tmp/faceshapes/"
 	var header: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("shapes.json")))
 	var blob := FileAccess.get_file_as_bytes(dir.path_join("shapes.bin"))
-	var scene := (load(MODEL) as PackedScene).instantiate()
 	var data := {}
-	for node in scene.find_children("*", "MeshInstance3D", true, false):
+	var body_users := {}
+	var nodes: Array[Node] = []
+	for model in MODELS:
+		if ResourceLoader.exists(model):
+			for node in (load(model) as PackedScene).instantiate().find_children("*", "MeshInstance3D", true, false):
+				if model == MODELS[0] and str(node.name) in SKIP:
+					continue
+				# The wardrobe body goes first: its items are keyed to it.
+				if str(node.name) == WARDROBE_BODY:
+					nodes.push_front(node)
+				else:
+					nodes.append(node)
+	for node in nodes:
 		var mi := node as MeshInstance3D
 		var key := ""
 		for part: String in header:
-			if mi.name.ends_with(part):
+			if mi.name == "survivor_" + part or (key == "" and mi.name.ends_with(part)):
 				key = part
 		if key == "":
 			print("skip ", mi.name)
@@ -46,6 +62,22 @@ func _init() -> void:
 				if not users.has(matched[i]):
 					users[matched[i]] = PackedInt32Array()
 				users[matched[i]].append(i)
+			if mi.name == WARDROBE_BODY and s == 0:
+				body_users = users
+			if entry.has("ref") and str(mi.name).begins_with("survivor_") and not body_users.is_empty() and mi.owner != null and _from_wardrobe(mi):
+				var ref_src := blob.slice(int(entry["ref"]["idx"]), int(entry["ref"]["idx"]) + int(entry["count"]) * 12).to_int32_array()
+				var ref_w := blob.slice(int(entry["ref"]["w"]), int(entry["ref"]["w"]) + int(entry["count"]) * 12).to_float32_array()
+				var ids := PackedInt32Array()
+				var weights := PackedFloat32Array()
+				ids.resize(verts.size() * 3)
+				weights.resize(verts.size() * 3)
+				for i in verts.size():
+					for k in 3:
+						var users_of: PackedInt32Array = body_users.get(ref_src[matched[i] * 3 + k], PackedInt32Array())
+						ids[i * 3 + k] = users_of[0] if users_of.size() > 0 else 0
+						weights[i * 3 + k] = ref_w[matched[i] * 3 + k] if users_of.size() > 0 else 0.0
+				surfaces.append({"__ref": [ids, weights]})
+				continue
 			var shapes := {}
 			for shape: String in entry["shapes"]:
 				var sd: Dictionary = entry["shapes"][shape]
@@ -66,6 +98,15 @@ func _init() -> void:
 		data[str(mi.name)] = surfaces
 	var res := FaceShapes.new()
 	res.meshes = data
+	var hides_path := dir.path_join("wardrobe_hides.json")
+	if FileAccess.file_exists(hides_path):
+		var hides: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hides_path))
+		for item: String in hides:
+			var ids := PackedInt32Array()
+			for v in hides[item]:
+				for u: int in body_users.get(int(v), PackedInt32Array()):
+					ids.append(u)
+			res.hides[item] = ids
 	print("save ", ResourceSaver.save(res, OUT, ResourceSaver.FLAG_COMPRESS))
 	quit()
 
@@ -110,3 +151,7 @@ func _nearest(grid: Dictionary, points: PackedVector3Array, p: Vector3) -> int:
 		if best >= 0:
 			break
 	return best
+
+
+func _from_wardrobe(node: Node) -> bool:
+	return node.owner.scene_file_path.ends_with("wardrobe.glb") or str(node.owner.name) == "wardrobe"

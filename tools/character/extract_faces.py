@@ -112,7 +112,7 @@ for incr, decr, top, mirrored in FEATURES:
             if f"l-{n}" in deltas and f"r-{n}" in deltas:
                 deltas[n] = deltas.pop(f"l-{n}") + deltas.pop(f"r-{n}")
 
-meshes = {"body": (pos, deltas)}
+meshes = {"body": (pos, deltas, None, None)}
 for o in bpy.data.objects:
     if o.type != 'MESH' or o == body: continue
     src = GeneralObjectProperties.get_value("asset_source", entity_reference=o)
@@ -122,13 +122,17 @@ for o in bpy.data.objects:
     idx = np.array([m.verts[i]["verts"] for i in range(n)]); w = np.array([m.verts[i]["weights"] for i in range(n)], np.float32)
     co = np.empty(n * 3, np.float32); o.data.vertices.foreach_get("co", co)
     pd = {k: (d[idx] * w[..., None]).sum(1) for k, d in deltas.items()}
-    meshes[o.name.split(".", 1)[1]] = (co.reshape(-1, 3), pd)
+    meshes[o.name.split(".", 1)[1]] = (co.reshape(-1, 3), pd, idx, w)
 
 header = {}; blob = bytearray()
 def put(a, dt):
     off = len(blob); blob.extend(np.ascontiguousarray(a, dt).tobytes()); return off
-for mname, (p, dd) in meshes.items():
+for mname, (p, dd, ref_idx, ref_w) in meshes.items():
     e = {"count": len(p), "pos": put(gl(p), np.float32), "shapes": {}}
+    if ref_idx is not None:
+        # How each vertex follows the body (MPFB's fitting): 3 body vertices
+        # and weights. The game can rebuild any face from these instead.
+        e["ref"] = {"idx": put(ref_idx.astype(np.int32), np.int32), "w": put(ref_w, np.float32)}
     for k, d in dd.items():
         sel = np.nonzero(np.abs(d).max(1) > 2e-5)[0]
         if len(sel) == 0: continue

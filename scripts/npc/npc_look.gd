@@ -13,6 +13,8 @@ extends RefCounted
 ##   "height", "build": scale, 1.0 is the player's size (build is width).
 ##   "gear": Array of [kind, Color] pairs, see NpcGear.KINDS.
 ##   "face": a face from NpcFace (head shape and skin texture).
+##   "outfit": Array of wardrobe item names (NpcOutfit); swaps the player's
+##       clothes for fitted ones. "hat" and "mask" tint head and face items.
 
 ## Mesh name fragment -> look key. Names come from the MPFB asset names.
 const PARTS := {
@@ -33,19 +35,22 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	var height: float = look.get("height", 1.0)
 	var build: float = look.get("build", 1.0)
 	model.scale = Vector3(build, height, build)
+	var outfit: Array = look.get("outfit", [])
+	if not outfit.is_empty():
+		NpcOutfit.dress(model, outfit)
 	var face: Dictionary = look.get("face", {})
 	NpcFace.apply(model, face)
 	var skin_texture := NpcFace.skin_texture(face)
-	var bald: bool = look.get("bald", false)
+	var bald: bool = look.get("bald", false) or NpcOutfit.covers_head(outfit)
 	for gear: Array in look.get("gear", []):
 		if gear[0] in HIDES_HAIR:
 			bald = true
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
-		var key := _part_key(mesh_instance.name.to_lower())
+		var key: String = mesh_instance.get_meta("look_key", _part_key(mesh_instance.name.to_lower()))
 		if key == "":
 			continue
-		if (key == "hair" and bald and not mesh_instance.name.to_lower().contains("eyebrow")) or (key == "wraps" and look.get("bare_hands", false)):
+		if (key == "hair" and bald and mesh_instance.name.to_lower().contains("short02")) or (key == "wraps" and look.get("bare_hands", false)):
 			mesh_instance.visible = false
 			continue
 		if key == "skin" and skin_texture != null:
