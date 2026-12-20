@@ -37,6 +37,14 @@ const JUMP_START_SKIP := 0.15
 ## Landing plays only from a standstill; moving off cuts it short.
 const LAND_MAX_SPEED := 0.5
 
+## Render layer bit for every character's meshes (the player, NPCs, enemies),
+## so lights can leave characters out of shadows that would never show: see
+## Atmosphere._budget_lights(). Characters are on this layer only.
+const RENDER_LAYER := 1 << 1
+## Mesh parts too small to throw a shadow worth drawing (each of the eyes and
+## teeth alone are thousands of triangles).
+const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard"]
+
 @export_file("*.glb", "*.gltf", "*.tscn") var model_path := ""
 ## Extra clips for the same skeleton, kept in their own file (such as the
 ## fighting moves in player_combat.glb) so they can be rebuilt without
@@ -52,10 +60,38 @@ var _current := ""
 
 
 func _ready() -> void:
+	# Clothes and gear are attached after the body loads, by whoever dresses
+	# the character, so meshes are set up as they arrive.
+	child_entered_tree.connect(_on_descendant_added)
 	if model_path != "" and ResourceLoader.exists(model_path):
 		_load_model()
 	else:
 		_build_fallback()
+	for node in find_children("*", "", true, false):
+		_on_descendant_added(node)
+
+
+func _on_descendant_added(node: Node) -> void:
+	if node is GeometryInstance3D:
+		_setup_geometry.call_deferred(node)
+	if not node.child_entered_tree.is_connected(_on_descendant_added):
+		node.child_entered_tree.connect(_on_descendant_added)
+	# A subtree added in one go only signals its root.
+	for child in node.get_children():
+		_on_descendant_added(child)
+
+
+## Puts a part of the character on RENDER_LAYER, and stops the tiny parts
+## casting shadows.
+func _setup_geometry(geometry: GeometryInstance3D) -> void:
+	if not is_instance_valid(geometry) or geometry is Label3D:
+		return
+	geometry.layers = RENDER_LAYER
+	var part := String(geometry.name).to_lower()
+	for small in NO_SHADOW_PARTS:
+		if part.contains(small):
+			geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			break
 
 
 ## Call every physics frame with the character's horizontal speed and, for

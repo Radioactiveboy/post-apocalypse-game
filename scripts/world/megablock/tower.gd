@@ -41,6 +41,8 @@ var _shadow: MeshBatch
 
 
 func _ready() -> void:
+	# The tower shades the whole ground floor from the sun (see Atmosphere).
+	add_to_group("atmo_sun_blocker")
 	_rng.seed = 4096
 	var chunk := 0
 	while chunk * FLOORS_PER_CHUNK < floors:

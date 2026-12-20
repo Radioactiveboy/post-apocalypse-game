@@ -19,6 +19,9 @@ const VIEWS: Array = [
 	["atrium", Vector3(10.0, 1.8, 12.0), Vector3(-6.0, 3.0, -8.0)],
 	["look_up", Vector3(4.0, 1.8, 4.0), Vector3(0.0, 120.0, -10.0)],
 	["shop", Vector3(-20.0, 1.8, 30.0), Vector3(-20.0, 1.6, 40.0)],
+	["centre_far", Vector3(0.0, 1.8, 18.0), Vector3(0.0, 2.5, 0.0)],
+	["centre_near", Vector3(2.0, 1.8, 10.0), Vector3(0.0, 3.0, 0.0)],
+	["centre_away", Vector3(2.0, 1.8, 10.0), Vector3(4.0, 3.0, 20.0)],
 ]
 
 var _camera: Camera3D
@@ -35,6 +38,7 @@ func _initialize() -> void:
 	var scene: PackedScene = load("res://scenes/main.tscn")
 	var main := scene.instantiate()
 	root.add_child(main)
+	current_scene = main
 	_camera = Camera3D.new()
 	_camera.far = 600.0
 	main.add_child(_camera)

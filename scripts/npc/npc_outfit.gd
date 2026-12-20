@@ -30,6 +30,8 @@ const REPLACED: Array[String] = ["survivor_body", "sweater", "pants", "boots", "
 
 static var _meshes := {}
 static var _skins := {}
+## [mesh instance id, surface] -> LOD index arrays, see lods_of().
+static var _lods := {}
 
 
 ## The slot an item goes in, or "".
@@ -108,6 +110,38 @@ static func _add(skeleton: Skeleton3D, item: String) -> MeshInstance3D:
 	return mi
 
 
+## The simpler versions (LODs) the importer made for a mesh surface, as
+## add_surface_from_arrays() takes them: {detail threshold: indices}. A copy
+## made with add_surface_from_arrays() loses them unless they're passed on,
+## and then the full mesh is drawn at every distance (and in every shadow).
+static func lods_of(mesh: ArrayMesh, surface: int) -> Dictionary:
+	var key := [mesh.get_instance_id(), surface]
+	if _lods.has(key):
+		return _lods[key]
+	var lods := {}
+	var data: Array = mesh.get("_surfaces")
+	if surface < data.size():
+		var info: Dictionary = data[surface]
+		var count: int = info.get("index_count", 0)
+		var main: PackedByteArray = info.get("index_data", PackedByteArray())
+		var levels: Array = info.get("lods", [])
+		if count > 0 and main.size() > 0:
+			var wide := main.size() / count >= 4
+			for i in range(0, levels.size() - 1, 2):
+				var bytes: PackedByteArray = levels[i + 1]
+				var indices: PackedInt32Array
+				if wide:
+					indices = bytes.to_int32_array()
+				else:
+					indices.resize(bytes.size() / 2)
+					for j in indices.size():
+						indices[j] = bytes.decode_u16(j * 2)
+				if not indices.is_empty():
+					lods[float(levels[i])] = indices
+	_lods[key] = lods
+	return lods
+
+
 ## A copy of `source` without the triangles that touch a hidden vertex.
 static func _cut(source: ArrayMesh, hidden: Dictionary) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -129,7 +163,29 @@ static func _cut(source: ArrayMesh, hidden: Dictionary) -> ArrayMesh:
 			n += 3
 		kept.resize(n)
 		arrays[Mesh.ARRAY_INDEX] = kept
+		var lods := {}
+		var source_lods := lods_of(source, s)
+		for level: float in source_lods:
+			var lod_indices := _without(source_lods[level], hidden)
+			if not lod_indices.is_empty():
+				lods[level] = lod_indices
 		var flags := source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], {}, flags)
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], lods, flags)
 		mesh.surface_set_material(s, source.surface_get_material(s))
 	return mesh
+
+
+## `indices` without the triangles that touch a hidden vertex.
+static func _without(indices: PackedInt32Array, hidden: Dictionary) -> PackedInt32Array:
+	var kept := PackedInt32Array()
+	kept.resize(indices.size())
+	var n := 0
+	for t in range(0, indices.size() - 2, 3):
+		if hidden.has(indices[t]) or hidden.has(indices[t + 1]) or hidden.has(indices[t + 2]):
+			continue
+		kept[n] = indices[t]
+		kept[n + 1] = indices[t + 1]
+		kept[n + 2] = indices[t + 2]
+		n += 3
+	kept.resize(n)
+	return kept
