@@ -34,6 +34,14 @@ Its animations are motion capture from Quaternius' Universal Animation Library
 | Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | take-off, in the air, landing from a standstill |
 | Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | not used yet |
 | Pick_Up, Interact, Roll, Hit, Death | PickUp_Table, Interact, Roll, Hit_Chest, Death01 | not used yet |
+| Punch_Jab, Punch_Cross | Punch_Jab, Punch_Cross | left-click punches (in `player_combat.glb`, see below) |
+
+Fighting clips live in their own small file, `assets/characters/player_combat.glb`
+(just the skeleton and its clips), built by `tools/character/combat.py` from
+`player.glb` and UAL. `CharacterModel.extra_clips_path` loads it into the
+model's AnimationPlayer as the `extra` library and points each track at the
+skeleton by bone name, so new moves can be added without re-exporting the
+whole character.
 
 Godot strips a trailing `_Loop` from clip names on import, which is why the
 crouch idle shows up as `Crouch`. `scripts/character/character_model.gd` scales

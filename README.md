@@ -18,7 +18,9 @@ Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
 (click to capture the mouse, Esc to release it). E picks up loot,
 1 eats, 2 drinks, 3 uses a first aid kit. U opens the character menu
 (Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
-switch tabs).
+switch tabs). Left click punches: a jab, then a cross if you click again
+quickly. Each punch costs stamina. A training dummy stands just inside the
+gate hall barricade to practise on.
 
 ## Main menu and options
 

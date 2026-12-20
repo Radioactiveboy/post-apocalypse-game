@@ -148,6 +148,10 @@ class MapView:
 				var rect := _side_rect(basis, x0, x0 + Megablock.SLOT_WIDTH, Megablock.SHOP_FRONT, Megablock.OUTER)
 				if (side == 0 or side == 2) and slot in Megablock.HALL_SLOTS:
 					continue
+				if Vector2i(side, slot) in Megablock.ALLEY_SLOTS:
+					_dashed_rect(rect.grow(-1.5), Color(line, 0.5))
+					_label(rect.get_center(), "ALLEY", 8, Color(line, 0.8))
+					continue
 				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot))
 				var index := Megablock.shop_index(side, slot)
 				var title: String = Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]

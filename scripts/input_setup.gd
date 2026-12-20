@@ -22,6 +22,9 @@ const KEY_ACTIONS := {
 	"menu_next_tab": [KEY_E],
 	"release_mouse": [KEY_ESCAPE],
 }
+const MOUSE_ACTIONS := {
+	"attack": [MOUSE_BUTTON_LEFT],
+}
 
 
 static func register() -> void:
@@ -32,4 +35,12 @@ static func register() -> void:
 		for keycode: Key in KEY_ACTIONS[action]:
 			var event := InputEventKey.new()
 			event.physical_keycode = keycode
+			InputMap.action_add_event(action, event)
+	for action: String in MOUSE_ACTIONS:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for button: MouseButton in MOUSE_ACTIONS[action]:
+			var event := InputEventMouseButton.new()
+			event.button_index = button
 			InputMap.action_add_event(action, event)
