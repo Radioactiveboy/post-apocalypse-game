@@ -212,7 +212,7 @@ func _build_shops(root: Node3D, side: int) -> void:
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			continue
-		var index := _shop_index(side, slot)
+		var index := shop_index(side, slot)
 		var sign_def: Array = SHOP_SIGNS[index % SHOP_SIGNS.size()]
 		var key := Vector2i(side, slot)
 		var shop := Shop.new()
@@ -234,7 +234,8 @@ func _build_shops(root: Node3D, side: int) -> void:
 			_hook("atmo_drip", side_frame(side) * Vector3(shop.position.x + 2.0, Shop.INSIDE_HEIGHT, SHOP_FRONT + 6.0))
 
 
-func _shop_index(side: int, slot: int) -> int:
+## Which entry of SHOP_SIGNS the unit in this side and slot shows.
+static func shop_index(side: int, slot: int) -> int:
 	var index := 0
 	for s in side:
 		index += SLOTS - (HALL_SLOTS.size() if s == 0 or s == 2 else 0)

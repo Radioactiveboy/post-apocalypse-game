@@ -1,7 +1,7 @@
 class_name ItemSlot
 extends Panel
 ## One square in the backpack or on the equipment tab. Shows an item stack and
-## handles drag and drop; the InventoryScreen owning it does the actual moves.
+## handles drag and drop; the GearPages owning it does the actual moves.
 
 signal dropped_on(slot: ItemSlot, data: Dictionary)
 signal clicked(slot: ItemSlot, button: MouseButton, shift: bool)

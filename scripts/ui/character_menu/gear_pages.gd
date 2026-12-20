@@ -1,0 +1,417 @@
+class_name GearPages
+extends Node
+## The character menu's Inventory and Equipment pages. Inventory is the
+## backpack grid with an inspector for the item under the mouse; Equipment is
+## the character on the hab registry wall with gear slots down each side, their
+## condition, and the backpack alongside so items can be dragged onto the body.
+## Add to the tree, call bind(), then put inventory_page and equipment_page
+## where they should show.
+
+## The player asked to use an item from a backpack slot.
+signal use_requested(index: int)
+## The player dropped a stack on the floor.
+signal drop_requested(kind: String, key: Variant)
+
+const COLUMNS := 6
+const EQUIPMENT_COLUMNS := 6
+const LEFT_SLOTS: Array[String] = ["head", "face", "torso", "back"]
+const RIGHT_SLOTS: Array[String] = ["hands", "legs", "feet"]
+## Matches the registry wall picture's shape, so its height marks aren't cropped.
+const PREVIEW_SIZE := Vector2i(240, 371)
+const STAT_COLORS := {
+	"Health": Color(0.85, 0.22, 0.2),
+	"Stamina": Color(0.9, 0.8, 0.3),
+	"Food": Color(0.85, 0.58, 0.28),
+	"Water": Color(0.35, 0.65, 0.95),
+}
+
+var inventory_page: Control
+var equipment_page: Control
+
+var _inventory: Inventory
+var _equipment: Equipment
+var _stats: SurvivalStats
+var _backpack_slots: Array[ItemSlot] = []
+var _equipment_slots := {}  # slot id -> ItemSlot
+var _equipment_names := {}  # slot id -> Label
+var _weight_bars: Array[ProgressBar] = []
+var _weight_labels: Array[Label] = []
+var _stat_bars := {}  # stat name -> ProgressBar
+var _stat_values := {}  # stat name -> Label
+var _preview_holder: Control
+var _inspect_icon: TextureRect
+var _inspect_name: Label
+var _inspect_text: Label
+var _inspect_hint: Label
+
+
+func _ready() -> void:
+	var icons := ItemIcons.new()
+	icons.name = "ItemIcons"
+	add_child(icons)
+	inventory_page = _build_inventory_page()
+	equipment_page = _build_equipment_page()
+	_inspect("")
+
+
+## model_path is the player's character model, shown on the equipment page.
+func bind(inventory: Inventory, equipment: Equipment, stats: SurvivalStats, model_path: String = "") -> void:
+	_inventory = inventory
+	_equipment = equipment
+	_stats = stats
+	_preview_holder.add_child(CharacterPreview.new(model_path, equipment, PREVIEW_SIZE))
+	inventory.changed.connect(refresh)
+	equipment.changed.connect(refresh)
+	stats.changed.connect(_refresh_stats)
+	refresh()
+
+
+func refresh() -> void:
+	if _inventory == null:
+		return
+	for slot in _backpack_slots:
+		var stack := _inventory.get_slot(slot.key)
+		slot.set_item(stack.get("id", ""), stack.get("count", 0))
+	for id: String in _equipment_slots:
+		var item := _equipment.get_item(id)
+		_equipment_slots[id].set_item(item, 1)
+		_equipment_names[id].text = Items.display_name(item) if item != "" else Equipment.slot_name(id)
+		_equipment_names[id].add_theme_color_override("font_color", UiStyle.TEXT if item != "" else UiStyle.TEXT_DIM)
+	var weight := _inventory.total_weight()
+	var ratio := weight / Inventory.MAX_WEIGHT
+	var fill_color := Color(0.45, 0.65, 0.35)
+	if ratio > 0.9:
+		fill_color = Color(0.85, 0.3, 0.25)
+	elif ratio > 0.7:
+		fill_color = Color(0.85, 0.7, 0.3)
+	for bar in _weight_bars:
+		bar.value = weight
+		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = fill_color
+	for label in _weight_labels:
+		label.text = "%.1f / %.0f kg" % [weight, Inventory.MAX_WEIGHT]
+	_refresh_stats()
+
+
+# --- Inventory page ------------------------------------------------------------
+
+func _build_inventory_page() -> Control:
+	var page := HBoxContainer.new()
+	page.name = "Inventory"
+	page.add_theme_constant_override("separation", 18)
+	page.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	var pack := VBoxContainer.new()
+	pack.add_theme_constant_override("separation", 14)
+	var grid := _make_grid(COLUMNS, 8)
+	for i in Inventory.SLOT_COUNT:
+		var slot := _make_slot("backpack", i)
+		slot.custom_minimum_size = Vector2(84, 84)
+		_backpack_slots.append(slot)
+		grid.add_child(slot)
+	pack.add_child(grid)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	footer.add_child(_make_weight_row())
+	var sort := Button.new()
+	sort.text = "SORT"
+	UiStyle.style_button(sort)
+	sort.pressed.connect(func() -> void: _inventory.sort())
+	footer.add_child(sort)
+	pack.add_child(footer)
+	page.add_child(MenuArt.framed(pack, "Backpack"))
+
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 18)
+	side.custom_minimum_size.x = 330
+	side.add_child(_build_inspector())
+	side.add_child(_build_drop_target())
+	page.add_child(side)
+	return page
+
+
+func _build_inspector() -> Control:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+
+	var well := PanelContainer.new()
+	var well_style := UiStyle.box(Color(0, 0, 0, 0.45), UiStyle.EDGE_DIM, 1, 3)
+	well.add_theme_stylebox_override("panel", well_style)
+	well.custom_minimum_size = Vector2(0, 150)
+	var glow := GradientTexture2D.new()
+	glow.fill = GradientTexture2D.FILL_RADIAL
+	glow.fill_from = Vector2(0.5, 0.5)
+	glow.fill_to = Vector2(1.0, 1.0)
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.5, 0.38, 0.2, 0.45))
+	ramp.set_color(1, Color(0, 0, 0, 0))
+	glow.gradient = ramp
+	well.add_child(MenuArt.cover(glow))
+	_inspect_icon = TextureRect.new()
+	_inspect_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_inspect_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_inspect_icon.custom_minimum_size = Vector2(140, 140)
+	well.add_child(_inspect_icon)
+	column.add_child(well)
+
+	_inspect_name = MenuStyle.label("", 18, UiStyle.TEXT, 700, 1)
+	_inspect_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_inspect_name)
+	_inspect_text = UiStyle.label("", 13, UiStyle.TEXT_DIM)
+	_inspect_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_inspect_text.custom_minimum_size.y = 96
+	column.add_child(_inspect_text)
+	_inspect_hint = UiStyle.label("", 12, UiStyle.ACCENT)
+	_inspect_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_inspect_hint)
+	var panel := MenuArt.framed(column, "Inspect")
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return panel
+
+
+## Shows an item's picture and details, or a prompt when id is "".
+func _inspect(id: String) -> void:
+	if id == "":
+		_inspect_icon.texture = null
+		_inspect_name.text = "Nothing in hand"
+		_inspect_text.text = "Point at something in your pack to look it over."
+		_inspect_hint.text = ""
+		return
+	_inspect_icon.texture = ItemIcons.icons.get(id)
+	_inspect_name.text = Items.display_name(id)
+	var lines := Items.describe(id).split("\n")
+	lines.remove_at(0)  # The name, already shown above.
+	_inspect_text.text = "\n".join(lines)
+	if Items.equip_slot(id) != "":
+		_inspect_hint.text = "Right-click to wear it"
+	elif Items.is_usable(id):
+		var key: String = Items.DEFS[id].get("key", "")
+		_inspect_hint.text = "Right-click to use it" + ("  ·  [%s] in the field" % key if key != "" else "")
+	else:
+		_inspect_hint.text = "Material. Worth keeping for later."
+
+
+## A marked patch of floor: drag a stack here to drop it.
+func _build_drop_target() -> Control:
+	var target := DropTarget.new()
+	target.pages = self
+	target.custom_minimum_size = Vector2(0, 74)
+	var label := MenuStyle.label("DROP ON THE FLOOR", 12, UiStyle.TEXT_DIM, 700, 3)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	target.add_child(label)
+	return target
+
+
+# --- Equipment page ------------------------------------------------------------
+
+func _build_equipment_page() -> Control:
+	var page := HBoxContainer.new()
+	page.name = "Equipment"
+	page.add_theme_constant_override("separation", 18)
+	page.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	# Kenshi-style: the character in the middle, gear slots down each side.
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	body.add_child(_equipment_column(LEFT_SLOTS))
+	body.add_child(_build_preview())
+	body.add_child(_equipment_column(RIGHT_SLOTS))
+	page.add_child(MenuArt.framed(body, "Worn"))
+
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 18)
+	side.add_child(MenuArt.framed(_build_condition(), "Condition"))
+
+	# A second view of the backpack, so items can be dragged onto the body.
+	var pack := VBoxContainer.new()
+	pack.add_theme_constant_override("separation", 10)
+	var grid := _make_grid(EQUIPMENT_COLUMNS, 4)
+	for i in Inventory.SLOT_COUNT:
+		var slot := _make_slot("backpack", i)
+		slot.custom_minimum_size = Vector2(48, 48)
+		_backpack_slots.append(slot)
+		grid.add_child(slot)
+	pack.add_child(grid)
+	pack.add_child(_make_weight_row())
+	var pack_panel := MenuArt.framed(pack, "Backpack")
+	pack_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(pack_panel)
+	page.add_child(side)
+	return page
+
+
+func _equipment_column(slots: Array[String]) -> Control:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	for id in slots:
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 2)
+		var slot := _make_slot("equipment", id)
+		slot.custom_minimum_size = Vector2(62, 62)
+		slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_equipment_slots[id] = slot
+		cell.add_child(slot)
+		var name_label := UiStyle.label(Equipment.slot_name(id), 11, UiStyle.TEXT_DIM)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.custom_minimum_size.x = 80
+		name_label.clip_text = true
+		_equipment_names[id] = name_label
+		cell.add_child(name_label)
+		column.add_child(cell)
+	return column
+
+
+## The character stands in front of the block's registry wall, lit from above.
+func _build_preview() -> Control:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiStyle.box(Color(0, 0, 0, 1), UiStyle.EDGE_DIM, 1, 2))
+	frame.clip_contents = true
+	frame.add_child(MenuArt.cover(MenuArt.LINEUP))
+	_preview_holder = frame
+	return frame
+
+
+func _build_condition() -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	for stat: String in STAT_COLORS:
+		grid.add_child(UiStyle.title(stat, 11, UiStyle.TEXT_DIM))
+		var bar := ProgressBar.new()
+		bar.max_value = SurvivalStats.MAX_VALUE
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(150, 10)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.add_theme_stylebox_override("background", UiStyle.box(Color(0, 0, 0, 0.55), UiStyle.EDGE_DIM, 1, 2))
+		bar.add_theme_stylebox_override("fill", UiStyle.box(STAT_COLORS[stat], Color(0, 0, 0, 0), 1, 2))
+		grid.add_child(bar)
+		_stat_bars[stat] = bar
+		var value := UiStyle.label("", 12)
+		value.custom_minimum_size.x = 30
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(value)
+		_stat_values[stat] = value
+	return grid
+
+
+func _refresh_stats() -> void:
+	if _stats == null:
+		return
+	var values := {"Health": _stats.health, "Stamina": _stats.stamina, "Food": _stats.hunger, "Water": _stats.thirst}
+	for stat: String in values:
+		_stat_bars[stat].value = values[stat]
+		_stat_values[stat].text = str(roundi(values[stat]))
+
+
+# --- Shared --------------------------------------------------------------------
+
+func _make_slot(kind: String, key: Variant) -> ItemSlot:
+	var slot := ItemSlot.new(kind, key)
+	slot.dropped_on.connect(_on_dropped)
+	slot.clicked.connect(_on_clicked)
+	slot.mouse_entered.connect(func() -> void:
+		if slot.item_id != "":
+			_inspect(slot.item_id))
+	return slot
+
+
+func _make_grid(columns: int, gap: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation", gap)
+	grid.add_theme_constant_override("v_separation", gap)
+	return grid
+
+
+func _make_weight_row() -> Control:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(UiStyle.title("Weight", 11, UiStyle.TEXT_DIM))
+	var bar := ProgressBar.new()
+	bar.max_value = Inventory.MAX_WEIGHT
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(90, 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", UiStyle.box(Color(0, 0, 0, 0.55), UiStyle.EDGE_DIM, 1, 2))
+	bar.add_theme_stylebox_override("fill", UiStyle.box(Color.WHITE, Color(0, 0, 0, 0), 1, 2))
+	row.add_child(bar)
+	var label := UiStyle.label("", 13)
+	row.add_child(label)
+	_weight_bars.append(bar)
+	_weight_labels.append(label)
+	return row
+
+
+func _on_dropped(target: ItemSlot, data: Dictionary) -> void:
+	if target.kind == "backpack":
+		if data["kind"] == "backpack":
+			_inventory.move(data["key"], target.key)
+		elif not _equipment.unequip(_inventory, data["key"], target.key):
+			_flash_full()
+	elif data["kind"] == "backpack":
+		_equipment.equip_from(_inventory, data["key"], target.key)
+
+
+func _on_clicked(slot: ItemSlot, button: MouseButton, shift: bool) -> void:
+	if slot.item_id == "":
+		return
+	if slot.kind == "equipment":
+		if button == MOUSE_BUTTON_RIGHT and not _equipment.unequip(_inventory, slot.key):
+			_flash_full()
+	elif button == MOUSE_BUTTON_LEFT and shift:
+		_inventory.split(slot.key)
+	elif button == MOUSE_BUTTON_RIGHT:
+		if Items.equip_slot(slot.item_id) != "":
+			_equipment.equip_from(_inventory, slot.key)
+		elif Items.is_usable(slot.item_id):
+			use_requested.emit(slot.key)
+
+
+func _flash_full() -> void:
+	for label in _weight_labels:
+		label.modulate = Color(1, 0.4, 0.4)
+		create_tween().tween_property(label, "modulate", Color.WHITE, 0.6)
+
+
+## A hazard-striped patch that drops whatever is dragged onto it.
+class DropTarget:
+	extends Panel
+
+	var pages: GearPages
+	var _style: StyleBoxFlat
+
+	func _init() -> void:
+		_style = UiStyle.box(Color(0.05, 0.045, 0.035, 0.7), UiStyle.EDGE_DIM, 1, 3)
+		_style.border_width_top = 2
+		_style.border_width_bottom = 2
+		add_theme_stylebox_override("panel", _style)
+		clip_contents = true
+
+	func _draw() -> void:
+		var stripe := Color(0.85, 0.65, 0.15, 0.18 if _style.border_color != UiStyle.ACCENT else 0.4)
+		var x := -size.y
+		while x < size.x:
+			var points := PackedVector2Array([Vector2(x, size.y - 3), Vector2(x + 10, size.y - 3), Vector2(x + 10 + size.y - 6, 3), Vector2(x + size.y - 6, 3)])
+			draw_colored_polygon(points, stripe)
+			x += 26.0
+
+	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+		var ok: bool = data is Dictionary and data.get("inventory_item", false)
+		_style.border_color = UiStyle.ACCENT if ok else UiStyle.EDGE_DIM
+		queue_redraw()
+		return ok
+
+	func _drop_data(_at_position: Vector2, data: Variant) -> void:
+		pages.drop_requested.emit(data["kind"], data["key"])
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_EXIT or what == NOTIFICATION_DRAG_END:
+			_style.border_color = UiStyle.EDGE_DIM
+			queue_redraw()
