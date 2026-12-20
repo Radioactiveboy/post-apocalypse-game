@@ -17,7 +17,9 @@ extends Node3D
 ##   32 .. 40.8 shop units (the gate hall and lift lobby run to 44)
 ##   40.8 .. 44 service corridor behind the shops, reached by alleys off
 ##              the concourse; maintenance rooms in the corners
-##              (see BackOfHouse)
+##   44.6 .. 53 back rooms, split by cross alleys from the corridor
+##   53 .. 58   the back lane, running right round the block
+##              (all of it in BackOfHouse)
 ##
 ## Hooks for the atmosphere system are Marker3D nodes in `atmo_*` groups
 ## under the Hooks node; the practical lights are in `atmo_faulty_light`.
@@ -28,7 +30,10 @@ const ATRIUM_HALF := ATRIUM_SIZE / 2.0
 const PILLAR_Z := 19.4
 const CONCOURSE_INNER := 20.0
 const SHOP_FRONT := 32.0
+## Back wall of the shop row's service corridor (and of the two halls).
 const OUTER := 44.0
+## Inner face of the block's outer wall, behind the back rooms and lane.
+const BACK_OUTER := 58.0
 const CEILING := 10.0
 const CEILING_THICKNESS := 0.8
 const FLOORS := 48
@@ -45,6 +50,8 @@ const SLOTS := 8
 const HALL_SLOTS: Array[int] = [3, 4]
 ## Slots, by side, that are alleys through to the service corridor.
 const ALLEY_SLOTS: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 4), Vector2i(2, 5), Vector2i(3, 1)]
+## The alley the Kronos Kings' lookout hangs about in (see World).
+const THUG_ALLEY := Vector2i(0, 2)
 const SIDE_NAMES: Array[String] = ["SOUTH", "EAST", "NORTH", "WEST"]
 ## [title, colour, lit]. Read in side order, skipping the hall slots.
 const SHOP_SIGNS: Array = [
@@ -69,6 +76,14 @@ const OPEN_SHOPS := {
 	Vector2i(2, 6): {"interior": "workshop", "stash": {}},
 	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
 	Vector2i(3, 6): {"interior": "shelves", "stash": {"scrap": 2, "medkit": 1}},
+}
+## How the locked units look from the concourse (see Shop.front_style);
+## any not listed are plain shuttered fronts.
+const FRONT_STYLES := {
+	Vector2i(0, 0): "boarded", Vector2i(0, 5): "caged", Vector2i(0, 7): "awning",
+	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded", Vector2i(1, 6): "awning", Vector2i(1, 7): "caged",
+	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded", Vector2i(2, 7): "burnt",
+	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
 const LOOT_COUNT := 24
 ## Rarer items are listed fewer times.
@@ -126,16 +141,16 @@ static func side_frame(side: int) -> Transform3D:
 func _build_floor() -> void:
 	var floor_node := _group_node("Floor")
 	# Visual tiles, small enough that each gets the lights near it on the web.
-	const TILE := 11.0
-	var count := int(OUTER * 2.0 / TILE)
-	for ix in count:
-		for iz in count:
+	const COUNT := 10
+	const TILE := BACK_OUTER * 2.0 / COUNT
+	for ix in COUNT:
+		for iz in COUNT:
 			var batch := MeshBatch.new()
-			var center := Vector3(-OUTER + TILE * (ix + 0.5), -0.25, -OUTER + TILE * (iz + 0.5))
+			var center := Vector3(-BACK_OUTER + TILE * (ix + 0.5), -0.25, -BACK_OUTER + TILE * (iz + 0.5))
 			batch.box(MegablockKit.concrete_floor(), Vector3(TILE, 0.5, TILE), Transform3D(Basis.IDENTITY, center), false)
 			batch.build(floor_node, "Tile%d_%d" % [ix, iz])
 	var collision := MeshBatch.new()
-	collision.add_solid(Vector3(OUTER * 2.0 + 2.0, 1.0, OUTER * 2.0 + 2.0), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0)))
+	collision.add_solid(Vector3(BACK_OUTER * 2.0 + 2.0, 1.0, BACK_OUTER * 2.0 + 2.0), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0)))
 	collision.build(floor_node, "Ground")
 
 
@@ -146,23 +161,21 @@ func _build_side(side: int) -> void:
 	root.transform = frame
 	add_child(root)
 
-	# Ceiling over the concourse and shops, in 8 m strips (light limits again).
+	# Ceiling over the concourse, shops and back of house, in 8 m strips
+	# split at the corridor wall (light limits again). The walls are in
+	# BackOfHouse.
 	var x := -CONCOURSE_INNER
 	var strip := 0
-	while x < OUTER - 0.01:
-		var width := minf(SLOT_WIDTH, OUTER - x)
-		var batch := MeshBatch.new()
-		var depth := OUTER - CONCOURSE_INNER
-		batch.box(MegablockKit.concrete(), Vector3(width, CEILING_THICKNESS, depth), Transform3D(Basis.IDENTITY, Vector3(x + width / 2.0, CEILING + CEILING_THICKNESS / 2.0, CONCOURSE_INNER + depth / 2.0)), false)
-		# Outer wall, owning the corner.
-		var wall_width := width + (0.6 if x + width >= OUTER - 0.01 else 0.0)
-		batch.box(MegablockKit.concrete(), Vector3(wall_width, CEILING, 0.6), Transform3D(Basis.IDENTITY, Vector3(x + wall_width / 2.0, CEILING / 2.0, OUTER + 0.3)))
-		batch.build(root, "Ceiling%d" % strip)
+	while x < BACK_OUTER - 0.01:
+		var width := minf(SLOT_WIDTH, BACK_OUTER - x)
+		for span: Vector2 in [Vector2(CONCOURSE_INNER, OUTER + 0.6), Vector2(OUTER + 0.6, BACK_OUTER)]:
+			var batch := MeshBatch.new()
+			var depth := span.y - span.x
+			batch.box(MegablockKit.concrete(), Vector3(width, CEILING_THICKNESS, depth), Transform3D(Basis.IDENTITY, Vector3(x + width / 2.0, CEILING + CEILING_THICKNESS / 2.0, span.x + depth / 2.0)), false)
+			batch.build(root, "Ceiling%d%s" % [strip, "" if span.x < OUTER else "Back"])
 		x += width
 		strip += 1
-	# The outer wall's stretch under the next side's corner.
 	var corner := MeshBatch.new()
-	corner.box(MegablockKit.concrete(), Vector3(OUTER - CONCOURSE_INNER, CEILING, 0.6), Transform3D(Basis.IDENTITY, Vector3(-(OUTER + CONCOURSE_INNER) / 2.0, CEILING / 2.0, OUTER + 0.3)))
 	# Wall closing off the corner core behind the last shop.
 	# (only as deep as the shops: behind them it opens into the corner room).
 	var core_depth := BackOfHouse.CORRIDOR_START - SHOP_FRONT
@@ -211,6 +224,8 @@ func _build_shops(root: Node3D, side: int) -> void:
 			continue
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
+			if Vector2i(side, slot) == THUG_ALLEY:
+				_back.mark_turf(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			continue
 		var index := shop_index(side, slot)
 		var sign_def: Array = SHOP_SIGNS[index % SHOP_SIGNS.size()]
@@ -226,6 +241,8 @@ func _build_shops(root: Node3D, side: int) -> void:
 			shop.open = true
 			shop.interior = OPEN_SHOPS[key]["interior"]
 			shop.stash_contents = (OPEN_SHOPS[key]["stash"] as Dictionary).duplicate()
+		else:
+			shop.front_style = FRONT_STYLES.get(key, "plain")
 		shop.position = Vector3(-SHOP_FRONT + SLOT_WIDTH * (slot + 0.5), 0.0, SHOP_FRONT)
 		root.add_child(shop)
 		if shop.open:
@@ -245,13 +262,14 @@ static func shop_index(side: int, slot: int) -> int:
 	return index
 
 
-## The corridor behind this side's shops, its lights, and the corner room.
+## The corridor behind this side's shops, its lights, the corner room, and
+## beyond the corridor's back wall the back rooms and back lane.
 func _build_back_of_house(root: Node3D, side: int) -> void:
 	var hall := side == 0 or side == 2
 	var gaps: Array[Vector2] = []
 	if hall:
 		gaps.append(Vector2(-8.0, 8.3))
-	_back.build_corridor(root, side, gaps)
+	_back.build_corridor(root, side, gaps, BackOfHouse.corridor_doors())
 	var lights: Array[float] = []
 	for key in ALLEY_SLOTS:
 		if key.x == side:
@@ -261,6 +279,9 @@ func _build_back_of_house(root: Node3D, side: int) -> void:
 		lights.append(20.0 if lights[0] < 0.0 else -20.0)
 	_back.light_corridor(root, lights)
 	_back.build_corner_room(root, side)
+	_back.build_corridor_wall(root, side)
+	_back.build_back_rooms(root, side)
+	_back.build_back_lane(root, side)
 	_clear(side, Vector3(38.0, 0.0, 38.0), 6.0)
 
 

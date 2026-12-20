@@ -117,7 +117,7 @@ class MapView:
 		canvas.draw_polyline(points, Color(0, 0, 0, 0.8), 1.5, true)
 
 	func _draw() -> void:
-		var extent := Megablock.OUTER + 2.0
+		var extent := Megablock.BACK_OUTER + 2.0
 		_scale = (minf(size.x, size.y) - MARGIN * 2.0) / (extent * 2.0)
 		_origin = size / 2.0
 		var line := MenuArt.BLUEPRINT
@@ -158,6 +158,24 @@ class MapView:
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.22) if open else Color(line, 0.06))
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.9) if open else Color(line, 0.45), false, 1.2)
 				_label_box(rect.grow(-3.0), title, 8, OPEN_COLOR if open else Color(line, 0.65))
+			# Back rooms behind the corridor: sealed blocks, two walk-in rooms
+			# and the cross alleys through to the back lane.
+			var block_edges: Array[Vector2] = [
+				Vector2(-BackOfHouse.ROW_START, BackOfHouse.CROSS_X[0] - BackOfHouse.CROSS_HALF),
+				Vector2(BackOfHouse.CROSS_X[0] + BackOfHouse.CROSS_HALF, BackOfHouse.CROSS_X[1] - BackOfHouse.CROSS_HALF),
+				Vector2(BackOfHouse.CROSS_X[1] + BackOfHouse.CROSS_HALF, BackOfHouse.ROW_START),
+			]
+			for edge in block_edges:
+				var block := _side_rect(basis, edge.x, edge.y, BackOfHouse.ROW_START, BackOfHouse.ROW_END)
+				draw_rect(block.grow(-1.0), Color(line, 0.06))
+				draw_rect(block.grow(-1.0), Color(line, 0.35), false, 1.0)
+			for east: bool in [false, true]:
+				var cx := BackOfHouse.room_center(east)
+				var room := _side_rect(basis, cx - 5.5, cx + 5.5, BackOfHouse.ROW_START, BackOfHouse.ROW_END)
+				var kind: String = BackOfHouse.BACK_ROOMS[side][1 if east else 0]
+				draw_rect(room.grow(-1.5), Color(OPEN_COLOR, 0.18))
+				draw_rect(room.grow(-1.5), Color(OPEN_COLOR, 0.8), false, 1.0)
+				_label_box(room.grow(-2.5), kind.replace("_", " ").to_upper(), 7, OPEN_COLOR)
 			# Stair core in the corner, crossed out.
 			var core := _side_rect(basis, Megablock.SHOP_FRONT, Megablock.OUTER, Megablock.SHOP_FRONT, Megablock.OUTER)
 			draw_rect(core.grow(-1.5), Color(line, 0.45), false, 1.2)
@@ -182,7 +200,10 @@ class MapView:
 		_label(lobby.get_center() + Vector2(0, 14), "NO POWER", 9, SEALED_COLOR)
 
 		# Outer walls.
-		var outer := Rect2(to_map(Vector3(-Megablock.OUTER, 0, -Megablock.OUTER)), Vector2.ONE * Megablock.OUTER * 2.0 * _scale)
+		var outer := Rect2(to_map(Vector3(-Megablock.BACK_OUTER, 0, -Megablock.BACK_OUTER)), Vector2.ONE * Megablock.BACK_OUTER * 2.0 * _scale)
+		var corridor := Rect2(to_map(Vector3(-Megablock.OUTER, 0, -Megablock.OUTER)), Vector2.ONE * Megablock.OUTER * 2.0 * _scale)
+		draw_rect(corridor, Color(line, 0.5), false, 1.2)
+		_label(to_map(Vector3(0, 0, (BackOfHouse.ROW_END + Megablock.BACK_OUTER) / 2.0)), "BACK LANE", 7, Color(line, 0.6))
 		draw_rect(outer, line, false, 2.5)
 		draw_rect(outer.grow(4), Color(line, 0.3), false, 1.0)
 

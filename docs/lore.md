@@ -125,6 +125,18 @@ month: right now, the Kronos Kings.
   illusion of something living and nothing more.
 - A noodle stall still trades in the atrium, with a few battered tables,
   and worn benches ring the fountain.
+- Behind the shops is the **back of house**: service alleys off the
+  concourse lead to a corridor behind each row, and past that to a row of
+  back rooms and a **back lane** that runs right round the block to the
+  sealed cargo doors. Most back rooms are locked plant rooms. A few have been
+  taken over: a Kronos Kings den, a fab shop, a water reclamation room, a free
+  clinic, bunks, a makeshift Shard chapel and a dead cold store; one has had
+  the floor above come through it.
+- Not every unit on the concourse is just shuttered. Some are boarded up,
+  one or two are burnt out, Dagbore has caged and repossessed others, and a
+  few have someone selling scraps off a table under a torn awning.
+- The Kings keep a lookout in the service alley just west of the gate hall,
+  under a red lamp and their name sprayed on the wall.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
