@@ -25,6 +25,11 @@ func prompt() -> String:
 	return "[E] Talk to the %s" % npc.role.to_lower()
 
 
+## The interact marker hangs by their head and walks with them.
+func marker_position() -> Vector3:
+	return (npc.global_position if npc else global_position) + Vector3(0.0, 1.85, 0.0)
+
+
 func interact(player: Node) -> void:
 	if npc and not npc.in_conversation:
 		DialogueBox.open_for(npc, player)

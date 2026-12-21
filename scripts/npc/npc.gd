@@ -38,6 +38,9 @@ const TURN_RATE := 5.0
 const STUCK_SPEED := 0.15
 const STUCK_TIME := 2.5
 const TALK_RADIUS := 1.2
+## Townsfolk tread softer than the player, and are heard only close by.
+const FOOTSTEP_DB := -5.0
+const FOOTSTEP_RANGE := 16.0
 ## Turns their head to the player within this distance (m), when the player
 ## is in front of them; always while talking.
 const NOTICE_DISTANCE := 5.0
@@ -141,6 +144,12 @@ func _ready() -> void:
 		zone.name = "TalkZone"
 		zone.npc = self
 		add_child(zone)
+
+	if not anchored:
+		var footsteps := Footsteps.new()
+		footsteps.name = "Footsteps"
+		add_child(footsteps)
+		footsteps.bind(self, model, FOOTSTEP_DB, FOOTSTEP_RANGE)
 
 	_chatter = AudioStreamPlayer3D.new()
 	_chatter.name = "Voice"

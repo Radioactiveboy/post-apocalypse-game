@@ -7,7 +7,7 @@ var _stats: SurvivalStats
 var _card: CharacterCard
 var _marker: InteractMarker
 var _message_label: Label
-var _death_panel: ColorRect
+var _death_screen: DeathScreen
 var _hurt_flash: ColorRect
 var _message_time := 0.0
 
@@ -17,6 +17,11 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+
+	# First, so its grey dead-feed filter reads only the world and the
+	# bio-monitor card stays sharp above it, showing NO SIGNAL.
+	_death_screen = DeathScreen.new()
+	root.add_child(_death_screen)
 
 	_card = CharacterCard.new()
 	_card.position = Vector2(16, 16)
@@ -38,19 +43,6 @@ func _ready() -> void:
 	_hurt_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_hurt_flash)
 
-	_death_panel = ColorRect.new()
-	_death_panel.color = Color(0.15, 0.0, 0.0, 0.6)
-	_death_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_death_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_death_panel.visible = false
-	var death_label := _make_label(32)
-	death_label.text = "You died.\nPress E to start again."
-	death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	death_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	death_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_death_panel.add_child(death_label)
-	root.add_child(_death_panel)
-
 
 func _process(delta: float) -> void:
 	if _message_time > 0.0:
@@ -61,9 +53,8 @@ func _process(delta: float) -> void:
 
 func bind(stats: SurvivalStats) -> void:
 	_stats = stats
-	stats.changed.connect(_refresh_stats)
 	_card.bind(stats)
-	_refresh_stats()
+	_death_screen.bind(stats)
 
 
 ## Pins the interact prompt to whatever the player can reach (InteractMarker).
@@ -91,10 +82,6 @@ func flash_hurt(damage: float) -> void:
 func show_message(text: String, seconds: float = 2.5) -> void:
 	_message_label.text = text
 	_message_time = seconds
-
-
-func _refresh_stats() -> void:
-	_death_panel.visible = _stats.dead
 
 
 func _make_label(size: int) -> Label:

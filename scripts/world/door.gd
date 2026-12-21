@@ -61,6 +61,11 @@ func _ready() -> void:
 		Scenery.cylinder(leaf, 0.025, 0.12, Vector3(width / 2.0 - 0.15, 0.0, 0.07 * side), Scenery.flat(Color(0.3, 0.3, 0.3), 0.4, 0.8), Vector3(90.0, 0.0, 0.0), false)
 
 
+## The interact marker sits on the swinging leaf, near the handle.
+func marker_position() -> Vector3:
+	return leaf.to_global(Vector3(width * 0.3, 0.0, 0.0))
+
+
 func prompt() -> String:
 	return "[E] Close door" if is_open else "[E] Open door"
 

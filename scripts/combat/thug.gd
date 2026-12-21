@@ -48,6 +48,8 @@ const WALK_SPEED := 1.6
 const RUN_SPEED := 5.4
 ## Speed at which the model switches from walk to run clips (as Player.SPRINT_SPEED).
 const RUN_CLIP_SPEED := 6.5
+## His grunts are lower and rougher than the player's (same takes, pitched).
+const VOICE_PITCH := 0.82
 const ACCELERATION := 12.0
 ## He throws punches from this far (centre to centre); his fist reaches about 1.6 m.
 const PUNCH_RANGE := 1.35
@@ -121,6 +123,7 @@ var state := State.LURK
 var _player: Node3D
 var _player_stats: SurvivalStats
 var _model: CharacterModel
+var _vocals: Vocals
 var _fists: Fists
 var _rng := RandomNumberGenerator.new()
 var _knockback := Vector3.ZERO
@@ -196,6 +199,16 @@ func _ready() -> void:
 	add_child(_fists)
 	_fists.bind(self, stats, _model)
 	_fists.damage_scale = DAMAGE_SCALE
+
+	var footsteps := Footsteps.new()
+	footsteps.name = "Footsteps"
+	add_child(footsteps)
+	footsteps.bind(self, _model, 1.0)
+	_vocals = Vocals.new()
+	_vocals.name = "Vocals"
+	_vocals.pitch = VOICE_PITCH
+	add_child(_vocals)
+
 	# Once the rest of the level is in the tree.
 	_build_navigation.call_deferred()
 
@@ -277,6 +290,7 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	health_changed.emit(stats.health, MAX_HEALTH)
 	if stats.dead:
 		return  # _on_died takes it from here.
+	_vocals.hurt()
 	if state in [State.LURK, State.RETURN]:
 		_engage()
 	_recent_hits = _recent_hits + 1 if _since_hit < HIT_MEMORY else 1
@@ -642,6 +656,7 @@ func _on_died() -> void:
 	_stop_attack()
 	$Collision.set_deferred("disabled", true)
 	_model.play_action("death")
+	_vocals.death()
 	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
 	_body.active = true
 	set_meta("died_at", Time.get_ticks_msec())

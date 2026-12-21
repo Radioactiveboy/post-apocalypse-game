@@ -26,13 +26,20 @@ var dead := false
 ## False for characters that don't eat or drink (such as enemies): hunger and
 ## thirst stay put and health doesn't regenerate on its own.
 var has_needs := true
+## Seconds alive since the last spawn, and seconds since dying.
+var time_alive := 0.0
+var time_dead := 0.0
+## What killed the character, for the death screen.
+var cause_of_death := ""
 
 var _since_stamina_use := 0.0
 
 
 func _process(delta: float) -> void:
 	if dead:
+		time_dead += delta
 		return
+	time_alive += delta
 	if has_needs:
 		hunger = maxf(hunger - HUNGER_PER_SECOND * delta, 0.0)
 		thirst = maxf(thirst - THIRST_PER_SECOND * delta, 0.0)
@@ -53,7 +60,7 @@ func _process(delta: float) -> void:
 
 	changed.emit()
 	if health <= 0.0:
-		_die()
+		_die("DEHYDRATION" if thirst <= 0.0 else "STARVATION")
 
 
 func can_sprint() -> bool:
@@ -94,7 +101,7 @@ func damage(amount: float) -> void:
 	health = maxf(health - amount, 0.0)
 	changed.emit()
 	if health <= 0.0:
-		_die()
+		_die("BLUNT TRAUMA")
 
 
 func reset() -> void:
@@ -104,12 +111,16 @@ func reset() -> void:
 	thirst = 80.0
 	exhausted = false
 	dead = false
+	time_alive = 0.0
+	time_dead = 0.0
+	cause_of_death = ""
 	changed.emit()
 
 
-func _die() -> void:
+func _die(cause: String) -> void:
 	if dead:
 		return
 	dead = true
+	cause_of_death = cause
 	changed.emit()
 	died.emit()
