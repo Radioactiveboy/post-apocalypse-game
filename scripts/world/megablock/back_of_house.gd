@@ -41,6 +41,12 @@ const ROOM_DOOR_IN := 0.5
 const ROOM_DOOR_OUT := 3.5
 const ROOM_HALF_DEPTH := (ROW_END - 0.3 - ROW_START) / 2.0
 const CARGO_NAMES: Array[String] = ["CARGO 14-S", "CARGO 3-E", "CARGO 9-N", "CARGO 11-W"]
+## The transit gate's blast doors (south side) open onto the Hive outside,
+## so the gate's outer lock housing fills the back lane behind them: the
+## lane stops at a bulkhead either side, x = ±GATE_HALF.
+const GATE_SIDE := 0
+const GATE_HALF := 9.0
+const BULKHEAD := 0.8
 
 var level: Megablock
 var _rng := RandomNumberGenerator.new()
@@ -639,36 +645,40 @@ func build_back_lane(root: Node3D, side: int) -> void:
 		batch.rod(steel, 0.1, Vector3(x, 0.0, wall_z - 0.05), Vector3(x, 3.6, wall_z - 0.05))
 		batch.box(steel, Vector3(0.12, 1.2, 0.4), Transform3D(Basis.IDENTITY, Vector3(x + 2.0, 3.9, wall_z - 0.15)), false)
 		x += 11.0 + _rng.randf_range(-2.0, 2.0)
-	# The cargo door in the middle: big, sealed, striped.
-	batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(7.0, 5.6, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.8, LANE_END - 0.1)), false)
-	batch.box(MegablockKit.metal_panel(Color(0.38, 0.35, 0.3)), Vector3(6.0, 5.0, 0.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.5, LANE_END - 0.3)))
-	for k in 5:
-		batch.box(steel, Vector3(5.8, 0.1, 0.08), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8 + k * 0.9, LANE_END - 0.42)), false)
-	batch.box(MegablockKit.hazard_stripes(), Vector3(6.0, 0.5, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.25, LANE_END - 0.44)), false)
-	batch.box(MegablockKit.hazard_stripes(), Vector3(7.0, 0.4, 0.34), Transform3D(Basis.IDENTITY, Vector3(0.0, 5.6, LANE_END - 0.27)), false)
-	batch.box(MegablockKit.glow(Color(1.0, 0.25, 0.1), 2.5), Vector3(0.3, 0.3, 0.1), Transform3D(Basis.IDENTITY, Vector3(4.0, 5.0, LANE_END - 0.35)), false)
-	level.add_hook("atmo_beacon", frame * Vector3(4.0, 5.0, LANE_END - 0.5), {"color": Color(1.0, 0.25, 0.1)})
+	# The cargo door in the middle: big, sealed, striped. (Not on the gate
+	# side, where the middle of the lane is the gate's lock housing.)
+	if side == GATE_SIDE:
+		_gate_bulkheads(batch, root)
+	else:
+		_cargo_door(batch, steel, frame)
 	# Dumpsters against the outer wall, rubbish along the rooms.
 	var spots: Array[float] = [-37.0, -9.0, 9.5, 30.0]
 	for i in spots.size():
-		if (i + side) % 4 == 3:
+		if (i + side) % 4 == 3 or gate_blocks(side, spots[i], 3.5):
 			continue
 		_dumpster(batch, root, Vector3(spots[i] + _rng.randf_range(-2.0, 2.0), 0.0, LANE_END - 1.0), _rng.randf_range(-8.0, 8.0))
 	var openings: Array[float] = [room_center(false) + ROOM_DOOR_OUT, room_center(true) + ROOM_DOOR_OUT, CROSS_X[0], CROSS_X[1]]
 	for i in 5:
 		var px := lerpf(-40.0, 40.0, (i + _rng.randf()) / 5.0)
-		if _near_any(px, openings, 2.5):
+		if _near_any(px, openings, 2.5) or gate_blocks(side, px, 2.5):
 			continue
 		MegablockKit.rubbish_pile(root, Vector3(px, 0.0, ROW_END + 0.9), _rng.randf_range(0.7, 1.2), 400 + side * 10 + i)
 		GrimeKit.model(root, "trashbag", Vector3(px + 1.2, 0.0, ROW_END + 0.6), _rng.randf() * 360.0, 1.0, false)
 	for i in 4:
 		var cx := lerpf(-36.0, 36.0, i / 3.0) + _rng.randf_range(-3.0, 3.0)
+		if gate_blocks(side, cx, 3.5):
+			continue
 		MegablockKit.cable_run(root, Vector3(cx, 7.5, ROW_END), Vector3(cx + _rng.randf_range(-3.0, 3.0), 7.0, LANE_END), 0.8, 2)
 	for i in 6:
 		var cx := lerpf(-40.0, 40.0, i / 5.0)
+		if gate_blocks(side, cx, 0.0):
+			continue
 		MegablockKit.litter(root, Vector3(cx, 0.0, mid_z), 3.0, 30, 1500 + side * 11 + i)
 	for i in 4:
-		MegablockKit.decal(root, ["puddle", "oil", "dirt", "puddle"][i], Vector3(_rng.randf_range(-40.0, 40.0), 0.0, mid_z + _rng.randf_range(-1.0, 1.0)), Vector3(_rng.randf_range(2.0, 4.0), 0.0, 2.5), _rng.randf() * 360.0)
+		var dx := _rng.randf_range(-40.0, 40.0)
+		if gate_blocks(side, dx, 2.0):
+			dx = -dx * 2.0 if absf(dx) < 20.0 else -dx
+		MegablockKit.decal(root, ["puddle", "oil", "dirt", "puddle"][i], Vector3(dx, 0.0, mid_z + _rng.randf_range(-1.0, 1.0)), Vector3(_rng.randf_range(2.0, 4.0), 0.0, 2.5), _rng.randf() * 360.0)
 	MegablockKit.wall_decal(root, "stencil_sector", Vector3(-30.0, 2.2, LANE_END - 0.01), Vector2(1.6, 1.6), 180.0)
 	MegablockKit.wall_decal(root, "graffiti_2", Vector3(18.0, 1.6, LANE_END - 0.01), Vector2(3.0, 1.6), 180.0)
 	_corner_yard(batch, root, side)
@@ -679,8 +689,90 @@ func build_back_lane(root: Node3D, side: int) -> void:
 		_lane_lamp(root, Vector3(lx, 4.8, LANE_END - 0.9), Color(1.0, 0.72, 0.4), PracticalLight.Kind.FLUORESCENT if lx < 0.0 else PracticalLight.Kind.STEADY)
 	level.add_hook("atmo_dust", frame * Vector3(0.0, 3.0, mid_z), {"extents": (frame.basis * Vector3(44.0, 3.0, 2.5)).abs(), "strength": 0.5})
 	level.add_hook("atmo_steam_vent", frame * Vector3(-14.0, 3.6, wall_z - 0.3), {"direction": frame.basis * Vector3.FORWARD, "strength": 0.5})
-	level.add_hook("atmo_drip", frame * Vector3(-6.0, h - 0.2, mid_z))
+	level.add_hook("atmo_drip", frame * Vector3(-6.0 if side != GATE_SIDE else -12.0, h - 0.2, mid_z))
 	level.add_hook("atmo_drip", frame * Vector3(26.0, h - 0.2, mid_z + 1.0))
+
+
+## Whether `x` (give or take `margin`) on this side's back lane is inside the
+## transit gate's lock housing, out of reach.
+static func gate_blocks(side: int, x: float, margin: float) -> bool:
+	return side == GATE_SIDE and absf(x) < GATE_HALF + margin
+
+
+## The big sealed cargo door in the middle of a side's outer wall.
+func _cargo_door(batch: MeshBatch, steel: Material, frame: Transform3D) -> void:
+	batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(7.0, 5.6, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.8, LANE_END - 0.1)), false)
+	batch.box(MegablockKit.metal_panel(Color(0.38, 0.35, 0.3)), Vector3(6.0, 5.0, 0.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.5, LANE_END - 0.3)))
+	for k in 5:
+		batch.box(steel, Vector3(5.8, 0.1, 0.08), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8 + k * 0.9, LANE_END - 0.42)), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(6.0, 0.5, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.25, LANE_END - 0.44)), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(7.0, 0.4, 0.34), Transform3D(Basis.IDENTITY, Vector3(0.0, 5.6, LANE_END - 0.27)), false)
+	batch.box(MegablockKit.glow(Color(1.0, 0.25, 0.1), 2.5), Vector3(0.3, 0.3, 0.1), Transform3D(Basis.IDENTITY, Vector3(4.0, 5.0, LANE_END - 0.35)), false)
+	level.add_hook("atmo_beacon", frame * Vector3(4.0, 5.0, LANE_END - 0.5), {"color": Color(1.0, 0.25, 0.1)})
+
+
+## The two bulkheads across the gate side's lane, either side of the transit
+## gate's lock housing: full-height walls faced with blast plate, a welded
+## hatch, a stencil and a red beacon, so the lane reads as a dead end rather
+## than a way round behind the blast doors. (The gate side's frame is the
+## world's, so positions here are world positions too.)
+func _gate_bulkheads(batch: MeshBatch, root: Node3D) -> void:
+	var h := Megablock.CEILING
+	var z0 := ROW_END - 0.3
+	var length := LANE_END - z0
+	var zc := (z0 + LANE_END) / 2.0
+	var steel := MegablockKit.metal_panel(Color(0.36, 0.36, 0.34))
+	var plate := MegablockKit.metal_panel(Color(0.26, 0.27, 0.27))
+	var hazard := MegablockKit.hazard_stripes()
+	var rust := MegablockKit.rusted_metal()
+	for s: float in [-1.0, 1.0]:
+		var face := s * (GATE_HALF + BULKHEAD / 2.0)
+		var rot := deg_to_rad(s * 90.0)
+		# The wall itself, solid, then the plate on its lane face.
+		batch.box(MegablockKit.concrete(), Vector3(BULKHEAD, h, length), Transform3D(Basis.IDENTITY, Vector3(s * GATE_HALF, h / 2.0, zc)))
+		for z: float in [z0 + 0.25, LANE_END - 0.25]:
+			batch.box(steel, Vector3(0.35, h, 0.45), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.17, h / 2.0, z)))
+		batch.box(plate, Vector3(0.14, 7.2, length - 0.9), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.07, 3.6, zc)), false)
+		for k in 6:
+			batch.box(steel, Vector3(0.1, 0.14, length - 1.0), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.18, 0.9 + k * 1.15, zc)), false)
+		batch.box(hazard, Vector3(0.06, 0.7, length - 0.9), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.24, 0.35, zc)), false)
+		batch.box(hazard, Vector3(0.4, 0.45, length), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.2, 7.45, zc)), false)
+		# A maintenance hatch, welded shut and chained for good measure.
+		var hatch_z := zc - s * 1.1
+		batch.box(MegablockKit.metal_panel(Color(0.33, 0.3, 0.26)), Vector3(0.1, 2.2, 1.2), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.28, 1.1, hatch_z)), false)
+		batch.cylinder(MegablockKit.flat(Color(0.55, 0.12, 0.1), 0.6, 0.4), 0.28, 0.06, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(face + s * 0.36, 1.2, hatch_z)), true)
+		for dz: float in [-0.62, 0.62]:
+			batch.box(rust, Vector3(0.04, 2.2, 0.06), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.34, 1.1, hatch_z + dz)), false)
+		var chain := MegablockKit.flat(Color(0.3, 0.28, 0.25), 0.5, 0.8)
+		batch.rod(chain, 0.03, Vector3(face + s * 0.38, 1.7, hatch_z - 0.7), Vector3(face + s * 0.38, 0.7, hatch_z + 0.7))
+		batch.rod(chain, 0.03, Vector3(face + s * 0.38, 0.7, hatch_z - 0.7), Vector3(face + s * 0.38, 1.7, hatch_z + 0.7))
+		# A fat conduit running into the housing up high.
+		batch.rod(rust, 0.3, Vector3(face + s * 3.0, 8.4, zc + 0.6), Vector3(face, 8.4, zc + 0.6))
+		batch.cylinder(steel, 0.42, 0.12, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(face + s * 0.1, 8.4, zc + 0.6)), true)
+		# Red beacon over it all.
+		var beacon := Vector3(face + s * 0.3, 8.0, zc - 1.4)
+		batch.box(MegablockKit.glow(Color(1.0, 0.15, 0.05), 3.0), Vector3(0.2, 0.3, 0.3), Transform3D(Basis.IDENTITY, beacon), false)
+		level.add_hook("atmo_beacon", beacon, {"color": Color(1.0, 0.15, 0.05)})
+		var light := OmniLight3D.new()
+		light.name = "BulkheadLight"
+		light.light_color = Color(1.0, 0.2, 0.1)
+		light.light_energy = 1.0
+		light.omni_range = 7.0
+		light.position = beacon + Vector3(s * 1.0, -1.0, 0.0)
+		root.add_child(PracticalLight.make(light, PracticalLight.Kind.STEADY))
+		var stencil := Label3D.new()
+		stencil.name = "BulkheadStencil"
+		stencil.text = "TRANSIT GATE 14-S\nOUTER LOCK HOUSING\n- NO ACCESS -"
+		stencil.font_size = 56
+		stencil.pixel_size = 0.006
+		stencil.modulate = Color(0.9, 0.85, 0.7)
+		stencil.outline_size = 0
+		stencil.position = Vector3(face + s * 0.2, 4.6, zc)
+		stencil.rotation.y = rot
+		root.add_child(stencil)
+		MegablockKit.wall_decal(root, "rust_streak", Vector3(face + s * 0.26, 5.0, zc + 1.2), Vector2(1.4, 3.0), s * 90.0)
+		MegablockKit.rubbish_pile(root, Vector3(face + s * 1.2, 0.0, LANE_END - 1.0), 0.9, 640 + int(s))
+		level.add_hook("atmo_hum", Vector3(face + s * 0.3, 2.5, zc), {"strength": 0.8})
 
 
 ## The yard where this side's lane turns the corner (x and z 44.6..58).
