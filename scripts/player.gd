@@ -4,7 +4,7 @@ extends CharacterBody3D
 ## body (search it, examine it, pick its lock: see LootMenu), 1/2/3 to eat, drink or heal,
 ## U for the character menu (Tab or I opens it on the backpack, J on the
 ## journal, M on the map), left click to punch. Click the window to capture
-## the mouse, Esc to release it.
+## the mouse, Alt to free it again (PauseMenu), Esc to pause.
 
 signal prompt_changed(text: String)
 signal message(text: String)
@@ -193,8 +193,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("attack"):
 		if not stats.dead:
 			_fists.punch(-_pivot.global_basis.z)
-	elif event.is_action_pressed("release_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_pivot.rotation.y -= event.relative.x * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity
 		_boom.rotation.x = clampf(_boom.rotation.x - event.relative.y * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity, MIN_PITCH, MAX_PITCH)
