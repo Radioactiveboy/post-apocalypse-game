@@ -37,6 +37,20 @@ const TURN_RATE := 5.0
 ## Stuck if slower than this for STUCK_TIME seconds while trying to walk.
 const STUCK_SPEED := 0.15
 const STUCK_TIME := 2.5
+## Close enough to the end of the path, measured on the flat. The baked
+## navigation mesh floats a little above the floor, so the agent's own 3D
+## check can stay a hair short for ever and leave them jittering on the spot.
+const ARRIVE_DISTANCE := 0.4
+## Also blocked if the path left to walk hasn't shrunk by PROGRESS_STEP metres
+## in PROGRESS_TIME seconds: circling a waypoint, or shoved back and forth by
+## avoidance, without ever slowing down enough to count as stuck.
+const PROGRESS_STEP := 0.5
+const PROGRESS_TIME := 4.0
+## Stuck on the way somewhere (someone kneeling across the path, shoved up
+## against a barrel), they first step aside this far and try again, up to
+## DETOURS times a trip, before giving up with `blocked`.
+const DETOUR_STEP := 1.4
+const DETOURS := 2
 const TALK_RADIUS := 1.2
 ## Townsfolk tread softer than the player, and are heard only close by.
 const FOOTSTEP_DB := -5.0
@@ -87,6 +101,11 @@ var _speed := WALK_SPEED
 var _safe_velocity := Vector3.ZERO
 var _face_point := Vector3.INF
 var _stuck_time := 0.0
+var _best_remaining := INF
+var _progress_time := 0.0
+## Where they're really going while side-stepping; INF when not.
+var _goal := Vector3.INF
+var _detours := 0
 var _action := ""
 var _idle := ""
 var _chatter: AudioStreamPlayer3D
@@ -172,12 +191,15 @@ func walk_to(target: Vector3, run := false) -> void:
 	_speed = RUN_SPEED if run else WALK_SPEED
 	agent.target_position = target
 	_walking = true
-	_stuck_time = 0.0
+	_goal = Vector3.INF
+	_detours = 0
+	_reset_progress()
 	_face_point = Vector3.INF
 
 
 func stop() -> void:
 	_walking = false
+	_goal = Vector3.INF
 	if agent:
 		agent.target_position = global_position
 
@@ -275,11 +297,18 @@ func _physics_process(delta: float) -> void:
 
 	var desired := Vector3.ZERO
 	if _walking and not in_conversation:
-		if agent.is_navigation_finished():
-			_walking = false
-			arrived.emit()
+		var next := agent.get_next_path_position()
+		if agent.is_navigation_finished() or _flat_distance(agent.get_final_position()) < ARRIVE_DISTANCE:
+			if _goal != Vector3.INF:
+				# Stepped aside: on with the real trip.
+				agent.target_position = _goal
+				_goal = Vector3.INF
+				_reset_progress()
+			else:
+				_walking = false
+				agent.target_position = global_position
+				arrived.emit()
 		else:
-			var next := agent.get_next_path_position()
 			var to_next := next - global_position
 			to_next.y = 0.0
 			if to_next.length_squared() > 0.0001:
@@ -293,10 +322,69 @@ func _physics_process(delta: float) -> void:
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	if _walking and not in_conversation:
 		_stuck_time = _stuck_time + delta if flat.length() < STUCK_SPEED else 0.0
-		if _stuck_time > STUCK_TIME:
-			_walking = false
-			blocked.emit()
+		_progress_time += delta
+		var remaining := _remaining_path()
+		if remaining < _best_remaining - PROGRESS_STEP:
+			_best_remaining = remaining
+			_progress_time = 0.0
+		if _stuck_time > STUCK_TIME or _progress_time > PROGRESS_TIME:
+			if not _side_step():
+				_walking = false
+				_goal = Vector3.INF
+				agent.target_position = global_position
+				blocked.emit()
 	_turn_and_animate(flat, delta)
+
+
+func _reset_progress() -> void:
+	_stuck_time = 0.0
+	_best_remaining = INF
+	_progress_time = 0.0
+
+
+## Heads for a reachable point a step to one side (and a little back) of the
+## way they were going, then carries on to the real target. False once the
+## trip's detours are used up or there's nowhere to step to.
+func _side_step() -> bool:
+	if _detours >= DETOURS:
+		return false
+	_detours += 1
+	var goal := _goal if _goal != Vector3.INF else agent.target_position
+	var ahead := agent.get_next_path_position() - global_position
+	ahead.y = 0.0
+	if ahead.length_squared() < 0.01:
+		ahead = goal - global_position
+		ahead.y = 0.0
+	if ahead.length_squared() < 0.01:
+		return false
+	ahead = ahead.normalized()
+	var side := ahead.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
+	var map := get_world_3d().navigation_map
+	for turn: float in [1.0, -1.0]:
+		var target := global_position + (side * turn - ahead * 0.4) * DETOUR_STEP
+		var point := NavigationServer3D.map_get_closest_point(map, target)
+		if _flat_distance(point) > DETOUR_STEP * 0.5:
+			_goal = goal
+			agent.target_position = point
+			_reset_progress()
+			return true
+	return false
+
+
+func _flat_distance(point: Vector3) -> float:
+	return Vector2(point.x - global_position.x, point.z - global_position.z).length()
+
+
+## How far there is still to walk along the current path, on the flat.
+func _remaining_path() -> float:
+	var path := agent.get_current_navigation_path()
+	var index := agent.get_current_navigation_path_index()
+	if path.is_empty() or index >= path.size():
+		return _flat_distance(agent.target_position)
+	var total := _flat_distance(path[index])
+	for i in range(index, path.size() - 1):
+		total += Vector2(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z).length()
+	return total
 
 
 func _turn_and_animate(flat: Vector3, delta: float) -> void:

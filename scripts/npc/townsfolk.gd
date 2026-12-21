@@ -11,6 +11,10 @@ extends Node3D
 const SPOT_GROUP := "npc_spot"
 ## Time between any two NPCs calling out, so they don't all shout at once.
 const BARK_GAP_MS := 6000
+## How far from a spot a loiterer stands to watch it (metres, min and max).
+const LOITER_DISTANCE := Vector2(2.2, 3.5)
+## A loiterer walks at least this far, so they don't shuffle a step at a time.
+const LOITER_MIN_TRIP := 6.0
 
 ## Where NPCs can walk: the navigation mesh is only baked inside this box.
 @export var bounds := AABB(Vector3(-31.5, -0.5, -31.5), Vector3(63.0, 3.5, 63.0))
@@ -61,6 +65,33 @@ func claim_spot(tasks: Array[String], npc: Npc) -> Marker3D:
 
 func release_spot(spot: Marker3D) -> void:
 	_claims.erase(spot)
+
+
+## Somewhere to drift over to when there's nothing to do: a reachable point a
+## few metres off one of the spots, at least LOITER_MIN_TRIP away from `from`,
+## so a wanderer goes to stand and watch something (the noodle counter, the
+## fire, someone at work) instead of shuffling to an empty patch of floor.
+## Spots someone is busy at come up more often. Returns {"point", "look"}, the
+## look being where to face once there.
+func loiter_point(from: Vector3) -> Dictionary:
+	var map := get_world_3d().navigation_map
+	var picks: Array[Marker3D] = []
+	for spot in _spots:
+		if Vector2(spot.global_position.x - from.x, spot.global_position.z - from.z).length() < LOITER_MIN_TRIP:
+			continue
+		picks.append(spot)
+		if _claims.has(spot):
+			picks.append(spot)
+	picks.shuffle()
+	for spot: Marker3D in picks.slice(0, 6):
+		var angle := randf() * TAU
+		var distance := randf_range(LOITER_DISTANCE.x, LOITER_DISTANCE.y)
+		var target := spot.global_position + Vector3(cos(angle), 0.0, sin(angle)) * distance
+		var point := NavigationServer3D.map_get_closest_point(map, target)
+		if Vector2(point.x - target.x, point.z - target.z).length() < 0.6:
+			return {"point": point, "look": spot.global_position + Vector3.UP * 1.2}
+	var point := random_point()
+	return {"point": point, "look": point + (point - from).normalized() * 4.0 + Vector3.UP * 1.6}
 
 
 ## A random reachable point near the middle of the level.
