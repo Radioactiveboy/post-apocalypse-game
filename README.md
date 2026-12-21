@@ -245,7 +245,7 @@ recorded announcements (`scripts/audio/pa_system.gd`), with the music and
 background dipping under it so the words carry. It waits while you're in
 a conversation. The 18 lines in `assets/audio/pa/` are spoken by an offline
 neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
-LibriTTS model), then vocoded, put through an overdriven tannoy and the shaft's
+LibriTTS model), then lightly vocoded, put through a tinny tannoy and the shaft's
 echo by `tools/audio/pa_announcements.py`; edit `LINES` there and re-run to
 change them (the script's header says how to get the voice). The voice model
 is trained on [LibriTTS](https://www.openslr.org/60/) (CC BY 4.0, Zen et al.
