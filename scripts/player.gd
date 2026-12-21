@@ -51,6 +51,8 @@ var stats: SurvivalStats
 var inventory := Inventory.new()
 var equipment := Equipment.new()
 var journal := Journal.new()
+## Quests under way (see QuestLog); written into the journal as they move on.
+var quests := QuestLog.new()
 ## Standing with each faction (see Factions); shown on the Relations page.
 var relations := Relations.new()
 ## True while a menu (the character menu, a conversation, a search) is open:
@@ -93,6 +95,7 @@ func _ready() -> void:
 	_build_interact_area()
 	_give_starting_items()
 	journal.add_starting_entries()
+	quests.journal = journal
 	collision_mask |= ENEMY_LAYER
 
 

@@ -7,7 +7,7 @@ extends RefCounted
 signal changed
 
 ## Section order on the journal page.
-const CATEGORIES: Array[String] = ["Leads", "Notes"]
+const CATEGORIES: Array[String] = ["Quests", "Leads", "Notes"]
 
 ## What the survivor has already written down when the game starts.
 const STARTING := [
@@ -17,13 +17,6 @@ const STARTING := [
 		"title": "Find a way out",
 		"place": "Transit Gate 14-S",
 		"text": "Blast doors on the south gate are down and welded at the seams. Nobody's going out that way, and nothing's coming in. No food deliveries, no water trucks.\n\nSomebody in this block knows a way out. Someone always does.",
-	},
-	{
-		"id": "lifts",
-		"category": "Leads",
-		"title": "The lifts are dead",
-		"place": "Hab lift lobby, north side",
-		"text": "Hab Lifts 1 to 3, no power. One call light still glows red like it's waiting for someone. Forty-eight floors of people up there and not one of them coming down.\n\nIf the stair cores in the corners aren't sealed, that's the way up.",
 	},
 	{
 		"id": "heights",
@@ -56,6 +49,9 @@ const STARTING := [
 ]
 
 var entries: Array[Dictionary] = []
+## The id of the entry written or rewritten most recently, so the journal
+## page can open on it.
+var last_written := ""
 
 
 func add_starting_entries() -> void:
@@ -68,8 +64,24 @@ func add(id: String, category: String, title: String, text: String, place: Strin
 	if has(id):
 		return false
 	entries.append({"id": id, "category": category, "title": title, "text": text, "place": place})
+	last_written = id
 	changed.emit()
 	return true
+
+
+## Writes an entry, or rewrites the one with that id in place (a quest's
+## entry is rewritten each time it moves on, see QuestLog).
+func write(id: String, category: String, title: String, text: String, place: String = "") -> void:
+	for entry in entries:
+		if entry["id"] == id:
+			entry["category"] = category
+			entry["title"] = title
+			entry["text"] = text
+			entry["place"] = place
+			last_written = id
+			changed.emit()
+			return
+	add(id, category, title, text, place)
 
 
 func has(id: String) -> bool:
