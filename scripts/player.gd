@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## Third-person player: WASD to move, Shift to sprint, Space to jump,
-## mouse to look, E to pick things up or use doors and containers, 1/2/3 to eat, drink or heal,
+## mouse to look, E to use doors, talk, or open the menu on a container or a
+## body (search it, examine it, pick its lock: see LootMenu), 1/2/3 to eat, drink or heal,
 ## U for the character menu (Tab or I opens it on the backpack, J on the
 ## journal, M on the map), left click to punch. Click the window to capture
 ## the mouse, Esc to release it.
@@ -24,7 +25,7 @@ const JUMP_STAMINA := 10.0
 const INTERACT_RADIUS := 1.8
 const DROP_DISTANCE := 1.2
 ## What a fresh survivor carries.
-const STARTING_ITEMS := {"straw_hat": 1}
+const STARTING_ITEMS := {"straw_hat": 1, "lockpick": 5}
 ## Drop a rigged humanoid here to replace the capsule (see docs/characters.md).
 const MODEL_PATH := "res://assets/characters/player.glb"
 ## Fighting clips retargeted onto the same skeleton (tools/character/combat.py).
@@ -50,8 +51,19 @@ var stats: SurvivalStats
 var inventory := Inventory.new()
 var equipment := Equipment.new()
 var journal := Journal.new()
-## True while a menu (the character menu) is open: no moving, looking or hotkeys.
-var input_locked := false
+## True while a menu (the character menu, a conversation, a search) is open:
+## no moving, looking or hotkeys, and no interact prompt.
+var input_locked := false:
+	set(value):
+		if value == input_locked:
+			return
+		input_locked = value
+		if not is_inside_tree():
+			return
+		if value:
+			prompt_changed.emit("")
+		else:
+			refresh_prompt()
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _spawn: Vector3
@@ -63,7 +75,7 @@ var _shake_left := 0.0
 var _model: CharacterModel
 var _fists: Fists
 var _interact_area: Area3D
-## The pickup, door or container the interact key acts on.
+## The door, container, body or dropped item the interact key acts on.
 var _focused: Area3D
 
 
@@ -159,15 +171,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		if stats.dead:
 			_respawn()
-		elif _focused is Pickup:
-			_pick_up(_focused as Pickup)
-		elif _focused:
-			_focused.interact(self)
-			# The prompt may change (open/close) or go away (searched).
-			var text: String = _focused.prompt()
-			if text == "":
-				_focused = null
-			prompt_changed.emit(text)
+		else:
+			interact_focused()
 	else:
 		for action: String in Items.USABLE:
 			if event.is_action_pressed(action):
@@ -246,11 +251,13 @@ func _update_shake(delta: float) -> void:
 
 
 func _update_focus() -> void:
+	if input_locked:
+		return
 	var nearest: Area3D = null
 	var nearest_distance := INF
 	if not stats.dead:
 		for area in _interact_area.get_overlapping_areas():
-			# Pickups, plus anything with prompt() and interact(player), such as Door and Stash.
+			# Dropped items, plus anything with prompt() and interact(player), such as Door, Stash and Corpse.
 			if not (area is Pickup or area.has_method("interact")) or area.prompt() == "":
 				continue
 			var distance := global_position.distance_squared_to(area.global_position)
@@ -260,6 +267,34 @@ func _update_focus() -> void:
 	if nearest != _focused:
 		_focused = nearest
 		prompt_changed.emit(nearest.prompt() if nearest else "")
+
+
+## The door, container, body or item in reach that E would act on, or null.
+func focus_target() -> Area3D:
+	return _focused if is_instance_valid(_focused) else null
+
+
+## Uses whatever is in reach: E, or a click on its marker (InteractMarker).
+func interact_focused() -> void:
+	if stats.dead or input_locked or not is_instance_valid(_focused):
+		return
+	if _focused is Pickup:
+		_pick_up(_focused as Pickup)
+		return
+	_focused.interact(self)
+	# The prompt may change (open/close) or go away. A menu that opened
+	# (LootMenu, DialogueBox) hides it and puts it back when it closes.
+	if not input_locked:
+		refresh_prompt()
+
+
+## Shows the prompt for whatever is in reach again, after a menu changed it
+## (a lock picked, a body stripped bare).
+func refresh_prompt() -> void:
+	var text: String = _focused.prompt() if is_instance_valid(_focused) else ""
+	if text == "":
+		_focused = null
+	prompt_changed.emit(text)
 
 
 func _pick_up(pickup: Pickup) -> void:

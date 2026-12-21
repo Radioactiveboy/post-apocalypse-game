@@ -13,8 +13,9 @@ extends CharacterBody3D
 ## often followed by a cross. Each hit you land staggers him and cancels his
 ## punch; take three in a row and he shrugs the next ones off for a moment and
 ## swings back. Get far enough away and he gives up and goes back to his spot.
-## Knocked out, he drops what he has on him; he's back in his corner a while
-## after you've left.
+## Knocked out, he lies where he fell and you can go through his pockets and
+## strip his clothes off him (Corpse); he's back in his corner a while after
+## you've left, dressed again.
 
 signal health_changed(health: float, max_health: float)
 ## True when he starts a fight, false when it's over (either way).
@@ -60,7 +61,9 @@ const LEASH := 16.0
 ## is out of sight, at least RESET_DISTANCE away).
 const DOWN_TIME := 45.0
 const RESET_DISTANCE := 18.0
+## What's in his pockets.
 const LOOT := {"scrap": 2, "canned_food": 1}
+const BODY_DESCRIPTION := "A Kronos Kings enforcer, face down in his own alley. Knuckles split, teeth gone, still warm. Nobody's coming for him."
 
 const AMBUSH_LINES: Array[String] = ["Oi! Pockets. Now.", "Wrong alley, rat.", "Hand it over. All of it."]
 const HURT_LINES: Array[String] = ["Argh!", "Lucky...", "That all you got?"]
@@ -101,6 +104,7 @@ var _armor_left := 0.0
 var _engaged := false
 var _player_was_punching := false
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _body: Corpse
 
 
 func _ready() -> void:
@@ -131,12 +135,39 @@ func _ready() -> void:
 	add_child(_model)
 	ThugLook.apply(_model)
 	_model.snap_facing(lurk_facing)
+	_build_body()
 
 	_fists = Fists.new()
 	_fists.name = "Fists"
 	add_child(_fists)
 	_fists.bind(self, stats, _model)
 	_fists.damage_scale = DAMAGE_SCALE
+
+
+## What's left of him once he's down: pockets and clothes to go through.
+func _build_body() -> void:
+	_body = Corpse.new()
+	_body.name = "Body"
+	_body.display_name = DISPLAY_NAME
+	_body.description = BODY_DESCRIPTION
+	_body.model_path = _model.model_path
+	_body.model = _model
+	_body.look = func(model: Node3D, worn: Equipment) -> void:
+		ThugLook.apply(model)
+		ThugLook.show_worn(model, worn)
+	add_child(_body)
+	_body.equipment.changed.connect(func() -> void: ThugLook.show_worn(_model, _body.equipment))
+	_dress()
+
+
+## Fills his pockets and puts his clothes back on.
+func _dress() -> void:
+	_body.active = false
+	_body.searched = false
+	_body.contents = LOOT.duplicate()
+	_body.equipment.clear()
+	for slot: String in ThugLook.OUTFIT:
+		_body.equipment.wear(slot, ThugLook.OUTFIT[slot])
 
 
 func bind(player: Node3D, player_stats: SurvivalStats) -> void:
@@ -366,27 +397,16 @@ func _on_died() -> void:
 	$Collision.set_deferred("disabled", true)
 	_model.play_action("death")
 	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
-	_drop_loot.call_deferred()
+	_body.active = true
 	defeated.emit()
 	if _engaged:
 		_engaged = false
 		engaged_changed.emit(false)
 
 
-func _drop_loot() -> void:
-	var i := 0
-	for id: String in LOOT:
-		var pickup := Pickup.new()
-		pickup.item_id = id
-		pickup.amount = LOOT[id]
-		get_parent().add_child(pickup)
-		var side := _model.global_basis.x * (0.5 if i == 0 else -0.5)
-		pickup.global_position = global_position + _flat(side) + Vector3.UP * 0.05
-		i += 1
-
-
 ## Back in his corner, fresh, as if it never happened.
 func _reset() -> void:
+	_dress()
 	stats.reset()
 	stats.health = MAX_HEALTH
 	$Collision.disabled = false

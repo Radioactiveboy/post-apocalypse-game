@@ -1,7 +1,8 @@
 class_name CharacterPreview
 extends SubViewportContainer
-## A live 3D view of the player's character wearing their equipment, for the
-## equipment tab. Drag sideways to turn the character around.
+## A live 3D view of a character wearing their equipment, for the equipment
+## tab (and a looted body's, see LootMenu). Drag sideways to turn the
+## character around.
 
 const TURN_SPEED := 0.012
 
@@ -9,6 +10,11 @@ var _turntable: Node3D
 var _viewport: SubViewport
 var _model: CharacterModel
 var _equipment: Equipment
+var _key: DirectionalLight3D
+var _rim: DirectionalLight3D
+## Optional: dresses the model as someone else once it's loaded, and again
+## whenever the equipment changes. Called as dress.call(model, equipment).
+var dress: Callable
 
 
 func _init(model_path: String, equipment: Equipment, view_size: Vector2i) -> void:
@@ -38,16 +44,16 @@ func _init(model_path: String, equipment: Equipment, view_size: Vector2i) -> voi
 	_viewport.add_child(camera)
 	camera.look_at_from_position(Vector3(0.0, 1.45, 4.4), Vector3(0.0, 0.96, 0.0))
 
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-30.0, 35.0, 0.0)
-	key.light_color = Color(1.0, 0.9, 0.75)
-	key.light_energy = 1.2
-	_viewport.add_child(key)
-	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-20.0, 200.0, 0.0)
-	rim.light_color = Color(0.6, 0.7, 0.9)
-	rim.light_energy = 0.8
-	_viewport.add_child(rim)
+	_key = DirectionalLight3D.new()
+	_key.rotation_degrees = Vector3(-30.0, 35.0, 0.0)
+	_key.light_color = Color(1.0, 0.9, 0.75)
+	_key.light_energy = 1.2
+	_viewport.add_child(_key)
+	_rim = DirectionalLight3D.new()
+	_rim.rotation_degrees = Vector3(-20.0, 200.0, 0.0)
+	_rim.light_color = Color(0.6, 0.7, 0.9)
+	_rim.light_energy = 0.8
+	_viewport.add_child(_rim)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
@@ -65,6 +71,19 @@ func _ready() -> void:
 	var gear := GearVisuals.new()
 	_turntable.add_child(gear)
 	gear.bind(_model, _equipment)
+	if dress.is_valid():
+		_redress()
+		_equipment.changed.connect(_redress)
+
+
+## Recolours the key and rim lights (a body gets a colder, bloodier light).
+func set_mood(key_color: Color, rim_color: Color) -> void:
+	_key.light_color = key_color
+	_rim.light_color = rim_color
+
+
+func _redress() -> void:
+	dress.call(_model, _equipment)
 
 
 func _gui_input(event: InputEvent) -> void:

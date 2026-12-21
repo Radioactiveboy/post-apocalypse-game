@@ -154,6 +154,9 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or event.is_echo():
 		return
+	# Searching or picking a lock has the keys to itself.
+	if not is_open and LootMenu.is_busy(get_tree()):
+		return
 	if event.is_action_pressed("character_menu"):
 		toggle()
 	elif is_open and event.is_action_pressed("release_mouse"):
