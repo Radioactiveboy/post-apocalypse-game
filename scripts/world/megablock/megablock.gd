@@ -115,6 +115,9 @@ func _ready() -> void:
 	tower.shaft_half = ATRIUM_HALF
 	tower.facade_z = 21.2
 	add_child(tower)
+	var first_floor := FirstFloor.new()
+	first_floor.name = "FirstFloor"
+	add_child(first_floor)
 	_build_memorial()
 	_build_noodle_stall(Vector3(-3.0, 0.0, -12.5))
 	_build_benches()
