@@ -116,6 +116,7 @@ func _ready() -> void:
 	_build_memorial()
 	_build_noodle_stall(Vector3(-3.0, 0.0, -12.5))
 	_build_benches()
+	_build_east_stair()
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
 	_add_townsfolk()
@@ -166,8 +167,13 @@ func _build_side(side: int) -> void:
 		var width := minf(SLOT_WIDTH, BACK_OUTER - x)
 		for span: Vector2 in [Vector2(CONCOURSE_INNER, OUTER + 0.6), Vector2(OUTER + 0.6, BACK_OUTER)]:
 			var batch := MeshBatch.new()
-			var depth := span.y - span.x
-			batch.box(MegablockKit.concrete(), Vector3(width, CEILING_THICKNESS, depth), Transform3D(Basis.IDENTITY, Vector3(x + width / 2.0, CEILING + CEILING_THICKNESS / 2.0, span.x + depth / 2.0)), false)
+			var area := Rect2(x, span.x, width, span.y - span.x)
+			# The east stair goes up through a hole in it.
+			var pieces: Array[Rect2] = [area]
+			if side == EastStair.SIDE:
+				pieces = _cut(area, EastStair.CEILING_HOLE)
+			for piece in pieces:
+				batch.box(MegablockKit.concrete(), Vector3(piece.size.x, CEILING_THICKNESS, piece.size.y), Transform3D(Basis.IDENTITY, Vector3(piece.get_center().x, CEILING + CEILING_THICKNESS / 2.0, piece.get_center().y)), false)
 			batch.build(root, "Ceiling%d%s" % [strip, "" if span.x < OUTER else "Back"])
 		x += width
 		strip += 1
@@ -183,6 +189,24 @@ func _build_side(side: int) -> void:
 	_build_back_of_house(root, side)
 	_build_concourse_lights(root, side)
 	_build_concourse_dressing(root, side)
+
+
+## `area` with `hole` taken out, as up to four rectangles.
+static func _cut(area: Rect2, hole: Rect2) -> Array[Rect2]:
+	var pieces: Array[Rect2] = []
+	var h := area.intersection(hole)
+	if not area.intersects(hole) or h.has_area() == false:
+		pieces.append(area)
+		return pieces
+	for r: Rect2 in [
+		Rect2(area.position.x, area.position.y, area.size.x, h.position.y - area.position.y),
+		Rect2(area.position.x, h.end.y, area.size.x, area.end.y - h.end.y),
+		Rect2(area.position.x, h.position.y, h.position.x - area.position.x, h.size.y),
+		Rect2(h.end.x, h.position.y, area.end.x - h.end.x, h.size.y),
+	]:
+		if r.size.x > 0.001 and r.size.y > 0.001:
+			pieces.append(r)
+	return pieces
 
 
 ## Pillars along the atrium edge and the deep beam carrying the first gallery.
@@ -209,6 +233,8 @@ func _build_shops(root: Node3D, side: int) -> void:
 	for slot in SLOTS:
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
+		if EastStair.takes_slot(side, slot):
+			continue  # The stair hall up to the Wesland Working Terminus.
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			if Vector2i(side, slot) == THUG_ALLEY:
@@ -256,6 +282,9 @@ func _build_back_of_house(root: Node3D, side: int) -> void:
 	var gaps: Array[Vector2] = []
 	if hall:
 		gaps.append(Vector2(-8.0, 8.3))
+	if side == EastStair.SIDE:
+		# Bare under the stair's landing bridge (cable trays would cross it).
+		gaps.append(Vector2(EastStair.SLOT_X0, EastStair.SLOT_X1))
 	_back.build_corridor(root, side, gaps, BackOfHouse.corridor_doors())
 	var lights: Array[float] = []
 	for key in ALLEY_SLOTS:
@@ -880,6 +909,16 @@ func _hauler(pos: Vector3, heading: float) -> void:
 	batch.quad(MegablockKit.flat(Color(0.3, 0.33, 0.28)), Vector2(1.8, 1.4), Transform3D(Basis(Vector3.RIGHT, 0.15) * Basis(Vector3.UP, PI), Vector3(0.0, 1.0, -2.45)), Color.WHITE, true)
 	batch.build(root, "Hauler")
 	_clear_world(pos, 3.5)
+
+
+# --- East stair -------------------------------------------------------------
+
+## The stair hall in the east shop row, up to the mezzanine landing (the
+## Wesland Working Terminus door) and on to the first-floor gallery.
+func _build_east_stair() -> void:
+	var stair := EastStair.new()
+	stair.name = "EastStair"
+	add_child(stair)
 
 
 # --- Hooks ------------------------------------------------------------------
