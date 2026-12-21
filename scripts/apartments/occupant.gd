@@ -1,0 +1,444 @@
+class_name Occupant
+extends Npc
+## Someone at home in one of the first-floor flats when you break in (see
+## Apartments, ApartmentInterior). Nobody takes it well.
+##
+## What they do depends on their KINDS entry's "temper":
+##   "cower"  backs into a corner, crouches and begs, shouts at you to keep
+##            away when you come close and, the first time, throws some Kin
+##            at you to make you go. Hit her (or pick a fight from the menu)
+##            and she's cornered: she fights back, weakly, with her fists.
+##   "fight"  tells you you've made a mistake and comes straight at you with
+##            his fists: closes in, jabs, often follows with a cross, backs
+##            off when you crowd him. Each hit you land staggers him.
+## They throw punches with the same Fists as the player and the thug, so the
+## same rules apply. Beaten, they stay dead, and you can go through their
+## pockets and clothes (Corpse). Leave and come back and they remember you.
+##
+## Press the interact key on them for NpcActionMenu: examine, or fight.
+
+signal health_changed(health: float, max_health: float)
+signal engaged_changed(engaged: bool)
+signal defeated
+
+enum Mood { CALM, COWER, FIGHT, STAGGER, DOWN }
+
+const COMBAT_CLIPS := "res://assets/characters/player_combat.glb"
+## Throws punches from this far (centre to centre); a fist reaches about 1.6 m.
+const PUNCH_RANGE := 1.3
+const TOO_CLOSE := 0.8
+const STAGGER_TIME := 0.4
+const KNOCKBACK := 2.2
+const KNOCKBACK_DECAY := 8.0
+## Comes in close enough that she shouts at you.
+const NEAR := 2.0
+## Gives up on you this far away (you've left the flat).
+const LEASH := 16.0
+
+## Who lives where. Keys: name, role, look (NpcLook), face (NpcCast.face_for),
+## voice, temper, health, damage (scale of Fists.MOVES), speed, cooldown
+## (between attacks), combo (chance of a follow-up), examine, body (examine
+## text once dead), loot (pockets), wear (equipment slot -> item), bribe
+## (Kin thrown at you, 0 for none) and lines.
+const KINDS := {
+	"widow": {
+		"name": "Widow Sann", "role": "Old woman",
+		"look": {
+			"outfit": ["donitz_monk_robe", "donitz_monk_robe_hood_down", "shoes03"],
+			"top": Color(0.32, 0.22, 0.2), "hair": Color(0.75, 0.73, 0.7),
+			"height": 0.9, "build": 0.86,
+			"gear": [["scarf", Color(0.5, 0.12, 0.1)]],
+		},
+		"face": {"seed": 4402, "age": 0.95},
+		"voice": {"pitch": 205.0, "vowels": "eio", "rasp": 0.3, "rate": 1.35},
+		"temper": "cower",
+		"health": 40.0, "damage": 0.4, "speed": 2.6, "cooldown": Vector2(1.2, 2.2), "combo": 0.2,
+		"examine": "A tiny old woman in a threadbare robe, a red shawl clutched round her shoulders. She's shaking, but her eyes don't leave you. A rosary of brass chits is wound round one fist.",
+		"body": "Widow Sann, curled on her own floor beside the shrine. The candles are still burning. Somebody will notice the smell in a week or two.",
+		"loot": {"imperial_kin": 6, "water": 1},
+		"wear": {"torso": "stained_sweater"},
+		"bribe": 12,
+		"lines": {
+			"break_in": ["Who's there?! Get out! GET OUT!", "Thief! Thief in my home!"],
+			"back": ["You came back?! Emperor save me...", "Not again. Please, not again."],
+			"cower": ["Emperor protect me...", "Take what you want, just don't hurt me.", "I've nothing. I've nothing!", "My son works the docks. He'll find you.", "Help! Somebody, help!"],
+			"near": ["Stay back!", "Don't you touch me!", "Keep away from me!"],
+			"bribe": ["Here! Take it! Just go!"],
+			"fight": ["Get away from me!", "I'll scratch your eyes out!", "Emperor give me strength!"],
+			"hurt": ["Ah!", "Please!", "Mercy!"],
+			"win": ["Thief! Let the wardens have what's left of you."],
+		},
+	},
+	"docker": {
+		"name": "Dagan Korven", "role": "Dock loader",
+		"look": {
+			"outfit": ["male_worksuit01", "rehmanpolanski_viking_boots", "toigo_gloves_short", "wdg_scruffy_beard"],
+			"top": Color(0.32, 0.3, 0.26), "legs": Color(0.3, 0.29, 0.26), "boots": Color(0.25, 0.2, 0.15),
+			"height": 1.08, "build": 1.22, "bald": true,
+			"gear": [["apron", Color(0.28, 0.22, 0.16)]],
+		},
+		"face": {"seed": 5150, "age": 0.45},
+		"voice": {"pitch": 82.0, "vowels": "aou", "rasp": 0.5, "rate": 0.9},
+		"temper": "fight",
+		"health": 100.0, "damage": 0.85, "speed": 3.6, "cooldown": Vector2(0.7, 1.4), "combo": 0.6,
+		"examine": "Built like a cargo loader and about as friendly. Forearms like pistons, a union tattoo gone green with age, knuckles scarred white. He's between you and the door and he's not moving.",
+		"body": "Dagan Korven of the Dock 7 Loaders, laid out on his own floor. Took a lot to put him down.",
+		"loot": {"imperial_kin": 18, "scrap": 1, "lockpick": 1},
+		"wear": {"hands": "knuckle_wraps", "feet": "hobnail_boots"},
+		"bribe": 0,
+		"lines": {
+			"break_in": ["You picked the wrong door.", "In MY home? You're dead."],
+			"back": ["Couldn't stay away, eh?", "Round two."],
+			"cower": [],
+			"near": [],
+			"bribe": [],
+			"fight": ["Come here!", "I'll fold you in half.", "Nobody robs Korven.", "Stand still!"],
+			"hurt": ["Hngh!", "That tickled.", "Lucky."],
+			"win": ["And stay down, rat.", "Wardens can scrape you up."],
+		},
+	},
+}
+
+## A key of KINDS.
+var kind := ""
+## The flat they live in (Apartments.UNITS id), for remembering you.
+var unit_id := ""
+## Where they back off to when frightened (world space).
+var cower_spot := Vector3.INF
+var stats: SurvivalStats
+var mood := Mood.CALM
+
+var _spec: Dictionary
+var _lines: Dictionary
+var _fists: Fists
+var _body: Corpse
+var _zone: NpcTalkZone
+var _foe: Node3D
+var _rng := RandomNumberGenerator.new()
+var _knockback := Vector3.ZERO
+var _timer := 0.0
+var _cooldown := 0.0
+var _combo_in := -1.0
+var _chatter_in := 0.0
+var _near_said := 0.0
+var _engaged := false
+var _crouched := false
+
+
+func setup(occupant_kind: String, unit: String) -> void:
+	kind = occupant_kind
+	unit_id = unit
+	_spec = KINDS[kind]
+	_lines = _spec["lines"]
+	npc_id = "apartment_%s" % unit
+	display_name = _spec["name"]
+	role = _spec["role"]
+	voice = _spec["voice"]
+	var dress: Dictionary = (_spec["look"] as Dictionary).duplicate(true)
+	dress["face"] = NpcCast.face_for(_spec["face"])
+	look = dress
+	idle = "Idle_Arms_Crossed" if _spec["temper"] == "fight" else "Idle"
+
+
+func _ready() -> void:
+	super._ready()
+	_rng.randomize()
+	# Enemy layer (player.gd ENEMY_LAYER): the camera's spring arm ignores it.
+	collision_layer = 2
+	collision_mask = 1
+	stats = SurvivalStats.new()
+	stats.name = "Stats"
+	stats.has_needs = false
+	add_child(stats)
+	stats.health = _spec["health"]
+	stats.died.connect(_on_died)
+	model.add_clip_library(COMBAT_CLIPS, "combat")
+	model.add_action("punch_jab", ["punch_jab", "jab"])
+	model.add_action("punch_cross", ["punch_cross", "cross", "punch"])
+	_fists = Fists.new()
+	_fists.name = "Fists"
+	add_child(_fists)
+	_fists.bind(self, stats, model)
+	_fists.damage_scale = _spec["damage"]
+	_zone = NpcTalkZone.new()
+	_zone.name = "TalkZone"
+	_zone.npc = self
+	add_child(_zone)
+	_build_body()
+	add_to_group(GameMusic.ENEMY_GROUP)
+
+
+func bar_name() -> String:
+	return shown_name()
+
+
+func examine_text() -> String:
+	return _spec["examine"]
+
+
+func is_fighting() -> bool:
+	return mood == Mood.FIGHT or mood == Mood.STAGGER
+
+
+func is_engaged() -> bool:
+	return _engaged
+
+
+## You've just come through their door (`again`: and not for the first time).
+func alarm(intruder: Node3D, again: bool) -> void:
+	_foe = intruder
+	Apartments.state_of(unit_id)["occupant"] = "angry"
+	_say("back" if again else "break_in", 3.0)
+	if _spec["temper"] == "fight":
+		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+			if mood == Mood.CALM:
+				start_fight(intruder))
+	else:
+		mood = Mood.COWER
+		_chatter_in = _rng.randf_range(3.5, 5.0)
+
+
+## From the action menu, or a punch: they come for you.
+func start_fight(foe: Node3D) -> void:
+	if mood == Mood.DOWN:
+		return
+	_foe = foe
+	Apartments.state_of(unit_id)["occupant"] = "angry"
+	if mood != Mood.FIGHT and mood != Mood.STAGGER:
+		_say("fight", 2.5)
+	_stand_up()
+	mood = Mood.FIGHT
+	_cooldown = 0.6
+	_set_engaged(true)
+
+
+## Called by Fists when the player's punch lands.
+func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
+	if mood == Mood.DOWN:
+		return
+	stats.damage(damage)
+	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
+	health_changed.emit(stats.health, float(_spec["health"]))
+	if stats.dead:
+		return  # _on_died takes it from here.
+	if mood != Mood.FIGHT and mood != Mood.STAGGER:
+		start_fight(attacker)
+	elif _rng.randf() < 0.35:
+		_say("hurt", 1.5)
+	direction.y = 0.0
+	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
+	_fists.cancel()
+	_combo_in = -1.0
+	model.play_action("hit")
+	mood = Mood.STAGGER
+	_timer = STAGGER_TIME
+
+
+func _physics_process(delta: float) -> void:
+	if mood == Mood.DOWN:
+		return  # Lies where they fell.
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	else:
+		velocity.y = 0.0
+	_cooldown = maxf(_cooldown - delta, 0.0)
+	_near_said = maxf(_near_said - delta, 0.0)
+	var wanted := Vector3.ZERO
+	match mood:
+		Mood.CALM:
+			pass
+		Mood.COWER:
+			wanted = _cower(delta)
+		Mood.FIGHT:
+			wanted = _fight(delta)
+		Mood.STAGGER:
+			_timer -= delta
+			if _timer <= 0.0:
+				mood = Mood.FIGHT
+	var accel := ACCELERATION * 1.5 * delta
+	velocity.x = move_toward(velocity.x, wanted.x, accel * maxf(wanted.length(), 2.0))
+	velocity.z = move_toward(velocity.z, wanted.z, accel * maxf(wanted.length(), 2.0))
+	velocity += _knockback
+	move_and_slide()
+	velocity -= _knockback
+	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
+	_look_at_player()
+	if _crouched:
+		return  # Holding the crouch.
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if mood == Mood.CALM and flat.length() < 0.3 and _face_point != Vector3.INF:
+		var to_point := _face_point - global_position
+		to_point.y = 0.0
+		if to_point.length_squared() > 0.01:
+			model.face_direction(to_point, delta * 0.5)
+	model.update_locomotion(flat.length(), is_on_floor(), RUN_SPEED)
+
+
+## Back into the corner, down on her haunches, begging.
+func _cower(delta: float) -> Vector3:
+	var wanted := Vector3.ZERO
+	var to_foe := _to_foe()
+	if cower_spot != Vector3.INF and not _crouched:
+		var to_spot := cower_spot - global_position
+		to_spot.y = 0.0
+		if to_spot.length() > 0.25:
+			wanted = to_spot.normalized() * minf(_spec["speed"], to_spot.length() * 4.0)
+			model.face_direction(to_spot, delta)
+		else:
+			if to_foe != Vector3.ZERO:
+				model.face_direction(to_foe, 0.1)
+			_crouch()
+	elif to_foe != Vector3.ZERO and _crouched:
+		model.face_direction(to_foe, delta * 0.4)
+	if _foe and to_foe.length() < NEAR and _near_said <= 0.0:
+		_near_said = 4.0
+		var state := Apartments.state_of(unit_id)
+		if int(_spec["bribe"]) > 0 and not state.get("bribed", false):
+			state["bribed"] = true
+			_say("bribe", 3.0)
+			_throw_kin(int(_spec["bribe"]))
+		else:
+			_say("near", 2.0)
+	_chatter_in -= delta
+	if _chatter_in <= 0.0:
+		_chatter_in = _rng.randf_range(5.0, 8.0)
+		_say("cower", 3.0)
+	return wanted
+
+
+func _fight(delta: float) -> Vector3:
+	if _foe_gone():
+		_calm_down()
+		return Vector3.ZERO
+	var to_foe := _to_foe()
+	var distance := to_foe.length()
+	var dir := to_foe.normalized()
+	if not _fists.is_swinging():
+		model.face_direction(dir, delta * 1.6)
+	if _combo_in > 0.0:
+		_combo_in -= delta
+		if _combo_in <= 0.0:
+			_combo_in = -1.0
+			_fists.punch(dir)
+	if _fists.is_swinging():
+		return dir * 0.4
+	if distance > PUNCH_RANGE:
+		return dir * float(_spec["speed"])
+	if distance < TOO_CLOSE:
+		return -dir * 1.2
+	if _cooldown <= 0.0 and _fists.punch(dir):
+		_cooldown = _rng.randf_range(_spec["cooldown"].x, _spec["cooldown"].y)
+		if _rng.randf() < float(_spec["combo"]):
+			_combo_in = 0.15
+		if _rng.randf() < 0.12:
+			_say("fight", 2.0)
+	return Vector3.ZERO
+
+
+func _foe_gone() -> bool:
+	if not is_instance_valid(_foe):
+		return true
+	var foe_stats: SurvivalStats = _foe.get("stats")
+	if foe_stats and foe_stats.dead:
+		_say("win", 3.0)
+		return true
+	return _foe.global_position.distance_to(global_position) > LEASH
+
+
+## The fight's over (you left, or lost): back to wary.
+func _calm_down() -> void:
+	_fists.cancel()
+	_combo_in = -1.0
+	_set_engaged(false)
+	stats.health = _spec["health"]
+	health_changed.emit(stats.health, float(_spec["health"]))
+	mood = Mood.COWER if _spec["temper"] == "cower" else Mood.CALM
+
+
+func _to_foe() -> Vector3:
+	if not is_instance_valid(_foe):
+		return Vector3.ZERO
+	var to := _foe.global_position - global_position
+	to.y = 0.0
+	return to
+
+
+func _crouch() -> void:
+	if _crouched:
+		return
+	_crouched = true
+	velocity = Vector3.ZERO
+	play_action("crouch")
+
+
+func _stand_up() -> void:
+	if not _crouched:
+		return
+	_crouched = false
+	stop_action()
+
+
+func _set_engaged(on: bool) -> void:
+	if _engaged == on:
+		return
+	_engaged = on
+	engaged_changed.emit(on)
+	if on:
+		health_changed.emit(stats.health, float(_spec["health"]))
+
+
+## A few chits of Kin flung on the floor between you.
+func _throw_kin(amount: int) -> void:
+	var pickup := Pickup.new()
+	pickup.item_id = "imperial_kin"
+	pickup.amount = amount
+	get_parent().add_child(pickup)
+	var to_foe := _to_foe()
+	pickup.global_position = global_position + (to_foe.normalized() * minf(1.0, to_foe.length() * 0.5) if to_foe != Vector3.ZERO else Vector3.ZERO) + Vector3.UP * 0.05
+
+
+func _say(key: String, seconds: float) -> void:
+	var lines: Array = _lines.get(key, [])
+	if lines.is_empty():
+		return
+	say(lines[_rng.randi_range(0, lines.size() - 1)], seconds)
+
+
+# --- Down ---------------------------------------------------------------------
+
+## What's left once they're down: pockets and clothes to go through.
+func _build_body() -> void:
+	_body = Corpse.new()
+	_body.name = "Body"
+	_body.display_name = display_name
+	_body.description = _spec["body"]
+	_body.model_path = MODEL_PATH
+	_body.model = model
+	var dress := look
+	_body.look = func(body_model: Node3D, _worn: Equipment) -> void:
+		if body_model is CharacterModel:
+			NpcLook.apply(body_model as CharacterModel, dress)
+	_body.contents = (_spec["loot"] as Dictionary).duplicate()
+	var wear: Dictionary = _spec["wear"]
+	for slot: String in wear:
+		_body.equipment.wear(slot, wear[slot])
+	add_child(_body)
+
+
+func _on_died() -> void:
+	mood = Mood.DOWN
+	_fists.cancel()
+	_stand_up()
+	for child in get_children():
+		if child is CollisionShape3D:
+			(child as CollisionShape3D).set_deferred("disabled", true)
+	if is_instance_valid(_zone):
+		_zone.queue_free()
+	model.play_action("death")
+	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
+	_body.active = true
+	Apartments.state_of(unit_id)["occupant"] = "dead"
+	add_to_group(Thug.BODY_GROUP)
+	remove_from_group(GameMusic.ENEMY_GROUP)
+	defeated.emit()
+	_set_engaged(false)

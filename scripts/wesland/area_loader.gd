@@ -8,6 +8,8 @@ extends Node
 ##
 ## Areas: "megablock" (the ground floor, see Megablock) and "wesland" (the
 ## Wesland Working Terminus, see WeslandTerminus). AreaDoor calls travel().
+## Other interiors are handed to enter() ready-made, with where leaving puts
+## the player (the first-floor flats, see ApartmentDoor).
 
 const GROUP := "area_loader"
 ## Where interiors are built: well away from the megablock, so it can stay
@@ -27,6 +29,9 @@ var _interior: Node3D
 var _busy := false
 ## Atmosphere settings swapped for the interior, to put back on leaving.
 var _outdoor := {}
+## Where leaving the current interior puts the player, and the card's line.
+var _outside := Transform3D.IDENTITY
+var _leaving := ""
 
 
 func _ready() -> void:
@@ -42,38 +47,64 @@ func bind(the_player: CharacterBody3D, level: Node3D) -> void:
 
 
 func travel(area: String) -> void:
+	match area:
+		"wesland":
+			var terminus := WeslandTerminus.new()
+			terminus.name = "WeslandTerminus"
+			enter(area, terminus, WeslandTerminus.TITLE, "Kessar-9 // East Mezzanine", _outside_wesland(), "Leaving the Wesland Working Terminus")
+		"megablock":
+			leave()
+
+
+## Takes the player into `interior` (not yet in the tree; it must have an
+## arrival() -> Transform3D for where they appear), named `area`, behind a
+## loading card reading `title` and `subtitle`. Leaving puts them at
+## `outside` (world space, looking along its -Z) with `leaving` on the card.
+func enter(area: String, interior: Node3D, title: String, subtitle: String, outside: Transform3D, leaving: String) -> void:
 	if _busy or area == current or player == null:
+		interior.free()
 		return
 	_busy = true
 	player.set("input_locked", true)
-	match area:
-		"wesland":
-			await _screen.show_card(WeslandTerminus.TITLE, "Kessar-9 // East Mezzanine")
-			var started := Time.get_ticks_msec()
-			_screen.progress(0.35, 0.3)
-			_set_megablock_active(false)
-			await get_tree().process_frame
-			_interior = WeslandTerminus.new()
-			_interior.name = "WeslandTerminus"
-			_interior.position = INTERIOR_ORIGIN
-			get_parent().add_child(_interior)
-			_set_indoor_atmosphere(true)
-			await _screen.progress(0.8, 0.35)
-			var arrival: Transform3D = (_interior as WeslandTerminus).arrival()
-			_place_player(arrival)
-			# A couple of frames for the new area's shaders and lights.
-			for i in 3:
-				await get_tree().process_frame
-			var waited := (Time.get_ticks_msec() - started) / 1000.0
-			await _screen.progress(1.0, maxf(MIN_LOAD_TIME - waited, 0.2))
-		"megablock":
-			await _screen.show_card("Kessar-9 Atrium", "Leaving the Wesland Working Terminus")
-			_screen.progress(0.6, 0.4)
-			_set_megablock_active(true)
-			_place_player(_outside_wesland())
-			await get_tree().physics_frame
-			_leave_interior()
-			await _screen.progress(1.0, 0.7)
+	_outside = outside
+	_leaving = leaving
+	await _screen.show_card(title, subtitle)
+	var started := Time.get_ticks_msec()
+	_screen.progress(0.35, 0.3)
+	_set_megablock_active(false)
+	await get_tree().process_frame
+	_interior = interior
+	_interior.position = INTERIOR_ORIGIN
+	get_parent().add_child(_interior)
+	_set_indoor_atmosphere(true)
+	await _screen.progress(0.8, 0.35)
+	var arrival: Transform3D = _interior.call("arrival")
+	_place_player(arrival)
+	# A couple of frames for the new area's shaders and lights.
+	for i in 3:
+		await get_tree().process_frame
+	var waited := (Time.get_ticks_msec() - started) / 1000.0
+	await _screen.progress(1.0, maxf(MIN_LOAD_TIME - waited, 0.2))
+	await _arrive(area)
+
+
+## Back out to the megablock, where the player went in.
+func leave() -> void:
+	if _busy or current == "megablock" or player == null:
+		return
+	_busy = true
+	player.set("input_locked", true)
+	await _screen.show_card("Kessar-9 Atrium", _leaving)
+	_screen.progress(0.6, 0.4)
+	_set_megablock_active(true)
+	_place_player(_outside)
+	await get_tree().physics_frame
+	_leave_interior()
+	await _screen.progress(1.0, 0.7)
+	await _arrive("megablock")
+
+
+func _arrive(area: String) -> void:
 	current = area
 	area_changed.emit(area)
 	player.set("input_locked", false)

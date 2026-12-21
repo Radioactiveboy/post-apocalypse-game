@@ -51,11 +51,14 @@ func _ready() -> void:
 	_fill = _bar(Color(0.72, 0.12, 0.08))
 
 
-func bind(enemy: Thug) -> void:
-	_name_label.text = enemy.DISPLAY_NAME.to_upper()
-	enemy.health_changed.connect(_on_health_changed)
-	enemy.engaged_changed.connect(_on_engaged_changed)
-	enemy.defeated.connect(_on_engaged_changed.bind(false))
+## Follows `enemy`: a Thug, or anyone with the same three signals
+## (health_changed, engaged_changed, defeated) and a bar_name() method.
+func bind(enemy: Node) -> void:
+	var title: String = enemy.call("bar_name") if enemy.has_method("bar_name") else Thug.DISPLAY_NAME
+	_name_label.text = title.to_upper()
+	enemy.connect("health_changed", _on_health_changed)
+	enemy.connect("engaged_changed", _on_engaged_changed)
+	enemy.connect("defeated", _on_engaged_changed.bind(false))
 
 
 func _process(delta: float) -> void:

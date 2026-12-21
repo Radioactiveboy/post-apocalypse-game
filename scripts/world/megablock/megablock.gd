@@ -119,6 +119,7 @@ func _ready() -> void:
 	_build_noodle_stall(Vector3(-3.0, 0.0, -12.5))
 	_build_benches()
 	_build_east_stair()
+	Apartments.build_doors(self)
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
 	_add_townsfolk()
