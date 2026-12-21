@@ -4,14 +4,19 @@ extends Node
 ## the corp's old recorded announcements, vocoded, through tinny tannoys
 ## and echoing down the shaft. Clips are made by
 ## tools/audio/pa_announcements.py; the echo is baked in, so it plays flat
-## (not from a point) on the Ambience bus. Waits while a conversation is on.
+## (not from a point) on the Ambience bus. Waits while a conversation is on,
+## and ducks the music and (through `announcing`) the ambience under itself
+## so the words carry.
+
+## True as an announcement starts, false when it ends.
+signal announcing(on: bool)
 
 const DIR := "res://assets/audio/pa/"
 ## How many pa_NN.ogg clips there are (listed by number, not by reading the
 ## folder, which doesn't work the same in exported builds).
 const CLIP_COUNT := 18
 
-@export var volume_db := -9.0
+@export var volume_db := -2.0
 ## Seconds between announcements, and before the first.
 @export var gap := Vector2(70.0, 160.0)
 @export var first_gap := Vector2(25.0, 50.0)
@@ -37,6 +42,7 @@ func _ready() -> void:
 	_player.name = "Tannoy"
 	_player.bus = &"Ambience"
 	_player.volume_db = volume_db
+	_player.finished.connect(_on_finished)
 	add_child(_player)
 	_timer = Timer.new()
 	_timer.one_shot = true
@@ -52,8 +58,16 @@ func _announce() -> void:
 	_player.stream = _clips[_next()]
 	_player.pitch_scale = _rng.randf_range(0.98, 1.02)
 	_player.play()
+	announcing.emit(true)
+	GameMusic.duck(get_tree(), true)
 	var length := _player.stream.get_length()
 	_timer.start(length + _rng.randf_range(gap.x, gap.y))
+
+
+func _on_finished() -> void:
+	announcing.emit(false)
+	if not _in_conversation():
+		GameMusic.duck(get_tree(), false)
 
 
 ## A shuffle bag, so every line is heard before any repeats and the same one

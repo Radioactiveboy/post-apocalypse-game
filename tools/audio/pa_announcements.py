@@ -98,7 +98,7 @@ def write(path: Path, x: np.ndarray, peak: float = 0.85) -> None:
 
 def speak(tts: PiperVoice, voice: dict, text: str) -> np.ndarray:
 	"""The line from the TTS, slowed a touch like a recorded announcement."""
-	config = SynthesisConfig(speaker_id=voice["speaker"], length_scale=1.12, noise_scale=0.5)
+	config = SynthesisConfig(speaker_id=voice["speaker"], length_scale=1.2, noise_scale=0.5)
 	audio = np.concatenate([c.audio_float_array for c in tts.synthesize(text, config)])
 	return signal.resample_poly(audio, SR, tts.config.sample_rate)
 
@@ -127,6 +127,15 @@ def vocode(x: np.ndarray, f0: float, bands: int = 22) -> np.ndarray:
 	return out
 
 
+def level(x: np.ndarray, amount: float = 0.3) -> np.ndarray:
+	"""A slow compressor: lifts the quiet words so none get lost under the
+	hive's noise."""
+	env = np.sqrt(np.maximum(lowpass(x ** 2, 6.0, 2), 0.0))
+	env /= np.max(env) + 1e-9
+	gain = np.clip(np.maximum(env, 0.2) ** -amount, 1.0, 3.0)
+	return x * gain
+
+
 # --- Tannoy and shaft -----------------------------------------------------
 
 def chime() -> np.ndarray:
@@ -146,12 +155,12 @@ def key_click() -> np.ndarray:
 
 def tannoy(x: np.ndarray) -> np.ndarray:
 	"""A small, overdriven horn speaker: thin, mid-heavy and a bit crunchy."""
-	x = bandpass(x, 320.0, 3800.0, 3)
-	x = np.tanh(normalise(x, 1.0) * 2.4)
-	# A horn resonance around 1.6 kHz.
-	b, a = signal.iirpeak(1600.0, 2.5, fs=SR)
-	x = x + 0.5 * signal.lfilter(b, a, x)
-	return bandpass(x, 300.0, 4200.0, 2)
+	x = bandpass(x, 260.0, 5000.0, 3)
+	x = np.tanh(normalise(x, 1.0) * 1.3)
+	# A horn resonance around 2 kHz, where the consonants live.
+	b, a = signal.iirpeak(2000.0, 1.8, fs=SR)
+	x = x + 0.35 * signal.lfilter(b, a, x)
+	return bandpass(x, 240.0, 5500.0, 2)
 
 
 def shaft(x: np.ndarray) -> np.ndarray:
@@ -160,21 +169,25 @@ def shaft(x: np.ndarray) -> np.ndarray:
 	tail = 3.5
 	out = np.zeros(len(x) + int(tail * SR))
 	out[:len(x)] += x
-	for delay, gain, cutoff in [(0.13, 0.32, 3000.0), (0.29, 0.2, 2200.0), (0.52, 0.11, 1600.0)]:
+	for delay, gain, cutoff in [(0.13, 0.12, 3000.0), (0.29, 0.07, 2200.0), (0.52, 0.04, 1600.0)]:
 		place(out, lowpass(x, cutoff), delay, gain)
 	n = int(tail * SR)
-	ir = RNG.standard_normal(n) * np.exp(-np.arange(n) / (0.75 * SR))
+	ir = RNG.standard_normal(n) * np.exp(-np.arange(n) / (0.6 * SR))
 	ir = bandpass(ir, 200.0, 2500.0, 2)
 	ir /= np.sqrt(np.sum(ir ** 2))
-	place(out, signal.fftconvolve(x, ir), 0.0, 0.55)
+	place(out, signal.fftconvolve(x, ir), 0.0, 0.22)
 	return out
 
 
 def announcement(tts: PiperVoice, voice: dict, text: str) -> np.ndarray:
-	dry = speak(tts, voice, text)
+	return broadcast(speak(tts, voice, text), voice)
+
+
+def broadcast(dry: np.ndarray, voice: dict) -> np.ndarray:
+	"""The spoken line as it comes over the PA: chime, vocoder, tannoy, shaft."""
 	dry = normalise(dry, 1.0)
 	robot = normalise(vocode(dry, voice["carrier"]), 1.0)
-	speech = 0.55 * robot + 0.5 * dry
+	speech = level(0.22 * robot + 0.9 * dry)
 
 	lead = 1.5
 	n = int((lead + 0.15) * SR) + len(speech) + int(0.4 * SR)
