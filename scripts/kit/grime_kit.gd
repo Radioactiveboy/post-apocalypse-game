@@ -20,6 +20,13 @@ const MODEL_IDS: Array[String] = [
 	"security_camera_01", "security_light", "mounted_fluorescent_lights",
 	"caged_hanging_light", "steel_frame_shelves_01", "concrete_road_barrier_02",
 	"water_manhole_cover", "rusted_wheel_rim_01", "spray_paint_bottles_02",
+	# Furniture and fittings, see FurnitureKit.FURNITURE_MODELS.
+	"metal_stool_01", "metal_stool_02", "plastic_monobloc_chair_01", "SchoolChair_01",
+	"sofa_02", "metal_office_desk", "Television_01", "CashRegister_01",
+	"pot_enamel_01", "russian_food_cans_01", "plastic_jerrycan", "propane_tank",
+	"hanging_industrial_lamp", "industrial_wall_lamp", "portable_searchlight",
+	"worn_metal_rack", "metal_tool_chest", "drawer_cabinet", "standing_chalkboard_01",
+	"street_rat", "portable_generator", "ceiling_fan", "tool_cart",
 ]
 
 ## Scans that hold more than one version side by side. model() keeps the
