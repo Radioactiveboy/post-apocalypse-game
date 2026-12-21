@@ -32,32 +32,32 @@ const GRIP_TILT := 35.0
 const DEFS := {
 	"shiv": {
 		"moves": {
-			"Shiv_Stab": {"damage": 14.0, "stamina": 6.0, "impact": 0.2, "chain": 0.34, "length": 0.62, "reach": 0.85, "radius": 0.4},
-			"Shiv_Rip": {"damage": 18.0, "stamina": 8.0, "impact": 0.25, "chain": 0.4, "length": 0.72, "reach": 0.8, "radius": 0.5},
+			"Shiv_Stab": {"damage": 14.0, "stamina": 6.0, "impact": 0.3, "chain": 0.44, "length": 0.7, "reach": 0.85, "radius": 0.4},
+			"Shiv_Rip": {"damage": 18.0, "stamina": 8.0, "impact": 0.28, "chain": 0.42, "length": 0.75, "reach": 0.8, "radius": 0.5},
 		},
 		"playback": 1.2,
 		"sound": "blade",
 	},
 	"lead_pipe": {
 		"moves": {
-			"Pipe_Swing": {"damage": 20.0, "stamina": 12.0, "impact": 0.36, "chain": 0.52, "length": 0.9, "reach": 1.0, "radius": 0.55},
-			"Pipe_Backhand": {"damage": 18.0, "stamina": 11.0, "impact": 0.34, "chain": 0.5, "length": 0.86, "reach": 1.0, "radius": 0.55},
+			"Pipe_Swing": {"damage": 20.0, "stamina": 12.0, "impact": 0.42, "chain": 0.58, "length": 0.95, "reach": 1.0, "radius": 0.55},
+			"Pipe_Backhand": {"damage": 18.0, "stamina": 11.0, "impact": 0.4, "chain": 0.56, "length": 0.9, "reach": 1.0, "radius": 0.55},
 		},
 		"playback": 1.1,
 		"sound": "blunt",
 	},
 	"meat_cleaver": {
 		"moves": {
-			"Cleaver_Chop": {"damage": 24.0, "stamina": 12.0, "impact": 0.34, "chain": 0.5, "length": 0.82, "reach": 0.9, "radius": 0.45},
-			"Cleaver_Hack": {"damage": 20.0, "stamina": 10.0, "impact": 0.3, "chain": 0.46, "length": 0.74, "reach": 0.9, "radius": 0.5},
+			"Cleaver_Chop": {"damage": 24.0, "stamina": 12.0, "impact": 0.46, "chain": 0.6, "length": 0.95, "reach": 0.9, "radius": 0.45},
+			"Cleaver_Hack": {"damage": 20.0, "stamina": 10.0, "impact": 0.34, "chain": 0.5, "length": 0.85, "reach": 0.9, "radius": 0.5},
 		},
 		"playback": 1.1,
 		"sound": "blade",
 	},
 	"pipe_wrench": {
 		"moves": {
-			"Wrench_Slam": {"damage": 34.0, "stamina": 20.0, "impact": 0.52, "chain": 0.72, "length": 1.15, "reach": 0.95, "radius": 0.45},
-			"Wrench_Hook": {"damage": 28.0, "stamina": 17.0, "impact": 0.42, "chain": 0.6, "length": 1.0, "reach": 0.95, "radius": 0.55},
+			"Wrench_Slam": {"damage": 34.0, "stamina": 20.0, "impact": 0.6, "chain": 0.8, "length": 1.25, "reach": 0.95, "radius": 0.45},
+			"Wrench_Hook": {"damage": 28.0, "stamina": 17.0, "impact": 0.46, "chain": 0.66, "length": 1.1, "reach": 0.95, "radius": 0.55},
 		},
 		"playback": 1.05,
 		"sound": "heavy",

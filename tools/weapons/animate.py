@@ -59,117 +59,133 @@ ELBOW_OUT = Vector((-0.9, 0.2, -0.2))
 ELBOW_UP = Vector((-0.75, 0.2, 0.6))
 
 
-def key(t, pos, along, strike, elbow=ELBOW_DOWN, yaw=0.0, lean=0.0, left_elbow=None):
+## Where the free left hand rests in a one-handed fight: low, loose, in
+## front of the belly (not up at the face like a boxer's guard).
+LEFT_REST = (0.22, -0.26, 1.08)
+
+
+def key(t, pos, along, strike, elbow=ELBOW_DOWN, yaw=0.0, lean=0.0, left_elbow=None, lh=LEFT_REST):
 	"""One weapon key: time (s), grip position, shaft direction, striking
-	side, the right elbow's hint, and extra body turn (degrees: yaw to his
-	left is +, lean forward is +)."""
-	return dict(t=t, pos=Vector(pos), along=Vector(along).normalized(), strike=Vector(strike), elbow=Vector(elbow).normalized(), yaw=yaw, lean=lean, left_elbow=Vector(left_elbow or (0.5, 0.35, -0.8)).normalized())
+	side, the right elbow's hint, extra body turn (degrees: yaw to his left
+	is +, lean forward is +), and where the free left hand is (one-handed
+	weapons) or its elbow hint (two-handed)."""
+	return dict(t=t, pos=Vector(pos), along=Vector(along).normalized(), strike=Vector(strike), elbow=Vector(elbow).normalized(), yaw=yaw, lean=lean,
+		left_elbow=Vector(left_elbow or (0.5, 0.35, -0.8)).normalized(), lh=Vector(lh))
 
 
-## How a fresh grip hangs ready in front of the body, before and after a move.
+## How a weapon is held ready, low at the hip, before and after a move.
 def ready(t, weapon="1h"):
 	if weapon == "pole":
 		return key(t, (-0.28, 0.12, 1.0), (0.18, -1.0, 0.2), (0.0, 0.0, -1.0), ELBOW_DOWN)
 	if weapon == "bat":
-		return key(t, (-0.16, -0.12, 1.12), (-0.25, 0.35, 0.9), (0.0, -1.0, 0.0), ELBOW_DOWN)
-	return key(t, (-0.24, -0.24, 1.1), (0.05, -0.55, 0.8), (0.0, -1.0, -0.6), ELBOW_DOWN)
+		return key(t, (-0.18, -0.08, 1.1), (-0.25, 0.35, 0.9), (0.0, -1.0, 0.0), ELBOW_DOWN)
+	return key(t, (-0.3, -0.14, 1.0), (0.05, -0.75, 0.65), (0.0, -0.65, -0.75), ELBOW_DOWN)
 
 
-## weapon -> [(move name, length s, impact s, keys)]
+## weapon -> [(move name, length s, impact s, keys[, options])]. Each blow
+## has a slow wind-up the whole body turns into, a fast strike through the
+## target, and a follow-through that carries on past it; overhead blows go
+## over the shoulder, the stabs draw back to the hip and drive in with the
+## weight. Options: {"two_hands": distance} puts the left hand on the shaft
+## for that move even on a one-handed weapon (the wrench's slam).
 MOVES = {
 	"shiv": [
-		("Shiv_Stab", 0.62, 0.2, [
+		("Shiv_Stab", 0.7, 0.3, [
 			ready(0.0),
-			key(0.1, (-0.2, 0.02, 1.2), (0.05, -0.9, 0.35), (0.0, -0.3, -1.0), ELBOW_DOWN, yaw=-12),
-			key(0.2, (-0.1, -0.6, 1.3), (0.08, -1.0, 0.05), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=18, lean=8),
-			key(0.3, (-0.12, -0.52, 1.28), (0.1, -1.0, 0.1), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=14, lean=6),
-			ready(0.62),
+			key(0.18, (-0.3, 0.16, 1.06), (0.08, -1.0, 0.12), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=-28, lean=-6, lh=(0.16, -0.42, 1.28)),
+			key(0.3, (-0.07, -0.7, 1.26), (0.08, -1.0, 0.04), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=26, lean=20, lh=(0.3, 0.06, 1.08)),
+			key(0.42, (-0.09, -0.62, 1.22), (0.1, -1.0, 0.0), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=22, lean=17, lh=(0.3, 0.04, 1.08)),
+			ready(0.7),
 		]),
-		("Shiv_Rip", 0.72, 0.25, [
+		("Shiv_Rip", 0.75, 0.28, [
 			ready(0.0),
-			key(0.12, (-0.46, -0.22, 1.36), (-0.55, -0.8, 0.2), (0.75, -0.55, 0.0), ELBOW_OUT, yaw=-20),
-			key(0.25, (-0.02, -0.55, 1.24), (0.35, -0.94, 0.0), (0.94, 0.3, -0.1), ELBOW_DOWN, yaw=15, lean=6),
-			key(0.36, (0.2, -0.34, 1.1), (0.85, -0.45, -0.15), (0.4, 0.9, -0.1), ELBOW_DOWN, yaw=28, lean=4),
-			ready(0.72),
+			key(0.16, (-0.44, 0.02, 0.92), (-0.2, -0.8, -0.5), (0.6, -0.2, 0.75), ELBOW_DOWN, yaw=-32, lean=4, lh=(0.18, -0.45, 1.3)),
+			key(0.28, (-0.05, -0.62, 1.3), (0.3, -0.92, 0.25), (0.6, 0.1, 0.8), ELBOW_DOWN, yaw=18, lean=12, lh=(0.3, 0.02, 1.1)),
+			key(0.4, (0.22, -0.36, 1.56), (0.6, -0.4, 0.7), (0.3, 0.4, 0.85), ELBOW_OUT, yaw=36, lean=6, lh=(0.32, 0.08, 1.05)),
+			ready(0.75),
 		]),
 	],
 	"lead_pipe": [
-		("Pipe_Swing", 0.9, 0.36, [
+		("Pipe_Swing", 0.95, 0.42, [
 			ready(0.0),
-			key(0.2, (-0.4, 0.06, 1.56), (-0.15, 0.55, 0.8), (-0.2, -0.8, 0.5), ELBOW_UP, yaw=-28, lean=-4),
-			key(0.36, (-0.08, -0.52, 1.3), (0.55, -0.82, 0.12), (0.8, 0.4, -0.4), ELBOW_DOWN, yaw=16, lean=10),
-			key(0.5, (0.22, -0.3, 1.0), (0.85, 0.15, -0.5), (0.2, 0.9, -0.3), ELBOW_DOWN, yaw=34, lean=12),
-			ready(0.9),
+			key(0.28, (-0.38, 0.22, 1.62), (-0.1, 0.75, 0.65), (0.0, -0.6, 0.8), ELBOW_UP, yaw=-45, lean=-8, lh=(0.15, -0.45, 1.35)),
+			key(0.36, (-0.32, -0.12, 1.62), (-0.35, -0.2, 0.9), (0.2, -0.95, -0.1), ELBOW_UP, yaw=-15, lean=0, lh=(0.2, -0.3, 1.25)),
+			key(0.42, (-0.05, -0.56, 1.28), (0.6, -0.8, -0.05), (0.8, 0.2, -0.55), ELBOW_DOWN, yaw=20, lean=12, lh=(0.3, 0.05, 1.05)),
+			key(0.56, (0.3, -0.15, 0.95), (0.75, 0.35, -0.55), (-0.2, 0.8, -0.5), ELBOW_DOWN, yaw=45, lean=18, lh=(0.34, 0.12, 1.02)),
+			ready(0.95),
 		]),
-		("Pipe_Backhand", 0.86, 0.34, [
+		("Pipe_Backhand", 0.9, 0.4, [
 			ready(0.0),
-			key(0.18, (0.14, -0.08, 1.38), (0.75, 0.3, 0.6), (0.3, -0.9, 0.2), ELBOW_DOWN, yaw=30),
-			key(0.34, (-0.24, -0.55, 1.36), (-0.6, -0.8, 0.12), (-0.8, 0.5, 0.0), ELBOW_OUT, yaw=-14, lean=6),
-			key(0.48, (-0.45, -0.22, 1.5), (-0.75, 0.45, 0.45), (-0.4, 0.8, -0.3), ELBOW_OUT, yaw=-26),
-			ready(0.86),
+			key(0.26, (0.24, 0.04, 1.45), (0.6, 0.6, 0.5), (-0.6, -0.5, 0.2), Vector((0.1, -1.0, -0.4)), yaw=40, lean=-4, lh=(0.12, -0.25, 1.3)),
+			key(0.4, (-0.2, -0.62, 1.35), (-0.55, -0.83, 0.05), (-0.83, 0.55, 0.0), ELBOW_OUT, yaw=-10, lean=8, lh=(0.32, 0.12, 1.15)),
+			key(0.52, (-0.5, -0.2, 1.42), (-0.85, 0.4, 0.3), (-0.3, 0.9, 0.0), ELBOW_OUT, yaw=-42, lean=4, lh=(0.34, 0.15, 1.12)),
+			ready(0.9),
 		]),
 	],
 	"meat_cleaver": [
-		("Cleaver_Chop", 0.82, 0.34, [
+		("Cleaver_Chop", 0.95, 0.46, [
 			ready(0.0),
-			key(0.2, (-0.22, 0.0, 1.76), (0.0, 0.5, 0.85), (0.0, -0.85, 0.5), ELBOW_UP, yaw=-14, lean=-8),
-			key(0.34, (-0.12, -0.52, 1.18), (0.05, -0.95, -0.3), (0.0, -0.3, -0.95), ELBOW_DOWN, yaw=10, lean=16),
-			key(0.46, (-0.1, -0.42, 0.98), (0.08, -0.6, -0.8), (0.0, 0.8, -0.6), ELBOW_DOWN, yaw=10, lean=18),
-			ready(0.82),
+			key(0.3, (-0.2, 0.15, 1.85), (0.0, 0.7, 0.7), (0.0, -0.7, 0.7), ELBOW_UP, yaw=-15, lean=-12, lh=(0.15, -0.42, 1.35)),
+			key(0.4, (-0.17, -0.2, 1.85), (0.0, -0.1, 1.0), (0.0, -1.0, -0.1), ELBOW_UP, yaw=-5, lean=-4, lh=(0.2, -0.3, 1.25)),
+			key(0.46, (-0.12, -0.56, 1.15), (0.05, -0.9, -0.4), (0.0, -0.4, -0.9), ELBOW_DOWN, yaw=10, lean=22, lh=(0.3, 0.0, 1.05)),
+			key(0.6, (-0.08, -0.36, 0.85), (0.05, -0.3, -0.95), (0.0, 0.95, -0.3), ELBOW_DOWN, yaw=10, lean=26, lh=(0.3, 0.02, 1.02)),
+			ready(0.95),
 		]),
-		("Cleaver_Hack", 0.74, 0.3, [
+		("Cleaver_Hack", 0.85, 0.34, [
 			ready(0.0),
-			key(0.16, (-0.46, -0.02, 1.5), (-0.3, 0.3, 0.9), (-0.3, -0.95, 0.0), ELBOW_UP, yaw=-24),
-			key(0.3, (-0.06, -0.55, 1.26), (0.5, -0.85, -0.1), (0.75, 0.35, -0.55), ELBOW_DOWN, yaw=18, lean=10),
-			key(0.42, (0.15, -0.35, 1.05), (0.85, -0.2, -0.45), (0.3, 0.85, -0.4), ELBOW_DOWN, yaw=28, lean=12),
-			ready(0.74),
+			key(0.22, (-0.5, 0.06, 1.45), (-0.45, 0.6, 0.65), (-0.2, -0.9, 0.3), ELBOW_OUT, yaw=-40, lean=-4, lh=(0.2, -0.45, 1.3)),
+			key(0.34, (-0.05, -0.6, 1.35), (0.45, -0.89, 0.05), (0.9, 0.45, 0.0), ELBOW_DOWN, yaw=15, lean=8, lh=(0.3, 0.08, 1.1)),
+			key(0.46, (0.3, -0.25, 1.25), (0.85, 0.4, -0.2), (-0.4, 0.9, 0.0), ELBOW_DOWN, yaw=40, lean=10, lh=(0.33, 0.12, 1.08)),
+			ready(0.85),
 		]),
 	],
 	"pipe_wrench": [
-		("Wrench_Slam", 1.15, 0.52, [
+		("Wrench_Slam", 1.25, 0.6, [
 			ready(0.0),
-			key(0.36, (-0.18, 0.12, 1.86), (0.0, 0.75, 0.6), (0.0, -0.6, 0.75), ELBOW_UP, yaw=-18, lean=-14),
-			key(0.52, (-0.1, -0.5, 1.12), (0.05, -0.85, -0.5), (0.0, -0.5, -0.85), ELBOW_DOWN, yaw=10, lean=24),
-			key(0.68, (-0.08, -0.4, 0.86), (0.08, -0.4, -0.9), (0.0, 0.9, -0.4), ELBOW_DOWN, yaw=8, lean=26),
-			ready(1.15),
-		]),
-		("Wrench_Hook", 1.0, 0.42, [
+			key(0.4, (-0.12, 0.25, 1.9), (0.0, 0.85, 0.5), (0.0, -0.5, 0.85), ELBOW_UP, yaw=-12, lean=-16, left_elbow=(0.75, 0.2, 0.6)),
+			key(0.52, (-0.12, -0.1, 1.95), (0.0, -0.2, 0.98), (0.0, -0.98, -0.2), ELBOW_UP, yaw=-4, lean=-6, left_elbow=(0.75, 0.0, 0.5)),
+			key(0.6, (-0.08, -0.55, 1.05), (0.02, -0.85, -0.55), (0.0, -0.55, -0.85), ELBOW_DOWN, yaw=6, lean=30),
+			key(0.78, (-0.06, -0.4, 0.8), (0.0, -0.35, -0.95), (0.0, 0.95, -0.35), ELBOW_DOWN, yaw=6, lean=32),
+			ready(1.25),
+		], {"two_hands": -0.09}),
+		("Wrench_Hook", 1.1, 0.46, [
 			ready(0.0),
-			key(0.26, (-0.5, 0.12, 1.5), (-0.5, 0.65, 0.55), (-0.3, -0.9, 0.0), ELBOW_OUT, yaw=-36),
-			key(0.42, (-0.05, -0.56, 1.42), (0.55, -0.83, 0.0), (0.83, 0.55, 0.0), ELBOW_OUT, yaw=18, lean=6),
-			key(0.58, (0.28, -0.24, 1.3), (0.9, 0.3, -0.2), (0.3, 0.95, 0.0), ELBOW_DOWN, yaw=40, lean=8),
-			ready(1.0),
+			key(0.32, (-0.55, 0.25, 1.5), (-0.55, 0.7, 0.45), (-0.4, -0.9, 0.0), ELBOW_OUT, yaw=-50, lean=-4, lh=(0.25, -0.5, 1.35)),
+			key(0.46, (-0.05, -0.62, 1.4), (0.55, -0.83, 0.05), (0.83, 0.55, 0.0), ELBOW_OUT, yaw=18, lean=8, lh=(0.32, 0.1, 1.12)),
+			key(0.62, (0.35, -0.15, 1.25), (0.85, 0.45, -0.25), (-0.45, 0.85, 0.0), ELBOW_DOWN, yaw=50, lean=10, lh=(0.34, 0.15, 1.08)),
+			ready(1.1),
 		]),
 	],
 	"nail_bat": [
 		("Bat_Swing", 1.05, 0.44, [
 			ready(0.0, "bat"),
-			key(0.26, (-0.3, 0.12, 1.45), (0.15, 0.45, 0.88), (-0.85, 0.1, 0.0), ELBOW_DOWN, yaw=-40, left_elbow=(0.3, -0.2, -0.9)),
-			key(0.44, (-0.04, -0.4, 1.22), (0.45, -0.88, 0.08), (0.88, 0.45, 0.0), ELBOW_DOWN, yaw=12, lean=6),
-			key(0.6, (0.24, -0.16, 1.3), (0.8, 0.55, 0.25), (0.5, 0.85, 0.0), ELBOW_DOWN, yaw=42, lean=4),
+			key(0.28, (-0.3, 0.18, 1.5), (0.2, 0.55, 0.8), (-0.85, 0.1, 0.0), ELBOW_DOWN, yaw=-50, left_elbow=(0.3, -0.2, -0.9)),
+			key(0.44, (-0.02, -0.42, 1.2), (0.45, -0.88, 0.05), (0.88, 0.45, 0.0), ELBOW_DOWN, yaw=12, lean=6),
+			key(0.6, (0.3, -0.05, 1.35), (0.75, 0.6, 0.25), (0.5, 0.85, 0.0), ELBOW_DOWN, yaw=55, lean=4),
 			ready(1.05, "bat"),
 		]),
 		("Bat_Overhead", 1.1, 0.5, [
 			ready(0.0, "bat"),
-			key(0.32, (-0.12, 0.08, 1.8), (0.0, 0.75, 0.6), (0.0, -0.6, 0.75), ELBOW_UP, yaw=-10, lean=-12, left_elbow=(0.6, 0.2, 0.3)),
-			key(0.5, (-0.08, -0.48, 1.15), (0.0, -0.9, -0.4), (0.0, -0.4, -0.9), ELBOW_DOWN, yaw=6, lean=22),
-			key(0.66, (-0.06, -0.38, 0.92), (0.0, -0.5, -0.85), (0.0, 0.85, -0.5), ELBOW_DOWN, yaw=6, lean=24),
+			key(0.32, (-0.12, 0.12, 1.85), (0.0, 0.8, 0.55), (0.0, -0.55, 0.8), ELBOW_UP, yaw=-10, lean=-14, left_elbow=(0.6, 0.2, 0.3)),
+			key(0.42, (-0.1, -0.15, 1.9), (0.0, -0.15, 0.98), (0.0, -0.98, -0.15), ELBOW_UP, yaw=-2, lean=-4, left_elbow=(0.6, 0.0, 0.3)),
+			key(0.5, (-0.08, -0.5, 1.12), (0.0, -0.9, -0.4), (0.0, -0.4, -0.9), ELBOW_DOWN, yaw=6, lean=26),
+			key(0.66, (-0.06, -0.38, 0.9), (0.0, -0.5, -0.85), (0.0, 0.85, -0.5), ELBOW_DOWN, yaw=6, lean=28),
 			ready(1.1, "bat"),
 		]),
 	],
 	"scaffold_pole": [
 		("Pole_Thrust", 0.95, 0.38, [
 			ready(0.0, "pole"),
-			key(0.22, (-0.26, 0.3, 1.02), (0.15, -1.0, 0.15), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=-14, lean=-4),
-			key(0.38, (-0.16, -0.35, 1.2), (0.08, -1.0, 0.04), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=10, lean=14),
-			key(0.52, (-0.17, -0.27, 1.18), (0.1, -1.0, 0.06), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=8, lean=12),
+			key(0.24, (-0.26, 0.42, 1.0), (0.15, -1.0, 0.15), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=-22, lean=-8),
+			key(0.38, (-0.12, -0.45, 1.22), (0.08, -1.0, 0.04), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=12, lean=20),
+			key(0.52, (-0.14, -0.36, 1.2), (0.1, -1.0, 0.06), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=10, lean=17),
 			ready(0.95, "pole"),
 		]),
 		("Pole_Sweep", 1.2, 0.5, [
 			ready(0.0, "pole"),
-			key(0.32, (-0.3, 0.1, 1.25), (-0.85, 0.4, 0.15), (-0.4, -0.85, 0.0), ELBOW_DOWN, yaw=-40, left_elbow=(0.3, -0.3, -0.8)),
+			key(0.32, (-0.3, 0.1, 1.25), (-0.85, 0.4, 0.15), (-0.4, -0.85, 0.0), ELBOW_DOWN, yaw=-50, left_elbow=(0.3, -0.3, -0.8)),
 			key(0.5, (-0.1, -0.3, 1.25), (0.2, -1.0, 0.05), (1.0, 0.2, 0.0), ELBOW_DOWN, yaw=10, lean=8),
-			key(0.68, (0.15, -0.1, 1.2), (0.9, 0.2, -0.05), (-0.2, 0.9, 0.0), ELBOW_DOWN, yaw=40, lean=6),
+			key(0.68, (0.15, -0.1, 1.2), (0.9, 0.2, -0.05), (-0.2, 0.9, 0.0), ELBOW_DOWN, yaw=50, lean=6),
 			ready(1.2, "pole"),
 		]),
 	],
@@ -263,16 +279,17 @@ def basis_for(arm, name: str, want: Matrix, parent_global: Matrix) -> Quaternion
 	return (rest_rot(bones, name).inverted() @ pr @ parent_global.inverted() @ want).to_quaternion().normalized()
 
 
-def solve_arm(arm, side: str, hand_target: Matrix, pole: Vector, basis: dict) -> None:
-	"""Two-bone IK: puts the hand bone at `hand_target` (armature space),
-	with the elbow bending towards `pole`. Writes upper arm, forearm and
-	hand rotations into `basis`."""
+def solve_arm(arm, side: str, hand_target, pole: Vector, basis: dict) -> None:
+	"""Two-bone IK: puts the hand bone at `hand_target` (armature space; a
+	Matrix to turn the hand as well, a Vector for a free hand that just
+	follows the forearm), with the elbow bending towards `pole`. Writes upper
+	arm, forearm and hand rotations into `basis`."""
 	bones = arm.data.bones
 	ua, la, hd = f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}"
 	l1 = (bones[la].head_local - bones[ua].head_local).length
 	l2 = (bones[hd].head_local - bones[la].head_local).length
 	shoulder = arm.pose.bones[ua].head.copy()
-	target = hand_target.translation
+	target = hand_target.translation if isinstance(hand_target, Matrix) else hand_target
 	reach = target - shoulder
 	d = min(max(reach.length, abs(l1 - l2) + 1e-3), (l1 + l2) * 0.999)
 	u = reach.normalized()
@@ -303,7 +320,10 @@ def solve_arm(arm, side: str, hand_target: Matrix, pole: Vector, basis: dict) ->
 	parent = arm.pose.bones[ua].parent.matrix.to_3x3().normalized()
 	basis[ua] = basis_for(arm, ua, ua_want, parent)
 	basis[la] = basis_for(arm, la, la_want, ua_want)
-	basis[hd] = basis_for(arm, hd, hand_target.to_3x3().normalized(), la_want)
+	if isinstance(hand_target, Matrix):
+		basis[hd] = basis_for(arm, hd, hand_target.to_3x3().normalized(), la_want)
+	else:
+		basis[hd] = Quaternion()
 
 
 # --- Keys ----------------------------------------------------------------------
@@ -329,7 +349,8 @@ def sample(keys, t):
 	m = q.to_matrix()
 	return dict(pos=pos, along=m.col[2], strike=-m.col[1], elbow=a["elbow"].lerp(b["elbow"], e).normalized(),
 		yaw=a["yaw"] + (b["yaw"] - a["yaw"]) * e, lean=a["lean"] + (b["lean"] - a["lean"]) * e,
-		left_elbow=a["left_elbow"].lerp(b["left_elbow"], e).normalized())
+		left_elbow=a["left_elbow"].lerp(b["left_elbow"], e).normalized(),
+		lh=a["lh"].lerp(b["lh"], e))
 
 
 def base_time(t: float, impact: float, length: float) -> float:
@@ -352,7 +373,7 @@ def read_pose(arm) -> dict:
 	return {pb.name: pb.rotation_quaternion.copy() for pb in arm.pose.bones}
 
 
-def build_move(arm, cross, weapon: str, name: str, length: float, impact: float, keys) -> bpy.types.Action:
+def build_move(arm, cross, weapon: str, name: str, length: float, impact: float, keys, options=None) -> bpy.types.Action:
 	scene = bpy.context.scene
 	bones = arm.data.bones
 	grip_r = grip_frame(bones, "r")
@@ -360,7 +381,10 @@ def build_move(arm, cross, weapon: str, name: str, length: float, impact: float,
 	hand_in_grip_r = grip_r.inverted() @ bones["hand_r"].matrix_local
 	hand_in_grip_l = grip_l.inverted() @ bones["hand_l"].matrix_local
 	curls = curl_axes(bones, "r")
-	two_handed = weapon in SECOND_GRIP
+	curls_l = curl_axes(bones, "l")
+	options = options or {}
+	second_grip = options.get("two_hands", SECOND_GRIP.get(weapon))
+	two_handed = second_grip is not None
 	if two_handed:
 		curls.update(curl_axes(bones, "l"))
 	frames = int(round(length * FPS))
@@ -381,6 +405,11 @@ def build_move(arm, cross, weapon: str, name: str, length: float, impact: float,
 		t = f / FPS
 		k = sample(keys, t)
 		basis, pelvis_loc = dict(base[f][0]), base[f][1]
+		# Only the legs and hips come from the punch: its turning chest and
+		# raised guard read as boxing. The chest holds the stance's first
+		# frame and turns only as this move says.
+		for n in ("spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "clavicle_r"):
+			basis[n] = base[0][0][n]
 		for n, (axis, angle) in curls.items():
 			basis[n] = Quaternion(axis, angle)
 		for pb in arm.pose.bones:
@@ -398,8 +427,15 @@ def build_move(arm, cross, weapon: str, name: str, length: float, impact: float,
 		weapon_m = frame(k["pos"], k["along"], k["strike"])
 		solve_arm(arm, "r", weapon_m @ hand_in_grip_r, k["elbow"], basis)
 		if two_handed:
-			second = weapon_m @ Matrix.Translation((0, 0, SECOND_GRIP[weapon]))
+			second = weapon_m @ Matrix.Translation((0, 0, second_grip))
 			solve_arm(arm, "l", second @ hand_in_grip_l, k["left_elbow"], basis)
+		else:
+			# The free hand: out in front for balance on the wind-up, pulled
+			# back to the hip as the blow lands.
+			solve_arm(arm, "l", k["lh"], Vector((0.6, 0.3, -0.75)).normalized(), basis)
+			for f_name in FINGERS:
+				for j in ("01", "02", "03"):
+					basis[f"{f_name}_{j}_l"] = Quaternion(curls_l[f"{f_name}_{j}_l"][0], curls_l[f"{f_name}_{j}_l"][1] * 0.45)
 		for n in ("upperarm_r", "lowerarm_r", "hand_r", "upperarm_l", "lowerarm_l", "hand_l"):
 			arm.pose.bones[n].rotation_quaternion = basis[n]
 		poses.append((basis, pelvis_loc))
@@ -445,10 +481,11 @@ def load_rig(with_mesh: bool):
 def build_all(arm, cross, only=None):
 	out = []
 	for weapon, moves in MOVES.items():
-		for name, length, impact, keys in moves:
+		for move in moves:
+			name, length, impact, keys = move[:4]
 			if only and name not in only:
 				continue
-			out.append((weapon, build_move(arm, cross, weapon, name, length, impact, keys)))
+			out.append((weapon, build_move(arm, cross, weapon, name, length, impact, keys, move[4] if len(move) > 4 else None)))
 	return out
 
 
