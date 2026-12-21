@@ -115,21 +115,24 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 	var lintel := 3.0
 	for gap in gaps:
 		_shadowed_box(batch, concrete, Vector3(gap.y - gap.x, floor_height - lintel, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((gap.x + gap.y) / 2.0, y - 0.5 + lintel + (floor_height - lintel) / 2.0, facade_z + 0.2)))
-	_build_railing(batch, frame, y, dead)
+	_build_railing(batch, frame, y, dead, f <= 1)
 	_build_units(batch, frame, y, dead, gaps)
 	# Some galleries have been fenced in or have washing strung out.
 	if not dead and _rng.randf() < 0.3:
 		_build_laundry(batch, frame, y)
 
 
-func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool) -> void:
+## On the galleries you can walk (`walkable`: the first and second floors)
+## no length is missing, since the railing's collision runs all along; the
+## roll still happens so the rest of the tower looks the same.
+func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool, walkable := false) -> void:
 	var steel := MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	var z := shaft_half + 0.08
 	var segments := int(shaft_half * 2.0 / 3.0)
 	for i in segments:
 		var x0 := -shaft_half + i * 3.0
 		var missing := _rng.randf() < (0.45 if dead else 0.06)
-		if missing:
+		if missing and not walkable:
 			continue
 		batch.box(steel, Vector3(0.08, 1.1, 0.08), frame * Transform3D(Basis.IDENTITY, Vector3(x0, y + 0.55, z)), false)
 		var sag := _rng.randf_range(-0.06, 0.0) if _rng.randf() < 0.2 else 0.0
