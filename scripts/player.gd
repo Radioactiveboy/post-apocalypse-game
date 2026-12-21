@@ -38,9 +38,19 @@ const KNOCKBACK_DECAY := 9.0
 ## Camera shake when hit: metres of offset and how long it lasts.
 const SHAKE_AMOUNT := 0.06
 const SHAKE_TIME := 0.25
-## Enemies (such as Thug) sit on this physics layer, so the camera's spring arm
+## How far behind the shoulder the camera sits when nothing is in the way (m).
+const CAMERA_DISTANCE := 4.0
+## Room kept clear round the camera, so its near plane never pokes through
+## a wall or ceiling it has been pulled up against (m).
+const CAMERA_RADIUS := 0.3
+## How fast the camera eases back out once the way is clear (m/s); pulling
+## in is instant.
+const CAMERA_RETURN_SPEED := 6.0
+## Enemies (such as Thug) sit on this physics layer, so the camera
 ## passes through them but the player still bumps into them.
 const ENEMY_LAYER := 2
+## What the camera bumps into: the world, not enemies or the player.
+const CAMERA_MASK := 1
 
 ## Group the player is in, so NPCs can find whom to look at.
 const GROUP := "player"
@@ -72,7 +82,9 @@ var input_locked := false:
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _spawn: Vector3
 var _pivot: Node3D
-var _spring_arm: SpringArm3D
+var _boom: Node3D
+var _camera_probe: SphereShape3D
+var _camera_length := CAMERA_DISTANCE
 var _camera: Camera3D
 var _knockback := Vector3.ZERO
 var _shake_left := 0.0
@@ -145,17 +157,19 @@ func _build_camera() -> void:
 	_pivot.position.y = 1.6
 	add_child(_pivot)
 
-	_spring_arm = SpringArm3D.new()
-	_spring_arm.spring_length = 4.0
-	_spring_arm.margin = 0.2
-	_spring_arm.add_excluded_object(get_rid())
-	_spring_arm.position.x = 0.6  # Over-the-shoulder offset.
-	_pivot.add_child(_spring_arm)
+	# The camera hangs off a boom behind the shoulder; _update_camera pulls it
+	# in when something is in the way.
+	_boom = Node3D.new()
+	_boom.position.x = 0.6  # Over-the-shoulder offset.
+	_pivot.add_child(_boom)
+	_camera_probe = SphereShape3D.new()
+	_camera_probe.radius = CAMERA_RADIUS
 
 	_camera = Camera3D.new()
 	_camera.current = true
 	_camera.far = 600.0
-	_spring_arm.add_child(_camera)
+	_camera.position.z = CAMERA_DISTANCE
+	_boom.add_child(_camera)
 
 
 func _build_interact_area() -> void:
@@ -183,7 +197,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_pivot.rotation.y -= event.relative.x * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity
-		_spring_arm.rotation.x = clampf(_spring_arm.rotation.x - event.relative.y * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity, MIN_PITCH, MAX_PITCH)
+		_boom.rotation.x = clampf(_boom.rotation.x - event.relative.y * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity, MIN_PITCH, MAX_PITCH)
 	elif event.is_action_pressed("interact"):
 		if stats.dead:
 			# Wait for the death screen to offer it, so a stray E mid-fight
@@ -231,6 +245,7 @@ func _physics_process(delta: float) -> void:
 	velocity -= _knockback
 	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
 	_update_shake(delta)
+	_update_camera(delta)
 	if not stats.dead:  # Leave the death fall where it lands.
 		_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor(), SPRINT_SPEED, velocity.y)
 		# The head turns to where the camera looks (it lets go when the
@@ -239,6 +254,41 @@ func _physics_process(delta: float) -> void:
 	else:
 		_model.look_ahead()
 	_update_focus()
+
+
+## Keeps the camera out of walls and ceilings. A ray from the head to the
+## shoulder, then a ray and a swept ball from the shoulder out along the
+## boom; the camera stops short of the first thing either meets. The ray
+## catches what the ball misses when it starts already touching something
+## (tight stairwells, low ceilings), and the ball keeps the near plane clear.
+func _update_camera(delta: float) -> void:
+	var space := get_world_3d().direct_space_state
+	var exclude: Array[RID] = [get_rid()]
+	var head := _pivot.global_position
+	var shoulder := _boom.global_position
+	var to_shoulder := shoulder - head
+	var ray := PhysicsRayQueryParameters3D.create(head, shoulder + to_shoulder.normalized() * CAMERA_RADIUS, CAMERA_MASK, exclude)
+	var hit := space.intersect_ray(ray)
+	if hit:
+		shoulder = head + to_shoulder.normalized() * maxf(head.distance_to(hit.position) - CAMERA_RADIUS, 0.0)
+	var back := _boom.global_basis.z
+	var length := CAMERA_DISTANCE
+	ray = PhysicsRayQueryParameters3D.create(shoulder, shoulder + back * (CAMERA_DISTANCE + CAMERA_RADIUS), CAMERA_MASK, exclude)
+	ray.hit_from_inside = true
+	hit = space.intersect_ray(ray)
+	if hit:
+		length = shoulder.distance_to(hit.position) - CAMERA_RADIUS
+	var sweep := PhysicsShapeQueryParameters3D.new()
+	sweep.shape = _camera_probe
+	sweep.transform = Transform3D(Basis.IDENTITY, shoulder)
+	sweep.motion = back * CAMERA_DISTANCE
+	sweep.collision_mask = CAMERA_MASK
+	sweep.exclude = exclude
+	var safe := space.cast_motion(sweep)
+	length = clampf(minf(length, CAMERA_DISTANCE * safe[0]), 0.0, CAMERA_DISTANCE)
+	# Snap in, ease out, so it doesn't pump in and out on every step.
+	_camera_length = length if length < _camera_length else move_toward(_camera_length, length, CAMERA_RETURN_SPEED * delta)
+	_camera.global_position = shoulder + back * _camera_length
 
 
 ## True while a punch is being thrown (enemies read this to dodge).

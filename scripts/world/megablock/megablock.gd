@@ -164,7 +164,8 @@ func _build_side(side: int) -> void:
 
 	# Ceiling over the concourse, shops and back of house, in 8 m strips
 	# split at the corridor wall (light limits again). The walls are in
-	# BackOfHouse.
+	# BackOfHouse. It's solid so the camera can't swing up through it,
+	# which matters on the east stair as it climbs through the hole.
 	var x := -CONCOURSE_INNER
 	var strip := 0
 	while x < BACK_OUTER - 0.01:
@@ -177,7 +178,7 @@ func _build_side(side: int) -> void:
 			if side == EastStair.SIDE:
 				pieces = _cut(area, EastStair.CEILING_HOLE)
 			for piece in pieces:
-				batch.box(MegablockKit.concrete(), Vector3(piece.size.x, CEILING_THICKNESS, piece.size.y), Transform3D(Basis.IDENTITY, Vector3(piece.get_center().x, CEILING + CEILING_THICKNESS / 2.0, piece.get_center().y)), false)
+				batch.box(MegablockKit.concrete(), Vector3(piece.size.x, CEILING_THICKNESS, piece.size.y), Transform3D(Basis.IDENTITY, Vector3(piece.get_center().x, CEILING + CEILING_THICKNESS / 2.0, piece.get_center().y)))
 			batch.build(root, "Ceiling%d%s" % [strip, "" if span.x < OUTER else "Back"])
 		x += width
 		strip += 1

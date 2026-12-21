@@ -324,14 +324,25 @@ func _build_passage() -> void:
 
 
 ## The first-floor gallery on this side is walkable: collision for its
-## floor, the apartment fronts (open at the passage) and the railing (Tower
-## is visuals only), and barricades where it turns the corners.
+## floor, the apartment fronts (open at the passage), the railing and the
+## gallery above (Tower is visuals only), and barricades where it turns the
+## corners.
 func _build_gallery() -> void:
 	var batch := MeshBatch.new()
 	var half := Megablock.ATRIUM_HALF
-	batch.add_solid(Vector3(half * 2.0, 0.5, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y - 0.25, (EDGE_Z + FACADE_Z) / 2.0)))
+	# The floor reaches just past the edge to take in the fascia strip.
+	var lip := EDGE_Z - 0.1
+	batch.add_solid(Vector3(half * 2.0, 0.5, FACADE_Z - lip), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y - 0.25, (lip + FACADE_Z) / 2.0)))
+	# The fronts run full height, up to the second-floor gallery overhead,
+	# and stand 0.1 m proud to take in the sills and door frames.
+	var upper := GALLERY_Y + Megablock.FLOOR_HEIGHT - 0.5
 	for span: Vector2 in [Vector2(-half, B_X.x - WALL), Vector2(B_X.y + WALL, half)]:
-		batch.add_solid(Vector3(span.y - span.x, 3.0, 0.4), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, GALLERY_Y + 1.5, FACADE_Z + 0.2)))
+		batch.add_solid(Vector3(span.y - span.x, upper - GALLERY_Y, 0.5), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, (GALLERY_Y + upper) / 2.0, FACADE_Z + 0.15)))
+	# The lintel over the passage where it comes through the fronts.
+	var lintel_y := GALLERY_Y + 2.5
+	batch.add_solid(Vector3(B_X.y - B_X.x + WALL * 2.0, upper - lintel_y, 0.4), Transform3D(Basis.IDENTITY, Vector3((B_X.x + B_X.y) / 2.0, (lintel_y + upper) / 2.0, FACADE_Z + 0.2)))
+	# That gallery's slab, so the camera can't swing up through it.
+	batch.add_solid(Vector3(half * 2.0, 0.5, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(0.0, upper + 0.25, (EDGE_Z + FACADE_Z) / 2.0)))
 	batch.add_solid(Vector3(half * 2.0, 1.4, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y + 0.7, EDGE_Z + 0.08)))
 	# Barricades of welded mesh where the gallery turns the corners.
 	for x: float in [-half + 1.0, half - 1.0]:
