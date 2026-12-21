@@ -170,7 +170,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_spring_arm.rotation.x = clampf(_spring_arm.rotation.x - event.relative.y * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity, MIN_PITCH, MAX_PITCH)
 	elif event.is_action_pressed("interact"):
 		if stats.dead:
-			_respawn()
+			# Wait for the death screen to offer it, so a stray E mid-fight
+			# doesn't skip straight past it.
+			if stats.time_dead >= DeathScreen.PROMPT_DELAY:
+				_respawn()
 		else:
 			interact_focused()
 	else:
