@@ -15,9 +15,9 @@ signal announcing(on: bool)
 const DIR := "res://assets/audio/pa/"
 ## How many pa_NN.ogg clips there are (listed by number, not by reading the
 ## folder, which doesn't work the same in exported builds).
-const CLIP_COUNT := 18
+const CLIP_COUNT := 20
 ## Event announcements: name -> how many pa_<name>_N.ogg takes there are.
-const EVENTS := {"recyclers": 2}
+const EVENTS := {"recyclers": 2, "lockpick": 2}
 const GROUP := "pa_system"
 ## Seconds from an event to its announcement (or from the one playing
 ## finishing, if the PA is busy).

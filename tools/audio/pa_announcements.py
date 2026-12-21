@@ -12,6 +12,8 @@ shaft, with a chime before it, a key click and a little mains hum.
     python3 tools/audio/pa_announcements.py en-us-libritts-high.onnx assets/audio/pa
     # or only the event announcements (EVENT_LINES), leaving the rest as is:
     python3 tools/audio/pa_announcements.py en-us-libritts-high.onnx assets/audio/pa --events
+    # or only the clips named:
+    python3 tools/audio/pa_announcements.py en-us-libritts-high.onnx assets/audio/pa pa_19 pa_lockpick_1
 
 The LibriTTS voices are trained on LibriTTS (CC BY 4.0, Zen et al. 2019,
 from LibriVox recordings). Edit LINES and re-run to change what's said;
@@ -38,7 +40,7 @@ RNG = np.random.default_rng(14)
 MAN = {"speaker": 414, "carrier": 92.0}
 WOMAN = {"speaker": 207, "carrier": 180.0}
 
-# (voice, text). Happy Heights' PA still runs the corp's old recordings on a
+# (voice, text[, "cut"]). Happy Heights' PA still runs the corp's old recordings on a
 # loop, long after Dagbore pulled its people out, so most of it is out of
 # date, a bit threatening, or both.
 LINES = [
@@ -60,6 +62,9 @@ LINES = [
 	(MAN, "The Mag Rail lines are protected by the Justicar, by the will of the Crown Prince. Trespassers will not be warned."),
 	(WOMAN, "The law sees you. The law protects you. Obey, and you have nothing to fear."),
 	(MAN, "Do not obstruct the Justicar. Do not address the Justicar. Kneel when the Justicar pass."),
+	# Cut off mid-sentence by a burst of static, as if someone pulled the line.
+	(WOMAN, "Ration rewards are available to citizens providing information on gang activity. Please report to", "cut"),
+	(MAN, "Happy Heights. A happy home for a grateful workforce."),
 ]
 
 # Announcements the game plays when something happens, not in the rotation:
@@ -68,6 +73,10 @@ EVENT_LINES = {
 	"recyclers": [
 		(MAN, "Attention. A Recycler Crew is operating in your area. Do not interfere. Interference may incur a Justicar incursion."),
 		(WOMAN, "Recycler Crew on duty. Stand clear of the crew and their cart. Interference with a sanctioned work crew may incur a Justicar incursion."),
+	],
+	"lockpick": [
+		(MAN, "Tampering with Dagbore property is a recyclable offence."),
+		(WOMAN, "Reminder. Tampering with Dagbore property is a recyclable offence."),
 	],
 }
 
@@ -189,13 +198,30 @@ def shaft(x: np.ndarray) -> np.ndarray:
 	return out
 
 
-def announcement(tts: PiperVoice, voice: dict, text: str) -> np.ndarray:
-	return broadcast(speak(tts, voice, text), voice)
+def static_burst(length: float) -> np.ndarray:
+	"""The line being pulled: a loud crackle that stutters and drops out."""
+	n = int(length * SR)
+	t = np.arange(n) / SR
+	hiss = RNG.standard_normal(n)
+	# Chopped into random bursts, getting sparser towards the end.
+	gate = (RNG.random(n // 400 + 1) < np.linspace(0.9, 0.25, n // 400 + 1)).repeat(400)[:n]
+	gate = lowpass(gate.astype(float), 300.0, 1)
+	squeal = 0.4 * np.sin(2 * np.pi * (900.0 + 500.0 * t) * t)
+	return (hiss + squeal) * gate * np.exp(-t / (length * 0.8))
 
 
-def broadcast(dry: np.ndarray, voice: dict) -> np.ndarray:
-	"""The spoken line as it comes over the PA: chime, vocoder, tannoy, shaft."""
+def announcement(tts: PiperVoice, voice: dict, text: str, cut: bool = False) -> np.ndarray:
+	return broadcast(speak(tts, voice, text), voice, cut)
+
+
+def broadcast(dry: np.ndarray, voice: dict, cut: bool = False) -> np.ndarray:
+	"""The spoken line as it comes over the PA: chime, vocoder, tannoy, shaft.
+	`cut` chops the end of the last word and drowns it in static, with no
+	click to close the mic."""
 	dry = normalise(dry, 1.0)
+	if cut:
+		end = int(np.nonzero(np.abs(dry) > 0.05)[0][-1])
+		dry = dry[:max(0, end - int(0.07 * SR))]
 	robot = normalise(vocode(dry, voice["carrier"]), 1.0)
 	speech = level(0.22 * robot + 0.9 * dry)
 
@@ -205,10 +231,18 @@ def broadcast(dry: np.ndarray, voice: dict) -> np.ndarray:
 	place(mix, chime(), 0.0, 0.6)
 	place(mix, key_click(), lead - 0.1, 0.35)
 	place(mix, speech, lead, 1.0)
-	place(mix, key_click(), lead + len(speech) / SR + 0.15, 0.3)
+	speech_end = lead + len(speech) / SR
+	if cut:
+		mix = np.concatenate([mix, np.zeros(int(1.0 * SR))])
+		n = len(mix)
+		place(mix, static_burst(1.3), speech_end - 0.02, 0.9)
+		mic_off = speech_end + 1.2
+	else:
+		place(mix, key_click(), speech_end + 0.15, 0.3)
+		mic_off = speech_end + 0.15
 	# Mains hum and line hiss while the mic is open.
 	t = np.arange(n) / SR
-	open_mic = ((t > lead - 0.1) & (t < lead + len(speech) / SR + 0.15)).astype(float)
+	open_mic = ((t > lead - 0.1) & (t < mic_off)).astype(float)
 	open_mic = lowpass(open_mic, 30.0, 1)
 	hum = 0.02 * (np.sin(2 * np.pi * 50 * t) + 0.5 * np.sin(2 * np.pi * 150 * t)) + 0.012 * RNG.standard_normal(n)
 	mix += hum * open_mic
@@ -219,18 +253,21 @@ def broadcast(dry: np.ndarray, voice: dict) -> np.ndarray:
 
 
 def main() -> None:
-	if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["--events"]):
+	if len(sys.argv) < 3:
 		sys.exit(__doc__)
 	only_events = sys.argv[3:] == ["--events"]
+	only = set(sys.argv[3:]) - {"--events"}
 	tts = PiperVoice.load(sys.argv[1])
 	out_dir = Path(sys.argv[2])
 	out_dir.mkdir(parents=True, exist_ok=True)
 	jobs = [] if only_events else [(f"pa_{i:02d}", line) for i, line in enumerate(LINES, 1)]
 	for event, lines in EVENT_LINES.items():
 		jobs += [(f"pa_{event}_{i}", line) for i, line in enumerate(lines, 1)]
-	for name, (voice, text) in jobs:
+	for name, (voice, text, *flags) in jobs:
+		if only and name not in only:
+			continue
 		path = out_dir / f"{name}.ogg"
-		write(path, announcement(tts, voice, text))
+		write(path, announcement(tts, voice, text, "cut" in flags))
 		print(path, "-", text)
 
 
