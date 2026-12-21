@@ -242,7 +242,9 @@ toggles the screen grime). Sounds are synthesised by
 
 Every minute or two the block's PA chimes and plays one of the corp's old
 recorded announcements (`scripts/audio/pa_system.gd`), with the music and
-background dipping under it so the words carry. It waits while you're in
+background dipping under it so the words carry. When the Recycler Crew turn
+up for a body it warns everyone not to interfere, or risk a Justicar
+incursion (`PaSystem.announce_event`). It waits while you're in
 a conversation. The 18 lines in `assets/audio/pa/` are spoken by an offline
 neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
 LibriTTS model), then lightly vocoded, put through a tinny tannoy and the shaft's

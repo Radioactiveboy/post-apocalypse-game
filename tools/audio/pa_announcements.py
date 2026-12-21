@@ -10,6 +10,8 @@ shaft, with a chime before it, a key click and a little mains hum.
     curl -LO https://github.com/rhasspy/piper/releases/download/v0.0.2/voice-en-us-libritts-high.tar.gz
     tar xzf voice-en-us-libritts-high.tar.gz
     python3 tools/audio/pa_announcements.py en-us-libritts-high.onnx assets/audio/pa
+    # or only the event announcements (EVENT_LINES), leaving the rest as is:
+    python3 tools/audio/pa_announcements.py en-us-libritts-high.onnx assets/audio/pa --events
 
 The LibriTTS voices are trained on LibriTTS (CC BY 4.0, Zen et al. 2019,
 from LibriVox recordings). Edit LINES and re-run to change what's said;
@@ -60,6 +62,14 @@ LINES = [
 	(MAN, "Do not obstruct the Justicar. Do not address the Justicar. Kneel when the Justicar pass."),
 ]
 
+# Announcements the game plays when something happens, not in the rotation:
+# pa_<event>_N.ogg, one picked at random (see PaSystem.EVENTS).
+EVENT_LINES = {
+	"recyclers": [
+		(MAN, "Attention. A Recycler Crew is operating in your area. Do not interfere. Interference may incur a Justicar incursion."),
+		(WOMAN, "Recycler Crew on duty. Stand clear of the crew and their cart. Interference with a sanctioned work crew may incur a Justicar incursion."),
+	],
+}
 
 # --- Helpers --------------------------------------------------------------
 
@@ -209,13 +219,17 @@ def broadcast(dry: np.ndarray, voice: dict) -> np.ndarray:
 
 
 def main() -> None:
-	if len(sys.argv) != 3:
+	if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["--events"]):
 		sys.exit(__doc__)
+	only_events = sys.argv[3:] == ["--events"]
 	tts = PiperVoice.load(sys.argv[1])
 	out_dir = Path(sys.argv[2])
 	out_dir.mkdir(parents=True, exist_ok=True)
-	for i, (voice, text) in enumerate(LINES, 1):
-		path = out_dir / f"pa_{i:02d}.ogg"
+	jobs = [] if only_events else [(f"pa_{i:02d}", line) for i, line in enumerate(LINES, 1)]
+	for event, lines in EVENT_LINES.items():
+		jobs += [(f"pa_{event}_{i}", line) for i, line in enumerate(lines, 1)]
+	for name, (voice, text) in jobs:
+		path = out_dir / f"{name}.ogg"
 		write(path, announcement(tts, voice, text))
 		print(path, "-", text)
 
