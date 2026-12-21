@@ -139,8 +139,8 @@ U opens a full-screen character menu with five tabs: Inventory (the backpack
 and an item inspector), Equipment (the character on the block's registry wall,
 gear slots, condition and the backpack), Journal (quests, leads and notes in
 the survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
-plan drawn from the level's layout, with your position) and Relations (your
-standing with each faction). The code is in `scripts/ui/character_menu/`.
+plan drawn from the level's layout, with your position) and Reputation (your
+standing with each faction, and your karma). The code is in `scripts/ui/character_menu/`.
 
 Relations shows a card of artwork for each faction: the Happy Heights
 Dwellers and the Kronos Kings (both Neutral to start) and the Local Thugs
@@ -154,6 +154,15 @@ moves one. The artwork is rendered like the item icons:
 /tmp/bpyvenv/bin/python tools/ui/faction_art/render.py
 /tmp/bpyvenv/bin/python tools/ui/faction_art/finish.py
 ```
+
+Reputation's second view, Karma, is a set of holographic scales weighing good
+deeds against sins: the beam springs towards the heavier pan, flexes as it
+swings and the pans sway on their chains. `player.karma.record(text, weight)`
+weighs a deed (positive for good, negative for bad) and drops weights into a
+pan; `tilt()` (-1 to 1) and `tier()` (Wicked, Callous, Grey, Decent, Virtuous)
+say where the beam has settled. Nothing records deeds yet. Debug builds show
+test buttons beside the ledger. See `scripts/story/karma.gd` and
+`scripts/ui/character_menu/karma_scales.gd`.
 
 Its artwork (the hive skyline behind the menu, the registry wall, the journal
 paper, the map sheet, the relations wall, the panel frame and the tab icons) is
