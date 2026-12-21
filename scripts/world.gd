@@ -11,6 +11,7 @@ func _ready() -> void:
 	_add_starting_locker()
 	_add_hud()
 	_add_kin_counter()
+	_add_first_quest()
 	_add_thug()
 	_add_recyclers()
 	_add_music()
@@ -48,6 +49,20 @@ func _add_kin_counter() -> void:
 	counter.name = "KinCounter"
 	add_child(counter)
 	counter.bind($Player.inventory)
+
+
+## The first quest, getting home to Floor 15 (GetHomeQuest), and its call to
+## action on screen (QuestTracker).
+func _add_first_quest() -> void:
+	var player := $Player
+	var tracker := QuestTracker.new()
+	tracker.name = "QuestTracker"
+	add_child(tracker)
+	tracker.bind(player, player.quests)
+	var quest := GetHomeQuest.new()
+	quest.name = "GetHomeQuest"
+	add_child(quest)
+	quest.bind(player, player.quests, tracker)
 
 
 func _add_level() -> void:

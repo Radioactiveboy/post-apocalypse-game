@@ -22,6 +22,7 @@ extends RefCounted
 ##   "cost": {item id: count} taken from the player; greyed out if they
 ##           can't pay.
 ##   "set": flag(s) to remember.
+##   "shop": a Traders id; picking it opens the ShopWindow onto that trader.
 
 const CONVERSATIONS := {
 	"cook": {
@@ -38,6 +39,7 @@ const CONVERSATIONS := {
 			"choices": [
 				{"text": "Who are you?", "next": "who"},
 				{"text": "What's in the noodles?", "next": "noodles"},
+				{"text": "Let's trade. I've got Kin.", "shop": "ozzo"},
 				{"text": "I'll take a bowl.", "next": "bowl", "cost": {"scrap": 2}},
 				{"text": "Heard anything lately?", "next": "gossip"},
 				{"text": "Later.", "next": "bye"},
@@ -53,8 +55,8 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"bowl": {
-			"text": "Ha! Scrap's as good as credit down here. Here... I'm out of noodles, so it's beans. Same thing, really. Round.",
-			"give": {"canned_food": 1},
+			"text": "Ha! Scrap's as good as credit down here. Here, hot from the pot. Bring the bowl back.",
+			"give": {"noodle_bowl": 1},
 			"choices_from": "menu",
 		},
 		"gossip": {
@@ -66,6 +68,47 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"bye": {"text": "Come back hungry."},
+	},
+
+	"pawnbroker": {
+		"start": {
+			"text": "Speak up, the glass is thick. Buying or selling? Either way, keep your hands where I can see them.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["You again. Hands on the counter.", "Back already? Something fall off a hauler?"],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Well?",
+			"choices": [
+				{"text": "Show me what you've got.", "shop": "pawnbroker"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Why all the bars?", "next": "bars"},
+				{"text": "What's through the back?", "next": "back"},
+				{"text": "What's the machine sell?", "next": "machine"},
+				{"text": "Never mind.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Silas Grue. Grue's Pawn Brokers, est. before you were born. I buy, I sell, I lend at very reasonable rates. Reasonable for me.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bars": {
+			"text": "Three break-ins last cycle. Kronos Kings, twice. The third one was a rat, but a big one. The glass stops a slug pistol. I checked. Personally.",
+			"choices_from": "menu",
+		},
+		"back": {
+			"text": "Stock. Paperwork. My business. The door takes a card, and the card's on me, and I'm behind this glass. Work it out.",
+			"set": "heard_pawn_back_door",
+			"choices_from": "menu",
+		},
+		"machine": {
+			"text": "Bars, kaff, bandages, the odd can. Kin in the slot, press the buttons, pray. If it sticks, give it a thump. Not too hard. I'll hear.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Don't lean on the glass on your way out."},
 	},
 
 	"scavenger": {
@@ -394,13 +437,14 @@ const CONVERSATIONS := {
 
 ## Short lines an NPC calls out when the player walks past, by dialogue id.
 const BARKS := {
-	"cook": ["Noodles! Hot noodles!", "Bowl for two scrap!", "Fresh broth! Fresh-ish!"],
+	"cook": ["Noodles! Hot noodles!", "Bowl for three Kin!", "Fresh broth! Fresh-ish!"],
 	"scavenger": ["Finders keepers!", "Ooh, what's this...", "Rats got here first again."],
 	"mechanic": ["Come on, you old wreck...", "Who took my spanner?", "Mind the repulsors."],
 	"devotee": ["The Tree remembers.", "Peace be on you.", "Even false light is light."],
 	"ganger": ["Eyes front.", "Kings' turf.", "Keep walking."],
 	"wesland_guard": ["Move along.", "Keep the stairway clear.", "Papers ready for the clerk."],
 	"wesland_clerk": ["Next.", "Form 7-Gamma is the blue one.", "Take a number."],
+	"pawnbroker": ["Hands where I can see them.", "We buy anything. Almost.", "Don't tap the glass."],
 	"drifter": ["Spare a can?", "Cold today. Always cold.", "Don't drink from the drains.", "Seen anything fall lately?"],
 }
 

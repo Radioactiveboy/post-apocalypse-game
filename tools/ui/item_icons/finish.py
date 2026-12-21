@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 RAW = "/tmp/item-icons-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "items")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
-ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat",
+ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter",
          "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots"]
 NAMES = {
     "canned_food": "Canned beans",
@@ -25,6 +25,13 @@ NAMES = {
     "medkit": "First aid kit",
     "scrap": "Scrap metal",
     "straw_hat": "Straw hat",
+    "noodle_bowl": "Synth noodles",
+    "ration_bar": "Ration bar",
+    "kaff_can": "Can of kaff",
+    "bandage_roll": "Bandage roll",
+    "wrist_chrono": "Wrist chrono",
+    "data_slate": "Data-slate",
+    "brass_lighter": "Brass lighter",
     "kings_rag": "Kings rag",
     "stained_sweater": "Stained sweater",
     "knuckle_wraps": "Knuckle wraps",
@@ -65,7 +72,7 @@ def slot(icon: Image.Image, size: int) -> Image.Image:
 
 
 def sheet(icons: dict, path: str) -> None:
-    order = list(icons)
+    order = [item_id for item_id in ORDER if item_id in icons]
     cell, pad = 300, 36
     w = pad * 2 + cell * len(order)
     h = 520
@@ -95,6 +102,8 @@ def sheet(icons: dict, path: str) -> None:
 
 
 if __name__ == "__main__":
-    icons = {item_id: finish(item_id) for item_id in (sys.argv[2:] or ORDER)}
+    # Only items that have been rendered: render.py can do a few at a time.
+    wanted = sys.argv[2:] or ORDER
+    icons = {item_id: finish(item_id) for item_id in wanted if os.path.exists(os.path.join(RAW, item_id + ".png"))}
     if len(sys.argv) > 1:
         sheet(icons, sys.argv[1])

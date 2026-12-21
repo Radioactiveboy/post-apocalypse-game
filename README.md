@@ -75,17 +75,36 @@ python3 tools/audio/menu_music.py assets/audio/music/hive_city_theme.ogg
 python3 tools/audio/game_music.py assets/audio/music
 python3 tools/audio/ui_sounds.py assets/audio/ui
 python3 tools/audio/dialogue_sounds.py assets/audio/ui
+python3 tools/audio/shop_sounds.py assets/audio/ui
+python3 tools/audio/quest_sting.py assets/audio/ui/quest_update.ogg
 ```
 
 The title font is [Orbitron](https://github.com/theleagueof/orbitron) (SIL Open
 Font License, see `assets/fonts/OFL-Orbitron.txt`).
 
+## Quests
+
+Quests and their stages are in `scripts/story/quest_log.gd` (`QuestLog`,
+`player.quests`). `quests.set_stage(quest, stage)` moves one on (stages only
+go forward, so the world can report things freely); each stage's objective is
+the call to action on screen and its text is the quest's page in the journal.
+`QuestTracker` (`scripts/ui/quest_tracker.gd`) shows a banner and a brass
+sting when a quest starts or moves on, the objective in the top right, and a
+waypoint over where to go.
+
+The first quest is **Get home** (`scripts/story/get_home_quest.gd`): back
+from a shift at the Dagbore foundry, the survivor heads for the family hab on
+Floor 15. It comes up a few seconds into the game and points at the hab
+lifts in the north lobby. Trying any of the three (`LiftCallPanel`) finds
+them dead and sends you to the east stair; reaching the first floor moves it
+on to "Keep climbing to Floor 15", where it waits for the floors above.
+
 ## Character menu
 
 U opens a full-screen character menu with five tabs: Inventory (the backpack
 and an item inspector), Equipment (the character on the block's registry wall,
-gear slots, condition and the backpack), Journal (leads and notes in the
-survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
+gear slots, condition and the backpack), Journal (quests, leads and notes in
+the survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
 plan drawn from the level's layout, with your position) and Relations (your
 standing with each faction). The code is in `scripts/ui/character_menu/`.
 
@@ -148,6 +167,30 @@ sweater, trousers, hand wraps and boots recolour yours to match
 (`scripts/character/gear_visuals.gd`). Items are defined in
 `scripts/survival/items.gd`; their icons are rendered in Blender by
 `tools/ui/item_icons/`.
+
+## Shops and Kin
+
+Imperial Kin is the block's money; the counter in the top right shows what you
+carry. Traders are defined in `scripts/shop/traders.gd` (stock, markup, what
+they buy and their lines) and every item has a `value` in `items.gd`. Pick
+"Let's trade" when talking to Ozzo or Silas Grue to open the shop window
+(`scripts/shop/shop_window.gd`): click an item to put it on the ticket, set
+the amount and press BUY or SELL, or right-click to deal one (Shift for five).
+Traders pay well under what they charge, and only buy what they deal in.
+
+The Pawn Brokers (`scripts/world/megablock/pawn_brokers.gd`) is on the ground
+floor next to the gate hall: barred windows, a counter behind glass where you
+speak through a grille to Silas Grue, shelves of pawned odds and ends, a
+Ration-Mat vending machine (`scripts/shop/vending_machine.gd` and
+`vending_screen.gd`: key in a code, VEND, and THUMP it if the coil jams) and a
+staff door with a card lock you can examine but can't open without a card.
+
+Item icons for the shop goods are rendered like the others:
+
+```sh
+/tmp/bpyvenv/bin/python tools/ui/item_icons/render.py
+/tmp/bpyvenv/bin/python tools/ui/item_icons/finish.py
+```
 
 ## Survival basics
 

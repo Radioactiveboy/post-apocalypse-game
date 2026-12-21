@@ -17,6 +17,11 @@ var item_id := ""
 ## sends `clicked`, for windows where clicking an item acts on it (LootMenu)
 ## or opens its action menu (GearPages). Shift+click is sent on the press only.
 var click_to_act := false
+## Picked out with a lit border (the shop window's ticket).
+var selected := false:
+	set(value):
+		selected = value
+		_set_hovered(_hovered)
 
 var _swatch: Panel
 var _icon: TextureRect
@@ -153,8 +158,9 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 
 func _set_hovered(on: bool) -> void:
 	_hovered = on
-	_style.border_color = UiStyle.ACCENT if on else UiStyle.EDGE_DIM
-	_style.shadow_color = Color(UiStyle.ACCENT, 0.25 if on else 0.0)
+	var lit := on or selected
+	_style.border_color = UiStyle.ACCENT if lit else UiStyle.EDGE_DIM
+	_style.shadow_color = Color(UiStyle.ACCENT, (0.45 if selected else 0.25) if lit else 0.0)
 
 
 func _label(size: int, color: Color) -> Label:

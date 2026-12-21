@@ -129,7 +129,9 @@ month: right now, the Kronos Kings.
 
 - The **main transit gate** on the south side is sealed with blast doors.
 - The **hab lift lobby** on the north side leads up into the tower; the lifts
-  are down for now.
+  are down for now. The survivor's family lives up on **Floor 15**, and the
+  first quest, *Get home*, starts with them back from a shift at the Dagbore
+  foundry, finding the lifts dead and having to climb.
 - Most shop units are shuttered and locked. A few can be opened; they have
   been stripped nearly bare.
 - The atrium floor holds a dried-up memorial fountain to the block's
