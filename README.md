@@ -140,6 +140,16 @@ Run `scenes/atmosphere_demo.tscn` to see everything (1-4 switch presets, G
 toggles the screen grime). Sounds are synthesised by
 `tools/atmosphere/make_ambience.py`.
 
+Every minute or two the block's PA chimes and plays one of the corp's old
+recorded announcements (`scripts/audio/pa_system.gd`), waiting while you're in
+a conversation. The 14 lines in `assets/audio/pa/` are spoken by an offline
+neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
+LibriTTS model), then vocoded, put through an overdriven tannoy and the shaft's
+echo by `tools/audio/pa_announcements.py`; edit `LINES` there and re-run to
+change them (the script's header says how to get the voice). The voice model
+is trained on [LibriTTS](https://www.openslr.org/60/) (CC BY 4.0, Zen et al.
+2019, from LibriVox recordings), so credit it if the game ships.
+
 ## People and dialogue
 
 The atrium has townsfolk going about their day: Ozzo at the noodle stall,
