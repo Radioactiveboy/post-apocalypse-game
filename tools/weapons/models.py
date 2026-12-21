@@ -28,7 +28,7 @@ from render import Mat, assign, box, lathe, painted_metal, rust_metal, tube
 
 ## Where the left hand holds a two-handed weapon: distance along the shaft
 ## (+Z) from the right hand's grip. Copied into scripts/combat/weapons.gd.
-SECOND_GRIP = {"nail_bat": -0.1, "scaffold_pole": 0.46}
+SECOND_GRIP = {"nail_bat": -0.1, "scaffold_pole": -0.38}
 
 ## Exposure for the icon renders (stops).
 ICON_EXPOSURE = -1.1

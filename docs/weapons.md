@@ -47,13 +47,16 @@ Every model is built round its grip: the origin is the middle of the right
 hand's grip, the shaft runs up +Z (+Y in Godot) and the striking side faces
 -Y (+Z in Godot).
 
-The animations are keyed by hand, not motion captured: each move is a few
-keys of where the grip is and which way the weapon points, in the
-character's space. The right arm reaches them with a two-bone IK solve and
-the hand turns to hold the weapon; the nail bat and scaffold pole bring the
-left hand onto their second grip the same way. Under that, the cross punch
-from `player_combat.glb` is retimed so its weight shift lands with each
-blow, with extra twist and lean per move. To see the swings without the
+The animations are motion capture: each move is a stretch of a take from
+the CMU Graphics Lab Motion Capture Database (free for any use, the same
+source as the walks and idles) of an actor doing sword cuts and thrusts,
+chopping wood or swinging a baseball bat, put on the rig by
+`tools/character/mocap.py`. `animate.py` retimes the stretch so the blow
+lands when `weapons.gd` says, turns it to face the blow, closes the fingers,
+points the weapon along the arm (trailing the hand a little in a swing, held
+on target in a thrust, within what a wrist allows) and, for two-handed
+moves, slides the left hand onto the shaft. The takes and stretches are
+listed in `MOVES` at the top of the script. To see the swings without the
 game:
 
 ```sh

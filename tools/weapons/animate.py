@@ -1,41 +1,51 @@
 """Builds assets/characters/weapon_clips.glb: the survivor's melee weapon
-moves, two per weapon, keyed by hand rather than retargeted.
+moves, two per weapon, from real motion capture.
 
-    /tmp/bpyvenv/bin/python tools/weapons/animate.py
+    /tmp/bpyvenv/bin/python tools/weapons/animate.py [CMU_DIR]
     /tmp/bpyvenv/bin/python tools/weapons/animate.py --preview /tmp/weapon-preview [move ...]
 
-Each move is a path for the weapon: a handful of keys giving where the grip
-is and which way the weapon points (in the character's space: -Y forward,
--X to his right, +Z up). The right arm reaches it with a two-bone IK solve
-and the hand turns to hold the weapon; a two-handed weapon brings the left
-hand onto its second grip the same way. The body under it is the cross punch
-from player_combat.glb, retimed so its weight shift and turn of the hips land
-with the blow, plus some extra twist and lean per move. Fingers close round
-the grip with the same curl the game applies (scripts/combat/grip_modifier.gd).
+Every move is a stretch of a take from the CMU Graphics Lab Motion Capture
+Database (free for any use; the same source and retargeting as the walks and
+idles, see tools/character/mocap.py): an actor doing sword cuts and thrusts,
+chopping wood, swinging a baseball bat. The whole body comes from the take,
+so shoulders, elbows and the turn of the hips are a real person's. On top of
+that this script only:
+
+- retimes the stretch so the blow lands when the game expects it,
+- turns it so the blow goes straight ahead and brings the hips back to
+  where they started by the end,
+- closes the fingers round the grip (the same curl the game applies, see
+  scripts/combat/grip_modifier.gd),
+- for two-handed moves, points the weapon along the line between the two
+  captured hands and slides the left hand onto its place on the shaft.
 
 --preview renders a strip of frames of each move with the survivor model and
-the weapon in hand, to check the swings by eye.
+the weapon in hand, to check the swings by eye. Missing takes are downloaded
+into CMU_DIR (default /tmp/cmu).
 """
 
 from __future__ import annotations
 
+import copy
 import math
 import os
 import sys
+import urllib.request
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools", "character"))
+import mocap  # noqa: E402
+
 PLAYER = os.path.join(ROOT, "assets", "characters", "player.glb")
-COMBAT = os.path.join(ROOT, "assets", "characters", "player_combat.glb")
 WEAPONS = os.path.join(ROOT, "assets", "weapons", "weapons.glb")
 OUT = os.path.join(ROOT, "assets", "characters", "weapon_clips.glb")
+MIRROR = "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/%03d/%s.bvh"
 FPS = 30
-## The cross punch's arm is fully out this far in (seconds), see Fists.MOVES.
-CROSS_IMPACT = 0.27
-CROSS_LENGTH = 1.0
 
 ## Finger curl round a grip, in degrees per joint (see grip_modifier.gd).
 CURL = {"01": 62.0, "02": 88.0, "03": 55.0}
@@ -50,144 +60,52 @@ GRIP_BACK = 0.012
 ## points down and forward rather than straight out.
 GRIP_TILT = 35.0
 
-## Distance along the shaft from the right hand to the left (models.py).
-SECOND_GRIP = {"nail_bat": -0.1, "scaffold_pole": 0.46}
+## How far behind the hand's motion a swung weapon trails (seconds).
+SWING_LAG = 0.05
+## The shaft's angle off the forearm that a hammer grip allows (degrees).
+WRIST_MIN = 28.0
+WRIST_MAX = 105.0
+## Share of the hand's twist that the forearm takes.
+FOREARM_TWIST = 0.7
 
-# Elbow hints: which way each elbow points, from its shoulder.
-ELBOW_DOWN = Vector((-0.5, 0.35, -0.8))
-ELBOW_OUT = Vector((-0.9, 0.2, -0.2))
-ELBOW_UP = Vector((-0.75, 0.2, 0.6))
-
-
-## Where the free left hand rests in a one-handed fight: low, loose, in
-## front of the belly (not up at the face like a boxer's guard).
-LEFT_REST = (0.22, -0.26, 1.08)
-
-
-def key(t, pos, along, strike, elbow=ELBOW_DOWN, yaw=0.0, lean=0.0, left_elbow=None, lh=LEFT_REST):
-	"""One weapon key: time (s), grip position, shaft direction, striking
-	side, the right elbow's hint, extra body turn (degrees: yaw to his left
-	is +, lean forward is +), and where the free left hand is (one-handed
-	weapons) or its elbow hint (two-handed)."""
-	return dict(t=t, pos=Vector(pos), along=Vector(along).normalized(), strike=Vector(strike), elbow=Vector(elbow).normalized(), yaw=yaw, lean=lean,
-		left_elbow=Vector(left_elbow or (0.5, 0.35, -0.8)).normalized(), lh=Vector(lh))
-
-
-## How a weapon is held ready, low at the hip, before and after a move.
-def ready(t, weapon="1h"):
-	if weapon == "pole":
-		return key(t, (-0.28, 0.12, 1.0), (0.18, -1.0, 0.2), (0.0, 0.0, -1.0), ELBOW_DOWN)
-	if weapon == "bat":
-		return key(t, (-0.18, -0.08, 1.1), (-0.25, 0.35, 0.9), (0.0, -1.0, 0.0), ELBOW_DOWN)
-	return key(t, (-0.3, -0.14, 1.0), (0.05, -0.75, 0.65), (0.0, -0.65, -0.75), ELBOW_DOWN)
-
-
-## weapon -> [(move name, length s, impact s, keys[, options])]. Each blow
-## has a slow wind-up the whole body turns into, a fast strike through the
-## target, and a follow-through that carries on past it; overhead blows go
-## over the shoulder, the stabs draw back to the hip and drive in with the
-## weight. Options: {"two_hands": distance} puts the left hand on the shaft
-## for that move even on a one-handed weapon (the wrench's slam).
+## weapon -> [(move, take, (from, blow, to) seconds in the take,
+##             (blow, length) seconds in the clip, options)].
+## Options: "two_hands": where the left hand holds the shaft, metres from the
+## right (negative is towards the butt); "turn": extra degrees to face, on
+## top of pointing the weapon hand's reach at the blow straight ahead;
+## "aim": a thrust, the weapon kept pointing this way (-Y is ahead);
+## "carry": which way the weapon tips when the hand is slow.
 MOVES = {
 	"shiv": [
-		("Shiv_Stab", 0.7, 0.3, [
-			ready(0.0),
-			key(0.18, (-0.3, 0.16, 1.06), (0.08, -1.0, 0.12), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=-28, lean=-6, lh=(0.16, -0.42, 1.28)),
-			key(0.3, (-0.07, -0.7, 1.26), (0.08, -1.0, 0.04), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=26, lean=20, lh=(0.3, 0.06, 1.08)),
-			key(0.42, (-0.09, -0.62, 1.22), (0.1, -1.0, 0.0), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=22, lean=17, lh=(0.3, 0.04, 1.08)),
-			ready(0.7),
-		]),
-		("Shiv_Rip", 0.75, 0.28, [
-			ready(0.0),
-			key(0.16, (-0.44, 0.02, 0.92), (-0.2, -0.8, -0.5), (0.6, -0.2, 0.75), ELBOW_DOWN, yaw=-32, lean=4, lh=(0.18, -0.45, 1.3)),
-			key(0.28, (-0.05, -0.62, 1.3), (0.3, -0.92, 0.25), (0.6, 0.1, 0.8), ELBOW_DOWN, yaw=18, lean=12, lh=(0.3, 0.02, 1.1)),
-			key(0.4, (0.22, -0.36, 1.56), (0.6, -0.4, 0.7), (0.3, 0.4, 0.85), ELBOW_OUT, yaw=36, lean=6, lh=(0.32, 0.08, 1.05)),
-			ready(0.75),
-		]),
+		# Subject 2's straight strikes from the hip: a thrust at chest height
+		# and a low one with the weight behind it.
+		("Shiv_Stab", "02_05", (5.25, 5.75, 6.45), (0.3, 0.7), {"aim": (0.0, -1.0, 0.12)}),
+		("Shiv_Rip", "02_05", (9.6, 10.1, 10.8), (0.3, 0.75), {"aim": (0.0, -1.0, 0.3)}),
 	],
 	"lead_pipe": [
-		("Pipe_Swing", 0.95, 0.42, [
-			ready(0.0),
-			key(0.28, (-0.38, 0.22, 1.62), (-0.1, 0.75, 0.65), (0.0, -0.6, 0.8), ELBOW_UP, yaw=-45, lean=-8, lh=(0.15, -0.45, 1.35)),
-			key(0.36, (-0.32, -0.12, 1.62), (-0.35, -0.2, 0.9), (0.2, -0.95, -0.1), ELBOW_UP, yaw=-15, lean=0, lh=(0.2, -0.3, 1.25)),
-			key(0.42, (-0.05, -0.56, 1.28), (0.6, -0.8, -0.05), (0.8, 0.2, -0.55), ELBOW_DOWN, yaw=20, lean=12, lh=(0.3, 0.05, 1.05)),
-			key(0.56, (0.3, -0.15, 0.95), (0.75, 0.35, -0.55), (-0.2, 0.8, -0.5), ELBOW_DOWN, yaw=45, lean=18, lh=(0.34, 0.12, 1.02)),
-			ready(0.95),
-		]),
-		("Pipe_Backhand", 0.9, 0.4, [
-			ready(0.0),
-			key(0.26, (0.24, 0.04, 1.45), (0.6, 0.6, 0.5), (-0.6, -0.5, 0.2), Vector((0.1, -1.0, -0.4)), yaw=40, lean=-4, lh=(0.12, -0.25, 1.3)),
-			key(0.4, (-0.2, -0.62, 1.35), (-0.55, -0.83, 0.05), (-0.83, 0.55, 0.0), ELBOW_OUT, yaw=-10, lean=8, lh=(0.32, 0.12, 1.15)),
-			key(0.52, (-0.5, -0.2, 1.42), (-0.85, 0.4, 0.3), (-0.3, 0.9, 0.0), ELBOW_OUT, yaw=-42, lean=4, lh=(0.34, 0.15, 1.12)),
-			ready(0.9),
-		]),
+		# Subject 2's one-handed sword cuts: forehand across, then backhand.
+		("Pipe_Swing", "02_08", (3.5, 4.5, 5.3), (0.42, 0.95), {}),
+		("Pipe_Backhand", "02_09", (1.3, 2.15, 3.0), (0.4, 0.9), {}),
 	],
 	"meat_cleaver": [
-		("Cleaver_Chop", 0.95, 0.46, [
-			ready(0.0),
-			key(0.3, (-0.2, 0.15, 1.85), (0.0, 0.7, 0.7), (0.0, -0.7, 0.7), ELBOW_UP, yaw=-15, lean=-12, lh=(0.15, -0.42, 1.35)),
-			key(0.4, (-0.17, -0.2, 1.85), (0.0, -0.1, 1.0), (0.0, -1.0, -0.1), ELBOW_UP, yaw=-5, lean=-4, lh=(0.2, -0.3, 1.25)),
-			key(0.46, (-0.12, -0.56, 1.15), (0.05, -0.9, -0.4), (0.0, -0.4, -0.9), ELBOW_DOWN, yaw=10, lean=22, lh=(0.3, 0.0, 1.05)),
-			key(0.6, (-0.08, -0.36, 0.85), (0.05, -0.3, -0.95), (0.0, 0.95, -0.3), ELBOW_DOWN, yaw=10, lean=26, lh=(0.3, 0.02, 1.02)),
-			ready(0.95),
-		]),
-		("Cleaver_Hack", 0.85, 0.34, [
-			ready(0.0),
-			key(0.22, (-0.5, 0.06, 1.45), (-0.45, 0.6, 0.65), (-0.2, -0.9, 0.3), ELBOW_OUT, yaw=-40, lean=-4, lh=(0.2, -0.45, 1.3)),
-			key(0.34, (-0.05, -0.6, 1.35), (0.45, -0.89, 0.05), (0.9, 0.45, 0.0), ELBOW_DOWN, yaw=15, lean=8, lh=(0.3, 0.08, 1.1)),
-			key(0.46, (0.3, -0.25, 1.25), (0.85, 0.4, -0.2), (-0.4, 0.9, 0.0), ELBOW_DOWN, yaw=40, lean=10, lh=(0.33, 0.12, 1.08)),
-			ready(0.85),
-		]),
+		("Cleaver_Chop", "02_08", (7.2, 7.9, 8.15), (0.46, 0.95), {}),
+		("Cleaver_Hack", "02_08", (1.3, 2.1, 3.0), (0.34, 0.85), {}),
 	],
 	"pipe_wrench": [
-		("Wrench_Slam", 1.25, 0.6, [
-			ready(0.0),
-			key(0.4, (-0.12, 0.25, 1.9), (0.0, 0.85, 0.5), (0.0, -0.5, 0.85), ELBOW_UP, yaw=-12, lean=-16, left_elbow=(0.75, 0.2, 0.6)),
-			key(0.52, (-0.12, -0.1, 1.95), (0.0, -0.2, 0.98), (0.0, -0.98, -0.2), ELBOW_UP, yaw=-4, lean=-6, left_elbow=(0.75, 0.0, 0.5)),
-			key(0.6, (-0.08, -0.55, 1.05), (0.02, -0.85, -0.55), (0.0, -0.55, -0.85), ELBOW_DOWN, yaw=6, lean=30),
-			key(0.78, (-0.06, -0.4, 0.8), (0.0, -0.35, -0.95), (0.0, 0.95, -0.35), ELBOW_DOWN, yaw=6, lean=32),
-			ready(1.25),
-		], {"two_hands": -0.09}),
-		("Wrench_Hook", 1.1, 0.46, [
-			ready(0.0),
-			key(0.32, (-0.55, 0.25, 1.5), (-0.55, 0.7, 0.45), (-0.4, -0.9, 0.0), ELBOW_OUT, yaw=-50, lean=-4, lh=(0.25, -0.5, 1.35)),
-			key(0.46, (-0.05, -0.62, 1.4), (0.55, -0.83, 0.05), (0.83, 0.55, 0.0), ELBOW_OUT, yaw=18, lean=8, lh=(0.32, 0.1, 1.12)),
-			key(0.62, (0.35, -0.15, 1.25), (0.85, 0.45, -0.25), (-0.45, 0.85, 0.0), ELBOW_DOWN, yaw=50, lean=10, lh=(0.34, 0.15, 1.08)),
-			ready(1.1),
-		]),
+		# Subject 79 chopping wood: both hands, up over the head and down.
+		("Wrench_Slam", "79_01", (2.15, 2.9, 3.7), (0.6, 1.25), {"two_hands": -0.09}),
+		("Wrench_Hook", "02_08", (5.7, 6.9, 7.4), (0.46, 1.1), {}),
 	],
 	"nail_bat": [
-		("Bat_Swing", 1.05, 0.44, [
-			ready(0.0, "bat"),
-			key(0.28, (-0.3, 0.18, 1.5), (0.2, 0.55, 0.8), (-0.85, 0.1, 0.0), ELBOW_DOWN, yaw=-50, left_elbow=(0.3, -0.2, -0.9)),
-			key(0.44, (-0.02, -0.42, 1.2), (0.45, -0.88, 0.05), (0.88, 0.45, 0.0), ELBOW_DOWN, yaw=12, lean=6),
-			key(0.6, (0.3, -0.05, 1.35), (0.75, 0.6, 0.25), (0.5, 0.85, 0.0), ELBOW_DOWN, yaw=55, lean=4),
-			ready(1.05, "bat"),
-		]),
-		("Bat_Overhead", 1.1, 0.5, [
-			ready(0.0, "bat"),
-			key(0.32, (-0.12, 0.12, 1.85), (0.0, 0.8, 0.55), (0.0, -0.55, 0.8), ELBOW_UP, yaw=-10, lean=-14, left_elbow=(0.6, 0.2, 0.3)),
-			key(0.42, (-0.1, -0.15, 1.9), (0.0, -0.15, 0.98), (0.0, -0.98, -0.15), ELBOW_UP, yaw=-2, lean=-4, left_elbow=(0.6, 0.0, 0.3)),
-			key(0.5, (-0.08, -0.5, 1.12), (0.0, -0.9, -0.4), (0.0, -0.4, -0.9), ELBOW_DOWN, yaw=6, lean=26),
-			key(0.66, (-0.06, -0.38, 0.9), (0.0, -0.5, -0.85), (0.0, 0.85, -0.5), ELBOW_DOWN, yaw=6, lean=28),
-			ready(1.1, "bat"),
-		]),
+		# Subject 124's baseball swing, and subject 2's two-handed sword cut.
+		("Bat_Swing", "124_07", (2.3, 2.9, 3.6), (0.44, 1.05), {"two_hands": -0.1}),
+		("Bat_Overhead", "02_07", (0.3, 1.6, 2.2), (0.5, 1.1), {"two_hands": -0.1}),
 	],
 	"scaffold_pole": [
-		("Pole_Thrust", 0.95, 0.38, [
-			ready(0.0, "pole"),
-			key(0.24, (-0.26, 0.42, 1.0), (0.15, -1.0, 0.15), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=-22, lean=-8),
-			key(0.38, (-0.12, -0.45, 1.22), (0.08, -1.0, 0.04), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=12, lean=20),
-			key(0.52, (-0.14, -0.36, 1.2), (0.1, -1.0, 0.06), (0.0, 0.0, -1.0), ELBOW_DOWN, yaw=10, lean=17),
-			ready(0.95, "pole"),
-		]),
-		("Pole_Sweep", 1.2, 0.5, [
-			ready(0.0, "pole"),
-			key(0.32, (-0.3, 0.1, 1.25), (-0.85, 0.4, 0.15), (-0.4, -0.85, 0.0), ELBOW_DOWN, yaw=-50, left_elbow=(0.3, -0.3, -0.8)),
-			key(0.5, (-0.1, -0.3, 1.25), (0.2, -1.0, 0.05), (1.0, 0.2, 0.0), ELBOW_DOWN, yaw=10, lean=8),
-			key(0.68, (0.15, -0.1, 1.2), (0.9, 0.2, -0.05), (-0.2, 0.9, 0.0), ELBOW_DOWN, yaw=50, lean=6),
-			ready(1.2, "pole"),
-		]),
+		# Subject 2's thrust from the hip, the left hand brought onto the
+		# shaft behind the right, and his two-handed level cut.
+		("Pole_Thrust", "02_05", (6.75, 7.2, 7.9), (0.38, 0.95), {"two_hands": -0.38, "aim": (0.0, -1.0, 0.08)}),
+		("Pole_Sweep", "02_07", (12.2, 13.3, 14.2), (0.5, 1.2), {"two_hands": -0.38}),
 	],
 }
 
@@ -326,40 +244,6 @@ def solve_arm(arm, side: str, hand_target, pole: Vector, basis: dict) -> None:
 		basis[hd] = Quaternion()
 
 
-# --- Keys ----------------------------------------------------------------------
-
-def sample(keys, t):
-	"""The weapon key at time t: Catmull-Rom through the positions, eased
-	slerp between the orientations, linear for the rest."""
-	if t <= keys[0]["t"]:
-		return keys[0]
-	if t >= keys[-1]["t"]:
-		return keys[-1]
-	i = max(k for k in range(len(keys) - 1) if keys[k]["t"] <= t)
-	a, b = keys[i], keys[i + 1]
-	u = (t - a["t"]) / (b["t"] - a["t"])
-	p0 = keys[max(i - 1, 0)]["pos"]
-	p3 = keys[min(i + 2, len(keys) - 1)]["pos"]
-	p1, p2 = a["pos"], b["pos"]
-	pos = 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
-	e = u * u * (3 - 2 * u)
-	qa = frame(Vector(), a["along"], a["strike"]).to_quaternion()
-	qb = frame(Vector(), b["along"], b["strike"]).to_quaternion()
-	q = qa.slerp(qb, e)
-	m = q.to_matrix()
-	return dict(pos=pos, along=m.col[2], strike=-m.col[1], elbow=a["elbow"].lerp(b["elbow"], e).normalized(),
-		yaw=a["yaw"] + (b["yaw"] - a["yaw"]) * e, lean=a["lean"] + (b["lean"] - a["lean"]) * e,
-		left_elbow=a["left_elbow"].lerp(b["left_elbow"], e).normalized(),
-		lh=a["lh"].lerp(b["lh"], e))
-
-
-def base_time(t: float, impact: float, length: float) -> float:
-	"""Retimes the cross punch so its blow lands with the move's."""
-	if t <= impact:
-		return t / impact * CROSS_IMPACT
-	return CROSS_IMPACT + (t - impact) / (length - impact) * (CROSS_LENGTH - CROSS_IMPACT)
-
-
 # --- Building --------------------------------------------------------------------
 
 def set_action(obj, action) -> None:
@@ -369,94 +253,178 @@ def set_action(obj, action) -> None:
 		obj.animation_data.action_slot = action.slots[0]
 
 
-def read_pose(arm) -> dict:
-	return {pb.name: pb.rotation_quaternion.copy() for pb in arm.pose.bones}
+_takes: dict = {}
 
 
-def build_move(arm, cross, weapon: str, name: str, length: float, impact: float, keys, options=None) -> bpy.types.Action:
+def load_take(name: str, folder: str):
+	if name not in _takes:
+		path = os.path.join(folder, name + ".bvh")
+		if not os.path.exists(path):
+			os.makedirs(folder, exist_ok=True)
+			urllib.request.urlretrieve(MIRROR % (int(name.split("_")[0]), name), path)
+		_takes[name] = mocap.Take(path)
+	return _takes[name]
+
+
+def cut(take, span, timing, options):
+	"""The stretch of `take` as a mocap.Clip, retimed so its blow lands at
+	timing[0] of timing[1] seconds, facing the blow."""
+	t0, t_blow, t1 = span
+	blow, length = timing
+	two = "two_hands" in options
+	# Face where the weapon hand (or both) reaches at the blow.
+	i = int(t_blow * FPS)
+	reach = take.pos["RightHand"][i] - take.pos["Hips"][i]
+	if two:
+		reach = 0.5 * (take.pos["RightHand"][i] + take.pos["LeftHand"][i]) - take.pos["Hips"][i]
+	heading = math.atan2(reach[0], -reach[1]) + math.radians(options.get("turn", 0.0))
+	whole = mocap.Clip(take, 0, take.frames - 1, heading=heading, loop=False)
+	frames = int(round(length * FPS))
+	# Source time for each clip frame: two straight stretches meeting at the
+	# blow, rounded off so the speed does not jump there.
+	t = np.arange(frames + 1) / FPS
+	src = np.where(t <= blow, t0 + (t_blow - t0) * t / blow, t_blow + (t1 - t_blow) * (t - blow) / (length - blow))
+	src = mocap._smooth(src[:, None], 1.5)[:, 0]
+	clip = copy.copy(whole)
+	clip.rot = {}
+	idx = np.clip(src * FPS, 0, take.frames - 1.001)
+	lo = idx.astype(int)
+	u = idx - lo
+	for j, qs in whole.rot.items():
+		clip.rot[j] = [qs[a].slerp(qs[a + 1], float(w)) for a, w in zip(lo, u)]
+	hips = whole.hips[lo] * (1 - u[:, None]) + whole.hips[lo + 1] * u[:, None]
+	hips[:, :2] -= hips[0, :2]
+	# Walk the hips back to where they began over the recovery.
+	back = np.clip((t - blow) / (length - blow), 0.0, 1.0)
+	back = back * back * (3 - 2 * back)
+	hips[:, :2] -= np.outer(back, hips[-1, :2])
+	clip.hips = hips
+	return clip
+
+
+def shaft_path(hands, fores, pivots, options):
+	"""Which way the weapon points on every frame (unit vectors).
+
+	The capture's wrists are too noisy to trust with a weapon's length on
+	the end of them, so the shaft follows the arm instead. In a blow it
+	reaches out from the body through the hand, trailing a little behind
+	the hand's motion, the way a swung weight does. When the hand is slow
+	(the wind-up, the recovery) it is carried tip-up. A thrust keeps its
+	point on the target throughout. Either way the wrist stays inside what
+	a hammer grip allows: the shaft between WRIST_MIN and WRIST_MAX degrees
+	off the forearm."""
+	n = len(hands)
+	velocity = mocap._smooth(np.gradient(hands, axis=0) * FPS, 1.0)
+	speed = np.linalg.norm(velocity, axis=1)
+	out = []
+	for f in range(n):
+		if "aim" in options:
+			shaft = Vector(options["aim"]).normalized()
+		else:
+			radial = Vector(hands[f] - pivots[f]).normalized()
+			blow = radial - Vector(velocity[f]) * SWING_LAG
+			carry = radial + Vector(options.get("carry", (0.0, 0.0, 0.9)))
+			w = min(max((speed[f] - 0.8) / 2.2, 0.0), 1.0)
+			w = w * w * (3 - 2 * w)
+			shaft = carry.normalized().lerp(blow.normalized(), w).normalized()
+		out.append(np.array(shaft))
+	out = mocap._smooth(np.array(out), 1.2)
+	for f in range(n):
+		shaft, fore = Vector(out[f]).normalized(), Vector(fores[f])
+		angle = shaft.angle(fore)
+		lo, hi = math.radians(WRIST_MIN), math.radians(WRIST_MAX)
+		if angle < lo or angle > hi:
+			side = shaft - fore * shaft.dot(fore)
+			side = side.normalized() if side.length > 1e-4 else Vector((0, 0, 1)).cross(fore).cross(fore).normalized() * -1
+			goal = min(max(angle, lo), hi)
+			shaft = fore * math.cos(goal) + side * math.sin(goal)
+		out[f] = shaft
+	return out
+
+
+def build_move(arm, weapon: str, name: str, take_name: str, span, timing, options, folder: str) -> bpy.types.Action:
 	scene = bpy.context.scene
 	bones = arm.data.bones
-	grip_r = grip_frame(bones, "r")
-	grip_l = grip_frame(bones, "l")
-	hand_in_grip_r = grip_r.inverted() @ bones["hand_r"].matrix_local
-	hand_in_grip_l = grip_l.inverted() @ bones["hand_l"].matrix_local
+	take = load_take(take_name, folder)
+	clip = cut(take, span, timing, options)
+	action = mocap.bake(arm, clip, name, curl=0.5, hand_follow=options.get("hand_follow", 0.5))
+	action.name = name
+
+	grip_in_hand_r = bones["hand_r"].matrix_local.inverted() @ grip_frame(bones, "r")
+	grip_in_hand_l = bones["hand_l"].matrix_local.inverted() @ grip_frame(bones, "l")
+	hand_in_grip_l = grip_in_hand_l.inverted()
 	curls = curl_axes(bones, "r")
-	curls_l = curl_axes(bones, "l")
-	options = options or {}
-	second_grip = options.get("two_hands", SECOND_GRIP.get(weapon))
-	two_handed = second_grip is not None
-	if two_handed:
+	second_grip = options.get("two_hands")
+	if second_grip is not None:
 		curls.update(curl_axes(bones, "l"))
-	frames = int(round(length * FPS))
+	frames = len(clip)
 
-	# The cross punch underneath, sampled at the retimed frames.
-	set_action(arm, cross)
-	start = cross.frame_range[0]
-	base = []
-	for f in range(frames + 1):
-		bt = base_time(f / FPS, impact, length)
-		whole = start + bt * FPS
-		scene.frame_set(int(whole), subframe=whole - int(whole))
-		base.append((read_pose(arm), arm.pose.bones["pelvis"].location.copy()))
-	set_action(arm, None)
+	# Pass 1: read the baked arm on every frame.
+	hands, fores, pivots = [], [], []
+	for f in range(frames):
+		scene.frame_set(f + 1)
+		pb = arm.pose.bones
+		hands.append(np.array(pb["hand_r"].head))
+		fores.append(np.array((pb["hand_r"].head - pb["lowerarm_r"].head).normalized()))
+		pivots.append(np.array(0.5 * (pb["upperarm_r"].head + pb["spine_03"].head)))
+	hands, fores, pivots = np.array(hands), np.array(fores), np.array(pivots)
+	shafts = shaft_path(hands, fores, pivots, options)
 
-	poses = []
-	for f in range(frames + 1):
-		t = f / FPS
-		k = sample(keys, t)
-		basis, pelvis_loc = dict(base[f][0]), base[f][1]
-		# Only the legs and hips come from the punch: its turning chest and
-		# raised guard read as boxing. The chest holds the stance's first
-		# frame and turns only as this move says.
-		for n in ("spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "clavicle_r"):
-			basis[n] = base[0][0][n]
+	# Pass 2: fingers, the weapon hand and the second hand.
+	hand_fwd = grip_in_hand_r.to_3x3().inverted() @ Vector((0, 1, 0))
+	z = Vector((0, 0, 1))
+	pg = (hand_fwd - z * hand_fwd.z).normalized()
+	grip_axes = Matrix((pg, z.cross(pg), z)).transposed()
+	worst = 0.0
+	for f in range(frames):
+		scene.frame_set(f + 1)
+		basis = {}
 		for n, (axis, angle) in curls.items():
 			basis[n] = Quaternion(axis, angle)
-		for pb in arm.pose.bones:
-			pb.rotation_quaternion = basis[pb.name]
-		arm.pose.bones["pelvis"].location = pelvis_loc
+		hand, lower = arm.pose.bones["hand_r"], arm.pose.bones["lowerarm_r"]
+		shaft, fore = Vector(shafts[f]), Vector(fores[f])
+		# The hand that holds the shaft that way with the least bend at the
+		# wrist: its knuckles as near in line with the forearm as they go.
+		p = (fore - shaft * fore.dot(shaft)).normalized()
+		grip_world = Matrix((p, shaft.cross(p), shaft)).transposed() @ grip_axes.transposed()
+		want = grip_world @ grip_in_hand_r.to_3x3().inverted()
+		# The forearm turns with the hand (most of a wrist's twist is the
+		# forearm's two bones crossing), so the skin does not wring.
+		upper = arm.pose.bones["upperarm_r"].matrix.to_3x3().normalized()
+		lower_now = lower.matrix.to_3x3().normalized()
+		rel = (lower_now.inverted() @ want @ rest_rot(bones, "hand_r").inverted() @ rest_rot(bones, "lowerarm_r")).to_quaternion()
+		local_axis = lower_now.inverted() @ fore
+		twist = 2.0 * math.atan2(Vector((rel.x, rel.y, rel.z)).dot(local_axis), rel.w)
+		twist = (twist + math.pi) % (2 * math.pi) - math.pi
+		lower_want = Matrix.Rotation(twist * FOREARM_TWIST, 3, fore) @ lower_now
+		basis["lowerarm_r"] = basis_for(arm, "lowerarm_r", lower_want, upper)
+		basis["hand_r"] = basis_for(arm, "hand_r", want, lower_want)
+		lower.rotation_quaternion = basis["lowerarm_r"]
+		hand.rotation_quaternion = basis["hand_r"]
 		bpy.context.view_layer.update()
-		# Extra turn and lean, shared up the spine.
-		for sp in ("spine_01", "spine_02", "spine_03"):
-			pb = arm.pose.bones[sp]
-			turn = Matrix.Rotation(math.radians(k["yaw"] / 3), 3, "Z") @ Matrix.Rotation(math.radians(-k["lean"] / 3), 3, "X")
-			want = turn @ pb.matrix.to_3x3().normalized()
-			basis[sp] = basis_for(arm, sp, want, pb.parent.matrix.to_3x3().normalized())
-			pb.rotation_quaternion = basis[sp]
-			bpy.context.view_layer.update()
-		weapon_m = frame(k["pos"], k["along"], k["strike"])
-		solve_arm(arm, "r", weapon_m @ hand_in_grip_r, k["elbow"], basis)
-		if two_handed:
+		worst = max(worst, math.degrees(basis["hand_r"].angle))
+		if second_grip is not None:
+			weapon_m = hand.matrix @ grip_in_hand_r
 			second = weapon_m @ Matrix.Translation((0, 0, second_grip))
-			solve_arm(arm, "l", second @ hand_in_grip_l, k["left_elbow"], basis)
-		else:
-			# The free hand: out in front for balance on the wind-up, pulled
-			# back to the hip as the blow lands.
-			solve_arm(arm, "l", k["lh"], Vector((0.6, 0.3, -0.75)).normalized(), basis)
-			for f_name in FINGERS:
-				for j in ("01", "02", "03"):
-					basis[f"{f_name}_{j}_l"] = Quaternion(curls_l[f"{f_name}_{j}_l"][0], curls_l[f"{f_name}_{j}_l"][1] * 0.45)
-		for n in ("upperarm_r", "lowerarm_r", "hand_r", "upperarm_l", "lowerarm_l", "hand_l"):
-			arm.pose.bones[n].rotation_quaternion = basis[n]
-		poses.append((basis, pelvis_loc))
-
-	action = bpy.data.actions.new(name)
-	action.use_fake_user = True
-	set_action(arm, action)
-	prev = {}
-	for i, (basis, loc) in enumerate(poses):
+			pole = arm.pose.bones["lowerarm_l"].head - arm.pose.bones["upperarm_l"].head
+			solve_arm(arm, "l", second @ hand_in_grip_l, pole, basis)
 		for n, q in basis.items():
-			if n in prev and prev[n].dot(q) < 0:
-				q = -q
-			prev[n] = q
 			pb = arm.pose.bones[n]
 			pb.rotation_quaternion = q
-			pb.keyframe_insert("rotation_quaternion", frame=i + 1)
-		pb = arm.pose.bones["pelvis"]
-		pb.location = loc
-		pb.keyframe_insert("location", frame=i + 1)
-	action.frame_range = (1, len(poses))
-	print(f"MOVE {name}: {len(poses)} frames")
+			pb.keyframe_insert("rotation_quaternion", frame=f + 1)
+	# Keep each bone's keys on one side of the quaternion sphere.
+	for n in list(curls) + ["lowerarm_r", "hand_r", "upperarm_l", "lowerarm_l", "hand_l"]:
+		prev = None
+		pb = arm.pose.bones[n]
+		for f in range(frames):
+			scene.frame_set(f + 1)
+			q = pb.rotation_quaternion.copy()
+			if prev is not None and prev.dot(q) < 0:
+				pb.rotation_quaternion = -q
+				pb.keyframe_insert("rotation_quaternion", frame=f + 1)
+				q = -q
+			prev = q
+	print(f"MOVE {name}: {frames} frames, wrist bent up to {worst:.0f} deg")
 	return action
 
 
@@ -469,23 +437,18 @@ def load_rig(with_mesh: bool):
 		bpy.data.objects.remove(o, do_unlink=True)
 	for act in list(bpy.data.actions):
 		bpy.data.actions.remove(act)
-	before = set(bpy.data.objects)
-	bpy.ops.import_scene.gltf(filepath=COMBAT, bone_heuristic="BLENDER")
-	for o in set(bpy.data.objects) - before:
-		bpy.data.objects.remove(o, do_unlink=True)
 	for pb in arm.pose.bones:
 		pb.rotation_mode = "QUATERNION"
-	return arm, bpy.data.actions["Punch_Cross"]
+	return arm
 
 
-def build_all(arm, cross, only=None):
+def build_all(arm, folder: str, only=None):
 	out = []
 	for weapon, moves in MOVES.items():
-		for move in moves:
-			name, length, impact, keys = move[:4]
+		for name, take, span, timing, options in moves:
 			if only and name not in only:
 				continue
-			out.append((weapon, build_move(arm, cross, weapon, name, length, impact, keys, move[4] if len(move) > 4 else None)))
+			out.append((weapon, build_move(arm, weapon, name, take, span, timing, options, folder)))
 	return out
 
 
@@ -503,20 +466,22 @@ def export(arm, actions) -> None:
 	print("EXPORTED", OUT)
 
 
-def preview(arm, built, out_dir: str) -> None:
-	"""Renders each move as a strip of frames, weapon in hand."""
+def preview(arm, built, out_dir: str, count: int = 12) -> None:
+	"""Renders each move as a sheet of frames from two sides, weapon in
+	hand: <move>.jpg, plus the single frames for making a film strip."""
+	from PIL import Image
 	scene = bpy.context.scene
 	scene.render.engine = "CYCLES"
-	scene.cycles.samples = 8
+	scene.cycles.samples = 6
 	scene.cycles.use_denoising = False
-	scene.render.resolution_x = 360
-	scene.render.resolution_y = 480
-	scene.render.film_transparent = False
+	width, height = 260, 340
+	scene.render.resolution_x = width
+	scene.render.resolution_y = height
 	world = bpy.data.worlds.new("W")
-	world.color = (0.25, 0.25, 0.27)
+	world.color = (0.45, 0.45, 0.5)
 	scene.world = world
 	sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
-	sun.data.energy = 4.0
+	sun.data.energy = 3.0
 	sun.rotation_euler = (math.radians(50), 0, math.radians(-30))
 	scene.collection.objects.link(sun)
 	cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
@@ -525,37 +490,39 @@ def preview(arm, built, out_dir: str) -> None:
 	before = set(bpy.data.objects)
 	bpy.ops.import_scene.gltf(filepath=WEAPONS)
 	models = {o.name: o for o in set(bpy.data.objects) - before if o.type == "MESH"}
-	grip = grip_frame(arm.data.bones, "r")
-	grip_in_hand = arm.data.bones["hand_r"].matrix_local.inverted() @ grip
+	grip_in_hand = arm.data.bones["hand_r"].matrix_local.inverted() @ grip_frame(arm.data.bones, "r")
 	os.makedirs(out_dir, exist_ok=True)
+	views = (((-2.4, -3.0, 1.6), (0, -0.3, 1.05)), ((3.6, -0.5, 1.4), (0, -0.4, 1.05)))
 	for weapon, action in built:
 		for name, m in models.items():
 			m.hide_render = name != weapon
 		model = models[weapon]
 		set_action(arm, action)
 		n = int(action.frame_range[1])
-		shots = [1] + [max(1, round(n * f)) for f in (0.2, 0.32, 0.42, 0.55, 0.8)]
-		for view, (loc, look) in enumerate((((-2.2, -2.6, 1.6), (0, -0.2, 1.2)), ((3.0, -0.4, 1.5), (0, -0.3, 1.2)))):
+		shots = sorted({1 + round((n - 1) * i / (count - 1)) for i in range(count)})
+		sheet = Image.new("RGB", (width * len(shots), height * len(views)))
+		for view, (loc, look) in enumerate(views):
 			cam.location = loc
 			cam.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-			for s in shots:
+			for i, s in enumerate(shots):
 				scene.frame_set(s)
-				hand = arm.matrix_world @ arm.pose.bones["hand_r"].matrix
-				model.matrix_world = hand @ grip_in_hand
+				model.matrix_world = arm.matrix_world @ arm.pose.bones["hand_r"].matrix @ grip_in_hand
 				scene.render.filepath = os.path.join(out_dir, f"{action.name}_{view}_{s:02d}.png")
 				bpy.ops.render.render(write_still=True)
+				sheet.paste(Image.open(scene.render.filepath).convert("RGB"), (i * width, view * height))
+		sheet.save(os.path.join(out_dir, action.name + ".jpg"), quality=85)
 		print("PREVIEW", action.name)
 
 
 def main() -> None:
 	args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 	if args and args[0] == "--preview":
-		arm, cross = load_rig(True)
-		built = build_all(arm, cross, set(args[2:]) or None)
-		preview(arm, built, args[1])
+		arm = load_rig(True)
+		built = build_all(arm, "/tmp/cmu", set(args[2:]) or None)
+		preview(arm, built, args[1], int(os.environ.get("SHOTS", "12")))
 		return
-	arm, cross = load_rig(False)
-	built = build_all(arm, cross)
+	arm = load_rig(False)
+	built = build_all(arm, args[0] if args else "/tmp/cmu")
 	export(arm, [a for _, a in built])
 
 

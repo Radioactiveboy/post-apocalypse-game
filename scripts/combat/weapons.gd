@@ -33,7 +33,7 @@ const DEFS := {
 	"shiv": {
 		"moves": {
 			"Shiv_Stab": {"damage": 14.0, "stamina": 6.0, "impact": 0.3, "chain": 0.44, "length": 0.7, "reach": 0.85, "radius": 0.4},
-			"Shiv_Rip": {"damage": 18.0, "stamina": 8.0, "impact": 0.28, "chain": 0.42, "length": 0.75, "reach": 0.8, "radius": 0.5},
+			"Shiv_Rip": {"damage": 18.0, "stamina": 8.0, "impact": 0.3, "chain": 0.44, "length": 0.75, "reach": 0.8, "radius": 0.5},
 		},
 		"playback": 1.2,
 		"sound": "blade",
@@ -80,7 +80,7 @@ const DEFS := {
 		"playback": 1.1,
 		"sound": "blunt",
 		"two_handed": true,
-		"second_grip": 0.46,
+		"second_grip": -0.38,
 	},
 }
 
