@@ -21,6 +21,9 @@ const ENFORCER_DAMAGE := 2.0
 const POLE_REACH := 1.15
 const POLE_RADIUS := 0.6
 const POLE_COLOR := Color(0.42, 0.4, 0.38)
+## The pole, either side of the grip: the lump end in front, the butt behind.
+const POLE_FRONT := 1.25
+const POLE_BACK := 0.45
 const NPC_CLIPS := "res://assets/characters/npc_clips.glb"
 
 ## Group shared by every enforcer on the same post.
@@ -29,6 +32,13 @@ const NPC_CLIPS := "res://assets/characters/npc_clips.glb"
 @export var look := {}
 
 var _calling_crew := false
+var _pole: Node3D
+var _skeleton: Skeleton3D
+var _hand_bone := -1
+## The grip in the hand bone's space.
+var _grip_in_bone := Vector3.ZERO
+## 0 leaning on the pole, 1 holding it out on guard.
+var _guard_blend := 0.0
 
 
 func _init() -> void:
@@ -103,30 +113,25 @@ func _call_crew() -> void:
 	_calling_crew = false
 
 
-## A length of scaffold pole gripped in the right fist, mostly out in front
-## of the knuckles, with tape round the grip and a welded lump on the end.
+## A length of scaffold pole with tape round the grip and a welded lump on
+## the end. It isn't fixed to the hand bone (the punch clips would swing it
+## about like a baton): it follows the right fist, and is aimed each frame
+## (_aim_pole). Off guard he leans on it like a staff, its end on the floor
+## beside his boot; in a fight he holds it out at you, low, and drives it
+## forward with every punch.
 func _attach_pole(skeleton: Skeleton3D) -> void:
 	var bone := skeleton.find_bone("hand_r")
-	if bone == -1:
+	if bone == -1 or _pole != null:
 		return
-	var attachment := BoneAttachment3D.new()
-	attachment.name = "Pole"
-	attachment.bone_name = "hand_r"
-	skeleton.add_child(attachment)
-	var holder := Node3D.new()
-	# Placed in the rest pose (as NpcGear does), then into the bone's space.
-	holder.transform = skeleton.get_bone_global_rest(bone).affine_inverse()
-	attachment.add_child(holder)
-	# Through the curled fingers, index side forward.
+	_skeleton = skeleton
+	_hand_bone = bone
+	# The grip in the hand bone's own space, from the rest pose: through the
+	# curled fingers, a little toward the thumb.
 	var index := skeleton.get_bone_global_rest(skeleton.find_bone("index_01_r")).origin
 	var pinky := skeleton.get_bone_global_rest(skeleton.find_bone("pinky_01_r")).origin
 	var thumb := skeleton.get_bone_global_rest(skeleton.find_bone("thumb_01_r")).origin
-	var hand := skeleton.get_bone_global_rest(bone).origin
-	var middle := skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin
-	# Tilted toward the fingers, so it hangs down-forward at his side and
-	# points at you when he swings.
-	var axis := ((index - pinky).normalized() + (middle - hand).normalized() * 1.2).normalized()
 	var grip := (index + pinky) / 2.0 + (thumb - (index + pinky) / 2.0) * 0.35
+	_grip_in_bone = skeleton.get_bone_global_rest(bone).affine_inverse() * grip
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = POLE_COLOR
 	steel.metallic = 0.7
@@ -134,10 +139,57 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 	var tape := StandardMaterial3D.new()
 	tape.albedo_color = Color(0.35, 0.06, 0.05)
 	tape.roughness = 0.95
-	var basis := _basis_along(axis)
-	holder.add_child(_rod(steel, 0.022, 1.7, Transform3D(basis, grip + axis * 0.45)))
-	holder.add_child(_rod(tape, 0.026, 0.22, Transform3D(basis, grip)))
-	holder.add_child(_rod(steel, 0.045, 0.12, Transform3D(basis, grip + axis * 1.25)))
+	# Along local +Y: the grip at the origin, POLE_FRONT out to the lump.
+	_pole = Node3D.new()
+	_pole.name = "Pole"
+	_pole.top_level = true
+	add_child(_pole)
+	var mid := (POLE_FRONT - POLE_BACK) / 2.0
+	_pole.add_child(_rod(steel, 0.022, POLE_FRONT + POLE_BACK, Transform3D(Basis.IDENTITY, Vector3(0.0, mid, 0.0))))
+	_pole.add_child(_rod(tape, 0.026, 0.22, Transform3D.IDENTITY))
+	_pole.add_child(_rod(steel, 0.045, 0.12, Transform3D(Basis.IDENTITY, Vector3(0.0, POLE_FRONT - 0.06, 0.0))))
+
+
+func _process(delta: float) -> void:
+	_aim_pole(delta)
+
+
+func _aim_pole(delta: float) -> void:
+	if _pole == null or not is_instance_valid(_skeleton):
+		return
+	var grip := _skeleton.global_transform * (_skeleton.get_bone_global_pose(_hand_bone) * _grip_in_bone)
+	var facing := _pole_facing()
+	var right := facing.cross(Vector3.UP).normalized()
+	var fighting := _engaged and state != State.DOWN
+	_guard_blend = move_toward(_guard_blend, 1.0 if fighting else 0.0, delta * 4.0)
+	# Off guard: straight down beside the boot, leaning out a touch.
+	var staff := (Vector3.DOWN + facing * 0.12 + right * 0.1).normalized()
+	# On guard: out in front, low, angled a little across the body.
+	var guard := (facing * 0.85 + Vector3.DOWN * 0.38 - right * 0.12).normalized()
+	var axis := staff.slerp(guard, smoothstep(0.0, 1.0, _guard_blend))
+	if state == State.DOWN:
+		axis = (facing + Vector3.DOWN * 0.1).normalized()
+	# Leaning on it, the hand slides down the pole until the end rests on
+	# the floor.
+	var origin := grip
+	if axis.y < -0.2:
+		var to_floor := (grip.y - global_position.y - 0.03) / -axis.y
+		origin -= axis * maxf(POLE_FRONT - to_floor, 0.0)
+	_pole.global_transform = Transform3D(_basis_along(axis), origin)
+
+
+## Which way he's squared up: at the player in a fight, else where he's
+## walking, else the way he faces on his post.
+func _pole_facing() -> Vector3:
+	var flat := Vector3.ZERO
+	if _engaged and _player:
+		flat = _player.global_position - global_position
+	elif Vector2(velocity.x, velocity.z).length() > 0.5:
+		flat = velocity
+	else:
+		flat = lurk_facing
+	flat.y = 0.0
+	return flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
 
 
 static func _rod(material: Material, radius: float, length: float, xform: Transform3D) -> MeshInstance3D:
