@@ -56,17 +56,21 @@ west side of the first-floor gallery, the Kronos Kings have walled off their
 stair up to Floor 2: a gatehouse of cast concrete buttresses, a spiked
 I-beam lintel, sandbags, razor wire and a steel gate, with two enforcers on
 it (`scripts/world/megablock/kings_stair.gd`, pieces in
-`brutalist_kit.gd`). Press E at the gate to talk to them
-(`kings_toll.gd`): pay the toll of 20 Kin and the gate slides open for the
-rest of the session (the Kings like you a little better for it), ask what's
-up there, try to haggle, or push past them. That starts a fight you can't
+`brutalist_kit.gd`). Walk up to either enforcer and press E to talk to them
+(`kings_guard_talk.gd`, `kings_toll.gd`): pay the toll of 20 Kin and the gate
+slides open and stays open (the Kings like you a little better for it, and
+tell you to go and see Brask in the gym), ask what's up there, try to
+haggle, or push past them. That starts a fight you can't
 win yet: the enforcers (`scripts/combat/kings_enforcer.gd`) fight with the
 thug's brain but are half again your size, have 420 health each and swing
 metal poles that reach further and hit two to three times as hard as a
 fist; hit either one and both come for you. Starting on them costs you
 standing with the Kings.
 
-Up the stair, the Floor 2 landing has the old wellness centre's doors, and
+Up the stair, a doorway off the Floor 2 landing leads out onto the Floor 2
+gallery, walkable right round the atrium like the first floor's
+(`scripts/world/megablock/second_floor.gd`). The landing also has the old
+wellness centre's doors, and
 through them (behind a loading screen, like the Wesland Terminus) is the
 Kings' gym (`scripts/world/kings_gym.gd`): a recessed sports hall whose
 basketball court, a storey below the entrance gallery, has been dug into
