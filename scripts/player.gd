@@ -73,6 +73,7 @@ var _camera: Camera3D
 var _knockback := Vector3.ZERO
 var _shake_left := 0.0
 var _model: CharacterModel
+var _vocals: Vocals
 var _fists: Fists
 var _interact_area: Area3D
 ## The door, container, body or dropped item the interact key acts on.
@@ -117,6 +118,16 @@ func _build_body() -> void:
 	_fists.name = "Fists"
 	add_child(_fists)
 	_fists.bind(self, stats, _model)
+
+	var footsteps := Footsteps.new()
+	footsteps.name = "Footsteps"
+	add_child(footsteps)
+	footsteps.bind(self, _model)
+	_vocals = Vocals.new()
+	_vocals.name = "Vocals"
+	add_child(_vocals)
+	# Starving or thirsting to death cries out too, not only a fatal blow.
+	stats.died.connect(_vocals.death)
 
 	var gear := GearVisuals.new()
 	gear.name = "Gear"
@@ -238,6 +249,8 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	_shake_left = SHAKE_TIME
 	_fists.cancel()
 	_model.play_action("death" if stats.dead else "hit")
+	if not stats.dead:
+		_vocals.hurt()
 	hurt.emit(damage)
 
 
