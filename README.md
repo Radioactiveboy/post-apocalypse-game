@@ -260,6 +260,29 @@ Item icons for the shop goods are rendered like the others:
 /tmp/bpyvenv/bin/python tools/ui/item_icons/finish.py
 ```
 
+## Day and night shifts
+
+The hive keeps time (`scripts/world/hive_clock.gd`), shown at the top centre
+of the screen. A game hour is 90 seconds, so a whole day takes 36 minutes, and
+you start at 17:00. From 18:00 the light down the atrium drains away, and by
+22:00 it's black apart from the lamps, neon and fires (`Atmosphere.night`,
+`AtmospherePreset.nightfall()`). At 21:30 the PA warns that curfew is coming,
+and at 22:00 a klaxon sounds and curfew starts: Ozzo pulls shutters down
+over his noodle stall, Grue rolls one down across the Pawn Brokers and Fenn
+shuts the laundrette (`scripts/shop/shop_hours.gd`). Nobody trades until
+curfew lifts at 06:00, and a shutter won't come down while you're stood in
+the shop or under it: the keeper tells you to get out first.
+
+During curfew the Kronos Kings' night crew come out one by one and walk
+beats on the west, north and east concourses (`scripts/combat/night_thug.gd`,
+`night_prowlers.gd`). They fight like the back-alley thug, but they walk
+about, and jump you if they see you in front of them or get close. The
+south side, by the gate where you start and come round, is left alone. In
+the morning they go once you're not watching. One you kill stays dead, and
+a new one walks his beat the next night.
+
+Running from the editor (a debug build), F8 skips an hour.
+
 ## Survival basics
 
 Food and water run down over time (water faster). At zero they drain health;
@@ -285,7 +308,8 @@ recorded announcements (`scripts/audio/pa_system.gd`), with the music and
 background dipping under it so the words carry. When the Recycler Crew turn
 up for a body it warns everyone not to interfere, or risk a Justicar
 incursion, and now and then a picked lock sets it off about tampering
-(`PaSystem.announce_event`). It waits while you're in
+(`PaSystem.announce_event`). The curfew has its own warning,
+klaxon and morning all clear (see Day and night shifts). It waits while you're in
 a conversation. The 20 lines in `assets/audio/pa/` are spoken by an offline
 neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
 LibriTTS model), then lightly vocoded, put through a tinny tannoy and the shaft's

@@ -148,6 +148,30 @@ static func named(preset_name: String) -> AtmospherePreset:
 	return amber()
 
 
+## The same mood at dead of night (see HiveClock): next to no light down the
+## shaft, a cold dim ambient, the haze gone dark and the edges of the frame
+## closing in. Exposure barely drops, so lamps, neon and fires still read as
+## bright pools in the gloom.
+static func nightfall(day: AtmospherePreset) -> AtmospherePreset:
+	var p := mix(day, day, 0.0)
+	p.sky_top = day.sky_top.darkened(0.85)
+	p.sky_horizon = day.sky_horizon.darkened(0.8).lerp(Color(0.04, 0.05, 0.08), 0.4)
+	p.sky_energy = day.sky_energy * 0.08
+	p.sun_color = Color(0.55, 0.65, 0.9)
+	p.sun_energy = day.sun_energy * 0.04
+	p.ambient_color = day.ambient_color.lerp(Color(0.32, 0.38, 0.52), 0.6)
+	p.ambient_energy = day.ambient_energy * 0.24
+	p.fog_color = day.fog_color.darkened(0.75)
+	p.fog_sun_scatter = 0.0
+	p.volumetric_albedo = day.volumetric_albedo.darkened(0.5)
+	p.volumetric_emission = day.volumetric_emission.darkened(0.85)
+	p.exposure = day.exposure * 0.94
+	p.shadow_tint = day.shadow_tint.lerp(Color(0.16, 0.26, 0.42), 0.6)
+	p.saturation = day.saturation * 0.85
+	p.vignette = minf(day.vignette + 0.2, 1.0)
+	return p
+
+
 ## A new preset part way from `from` to `to` (t = 0..1).
 static func mix(from: AtmospherePreset, to: AtmospherePreset, t: float) -> AtmospherePreset:
 	var p := AtmospherePreset.new()

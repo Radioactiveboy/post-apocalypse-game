@@ -8,6 +8,8 @@ extends RefCounted
 ## Stock lasts for the session, shared by every window onto that trader.
 ##
 ## A stock count of -1 never runs out (Ozzo's pot of noodles).
+## "closed" is what the keeper says if asked to trade while the shop's shut
+## for curfew (ShopHours).
 ## `buys` lists item kinds: "food", "drink", "medical", "scrap", "clothes",
 ## "goods" (anything else with a value), or "all".
 
@@ -27,6 +29,7 @@ const DEFS := {
 		"sold": ["Into the broth it goes.", "Good, good. Waste nothing.", "Hm. I'll find a use."],
 		"refuse": "What am I, a pawn shop? Food, drink or scrap.",
 		"broke": "No Kin, no noodles. Ozzo has a family. Somewhere.",
+		"closed": "Pot's off, shutter's down. Curfew. Come back at first shift.",
 	},
 	"pawnbroker": {
 		"title": "Grue's Pawn Brokers",
@@ -41,6 +44,7 @@ const DEFS := {
 		"sold": ["I'll take it. Don't ask me what it's worth, I just told you.", "Into the back with that.", "Fair price. Fair for me."],
 		"refuse": "I don't deal in that.",
 		"broke": "Kin first. Then we talk.",
+		"closed": "We're shut. Curfew. Come back when the lights are up.",
 	},
 }
 

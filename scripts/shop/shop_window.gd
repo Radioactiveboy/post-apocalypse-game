@@ -57,8 +57,15 @@ var _shown_kin := -1
 
 
 ## Opens the window onto a trader (a Traders id). `npc` is who's serving,
-## if anyone: they're held in conversation while it's open.
+## if anyone: they're held in conversation while it's open. A shop that's
+## shut for curfew (ShopHours) doesn't open; its keeper says so instead.
 static func open_for(trader: String, player: Node, npc: Npc = null) -> void:
+	if not ShopHours.is_trading(player.get_tree(), trader):
+		if player.has_signal("message"):
+			var keeper: String = Traders.DEFS.get(trader, {}).get("keeper", "")
+			var line := Traders.line(trader, "closed")
+			player.emit_signal("message", "%s: \"%s\"" % [keeper, line] if keeper != "" else line)
+		return
 	var window := player.get_tree().get_first_node_in_group(GROUP) as ShopWindow
 	if window == null:
 		window = ShopWindow.new()
