@@ -388,7 +388,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Still here? Wash something or get out.", "If you're waiting on a machine, number two eats socks.", "{name}'s Wash-O-Mat. Talk through the grille, I can't hear you through the glass."],
+			"text": ["Still here? Wash something or get out.", "If you're waiting on a machine, number two eats socks.", "{name}'s Wash & Fold. Talk through the grille, I can't hear you through the glass."],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -402,7 +402,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Fenn. Fenn's Wash-O-Mat, since before any King on this floor was born. The machines are older than me and better tempered.",
+			"text": "Fenn. Fenn's Wash & Fold, since before any King on this floor was born. The machines are older than me and better tempered.",
 			"intro": true,
 			"choices_from": "menu",
 		},

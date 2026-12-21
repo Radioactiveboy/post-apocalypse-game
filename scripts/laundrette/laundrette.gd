@@ -1,6 +1,6 @@
 class_name Laundrette
 extends Node3D
-## Fenn's Wash-O-Mat, a laundrette off the first-floor gallery on the south
+## Fenn's Wash & Fold, a laundrette off the first-floor gallery on the south
 ## side, loaded as its own area like the flats (AreaLoader.enter()). Its
 ## shopfront on the gallery is build_front(); this is the inside.
 ##
@@ -24,7 +24,7 @@ extends Node3D
 ##           the wall at x BOOTH_X, centred on z BOOTH_DOOR_Z
 
 const AREA := "laundrette"
-const TITLE := "Fenn's Wash-O-Mat"
+const TITLE := "Fenn's Wash & Fold"
 const SUBTITLE := "Happy Heights // Floor 1 // South gallery"
 ## The booth door's id in Apartments.state (its lock and knocks).
 const UNIT := "laundrette_booth"
@@ -154,7 +154,7 @@ static func build_front(level: Node3D) -> Node3D:
 	batch.build(root, "Shopfront", false)
 	_front_label(root, "WASH 3 KIN  ·  DRY 2 KIN\nSERVICE WASH 6 KIN", Vector3(win.x, y + 1.95, wz - 0.04), 26, Color(1.0, 0.85, 0.5))
 	_front_label(root, "OPEN", Vector3(FRONT_DOOR_X, y + 1.75, z - 0.04), 34, Color(0.4, 1.0, 0.6))
-	MegablockKit.neon_sign(root, Vector3(FRONT_X + 0.2, y + 2.65, z - 0.14), "WASH-O-MAT", Color(0.3, 0.85, 1.0), 180.0, 0.8)
+	MegablockKit.neon_sign(root, Vector3(FRONT_X + 0.2, y + 2.65, z - 0.14), "FENN'S WASH & FOLD", Color(0.3, 0.85, 1.0), 180.0, 0.7)
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.75, 0.9, 0.85)
 	light.light_energy = 0.8
@@ -163,7 +163,7 @@ static func build_front(level: Node3D) -> Node3D:
 	root.add_child(PracticalLight.make(light, PracticalLight.Kind.FLUORESCENT))
 	var entrance := AreaDoor.new()
 	entrance.name = "LaundretteDoor"
-	entrance.label = "Enter Fenn's Wash-O-Mat"
+	entrance.label = "Enter Fenn's Wash & Fold"
 	entrance.target = AREA
 	entrance.position = Vector3(FRONT_DOOR_X, y, z - 0.45)
 	entrance.size = Vector3(1.2, 2.4, 1.0)
@@ -347,7 +347,7 @@ func _build_booth() -> void:
 	# A crown and DUE scrawled on the glass partition, in the Kings' red.
 	BrutalistKit.crown_tag(batch, _at(Vector3(HALF_WIDTH - 0.4, 2.7, COUNTER_Z + 0.11)), 0.3)
 	batch.build(self, "Booth")
-	_sign("FENN'S WASH-O-MAT\nCOLLECTIONS AT THE GLASS", Vector3(cx - 0.3, 2.72, COUNTER_Z + 0.12), 0.0, 22, Color(0.85, 0.8, 0.65), Color(0, 0, 0, 0))
+	_sign("FENN'S WASH & FOLD\nCOLLECTIONS AT THE GLASS", Vector3(cx - 0.3, 2.72, COUNTER_Z + 0.12), 0.0, 22, Color(0.85, 0.8, 0.65), Color(0, 0, 0, 0))
 	# Inside: desk and chair, the till on the counter, telly on a cabinet,
 	# shelves of detergent, a clock, and the cash box on the desk.
 	GrimeKit.model(self, "metal_office_desk", Vector3(4.35, 0.0, -7.4), -90.0)

@@ -46,13 +46,13 @@ const QUESTS := {
 			{
 				"id": "collect",
 				"objective": "Collect the Kings' money from the laundrette on Floor 1",
-				"place": "Fenn's Wash-O-Mat, Floor 1, south gallery",
+				"place": "Fenn's Wash & Fold, Floor 1, south gallery",
 				"text": "Brask, the Crown who runs the Kronos Kings' gym, has a job for me. Fenn keeps the laundrette on the first floor, south side, and owes the Kings three weeks. He says the machines ate it.\n\nGo and get it. Do this right and the Kings might start treating me like something better than a rat.",
 			},
 			{
 				"id": "break_in",
 				"objective": "Pick the lock on Fenn's booth and take the money",
-				"place": "Fenn's Wash-O-Mat, Floor 1, south gallery",
+				"place": "Fenn's Wash & Fold, Floor 1, south gallery",
 				"text": "Fenn won't pay. He sits behind armoured glass with a deadlock on his booth door and laughs at me through the grille.\n\nA lock's only a lock. Pick it, go in, and take the Kings' money off him.",
 			},
 			{

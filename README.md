@@ -138,7 +138,7 @@ on to "Keep climbing to Floor 15", where it waits for the floors above.
 Talk to Brask in the Kings' gym and ask for work: Fenn, who runs the
 laundrette on the first floor's south gallery, owes the Kings three weeks.
 That starts **The Kings' cut** (`scripts/laundrette/kings_cut_quest.gd`).
-Fenn's Wash-O-Mat (`scripts/laundrette/laundrette.gd`) is its own area
+Fenn's Wash & Fold (`scripts/laundrette/laundrette.gd`) is its own area
 behind a loading card, like the flats: coin-op washers and stacked dryers
 (`FurnitureKit.washing_machine()` and `dryer_stack()`), a folding table,
 Poly Haven clutter, and Fenn's booth in the back corner behind a counter
