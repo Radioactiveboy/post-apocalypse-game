@@ -297,7 +297,7 @@ func _choose(index: int) -> void:
 			_mode = "lockpick"
 			_menu.visible = false
 			_shade.color = Color(0, 0, 0, 0.0)
-			_lockpick.start(_stash.lock_level, _player.inventory, _stash.title())
+			_lockpick.start(_stash.lock_level, _player.inventory, _stash.title(), _player.progression.bonus("lockpicking"))
 		"leave":
 			close()
 
@@ -309,6 +309,7 @@ func _on_lockpick_finished(success: bool) -> void:
 		_stash.locked = false
 		_stash.picked = true
 		_player.message.emit("The %s's lock gives way" % _stash.label)
+		_player.progression.reward("lock_picked")
 		_show_menu()
 	else:
 		_show_menu()

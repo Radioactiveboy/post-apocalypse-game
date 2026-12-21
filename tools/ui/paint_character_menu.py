@@ -11,8 +11,11 @@ the same pictures:
 - paper.jpg         stained ruled notebook page for the journal
 - schematic.jpg     dark blueprint sheet the map is drawn on
 - relations.jpg     a wall of pinned, faceless ID cards for the relations tab
+- skills.jpg        a conditioning-programme bulkhead under sodium light,
+                    glowing on the left behind the level gauge
 - frame.png         riveted gunmetal 9-slice panel, slices at 48 px
 - icon_*.png        128 px white tab icons, tinted in Godot
+- skill_*.png       128 px white skill glyphs for the skills tab
 """
 
 from __future__ import annotations
@@ -400,6 +403,70 @@ def relations() -> None:
     to_img(a).save(os.path.join(OUT, "relations.jpg"), quality=90)
 
 
+def skills() -> None:
+    """A conditioning-programme bulkhead: hex mesh, a warm glow on the left
+    where the level gauge sits, a slant of sodium light and drifting dust."""
+    W, H = 1600, 900
+    S = 2
+    a = grime(W, H, 71, (22, 24, 27), 0.3)
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    # Cold steel low down, warm sodium glow behind the dial.
+    cx, cy = W * 0.2, H * 0.47
+    glow = np.exp(-(((x - cx) / (W * 0.28)) ** 2 + ((y - cy) / (H * 0.5)) ** 2))
+    a *= (0.55 + 0.75 * glow)[..., None]
+    a += (glow ** 1.5 * 70)[..., None] * np.array([1.0, 0.55, 0.18], np.float32)
+    # A slanted shaft of light across the panel.
+    beam = np.clip(1 - np.abs((x - 0.55 * y) - W * 0.52) / 170.0, 0, 1) ** 2
+    beam *= np.clip(1 - y / H, 0.2, 1)
+    a += (beam * 26)[..., None] * np.array([1.0, 0.75, 0.45], np.float32)
+
+    big = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    # Hex mesh, brighter near the light.
+    r = 34 * S
+    hw = math.sqrt(3) * r
+    row = 0
+    yy = -r
+    while yy < H * S + r:
+        off = hw / 2 if row % 2 else 0
+        xx = -hw + off
+        while xx < W * S + hw:
+            pts = [(xx + r * math.cos(math.radians(60 * k + 30)), yy + r * math.sin(math.radians(60 * k + 30))) for k in range(6)]
+            d.polygon(pts, outline=(150, 160, 170, 26), width=S)
+            xx += hw
+        yy += r * 1.5
+        row += 1
+    # Stencilled programme markings.
+    d.text((W * S - 40 * S, 52 * S), "KESSAR-9  CONDITIONING PROGRAMME", font=font(26 * S, 800), fill=(230, 215, 190, 40), anchor="rm")
+    d.text((W * S - 40 * S, 88 * S), "FIT FOR THE LINE  ·  FIT FOR THE HIVE", font=font(14 * S, 600), fill=(230, 215, 190, 34), anchor="rm")
+    # Hazard band along the foot.
+    band = 26 * S
+    d.rectangle([0, H * S - band, W * S, H * S], fill=(16, 14, 12, 200))
+    for k in range(-band, W * S, 40 * S):
+        d.polygon([(k, H * S), (k + 20 * S, H * S), (k + 20 * S + band, H * S - band), (k + band, H * S - band)], fill=(200, 150, 40, 60))
+    big = big.resize((W, H), Image.LANCZOS)
+    img = to_img(a).convert("RGBA")
+    img.alpha_composite(big)
+    # Glowing dust motes drifting through the light.
+    rnd = random.Random(72)
+    dust = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(dust)
+    for _ in range(260):
+        px, py = rnd.uniform(0, W), rnd.uniform(0, H)
+        near = math.exp(-(((px - 0.55 * py) - W * 0.52) / 260.0) ** 2) + 0.6 * math.exp(-((px - cx) ** 2 + (py - cy) ** 2) / (360.0 ** 2))
+        if rnd.random() > 0.15 + near:
+            continue
+        rad = rnd.uniform(0.8, 2.6)
+        dd.ellipse([px - rad, py - rad, px + rad, py + rad], fill=(255, 205, 140, int(rnd.uniform(60, 200))))
+    img.alpha_composite(dust.filter(ImageFilter.GaussianBlur(2.2)))
+    img.alpha_composite(dust)
+    a = np.asarray(img.convert("RGB"), np.float32)
+    stains(a, 73, 8, (10, 9, 8), 0.45)
+    a *= vignette(W, H, 0.7)[..., None]
+    a += grain(W, H, 74, 10)
+    to_img(a).save(os.path.join(OUT, "skills.jpg"), quality=90)
+
+
 def frame() -> None:
     """Gunmetal border with rivets and brass corner brackets, for a 9-slice."""
     N, S = 192, 4
@@ -520,6 +587,98 @@ def icons() -> None:
     d.rectangle([p(61), p(80), p(67), p(98)], fill=(0, 0, 0, 0))
     save(im, "locked")
 
+    # Skills: a rising bar chart with a star over it.
+    im, d = new()
+    for k, top in enumerate((84, 64, 40)):
+        d.rectangle([p(18 + k * 32), p(top), p(40 + k * 32), p(112)], outline=W, width=int(lw * 0.8))
+    star = [(p(98 + 16 * math.cos(math.radians(-90 + 72 * k / 2)) * (1 if k % 2 == 0 else 0.45)),
+             p(22 + 16 * math.sin(math.radians(-90 + 72 * k / 2)) * (1 if k % 2 == 0 else 0.45))) for k in range(10)]
+    d.polygon(star, fill=W)
+    save(im, "skills")
+
+
+def skill_icons() -> None:
+    """White glyphs for each skill on the skills tab."""
+    N, S = 128, 4
+    big = N * S
+    W = (255, 255, 255, 255)
+    lw = 7 * S
+
+    def new() -> tuple[Image.Image, ImageDraw.ImageDraw]:
+        im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        return im, ImageDraw.Draw(im)
+
+    def save(im: Image.Image, name: str) -> None:
+        im.resize((N, N), Image.LANCZOS).save(os.path.join(OUT, f"skill_{name}.png"))
+
+    def p(v: float) -> float:
+        return v * S
+
+    # Strength: a clenched fist, knuckles forward.
+    im, d = new()
+    for k in range(4):
+        d.rounded_rectangle([p(26 + k * 19), p(26), p(44 + k * 19), p(62)], radius=p(8), outline=W, width=int(lw * 0.8))
+    d.rounded_rectangle([p(22), p(56), p(104), p(98)], radius=p(14), outline=W, width=lw)
+    d.rounded_rectangle([p(14), p(52), p(46), p(72)], radius=p(9), fill=W)
+    d.rectangle([p(38), p(98), p(92), p(118)], outline=W, width=int(lw * 0.8))
+    save(im, "strength")
+
+    # Endurance: a heart with a pulse running through it.
+    im2 = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d2 = ImageDraw.Draw(im2)
+    d2.ellipse([p(14), p(22), p(66), p(74)], fill=W)
+    d2.ellipse([p(62), p(22), p(114), p(74)], fill=W)
+    d2.polygon([(p(16), p(56)), (p(64), p(114)), (p(112), p(56))], fill=W)
+    inner = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d3 = ImageDraw.Draw(inner)
+    d3.ellipse([p(21), p(29), p(59), p(67)], fill=W)
+    d3.ellipse([p(69), p(29), p(107), p(67)], fill=W)
+    d3.polygon([(p(25), p(58)), (p(64), p(103)), (p(103), p(58)), (p(64), p(48))], fill=W)
+    outline = Image.new("L", (big, big), 0)
+    outline.paste(im2.split()[3])
+    outline.paste(0, mask=inner.split()[3])
+    im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    im.paste(W, mask=outline)
+    d = ImageDraw.Draw(im)
+    trace = [(p(4), p(64)), (p(36), p(64)), (p(46), p(46)), (p(58), p(88)), (p(70), p(52)), (p(80), p(64)), (p(124), p(64))]
+    d.line(trace, fill=W, width=int(lw * 0.8), joint="curve")
+    save(im, "endurance")
+
+    # Agility: a running chevron with speed lines.
+    im, d = new()
+    for k in range(2):
+        ox = p(40 + k * 30)
+        d.line([(ox, p(26)), (ox + p(34), p(64)), (ox, p(102))], fill=W, width=int(lw * 1.2), joint="curve")
+    for k, yy in enumerate((44, 64, 84)):
+        d.line([p(8 + k * 4), p(yy), p(34), p(yy)], fill=W, width=int(lw * 0.6))
+    save(im, "agility")
+
+    # Toughness: a riveted shield.
+    im, d = new()
+    shield = [(p(64), p(12)), (p(108), p(28)), (p(104), p(70)), (p(64), p(116)), (p(24), p(70)), (p(20), p(28))]
+    d.polygon(shield, outline=W, width=lw)
+    d.line([p(64), p(24), p(64), p(102)], fill=W, width=int(lw * 0.6))
+    d.line([p(30), p(52), p(98), p(52)], fill=W, width=int(lw * 0.6))
+    save(im, "toughness")
+
+    # Lockpicking: a pick and tension wrench in a keyhole.
+    im, d = new()
+    d.ellipse([p(18), p(18), p(110), p(110)], outline=W, width=lw)
+    d.ellipse([p(50), p(36), p(78), p(64)], fill=W)
+    d.polygon([(p(56), p(56)), (p(72), p(56)), (p(78), p(92)), (p(50), p(92))], fill=W)
+    d.line([p(84), p(100), p(122), p(122)], fill=W, width=int(lw * 0.6))
+    d.line([p(70), p(76), p(118), p(104)], fill=W, width=int(lw * 0.6))
+    save(im, "lockpicking")
+
+    # Metabolism: a canteen with a drop.
+    im, d = new()
+    d.rounded_rectangle([p(26), p(36), p(92), p(116)], radius=p(22), outline=W, width=lw)
+    d.rectangle([p(48), p(18), p(70), p(36)], outline=W, width=int(lw * 0.8))
+    d.ellipse([p(96), p(50), p(118), p(72)], fill=W)
+    d.polygon([(p(98), p(56)), (p(116), p(56)), (p(107), p(34))], fill=W)
+    d.line([p(36), p(76), p(82), p(76)], fill=W, width=int(lw * 0.6))
+    save(im, "metabolism")
+
 
 def main() -> None:
     os.makedirs(OUT, exist_ok=True)
@@ -528,8 +687,10 @@ def main() -> None:
     paper()
     schematic()
     relations()
+    skills()
     frame()
     icons()
+    skill_icons()
     print("Wrote", sorted(os.listdir(OUT)))
 
 

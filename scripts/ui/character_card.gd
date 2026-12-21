@@ -100,7 +100,7 @@ func bind(stats: SurvivalStats) -> void:
 	_stats = stats
 	stats.changed.connect(_refresh)
 	_refresh()
-	_health = _stats.health / SurvivalStats.MAX_VALUE
+	_health = _stats.health / _stats.max_health
 	_ghost = _health
 
 
@@ -115,7 +115,7 @@ func refresh_portrait() -> void:
 
 
 func _refresh() -> void:
-	var health := _stats.health / SurvivalStats.MAX_VALUE
+	var health := _stats.health / _stats.max_health
 	# A drop bigger than a trickle (starving) counts as a hit.
 	if health < _health - 0.01:
 		_hit = 1.0
@@ -131,7 +131,7 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	if _stats:
-		var target := _stats.health / SurvivalStats.MAX_VALUE
+		var target := _stats.health / _stats.max_health
 		_health = move_toward(_health, target, delta * 1.5)
 		if _ghost_hold > 0.0:
 			_ghost_hold -= delta

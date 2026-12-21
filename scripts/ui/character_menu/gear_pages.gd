@@ -316,6 +316,7 @@ func _refresh_stats() -> void:
 	if _stats == null:
 		return
 	var values := {"Health": _stats.health, "Stamina": _stats.stamina, "Food": _stats.hunger, "Water": _stats.thirst}
+	_stat_bars["Health"].max_value = _stats.max_health
 	for stat: String in values:
 		_stat_bars[stat].value = values[stat]
 		_stat_values[stat].text = str(roundi(values[stat]))

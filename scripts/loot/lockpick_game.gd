@@ -138,12 +138,13 @@ func _ready() -> void:
 
 
 ## Starts a lock of level 1 to 3 for a container called `title`, using
-## lockpicks from `inventory`.
-func start(level: int, inventory: Inventory, title: String) -> void:
+## lockpicks from `inventory`. `window_bonus` widens the shear line window
+## (0.16 for 16% wider; the Lockpicking skill).
+func start(level: int, inventory: Inventory, title: String, window_bonus: float = 0.0) -> void:
 	_rng.randomize()
 	_level = clampi(level, 1, 3)
 	_inventory = inventory
-	_window = WINDOWS[_level - 1]
+	_window = WINDOWS[_level - 1] * (1.0 + window_bonus)
 	_lift_speed = LIFT_SPEEDS[_level - 1]
 	_pins.clear()
 	_order.clear()
