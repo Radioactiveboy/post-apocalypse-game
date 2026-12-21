@@ -5,10 +5,21 @@ extends Node3D
 ## Scanlines crawl up it, it flickers and now and then glitches, and
 ## light-leaves drift down from the canopy. It has no collision; you can walk
 ## through it. The node sits at the base of the trunk.
+##
+## Being see-through, its cost is in how many glowing layers stack up on
+## screen, not in building it (a few milliseconds, once). So the whole tree
+## is one mesh drawn in one call, and only the near side of each limb and
+## clump is drawn: about half the layers, each a bit brighter to match.
 
 @export var height := 8.0
 @export var tint := Color(0.35, 1.0, 0.65)
 @export var tree_seed := 7
+
+## Glow of the limbs and of the leaf clumps (which overlap and add up).
+const BRANCH_STRENGTH := 0.88
+const LEAF_STRENGTH := 0.36
+
+static var _shader: Shader
 
 var _rng := RandomNumberGenerator.new()
 var _material: ShaderMaterial
@@ -17,11 +28,24 @@ var _light: OmniLight3D
 
 func _ready() -> void:
 	_rng.seed = tree_seed
-	_material = MegablockKit.holo_material(tint, 0.55).duplicate() as ShaderMaterial
+	_material = ShaderMaterial.new()
+	_material.shader = _holo_shader()
+	_material.set_shader_parameter("tint", tint)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var batch := MeshBatch.new()
 	_branch(batch, Vector3.ZERO, Vector3.UP, height * 0.32, 0.3, 0)
-	batch.build(self, "Branches", false)
-	_canopy()
+	var scratch := Node3D.new()
+	var branches := batch.build(scratch, "Branches", false)
+	_append(st, branches.mesh, Transform3D.IDENTITY, BRANCH_STRENGTH)
+	scratch.free()
+	_canopy(st)
+	var tree := MeshInstance3D.new()
+	tree.name = "Hologram"
+	tree.mesh = st.commit()
+	tree.material_override = _material
+	tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(tree)
 	_leaves()
 	_light = OmniLight3D.new()
 	_light.name = "HoloGlow"
@@ -47,13 +71,7 @@ func _branch(batch: MeshBatch, from: Vector3, dir: Vector3, length: float, radiu
 
 
 ## Leafy clumps: low-poly spheres in the same hologram material.
-func _canopy() -> void:
-	# Fainter than the branches, since the clumps overlap and add up.
-	var leaf_material := _material.duplicate() as ShaderMaterial
-	leaf_material.set_shader_parameter("strength", 0.2)
-	var canopy := Node3D.new()
-	canopy.name = "Canopy"
-	add_child(canopy)
+func _canopy(st: SurfaceTool) -> void:
 	for i in 14:
 		var angle := _rng.randf() * TAU
 		var spread := _rng.randf_range(height * 0.1, height * 0.42)
@@ -63,16 +81,64 @@ func _canopy() -> void:
 		sphere.height = size * 1.6
 		sphere.radial_segments = 10
 		sphere.rings = 6
-		sphere.material = leaf_material
-		var clump := MeshInstance3D.new()
-		clump.name = "Leaves"
-		clump.mesh = sphere
-		clump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		clump.position = Vector3(cos(angle) * spread, height * _rng.randf_range(0.68, 0.95), sin(angle) * spread)
-		clump.rotation = Vector3(_rng.randf(), _rng.randf() * TAU, 0.0)
-		canopy.add_child(clump)
-	# Fourteen see-through clumps in one draw call.
-	GrimeKit.merge_meshes(canopy)
+		var pos := Vector3(cos(angle) * spread, height * _rng.randf_range(0.68, 0.95), sin(angle) * spread)
+		var turn := Basis.from_euler(Vector3(_rng.randf(), _rng.randf() * TAU, 0.0))
+		_append(st, sphere, Transform3D(turn, pos), LEAF_STRENGTH)
+
+
+## Adds `mesh`'s first surface to `st`, its glow strength in the vertex colour.
+func _append(st: SurfaceTool, mesh: Mesh, xform: Transform3D, strength: float) -> void:
+	var arrays := mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices := PackedInt32Array()
+	if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
+		indices = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty():
+		indices.resize(vertices.size())
+		for i in vertices.size():
+			indices[i] = i
+	var color := Color(strength, strength, strength)
+	for i in indices:
+		st.set_color(color)
+		st.set_normal((xform.basis * normals[i]).normalized())
+		st.add_vertex(xform * vertices[i])
+
+
+## The shared hologram look (see MegablockKit.holo_material), drawing only
+## front faces and taking its strength from the vertex colour.
+static func _holo_shader() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
+
+uniform vec4 tint : source_color = vec4(0.35, 1.0, 0.65, 1.0);
+
+varying vec3 world_pos;
+varying float strength;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	strength = COLOR.r;
+}
+
+float hash(float n) {
+	return fract(sin(n) * 43758.5453);
+}
+
+void fragment() {
+	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
+	float shape = 0.18 + rim * 1.4;
+	float scan = 0.55 + 0.45 * sin(world_pos.y * 28.0 - TIME * 5.0);
+	float band = smoothstep(0.0, 0.1, fract(world_pos.y * 0.15 - TIME * 0.35)) * 0.5 + 0.5;
+	float flicker = 0.88 + 0.12 * sin(TIME * 21.0) * sin(TIME * 3.3);
+	float glitch = step(0.96, hash(floor(TIME * 9.0) + world_pos.x * 0.01)) * 0.7;
+	ALBEDO = tint.rgb * strength * shape * scan * band * (flicker - glitch);
+}
+"""
+	return _shader
 
 
 ## Glowing leaves that fall from the canopy and fade before they land.

@@ -207,15 +207,6 @@ func _build_gallery_edge(root: Node3D, side: int) -> void:
 	batch.box(MegablockKit.floor_grate(), Vector3(ATRIUM_HALF * 2.0, 0.02, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.011, 18.2)), false)
 	batch.box(MegablockKit.flat(Color(0.03, 0.03, 0.03)), Vector3(ATRIUM_HALF * 2.0, 0.01, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.004, 18.2)), false)
 	batch.build(root, "GalleryEdge")
-	var label := Label3D.new()
-	label.text = "KESSAR-9  ::  CONCOURSE %s" % SIDE_NAMES[side]
-	label.font_size = 128
-	label.pixel_size = 0.008
-	label.outline_size = 0
-	label.modulate = Color(0.75, 0.72, 0.62)
-	label.position = Vector3(-6.0, CEILING - 0.45, 17.98)
-	label.rotation_degrees.y = 180.0
-	root.add_child(label)
 
 
 func _build_shops(root: Node3D, side: int) -> void:
@@ -402,30 +393,6 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		batch.quad(MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95), size, Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02)))
 	batch.build(root, "Posters", false)
-	for text: String in ["CURFEW 22:00", "REPORT GANG ACTIVITY", "KINGS RULE 14", "DAGBORE NEEDS YOU\nSHIFTS START 05:00"]:
-		var label := Label3D.new()
-		label.text = text
-		label.font_size = 64
-		label.pixel_size = 0.006
-		label.outline_size = 0
-		label.modulate = Color(0.12, 0.1, 0.09) if text != "KINGS RULE 14" else Color(0.75, 0.15, 0.1)
-		var px := _rng.randf_range(-28.0, 28.0)
-		if (side == 0 or side == 2) and absf(px) < 9.0:
-			px += 18.0
-		label.position = Vector3(px, _rng.randf_range(4.4, 6.2), SHOP_FRONT - 0.04)
-		label.rotation_degrees = Vector3(0.0, 180.0, _rng.randf_range(-6.0, 6.0))
-		root.add_child(label)
-	# One old imperial notice per concourse, half covered by newer paper. Its
-	# spot is fixed rather than rolled, so the rest of the layout keeps its seed.
-	var decree := Label3D.new()
-	decree.text = "BY IMPERIAL DECREE\nCRYSTAL TITHE DUE"
-	decree.font_size = 48
-	decree.pixel_size = 0.005
-	decree.outline_size = 0
-	decree.modulate = Color(0.32, 0.28, 0.2)
-	decree.position = Vector3(-24.0, 6.9, SHOP_FRONT - 0.04)
-	decree.rotation_degrees = Vector3(0.0, 180.0, 3.0)
-	root.add_child(decree)
 
 
 # --- Gate hall and lift lobby ---------------------------------------------
@@ -433,7 +400,7 @@ func _posters(root: Node3D, side: int) -> void:
 ## The south hall: a tall passage to the sealed transit gate, with a gang
 ## barricade across it. The player starts here.
 func _build_gate_hall() -> void:
-	var root := _hall_shell(0, "GateHall", "TRANSIT GATE 14-S")
+	var root := _hall_shell(0, "GateHall")
 	var batch := MeshBatch.new()
 	var steel := MegablockKit.metal_panel(Color(0.38, 0.38, 0.36))
 	var hazard := MegablockKit.hazard_stripes()
@@ -447,15 +414,6 @@ func _build_gate_hall() -> void:
 			batch.box(steel, Vector3(5.4, 0.12, 0.1), Transform3D(Basis.IDENTITY, Vector3(side * 3.0, 2.0 + k * 1.6, OUTER - 0.74)), false)
 	batch.box(MegablockKit.rusted_metal(), Vector3(0.3, 8.0, 0.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 4.0, OUTER - 0.75)), false)
 	batch.build(root, "BlastDoors")
-	var label := Label3D.new()
-	label.text = "SEALED\nBY ORDER OF DAGBORE SECURITY"
-	label.font_size = 96
-	label.pixel_size = 0.0055
-	label.outline_size = 0
-	label.modulate = Color(0.85, 0.8, 0.7)
-	label.position = Vector3(0.0, 6.2, OUTER - 1.05)
-	label.rotation_degrees.y = 180.0
-	root.add_child(label)
 	for side: float in [-1.0, 1.0]:
 		var beacon_pos := Vector3(side * 6.5, 9.4, OUTER - 1.1)
 		var batch_b := MeshBatch.new()
@@ -587,7 +545,7 @@ func _holo_advert(root: Node3D, xform: Transform3D, headline: String, strapline:
 ## The north hall: lifts up into the hab floors, all dead, and a chained
 ## stair door.
 func _build_lift_lobby() -> void:
-	var root := _hall_shell(2, "LiftLobby", "HAB LIFTS 1-3")
+	var root := _hall_shell(2, "LiftLobby")
 	var batch := MeshBatch.new()
 	var steel := MegablockKit.metal_panel(Color(0.45, 0.45, 0.42))
 	var door := MegablockKit.metal_panel(Color(0.55, 0.52, 0.45))
@@ -607,15 +565,6 @@ func _build_lift_lobby() -> void:
 	batch.box(MegablockKit.rusted_metal(), Vector3(0.1, 2.3, 1.3), Transform3D(Basis.IDENTITY, Vector3(-7.65, 1.15, 38.0)))
 	batch.rod(MegablockKit.flat(Color(0.3, 0.28, 0.25), 0.5, 0.8), 0.03, Vector3(-7.55, 1.4, 37.4), Vector3(-7.55, 1.0, 38.6))
 	batch.build(root, "Lifts")
-	var label := Label3D.new()
-	label.text = "OUT OF ORDER"
-	label.font_size = 96
-	label.pixel_size = 0.006
-	label.outline_size = 0
-	label.modulate = Color(0.8, 0.75, 0.6)
-	label.position = Vector3(0.0, 4.6, OUTER - 0.36)
-	label.rotation_degrees.y = 180.0
-	root.add_child(label)
 	var tube := OmniLight3D.new()
 	tube.light_color = Color(0.7, 0.85, 0.9)
 	tube.light_energy = 1.2
@@ -633,7 +582,7 @@ func _build_lift_lobby() -> void:
 
 
 ## Side walls and a header over the opening, shared by both halls.
-func _hall_shell(side: int, node_name: String, title: String) -> Node3D:
+func _hall_shell(side: int, node_name: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = node_name
 	root.transform = side_frame(side)
@@ -650,15 +599,6 @@ func _hall_shell(side: int, node_name: String, title: String) -> Node3D:
 	for wx: float in [-7.7, 7.7]:
 		batch.box(MegablockKit.metal_panel(Color(0.45, 0.45, 0.42)), Vector3(0.05, 1.2, depth - 1.0), Transform3D(Basis.IDENTITY, Vector3(wx, 0.6, SHOP_FRONT + depth / 2.0)), false)
 	batch.build(root, "Shell")
-	var label := Label3D.new()
-	label.text = title
-	label.font_size = 128
-	label.pixel_size = 0.012
-	label.outline_size = 0
-	label.modulate = Color(0.85, 0.8, 0.65)
-	label.position = Vector3(0.0, CEILING - 1.3, SHOP_FRONT - 0.02)
-	label.rotation_degrees.y = 180.0
-	root.add_child(label)
 	return root
 
 
@@ -695,27 +635,6 @@ func _build_memorial() -> void:
 	tree.position.y = 1.05
 	tree.height = 9.0
 	root.add_child(tree)
-	for line: Array in [["IN GRATITUDE TO THE FOUNDERS\nDAGBORE INDUSTRIES", Vector3(0.0, 0.5, 1.62), Color(0.7, 0.65, 0.5), 0.0], ["KRONOS KINGS", Vector3(-3.0, 0.45, -FOUNTAIN_RADIUS - 0.32), Color(0.8, 0.12, 0.1), 180.0], ["NO GODS NO CORPS", Vector3(FOUNTAIN_RADIUS + 0.32, 0.45, 1.0), Color(0.85, 0.85, 0.8), 90.0], ["WHAT EMPEROR?", Vector3(-FOUNTAIN_RADIUS - 0.32, 0.5, -2.1), Color(0.9, 0.75, 0.2), -90.0]]:
-		var label := Label3D.new()
-		label.text = line[0]
-		label.font_size = 48
-		label.pixel_size = 0.006
-		label.outline_size = 0
-		label.modulate = line[2]
-		label.position = line[1]
-		label.rotation_degrees.y = line[3]
-		root.add_child(label)
-	# Older and smaller than the founders' plaque: the Emperor's mandate,
-	# worn almost smooth, on the back of the plinth. Nobody here could tell you who House Takahashi is.
-	var mandate := Label3D.new()
-	mandate.text = "UNDER THE MANDATE OF\nHIS IMPERIAL MAJESTY\nHOUSE TAKAHASHI"
-	mandate.font_size = 20
-	mandate.pixel_size = 0.006
-	mandate.outline_size = 0
-	mandate.modulate = Color(0.42, 0.4, 0.33)
-	mandate.position = Vector3(0.0, 0.55, -1.62)
-	mandate.rotation_degrees.y = 180.0
-	root.add_child(mandate)
 	MegablockKit.rubbish_pile(root, Vector3(-2.5, 0.0, 3.0), 1.4, 401)
 	MegablockKit.rubbish_pile(root, Vector3(3.0, 0.0, -3.2), 1.1, 402)
 	MegablockKit.litter(root, Vector3.ZERO, FOUNTAIN_RADIUS - 0.5, 80, 403)
