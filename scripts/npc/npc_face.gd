@@ -130,7 +130,8 @@ static func _reshaped(source: ArrayMesh, surfaces: Array, weights: Dictionary, b
 							moves[ids[j]] += deltas[j] * weight
 			arrays[Mesh.ARRAY_VERTEX] = vertices
 		var flags := source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], {}, flags)
+		# Only vertices move, so the simpler versions' triangles still fit.
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], NpcOutfit.lods_of(source, s), flags)
 		mesh.surface_set_material(s, source.surface_get_material(s))
 		mesh.surface_set_name(s, source.surface_get_name(s))
 	return mesh

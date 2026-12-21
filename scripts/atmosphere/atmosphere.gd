@@ -136,6 +136,8 @@ func apply_quality(level: String) -> void:
 	sun.directional_shadow_max_distance = 80.0 if not low else 50.0
 	var viewport := get_viewport()
 	viewport.scaling_3d_scale = 0.75 if low else 1.0
+	# Swap to simpler versions of detailed meshes (people above all) sooner.
+	viewport.mesh_lod_threshold = 1.0 if high else (2.0 if not low else 4.0)
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if _web or not low else Viewport.SCALING_3D_MODE_FSR
 	_budget_lights()
 	apply(current)
@@ -150,12 +152,21 @@ func _budget_lights() -> void:
 	var level := get_parent()
 	if level == null:
 		return
+	var all_layers := 0xFFFFFFFF
+	var no_characters := all_layers & ~CharacterModel.RENDER_LAYER
+	# Where something tall shades the whole level (group "atmo_sun_blocker",
+	# e.g. the megablock's tower), people stand in its shadow anyway, so
+	# drawing them into the sun's shadow maps is wasted work.
+	sun.shadow_caster_mask = no_characters if not get_tree().get_nodes_in_group("atmo_sun_blocker").is_empty() else all_layers
 	for node in level.find_children("*", "Light3D", true, false):
 		var light := node as Light3D
 		if light is DirectionalLight3D:
 			continue
 		if light.get_meta("optional_shadow", false):
 			light.shadow_enabled = _quality != "low"
+			# A crowd round a fire is drawn into its shadow six times over;
+			# only High pays for people's firelight shadows.
+			light.shadow_caster_mask = all_layers if _quality == "high" else no_characters
 		if not light.get_meta("atmo_faded", false):
 			light.set_meta("atmo_faded", true)
 			var reach := (light as OmniLight3D).omni_range if light is OmniLight3D else (light as SpotLight3D).spot_range

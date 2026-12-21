@@ -51,6 +51,9 @@ func _canopy() -> void:
 	# Fainter than the branches, since the clumps overlap and add up.
 	var leaf_material := _material.duplicate() as ShaderMaterial
 	leaf_material.set_shader_parameter("strength", 0.2)
+	var canopy := Node3D.new()
+	canopy.name = "Canopy"
+	add_child(canopy)
 	for i in 14:
 		var angle := _rng.randf() * TAU
 		var spread := _rng.randf_range(height * 0.1, height * 0.42)
@@ -67,7 +70,9 @@ func _canopy() -> void:
 		clump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		clump.position = Vector3(cos(angle) * spread, height * _rng.randf_range(0.68, 0.95), sin(angle) * spread)
 		clump.rotation = Vector3(_rng.randf(), _rng.randf() * TAU, 0.0)
-		add_child(clump)
+		canopy.add_child(clump)
+	# Fourteen see-through clumps in one draw call.
+	GrimeKit.merge_meshes(canopy)
 
 
 ## Glowing leaves that fall from the canopy and fade before they land.
