@@ -6,8 +6,9 @@ extends Node
 ## interior; the interior is built when entered and freed on leaving, so it
 ## costs nothing the rest of the time.
 ##
-## Areas: "megablock" (the ground floor, see Megablock) and "wesland" (the
-## Wesland Working Terminus, see WeslandTerminus). AreaDoor calls travel().
+## Areas: "megablock" (the ground floor, see Megablock), "wesland" (the
+## Wesland Working Terminus, see WeslandTerminus) and "kings_gym" (the
+## Kronos Kings' gym on Floor 2, see KingsGym). AreaDoor calls travel().
 ## Other interiors are handed to enter() ready-made, with where leaving puts
 ## the player (the first-floor flats, see ApartmentDoor).
 
@@ -52,6 +53,10 @@ func travel(area: String) -> void:
 			var terminus := WeslandTerminus.new()
 			terminus.name = "WeslandTerminus"
 			enter(area, terminus, WeslandTerminus.TITLE, "Kessar-9 // East Mezzanine", _outside_wesland(), "Leaving the Wesland Working Terminus")
+		KingsGym.AREA:
+			var gym := KingsGym.new()
+			gym.name = "KingsGym"
+			enter(area, gym, KingsGym.TITLE, KingsGym.SUBTITLE, _outside_gym(), "Leaving the Kings' gym")
 		"megablock":
 			leave()
 
@@ -177,6 +182,12 @@ func _outside_wesland() -> Transform3D:
 	var frame := Megablock.side_frame(EastStair.SIDE)
 	var facing := frame.basis * Vector3(0.0, 0.0, -1.0)
 	return Transform3D(Basis.looking_at(facing), frame * local)
+
+
+## On the Floor 2 landing of the Kings' stair, outside the gym doors.
+func _outside_gym() -> Transform3D:
+	var stair := megablock.get_node_or_null("KingsStair") as KingsStair if megablock else null
+	return stair.gym_exit() if stair else Transform3D.IDENTITY
 
 
 ## Puts the player at `xform`'s origin with the camera looking along its -Z.

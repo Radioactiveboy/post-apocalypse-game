@@ -19,6 +19,8 @@ var _fraction := 1.0
 var _trail_fraction := 1.0
 var _trail_wait := 0.0
 var _hide_in := -1.0
+## Which bar this is, top down, when several enemies are fighting at once.
+var row := 0
 
 
 func _ready() -> void:
@@ -26,7 +28,7 @@ func _ready() -> void:
 	_panel = Control.new()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_panel.custom_minimum_size = Vector2(WIDTH, 40.0)
-	_panel.position = Vector2(-WIDTH / 2.0, 72.0)
+	_panel.position = Vector2(-WIDTH / 2.0, 72.0 + row * 44.0)
 	_panel.size = Vector2(WIDTH, 40.0)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.visible = false

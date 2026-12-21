@@ -30,10 +30,12 @@ const SERVICE_NORTH := Vector2(-13.4, -10.4)
 ## Ways through the apartment fronts, by side: x ranges in the side's frame.
 ## Side 1 (east): the east stair's passage, and the way into the service
 ## corridors where flat 1-07 would be. Side 2 (north): the corridors' other
-## way in, near the north-east corner.
+## way in, near the north-east corner. Side 3 (west): the Kronos Kings'
+## toll gate onto their stair up to Floor 2.
 const FACADE_OPENINGS: Dictionary = {
 	1: [Vector2(EastStair.B_X.x - EastStair.WALL, EastStair.B_X.y + EastStair.WALL), SERVICE_EAST],
 	2: [SERVICE_NORTH],
+	3: [KingsStair.FRONT_GAP],
 }
 
 var _steel: Material
@@ -102,9 +104,9 @@ func _build_side(side: int) -> void:
 	var rust_x := -6.5 + side * 1.5
 	batch.add_solid(Vector3(0.7, UPPER_Y - FLOOR_Y, 0.7), Transform3D(Basis.IDENTITY, Vector3(rust_x, (FLOOR_Y + UPPER_Y) / 2.0, FACADE_Z - 0.5)))
 	batch.add_solid(Vector3(0.9, UPPER_Y - FLOOR_Y, 0.5), Transform3D(Basis.IDENTITY, Vector3(9.75, (FLOOR_Y + UPPER_Y) / 2.0, FACADE_Z - 0.3)))
-	# Frames round the openings, but the east stair dresses its own.
+	# Frames round the openings, but the stairs dress their own.
 	for gap in gaps:
-		if side == EastStair.SIDE and gap.x < 0.0:
+		if (side == EastStair.SIDE and gap.x < 0.0) or side == KingsStair.SIDE:
 			continue
 		_door_frame(batch, gap)
 		_sign(root, gap, "SERVICE WAY 1-%s" % Megablock.SIDE_NAMES[side].left(1))

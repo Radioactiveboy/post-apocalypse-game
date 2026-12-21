@@ -120,6 +120,22 @@ const GIVE_UP_LINES: Array[String] = ["Yeah, run.", "Don't come back."]
 ## World-space box: the player stepping inside it sets him off.
 @export var ambush_zone := AABB()
 
+## Tuning, from the constants above; a tougher kind of enemy (KingsEnforcer)
+## changes these before it's added to the tree.
+var max_health := MAX_HEALTH
+var damage_scale := DAMAGE_SCALE
+var display_name := DISPLAY_NAME
+var body_description := BODY_DESCRIPTION
+var loot: Dictionary = LOOT
+var voice_pitch := VOICE_PITCH
+var ambush_lines: Array[String] = AMBUSH_LINES
+var hurt_lines: Array[String] = HURT_LINES
+var armor_lines: Array[String] = ARMOR_LINES
+var taunt_lines: Array[String] = TAUNT_LINES
+var dodge_lines: Array[String] = DODGE_LINES
+var haymaker_lines: Array[String] = HAYMAKER_LINES
+var win_lines: Array[String] = WIN_LINES
+var give_up_lines: Array[String] = GIVE_UP_LINES
 var stats: SurvivalStats
 var state := State.LURK
 
@@ -176,7 +192,7 @@ func _ready() -> void:
 	stats.name = "Stats"
 	stats.has_needs = false
 	add_child(stats)
-	stats.health = MAX_HEALTH
+	stats.health = max_health
 	stats.died.connect(_on_died)
 
 	var capsule := CapsuleShape3D.new()
@@ -193,7 +209,7 @@ func _ready() -> void:
 	_model.model_path = "res://assets/characters/player.glb"
 	_model.extra_clips_path = "res://assets/characters/player_combat.glb"
 	add_child(_model)
-	ThugLook.apply(_model)
+	_apply_look(_model)
 	_model.snap_facing(lurk_facing)
 	_build_body()
 
@@ -201,7 +217,7 @@ func _ready() -> void:
 	_fists.name = "Fists"
 	add_child(_fists)
 	_fists.bind(self, stats, _model)
-	_fists.damage_scale = DAMAGE_SCALE
+	_fists.damage_scale = damage_scale
 
 	var footsteps := Footsteps.new()
 	footsteps.name = "Footsteps"
@@ -209,7 +225,7 @@ func _ready() -> void:
 	footsteps.bind(self, _model, 1.0)
 	_vocals = Vocals.new()
 	_vocals.name = "Vocals"
-	_vocals.pitch = VOICE_PITCH
+	_vocals.pitch = voice_pitch
 	add_child(_vocals)
 
 	# Once the rest of the level is in the tree.
@@ -247,15 +263,15 @@ func _build_navigation() -> void:
 func _build_body() -> void:
 	_body = Corpse.new()
 	_body.name = "Body"
-	_body.display_name = DISPLAY_NAME
-	_body.description = BODY_DESCRIPTION
+	_body.display_name = display_name
+	_body.description = body_description
 	_body.model_path = _model.model_path
 	_body.model = _model
 	_body.look = func(model: Node3D, worn: Equipment) -> void:
-		ThugLook.apply(model)
-		ThugLook.show_worn(model, worn)
+		_apply_look(model)
+		_show_worn(model, worn)
 	add_child(_body)
-	_body.equipment.changed.connect(func() -> void: ThugLook.show_worn(_model, _body.equipment))
+	_body.equipment.changed.connect(func() -> void: _show_worn(_model, _body.equipment))
 	_dress()
 
 
@@ -263,10 +279,28 @@ func _build_body() -> void:
 func _dress() -> void:
 	_body.active = false
 	_body.searched = false
-	_body.contents = LOOT.duplicate()
+	_body.contents = loot.duplicate()
 	_body.equipment.clear()
-	for slot: String in ThugLook.OUTFIT:
-		_body.equipment.wear(slot, ThugLook.OUTFIT[slot])
+	var outfit := _outfit()
+	for slot: String in outfit:
+		_body.equipment.wear(slot, outfit[slot])
+
+
+# --- Look: overridden by other kinds of enemy -----------------------------------
+
+## Dresses the model (also the one left lying when he's down).
+func _apply_look(model: Node3D) -> void:
+	ThugLook.apply(model)
+
+
+## Shows only what's still worn of `_outfit()` on a looted body.
+func _show_worn(model: Node3D, worn: Equipment) -> void:
+	ThugLook.show_worn(model, worn)
+
+
+## What he has on: equipment slot -> item id.
+func _outfit() -> Dictionary:
+	return ThugLook.OUTFIT
 
 
 func bind(player: Node3D, player_stats: SurvivalStats) -> void:
@@ -284,13 +318,25 @@ func is_engaged() -> bool:
 	return _engaged
 
 
+## For EnemyHealthBar.
+func bar_name() -> String:
+	return display_name
+
+
+## Sets him on the player now, wherever they are (a fight picked from a
+## menu, or a friend of his getting hit).
+func provoke() -> void:
+	if state in [State.LURK, State.RETURN] and _player_alive():
+		_start_chase()
+
+
 ## Called by Fists when the player's punch lands.
 func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	if state == State.DOWN:
 		return
 	stats.damage(damage)
 	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
-	health_changed.emit(stats.health, MAX_HEALTH)
+	health_changed.emit(stats.health, max_health)
 	if stats.dead:
 		return  # _on_died takes it from here.
 	_vocals.hurt()
@@ -312,12 +358,12 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 		_recent_hits = 0
 		_cooldown = 0.0
 		_haymaker = _rng.randf() < 0.5
-		_say(ARMOR_LINES)
+		_say(armor_lines)
 	else:
 		# Smarting from it: sometimes gives himself room before going again.
 		_set_plan(Plan.BACK_OFF if _rng.randf() < 0.5 else Plan.CIRCLE)
 		if _rng.randf() < 0.25:
-			_say(HURT_LINES)
+			_say(hurt_lines)
 
 
 func _physics_process(delta: float) -> void:
@@ -378,7 +424,7 @@ func _start_chase() -> void:
 	_engage()
 	state = State.CHASE
 	_unseen = 0.0
-	_say(AMBUSH_LINES)
+	_say(ambush_lines)
 
 
 ## Running the player down.
@@ -414,8 +460,8 @@ func _fight(delta: float) -> Vector3:
 			if _combo_in < 0.0:
 				_fists.punch(facing)
 		return facing * 0.3
-	if _fists.damage_scale != DAMAGE_SCALE:
-		_fists.damage_scale = DAMAGE_SCALE  # The haymaker's done.
+	if _fists.damage_scale != damage_scale:
+		_fists.damage_scale = damage_scale  # The haymaker's done.
 	# Winding up: plant the feet (or keep coming, out of a rush), then let fly.
 	if _windup >= 0.0:
 		_windup -= delta
@@ -437,7 +483,7 @@ func _fight(delta: float) -> Vector3:
 			if distance <= PUNCH_RANGE:
 				_windup = HAYMAKER_WINDUP if _haymaker else (0.02 if _counter else RUSH_WINDUP)
 				if _haymaker:
-					_say(HAYMAKER_LINES)
+					_say(haymaker_lines)
 				_counter = false
 				return Vector3.ZERO
 			if _plan_time <= 0.0:
@@ -472,7 +518,7 @@ func _choose_attack() -> void:
 func _throw(facing: Vector3) -> void:
 	var landed := false
 	if _haymaker:
-		_fists.damage_scale = DAMAGE_SCALE * HAYMAKER_POWER
+		_fists.damage_scale = damage_scale * HAYMAKER_POWER
 		landed = _fists.punch(facing, "punch_cross")
 		_combo_in = -1.0
 	else:
@@ -521,7 +567,7 @@ func _taunt(delta: float) -> void:
 	if _taunt_in <= 0.0:
 		_taunt_in = _rng.randf_range(6.0, 11.0)
 		if _rng.randf() < 0.6:
-			_say(TAUNT_LINES)
+			_say(taunt_lines)
 
 
 func _set_plan(plan: Plan) -> void:
@@ -590,7 +636,7 @@ func _dodge(delta: float) -> Vector3:
 		_cooldown = 0.0
 		_set_plan(Plan.RUSH)
 		if _rng.randf() < 0.3:
-			_say(DODGE_LINES)
+			_say(dodge_lines)
 		return Vector3.ZERO
 	return _dodge_dir * DODGE_SPEED * clampf(_timer / DODGE_TIME + 0.4, 0.0, 1.0)
 
@@ -614,12 +660,12 @@ func _return_home(delta: float) -> Vector3:
 func _check_chase(delta: float) -> bool:
 	if not _player_alive():
 		if _player_stats and _player_stats.dead:
-			_say(WIN_LINES)
+			_say(win_lines)
 		_disengage()
 		return false
 	_unseen = 0.0 if _can_see_player() else _unseen + delta
 	if _flat(_player.global_position - home).length() > LEASH or _unseen > LOST_TIME:
-		_say(GIVE_UP_LINES)
+		_say(give_up_lines)
 		_disengage()
 		return false
 	return true
@@ -629,7 +675,7 @@ func _engage() -> void:
 	if not _engaged:
 		_engaged = true
 		engaged_changed.emit(true)
-		health_changed.emit(stats.health, MAX_HEALTH)
+		health_changed.emit(stats.health, max_health)
 	_taunt_in = _rng.randf_range(4.0, 7.0)
 
 
@@ -642,13 +688,13 @@ func _disengage() -> void:
 		engaged_changed.emit(false)
 	# Back home, he patches himself up.
 	if not stats.dead:
-		stats.health = MAX_HEALTH
-		health_changed.emit(stats.health, MAX_HEALTH)
+		stats.health = max_health
+		health_changed.emit(stats.health, max_health)
 
 
 func _stop_attack() -> void:
 	_fists.cancel()
-	_fists.damage_scale = DAMAGE_SCALE
+	_fists.damage_scale = damage_scale
 	_windup = -1.0
 	_combo_in = -1.0
 	_haymaker = false

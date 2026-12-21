@@ -49,6 +49,33 @@ it off, along with anything you left on him; stand over it and they wait and
 tell you to move along (`scripts/npc/recycler_crew.gd`). His health shows
 along the top of the screen while you fight.
 
+## The Kings' stair and gym
+
+Straight across the atrium from where the east stair comes out, on the
+west side of the first-floor gallery, the Kronos Kings have walled off their
+stair up to Floor 2: a gatehouse of cast concrete buttresses, a spiked
+I-beam lintel, sandbags, razor wire and a steel gate, with two enforcers on
+it (`scripts/world/megablock/kings_stair.gd`, pieces in
+`brutalist_kit.gd`). Press E at the gate to talk to them
+(`kings_toll.gd`): pay the toll of 20 Kin and the gate slides open for the
+rest of the session (the Kings like you a little better for it), ask what's
+up there, try to haggle, or push past them. That starts a fight you can't
+win yet: the enforcers (`scripts/combat/kings_enforcer.gd`) fight with the
+thug's brain but are half again your size, have 420 health each and swing
+metal poles that reach further and hit two to three times as hard as a
+fist; hit either one and both come for you. Starting on them costs you
+standing with the Kings.
+
+Up the stair, the Floor 2 landing has the old wellness centre's doors, and
+through them (behind a loading screen, like the Wesland Terminus) is the
+Kings' gym (`scripts/world/kings_gym.gd`): a recessed sports hall whose
+basketball court, a storey below the entrance gallery, has been dug into
+four fighting pits rimmed with tyres, mats and chain-link. Reps spar in two
+of them while Kings shout from the rim and the bleachers; Brask, the Crown
+of the floor, watches from a throne of weight plates under the scoreboard
+and will talk to you. Iron and a glowing Kronos pump station fill the
+entrance gallery.
+
 ## Main menu and options
 
 The game opens on the title screen (`scenes/main_menu.tscn`): New Game, Load
