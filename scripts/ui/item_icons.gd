@@ -1,9 +1,12 @@
 class_name ItemIcons
 extends Node
-## Renders each item's 3D placeholder model once into a small transparent
-## texture, for backpack slots. Add one to the tree, then read `icons`.
+## Item icons for backpack slots and the inspect panel. Add one to the tree,
+## then read `icons`. Each item uses its artwork in assets/ui/items/<id>.png
+## (rendered by tools/ui/item_icons/); an item without artwork yet falls back
+## to a snapshot of its 3D placeholder model.
 
 const ICON_SIZE := 96
+const ART_PATH := "res://assets/ui/items/%s.png"
 ## Camera view size per item, in metres; larger zooms out.
 const VIEW_SIZE := {"canned_food": 0.42, "water": 0.5, "medkit": 0.52, "scrap": 0.5, "straw_hat": 0.5}
 
@@ -12,7 +15,8 @@ static var icons := {}  # item id -> Texture2D
 
 func _ready() -> void:
 	for id: String in Items.DEFS:
-		icons[id] = _render(id)
+		var path := ART_PATH % id
+		icons[id] = load(path) as Texture2D if ResourceLoader.exists(path) else _render(id)
 
 
 func _render(id: String) -> Texture2D:
