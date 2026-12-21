@@ -30,7 +30,8 @@ const TASKS := {
 	"watch": {"time": Vector2(8.0, 18.0)},
 	"cook": {"time": Vector2(6.0, 12.0), "repeat": "interact", "every": Vector2(2.5, 5.0)},
 	"pawn": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(5.0, 9.0), "mutter": 0.1},
-	"wander": {"time": Vector2(2.0, 6.0)},
+	# Stood watching something going on (Townsfolk.loiter_point).
+	"wander": {"time": Vector2(6.0, 14.0), "mutter": 0.1},
 }
 const NOTICE_RANGE := 3.2
 const GLANCE_TIME := 3.0
@@ -83,6 +84,8 @@ var town: Townsfolk
 
 var _state := "wait"
 var _spot: Marker3D
+## Where a wanderer looks once they get where they're going.
+var _loiter_look := Vector3.INF
 var _task := {}
 var _timer := 0.0
 var _next_gesture := 0.0
@@ -163,8 +166,10 @@ func _choose_next() -> void:
 			_state = "walk"
 			npc.walk_to(spot.global_position)
 			return
+	var loiter := town.loiter_point(npc.global_position)
+	_loiter_look = loiter["look"]
 	_state = "walk"
-	npc.walk_to(town.random_point())
+	npc.walk_to(loiter["point"])
 
 
 func _on_arrived() -> void:
@@ -190,8 +195,8 @@ func _on_blocked() -> void:
 func _on_talk_ended() -> void:
 	# Pick up where we left off, or set off again.
 	if _state == "task":
-		if _spot and _spot.has_meta("face"):
-			npc.face(_spot.get_meta("face"))
+		if _task_face() != Vector3.INF:
+			npc.face(_task_face())
 		if _task.has("hold"):
 			npc.play_action(_task["hold"])
 	elif _state == "walk":
@@ -206,8 +211,8 @@ func _start_task(kind: String, mid_way := false) -> void:
 	_timer = randf_range(time.x, time.y) * (randf_range(0.2, 1.0) if mid_way else 1.0)
 	_next_gesture = randf_range(1.0, 3.0)
 	_next_mutter = randf_range(2.0, 6.0)
-	if _spot and _spot.has_meta("face"):
-		npc.face(_spot.get_meta("face"))
+	if _task_face() != Vector3.INF:
+		npc.face(_task_face())
 	_gesturing = false
 	if _task.has("hold"):
 		npc.play_action(_task["hold"])
@@ -225,8 +230,8 @@ func _run_task(delta: float) -> void:
 		return
 	if _turned_away > 0.0:
 		_turned_away -= delta
-		if _turned_away <= 0.0 and _spot and _spot.has_meta("face"):
-			npc.face(_spot.get_meta("face"))
+		if _turned_away <= 0.0 and _task_face() != Vector3.INF:
+			npc.face(_task_face())
 	var hold: String = _task.get("hold", "")
 	if _task.has("repeat"):
 		_next_gesture -= delta
@@ -269,8 +274,8 @@ func _watch_player(delta: float) -> void:
 			npc.face(player.global_position)
 	if _glance > 0.0:
 		_glance -= delta
-		if _glance <= 0.0 and _spot and _spot.has_meta("face"):
-			npc.face(_spot.get_meta("face"))
+		if _glance <= 0.0 and _task_face() != Vector3.INF:
+			npc.face(_task_face())
 	if distance < BARK_RANGE and _next_bark <= 0.0 and town.can_bark():
 		_next_bark = BARK_COOLDOWN * randf_range(1.0, 2.0)
 		var line := DialogueLibrary.random_bark(npc.dialogue_id)
@@ -394,13 +399,21 @@ func _react(delta: float) -> void:
 	_body = null
 	if _was == "task" and _spot:
 		_state = "task"
-		if _spot.has_meta("face"):
-			npc.face(_spot.get_meta("face"))
+		if _task_face() != Vector3.INF:
+			npc.face(_task_face())
 		if _task.has("hold"):
 			npc.play_action(_task["hold"])
 	else:
 		_leave_spot()
 		_wait(randf_range(0.5, 1.5))
+
+
+## Where to face while at the task: the spot's "face" meta, or what a
+## wanderer came to watch; INF if neither.
+func _task_face() -> Vector3:
+	if _spot:
+		return _spot.get_meta("face", Vector3.INF)
+	return _loiter_look
 
 
 func _wait(seconds: float) -> void:
@@ -409,6 +422,7 @@ func _wait(seconds: float) -> void:
 
 
 func _leave_spot() -> void:
+	_loiter_look = Vector3.INF
 	if _spot and town and _spot != post:
 		town.release_spot(_spot)
 	if _spot != post:
