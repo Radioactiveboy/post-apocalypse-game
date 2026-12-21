@@ -16,8 +16,8 @@ enum Page { INVENTORY, EQUIPMENT, JOURNAL, MAP, RELATIONS }
 
 ## [title, icon, shortcut shown on the tab's tooltip, hint along the bottom].
 const PAGES := [
-	["Inventory", "inventory", "Tab / I", "Drag to move or stack  ·  Shift+click to split  ·  Right-click to use or wear"],
-	["Equipment", "equipment", "", "Drag gear onto the body  ·  Right-click to take it off  ·  Drag the figure to turn it"],
+	["Inventory", "inventory", "Tab / I", "Click an item for options  ·  Drag to move or stack  ·  Shift+click to split  ·  Right-click to use or wear"],
+	["Equipment", "equipment", "", "Click an item for options  ·  Drag gear onto the body  ·  Right-click to take it off  ·  Drag the figure to turn it"],
 	["Journal", "journal", "J", "Leads to follow up and notes on what you've seen"],
 	["Map", "map", "M", "Ground floor plan  ·  Open units are lit"],
 	["Relations", "relations", "", "Not tracked yet"],
@@ -119,6 +119,7 @@ func set_open(open: bool) -> void:
 		return
 	is_open = open
 	_root.visible = open
+	_gear.close_actions()
 	if open:
 		_had_mouse_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -132,6 +133,7 @@ func set_open(open: bool) -> void:
 
 func show_page(page: int) -> void:
 	current_page = page
+	_gear.close_actions()
 	for i in _pages.size():
 		_pages[i].visible = i == page
 		_tab_buttons[i].set_pressed_no_signal(i == page)
