@@ -9,6 +9,9 @@ var _title: Label
 var _place: Label
 var _body: Label
 var _selected_id := ""
+## The journal's last_written when the page last rebuilt; a new one is
+## opened on, so a fresh or updated entry is the first thing you see.
+var _last_seen := ""
 var _buttons := {}  # entry id -> Button
 
 
@@ -72,6 +75,7 @@ func _init() -> void:
 
 func bind(journal: Journal) -> void:
 	_journal = journal
+	_last_seen = journal.last_written
 	journal.changed.connect(_rebuild)
 	_rebuild()
 
@@ -80,6 +84,9 @@ func _rebuild() -> void:
 	for child in _list.get_children():
 		child.queue_free()
 	_buttons.clear()
+	if _journal.last_written != _last_seen:
+		_last_seen = _journal.last_written
+		_selected_id = _last_seen
 	var first := ""
 	for category in Journal.CATEGORIES:
 		var entries := _journal.in_category(category)

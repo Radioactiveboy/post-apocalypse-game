@@ -71,17 +71,35 @@ python3 tools/audio/game_music.py assets/audio/music
 python3 tools/audio/ui_sounds.py assets/audio/ui
 python3 tools/audio/dialogue_sounds.py assets/audio/ui
 python3 tools/audio/shop_sounds.py assets/audio/ui
+python3 tools/audio/quest_sting.py assets/audio/ui/quest_update.ogg
 ```
 
 The title font is [Orbitron](https://github.com/theleagueof/orbitron) (SIL Open
 Font License, see `assets/fonts/OFL-Orbitron.txt`).
 
+## Quests
+
+Quests and their stages are in `scripts/story/quest_log.gd` (`QuestLog`,
+`player.quests`). `quests.set_stage(quest, stage)` moves one on (stages only
+go forward, so the world can report things freely); each stage's objective is
+the call to action on screen and its text is the quest's page in the journal.
+`QuestTracker` (`scripts/ui/quest_tracker.gd`) shows a banner and a brass
+sting when a quest starts or moves on, the objective in the top right, and a
+waypoint over where to go.
+
+The first quest is **Get home** (`scripts/story/get_home_quest.gd`): back
+from a shift at the Dagbore foundry, the survivor heads for the family hab on
+Floor 15. It comes up a few seconds into the game and points at the hab
+lifts in the north lobby. Trying any of the three (`LiftCallPanel`) finds
+them dead and sends you to the east stair; reaching the first floor moves it
+on to "Keep climbing to Floor 15", where it waits for the floors above.
+
 ## Character menu
 
 U opens a full-screen character menu with five tabs: Inventory (the backpack
 and an item inspector), Equipment (the character on the block's registry wall,
-gear slots, condition and the backpack), Journal (leads and notes in the
-survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
+gear slots, condition and the backpack), Journal (quests, leads and notes in
+the survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
 plan drawn from the level's layout, with your position) and Relations (your
 standing with each faction). The code is in `scripts/ui/character_menu/`.
 
