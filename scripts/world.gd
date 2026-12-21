@@ -99,6 +99,7 @@ func _add_hud() -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.bind(player.stats)
+	hud.bind_player(player)
 	hud.set_portrait_model(player.MODEL_PATH, player.equipment)
 	player.prompt_changed.connect(hud.set_prompt)
 	player.message.connect(hud.show_message)

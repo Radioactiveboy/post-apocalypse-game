@@ -47,6 +47,26 @@ func prompt() -> String:
 	return "[E] %s" % title()
 
 
+## What the on-screen marker shows (InteractMarker): a verb, a name, and a
+## state tag with its colour.
+func prompt_info() -> Dictionary:
+	if locked:
+		return {"verb": "Pick lock", "name": title(), "tag": "LOCKED", "tag_color": Color(0.95, 0.32, 0.22)}
+	if searched and contents.is_empty():
+		return {"verb": "Search", "name": title(), "tag": "EMPTY", "tag_color": Color(0.6, 0.58, 0.52)}
+	return {"verb": "Search", "name": title(), "tag": "", "tag_color": Color.WHITE}
+
+
+## Where the marker sits, in world space.
+func marker_position() -> Vector3:
+	return global_position + Vector3(0.0, 0.7, 0.0)
+
+
+## Radius of the glow on the floor round it.
+func marker_radius() -> float:
+	return 0.75
+
+
 func interact(player: Node) -> void:
 	LootMenu.open_for(self, player)
 

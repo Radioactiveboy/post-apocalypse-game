@@ -171,14 +171,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		if stats.dead:
 			_respawn()
-		elif _focused is Pickup:
-			_pick_up(_focused as Pickup)
-		elif _focused:
-			_focused.interact(self)
-			# The prompt may change (open/close) or go away. A menu that opened
-			# (LootMenu, DialogueBox) hides it and puts it back when it closes.
-			if not input_locked:
-				refresh_prompt()
+		else:
+			interact_focused()
 	else:
 		for action: String in Items.USABLE:
 			if event.is_action_pressed(action):
@@ -273,6 +267,25 @@ func _update_focus() -> void:
 	if nearest != _focused:
 		_focused = nearest
 		prompt_changed.emit(nearest.prompt() if nearest else "")
+
+
+## The door, container, body or item in reach that E would act on, or null.
+func focus_target() -> Area3D:
+	return _focused if is_instance_valid(_focused) else null
+
+
+## Uses whatever is in reach: E, or a click on its marker (InteractMarker).
+func interact_focused() -> void:
+	if stats.dead or input_locked or not is_instance_valid(_focused):
+		return
+	if _focused is Pickup:
+		_pick_up(_focused as Pickup)
+		return
+	_focused.interact(self)
+	# The prompt may change (open/close) or go away. A menu that opened
+	# (LootMenu, DialogueBox) hides it and puts it back when it closes.
+	if not input_locked:
+		refresh_prompt()
 
 
 ## Shows the prompt for whatever is in reach again, after a menu changed it

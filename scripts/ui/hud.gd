@@ -1,11 +1,11 @@
 class_name Hud
 extends CanvasLayer
-## Character card (headshot and survival icons), interaction prompt and death screen.
+## Character card (headshot and survival icons), the interact marker and death screen.
 ## Built in code; call bind() with the player's stats.
 
 var _stats: SurvivalStats
 var _card: CharacterCard
-var _prompt_label: Label
+var _marker: InteractMarker
 var _message_label: Label
 var _death_panel: ColorRect
 var _hurt_flash: ColorRect
@@ -22,12 +22,9 @@ func _ready() -> void:
 	_card.position = Vector2(16, 16)
 	root.add_child(_card)
 
-	_prompt_label = _make_label(20)
-	_prompt_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, 120)
-	_prompt_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_prompt_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(_prompt_label)
+	_marker = InteractMarker.new()
+	_marker.name = "InteractMarker"
+	root.add_child(_marker)
 
 	_message_label = _make_label(18)
 	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE, 40)
@@ -69,13 +66,18 @@ func bind(stats: SurvivalStats) -> void:
 	_refresh_stats()
 
 
+## Pins the interact prompt to whatever the player can reach (InteractMarker).
+func bind_player(player: Node) -> void:
+	_marker.bind(player)
+
+
 ## Shows this model's headshot, wearing this equipment, on the character card.
 func set_portrait_model(model_path: String, equipment: Equipment = null) -> void:
 	_card.set_model(model_path, equipment)
 
 
 func set_prompt(text: String) -> void:
-	_prompt_label.text = text
+	_marker.set_text(text)
 
 
 ## A red flash over the screen when the player takes a blow; harder hits flash

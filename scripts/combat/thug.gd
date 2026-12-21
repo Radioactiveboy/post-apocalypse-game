@@ -151,6 +151,7 @@ func _build_body() -> void:
 	_body.display_name = DISPLAY_NAME
 	_body.description = BODY_DESCRIPTION
 	_body.model_path = _model.model_path
+	_body.model = _model
 	_body.look = func(model: Node3D, worn: Equipment) -> void:
 		ThugLook.apply(model)
 		ThugLook.show_worn(model, worn)
