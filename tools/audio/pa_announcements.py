@@ -39,8 +39,13 @@ RNG = np.random.default_rng(14)
 # LibriTTS speakers: a low, flat man and a brisk woman.
 MAN = {"speaker": 414, "carrier": 92.0}
 WOMAN = {"speaker": 207, "carrier": 180.0}
+# A bright, sing-song woman for the cheerful corporate slogans.
+PERKY = {"speaker": 513, "carrier": 220.0}
 
-# (voice, text[, "cut"]). Happy Heights' PA still runs the corp's old recordings on a
+# (voice, text[, flags...]). Text can also be a list of segments, each
+# (text, semitones up, pause after, stretch, gain), for a delivery the TTS
+# won't give on its own. Flags: "cut" (pulled mid-word), "jingle" (a
+# cheery arpeggio instead of the chime). Happy Heights' PA still runs the corp's old recordings on a
 # loop, long after Dagbore pulled its people out, so most of it is out of
 # date, a bit threatening, or both.
 LINES = [
@@ -64,7 +69,14 @@ LINES = [
 	(MAN, "Do not obstruct the Justicar. Do not address the Justicar. Kneel when the Justicar pass."),
 	# Cut off mid-sentence by a burst of static, as if someone pulled the line.
 	(WOMAN, "Ration rewards are available to citizens providing information on gang activity. Please report to", "cut"),
-	(MAN, "Happy Heights. A happy home for a grateful workforce."),
+	# Sarcastically chirpy: "Happy Heights! A *happy* home, for a GRATEFUL workforce..!"
+	(PERKY, [
+		("Happy Heights!", 3.0, 0.3, 1.0, 1.0),
+		("A happy home,", 2.0, 0.4, 1.1, 1.0),
+		("for a", -2.0, 0.1, 1.0, 0.85),
+		("grateful", 6.0, 0.04, 1.35, 1.35),
+		("workforce!", 2.0, 0.0, 1.4, 1.0),
+	], "jingle"),
 ]
 
 # Announcements the game plays when something happens, not in the rotation:
@@ -115,11 +127,30 @@ def write(path: Path, x: np.ndarray, peak: float = 0.85) -> None:
 
 # --- Voice ----------------------------------------------------------------
 
-def speak(tts: PiperVoice, voice: dict, text: str) -> np.ndarray:
+def speak(tts: PiperVoice, voice: dict, text: str | list) -> np.ndarray:
 	"""The line from the TTS, slowed a touch like a recorded announcement."""
+	if isinstance(text, list):
+		return speak_segments(tts, voice, text)
 	config = SynthesisConfig(speaker_id=voice["speaker"], length_scale=1.2, noise_scale=0.5)
 	audio = np.concatenate([c.audio_float_array for c in tts.synthesize(text, config)])
 	return signal.resample_poly(audio, SR, tts.config.sample_rate)
+
+
+def speak_segments(tts: PiperVoice, voice: dict, segments: list) -> np.ndarray:
+	"""Each segment spoken separately, pitched up by its semitones (synthesised
+	that much slower, then sped up, so its length holds), stretched, made
+	louder or softer, and followed by its pause."""
+	parts = []
+	for text, semitones, pause, stretch, gain in segments:
+		ratio = 2.0 ** (semitones / 12.0)
+		config = SynthesisConfig(speaker_id=voice["speaker"], length_scale=1.05 * stretch * ratio,
+			noise_scale=0.8, noise_w_scale=1.0)
+		audio = np.concatenate([c.audio_float_array for c in tts.synthesize(text, config)])
+		audio = signal.resample(audio, int(len(audio) * SR / tts.config.sample_rate / ratio))
+		loud = np.nonzero(np.abs(audio) > 0.02 * np.max(np.abs(audio)))[0]
+		audio = audio[max(0, loud[0] - 200):loud[-1] + 200]
+		parts += [normalise(audio, gain), np.zeros(int(pause * SR))]
+	return np.concatenate(parts)
 
 
 def carrier(n: int, f0: float) -> np.ndarray:
@@ -167,6 +198,16 @@ def chime() -> np.ndarray:
 	return out
 
 
+def jingle() -> np.ndarray:
+	"""A bright, too-cheerful rising arpeggio for the slogans."""
+	out = np.zeros(int(1.6 * SR))
+	for start, f, length in [(0.0, 523.3, 0.5), (0.14, 659.3, 0.5), (0.28, 784.0, 0.5), (0.42, 1046.5, 1.1)]:
+		t = np.arange(int(length * SR)) / SR
+		tone = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(4 * np.pi * f * t) + 0.12 * np.sin(6 * np.pi * f * t)
+		place(out, tone * np.exp(-t * 5.0), start, 0.45)
+	return out
+
+
 def key_click() -> np.ndarray:
 	n = int(0.05 * SR)
 	return RNG.standard_normal(n) * np.exp(-np.arange(n) / (0.006 * SR))
@@ -210,11 +251,11 @@ def static_burst(length: float) -> np.ndarray:
 	return (hiss + squeal) * gate * np.exp(-t / (length * 0.8))
 
 
-def announcement(tts: PiperVoice, voice: dict, text: str, cut: bool = False) -> np.ndarray:
-	return broadcast(speak(tts, voice, text), voice, cut)
+def announcement(tts: PiperVoice, voice: dict, text: str | list, flags: tuple = ()) -> np.ndarray:
+	return broadcast(speak(tts, voice, text), voice, "cut" in flags, "jingle" in flags)
 
 
-def broadcast(dry: np.ndarray, voice: dict, cut: bool = False) -> np.ndarray:
+def broadcast(dry: np.ndarray, voice: dict, cut: bool = False, cheery: bool = False) -> np.ndarray:
 	"""The spoken line as it comes over the PA: chime, vocoder, tannoy, shaft.
 	`cut` chops the end of the last word and drowns it in static, with no
 	click to close the mic."""
@@ -228,7 +269,7 @@ def broadcast(dry: np.ndarray, voice: dict, cut: bool = False) -> np.ndarray:
 	lead = 1.5
 	n = int((lead + 0.15) * SR) + len(speech) + int(0.4 * SR)
 	mix = np.zeros(n)
-	place(mix, chime(), 0.0, 0.6)
+	place(mix, jingle() if cheery else chime(), 0.0, 0.6)
 	place(mix, key_click(), lead - 0.1, 0.35)
 	place(mix, speech, lead, 1.0)
 	speech_end = lead + len(speech) / SR
@@ -267,8 +308,8 @@ def main() -> None:
 		if only and name not in only:
 			continue
 		path = out_dir / f"{name}.ogg"
-		write(path, announcement(tts, voice, text, "cut" in flags))
-		print(path, "-", text)
+		write(path, announcement(tts, voice, text, tuple(flags)))
+		print(path, "-", text if isinstance(text, str) else " ".join(seg[0] for seg in text))
 
 
 if __name__ == "__main__":
