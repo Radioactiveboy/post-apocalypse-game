@@ -273,6 +273,13 @@ shuts the laundrette (`scripts/shop/shop_hours.gd`). Nobody trades until
 curfew lifts at 06:00, and a shutter won't come down while you're stood in
 the shop or under it: the keeper tells you to get out first.
 
+The townsfolk listen to the PA too. From the 21:30 warning they drop what
+they're doing one by one and walk off home through the hab lift lobby or
+the service alleys, so the atrium is empty by curfew, apart from Ozzo and
+Grue behind their shutters and Rook, who's a King and owns the night
+(`Townsfolk`, `NpcRoutine.go_home()`). They come back out over the first
+minute or so after curfew lifts.
+
 During curfew the Kronos Kings' night crew come out one by one and walk
 beats on the west, north and east concourses (`scripts/combat/night_thug.gd`,
 `night_prowlers.gd`). They fight like the back-alley thug, but they walk

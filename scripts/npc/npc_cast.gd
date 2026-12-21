@@ -5,6 +5,7 @@ extends RefCounted
 ## look (NpcLook), a voice (DialogueVoice), a conversation id
 ## (DialogueLibrary) and the spot tasks they like (NpcRoutine.TASKS).
 ## "post" pins them to the first spot with that task for good.
+## "night_owl" keeps them out after curfew instead of going home (Townsfolk).
 ## "idle" is how they stand about (Npc.IDLES); drifters get one of the plainer ones.
 ## "face" picks their face (NpcFace.random): "seed", and optionally "race",
 ## "age" and "skin" (a texture in assets/characters/skins/) to pin it down.
@@ -74,7 +75,8 @@ const ATRIUM := [
 	},
 	{
 		"id": "rook", "idle": "Idle_Tough", "name": "Rook", "role": "Kronos King", "dialogue": "ganger",
-		"likes": ["watch", "watch", "warm", "chat"], "wander": 0.3,
+		# A King: the night's theirs, so he doesn't go home at curfew.
+		"likes": ["watch", "watch", "warm", "chat"], "wander": 0.3, "night_owl": true,
 		"face": {"seed": 5, "race": "caucasian", "age": 0.4, "skin": "face_tattoos"},
 		"look": {
 			# Kronos Kings run big: stim-pumped and broad.
