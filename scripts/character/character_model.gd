@@ -470,6 +470,14 @@ func add_action(key: String, names: Array[String], looping := false) -> bool:
 	return true
 
 
+## Loads another file's clips (made for the same skeleton) after the model
+## is up, under `library_name`, so add_action() can find them.
+func add_clip_library(clips_path: String, library_name: String) -> void:
+	if _anim == null or _anim.has_animation_library(library_name):
+		return
+	_load_clips(self, clips_path, library_name)
+
+
 ## True once a one-shot action started with play_action() has (nearly) ended.
 func is_action_done() -> bool:
 	if _tree == null or _current == LOCO:

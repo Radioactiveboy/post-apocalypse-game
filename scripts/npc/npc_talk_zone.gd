@@ -1,7 +1,8 @@
 class_name NpcTalkZone
 extends Area3D
 ## The area round an NPC where the player's interact key starts a
-## conversation. The player finds it like a door or a stash: anything with
+## conversation, or opens NpcActionMenu for someone who can also be examined
+## or fought. The player finds it like a door or a stash: anything with
 ## prompt() and interact(player).
 
 var npc: Npc
@@ -18,8 +19,10 @@ func _ready() -> void:
 
 
 func prompt() -> String:
-	if npc == null or npc.in_conversation:
+	if npc == null or npc.in_conversation or (npc.has_method("is_fighting") and npc.call("is_fighting")):
 		return ""
+	if _has_menu():
+		return "[E] %s" % npc.shown_name()
 	if DialogueState.knows(npc.npc_id):
 		return "[E] Talk to %s" % npc.display_name
 	return "[E] Talk to the %s" % npc.role.to_lower()
@@ -31,5 +34,14 @@ func marker_position() -> Vector3:
 
 
 func interact(player: Node) -> void:
-	if npc and not npc.in_conversation:
+	if npc == null or npc.in_conversation or prompt() == "":
+		return
+	if _has_menu():
+		NpcActionMenu.open_for(npc, player)
+	else:
 		DialogueBox.open_for(npc, player)
+
+
+## More to do with them than talk (and leave).
+func _has_menu() -> bool:
+	return NpcActionMenu.options_for(npc).size() > 2

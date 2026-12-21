@@ -86,6 +86,8 @@ const FRONT_STYLES := {
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
 const FOUNTAIN_RADIUS := 6.0
+## Who stands at each guard post (see _post_guards).
+const GUARD_SCENE := preload("res://scenes/npc/security_officer.tscn")
 
 var _rng := RandomNumberGenerator.new()
 var _hooks: Node3D
@@ -120,6 +122,7 @@ func _ready() -> void:
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
 	_add_townsfolk()
+	_post_guards.call_deferred()
 
 
 func _group_node(node_name: String) -> Node3D:
@@ -1012,6 +1015,27 @@ func _add_townsfolk() -> void:
 	var town := Townsfolk.new()
 	town.name = "Townsfolk"
 	add_child(town)
+
+
+## A Wesland security officer at every Marker3D in the guard post group
+## (SecurityOfficer.GUARD_POST_GROUP): stood on the marker, turned towards its
+## "face" meta (a world point) or along the marker's own forward. Deferred, so
+## posts added anywhere in the level while it builds are all found.
+func _post_guards() -> void:
+	for node in get_tree().get_nodes_in_group(SecurityOfficer.GUARD_POST_GROUP):
+		var post := node as Node3D
+		if post == null or not is_ancestor_of(post):
+			continue
+		var guard := GUARD_SCENE.instantiate() as SecurityOfficer
+		guard.name = "Guard" + str(post.name).to_pascal_case()
+		add_child(guard, true)
+		guard.global_position = post.global_position
+		var facing: Vector3 = post.get_meta("face", post.global_position - post.global_basis.z)
+		var flat := facing - post.global_position
+		flat.y = 0.0
+		if flat.length_squared() > 0.001:
+			guard.model.face_direction(flat, 0.1)  # 10x rate: turn all the way now.
+			guard.face(facing)
 
 
 func _npc_spot(parent: Node3D, task: String, pos: Vector3, face: Vector3) -> Marker3D:

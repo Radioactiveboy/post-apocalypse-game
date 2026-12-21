@@ -300,6 +300,44 @@ const CONVERSATIONS := {
 		},
 		"bye": {"text": ["Yeah.", "Mind how you go.", "Don't drink from the drains."]},
 	},
+	"wesland_guard": {
+		"start": {
+			"text": "Halt. This is a Wesland Working Terminus. State your business, citizen.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["You again. Business.", "Citizen.", "Keep it short."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Anything else.",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What is this place?", "next": "place"},
+				{"text": "I'm looking for work.", "next": "work"},
+				{"text": "Nice armour.", "next": "armour"},
+				{"text": "Nothing. Going.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Officer Vosk, Wesland Security, badge four-four-nine. That is all you need to know.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"place": {
+			"text": "Wesland Working Terminus. Data. Records. Throughput. The Emperor's ledgers do not balance themselves, citizen.",
+			"choices_from": "menu",
+		},
+		"work": {
+			"text": "Check in with the clerk at the desk. Work your shift, get paid in Imperial Kin. Cause trouble, get paid in bruises.",
+			"choices_from": "menu",
+		},
+		"armour": {
+			"text": "Rated against stubber rounds, shiv work and riot crush. Rated against compliments too.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Move along.", "Keep your hands where I can see them.", "Wesland is watching."]},
+	},
 
 	# The reception clerk at the Wesland Working Terminus. Checking in sets
 	# "wesland_checked_in", which opens the turnstile and the pod terminals
@@ -361,6 +399,7 @@ const BARKS := {
 	"mechanic": ["Come on, you old wreck...", "Who took my spanner?", "Mind the repulsors."],
 	"devotee": ["The Tree remembers.", "Peace be on you.", "Even false light is light."],
 	"ganger": ["Eyes front.", "Kings' turf.", "Keep walking."],
+	"wesland_guard": ["Move along.", "Keep the stairway clear.", "Papers ready for the clerk."],
 	"wesland_clerk": ["Next.", "Form 7-Gamma is the blue one.", "Take a number."],
 	"drifter": ["Spare a can?", "Cold today. Always cold.", "Don't drink from the drains.", "Seen anything fall lately?"],
 }
