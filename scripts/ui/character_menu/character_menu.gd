@@ -1,7 +1,7 @@
 class_name CharacterMenu
 extends CanvasLayer
 ## The character menu: one full-screen panel over painted hive-city art, with
-## tabs for the backpack, equipment, journal, map and relations. U opens and
+## tabs for the backpack, equipment, journal, map and reputation. U opens and
 ## closes it; Tab or I opens it on the backpack, J on the journal and M on the
 ## map, and Q and E flip between tabs. Built in code; call bind() with the
 ## player (see scripts/player.gd).
@@ -20,7 +20,7 @@ const PAGES := [
 	["Equipment", "equipment", "", "Click an item for options  ·  Drag gear onto the body  ·  Right-click to take it off  ·  Drag the figure to turn it"],
 	["Journal", "journal", "J", "Where you're headed, leads to follow up and notes on what you've seen"],
 	["Map", "map", "M", "Ground floor plan  ·  Open units are lit"],
-	["Relations", "relations", "", "Click a group's artwork to see how they see you"],
+	["Reputation", "relations", "", "Factions: click a group's artwork to see how they see you  ·  Karma: the weight of your good and bad deeds"],
 ]
 ## Actions that open the menu straight onto a page, or close it if that page is showing.
 const PAGE_ACTIONS := {"inventory": Page.INVENTORY, "journal": Page.JOURNAL, "map": Page.MAP}
@@ -110,7 +110,7 @@ func bind(player: Node3D) -> void:
 	_gear.bind(player.inventory, player.equipment, player.stats, player.MODEL_PATH)
 	_journal_page.bind(player.journal)
 	_map_page.set_tracked(player)
-	_relations_page.bind(player.relations)
+	_relations_page.bind(player.relations, player.karma)
 
 
 func toggle() -> void:

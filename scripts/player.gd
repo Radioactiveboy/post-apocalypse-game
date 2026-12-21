@@ -63,8 +63,10 @@ var equipment := Equipment.new()
 var journal := Journal.new()
 ## Quests under way (see QuestLog); written into the journal as they move on.
 var quests := QuestLog.new()
-## Standing with each faction (see Factions); shown on the Relations page.
+## Standing with each faction (see Factions); shown under Reputation.
 var relations := Relations.new()
+## The weight of good and bad deeds (see Karma); shown under Reputation.
+var karma := Karma.new()
 ## True while a menu (the character menu, a conversation, a search) is open:
 ## no moving, looking or hotkeys, and no interact prompt.
 var input_locked := false:

@@ -1,14 +1,18 @@
 class_name RelationsPage
 extends PanelContainer
-## The character menu's Relations page. A wall of faction artwork (see
-## Factions and tools/ui/faction_art/), each with the survivor's standing;
-## click one to open its dossier: how that group sees you, who they are and
-## what sways them. Call bind() with the player's Relations.
+## The character menu's Reputation page, in two views. Factions: a wall of
+## faction artwork (see Factions and tools/ui/faction_art/), each with the
+## survivor's standing; click one to open its dossier: how that group sees
+## you, who they are and what sways them. Karma: the scales weighing good
+## deeds against bad (see KarmaPage). Call bind() with the player's Relations
+## and Karma.
 
 const CARD_ART := 236.0
 const DOSSIER_ART := 340.0
 
 var _relations: Relations
+var _view_buttons: Array[Button] = []
+var _karma_page: KarmaPage
 var _wall: Control
 var _cards: HBoxContainer
 var _dossier: Control
@@ -34,18 +38,32 @@ func _init() -> void:
 	cover.modulate = Color(0.55, 0.52, 0.5)
 	add_child(cover)
 	add_child(_shade())
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	add_child(column)
+	column.add_child(_build_switch())
+	# The views share one spot; only one shows at a time.
+	var stack := PanelContainer.new()
+	stack.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(stack)
 	_wall = _build_wall()
-	add_child(_wall)
+	stack.add_child(_wall)
 	_dossier = _build_dossier()
 	_dossier.visible = false
-	add_child(_dossier)
+	stack.add_child(_dossier)
+	_karma_page = KarmaPage.new()
+	_karma_page.visible = false
+	stack.add_child(_karma_page)
 	_rebuild_cards()
 
 
-func bind(relations: Relations) -> void:
+func bind(relations: Relations, karma: Karma) -> void:
 	_relations = relations
 	relations.changed.connect(_on_changed)
 	_rebuild_cards()
+	_karma_page.bind(karma)
 
 
 func _notification(what: int) -> void:
@@ -76,12 +94,77 @@ func _shade() -> TextureRect:
 	return shade
 
 
+# --- Factions / Karma switch -------------------------------------------------
+
+func _build_switch() -> Control:
+	var inset := MarginContainer.new()
+	inset.add_theme_constant_override("margin_left", 24)
+	inset.add_theme_constant_override("margin_right", 24)
+	inset.add_theme_constant_override("margin_top", 18)
+	inset.add_theme_constant_override("margin_bottom", 4)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	inset.add_child(row)
+	for i in 2:
+		var button := Button.new()
+		button.text = "FACTIONS" if i == 0 else "KARMA"
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_NONE
+		_style_switch(button, i == 0)
+		button.pressed.connect(_show_view.bind(i == 1))
+		_view_buttons.append(button)
+		row.add_child(button)
+	_view_buttons[0].set_pressed_no_signal(true)
+	return inset
+
+
+func _style_switch(button: Button, first: bool) -> void:
+	var normal := UiStyle.box(Color(0.03, 0.03, 0.025, 0.8), UiStyle.EDGE_DIM, 1, 3)
+	normal.content_margin_left = 20
+	normal.content_margin_right = 20
+	normal.content_margin_top = 6
+	normal.content_margin_bottom = 6
+	if first:
+		normal.corner_radius_top_right = 0
+		normal.corner_radius_bottom_right = 0
+	else:
+		normal.corner_radius_top_left = 0
+		normal.corner_radius_bottom_left = 0
+		normal.border_width_left = 0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.12, 0.1, 0.07, 0.9)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.27, 0.19, 0.1, 0.92)
+	pressed.border_color = UiStyle.ACCENT
+	pressed.border_width_left = 1
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("hover_pressed", pressed)
+	button.add_theme_font_override("font", MenuStyle.font(700, 3))
+	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	button.add_theme_color_override("font_hover_color", UiStyle.TEXT)
+	button.add_theme_color_override("font_pressed_color", UiStyle.ACCENT)
+	button.add_theme_color_override("font_hover_pressed_color", UiStyle.ACCENT)
+
+
+## Switches between the faction wall and the karma scales.
+func _show_view(karma: bool) -> void:
+	_view_buttons[0].set_pressed_no_signal(not karma)
+	_view_buttons[1].set_pressed_no_signal(karma)
+	_karma_page.visible = karma
+	_dossier.visible = false
+	_wall.visible = not karma
+
+
 # --- The wall ----------------------------------------------------------------
 
 func _build_wall() -> Control:
 	var inset := MarginContainer.new()
-	for side: String in ["left", "right", "top", "bottom"]:
+	for side: String in ["left", "right", "bottom"]:
 		inset.add_theme_constant_override("margin_" + side, 24)
+	inset.add_theme_constant_override("margin_top", 8)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	inset.add_child(column)
@@ -191,8 +274,9 @@ func _art_rect(texture: Texture2D, side: float) -> TextureRect:
 
 func _build_dossier() -> Control:
 	var inset := MarginContainer.new()
-	for side: String in ["left", "right", "top", "bottom"]:
+	for side: String in ["left", "right", "bottom"]:
 		inset.add_theme_constant_override("margin_" + side, 22)
+	inset.add_theme_constant_override("margin_top", 8)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 30)
 	inset.add_child(row)
@@ -274,7 +358,7 @@ func _gap(height: float) -> Control:
 
 
 func _show_wall() -> void:
-	if _dossier == null:
+	if _dossier == null or _karma_page.visible:
 		return
 	_dossier.visible = false
 	_wall.visible = true
