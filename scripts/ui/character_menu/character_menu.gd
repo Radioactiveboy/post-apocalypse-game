@@ -1,7 +1,7 @@
 class_name CharacterMenu
 extends CanvasLayer
 ## The character menu: one full-screen panel over painted hive-city art, with
-## tabs for the backpack, equipment, journal, map and relations. U opens and
+## tabs for the backpack, equipment, skills, journal, map and relations. U opens and
 ## closes it; Tab or I opens it on the backpack, J on the journal and M on the
 ## map, and Q and E flip between tabs. Built in code; call bind() with the
 ## player (see scripts/player.gd).
@@ -12,12 +12,13 @@ signal use_requested(index: int)
 ## The player dropped a stack out of the backpack or off their body.
 signal drop_requested(kind: String, key: Variant)
 
-enum Page { INVENTORY, EQUIPMENT, JOURNAL, MAP, RELATIONS }
+enum Page { INVENTORY, EQUIPMENT, SKILLS, JOURNAL, MAP, RELATIONS }
 
 ## [title, icon, shortcut shown on the tab's tooltip, hint along the bottom].
 const PAGES := [
 	["Inventory", "inventory", "Tab / I", "Click an item for options  ·  Drag to move or stack  ·  Shift+click to split  ·  Right-click to use or wear"],
 	["Equipment", "equipment", "", "Click an item for options  ·  Drag gear onto the body  ·  Right-click to take it off  ·  Drag the figure to turn it"],
+	["Skills", "skills", "", "Earn experience to level up  ·  Click + to spend a skill point"],
 	["Journal", "journal", "J", "Where you're headed, leads to follow up and notes on what you've seen"],
 	["Map", "map", "M", "Ground floor plan  ·  Open units are lit"],
 	["Relations", "relations", "", "Click a group's artwork to see how they see you"],
@@ -41,6 +42,7 @@ var current_page := Page.INVENTORY
 
 var _root: Control
 var _gear: GearPages
+var _skills_page: SkillsPage
 var _journal_page: JournalPage
 var _map_page: MapPage
 var _relations_page: RelationsPage
@@ -60,10 +62,11 @@ func _ready() -> void:
 	add_child(_gear)
 	_gear.use_requested.connect(use_requested.emit)
 	_gear.drop_requested.connect(drop_requested.emit)
+	_skills_page = SkillsPage.new()
 	_journal_page = JournalPage.new()
 	_map_page = MapPage.new()
 	_relations_page = RelationsPage.new()
-	_pages = [_gear.inventory_page, _gear.equipment_page, _journal_page, _map_page, _relations_page]
+	_pages = [_gear.inventory_page, _gear.equipment_page, _skills_page, _journal_page, _map_page, _relations_page]
 
 	var root := DropZone.new()
 	root.menu = self
@@ -108,6 +111,7 @@ func _ready() -> void:
 
 func bind(player: Node3D) -> void:
 	_gear.bind(player.inventory, player.equipment, player.stats, player.MODEL_PATH)
+	_skills_page.bind(player.progression, player.stats)
 	_journal_page.bind(player.journal)
 	_map_page.set_tracked(player)
 	_relations_page.bind(player.relations)

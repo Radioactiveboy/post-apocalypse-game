@@ -65,6 +65,8 @@ var journal := Journal.new()
 var quests := QuestLog.new()
 ## Standing with each faction (see Factions); shown on the Relations page.
 var relations := Relations.new()
+## Level, experience and skills; shown on the Skills page.
+var progression := Progression.new()
 ## True while a menu (the character menu, a conversation, a search) is open:
 ## no moving, looking or hotkeys, and no interact prompt.
 var input_locked := false:
@@ -108,6 +110,11 @@ func _ready() -> void:
 	_give_starting_items()
 	journal.add_starting_entries()
 	quests.journal = journal
+	quests.updated.connect(_on_quest_updated)
+	progression.changed.connect(_apply_progression)
+	progression.levelled_up.connect(_on_levelled_up)
+	_fists.landed.connect(_on_punch_landed)
+	_apply_progression()
 	collision_mask |= ENEMY_LAYER
 
 
@@ -229,6 +236,7 @@ func _physics_process(delta: float) -> void:
 	if sprinting:
 		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * delta)
 	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
+	speed *= 1.0 + progression.bonus("agility")
 	if punching:
 		speed *= PUNCH_MOVE_FACTOR
 	var target := direction * speed
@@ -299,6 +307,7 @@ func is_punching() -> bool:
 func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	if stats.dead:
 		return
+	damage *= 1.0 - progression.bonus("toughness")
 	stats.damage(damage)
 	direction.y = 0.0
 	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
@@ -426,6 +435,34 @@ func _use_item(id: String) -> void:
 		return
 	Items.apply(id, stats)
 	message.emit("Used %s" % Items.display_name(id).to_lower())
+
+
+# --- Levelling ------------------------------------------------------------------
+
+## Puts the level and skills into effect: max health, punch damage and so on.
+## Agility and Toughness are read as they're needed.
+func _apply_progression() -> void:
+	stats.set_max_health(SurvivalStats.MAX_VALUE + progression.bonus_health())
+	stats.stamina_regen_scale = 1.0 + progression.bonus("endurance")
+	stats.needs_scale = 1.0 - progression.bonus("metabolism")
+	_fists.damage_scale = 1.0 + progression.bonus("strength")
+
+
+func _on_levelled_up(level: int) -> void:
+	message.emit("Level %d  ·  +%d max health  ·  skill point to spend [U]" % [level, roundi(Progression.HEALTH_PER_LEVEL)])
+
+
+## Knocking someone out is worth experience, once per body.
+func _on_punch_landed(target: Node3D, _damage: float) -> void:
+	var target_stats: Variant = target.get("stats")
+	if target_stats is SurvivalStats and target_stats.dead and not target.has_meta("xp_given"):
+		target.set_meta("xp_given", true)
+		progression.reward("knockout")
+
+
+func _on_quest_updated(_quest_id: String, started: bool) -> void:
+	if not started:
+		progression.reward("quest_stage")
 
 
 func _respawn() -> void:

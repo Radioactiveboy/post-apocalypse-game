@@ -15,6 +15,7 @@ const ICONS := {
 	"journal": preload("res://assets/ui/character_menu/icon_journal.png"),
 	"map": preload("res://assets/ui/character_menu/icon_map.png"),
 	"relations": preload("res://assets/ui/character_menu/icon_relations.png"),
+	"skills": preload("res://assets/ui/character_menu/icon_skills.png"),
 	"locked": preload("res://assets/ui/character_menu/icon_locked.png"),
 }
 

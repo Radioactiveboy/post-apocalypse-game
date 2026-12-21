@@ -18,6 +18,12 @@ const STAMINA_REGEN_DELAY := 1.0
 const EXHAUSTED_RECOVER := 25.0  # Stamina needed to sprint again after running out.
 
 var health := MAX_VALUE
+## Health tops out here; levelling up raises it (see Progression).
+var max_health := MAX_VALUE
+## Multiplies how fast stamina comes back (the Endurance skill).
+var stamina_regen_scale := 1.0
+## Multiplies how fast hunger and thirst fall (the Metabolism skill).
+var needs_scale := 1.0
 var stamina := MAX_VALUE
 var hunger := 80.0  # 100 is full, 0 is starving.
 var thirst := 80.0  # 100 is hydrated, 0 is dehydrated.
@@ -41,8 +47,8 @@ func _process(delta: float) -> void:
 		return
 	time_alive += delta
 	if has_needs:
-		hunger = maxf(hunger - HUNGER_PER_SECOND * delta, 0.0)
-		thirst = maxf(thirst - THIRST_PER_SECOND * delta, 0.0)
+		hunger = maxf(hunger - HUNGER_PER_SECOND * needs_scale * delta, 0.0)
+		thirst = maxf(thirst - THIRST_PER_SECOND * needs_scale * delta, 0.0)
 		var health_change := 0.0
 		if hunger <= 0.0:
 			health_change -= STARVING_DAMAGE
@@ -50,11 +56,11 @@ func _process(delta: float) -> void:
 			health_change -= STARVING_DAMAGE
 		if health_change == 0.0 and hunger > REGEN_THRESHOLD and thirst > REGEN_THRESHOLD:
 			health_change = HEALTH_REGEN
-		health = clampf(health + health_change * delta, 0.0, MAX_VALUE)
+		health = clampf(health + health_change * delta, 0.0, max_health)
 
 	_since_stamina_use += delta
 	if _since_stamina_use > STAMINA_REGEN_DELAY:
-		stamina = minf(stamina + STAMINA_REGEN * delta, MAX_VALUE)
+		stamina = minf(stamina + STAMINA_REGEN * stamina_regen_scale * delta, MAX_VALUE)
 	if exhausted and stamina >= EXHAUSTED_RECOVER:
 		exhausted = false
 
@@ -91,7 +97,7 @@ func drink(amount: float) -> void:
 
 func heal(amount: float) -> void:
 	if not dead:
-		health = minf(health + amount, MAX_VALUE)
+		health = minf(health + amount, max_health)
 		changed.emit()
 
 
@@ -104,8 +110,20 @@ func damage(amount: float) -> void:
 		_die("BLUNT TRAUMA")
 
 
+## Raises (or lowers) max health. Health rises by the same amount, so a
+## level-up shows straight away on the bars.
+func set_max_health(value: float) -> void:
+	if is_equal_approx(value, max_health):
+		return
+	var gain := value - max_health
+	max_health = value
+	if not dead:
+		health = clampf(health + maxf(gain, 0.0), 0.0, max_health)
+	changed.emit()
+
+
 func reset() -> void:
-	health = MAX_VALUE
+	health = max_health
 	stamina = MAX_VALUE
 	hunger = 80.0
 	thirst = 80.0

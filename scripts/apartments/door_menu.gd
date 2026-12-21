@@ -285,7 +285,7 @@ func _choose(index: int) -> void:
 			_mode = "lockpick"
 			_menu.visible = false
 			_shade.color = Color(0, 0, 0, 0.0)
-			_lockpick.start(int(_door.unit()["lock"]), _player.inventory, _door.title())
+			_lockpick.start(int(_door.unit()["lock"]), _player.inventory, _door.title(), _player.progression.bonus("lockpicking"))
 		"enter":
 			var door := _door
 			close()
@@ -325,6 +325,7 @@ func _on_lockpick_finished(success: bool) -> void:
 	if success:
 		Apartments.state_of(_door.unit_id)["unlocked"] = true
 		_player.message.emit("The lock on %s gives way" % _door.title().to_lower())
+		_player.progression.reward("lock_picked")
 		_selected = 2
 		_show_menu()
 	else:
