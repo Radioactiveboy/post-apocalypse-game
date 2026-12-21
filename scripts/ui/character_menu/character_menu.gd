@@ -18,7 +18,7 @@ enum Page { INVENTORY, EQUIPMENT, JOURNAL, MAP, RELATIONS }
 const PAGES := [
 	["Inventory", "inventory", "Tab / I", "Click an item for options  ·  Drag to move or stack  ·  Shift+click to split  ·  Right-click to use or wear"],
 	["Equipment", "equipment", "", "Click an item for options  ·  Drag gear onto the body  ·  Right-click to take it off  ·  Drag the figure to turn it"],
-	["Journal", "journal", "J", "Leads to follow up and notes on what you've seen"],
+	["Journal", "journal", "J", "Where you're headed, leads to follow up and notes on what you've seen"],
 	["Map", "map", "M", "Ground floor plan  ·  Open units are lit"],
 	["Relations", "relations", "", "Click a group's artwork to see how they see you"],
 ]

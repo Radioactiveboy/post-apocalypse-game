@@ -81,7 +81,8 @@ func flash_hurt(damage: float) -> void:
 
 func show_message(text: String, seconds: float = 2.5) -> void:
 	_message_label.text = text
-	_message_time = seconds
+	# Long lines stay up long enough to read.
+	_message_time = maxf(seconds, text.length() / 20.0)
 
 
 func _make_label(size: int) -> Label:

@@ -594,6 +594,14 @@ func _build_lift_lobby() -> void:
 	batch.box(MegablockKit.rusted_metal(), Vector3(0.1, 2.3, 1.3), Transform3D(Basis.IDENTITY, Vector3(-7.65, 1.15, 38.0)))
 	batch.rod(MegablockKit.flat(Color(0.3, 0.28, 0.25), 0.5, 0.8), 0.03, Vector3(-7.55, 1.4, 37.4), Vector3(-7.55, 1.0, 38.6))
 	batch.build(root, "Lifts")
+	# The call buttons: none of them work (LiftCallPanel).
+	for i in 3:
+		var panel := LiftCallPanel.new()
+		panel.name = "LiftCall%d" % (i + 1)
+		panel.lift_number = i + 1
+		panel.forced = i == 2
+		panel.position = Vector3(-4.5 + i * 4.5 + (0.0 if i == 2 else 1.0), 0.0, OUTER - 1.2)
+		root.add_child(panel)
 	var tube := OmniLight3D.new()
 	tube.light_color = Color(0.7, 0.85, 0.9)
 	tube.light_energy = 1.2
