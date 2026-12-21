@@ -112,7 +112,7 @@ func _build_hall() -> void:
 	deco.box(MegablockKit.metal_panel(Color(0.75, 0.58, 0.25)), Vector3(2.8, 0.1, 0.1), hang * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.05, -0.05)), false)
 	deco.build(self, "Frontage", false)
 	var words := Label3D.new()
-	words.text = "ADMINISTRATUM\nSTAIR\n\nMEZZANINE\nGALLERY 1"
+	words.text = "STAIRWAY\nACCESS TO\nLEVEL 1"
 	words.font_size = 56
 	words.pixel_size = 0.006
 	words.modulate = Color(0.95, 0.82, 0.55)
