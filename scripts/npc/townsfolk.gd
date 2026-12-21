@@ -23,6 +23,10 @@ var region: NavigationRegion3D
 var _spots: Array[Marker3D] = []
 var _claims := {}  # Marker3D -> Npc
 var _last_bark := -BARK_GAP_MS
+var _witnesses := {}  # Node3D (a body) -> how many have seen it
+var _recyclers_called := {}  # Node3D (a body) -> true
+var _speakers := {}  # Node3D (a body) -> how many have spoken up about it
+var _said := {}  # Node3D (a body) -> lines already said about it
 
 
 func _ready() -> void:
@@ -68,6 +72,48 @@ func random_point() -> Vector3:
 		if point.distance_to(target) < 1.0:
 			return point
 	return NavigationServer3D.map_get_random_point(map, 1, true)
+
+
+## How many townsfolk have already seen this body (see NpcRoutine).
+func witness_count(body: Node3D) -> int:
+	return _witnesses.get(body, 0)
+
+
+## Counts one more witness to a body; returns how many saw it before.
+func witness(body: Node3D) -> int:
+	var count: int = _witnesses.get(body, 0)
+	_witnesses[body] = count + 1
+	return count
+
+
+## True for the first to ask about this body: they're the one who says to
+## send for a Recycler Crew.
+func call_recyclers(body: Node3D) -> bool:
+	if _recyclers_called.has(body):
+		return false
+	_recyclers_called[body] = true
+	return true
+
+
+## Counts one more person speaking up about a body; returns how many did before.
+func speak_about(body: Node3D) -> int:
+	var count: int = _speakers.get(body, 0)
+	_speakers[body] = count + 1
+	return count
+
+
+## A line from `lines` nobody has said about this body yet, if there's one left.
+func pick_line(body: Node3D, lines: Array[String]) -> String:
+	var said: Array = _said.get_or_add(body, [])
+	var fresh := lines.filter(func(line: String) -> bool: return not said.has(line))
+	var line: String = (fresh if not fresh.is_empty() else lines).pick_random()
+	said.append(line)
+	return line
+
+
+## Someone's just said something that matters: no idle shouts over it.
+func hold_barks() -> void:
+	_last_bark = Time.get_ticks_msec()
 
 
 ## True if nobody has called out for a while; reserves the next shout.

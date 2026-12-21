@@ -110,7 +110,12 @@ float hash(float n) {
 }
 
 void fragment() {
-	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
+	// Clamped and squared by hand: dot() can come out a hair over 1 when a
+	// face points straight at the camera, and pow() of a negative number is
+	// NaN on most GPUs. Added into the HDR buffer, one NaN pixel gets smeared
+	// by glow, SSIL and fog into a blown-out white patch.
+	float edge = 1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+	float rim = edge * edge;
 	float shape = mix(0.18 + rim * 1.4, 0.6, flat_fill);
 	float scan = 0.55 + 0.45 * sin(world_pos.y * 28.0 - TIME * 5.0);
 	float band = smoothstep(0.0, 0.1, fract(world_pos.y * 0.15 - TIME * 0.35)) * 0.5 + 0.5;
