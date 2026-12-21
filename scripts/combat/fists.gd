@@ -106,7 +106,7 @@ func _physics_process(delta: float) -> void:
 	_time += delta * PLAYBACK
 	if not _impact_done and _time >= move["impact"]:
 		_impact_done = true
-		_land_hit(move["damage"] * damage_scale)
+		_land_hit(move["damage"] * damage_scale * _stats.strength_scale())
 	if _time >= move["chain"] and _buffered > 0.0:
 		_buffered = -1.0
 		_start()

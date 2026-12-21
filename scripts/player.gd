@@ -145,6 +145,8 @@ func _build_body() -> void:
 	add_child(_vocals)
 	# Starving or thirsting to death cries out too, not only a fatal blow.
 	stats.died.connect(_vocals.death)
+	stats.stim_changed.connect(func(active: bool) -> void:
+		message.emit("Kronos floods your veins. Your fists feel like hammers." if active else "The Kronos wears off. Your mouth's dry and your hands won't stop shaking."))
 
 	var gear := GearVisuals.new()
 	gear.name = "Gear"
@@ -389,8 +391,9 @@ func use_slot(index: int) -> void:
 	if id == "" or stats.dead or not Items.is_usable(id):
 		return
 	inventory.take_from_slot(index, 1)
-	Items.apply(id, stats)
+	# Said first, so what the item does (a stim's rush) can have the last word.
 	message.emit("Used %s" % Items.display_name(id).to_lower())
+	Items.apply(id, stats)
 
 
 ## Drops a whole backpack stack, or a worn item, on the ground in front.
@@ -424,8 +427,8 @@ func _use_item(id: String) -> void:
 	if not inventory.remove(id):
 		message.emit("No %s left" % Items.display_name(id).to_lower())
 		return
-	Items.apply(id, stats)
 	message.emit("Used %s" % Items.display_name(id).to_lower())
+	Items.apply(id, stats)
 
 
 func _respawn() -> void:

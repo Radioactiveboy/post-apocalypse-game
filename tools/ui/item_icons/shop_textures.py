@@ -156,6 +156,61 @@ def slate_screen(path: str, crack_path: str) -> None:
     crack.save(crack_path)
 
 
+def kronos_label(path: str) -> None:
+    """1024x1600 wrap round the Kronos injector's barrel: x runs along the
+    barrel (needle end on the right), y round it. Corp-issue black with a
+    hazard band at the needle end, the amber KRONOS mark twice round, dosage small print, and a crown
+    the Kings have scratched through the paint."""
+    w, h = 1024, 1600
+    img = Image.new("RGBA", (w, h), (22, 20, 18, 255))
+    d = ImageDraw.Draw(img)
+    # Hazard band at the needle end (x = w), amber rules either side.
+    for y in range(-60, h, 56):
+        d.polygon([(w, y), (w, y + 28), (w - 70, y + 58), (w - 70, y + 30)], fill=(232, 160, 40, 255))
+    d.rectangle((w - 82, 0, w - 70, h), fill=(18, 16, 14, 255))
+    d.rectangle((w - 106, 0, w - 96, h), fill=(232, 150, 40, 255))
+    d.rectangle((18, 0, 30, h), fill=(232, 150, 40, 255))
+    for cy in (400, 1200):
+        name = text_block("KRONOS", 210, (255, 170, 52, 255), 0.8, 900)
+        glow = name.filter(ImageFilter.GaussianBlur(10))
+        x = 30 + (w - 160 - name.width) // 2
+        img.alpha_composite(glow, (x, cy - name.height // 2 - 50))
+        img.alpha_composite(name, (x, cy - name.height // 2 - 50))
+        line = text_block("COMBAT STIM  //  40 MG  //  ONE DOSE", 40, (226, 214, 190, 255), 0.9, 700)
+        img.alpha_composite(line, (30 + (w - 160 - line.width) // 2, cy + 90))
+        line = text_block("CORP. MINING DIV.  -  NOT FOR CIVILIAN ISSUE", 28, (170, 150, 120, 255), 0.9, 600)
+        img.alpha_composite(line, (30 + (w - 160 - line.width) // 2, cy + 150))
+    img = age(img, 83, 0.22, (70, 52, 30))
+    # A crown gouged through to the brass, round the back.
+    scratch = ImageDraw.Draw(img)
+    cx, cy = 460, 800
+    pts = [(cx - 110, cy + 60), (cx - 125, cy - 50), (cx - 55, cy + 5), (cx, cy - 90), (cx + 55, cy + 5), (cx + 125, cy - 50), (cx + 110, cy + 60), (cx - 110, cy + 60)]
+    scratch.line(pts, fill=(205, 160, 80, 255), width=11, joint="curve")
+    scratch.line([(cx - 115, cy + 88), (cx + 115, cy + 88)], fill=(205, 160, 80, 255), width=10)
+    arr = np.asarray(img).astype(np.float32)
+    scuff = fbm(w, h, 89)
+    bare = np.clip((scuff - 0.76) * 10, 0, 1)[..., None]
+    arr[..., :3] = arr[..., :3] * (1 - bare) + bare * np.array([190, 150, 80])
+    Image.fromarray(arr.clip(0, 255).astype(np.uint8)).save(path)
+
+
+def dues_slip(path: str) -> None:
+    """A tally slip tucked under the cash box's lid: three weeks' dues,
+    crossed off, KINGS in red at the bottom."""
+    w, h = 512, 640
+    img = Image.new("RGBA", (w, h), (214, 204, 176, 255))
+    d = ImageDraw.Draw(img)
+    for i, line in enumerate(["WK 41   -  20", "WK 42   -  20", "WK 43   -  20", "", "OWED    -  60"]):
+        if line:
+            t = text_block(line, 44, (40, 36, 60, 255), 0.85, 600)
+            img.alpha_composite(t, (40, 60 + i * 80))
+    d.line([(30, 380), (480, 380)], fill=(40, 36, 60, 255), width=4)
+    t = text_block("KINGS", 96, (150, 20, 16, 255), 0.85, 900)
+    img.alpha_composite(t, (w // 2 - t.width // 2, 460))
+    img = age(img, 97, 0.35, (120, 95, 60))
+    img.save(path)
+
+
 def make_all(out_dir: str) -> dict:
     os.makedirs(out_dir, exist_ok=True)
     paths = {
@@ -164,11 +219,15 @@ def make_all(out_dir: str) -> dict:
         "chrono_dial": os.path.join(out_dir, "chrono_dial.png"),
         "slate_screen": os.path.join(out_dir, "slate_screen.png"),
         "slate_crack": os.path.join(out_dir, "slate_crack.png"),
+        "kronos_label": os.path.join(out_dir, "kronos_label.png"),
+        "dues_slip": os.path.join(out_dir, "dues_slip.png"),
     }
     ration_band(paths["ration_band"])
     kaff_label(paths["kaff_label"])
     chrono_dial(paths["chrono_dial"])
     slate_screen(paths["slate_screen"], paths["slate_crack"])
+    kronos_label(paths["kronos_label"])
+    dues_slip(paths["dues_slip"])
     return paths
 
 

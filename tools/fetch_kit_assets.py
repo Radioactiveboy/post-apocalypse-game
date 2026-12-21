@@ -77,6 +77,12 @@ MODELS = [
 	"portable_generator",
 	"ceiling_fan",
 	"tool_cart",
+	# The Floor 1 laundrette (Laundrette).
+	"bleach_bottle",
+	"multi_cleaner_5_litre",
+	"wicker_basket_01",
+	"WetFloorSign_01",
+	"wall_clock",
 ]
 
 # Every furniture piece above uses 512 px maps too: rooms are small and the

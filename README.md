@@ -127,6 +127,31 @@ lifts in the north lobby. Trying any of the three (`LiftCallPanel`) finds
 them dead and sends you to the east stair; reaching the first floor moves it
 on to "Keep climbing to Floor 15", where it waits for the floors above.
 
+## Brask's job: the Kings' cut
+
+Talk to Brask in the Kings' gym and ask for work: Fenn, who runs the
+laundrette on the first floor's south gallery, owes the Kings three weeks.
+That starts **The Kings' cut** (`scripts/laundrette/kings_cut_quest.gd`).
+Fenn's Wash-O-Mat (`scripts/laundrette/laundrette.gd`) is its own area
+behind a loading card, like the flats: coin-op washers and stacked dryers
+(`FurnitureKit.washing_machine()` and `dryer_stack()`), a folding table,
+Poly Haven clutter, and Fenn's booth in the back corner behind a counter
+and armoured glass. Talk to him through the grille and he refuses to pay;
+pick the deadlock on his booth door (`BoothDoor`, using the flats'
+`DoorMenu`) and he comes out swinging (`LaundretteKeeper`). Beat him down
+and he gives up and hands over the takings. Bring them to Brask for two
+doses of Kronos, better standing with the Kings, and a "come back soon".
+
+**Kronos** (`kronos` in `items.gd`) is the Kings' combat stim: for two
+minutes punches hit half again as hard and cost half the stamina, stamina
+comes back faster, and it leaves you thirsty. A timer shows under the
+bio-monitor while it lasts, with an amber pulse round the screen
+(`SurvivalStats.take_stim()`).
+
+Dialogue nodes and replies can move quests on and change standing with
+`"quest": [quest, stage]` and `"relation": {faction: amount}` (see
+`DialogueLibrary`).
+
 ## Character menu
 
 U opens a full-screen character menu with five tabs: Inventory (the backpack
