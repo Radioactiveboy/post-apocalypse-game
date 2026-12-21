@@ -40,7 +40,12 @@ quick succession and he shrugs off the next blows for a moment and swings
 back. Run far enough, or out of his sight for long enough, and he gives up.
 Kill him (90 health) and he stays dead: he drops some scrap and a can of food,
 and townsfolk who see the body stop and remark on it, the first of them
-saying someone should get a Recycler Crew to take it away. His health shows
+saying someone should get a Recycler Crew to take it away. About 45 seconds
+after that call (or a couple of minutes on, if nobody makes it) the crew turn
+up from the service corridor: two workers in orange coveralls and
+respirators, one pushing a flatbed cart. They bag the body, load it and wheel
+it off, along with anything you left on him; stand over it and they wait and
+tell you to move along (`scripts/npc/recycler_crew.gd`). His health shows
 along the top of the screen while you fight.
 
 ## Main menu and options
@@ -137,7 +142,12 @@ gate hall to try them on.
 The Equipment tab has slots for head, face, torso, hands, legs, feet and back,
 with the backpack alongside so you can drag gear on and off. You start with a
 straw hat to try it out; worn items show on the character and don't count
-towards the weight limit. Items are defined in `scripts/survival/items.gd`.
+towards the weight limit. Everything stripped off the thug can be worn too:
+his Kings rag and scrap shoulder plate go on as he wore them, and his
+sweater, trousers, hand wraps and boots recolour yours to match
+(`scripts/character/gear_visuals.gd`). Items are defined in
+`scripts/survival/items.gd`; their icons are rendered in Blender by
+`tools/ui/item_icons/`.
 
 ## Survival basics
 

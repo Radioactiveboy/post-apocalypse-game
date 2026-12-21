@@ -15,6 +15,7 @@ extra download, and every NPC can use any clip the player has.
 | `scripts/npc/npc_gear.gd` (`NpcGear`) | Gear built from primitives and fixed to bones: beanie, cap, hood wrap, headband, goggles, respirator, scarf, backpack, satchel, apron, pauldron. Placeholders until there are gear models, like the straw hat. |
 | `scripts/npc/npc_routine.gd` (`NpcRoutine`) | The townsfolk brain: goes to spots, does the spot's task (holding a pose like `crouch` and repeating a gesture like `interact`), wanders in between, glances at the player and calls out lines. |
 | `scripts/npc/townsfolk.gd` (`Townsfolk`) | Added by a level: bakes the navigation mesh from the level's collision at run time, spawns the cast, and hands out spots one person at a time. |
+| `scripts/npc/recycler_crew.gd` (`RecyclerCrew`) | The Recycler Crew: two workers and a cart who come for bodies (`Thug.BODY_GROUP`) once a townsperson has called for them, bag the body and wheel it away. Walks on the body's own navigation map when it lies outside the townsfolk's. |
 | `scripts/npc/npc_cast.gd` (`NpcCast`) | Who lives in the atrium: named characters plus seeded random drifters. |
 | `scripts/npc/npc_navigation.gd` (`NpcNavigation`) | The run-time navmesh bake (synchronous, so it works on the single-threaded web build). |
 | `scripts/dialogue/dialogue_box.gd` (`DialogueBox`) | The conversation window and camera. |

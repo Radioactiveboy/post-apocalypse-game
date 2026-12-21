@@ -1,7 +1,9 @@
 """Scales render.py's 512 px renders down to the 256 px icons the game loads,
 and lays them out on a showcase sheet.
 
-    python3 tools/ui/item_icons/finish.py [sheet.png]
+    python3 tools/ui/item_icons/finish.py [sheet.png [item_id ...]]
+
+With item ids, only those are finished and shown on the sheet.
 """
 
 from __future__ import annotations
@@ -15,13 +17,20 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 RAW = "/tmp/item-icons-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "items")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
-ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat"]
+ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat",
+         "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots"]
 NAMES = {
     "canned_food": "Canned beans",
     "water": "Water bottle",
     "medkit": "First aid kit",
     "scrap": "Scrap metal",
     "straw_hat": "Straw hat",
+    "kings_rag": "Kings rag",
+    "stained_sweater": "Stained sweater",
+    "knuckle_wraps": "Knuckle wraps",
+    "patched_trousers": "Patched trousers",
+    "scrap_pauldron": "Shoulder plate",
+    "hobnail_boots": "Hobnail boots",
 }
 SIZE = 256
 
@@ -56,20 +65,21 @@ def slot(icon: Image.Image, size: int) -> Image.Image:
 
 
 def sheet(icons: dict, path: str) -> None:
+    order = list(icons)
     cell, pad = 300, 36
-    w = pad * 2 + cell * len(ORDER)
+    w = pad * 2 + cell * len(order)
     h = 520
     img = Image.new("RGBA", (w, h), (17, 15, 12, 255))
     d = ImageDraw.Draw(img)
     # Warm haze behind each icon.
     glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    for i in range(len(ORDER)):
+    for i in range(len(order)):
         cx = pad + cell * i + cell // 2
         gd.ellipse((cx - 120, 70, cx + 120, 300), fill=(120, 80, 30, 60))
     img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(40)))
     d.text((pad, 22), "ITEMS", font=font(26, 800), fill=(214, 170, 92))
-    for i, item_id in enumerate(ORDER):
+    for i, item_id in enumerate(order):
         x = pad + cell * i + (cell - SIZE) // 2
         img.alpha_composite(icons[item_id], (x, 64))
         name = NAMES[item_id]
@@ -85,6 +95,6 @@ def sheet(icons: dict, path: str) -> None:
 
 
 if __name__ == "__main__":
-    icons = {item_id: finish(item_id) for item_id in ORDER}
+    icons = {item_id: finish(item_id) for item_id in (sys.argv[2:] or ORDER)}
     if len(sys.argv) > 1:
         sheet(icons, sys.argv[1])

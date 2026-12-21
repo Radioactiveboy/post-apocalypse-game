@@ -34,6 +34,10 @@ const OUTFIT := {
 	"feet": "hobnail_boots",
 	"back": "scrap_pauldron",
 }
+## Bones the rag and the shoulder plate hang off (GearVisuals uses them too,
+## when the player puts them on).
+const FACE_BONE := "head"
+const SHOULDER_BONE := "upperarm_l"
 const RAG_COLOR := Color(0.32, 0.07, 0.06)
 const METAL_COLOR := Color(0.38, 0.34, 0.3)
 
@@ -61,8 +65,8 @@ static func apply(model: Node3D) -> void:
 					mesh_instance.set_surface_override_material(i, material)
 					break
 	if skeleton:
-		_attach(skeleton, "head", _face_rag())
-		_attach(skeleton, "upperarm_l", _shoulder_plate())
+		_attach(skeleton, FACE_BONE, face_rag())
+		_attach(skeleton, SHOULDER_BONE, shoulder_plate())
 
 
 ## Shows the parts of his outfit still in `equipment` and hides the rest, so
@@ -98,7 +102,8 @@ static func _attach(skeleton: Skeleton3D, bone_name: String, visual: Node3D) -> 
 
 
 ## A strip of filthy red cloth wound round the jaw and nose, knotted behind.
-static func _face_rag() -> Node3D:
+## Made to sit on FACE_BONE.
+static func face_rag() -> Node3D:
 	var cloth := _material(RAG_COLOR, 1.0)
 	var rag := Node3D.new()
 	rag.name = "FaceRag"
@@ -125,8 +130,9 @@ static func _face_rag() -> Node3D:
 	return rag
 
 
-## A dented plate of sheet metal over the shoulder, held by a strap.
-static func _shoulder_plate() -> Node3D:
+## A dented plate of sheet metal over the shoulder, held by a strap. Made to
+## sit on SHOULDER_BONE.
+static func shoulder_plate() -> Node3D:
 	var plate := Node3D.new()
 	plate.name = "ShoulderPlate"
 	var shell := SphereMesh.new()

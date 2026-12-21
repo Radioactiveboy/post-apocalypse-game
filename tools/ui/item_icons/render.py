@@ -23,7 +23,7 @@ import sys
 
 import bpy  # Must come before bmesh.
 import bmesh  # noqa: E402
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -42,7 +42,7 @@ def reset() -> None:
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 160
+    scene.cycles.samples = int(os.environ.get("ICON_SAMPLES", "160"))
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 8
     scene.cycles.transmission_bounces = 8
@@ -252,6 +252,99 @@ def tube(name: str, points, radius: float, material):
     return obj
 
 
+def bake(obj):
+    """Applies an object's modifiers to its mesh, so its vertices can be moved
+    in Python afterwards."""
+    deps = bpy.context.evaluated_depsgraph_get()
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(deps))
+    old = obj.data
+    if obj.type == "MESH":
+        obj.modifiers.clear()
+        obj.data = mesh
+        return obj
+    # A metaball or curve: swap in a mesh object.
+    new = bpy.data.objects.new(obj.name + "Mesh", mesh)
+    bpy.context.scene.collection.objects.link(new)
+    new.matrix_world = obj.matrix_world
+    bpy.data.objects.remove(obj)
+    if isinstance(old, bpy.types.MetaBall) and old.users == 0:
+        bpy.data.metaballs.remove(old)
+    return new
+
+
+def outline_slab(name: str, outline, thickness: float, voxel: float):
+    """A flat piece cut to a 2D outline (x, y) and given some thickness,
+    remeshed into an even grid of small faces ready to be crumpled."""
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    verts = [bm.verts.new((x, y, 0.0)) for x, y in outline]
+    face = bm.faces.new(verts)
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    top = [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, vec=(0, 0, thickness), verts=top)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    rem = obj.modifiers.new("Remesh", "REMESH")
+    rem.mode = "VOXEL"
+    rem.voxel_size = voxel
+    obj = bake(obj)
+    return obj
+
+
+def crumple(obj, shape, lumps: float, lump_scale: float, seed: float = 0.0) -> None:
+    """Moves each vertex up by shape(x, y) plus some noise, for folds and
+    lumps in cloth lying on the floor."""
+    off = Vector((seed, seed * 0.7, seed * 1.3))
+    for v in obj.data.vertices:
+        x, y = v.co.x, v.co.y
+        n = noise.noise(Vector((x / lump_scale, y / lump_scale, 0.0)) + off)
+        v.co.z += shape(x, y) + n * lumps
+
+
+def soften(obj, iterations: int = 6, subsurf: int = 1) -> None:
+    sm = obj.modifiers.new("Smooth", "SMOOTH")
+    sm.factor = 0.8
+    sm.iterations = iterations
+    if subsurf:
+        sub = obj.modifiers.new("Subsurf", "SUBSURF")
+        sub.levels = subsurf
+        sub.render_levels = subsurf
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+
+
+def blob(name: str, elements, resolution: float):
+    """A soft organic shape from metaball ellipsoids, as a mesh: elements are
+    (centre, semi-axes xyz). Neighbours melt into each other."""
+    mb = bpy.data.metaballs.new(name)
+    mb.resolution = resolution
+    mb.render_resolution = resolution
+    mb.threshold = 0.6
+    for co, axes in elements:
+        el = mb.elements.new(type="ELLIPSOID")
+        el.co = co
+        # Scaled so the surface of a lone element lands on its semi-axes.
+        el.radius = 1.75
+        el.size_x, el.size_y, el.size_z = axes
+        el.stiffness = 2.0
+    obj = bpy.data.objects.new(name, mb)
+    bpy.context.scene.collection.objects.link(obj)
+    bpy.context.view_layer.update()
+    obj = bake(obj)
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+    return obj
+
+
+def surface_z(obj, x: float, y: float, top: float = 1.0) -> float:
+    """Height of an object's surface under (x, y), in its local space."""
+    hit, loc, _n, _i = obj.ray_cast(Vector((x, y, top)), Vector((0, 0, -1)))
+    return loc.z if hit else 0.0
+
+
 def assign(obj, material) -> None:
     obj.data.materials.clear()
     obj.data.materials.append(material)
@@ -430,6 +523,82 @@ def painted_metal(name: str, paint, rust_amount: float, chip: float, scale: floa
     m.feed("Roughness", m.mixf(bare, 0.55, 0.75))
     m.feed("Normal", m.bump(bare, 0.6, 0.0006))
     return m.mat
+
+
+def mapped(m: "Mat", scale: float, kind: str = "Object", rotate: float = 0.0):
+    """Texture coordinates scaled up (and turned about Z), for tiling a cloth
+    texture by object position."""
+    n = m.node("ShaderNodeMapping")
+    n.inputs["Scale"].default_value = (scale, scale, scale)
+    n.inputs["Rotation"].default_value = (0.0, 0.0, rotate)
+    m.link(m.coord(kind), n.inputs["Vector"])
+    return n.outputs["Vector"]
+
+
+def cloth(name: str, height_path: str, tile: float, light, dark, grime: float = 0.5, blood: float = 0.0,
+          bump: float = 0.5, rotate: float = 0.0, sheen: float = 0.2, seed: float = 0.0):
+    """Fabric: a tiled height map shades the threads between `dark` and
+    `light`, with grime in the folds, dirt patches and dried blood."""
+    m = Mat(name)
+    tex = m.image(height_path, mapped(m, tile, rotate=rotate), non_color=True)
+    # Box-projected, so the threads don't smear down the sides of a fold.
+    tex.projection = "BOX"
+    tex.projection_blend = 0.35
+    hgt = tex.outputs["Color"]
+    col = m.mix(m.mask(hgt, 0.05, 0.9), dark, light)
+    # Ground-in dirt, heavier in some places than others.
+    dirt = m.mask(m.noise(5.0 + seed, 6, 0.55, distortion=0.2), 1.0 - grime * 0.6, 1.25 - grime * 0.6)
+    col = m.mix(m.math("MULTIPLY", dirt, 0.55), col, (0.3, 0.24, 0.16), "MULTIPLY")
+    crev = m.edges(0.02, False)
+    col = m.mix(m.math("SUBTRACT", 1.0, crev), col, (0.05, 0.04, 0.03), "MULTIPLY")
+    if blood > 0.0:
+        b = m.noise(9.0 + seed, 10, 0.7, distortion=0.8)
+        spot = m.mask(b, 0.68 - blood * 0.1, 0.71 - blood * 0.1)
+        col = m.mix(m.math("MULTIPLY", spot, 0.9), col, (0.035, 0.004, 0.003))
+    m.feed("Base Color", col)
+    m.set(Roughness=0.92, Sheen_Weight=sheen, Sheen_Roughness=0.5, Sheen_Tint=(*light[:3], 1.0))
+    m.feed("Normal", m.bump(hgt, bump, 0.0015))
+    return m.mat
+
+
+def leather(name: str, base, scuff, rough: float = 0.5, wear: float = 0.5):
+    """Worn leather: creased, darker in the folds, rubbed pale on the edges."""
+    m = Mat(name)
+    grain = m.noise(900.0, 4, 0.6)
+    crease_n = m.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+    crease_n.inputs["Scale"].default_value = 160.0
+    m.link(m.coord("Object"), crease_n.inputs["Vector"])
+    creases = m.mask(crease_n.outputs["Distance"], 0.0, 0.06)
+    edge = m.edges(0.006, True)
+    crev = m.edges(0.015, False)
+    patch = m.noise(25.0, 6, 0.6)
+    col = m.mix(m.mask(patch, 0.4, 0.75), base, tuple(c * 0.7 for c in base))
+    col = m.mix(m.mask(m.math("ADD", edge, m.math("MULTIPLY", patch, 0.3)), 1.0 - wear, 1.35 - wear), col, scuff)
+    col = m.mix(m.math("SUBTRACT", 1.0, crev), col, (0.02, 0.015, 0.01), "MULTIPLY")
+    m.feed("Base Color", col)
+    m.feed("Roughness", m.mixf(m.mask(edge, 0.2, 0.6), rough, rough + 0.25))
+    m.set(Coat_Weight=0.08, Coat_Roughness=0.4)
+    m.feed("Normal", m.bump(m.math("ADD", m.math("MULTIPLY", creases, 0.4), m.math("MULTIPLY", grain, 0.6)), 0.25, 0.0006))
+    return m.mat
+
+
+def stitches(name: str, points, every: float, length: float, material, lift: float = 0.0006):
+    """Short thread stitches along a closed outline (x, y, z points)."""
+    out = []
+    pts = list(points) + [points[0]]
+    for a, b in zip(pts, pts[1:]):
+        a, b = Vector(a), Vector(b)
+        seg = (b - a)
+        count = max(1, int(seg.length / every))
+        along = seg.normalized()
+        side = Vector((-along.y, along.x, 0.0))
+        for i in range(count):
+            c = a + seg * ((i + 0.5) / count)
+            # Cross-stitch: each stitch runs across the seam at a slant.
+            p0 = c - side * length * 0.5 - along * length * 0.25 + Vector((0, 0, lift))
+            p1 = c + side * length * 0.5 + along * length * 0.25 + Vector((0, 0, lift))
+            out.append(tube(name, [tuple(p0), tuple((p0 + p1) / 2 + Vector((0, 0, 0.0008))), tuple(p1)], 0.0011, material))
+    return out
 
 
 # --- Items -------------------------------------------------------------------
@@ -744,12 +913,387 @@ def build_straw_hat(paths):
     return parts, dict(azimuth=0, elevation=26)
 
 
+# --- The Kronos Kings thug's clothes -----------------------------------------
+# Laid out as they'd look stripped off a body and dropped on the floor.
+
+def mirror_outline(right):
+    """A symmetric outline from its right half, listed bottom to top at x >= 0."""
+    left = [(-x, y) for x, y in reversed(right) if x > 1e-6]
+    return list(right) + left
+
+
+def build_kings_rag(paths):
+    rng = random.Random(3)
+    red = cloth("KingsRed", paths["weave"], 30.0, (0.2, 0.012, 0.009), (0.05, 0.003, 0.003), grime=0.6, blood=0.6, bump=0.35, seed=2.0)
+    parts = []
+    # The band, still in the loop it was tied in, slumped and creased.
+    prof = [(0.085, 0.0)] + [(0.085, 0.072 * i / 12) for i in range(1, 13)]
+
+    def wrinkle(co, theta, t):
+        r = 1.0 + 0.035 * math.sin(theta * 7 + t * 5) + 0.02 * math.sin(theta * 13 - t * 9) + 0.03 * t * math.sin(theta * 3)
+        co.x *= r
+        co.y *= r * 0.72
+        # Sags lower at the front where nothing holds it up.
+        co.z *= 0.75 + 0.25 * (0.5 + 0.5 * math.sin(theta))
+        return co
+    band = lathe("Band", prof, 160, deform=wrinkle)
+    sol = band.modifiers.new("Thick", "SOLIDIFY")
+    sol.thickness = 0.003
+    assign(band, red)
+    parts.append(band)
+    # The knot at the back, and the two ends trailing on the floor.
+    knot = blob("Knot", [((0.0, 0.074, 0.034), (0.022, 0.016, 0.02)), ((0.016, 0.08, 0.024), (0.016, 0.013, 0.014)), ((-0.016, 0.079, 0.04), (0.014, 0.014, 0.013))], 0.0015)
+    assign(knot, red)
+    parts.append(knot)
+    for side, length in ((-1.0, 0.12), (1.0, 0.1)):
+        def flop(x, y, side=side, length=length):
+            # Rises into the knot at one end, rucked and twisted along the floor.
+            lift = 0.03 * max(0.0, -x / (length / 2)) ** 3
+            return lift + 0.004 * math.sin(x * 80 + side * 2) + 0.006 * y / 0.017 * math.sin(x * 25)
+        tail = grid_sheet("Tail", length, 0.03, 60, 12, flop, 0.0025)
+        a = math.radians(90 + side * 30)
+        tail.location = (side * 0.012 + math.cos(a) * length * 0.5, 0.08 + math.sin(a) * length * 0.5, 0.002)
+        tail.rotation_euler = (0, 0, a)
+        assign(tail, red)
+        parts.append(tail)
+    pivot = bpy.data.objects.new("RagPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for part in parts:
+        part.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(-25))
+    return parts, dict(azimuth=0, elevation=40)
+
+
+def build_stained_sweater(paths):
+    knit_mat = cloth("Knit", paths["knit"], 8.0, (0.15, 0.045, 0.03), (0.025, 0.008, 0.006), grime=0.7, blood=0.9, bump=0.9, seed=5.0)
+    rib_mat = cloth("Rib", paths["knit"], 13.0, (0.1, 0.03, 0.02), (0.018, 0.006, 0.004), grime=0.7, blood=0.5, bump=0.9, seed=8.0)
+    outline = mirror_outline([(0.0, -0.31), (0.24, -0.31), (0.25, 0.12), (0.36, -0.13), (0.445, -0.085), (0.27, 0.30), (0.1, 0.345), (0.055, 0.305), (0.0, 0.285)])
+
+    def folds(x, y):
+        # A couple of long drapes across the body, and the sleeves rucked up.
+        z = 0.016 * math.sin(x * 9 + y * 4) + 0.01 * math.sin(y * 17 - x * 3) + 0.012 * math.sin(x * 23 - y * 11)
+        if abs(x) > 0.25:
+            z += 0.014 * math.sin(y * 30 + x * 10) + 0.01
+        return z
+    body = outline_slab("Sweater", outline, 0.028, 0.006)
+    crumple(body, folds, 0.024, 0.07, 1.0)
+    parts = [body]
+    # Ribbed hem, cuffs and collar.
+    hem = outline_slab("Hem", [(-0.245, -0.37), (0.245, -0.37), (0.245, -0.305), (-0.245, -0.305)], 0.026, 0.006)
+    crumple(hem, folds, 0.016, 0.07, 1.0)
+    parts.append(hem)
+    for sx in (-1.0, 1.0):
+        c1, c2 = Vector((0.36 * sx, -0.13)), Vector((0.445 * sx, -0.085))
+        d = Vector((0.145 * sx, -0.31)).normalized() * 0.05
+        quad = [tuple(c1 - d * 0.1), tuple(c2 - d * 0.1), tuple(c2 + d), tuple(c1 + d)]
+        cuff = outline_slab("Cuff", quad, 0.026, 0.005)
+        crumple(cuff, folds, 0.016, 0.07, 1.0)
+        parts.append(cuff)
+    assign(body, knit_mat)
+    for part in parts[1:]:
+        assign(part, rib_mat)
+    neck_z = surface_z(body, 0.0, 0.25)
+    ring = [(0.072 + 0.02 * math.cos(a / 16 * math.tau), 0.02 * math.sin(a / 16 * math.tau)) for a in range(17)]
+    collar = lathe("Collar", ring, 96)
+    collar.scale = (1.0, 0.52, 0.65)
+    collar.location = (0.0, 0.29, neck_z - 0.008)
+    assign(collar, rib_mat)
+    parts.append(collar)
+    for part in parts:
+        if part.type == "MESH" and part is not collar:
+            soften(part, 4, 1)
+    pivot = bpy.data.objects.new("SweaterPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for part in parts:
+        part.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(-8))
+    return parts, dict(azimuth=0, elevation=58)
+
+
+def build_knuckle_wraps(paths):
+    wrap = cloth("Wrap", paths["weave"], 26.0, (0.36, 0.31, 0.23), (0.1, 0.085, 0.06), grime=0.85, blood=1.0, bump=0.5, seed=11.0)
+    parts = []
+    # A wrap rolled back up, its loose end trailing off across the floor.
+    prof = [(0.009, -0.026), (0.03, -0.026), (0.033, -0.023), (0.033, 0.023), (0.03, 0.026), (0.009, 0.026), (0.009, -0.026)]
+    roll = lathe("Roll", prof, 96, radial=lambda theta, z: 1.0 + 0.07 * (theta / math.tau) + 0.006 * math.sin(z * 900))
+    roll.rotation_euler = (math.radians(90), 0, 0)
+    roll.location = (0.0, 0.0, 0.035)
+    assign(roll, wrap)
+    parts.append(roll)
+
+    def ripple(x, y):
+        return 0.004 * math.sin(x * 45) ** 2 + 0.003 * math.sin(x * 23 + y * 40)
+    tail = grid_sheet("Tail", 0.24, 0.048, 90, 14, ripple, 0.0022)
+    tail.location = (0.135, -0.004, 0.0015)
+    tail.rotation_euler = (0, 0, math.radians(-12))
+    assign(tail, wrap)
+    parts.append(tail)
+    # The other one still in the shape of the hand it came off.
+    band_prof = [(0.046, 0.0)] + [(0.046, 0.05 * i / 10) for i in range(1, 11)]
+
+    def hand(co, theta, t):
+        r = 1.0 + 0.05 * math.sin(theta * 5 + t * 4) + 0.03 * math.sin(theta * 11)
+        co.x *= r * 1.25
+        co.y *= r * 0.75
+        co.z += 0.006 * math.sin(theta * 3)
+        return co
+    loop = lathe("Loop", band_prof, 128, deform=hand)
+    sol = loop.modifiers.new("Thick", "SOLIDIFY")
+    sol.thickness = 0.006
+    loop.location = (0.02, -0.12, 0.0)
+    loop.rotation_euler = (math.radians(6), 0, math.radians(30))
+    assign(loop, wrap)
+    parts.append(loop)
+    pivot = bpy.data.objects.new("WrapsPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for part in parts:
+        part.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(15))
+    return parts, dict(azimuth=0, elevation=42)
+
+
+def build_patched_trousers(paths):
+    denim = cloth("Trousers", paths["twill"], 16.0, (0.085, 0.087, 0.1), (0.018, 0.018, 0.022), grime=0.8, blood=0.3, bump=0.5, rotate=0.4, seed=17.0)
+    band_mat = cloth("Waistband", paths["twill"], 16.0, (0.06, 0.06, 0.07), (0.012, 0.012, 0.014), grime=0.8, bump=0.5, rotate=0.4, seed=19.0)
+    canvas = cloth("Canvas", paths["weave"], 14.0, (0.2, 0.13, 0.06), (0.05, 0.03, 0.012), grime=0.7, bump=0.8, seed=23.0)
+    red_patch = cloth("RedPatch", paths["weave"], 14.0, (0.2, 0.015, 0.01), (0.05, 0.004, 0.003), grime=0.7, bump=0.8, seed=29.0)
+    thread = Mat("Thread").set(Base_Color=(0.16, 0.13, 0.08, 1), Roughness=0.8).mat
+    outline = [(-0.25, -0.52), (-0.06, -0.52), (0.0, 0.06), (0.06, -0.52), (0.25, -0.52), (0.215, 0.2), (0.205, 0.40), (-0.205, 0.40), (-0.215, 0.2)]
+
+    def folds(x, y):
+        z = 0.01 * math.sin(y * 14 + x * 6)
+        # Knees bagged out, cuffs rucked.
+        z += 0.012 * math.exp(-((y + 0.2) / 0.08) ** 2)
+        if y < -0.43:
+            z += 0.008 * math.sin(x * 60)
+        return z
+    legs = outline_slab("Trousers", outline, 0.024, 0.006)
+    crumple(legs, folds, 0.012, 0.08, 4.0)
+    assign(legs, denim)
+    band = outline_slab("Waistband", [(-0.21, 0.395), (0.21, 0.395), (0.21, 0.46), (-0.21, 0.46)], 0.03, 0.005)
+    crumple(band, folds, 0.012, 0.08, 4.0)
+    assign(band, band_mat)
+    parts = [legs, band]
+    # Patches over the knees and a seat-side tear, cross-stitched on.
+    for (cx, cy, w, h, ang, mat) in ((-0.15, -0.21, 0.11, 0.1, 8, canvas), (0.155, -0.12, 0.09, 0.12, -14, red_patch), (0.13, 0.27, 0.07, 0.06, 20, canvas)):
+        a = math.radians(ang)
+        corners = []
+        for px, py in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
+            corners.append((cx + px * math.cos(a) - py * math.sin(a), cy + px * math.sin(a) + py * math.cos(a)))
+        patch = outline_slab("Patch", corners, 0.003, 0.003)
+        for v in patch.data.vertices:
+            v.co.z += surface_z(legs, v.co.x, v.co.y)
+        assign(patch, mat)
+        parts.append(patch)
+        inset = [(cx + (x - cx) * 0.9, cy + (y - cy) * 0.9) for x, y in corners]
+        pts = [(x, y, surface_z(legs, x, y) + 0.003) for x, y in inset]
+        parts += stitches("Stitch", pts, 0.011, 0.009, thread)
+    # Fly seam and belt loops.
+    fly = [(0.012, 0.395 - 0.25 * i / 6 + 0.02 * (i / 6) ** 2) for i in range(7)]
+    parts.append(tube("Fly", [(x, y, surface_z(legs, x, y) - 0.0005) for x, y in fly], 0.0012, thread))
+    for x in (-0.17, -0.06, 0.06, 0.17):
+        loop = box("BeltLoop", (0.012, 0.07, 0.004), 0.0015, 2, (x, 0.43, surface_z(band, x, 0.43) + 0.002))
+        assign(loop, band_mat)
+        parts.append(loop)
+    for part in (legs, band):
+        soften(part, 4, 1)
+    pivot = bpy.data.objects.new("TrousersPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for part in parts:
+        part.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(-10))
+    return parts, dict(azimuth=0, elevation=60)
+
+
+def build_scrap_pauldron(paths):
+    rng = random.Random(9)
+    plate_mat = painted_metal("KingsPaint", (0.16, 0.014, 0.01), 0.7, 0.55, 12.0)
+    lame_mat = rust_metal("HullSteel", (0.4, 0.37, 0.34), 0.55, 14.0, 0.4, 0.003)
+    dents = [(0.03, 0.02, 0.03, 0.008), (-0.05, -0.03, 0.025, 0.006), (0.07, -0.05, 0.02, 0.005)]
+
+    def dome(x, y):
+        z = 0.075 * max(0.0, 1 - (x / 0.15) ** 2) * max(0.0, 1 - (y / 0.14) ** 2) ** 0.6
+        for dx, dy, r, depth in dents:
+            z -= depth * math.exp(-((x - dx) ** 2 + (y - dy) ** 2) / r ** 2)
+        # A crude ridge hammered down the middle.
+        z += 0.006 * math.exp(-(x / 0.01) ** 2) * max(0.0, 1 - (y / 0.14) ** 2)
+        return z
+    plate = grid_sheet("Plate", 0.27, 0.22, 80, 64, dome, 0.003)
+    assign(plate, plate_mat)
+    parts = [plate]
+    # Two narrower lames riveted below it, overlapping like a shell.
+    for i, (y0, w) in enumerate(((-0.125, 0.25), (-0.17, 0.23))):
+        def lame(x, y, w=w, i=i):
+            return 0.045 * max(0.0, 1 - (x / (w * 0.55)) ** 2) - 0.012 * i + 0.003 * math.sin(x * 40 + i)
+        l = grid_sheet("Lame", w, 0.06, 64, 16, lame, 0.0028)
+        l.location = (0.0, y0, 0.008 - 0.006 * i)
+        l.rotation_euler = (math.radians(-8), 0, math.radians(rng.uniform(-3, 3)))
+        assign(l, lame_mat)
+        parts.append(l)
+    rivet_mat = rust_metal("Rivet", (0.55, 0.52, 0.48), 0.4, 200.0, 0.35)
+    stud = [(0.0, 0.0), (0.006, 0.0), (0.0055, 0.002), (0.004, 0.0035), (0.0, 0.004)]
+    for k in range(14):
+        t = k / 13
+        x = -0.12 + 0.24 * t
+        for y in (0.095, -0.095):
+            rv = lathe("Rivet", stud, 24)
+            rv.location = (x, y, dome(x, y) + 0.0015)
+            assign(rv, rivet_mat)
+            parts.append(rv)
+    # Leather strap and buckle, flopped out to one side.
+    strap_mat = leather("Strap", (0.03, 0.016, 0.008), (0.12, 0.075, 0.045), 0.55, 0.15)
+    data = bpy.data.curves.new("Strap", "CURVE")
+    data.dimensions = "3D"
+    data.extrude = 0.011
+    data.bevel_depth = 0.0018
+    spline = data.splines.new("NURBS")
+    pts = [(-0.11, 0.05, 0.04), (-0.16, 0.06, 0.03), (-0.2, 0.03, 0.006), (-0.23, -0.04, 0.003), (-0.21, -0.12, 0.003), (-0.16, -0.18, 0.003)]
+    spline.points.add(len(pts) - 1)
+    for p_, co in zip(spline.points, pts):
+        p_.co = (*co, 1.0)
+        p_.tilt = math.radians(90)
+    spline.use_endpoint_u = True
+    spline.order_u = 3
+    spline.resolution_u = 16
+    strap = bpy.data.objects.new("Strap", data)
+    bpy.context.scene.collection.objects.link(strap)
+    data.materials.append(strap_mat)
+    parts.append(strap)
+    steel = rust_metal("Buckle", (0.5, 0.48, 0.45), 0.5, 80.0, 0.35)
+    square = [(0.012, -0.0015), (0.016, -0.0015), (0.016, 0.0015), (0.012, 0.0015), (0.012, -0.0015)]
+    buckle = lathe("Buckle", square, 4)
+    buckle.data.polygons.foreach_set("use_smooth", [False] * len(buckle.data.polygons))
+    buckle.location = (-0.155, -0.185, 0.004)
+    buckle.rotation_euler = (0, 0, math.radians(40))
+    buckle.scale = (1.2, 1.0, 1.0)
+    assign(buckle, steel)
+    parts.append(buckle)
+    pivot = bpy.data.objects.new("PlatePivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for part in parts:
+        part.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(18))
+    return parts, dict(azimuth=0, elevation=44)
+
+
+def sole_outline(n: int = 48):
+    """A boot's footprint, heel at -x, toe at +x."""
+    pts = []
+    for i in range(n):
+        t = i / n * math.tau
+        x = 0.135 * math.cos(t)
+        # Wider at the ball of the foot than at the heel; a rounded toe.
+        widen = 0.042 + 0.012 * max(0.0, math.cos(t)) - 0.004 * max(0.0, math.cos(t)) ** 6
+        pts.append((x + 0.005, widen * math.sin(t) + 0.004 * math.cos(t) * math.sin(t)))
+    return pts
+
+
+def make_boot(name: str, leather_mat, sole_mat, nail_mat, lace_mat):
+    upper = blob(name + "Upper", [
+        ((0.095, 0.0, 0.03), (0.042, 0.04, 0.026)),
+        ((0.045, 0.0, 0.04), (0.05, 0.043, 0.036)),
+        ((-0.01, 0.0, 0.06), (0.045, 0.041, 0.045)),
+        ((-0.07, 0.0, 0.05), (0.045, 0.04, 0.045)),
+        ((-0.05, 0.0, 0.11), (0.048, 0.041, 0.05)),
+        ((-0.045, 0.0, 0.17), (0.045, 0.04, 0.05)),
+    ], 0.0025)
+    # Cut the top flat and hollow out the opening.
+    cutter = box(name + "Top", (0.4, 0.4, 0.2), 0.0, 1, (0.0, 0.0, 0.31))
+    hole = lathe(name + "Hole", [(0.0, 0.0), (0.03, 0.0), (0.03, 0.2), (0.0, 0.2)], 48)
+    hole.scale = (1.15, 0.95, 1.0)
+    hole.location = (-0.052, 0.0, 0.135)
+    for c in (cutter, hole):
+        mod = upper.modifiers.new("Cut", "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.object = c
+        mod.solver = "EXACT"
+    bpy.context.view_layer.update()
+    upper = bake(upper)
+    for c in (cutter, hole):
+        bpy.data.objects.remove(c)
+    for poly in upper.data.polygons:
+        poly.use_smooth = True
+    assign(upper, leather_mat)
+    sole = outline_slab(name + "Sole", sole_outline(), 0.02, 0.003)
+    sm = sole.modifiers.new("Smooth", "SMOOTH")
+    sm.iterations = 3
+    for poly in sole.data.polygons:
+        poly.use_smooth = True
+    sole.location.z = -0.004
+    assign(sole, sole_mat)
+    heel = outline_slab(name + "Heel", [p for p in sole_outline() if p[0] < -0.04] + [(-0.04, -0.044), (-0.04, 0.044)][::-1], 0.016, 0.003)
+    heel.location.z = -0.02
+    assign(heel, sole_mat)
+    parts = [upper, sole, heel]
+    # Hobnails round the rim of the sole and down the middle.
+    stud = [(0.0, 0.0), (0.0045, 0.0), (0.004, -0.0018), (0.0025, -0.003), (0.0, -0.0035)]
+    spots = []
+    for x, y in sole_outline(30):
+        spots.append((x * 0.84, y * 0.74))
+    for x in (-0.09, -0.06, 0.0, 0.04, 0.08):
+        spots.append((x, 0.0))
+    for x, y in spots:
+        nail = lathe(name + "Nail", stud, 16)
+        nail.location = (x, y, -0.02 if x < -0.04 else -0.004)
+        assign(nail, nail_mat)
+        parts.append(nail)
+    # Laces criss-crossing up the instep and the front of the shaft.
+    eyelets = []
+    for i in range(7):
+        t = i / 6
+        x = 0.055 - 0.065 * t
+        z_top = 0.2 * t
+        for y in (-0.019, 0.019):
+            if t < 0.45:
+                z = surface_z(upper, x, y)
+                eyelets.append((x, y, z))
+            else:
+                z = 0.08 + 0.11 * (t - 0.45) / 0.55
+                hit, loc, _n, _i = upper.ray_cast(Vector((0.3, y, z)), Vector((-1, 0, 0)))
+                eyelets.append((loc.x if hit else x, y, z))
+    for i in range(0, len(eyelets) - 2, 2):
+        l0, r0, l1, r1 = eyelets[i], eyelets[i + 1], eyelets[i + 2], eyelets[i + 3]
+        for a, b in ((l0, r1), (r0, l1)):
+            mid = ((a[0] + b[0]) / 2 + 0.003, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + 0.003)
+            parts.append(tube(name + "Lace", [a, mid, b], 0.002, lace_mat))
+    # Loose ends of the lace at the top.
+    top_l, top_r = eyelets[-2], eyelets[-1]
+    parts.append(tube(name + "LaceEnd", [top_l, (top_l[0] + 0.012, top_l[1] - 0.012, top_l[2] - 0.004), (top_l[0] + 0.02, top_l[1] - 0.02, top_l[2] - 0.04)], 0.002, lace_mat))
+    parts.append(tube(name + "LaceEnd", [top_r, (top_r[0] + 0.014, top_r[1] + 0.01, top_r[2] - 0.006), (top_r[0] + 0.022, top_r[1] + 0.016, top_r[2] - 0.05)], 0.002, lace_mat))
+    pivot = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for part in parts:
+        part.parent = pivot
+    return pivot, parts
+
+
+def build_hobnail_boots(paths):
+    leather_mat = leather("BootLeather", (0.03, 0.017, 0.009), (0.13, 0.08, 0.045))
+    sole_mat = leather("BootSole", (0.012, 0.01, 0.008), (0.06, 0.05, 0.04), 0.6)
+    nail_mat = rust_metal("Hobnail", (0.62, 0.6, 0.56), 0.35, 300.0, 0.3)
+    lace_mat = Mat("Lace").set(Base_Color=(0.025, 0.018, 0.012, 1), Roughness=0.8).mat
+    standing, parts_a = make_boot("BootA", leather_mat, sole_mat, nail_mat, lace_mat)
+    standing.location = (0.0, 0.08, 0.036)
+    standing.rotation_euler = (0, 0, math.radians(-30))
+    # The other one fallen on its side, showing the studs on its sole.
+    lying, parts_b = make_boot("BootB", leather_mat, sole_mat, nail_mat, lace_mat)
+    lying.rotation_euler = (math.radians(-80), 0, math.radians(200))
+    lying.location = (0.02, -0.08, 0.05)
+    return parts_a + parts_b, dict(azimuth=-10, elevation=34)
+
+
 BUILDERS = {
     "canned_food": build_canned_food,
     "water": build_water,
     "medkit": build_medkit,
     "scrap": build_scrap,
     "straw_hat": build_straw_hat,
+    "kings_rag": build_kings_rag,
+    "stained_sweater": build_stained_sweater,
+    "knuckle_wraps": build_knuckle_wraps,
+    "patched_trousers": build_patched_trousers,
+    "scrap_pauldron": build_scrap_pauldron,
+    "hobnail_boots": build_hobnail_boots,
 }
 
 

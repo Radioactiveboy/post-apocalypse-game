@@ -88,10 +88,13 @@ func witness(body: Node3D) -> int:
 
 ## True for the first to ask about this body: they're the one who says to
 ## send for a Recycler Crew.
+## Also marks the body (meta "recyclers_called_at", in ms) so the RecyclerCrew
+## know to come.
 func call_recyclers(body: Node3D) -> bool:
 	if _recyclers_called.has(body):
 		return false
 	_recyclers_called[body] = true
+	body.set_meta("recyclers_called_at", Time.get_ticks_msec())
 	return true
 
 
