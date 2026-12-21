@@ -70,6 +70,7 @@ python3 tools/audio/menu_music.py assets/audio/music/hive_city_theme.ogg
 python3 tools/audio/game_music.py assets/audio/music
 python3 tools/audio/ui_sounds.py assets/audio/ui
 python3 tools/audio/dialogue_sounds.py assets/audio/ui
+python3 tools/audio/shop_sounds.py assets/audio/ui
 python3 tools/audio/quest_sting.py assets/audio/ui/quest_update.ogg
 ```
 
@@ -156,6 +157,30 @@ The Equipment tab has slots for head, face, torso, hands, legs, feet and back,
 with the backpack alongside so you can drag gear on and off. You start with a
 straw hat to try it out; worn items show on the character and don't count
 towards the weight limit. Items are defined in `scripts/survival/items.gd`.
+
+## Shops and Kin
+
+Imperial Kin is the block's money; the counter in the top right shows what you
+carry. Traders are defined in `scripts/shop/traders.gd` (stock, markup, what
+they buy and their lines) and every item has a `value` in `items.gd`. Pick
+"Let's trade" when talking to Ozzo or Silas Grue to open the shop window
+(`scripts/shop/shop_window.gd`): click an item to put it on the ticket, set
+the amount and press BUY or SELL, or right-click to deal one (Shift for five).
+Traders pay well under what they charge, and only buy what they deal in.
+
+The Pawn Brokers (`scripts/world/megablock/pawn_brokers.gd`) is on the ground
+floor next to the gate hall: barred windows, a counter behind glass where you
+speak through a grille to Silas Grue, shelves of pawned odds and ends, a
+Ration-Mat vending machine (`scripts/shop/vending_machine.gd` and
+`vending_screen.gd`: key in a code, VEND, and THUMP it if the coil jams) and a
+staff door with a card lock you can examine but can't open without a card.
+
+Item icons for the shop goods are rendered like the others:
+
+```sh
+/tmp/bpyvenv/bin/python tools/ui/item_icons/render.py
+/tmp/bpyvenv/bin/python tools/ui/item_icons/finish.py
+```
 
 ## Survival basics
 

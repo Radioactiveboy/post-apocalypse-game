@@ -1,0 +1,164 @@
+class_name Traders
+extends RefCounted
+## Everyone the player can buy from and sell to, and what they pay, in
+## Imperial Kin (item "imperial_kin", see Items). A trader sells what's in
+## their stock at `markup` times an item's value (rounded up) and buys the
+## kinds of thing in `buys` at `rate` times its value (rounded down, at least
+## 1 Kin). What the player sells them goes into their stock to sell back.
+## Stock lasts for the session, shared by every window onto that trader.
+##
+## A stock count of -1 never runs out (Ozzo's pot of noodles).
+## `buys` lists item kinds: "food", "drink", "medical", "scrap", "clothes",
+## "goods" (anything else with a value), or "all".
+
+const KIN := "imperial_kin"
+
+const DEFS := {
+	"ozzo": {
+		"title": "Ozzo's Synth Noodle",
+		"kicker": "Noodle stall",
+		"keeper": "Ozzo",
+		"stock": {"noodle_bowl": -1, "canned_food": 4, "water": 3, "kaff_can": 4},
+		"markup": 1.0,
+		"buys": ["food", "drink", "scrap"],
+		"rate": 0.5,
+		"greeting": "Noodles, beans, water. Kin or scrap, I'm not fussy.",
+		"bought": ["Enjoy! Bring the bowl back.", "Pleasure! Eat it while it's hot. Or warm.", "Ozzo thanks you."],
+		"sold": ["Into the broth it goes.", "Good, good. Waste nothing.", "Hm. I'll find a use."],
+		"refuse": "What am I, a pawn shop? Food, drink or scrap.",
+		"broke": "No Kin, no noodles. Ozzo has a family. Somewhere.",
+	},
+	"pawnbroker": {
+		"title": "Grue's Pawn Brokers",
+		"kicker": "Through the glass",
+		"keeper": "Silas Grue",
+		"stock": {"wrist_chrono": 1, "data_slate": 1, "brass_lighter": 2, "lockpick": 6, "medkit": 1, "bandage_roll": 3, "canned_food": 2},
+		"markup": 1.4,
+		"buys": ["all"],
+		"rate": 0.4,
+		"greeting": "Put it in the tray. Don't tap the glass.",
+		"bought": ["Sold. No returns, no refunds, no questions.", "Pleasure. Mind how you go with that.", "Good choice. Better than you deserve."],
+		"sold": ["I'll take it. Don't ask me what it's worth, I just told you.", "Into the back with that.", "Fair price. Fair for me."],
+		"refuse": "I don't deal in that.",
+		"broke": "Kin first. Then we talk.",
+	},
+}
+
+## Trader id -> {item id: count}, made from DEFS the first time it's asked for.
+static var _stock := {}
+
+
+static func title(trader: String) -> String:
+	return DEFS.get(trader, {}).get("title", trader)
+
+
+static func line(trader: String, key: String) -> String:
+	var value: Variant = DEFS.get(trader, {}).get(key, "")
+	if value is Array:
+		return (value as Array).pick_random()
+	return String(value)
+
+
+## What the trader has for sale: item id -> count (-1 for endless).
+static func stock(trader: String) -> Dictionary:
+	if not _stock.has(trader):
+		_stock[trader] = (DEFS.get(trader, {}).get("stock", {}) as Dictionary).duplicate()
+	return _stock[trader]
+
+
+## The stock as an ordered list of [id, count], most expensive last.
+static func listing(trader: String) -> Array:
+	var result: Array = []
+	var items := stock(trader)
+	for id: String in items:
+		if int(items[id]) != 0:
+			result.append([id, int(items[id])])
+	result.sort_custom(func(a: Array, b: Array) -> bool: return Items.value(a[0]) < Items.value(b[0]))
+	return result
+
+
+## Kin to buy one from the trader.
+static func buy_price(trader: String, id: String) -> int:
+	var markup: float = DEFS.get(trader, {}).get("markup", 1.0)
+	return maxi(1, ceili(Items.value(id) * markup))
+
+
+## Kin the trader pays for one, or 0 if they won't take it.
+static func sell_price(trader: String, id: String) -> int:
+	if not buys(trader, id):
+		return 0
+	var rate: float = DEFS.get(trader, {}).get("rate", 0.5)
+	return maxi(1, floori(Items.value(id) * rate))
+
+
+static func buys(trader: String, id: String) -> bool:
+	if Items.value(id) <= 0 or id == KIN:
+		return false
+	var kinds: Array = DEFS.get(trader, {}).get("buys", [])
+	return "all" in kinds or kind(id) in kinds
+
+
+## The broad kind of an item, for what traders will buy.
+static func kind(id: String) -> String:
+	var def: Dictionary = Items.DEFS.get(id, {})
+	if def.has("eat"):
+		return "food"
+	if def.has("drink"):
+		return "drink"
+	if def.has("heal"):
+		return "medical"
+	if def.has("equip"):
+		return "clothes"
+	if id == "scrap":
+		return "scrap"
+	return "goods"
+
+
+## Buys `amount` from the trader. Returns how many the player got; `why`
+## (if given) gets "broke", "full" or "sold_out" when it's fewer.
+static func buy(trader: String, id: String, amount: int, inventory: Inventory, why: Array = []) -> int:
+	var items := stock(trader)
+	var have := int(items.get(id, 0))
+	if have == 0:
+		why.append("sold_out")
+		return 0
+	if have > 0 and have < amount:
+		amount = have
+		why.append("sold_out")
+	var price := buy_price(trader, id)
+	var affordable := inventory.count(KIN) / price
+	if affordable < amount:
+		amount = affordable
+		why.append("broke")
+	var fits := inventory.how_many_fit(id, amount)
+	if fits < amount:
+		amount = fits
+		why.append("full")
+	if amount <= 0:
+		return 0
+	inventory.remove(KIN, price * amount)
+	inventory.add(id, amount)
+	if have > 0:
+		items[id] = have - amount
+	return amount
+
+
+## Sells `amount` of an item to the trader. Returns how many went.
+static func sell(trader: String, id: String, amount: int, inventory: Inventory, why: Array = []) -> int:
+	var price := sell_price(trader, id)
+	if price <= 0:
+		why.append("refused")
+		return 0
+	amount = mini(amount, inventory.count(id))
+	if amount <= 0:
+		return 0
+	# The Kin needs a slot; selling a whole stack frees one up.
+	if inventory.how_many_fit(KIN, price * amount) < price * amount and inventory.count(KIN) == 0 and inventory.count(id) > amount:
+		why.append("full")
+		return 0
+	inventory.remove(id, amount)
+	inventory.add(KIN, price * amount)
+	var items := stock(trader)
+	if int(items.get(id, 0)) >= 0:
+		items[id] = int(items.get(id, 0)) + amount
+	return amount

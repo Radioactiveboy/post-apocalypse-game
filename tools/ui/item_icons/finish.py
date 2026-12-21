@@ -15,13 +15,20 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 RAW = "/tmp/item-icons-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "items")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
-ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat"]
+ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter"]
 NAMES = {
     "canned_food": "Canned beans",
     "water": "Water bottle",
     "medkit": "First aid kit",
     "scrap": "Scrap metal",
     "straw_hat": "Straw hat",
+    "noodle_bowl": "Synth noodles",
+    "ration_bar": "Ration bar",
+    "kaff_can": "Can of kaff",
+    "bandage_roll": "Bandage roll",
+    "wrist_chrono": "Wrist chrono",
+    "data_slate": "Data-slate",
+    "brass_lighter": "Brass lighter",
 }
 SIZE = 256
 
@@ -56,20 +63,21 @@ def slot(icon: Image.Image, size: int) -> Image.Image:
 
 
 def sheet(icons: dict, path: str) -> None:
+    order = [item_id for item_id in ORDER if item_id in icons]
     cell, pad = 300, 36
-    w = pad * 2 + cell * len(ORDER)
+    w = pad * 2 + cell * len(order)
     h = 520
     img = Image.new("RGBA", (w, h), (17, 15, 12, 255))
     d = ImageDraw.Draw(img)
     # Warm haze behind each icon.
     glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    for i in range(len(ORDER)):
+    for i in range(len(order)):
         cx = pad + cell * i + cell // 2
         gd.ellipse((cx - 120, 70, cx + 120, 300), fill=(120, 80, 30, 60))
     img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(40)))
     d.text((pad, 22), "ITEMS", font=font(26, 800), fill=(214, 170, 92))
-    for i, item_id in enumerate(ORDER):
+    for i, item_id in enumerate(order):
         x = pad + cell * i + (cell - SIZE) // 2
         img.alpha_composite(icons[item_id], (x, 64))
         name = NAMES[item_id]
@@ -85,6 +93,7 @@ def sheet(icons: dict, path: str) -> None:
 
 
 if __name__ == "__main__":
-    icons = {item_id: finish(item_id) for item_id in ORDER}
+    # Only items that have been rendered: render.py can do a few at a time.
+    icons = {item_id: finish(item_id) for item_id in ORDER if os.path.exists(os.path.join(RAW, item_id + ".png"))}
     if len(sys.argv) > 1:
         sheet(icons, sys.argv[1])
