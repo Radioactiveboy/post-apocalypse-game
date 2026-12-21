@@ -36,16 +36,24 @@ const MOTION_PATH := "res://assets/characters/motion.glb"
 ## Ground speed (m/s) each motion clip was captured at, as mocap_clips.py
 ## prints them.
 const MOTION_SPEEDS := {"Walk": 1.26, "Walk_Casual": 1.18, "Jog": 4.02, "Run": 6.79}
-## Below this speed a runner jogs, if the model has a jog.
-const JOG_BELOW := 5.4
 const STRIDES: Array[String] = ["walk", "jog", "run"]
 const MIN_PLAYBACK := 0.7
 const MAX_PLAYBACK := 2.0
+## Standing blends into striding between these speeds (m/s), over at least
+## MOVE_FADE seconds, so starting and stopping ease in and out.
+const MOVE_START := 0.1
+const MOVE_FULL := 0.9
+const MOVE_FADE := 0.25
 ## Jump_Start opens with a crouch; by the time it plays the body is already
 ## leaving the ground, so playback skips ahead to the push-off.
 const JUMP_START_SKIP := 0.15
 ## Landing plays only from a standstill; moving off cuts it short.
 const LAND_MAX_SPEED := 0.5
+## Locomotion (standing, walking, jogging, running) as one blended state.
+const LOCO := "loco"
+## Actions crossfade from one slot to the next, so a jab can blend into a
+## cross while the jab is still fading out.
+const ACTION_SLOTS := 3
 
 ## Render layer bit for every character's meshes (the player, NPCs, enemies),
 ## so lights can leave characters out of shadows that would never show: see
@@ -65,8 +73,24 @@ const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-
 @export var fallback_color := Color(0.25, 0.35, 0.3)
 
 var _anim: AnimationPlayer
+## Plays everything: an idle and a speed-blended walk/jog/run, and action
+## slots crossfaded over them (see _build_tree).
+var _tree: AnimationTree
+var _tree_root: AnimationNodeBlendTree
+var _rig: CharacterRig
 var _clips := {}  # "idle"/"walk"/"run"/"air" -> clip name in _anim
 var _current := ""
+## Blend point index in the stride blend space -> ground speed it was made at.
+var _stride_speeds: Array[float] = []
+var _stride_points := {}  # "walk"/"jog"/"run" -> blend point index
+var _move := 0.0
+var _on_floor := true
+var _idle_input := 0
+var _slot := 0
+var _action_time := 0.0
+var _action_length := 0.0
+var _action_speed := 1.0
+var _action_loops := false
 
 
 func _ready() -> void:
@@ -107,36 +131,42 @@ func _setup_geometry(geometry: GeometryInstance3D) -> void:
 ## Call every physics frame with the character's horizontal speed and, for
 ## jumps, its vertical speed.
 func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float, vertical_speed := 0.0) -> void:
-	if _anim == null:
+	if _tree == null:
 		return
-	if ACTION_NAMES.has(_current) and _anim.is_playing() and _anim.current_animation_position < _anim.current_animation_length - BLEND_TIME:
+	_on_floor = on_floor
+	if ACTION_NAMES.has(_current) and not is_action_done():
 		return  # Let a punch (or other one-shot) finish.
 	var state := _pick_state(horizontal_speed, on_floor, run_speed, vertical_speed)
-	if state == "run" and horizontal_speed < JOG_BELOW and _clips.has("jog"):
-		state = "jog"
-	if not _clips.has(state):
+	if state == LOCO:
+		_drive_strides(horizontal_speed)
+		if _current != LOCO:
+			_current = LOCO
+			_transition(0, BLEND_TIME)
+	elif state != _current and _clips.has(state):
+		_start_action(state, 1.0, BLEND_TIME, JUMP_START_SKIP if state == "jump" else 0.0)
+
+
+## Sets the walk/jog/run blend and how much of it shows over standing, so
+## the stride changes gradually with speed instead of snapping between clips.
+func _drive_strides(speed: float) -> void:
+	var delta := get_physics_process_delta_time()
+	var moving := smoothstep(MOVE_START, MOVE_FULL, speed) if _stride_speeds.size() > 0 else 0.0
+	_move = move_toward(_move, moving, delta / MOVE_FADE)
+	_tree.set("parameters/move/blend_amount", _move)
+	if _stride_speeds.is_empty():
 		return
-	if state != _current:
-		# Walk, jog and run all start on the same foot, so one carries on
-		# from where in the stride the other left off.
-		var stride := -1.0
-		if state in STRIDES and _current in STRIDES and _clips[state].begins_with("motion/") and _anim.current_animation_length > 0.0:
-			stride = _anim.current_animation_position / _anim.current_animation_length
-		_current = state
-		_anim.play(_clips[state], BLEND_TIME)
-		if state == "jump":
-			_anim.seek(JUMP_START_SKIP, true)
-		elif stride >= 0.0:
-			_anim.seek(stride * _anim.current_animation_length, true)
-	var clip: String = _clips[state]
-	var clip_speed: float = CLIP_SPEEDS.get("run" if state == "jog" else state, 0.0)
-	if clip.begins_with("motion/"):
-		clip_speed = MOTION_SPEEDS.get(clip.trim_prefix("motion/"), clip_speed if state != "idle" else 0.0)
-	_anim.speed_scale = clampf(horizontal_speed / clip_speed, MIN_PLAYBACK, MAX_PLAYBACK) if clip_speed > 0.0 else 1.0
+	var slowest: float = _stride_speeds.min()
+	var fastest: float = _stride_speeds.max()
+	var position := clampf(speed, slowest, fastest)
+	_tree.set("parameters/stride/blend_position", position)
+	# Within the blend the clips' own pace matches the speed; outside it,
+	# playback is sped up or slowed down so the feet don't skate.
+	var scale := clampf(speed / position, MIN_PLAYBACK, MAX_PLAYBACK) if speed > 0.05 else 1.0
+	_tree.set("parameters/stride_speed/scale", scale)
 
 
-func _pick_state(horizontal_speed: float, on_floor: bool, run_speed: float, vertical_speed: float) -> String:
-	var clip_done := not _anim.is_playing() or _anim.current_animation_position >= _anim.current_animation_length - BLEND_TIME
+func _pick_state(horizontal_speed: float, on_floor: bool, _run_speed: float, vertical_speed: float) -> String:
+	var clip_done := is_action_done()
 	if not on_floor:
 		if _current == "jump" and not clip_done:
 			return "jump"
@@ -147,14 +177,7 @@ func _pick_state(horizontal_speed: float, on_floor: bool, run_speed: float, vert
 		return "land"
 	if _current == "land" and horizontal_speed < LAND_MAX_SPEED and not clip_done:
 		return "land"
-	var state := "idle"
-	if horizontal_speed > run_speed * 0.75:
-		state = "run"
-	elif horizontal_speed > 0.2:
-		state = "walk"
-	if not _clips.has(state):
-		state = "walk" if state == "run" and _clips.has("walk") else "idle"
-	return state
+	return LOCO
 
 
 ## True if the model has a clip for this action key (see ACTION_NAMES).
@@ -165,11 +188,9 @@ func has_action(key: String) -> bool:
 ## Plays a one-shot action such as "punch_jab" over the locomotion, at
 ## `speed` times normal. Locomotion takes over again once it ends.
 func play_action(key: String, speed := 1.0) -> void:
-	if _anim == null or not _clips.has(key):
+	if _tree == null or not _clips.has(key):
 		return
-	_current = key
-	_anim.speed_scale = 1.0
-	_anim.play(_clips[key], ACTION_BLEND, speed)
+	_start_action(key, speed, ACTION_BLEND)
 
 
 ## Turns the body to face a world-space direction at once (to throw a punch
@@ -183,6 +204,47 @@ func face_direction(direction: Vector3, delta: float) -> void:
 	var target := atan2(-direction.x, -direction.z)
 	rotation.y = lerp_angle(rotation.y, target, 10.0 * delta)
 
+
+## Turns the head (and a little of the neck) towards a point in the world,
+## within what a neck can do. Call every frame it should keep looking;
+## look_ahead() lets the head go back to the animation.
+func look_at_point(point: Vector3) -> void:
+	if _rig:
+		_rig.look_at_point(point)
+
+
+func look_ahead() -> void:
+	if _rig:
+		_rig.look_ahead()
+
+
+func _process(delta: float) -> void:
+	if _current != LOCO:
+		_action_time += delta * _action_speed
+	if _rig:
+		var planted := _on_floor and _current not in ["jump", "air", "death"]
+		_rig.update(delta, planted)
+
+
+## Plays clip `key` in the next free action slot, crossfading over `blend`.
+func _start_action(key: String, speed: float, blend: float, skip := 0.0) -> void:
+	var clip: String = _clips[key]
+	_slot = _slot % ACTION_SLOTS + 1
+	_tree_root.get_node("act%d" % _slot).animation = clip
+	_tree.set("parameters/act%d_speed/scale" % _slot, speed)
+	_tree.set("parameters/act%d_seek/seek_request" % _slot, skip)
+	var animation := _anim.get_animation(clip)
+	_action_length = animation.length
+	_action_loops = animation.loop_mode != Animation.LOOP_NONE
+	_action_time = skip
+	_action_speed = speed
+	_current = key
+	_transition(_slot, blend)
+
+
+func _transition(input: int, blend: float) -> void:
+	(_tree_root.get_node("top") as AnimationNodeTransition).xfade_time = blend
+	_tree.set("parameters/top/transition_request", "s%d" % input)
 
 
 func _load_model() -> void:
@@ -221,7 +283,96 @@ func _load_model() -> void:
 			var one_shot: bool = key in ["jump", "land"] or ACTION_NAMES.has(key)
 			animation.loop_mode = Animation.LOOP_NONE if one_shot else Animation.LOOP_LINEAR
 	CharacterLook.apply(model)
-	update_locomotion(0.0, true, 1.0)
+	_build_tree()
+	var skeleton := _find_skeleton(model)
+	if skeleton:
+		_rig = CharacterRig.new()
+		_rig.name = "Rig"
+		add_child(_rig)
+		_rig.setup(self, skeleton)
+
+
+## Builds the AnimationTree that plays the model:
+##
+##   top (Transition): s0 = locomotion, s1..s3 = action slots
+##   locomotion = move (Blend2) of idle (Transition of two idles, so an NPC's
+##   way of standing can crossfade) and stride_speed (TimeScale) of stride,
+##   a 1D blend space of walk/jog/run by ground speed. Its cyclic sync keeps
+##   every stride on the same foot while blending, so pace changes smoothly.
+func _build_tree() -> void:
+	_tree_root = AnimationNodeBlendTree.new()
+	var idle := AnimationNodeTransition.new()
+	idle.input_count = 2
+	idle.xfade_time = BLEND_TIME * 2.0
+	for i in 2:
+		idle.set_input_name(i, "s%d" % i)
+		idle.set_input_reset(i, false)
+		_tree_root.add_node("idle%d" % i, _clip_node(_clips.get("idle", "")))
+	_tree_root.add_node("idle", idle)
+	for i in 2:
+		_tree_root.connect_node("idle", i, "idle%d" % i)
+
+	var stride := AnimationNodeBlendSpace1D.new()
+	stride.sync_mode = AnimationNodeBlendSpace1D.SYNC_MODE_CYCLIC_MUTABLE
+	stride.min_space = 0.0
+	stride.max_space = 10.0
+	for state: String in STRIDES:
+		if not _clips.has(state):
+			continue
+		var speed := _clip_speed(state, _clips[state])
+		if speed <= 0.0 or (state == "jog" and not String(_clips[state]).begins_with("motion/")):
+			continue
+		_stride_points[state] = stride.get_blend_point_count()
+		stride.add_blend_point(_clip_node(_clips[state]), speed, -1, state)
+		_stride_speeds.append(speed)
+	_tree_root.add_node("stride", stride)
+	_tree_root.add_node("stride_speed", AnimationNodeTimeScale.new())
+	_tree_root.connect_node("stride_speed", 0, "stride")
+	_tree_root.add_node("move", AnimationNodeBlend2.new())
+	_tree_root.connect_node("move", 0, "idle")
+	_tree_root.connect_node("move", 1, "stride_speed")
+
+	var top := AnimationNodeTransition.new()
+	top.input_count = ACTION_SLOTS + 1
+	top.allow_transition_to_self = true
+	for i in ACTION_SLOTS + 1:
+		top.set_input_name(i, "s%d" % i)
+		top.set_input_reset(i, i > 0)
+	_tree_root.add_node("top", top)
+	_tree_root.connect_node("top", 0, "move")
+	for i in range(1, ACTION_SLOTS + 1):
+		_tree_root.add_node("act%d" % i, _clip_node(_clips.get("idle", "")))
+		_tree_root.add_node("act%d_seek" % i, AnimationNodeTimeSeek.new())
+		_tree_root.add_node("act%d_speed" % i, AnimationNodeTimeScale.new())
+		_tree_root.connect_node("act%d_seek" % i, 0, "act%d" % i)
+		_tree_root.connect_node("act%d_speed" % i, 0, "act%d_seek" % i)
+		_tree_root.connect_node("top", i, "act%d_speed" % i)
+	_tree_root.connect_node("output", 0, "top")
+
+	_tree = AnimationTree.new()
+	_tree.name = "AnimationTree"
+	_anim.stop()
+	_anim.add_sibling(_tree)
+	_tree.anim_player = _tree.get_path_to(_anim)
+	_tree.root_node = _tree.get_path_to(_anim.get_node(_anim.root_node))
+	_tree.tree_root = _tree_root
+	_tree.set("parameters/stride_speed/scale", 1.0)
+	_tree.set("parameters/move/blend_amount", 0.0)
+	_current = LOCO
+
+
+func _clip_node(clip: String) -> AnimationNodeAnimation:
+	var node := AnimationNodeAnimation.new()
+	node.animation = clip
+	return node
+
+
+## Ground speed (m/s) `clip` was made at, or 0 for one that stands still.
+func _clip_speed(state: String, clip: String) -> float:
+	var speed: float = CLIP_SPEEDS.get("run" if state == "jog" else state, 0.0)
+	if clip.begins_with("motion/"):
+		speed = MOTION_SPEEDS.get(clip.trim_prefix("motion/"), speed)
+	return speed
 
 
 ## Copies the clips of the .glb at `clips_path` into the model's AnimationPlayer as
@@ -309,7 +460,7 @@ func _build_fallback() -> void:
 ## "crouch" or "interact". Returns false if the model has no such clip.
 ## Looping actions keep playing until locomotion takes over again.
 func add_action(key: String, names: Array[String], looping := false) -> bool:
-	if _anim == null:
+	if _tree == null:
 		return false
 	var clip := _find_clip(names)
 	if clip == "":
@@ -321,11 +472,11 @@ func add_action(key: String, names: Array[String], looping := false) -> bool:
 
 ## True once a one-shot action started with play_action() has (nearly) ended.
 func is_action_done() -> bool:
-	if _anim == null or not _anim.is_playing():
+	if _tree == null or _current == LOCO:
 		return true
-	if _anim.get_animation(_anim.current_animation).loop_mode != Animation.LOOP_NONE:
+	if _action_loops:
 		return false
-	return _anim.current_animation_position >= _anim.current_animation_length - BLEND_TIME
+	return _action_time >= _action_length - BLEND_TIME
 
 
 ## The skeleton of the loaded model, or null for the capsule stand-in.
@@ -336,11 +487,9 @@ func get_skeleton() -> Skeleton3D:
 ## Like play_action(), with a slower blend for calm moves such as crouching
 ## down or reaching for something.
 func play_action_smooth(key: String, blend := 0.35) -> void:
-	if _anim == null or not _clips.has(key):
+	if _tree == null or not _clips.has(key):
 		return
-	_current = key
-	_anim.speed_scale = 1.0
-	_anim.play(_clips[key], blend)
+	_start_action(key, 1.0, blend)
 
 
 ## Swaps the clip behind a locomotion state ("idle", "walk", "run") for
@@ -348,7 +497,7 @@ func play_action_smooth(key: String, blend := 0.35) -> void:
 ## model has no clip called `clip` (in the motion clips, the extra ones or
 ## its own, in that order).
 func use_clip(state: String, clip: String) -> bool:
-	if _anim == null:
+	if _tree == null:
 		return false
 	var full := ""
 	for candidate: String in ["motion/" + clip, "extra/" + clip, clip]:
@@ -359,12 +508,25 @@ func use_clip(state: String, clip: String) -> bool:
 		return false
 	_anim.get_animation(full).loop_mode = Animation.LOOP_LINEAR
 	_clips[state] = full
-	if _current == state:
-		_anim.play(full, BLEND_TIME * 2.0)
+	if state == "idle":
+		# Crossfade into the new way of standing on the other idle input.
+		_idle_input = 1 - _idle_input
+		(_tree_root.get_node("idle%d" % _idle_input) as AnimationNodeAnimation).animation = full
+		_tree.set("parameters/idle/transition_request", "s%d" % _idle_input)
+	elif _stride_points.has(state):
+		var stride := _tree_root.get_node("stride") as AnimationNodeBlendSpace1D
+		var point: int = _stride_points[state]
+		(stride.get_blend_point_node(point) as AnimationNodeAnimation).animation = full
+		var speed := _clip_speed(state, full)
+		if speed > 0.0:
+			stride.set_blend_point_position(point, speed)
+			_stride_speeds[point] = speed
 	return true
 
 
 ## Jumps the current clip to a random point, so a crowd doesn't move in step.
 func scatter_phase() -> void:
-	if _anim and _anim.is_playing() and _anim.current_animation_length > 0.0:
-		_anim.seek(randf() * _anim.current_animation_length, true)
+	if _tree == null or not _clips.has("idle"):
+		return
+	var length := _anim.get_animation(_clips["idle"]).length
+	_tree.advance(randf() * length)

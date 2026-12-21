@@ -140,15 +140,6 @@ func build_alley(root: Node3D, side: int, cx: float) -> void:
 	batch.box(MegablockKit.floor_grate(), Vector3(0.6, 0.02, depth - 1.0), Transform3D(Basis.IDENTITY, Vector3(cx, 0.011, front + fz + depth / 2.0)), false)
 	batch.box(MegablockKit.flat(Color(0.02, 0.02, 0.02)), Vector3(0.6, 0.01, depth - 1.0), Transform3D(Basis.IDENTITY, Vector3(cx, 0.004, front + fz + depth / 2.0)), false)
 	batch.build(root, "Alley")
-	var label := Label3D.new()
-	label.text = "SERVICE ACCESS"
-	label.font_size = 64
-	label.pixel_size = 0.006
-	label.outline_size = 0
-	label.modulate = Color(0.8, 0.75, 0.6)
-	label.position = Vector3(cx, 4.4, front - 0.02)
-	label.rotation_degrees.y = 180.0
-	root.add_child(label)
 	MegablockKit.wall_decal(root, ["graffiti_1", "graffiti_3", "graffiti_2", "leak"][side], Vector3(cx - a + 0.01, 1.4, front + 4.5), Vector2(2.4, 1.2), 90.0)
 	MegablockKit.decal(root, "puddle", Vector3(cx, 0.0, front + 5.0), Vector3(1.6, 0.0, 2.4))
 	MegablockKit.litter(root, Vector3(cx, 0.0, front + 4.0), 1.4, 25, 900 + side)
@@ -229,16 +220,6 @@ func build_corner_room(root: Node3D, side: int) -> void:
 			MegablockKit.barrel(root, c + Vector3(2.9, 0.0, 0.5), 75.0)
 	batch.build(root, "MaintenanceRoom")
 	MegablockKit.litter(root, c, 4.5, 50, 950 + side)
-	var sign_text := {"generator": "GENERATOR 2 - AUTHORISED ONLY", "pumps": "PUMP ROOM", "squat": "FUSE ROOM", "storage": "STORES"}
-	var label := Label3D.new()
-	label.text = sign_text[kind]
-	label.font_size = 64
-	label.pixel_size = 0.007
-	label.outline_size = 0
-	label.modulate = Color(0.85, 0.75, 0.3)
-	label.position = Vector3(Megablock.SHOP_FRONT + 0.32, 4.0, 37.0)
-	label.rotation_degrees.y = 90.0
-	root.add_child(label)
 	var light := OmniLight3D.new()
 	light.name = "RoomLight"
 	light.light_color = Color(0.8, 0.9, 0.75) if kind != "squat" else Color(1.0, 0.7, 0.4)
@@ -304,9 +285,6 @@ func build_corridor_wall(root: Node3D, side: int) -> void:
 	openings.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
 	_wall(batch, -Megablock.OUTER, Megablock.OUTER + 0.6, Megablock.OUTER + 0.3, 0.6, openings)
 	batch.build(root, "CorridorWall")
-	# Stencils over the cross alleys, on the corridor side.
-	for i in CROSS_X.size():
-		_stencil(root, "BACK LANE %s%d" % [Megablock.SIDE_NAMES[side][0], i + 1], Vector3(CROSS_X[i], 3.8, Megablock.OUTER - 0.02), 180.0, Color(0.85, 0.75, 0.35))
 
 
 ## The row of back rooms: three blocks between the cross alleys, two
@@ -414,8 +392,6 @@ func _sealed_face(batch: MeshBatch, root: Node3D, side: int, mid: float, index: 
 			MegablockKit.vent(root, Vector3(mid + 1.8, 3.2, z + 0.02), 0.0, true, 1.0)
 		3:
 			GrimeKit.junction_box(root, Vector3(mid + 1.2, 1.5, z + 0.1), 0.0, 1 + index % 2)
-	var names := ["PLANT", "RISER", "SWITCH", "VALVES", "DUCT", "STORE"]
-	_stencil(root, "%s %d-%s" % [names[(index + side * 2) % names.size()], index + 1, Megablock.SIDE_NAMES[side][0]], Vector3(door_x, 2.85, z + 0.02), 0.0, Color(0.75, 0.72, 0.6))
 	MegablockKit.wall_decal(root, ["rust_streak", "leak", "dirt", "graffiti_2"][(index + side) % 4], Vector3(mid + _rng.randf_range(-2.0, 2.0), 2.0, z + 0.01), Vector2(2.2, 2.4), 0.0)
 
 
@@ -456,11 +432,9 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 	var light_kind := PracticalLight.Kind.FLUORESCENT
 	var light_energy := 1.2
 	var light_x := -1.5
-	var title := ""
 	match kind:
 		"den":
 			# The Kronos Kings' hangout: mattresses, a sofa, a fire.
-			title = "KK"
 			for z: float in [-2.6, 0.0]:
 				batch.box(MegablockKit.flat(Color(0.33, 0.3, 0.25), 0.95), Vector3(1.0, 0.25, 2.0), Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.15, 0.15)), c + Vector3(-4.7, 0.125, z)))
 			var sofa := MegablockKit.flat(Color(0.35, 0.12, 0.1), 0.85)
@@ -474,14 +448,11 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			GrimeKit.model(root, "old_tyre", c + Vector3(4.9, 0.0, -3.2), 0.0)
 			for k in 3:
 				GrimeKit.model(root, "can_rusted", c + Vector3(-1.8 + k * 0.4, 0.0, 2.4 + k * 0.2), k * 50.0, 1.0, false)
-			_spray(root, "KRONOS KINGS", c + Vector3(-half.x + 0.02, 2.4, 0.0), 90.0, 0.012)
-			_spray(root, "KK RULE", c + Vector3(-1.0, 2.0, -half.y + 0.02), 0.0, 0.009)
 			MegablockKit.wall_decal(root, "graffiti_1", c + Vector3(2.5, 1.6, -half.y + 0.01), Vector2(2.6, 1.4), 0.0)
 			MegablockKit.wall_decal(root, "graffiti_3", c + Vector3(half.x - 0.01, 1.5, 0.0), Vector2(2.4, 1.3), -90.0)
 			_stash(root, "gang stash", {"scrap": 2, "medkit": 1}, c + Vector3(-4.7, 0.0, 2.6))
 			light_energy = 0.0
 		"workshop":
-			title = "FAB SHOP 3"
 			batch.box(steel, Vector3(0.9, 0.9, 3.2), Transform3D(Basis.IDENTITY, c + Vector3(-5.0, 0.45, -1.2)))
 			batch.box(rust, Vector3(1.0, 0.08, 3.4), Transform3D(Basis.IDENTITY, c + Vector3(-5.0, 0.94, -1.2)), false)
 			batch.box(dark, Vector3(0.05, 1.6, 2.6), Transform3D(Basis.IDENTITY, c + Vector3(-half.x + 0.03, 2.1, -1.2)), false)
@@ -498,7 +469,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			GrimeKit.model(root, "rusted_wheel_rim_01", c + Vector3(-1.8, 0.0, 0.9), 40.0, 1.0, false)
 			MegablockKit.decal(root, "oil", c + Vector3(-2.4, 0.0, -1.6), Vector3(2.4, 0.0, 2.0), 30.0)
 		"water":
-			title = "WATER RECLAM. B"
 			light_color = Color(0.7, 0.85, 1.0)
 			for z: float in [-2.1, 1.9]:
 				var tank := c + Vector3(-3.7, 0.0, z)
@@ -518,7 +488,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 				level.add_hook("atmo_drip", frame * (c + Vector3(-1.6, ROOM_CEILING - 0.1, z)))
 			level.add_hook("atmo_hum", frame * (c + Vector3(-3.7, 1.5, 0.0)), {"strength": 0.8})
 		"clinic":
-			title = "FREE CLINIC"
 			light_color = Color(0.85, 0.95, 0.9)
 			var sheet := MegablockKit.flat(Color(0.62, 0.62, 0.56), 0.95)
 			for z: float in [-2.8, -0.2, 2.4]:
@@ -543,7 +512,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 		"collapsed":
 			# The floor above came through: a slab across the west half and
 			# rubble under it.
-			title = "DANGER - STRUCTURAL"
 			light_energy = 0.8
 			light_x = 2.5
 			var slope := atan2(2.6, half.x)
@@ -560,7 +528,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			level.add_hook("atmo_falling_debris", frame * (c + Vector3(-2.0, Megablock.CEILING - 0.5, 0.0)))
 			level.add_hook("atmo_dust", frame * (c + Vector3(-2.0, 3.0, 0.0)), {"extents": Vector3(3.0, 3.0, 3.5), "strength": 1.0})
 		"dorm":
-			title = "BUNKS 6C"
 			light_color = Color(1.0, 0.8, 0.6)
 			light_kind = PracticalLight.Kind.STEADY
 			var mattress := MegablockKit.flat(Color(0.3, 0.32, 0.36), 0.95)
@@ -585,7 +552,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			_stash(root, "locker", {"canned_food": 1, "water": 1}, c + Vector3(-2.2, 0.0, -half.y + 0.9))
 		"chapel":
 			# A shrine to the crystal, with pews made of scrap.
-			title = "SHARD CHAPEL"
 			light_color = Color(0.5, 0.85, 1.0)
 			light_kind = PracticalLight.Kind.NEON
 			light_energy = 1.0
@@ -603,9 +569,7 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			for i in 10:
 				var z := -half.y + 0.02 if i % 2 == 0 else half.y - 0.02
 				batch.quad(paper, Vector2(0.15, 0.5), Transform3D(Basis(Vector3.UP, 0.0 if i % 2 == 0 else PI), c + Vector3(-5.0 + floorf(i / 2.0) * 0.5, 1.7 + _rng.randf_range(-0.3, 0.3), z)))
-			_spray(root, "THE SHARD PROVIDES", c + Vector3(-half.x + 0.02, 3.2, 0.0), 90.0, 0.008)
 		"cold_store":
-			title = "COLD STORE 2"
 			light_color = Color(0.7, 0.85, 1.0)
 			light_energy = 0.9
 			var white := MegablockKit.metal_panel(Color(0.62, 0.64, 0.62))
@@ -641,12 +605,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 		root.add_child(PracticalLight.make(light, light_kind, tube_glow if light_kind != PracticalLight.Kind.STEADY else null))
 		light.set_meta("emissive_mesh", light.get_path_to(fixture))
 	level.add_hook("atmo_dust", frame * (c + Vector3(0.0, 2.0, 0.0)), {"extents": (frame.basis * Vector3(5.0, 2.0, 3.8)).abs(), "strength": 0.6})
-	# The room's name over its lane door.
-	var door := c + Vector3(ROOM_DOOR_OUT, 0.0, half.y + 0.3)
-	if kind == "den":
-		_spray(root, title, door + Vector3(0.0, 3.0, 0.02), 0.0, 0.02)
-	else:
-		_stencil(root, title, door + Vector3(0.0, 3.0, 0.02), 0.0, Color(0.9, 0.3, 0.25) if kind in ["collapsed", "clinic"] else Color(0.8, 0.75, 0.55))
 
 
 ## The lane behind the back rooms, its outer wall, and this side's corner
@@ -690,8 +648,6 @@ func build_back_lane(root: Node3D, side: int) -> void:
 	batch.box(MegablockKit.hazard_stripes(), Vector3(7.0, 0.4, 0.34), Transform3D(Basis.IDENTITY, Vector3(0.0, 5.6, LANE_END - 0.27)), false)
 	batch.box(MegablockKit.glow(Color(1.0, 0.25, 0.1), 2.5), Vector3(0.3, 0.3, 0.1), Transform3D(Basis.IDENTITY, Vector3(4.0, 5.0, LANE_END - 0.35)), false)
 	level.add_hook("atmo_beacon", frame * Vector3(4.0, 5.0, LANE_END - 0.5), {"color": Color(1.0, 0.25, 0.1)})
-	_stencil(root, CARGO_NAMES[side], Vector3(0.0, 6.3, LANE_END - 0.32), 180.0, Color(0.85, 0.8, 0.6), 0.01)
-	_stencil(root, "SEALED BY ORDER", Vector3(0.0, 3.0, LANE_END - 0.45), 180.0, Color(0.85, 0.3, 0.2), 0.007)
 	# Dumpsters against the outer wall, rubbish along the rooms.
 	var spots: Array[float] = [-37.0, -9.0, 9.5, 30.0]
 	for i in spots.size():
@@ -795,32 +751,8 @@ func mark_turf(root: Node3D, side: int, cx: float) -> void:
 	light.position = Vector3(cx, 3.3, front + 1.2)
 	root.add_child(PracticalLight.make(light, PracticalLight.Kind.NEON, lamp_glow))
 	light.set_meta("emissive_mesh", light.get_path_to(mesh))
-	_spray(root, "KRONOS KINGS", Vector3(cx - (Shop.WIDTH / 2.0 + ALLEY_HALF) / 2.0, 2.4, front - 0.02), 180.0, 0.004)
-	_spray(root, "KK TURF - PAY OR BLEED", Vector3(cx + ALLEY_HALF - 0.01, 2.0, front + 3.0), -90.0, 0.007)
 	MegablockKit.wall_decal(root, "graffiti_3", Vector3(cx - Shop.WIDTH / 2.0 + 2.0, 1.4, front - 0.01), Vector2(2.4, 1.3), 180.0)
 	level.add_hook("atmo_crowd", Megablock.side_frame(side) * Vector3(cx, 1.6, front + 1.0), {"strength": 0.3})
-
-
-## Stencilled lettering, upright, facing +Z before `rot_y_deg`.
-func _stencil(root: Node3D, text: String, pos: Vector3, rot_y_deg: float, color: Color, pixel_size := 0.006) -> Label3D:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = 64
-	label.pixel_size = pixel_size
-	label.outline_size = 0
-	label.modulate = color
-	label.position = pos
-	label.rotation_degrees.y = rot_y_deg
-	root.add_child(label)
-	return label
-
-
-## Gang graffiti: red, uneven, a bit crooked.
-func _spray(root: Node3D, text: String, pos: Vector3, rot_y_deg: float, pixel_size: float) -> void:
-	var label := _stencil(root, text, pos, rot_y_deg, Color(0.85, 0.1, 0.12, 0.9), pixel_size)
-	label.font_size = 96
-	label.double_sided = false
-	label.rotation_degrees.z = _rng.randf_range(-6.0, 6.0)
 
 
 func _stash(root: Node3D, label_text: String, contents: Dictionary, pos: Vector3) -> void:

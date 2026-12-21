@@ -59,10 +59,46 @@ skeleton by bone name, so new moves can be added without re-exporting the
 whole character.
 
 Godot strips a trailing `_Loop` from clip names on import, which is why the
-crouch idle shows up as `Crouch`. `scripts/character/character_model.gd` scales
-playback to the character's ground speed (clamped to 0.7x-2x) so the feet don't
-skate. Walk, jog and run all start on the left foot, so changing pace carries
-on from the same point in the stride.
+crouch idle shows up as `Crouch`.
+
+### Playback: AnimationTree
+
+`scripts/character/character_model.gd` plays everything through an
+AnimationTree it builds in code (the AnimationPlayer only holds the clips):
+
+- Walk, jog and run sit on a 1D blend space by the ground speed each was
+  captured at, with cyclic sync (`SYNC_MODE_CYCLIC_MUTABLE`), so they stay on
+  the same foot while blending and the stride changes gradually with speed
+  instead of switching clips. Outside the blend's range (slower than a walk,
+  faster than a run) playback is scaled to the speed (0.7x-2x) so the feet
+  don't skate.
+- Standing blends into the stride over the first 0.9 m/s, so starting and
+  stopping ease in and out. NPCs crossfade between ways of standing.
+- Actions (punches, hits, death, jumps, NPC tasks) play in three slots that
+  crossfade into each other and back to locomotion.
+
+### Rig adjustments: `CharacterRig`
+
+`scripts/character/character_rig.gd` adds Godot's skeleton modifiers after
+the animation, for every character within 18 m of the camera:
+
+- Foot IK (`foot_planter.gd` + `TwoBoneIK3D`): a ray finds the floor under
+  each foot; the hips drop as far as the lower foot needs and each leg bends
+  to put its foot on steps and rubble (up to 40 cm up, 35 cm down). On a flat
+  floor the feet stay exactly where the animation has them. Off in the air
+  and once dead.
+- Head tracking (`LookAtModifier3D` on neck and head): the player's head
+  follows the camera, NPCs look at the player within 5 m (always while
+  talking), and the thug watches the player once he's after them. The turn
+  is limited to what a neck can do, eases in and out, and lets go of a target
+  that's behind them.
+- Forearm twist (`BoneTwistDisperser3D`): the rig has no twist bones, so a
+  wrist's twist is spread along the arm to stop the skin pinching at the
+  wrist.
+
+Cloth and hair can't sway yet: the rags and hair are skinned to the body
+bones only. That needs extra bones in the rig (MPFB build), then a
+`SpringBoneSimulator3D`.
 
 `scripts/character/character_look.gd` adds the shading glTF can't carry:
 subsurface scattering and red transmittance on skin (Forward+ only), glossy

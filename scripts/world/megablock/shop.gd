@@ -206,15 +206,6 @@ func _board_up(batch: MeshBatch) -> void:
 		batch.box(wood[1 + k], Vector3(WINDOW.size.x + 0.6, 0.24, 0.05), Transform3D(Basis(Vector3.BACK, 0.5 - k * 1.0), window_center), false)
 	# Something has to stop people walking through the gaps.
 	batch.add_solid(Vector3(DOOR_WIDTH, DOOR_HEIGHT, 0.2), Transform3D(Basis.IDENTITY, Vector3(DOOR_X, DOOR_HEIGHT / 2.0, 0.1)))
-	var scrawl := Label3D.new()
-	scrawl.text = ["CLOSED", "NOTHING LEFT", "KEEP OUT", "GONE"][layout_seed % 4]
-	scrawl.font_size = 96
-	scrawl.pixel_size = 0.008
-	scrawl.outline_size = 0
-	scrawl.modulate = Color(0.85, 0.82, 0.75, 0.85)
-	scrawl.position = Vector3(DOOR_X, 2.2, -0.13)
-	scrawl.rotation_degrees = Vector3(0.0, 180.0, _rng.randf_range(-8.0, 8.0))
-	add_child(scrawl)
 
 
 ## Soot up the frontage, ash and charred junk out front.
@@ -258,15 +249,6 @@ func _cage() -> void:
 	batch.rod(steel, 0.015, lock + Vector3(0.04, 0.08, 0.0), lock + Vector3(0.04, 0.18, 0.0))
 	batch.add_solid(Vector3(DOOR_WIDTH + 0.4, DOOR_HEIGHT + 0.2, 0.1), Transform3D(Basis.IDENTITY, Vector3(DOOR_X, (DOOR_HEIGHT + 0.2) / 2.0, -0.35)))
 	batch.build(self, "Grille", false)
-	var notice := Label3D.new()
-	notice.text = "REPOSSESSED\nDAGBORE IND. SECURITY"
-	notice.font_size = 64
-	notice.pixel_size = 0.0045
-	notice.outline_size = 0
-	notice.modulate = Color(0.9, 0.3, 0.2)
-	notice.position = Vector3(DOOR_X, 2.6, -0.4)
-	notice.rotation_degrees.y = 180.0
-	add_child(notice)
 
 
 ## A tattered canopy out over the front, and a table under it where
@@ -311,15 +293,6 @@ func _awning() -> void:
 	batch.build(self, "Awning", false)
 	for x: float in [-0.7, 0.7]:
 		MegablockKit.crate(self, top + Vector3(x, -0.8, 0.0), _rng.randf_range(-10.0, 10.0), "plastic")
-	var card := Label3D.new()
-	card.text = ["PARTS - CHEAP", "FILTERS / CELLS", "SWAP ONLY", "FIX ANYTHING"][layout_seed % 4]
-	card.font_size = 64
-	card.pixel_size = 0.004
-	card.outline_size = 0
-	card.modulate = Color(0.9, 0.85, 0.7)
-	card.position = top + Vector3(0.0, -0.2, -0.42)
-	card.rotation_degrees.y = 180.0
-	add_child(card)
 
 
 func _build_light() -> void:

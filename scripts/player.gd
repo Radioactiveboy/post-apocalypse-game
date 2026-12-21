@@ -42,6 +42,11 @@ const SHAKE_TIME := 0.25
 ## passes through them but the player still bumps into them.
 const ENEMY_LAYER := 2
 
+## Group the player is in, so NPCs can find whom to look at.
+const GROUP := "player"
+## How far ahead of the camera the head looks (m).
+const LOOK_DISTANCE := 8.0
+
 var stats: SurvivalStats
 var inventory := Inventory.new()
 var equipment := Equipment.new()
@@ -75,6 +80,7 @@ var _focused: Area3D
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_spawn = global_position
 	stats = SurvivalStats.new()
 	stats.name = "SurvivalStats"
@@ -214,6 +220,11 @@ func _physics_process(delta: float) -> void:
 	_update_shake(delta)
 	if not stats.dead:  # Leave the death fall where it lands.
 		_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor(), SPRINT_SPEED, velocity.y)
+		# The head turns to where the camera looks (it lets go when the
+		# camera swings round to the face).
+		_model.look_at_point(_camera.global_position - _camera.global_basis.z * LOOK_DISTANCE)
+	else:
+		_model.look_ahead()
 	_update_focus()
 
 

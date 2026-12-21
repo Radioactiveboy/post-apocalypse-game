@@ -213,6 +213,11 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Keeps his eyes on the player once he's after them.
+	if _engaged and state != State.DOWN and _player != null:
+		_model.look_at_point(_player.global_position + Vector3.UP * 1.6)
+	else:
+		_model.look_ahead()
 	if state == State.DOWN:
 		_down(delta)  # Lies where he fell: no collision, so no physics either.
 		return
