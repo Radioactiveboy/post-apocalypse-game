@@ -69,14 +69,12 @@ LINES = [
 	(MAN, "Do not obstruct the Justicar. Do not address the Justicar. Kneel when the Justicar pass."),
 	# Cut off mid-sentence by a burst of static, as if someone pulled the line.
 	(WOMAN, "Ration rewards are available to citizens providing information on gang activity. Please report to", "cut"),
-	# Sarcastically chirpy: "Happy Heights! A *happy* home, for a GRATEFUL workforce..!"
+	# Sarcastically chirpy: "Happy Heights. A happy home for a... GRATEFUL WORKFORCE"
 	(PERKY, [
 		("Happy Heights!", 3.0, 0.3, 1.0, 1.0),
-		("A happy home,", 2.0, 0.4, 1.1, 1.0),
-		("for a", 2.0, 0.25, 1.0, 1.0),
+		("A happy home for a", 2.0, 0.55, 1.1, 1.0),
 		# Then the flat man cuts in, slow and heavy.
-		("Grateful.", 0.0, 0.2, 1.6, 1.2, MAN),
-		("Workforce.", 0.0, 0.0, 1.6, 1.2, MAN),
+		("Grateful workforce.", 0.0, 0.0, 1.6, 1.2, MAN),
 	], "jingle"),
 ]
 
