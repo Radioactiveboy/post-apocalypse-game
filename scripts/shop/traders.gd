@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## A stock count of -1 never runs out (Ozzo's pot of noodles).
 ## `buys` lists item kinds: "food", "drink", "medical", "scrap", "clothes",
-## "goods" (anything else with a value), or "all".
+## "weapons", "goods" (anything else with a value), or "all".
 
 const KIN := "imperial_kin"
 
@@ -32,7 +32,7 @@ const DEFS := {
 		"title": "Grue's Pawn Brokers",
 		"kicker": "Through the glass",
 		"keeper": "Silas Grue",
-		"stock": {"wrist_chrono": 1, "data_slate": 1, "brass_lighter": 2, "lockpick": 6, "medkit": 1, "bandage_roll": 3, "canned_food": 2},
+		"stock": {"wrist_chrono": 1, "data_slate": 1, "brass_lighter": 2, "lockpick": 6, "medkit": 1, "bandage_roll": 3, "canned_food": 2, "shiv": 2, "lead_pipe": 1, "meat_cleaver": 1},
 		"markup": 1.4,
 		"buys": ["all"],
 		"rate": 0.4,
@@ -107,6 +107,8 @@ static func kind(id: String) -> String:
 		return "drink"
 	if def.has("heal"):
 		return "medical"
+	if Weapons.is_weapon(id):
+		return "weapons"
 	if def.has("equip"):
 		return "clothes"
 	if id == "scrap":

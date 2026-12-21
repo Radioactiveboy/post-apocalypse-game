@@ -24,6 +24,28 @@ switch tabs). Left click punches: a jab, then a cross if you click again
 quickly. Each punch costs stamina. A training dummy stands just inside the
 gate hall barricade to practise on.
 
+## Melee weapons
+
+Six scavenged weapons fight alongside your fists, each with its own model,
+backpack icon and pair of moves that chain into a combo like the jab and
+cross. Wield one from the backpack (it goes in the Weapon slot on the
+Equipment tab) and left click swings it instead of punching; put it away to
+go back to bare hands. They hit harder and reach further than a fist, but
+cost more stamina, the heavy ones most of all.
+
+| Weapon | Moves | Damage | Where to find one |
+| --- | --- | --- | --- |
+| Shiv | quick stab, ripping slash | 14-18 | Grue's Pawn Brokers; the stash crate in apartment 1-08 |
+| Lead pipe | forehand swing, backhand | 18-20 | Grue's; the boiler crew's tool locker on Floor 1 |
+| Meat cleaver | overhead chop, diagonal hack | 20-24 | Grue's; Korven's locker in the apartments |
+| Pipe wrench | overhead slam, hooking swing | 28-34 | The open workshop on the south concourse |
+| Nail bat | two-handed swing, overhead smash | 30-34 | The gang stash in the service corridors behind the shops |
+| Scaffold pole | two-handed thrust, wide sweep | 22-26, longest reach | The open workshop on the north concourse; the Kings' enforcers carry them |
+
+How each weapon fights is in `scripts/combat/weapons.gd`; the models,
+animations and icons are made by scripts in `tools/weapons/` (see
+`docs/weapons.md`).
+
 ## The back-alley thug
 
 Take the service alley off the south concourse, west of the gate hall (the

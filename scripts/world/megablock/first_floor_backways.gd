@@ -599,7 +599,7 @@ func _boiler_room(i: int) -> void:
 	GrimeKit.model(root, "propane_tank", Vector3(r.end.x - 0.5, Y, r.end.y - 2.2), 0.0)
 	GrimeKit.model(root, "metal_tool_chest", Vector3(r.position.x + 2.4, Y, r.position.y + 0.7), 0.0)
 	FurnitureKit.locker_bank(root, Vector3(r.position.x + 1.0, Y, r.position.y + WALL / 2.0 + 0.3), 0.0, 2, Color(0.3, 0.36, 0.32), 1)
-	_stash(i, "tool locker", "A battered steel locker, BOILER CREW ONLY painted on it. The padlock's newer than the locker.", {"scrap": 2, "lockpick": 1, "imperial_kin": 8}, Vector3(r.position.x + 1.0, Y, r.position.y + 1.1), true)
+	_stash(i, "tool locker", "A battered steel locker, BOILER CREW ONLY painted on it. The padlock's newer than the locker.", {"scrap": 2, "lockpick": 1, "imperial_kin": 8, "lead_pipe": 1}, Vector3(r.position.x + 1.0, Y, r.position.y + 1.1), true)
 	MegablockKit.decal(root, "oil", c + Vector3(-2.8, 0.03, 0.4), Vector3(1.6, 0.0, 1.2))
 	MegablockKit.decal(root, "scorch", c + Vector3(-2.6, 0.03, -0.2), Vector3(1.2, 0.0, 1.2))
 	_hook("atmo_hum", c + Vector3(0.0, 1.5, 0.0), {"strength": 1.0})

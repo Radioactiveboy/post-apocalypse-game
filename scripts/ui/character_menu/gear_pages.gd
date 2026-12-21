@@ -15,7 +15,7 @@ signal drop_requested(kind: String, key: Variant)
 const COLUMNS := 6
 const EQUIPMENT_COLUMNS := 6
 const LEFT_SLOTS: Array[String] = ["head", "face", "torso", "back"]
-const RIGHT_SLOTS: Array[String] = ["hands", "legs", "feet"]
+const RIGHT_SLOTS: Array[String] = ["weapon", "hands", "legs", "feet"]
 ## Matches the registry wall picture's shape, so its height marks aren't cropped.
 const PREVIEW_SIZE := Vector2i(240, 371)
 const STAT_COLORS := {
@@ -401,12 +401,12 @@ func _open_actions(slot: ItemSlot) -> void:
 		_inspect(id)
 	var actions: Array = []
 	if slot.kind == "equipment":
-		actions.append(["Take off", func() -> void:
+		actions.append(["Put away" if key == "weapon" else "Take off", func() -> void:
 			if not _equipment.unequip(_inventory, key):
 				_flash_full()])
 	else:
 		if Items.equip_slot(id) != "":
-			actions.append(["Equip", func() -> void: _equipment.equip_from(_inventory, key)])
+			actions.append(["Wield" if Weapons.is_weapon(id) else "Equip", func() -> void: _equipment.equip_from(_inventory, key)])
 		if Items.is_usable(id):
 			actions.append([_use_verb(id), func() -> void: use_requested.emit(key)])
 		if int(_inventory.get_slot(key).get("count", 0)) > 1:
