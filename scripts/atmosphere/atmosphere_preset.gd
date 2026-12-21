@@ -160,7 +160,7 @@ static func nightfall(day: AtmospherePreset) -> AtmospherePreset:
 	p.sun_color = Color(0.55, 0.65, 0.9)
 	p.sun_energy = day.sun_energy * 0.04
 	p.ambient_color = day.ambient_color.lerp(Color(0.32, 0.38, 0.52), 0.6)
-	p.ambient_energy = day.ambient_energy * 0.24
+	p.ambient_energy = day.ambient_energy * 0.3
 	p.fog_color = day.fog_color.darkened(0.75)
 	p.fog_sun_scatter = 0.0
 	p.volumetric_albedo = day.volumetric_albedo.darkened(0.5)
