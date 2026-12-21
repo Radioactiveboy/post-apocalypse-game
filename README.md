@@ -27,15 +27,21 @@ gate hall barricade to practise on.
 
 Take the service alley off the south concourse, west of the gate hall (the
 one marked SERVICE ACCESS), and a thug jumps you from round the corner at the
-far end. He fights with the same jab and cross as you (`scripts/combat/thug.gd`):
-he closes in, pauses for a beat, then swings, often following the jab with a
-cross. Each punch that lands staggers whoever it hits and breaks off their
-swing, so hitting first matters. Hit him twice in quick succession and he
-shrugs off the next blows for a moment and swings back; he sometimes sways
-out of reach when he sees a punch coming. Run far enough and he gives up.
-Knock him out (90 health) and he drops some scrap and a can of food; he's
-back in his corner a while after you leave. His health shows along the top
-of the screen while you fight.
+far end. He fights with the same jab and cross as you (`scripts/combat/thug.gd`)
+and finds his way round on a navigation mesh he bakes for his patch, so he
+follows you round corners instead of snagging on walls. In a fight he hangs
+just out of reach and circles, steering away from walls, then rushes in with a
+jab, often a cross, and backs off again. Now and then he feints a rush to bait
+a swing, or shouts and winds up a harder haymaker. He often slips your punches
+as they start (sideways, to whichever side is clear) and counters straight
+away, and he presses harder when you're hurt or out of breath. Each punch that
+lands staggers whoever it hits and breaks off their swing. Hit him twice in
+quick succession and he shrugs off the next blows for a moment and swings
+back. Run far enough, or out of his sight for long enough, and he gives up.
+Kill him (90 health) and he stays dead: he drops some scrap and a can of food,
+and townsfolk who see the body stop and remark on it, the first of them
+saying someone should get a Recycler Crew to take it away. His health shows
+along the top of the screen while you fight.
 
 ## Main menu and options
 

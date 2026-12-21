@@ -77,8 +77,6 @@ func _add_thug() -> void:
 	# Just inside the alley mouth, on the side you can see from the gate hall.
 	thug.home = Vector3(alley_x - 0.8, 0.0, Megablock.SHOP_FRONT + 0.9)
 	thug.lurk_facing = Vector3.FORWARD
-	thug.alley_x = alley_x
-	thug.corridor_z = corridor_z
 	# The concourse right in front of the alley, and the alley itself.
 	var zone_start := Megablock.SHOP_FRONT - 3.5
 	thug.ambush_zone = AABB(Vector3(alley_x - 2.5, -1.0, zone_start), Vector3(5.0, 4.0, corridor_z + 1.0 - zone_start))

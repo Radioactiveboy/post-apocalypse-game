@@ -12,6 +12,15 @@ const CELL_HEIGHT := 0.25
 ## Adds a NavigationRegion3D under `parent` holding a mesh baked from the
 ## static collision under `source_root`, clipped to `bounds`.
 static func bake(parent: Node, source_root: Node, bounds: AABB, agent_radius := 0.5) -> NavigationRegion3D:
+	var region := NavigationRegion3D.new()
+	region.name = "Navigation"
+	region.navigation_mesh = bake_mesh(source_root, bounds, agent_radius)
+	parent.add_child(region)
+	return region
+
+
+## Just the mesh, for a character that keeps its own navigation map (Thug).
+static func bake_mesh(source_root: Node, bounds: AABB, agent_radius := 0.5) -> NavigationMesh:
 	var navmesh := NavigationMesh.new()
 	navmesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	navmesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
@@ -26,8 +35,4 @@ static func bake(parent: Node, source_root: Node, bounds: AABB, agent_radius := 
 	var source := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(navmesh, source, source_root)
 	NavigationServer3D.bake_from_source_geometry_data(navmesh, source)
-	var region := NavigationRegion3D.new()
-	region.name = "Navigation"
-	region.navigation_mesh = navmesh
-	parent.add_child(region)
-	return region
+	return navmesh
