@@ -25,7 +25,6 @@ const WINDOW_TINTS: Array[Color] = [
 	Color(1.0, 0.7, 0.35), Color(1.0, 0.62, 0.3), Color(0.95, 0.8, 0.55),
 	Color(0.6, 0.85, 0.9), Color(0.7, 1.0, 0.75), Color(1.0, 0.35, 0.3), Color(0.8, 0.5, 1.0),
 ]
-const LAUNDRY: Array[Color] = [Color(0.6, 0.15, 0.12), Color(0.7, 0.68, 0.6), Color(0.2, 0.3, 0.45), Color(0.45, 0.42, 0.2), Color(0.3, 0.3, 0.3)]
 
 ## Clear half-width of the shaft between the gallery railings.
 var shaft_half := 18.0
@@ -117,9 +116,13 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 		_shadowed_box(batch, concrete, Vector3(gap.y - gap.x, floor_height - lintel, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((gap.x + gap.y) / 2.0, y - 0.5 + lintel + (floor_height - lintel) / 2.0, facade_z + 0.2)))
 	_build_railing(batch, frame, y, dead, f <= 1)
 	_build_units(batch, frame, y, dead, gaps)
-	# Some galleries have been fenced in or have washing strung out.
-	if not dead and _rng.randf() < 0.3:
-		_build_laundry(batch, frame, y)
+	# Some galleries have washing strung out over the shaft; the walkable
+	# first floor always has some on the north and south sides.
+	var washing := _rng.randf() < 0.3
+	if f == 0:
+		washing = side == 0 or side == 2
+	if not dead and washing:
+		_build_laundry(batch, frame, y, f * 4 + side)
 
 
 ## On the galleries you can walk (`walkable`: the first and second floors)
@@ -184,18 +187,30 @@ func _build_units(target: MeshBatch, frame: Transform3D, y: float, dead: bool, g
 		batch.box(MegablockKit.concrete(), Vector3(1.6, 0.1, 0.2), frame * Transform3D(Basis.IDENTITY, Vector3(x + 0.9, y + 1.0, z - 0.08)), false)
 
 
-func _build_laundry(batch: MeshBatch, frame: Transform3D, y: float) -> void:
-	var x := _rng.randf_range(-shaft_half + 2.0, shaft_half - 6.0)
-	var length := _rng.randf_range(3.0, 6.0)
-	var line_y := y + 2.3
-	var z := shaft_half + 0.6
-	batch.rod(MegablockKit.flat(Color(0.1, 0.1, 0.1)), 0.01, frame * Vector3(x, line_y, z), frame * Vector3(x + length, line_y, z))
-	var cx := x + 0.3
-	while cx < x + length - 0.3:
-		var size := Vector2(_rng.randf_range(0.35, 0.8), _rng.randf_range(0.4, 0.9))
-		var cloth := MegablockKit.flat(LAUNDRY[_rng.randi() % LAUNDRY.size()], 0.95)
-		batch.quad(cloth, size, frame * Transform3D(Basis(Vector3.UP, PI), Vector3(cx + size.x / 2.0, line_y - size.y / 2.0, z)), Color.WHITE, true)
-		cx += size.x + _rng.randf_range(0.05, 0.4)
+## A washing line or two out over the shaft, tied to brackets clamped on
+## the railing posts (every 3 m), so the washing hangs clear of the gallery.
+func _build_laundry(batch: MeshBatch, frame: Transform3D, y: float, rng_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7700 + rng_seed
+	var steel := MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
+	var z := shaft_half + 0.08
+	var arm := 0.55
+	var lines := 1 if rng.randf() < 0.6 else 2
+	var post := rng.randi_range(0, 4)
+	for n in lines:
+		var bays := rng.randi_range(1, 2)
+		var x0 := -shaft_half + post * 3.0
+		var x1 := x0 + bays * 3.0
+		if x1 > shaft_half - 1.0:
+			break
+		for x: float in [x0, x1]:
+			batch.rod(steel, 0.025, frame * Vector3(x, y + 1.1, z), frame * Vector3(x, y + 1.75, z))
+			batch.rod(steel, 0.02, frame * Vector3(x, y + 1.72, z), frame * Vector3(x, y + 1.72, z - arm))
+			batch.rod(steel, 0.015, frame * Vector3(x, y + 1.35, z), frame * Vector3(x, y + 1.7, z - arm + 0.05))
+		var from := frame * Vector3(x0, y + 1.7, z - arm + 0.03)
+		var to := frame * Vector3(x1, y + 1.7, z - arm + 0.03)
+		WashingLine.hang(batch, from, to, rng, 0.06 * bays, 0.8)
+		post += bays + rng.randi_range(2, 4)
 
 
 ## A covered skybridge across the shaft, alternating direction.
