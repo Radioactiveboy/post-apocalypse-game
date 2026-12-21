@@ -47,8 +47,9 @@ var _combo_index := 0
 var _idle_time := INF
 var _buffered := -1.0
 var _forward := Vector3.FORWARD
-var _swing_sound: AudioStreamPlayer3D
-var _hit_sound: AudioStreamPlayer3D
+## Per move: the player for its whoosh, and for its blow landing.
+var _swing_sounds := {}
+var _hit_sounds := {}
 
 
 func bind(body: CharacterBody3D, stats: SurvivalStats, model: CharacterModel) -> void:
@@ -56,8 +57,11 @@ func bind(body: CharacterBody3D, stats: SurvivalStats, model: CharacterModel) ->
 	_stats = stats
 	_model = model
 	_hit_shape.radius = HIT_RADIUS
-	_swing_sound = _make_player(CombatSounds.swing(), -8.0)
-	_hit_sound = _make_player(CombatSounds.thud(), -2.0)
+	for move: String in MOVES:
+		# The whoosh peaks as the fist reaches full stretch.
+		var peak: float = MOVES[move]["impact"] / PLAYBACK
+		_swing_sounds[move] = _make_player(CombatSounds.swing(peak), -9.0)
+		_hit_sounds[move] = _make_player(CombatSounds.hit(move == "punch_cross"), -1.0)
 
 
 ## True while a punch is being thrown: movement slows and the body keeps facing
@@ -121,8 +125,7 @@ func _start() -> bool:
 	_impact_done = false
 	_model.snap_facing(_forward)
 	_model.play_action(next, PLAYBACK)
-	_swing_sound.pitch_scale = randf_range(0.9, 1.15)
-	_swing_sound.play()
+	(_swing_sounds[next] as AudioStreamPlayer3D).play()
 	swung.emit(next)
 	return true
 
@@ -141,14 +144,15 @@ func _land_hit(damage: float) -> void:
 			landed.emit(target, damage)
 			struck = true
 	if struck:
-		_hit_sound.pitch_scale = randf_range(0.85, 1.1)
-		_hit_sound.play()
+		(_hit_sounds[_move] as AudioStreamPlayer3D).play()
 
 
 func _make_player(stream: AudioStream, volume_db: float) -> AudioStreamPlayer3D:
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
 	player.volume_db = volume_db
+	# Lets a quick second punch overlap the last one's tail instead of cutting it.
+	player.max_polyphony = 2
 	player.bus = &"SFX"
 	player.position.y = HIT_HEIGHT
 	add_child(player)
