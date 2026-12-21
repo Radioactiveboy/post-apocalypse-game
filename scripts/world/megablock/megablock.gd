@@ -1,7 +1,7 @@
 class_name Megablock
 extends Node3D
 ## The starting area: the ground floor of Happy Heights, a megablock in
-## Zone I-22 on Ichirio Prime (see docs/lore.md). A square block with a central atrium open all
+## Zone I-22 on Ichiro Prime (see docs/lore.md). A square block with a central atrium open all
 ## the way up to the sky, a roofed concourse round it, and shop units behind
 ## thick roller shutters along the four sides. The south side has the sealed
 ## transit gate (where the player starts), the north side the hab lift lobby.

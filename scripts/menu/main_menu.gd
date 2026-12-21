@@ -176,7 +176,7 @@ func _add_button(text: String, action: Callable) -> Button:
 
 
 func _add_footer() -> void:
-	var world := MenuStyle.label("ICHIRIO PRIME", 12, MenuStyle.STEEL_DIM, 600, 5)
+	var world := MenuStyle.label("ICHIRO PRIME", 12, MenuStyle.STEEL_DIM, 600, 5)
 	world.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	world.position += Vector2(92, -34)
 	add_child(world)
