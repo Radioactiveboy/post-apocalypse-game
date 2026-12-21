@@ -81,8 +81,21 @@ U opens a full-screen character menu with five tabs: Inventory (the backpack
 and an item inspector), Equipment (the character on the block's registry wall,
 gear slots, condition and the backpack), Journal (leads and notes in the
 survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
-plan drawn from the level's layout, with your position) and Relations (a
-placeholder for now). The code is in `scripts/ui/character_menu/`.
+plan drawn from the level's layout, with your position) and Relations (your
+standing with each faction). The code is in `scripts/ui/character_menu/`.
+
+Relations shows a card of artwork for each faction: the Happy Heights
+Dwellers and the Kronos Kings (both Neutral to start) and the Local Thugs
+(Despised). Click a card to see how that faction sees you at your current
+standing, who they are and what sways them. Factions and what they say are in
+`scripts/story/factions.gd`; standings (-100 to 100, Despised to Honoured) are
+in `scripts/story/relations.gd`, and `player.relations.change(id, amount)`
+moves one. The artwork is rendered like the item icons:
+
+```sh
+/tmp/bpyvenv/bin/python tools/ui/faction_art/render.py
+/tmp/bpyvenv/bin/python tools/ui/faction_art/finish.py
+```
 
 Its artwork (the hive skyline behind the menu, the registry wall, the journal
 paper, the map sheet, the relations wall, the panel frame and the tab icons) is

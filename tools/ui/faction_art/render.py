@@ -1,0 +1,315 @@
+"""Models, lights and renders the faction emblems shown on the Relations page.
+
+    python3 -m venv /tmp/bpyvenv && /tmp/bpyvenv/bin/pip install bpy==5.3.1 pillow numpy
+    /tmp/bpyvenv/bin/python tools/ui/faction_art/render.py [faction_id ...]
+    /tmp/bpyvenv/bin/python tools/ui/faction_art/finish.py [sheet.png]
+
+Built the same way as the item icons (tools/ui/item_icons/render.py, whose
+scene, lights, camera and material helpers this reuses): everything in code,
+Cycles on a transparent background, then finish.py sets each one on its
+card backdrop. Each faction is one object that stands for them:
+
+- heights_dwellers: the residents' association's enamel sign, dented and
+  bolted up, still smiling.
+- kronos_kings: a cast iron weight plate with the Kings' crown over a barbell,
+  and a glowing amber Kronos pin leaning on it.
+- local_thugs: a crude welded knuckle duster with nail spikes, lying on a
+  blood-red rag.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import math
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+_spec = importlib.util.spec_from_file_location("item_render", os.path.join(HERE, "..", "item_icons", "render.py"))
+base = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(base)
+import decals  # noqa: E402
+
+bpy = base.bpy
+bmesh = base.bmesh
+Vector = base.Vector
+Mat = base.Mat
+assign = base.assign
+
+RAW = "/tmp/faction-art-raw"
+TEX = "/tmp/faction-tex"
+SIZE = 768
+
+
+def planar(m: Mat, half_x: float, half_y: float):
+    """Object X/Y mapped to 0..1 image coordinates over +-half_x, +-half_y."""
+    sep = m.node("ShaderNodeSeparateXYZ")
+    m.link(m.coord("Object"), sep.inputs[0])
+    comb = m.node("ShaderNodeCombineXYZ")
+    m.link(m.math("ADD", m.math("MULTIPLY", sep.outputs["X"], 0.5 / half_x), 0.5), comb.inputs["X"])
+    m.link(m.math("ADD", m.math("MULTIPLY", sep.outputs["Y"], 0.5 / half_y), 0.5), comb.inputs["Y"])
+    return comb.outputs["Vector"], sep.outputs["Z"]
+
+
+def pivot(name: str, parts, rotation) -> None:
+    p = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(p)
+    for o in parts:
+        o.parent = p
+    p.rotation_euler = tuple(math.radians(a) for a in rotation)
+
+
+# --- Happy Heights Dwellers ----------------------------------------------------
+
+def build_heights_dwellers(paths):
+    sx, sy, t = 0.36, 0.24, 0.004
+    dents = [(0.11, -0.06, 0.035, 0.006), (-0.13, 0.08, 0.02, 0.004), (0.02, 0.1, 0.015, 0.003)]
+
+    def shape(x, y):
+        z = 0.008 * math.sin((x / sx + 0.5) * math.pi) * 0.6 - 0.004 * (y / sy) ** 2
+        for dx, dy, r, depth in dents:
+            d = math.hypot(x - dx, y - dy)
+            if d < r:
+                z -= depth * (1 - (d / r) ** 2) ** 2
+        # The bottom right corner is bent forward where somebody kicked it.
+        if x > 0.12 and y < -0.07:
+            z += (x - 0.12) * (-0.07 - y) * 1.4
+        return z
+
+    sign = base.grid_sheet("Sign", sx, sy, 180, 120, shape, t)
+    m = Mat("Enamel")
+    uv = m.node("ShaderNodeUVMap")
+    mapping = m.node("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (1.0, sx / sy, 1.0)
+    m.link(uv.outputs["UV"], mapping.inputs["Vector"])
+    art = m.image(paths["heights_sign"], mapping.outputs["Vector"], extension="EXTEND")
+    n1 = m.noise(18, 10, 0.7, distortion=0.5)
+    n2 = m.noise(90, 8, 0.7)
+    edge = m.edges(0.003, True)
+    chip = m.mask(m.math("ADD", n1, m.math("MULTIPLY", edge, 0.9)), 0.63, 0.65)
+    rust = m.ramp(n2, [(0.3, (0.09, 0.03, 0.012)), (0.75, (0.36, 0.12, 0.04))])
+    col = m.mix(chip, art.outputs["Color"], rust)
+    crev = m.edges(0.01, False)
+    col = m.mix(m.math("SUBTRACT", 1.0, crev), col, (0.03, 0.02, 0.015), "MULTIPLY")
+    m.feed("Base Color", col)
+    m.feed("Roughness", m.mixf(chip, 0.3, 0.85))
+    m.set(Coat_Weight=0.4, Coat_Roughness=0.3)
+    m.feed("Normal", m.bump(m.math("ADD", chip, m.math("MULTIPLY", n2, 0.1)), 0.5, 0.0006))
+    assign(sign, m.mat)
+    parts = [sign]
+    steel = base.rust_metal("Bolt", (0.55, 0.52, 0.48), 0.45, 400.0, 0.35)
+    for bx, by in ((-0.155, 0.095), (0.155, 0.095), (-0.155, -0.095), (0.155, -0.095)):
+        prof = [(0.0, 0.0), (0.011, 0.0), (0.011, 0.002), (0.009, 0.004), (0.005, 0.0055), (0.0, 0.006)]
+        bolt = base.lathe("Bolt", prof, 32)
+        bolt.location = (bx, by, shape(bx, by) + t / 2)
+        assign(bolt, steel)
+        parts.append(bolt)
+    # A twist of wire still through the top, where it used to hang.
+    wire_mat = base.rust_metal("Wire", (0.6, 0.58, 0.55), 0.3, 300.0, 0.3)
+    parts.append(base.tube("Wire", [(-0.06, 0.118, 0.0), (-0.07, 0.16, 0.01), (-0.02, 0.2, 0.0), (0.03, 0.17, -0.01), (0.06, 0.118, 0.0)], 0.0016, wire_mat))
+    pivot("SignPivot", parts, (88, 0, 4))
+    return parts, dict(azimuth=-14, elevation=10)
+
+
+# --- Kronos Kings ------------------------------------------------------------
+
+def build_kronos_kings(paths):
+    R = 0.2
+    prof = [(0.018, 0.0), (R - 0.003, 0.0), (R, 0.004), (R, 0.026), (R - 0.004, 0.031), (0.188, 0.031), (0.182, 0.019),
+            (0.042, 0.019), (0.036, 0.03), (0.022, 0.03), (0.018, 0.026), (0.018, 0.0)]
+    plate = base.lathe("Plate", prof, 160)
+    m = Mat("CastIron")
+    vec, z = planar(m, R, R)
+    face = m.mask(z, 0.017, 0.019)
+    height = m.image(paths["kings_height"], vec, non_color=True, extension="CLIP")
+    gold = m.image(paths["kings_colour"], vec, extension="CLIP")
+    cast = m.math("MULTIPLY", height.outputs["Color"], face)
+    n1 = m.noise(14, 10, 0.7, distortion=0.4)
+    n2 = m.noise(120, 8, 0.7)
+    edge = m.edges(0.004, True)
+    bare = m.mask(m.math("ADD", n1, m.math("ADD", m.math("MULTIPLY", edge, 0.6), m.math("MULTIPLY", cast, 0.25))), 0.66, 0.7)
+    black = m.mix(m.mask(n2, 0.2, 0.9), (0.018, 0.018, 0.02), (0.008, 0.008, 0.009))
+    iron = m.ramp(n2, [(0.25, (0.16, 0.15, 0.14)), (0.7, (0.3, 0.12, 0.05))])
+    col = m.mix(bare, black, iron)
+    paint = m.math("MULTIPLY", gold.outputs["Alpha"], face)
+    col = m.mix(paint, col, gold.outputs["Color"])
+    crev = m.edges(0.012, False)
+    col = m.mix(m.math("SUBTRACT", 1.0, crev), col, (0.02, 0.015, 0.01), "MULTIPLY")
+    m.feed("Base Color", col)
+    m.feed("Metallic", m.mixf(paint, m.mixf(bare, 0.0, 0.8), 0.6))
+    m.feed("Roughness", m.mixf(paint, m.mixf(bare, 0.62, 0.45), 0.4))
+    m.feed("Specular IOR Level", m.mixf(bare, 0.25, 0.5))
+    grain = m.noise(500, 4, 0.6)
+    m.feed("Normal", m.bump(m.math("ADD", m.math("MULTIPLY", cast, 1.0), m.math("MULTIPLY", grain, 0.08)), 1.0, 0.0025))
+    assign(plate, m.mat)
+    parts = [plate]
+    pivot("PlatePivot", [plate], (78, 0, 6))
+    # A Kronos pin: a steel auto-injector with a window of glowing amber.
+    pin_parts = []
+    steel = base.rust_metal("PinSteel", (0.72, 0.7, 0.66), 0.08, 500.0, 0.25)
+    for i, (z0, z1, kind) in enumerate(((0.0, 0.03, "steel"), (0.03, 0.09, "glass"), (0.09, 0.115, "steel"))):
+        if kind == "steel":
+            prof = [(0.0, z0), (0.0085, z0), (0.0092, z0 + 0.002), (0.0092, z1 - 0.002), (0.0085, z1), (0.0, z1)]
+            part = base.lathe("Pin%d" % i, prof, 48)
+            assign(part, steel)
+        else:
+            prof = [(0.0, z0), (0.0088, z0), (0.0088, z1), (0.0, z1)]
+            part = base.lathe("PinGlass", prof, 48)
+            g = Mat("Kronos")
+            g.set(Base_Color=(0.5, 0.14, 0.005, 1), Roughness=0.2, Coat_Weight=1.0, Coat_Roughness=0.05, Emission_Color=(1.0, 0.3, 0.01, 1), Emission_Strength=0.35)
+            assign(part, g.mat)
+        pin_parts.append(part)
+    needle = base.lathe("Needle", [(0.0, 0.115), (0.004, 0.115), (0.0035, 0.135), (0.0, 0.14)], 24)
+    assign(needle, Mat("Cap").set(Base_Color=(0.6, 0.05, 0.03, 1), Roughness=0.4).mat)
+    pin_parts.append(needle)
+    pin = bpy.data.objects.new("Pin", None)
+    bpy.context.scene.collection.objects.link(pin)
+    for p in pin_parts:
+        p.parent = pin
+    # Lying across the plate face below the barbell, in the plate's own frame.
+    pin.parent = bpy.data.objects["PlatePivot"]
+    pin.scale = (1.6, 1.6, 1.6)
+    pin.location = (-0.09, -0.16, 0.034)
+    pin.rotation_euler = (0, math.radians(90), math.radians(20))
+    parts += pin_parts
+    # Amber light off the pin onto the plate.
+    glow = bpy.data.lights.new("PinGlow", "POINT")
+    glow.energy = 3.0
+    glow.color = (1.0, 0.55, 0.15)
+    glow.shadow_soft_size = 0.02
+    gobj = bpy.data.objects.new("PinGlow", glow)
+    bpy.context.scene.collection.objects.link(gobj)
+    gobj.parent = bpy.data.objects["PlatePivot"]
+    gobj.location = (0.02, -0.11, 0.07)
+    return parts, dict(azimuth=-12, elevation=8, exposure=-0.35)
+
+
+# --- Local Thugs -------------------------------------------------------------
+
+def build_local_thugs(paths):
+    rng = random.Random(4)
+    # The rag, crumpled flat.
+    folds = [(rng.uniform(-0.12, 0.12), rng.uniform(-0.1, 0.1), rng.uniform(0.012, 0.04), rng.uniform(-0.008, 0.01)) for _ in range(40)]
+
+    def rag_shape(x, y):
+        z = 0.0
+        for fx, fy, r, h in folds:
+            z += h * math.exp(-((x - fx) ** 2 + (y - fy) ** 2) / (r * r))
+        return z + 0.003 * math.sin(x * 90 + y * 40)
+
+    rag = base.grid_sheet("Rag", 0.3, 0.26, 150, 130, rag_shape, 0.003)
+    rm = Mat("Rag")
+    uv = rm.node("ShaderNodeUVMap")
+    tex = rm.image(paths["thug_rag"], uv.outputs["UV"])
+    rm.feed("Base Color", rm.mix(0.5, tex.outputs["Color"], (0.0, 0.0, 0.0), "MULTIPLY"))
+    rm.set(Roughness=1.0, Sheen_Weight=0.15, Sheen_Tint=(1.0, 0.4, 0.35, 1))
+    rm.feed("Normal", rm.bump(rm.noise(900, 3, 0.5), 0.25, 0.0004))
+    assign(rag, rm.mat)
+    parts = [rag]
+
+    # The knuckle duster: a plate with four finger holes, a palm grip below.
+    dust = base.box("Duster", (0.112, 0.036, 0.012), 0.0, location=(0, 0.012, 0.018))
+    holes = []
+    for i in range(4):
+        hole = bpy.data.objects.new("Hole", None)
+        cyl = bpy.data.meshes.new("HoleMesh")
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=0.0105, radius2=0.0105, depth=0.05)
+        bm.to_mesh(cyl)
+        bm.free()
+        hole = bpy.data.objects.new("Hole%d" % i, cyl)
+        bpy.context.scene.collection.objects.link(hole)
+        hole.location = (-0.039 + i * 0.026, 0.008, 0.018)
+        hole.hide_render = True
+        mod = dust.modifiers.new("Hole%d" % i, "BOOLEAN")
+        mod.object = hole
+        mod.operation = "DIFFERENCE"
+        holes.append(hole)
+    bev = dust.modifiers.new("Bevel", "BEVEL")
+    bev.width = 0.0018
+    bev.segments = 3
+    bev.limit_method = "ANGLE"
+    grip = base.box("Grip", (0.1, 0.012, 0.014), 0.004, 4, (0, -0.032, 0.017))
+    struts = [base.box("Strut", (0.01, 0.026, 0.01), 0.002, 3, (x, -0.018, 0.018)) for x in (-0.048, 0.048)]
+    metal = Mat("DusterSteel")
+    n1 = metal.noise(40, 10, 0.7, distortion=0.6)
+    n2 = metal.noise(300, 8, 0.7)
+    edge = metal.edges(0.003, True)
+    rust = metal.mask(metal.math("ADD", n1, metal.math("MULTIPLY", edge, -0.4)), 0.5, 0.58)
+    blood = metal.mask(metal.noise(25, 6, 0.6, distortion=1.5), 0.54, 0.6)
+    steel = metal.mix(metal.mask(n2, 0.3, 0.8), (0.26, 0.25, 0.24), (0.15, 0.145, 0.14))
+    col = metal.mix(rust, steel, metal.ramp(n2, [(0.3, (0.1, 0.03, 0.01)), (0.75, (0.35, 0.12, 0.04))]))
+    col = metal.mix(blood, col, (0.05, 0.004, 0.003))
+    metal.feed("Base Color", col)
+    metal.feed("Metallic", metal.mixf(rust, 1.0, 0.2))
+    metal.feed("Roughness", metal.mixf(blood, metal.mixf(rust, 0.35, 0.8), 0.25))
+    metal.feed("Normal", metal.bump(metal.math("MULTIPLY", rust, n2), 0.4, 0.001))
+    for o in [dust, grip] + struts:
+        assign(o, metal.mat)
+    parts += [dust, grip] + struts
+    # Nails welded on along the top, ground to points, and weld beads.
+    weld = base.rust_metal("Weld", (0.25, 0.22, 0.2), 0.5, 600.0, 0.6)
+    for i in range(4):
+        x = -0.039 + i * 0.026
+        nail = base.lathe("Nail%d" % i, [(0.0, 0.0), (0.0028, 0.0), (0.0026, 0.014), (0.0004, 0.024), (0.0, 0.025)], 16)
+        assign(nail, base.rust_metal("Nail", (0.6, 0.58, 0.55), 0.35, 500.0, 0.3))
+        nail.location = (x + rng.uniform(-0.003, 0.003), 0.028, 0.018)
+        nail.rotation_euler = (math.radians(-90 + rng.uniform(-12, 12)), math.radians(rng.uniform(-10, 10)), 0)
+        bead = base.lathe("Bead%d" % i, [(0.0, -0.002), (0.0055, 0.0), (0.004, 0.003), (0.0, 0.004)], 20)
+        assign(bead, weld)
+        bead.location = (nail.location.x, 0.029, 0.018)
+        bead.rotation_euler = (math.radians(-90), 0, 0)
+        parts += [nail, bead]
+    # Grip wrapped in grimy tape.
+    tape = Mat("GripTape")
+    tape.feed("Base Color", tape.mix(tape.mask(tape.noise(200, 6), 0.3, 0.8), (0.08, 0.075, 0.07), (0.03, 0.028, 0.026)))
+    tape.set(Roughness=0.7)
+    tape.feed("Normal", tape.bump(tape.noise(800, 3), 0.3, 0.0003))
+    pts = [(-0.042 + i * 0.00045, -0.032 + 0.0085 * math.sin(i * 0.9), 0.017 + 0.0095 * math.cos(i * 0.9)) for i in range(186)]
+    parts.append(base.tube("Tape", pts, 0.0024, tape.mat))
+    duster_parts = parts[1:]
+    piv = bpy.data.objects.new("DusterPivot", None)
+    bpy.context.scene.collection.objects.link(piv)
+    for o in duster_parts + holes:
+        o.parent = piv
+    piv.location = (0.0, -0.005, 0.006)
+    piv.scale = (1.55, 1.55, 1.55)
+    piv.rotation_euler = (math.radians(6), math.radians(-4), math.radians(14))
+    pivot("RagPivot", [rag], (0, 0, -8))
+    return parts, dict(azimuth=-10, elevation=48, exposure=-0.6)
+
+
+BUILDERS = {
+    "heights_dwellers": build_heights_dwellers,
+    "kronos_kings": build_kronos_kings,
+    "local_thugs": build_local_thugs,
+}
+
+
+def render(faction_id: str, paths) -> str:
+    base.reset()
+    scene = bpy.context.scene
+    scene.render.resolution_x = SIZE
+    scene.render.resolution_y = SIZE
+    scene.cycles.samples = int(os.environ.get("SAMPLES", "128"))
+    objects, view = BUILDERS[faction_id](paths)
+    bpy.context.view_layer.update()
+    base.frame_camera([o for o in objects if not o.hide_render], view["azimuth"], view["elevation"], 1.12)
+    cam = scene.camera
+    base.rig_lights(cam.data.ortho_scale * 1.6)
+    scene.view_settings.exposure = view.get("exposure", 0.0)
+    os.makedirs(RAW, exist_ok=True)
+    out = os.path.join(RAW, faction_id + ".png")
+    scene.render.filepath = out
+    bpy.ops.render.render(write_still=True)
+    return out
+
+
+if __name__ == "__main__":
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    ids = args or list(BUILDERS)
+    tex = decals.make_all(TEX)
+    for faction in ids:
+        print("rendered", render(faction, tex))

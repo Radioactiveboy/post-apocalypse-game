@@ -20,11 +20,11 @@ const PAGES := [
 	["Equipment", "equipment", "", "Click an item for options  ·  Drag gear onto the body  ·  Right-click to take it off  ·  Drag the figure to turn it"],
 	["Journal", "journal", "J", "Leads to follow up and notes on what you've seen"],
 	["Map", "map", "M", "Ground floor plan  ·  Open units are lit"],
-	["Relations", "relations", "", "Not tracked yet"],
+	["Relations", "relations", "", "Click a group's artwork to see how they see you"],
 ]
 ## Actions that open the menu straight onto a page, or close it if that page is showing.
 const PAGE_ACTIONS := {"inventory": Page.INVENTORY, "journal": Page.JOURNAL, "map": Page.MAP}
-const LOCATION := "Megablock Kessar-9  ·  Zone Cinderfall  ·  Sector 14"
+const LOCATION := "Happy Heights  ·  Zone I-22  ·  Sector 14"
 ## Block PA announcements that cycle along the bottom.
 const ANNOUNCEMENTS: Array[String] = [
 	"Ration Depot 7 is closed until further notice. Queueing outside is prohibited.",
@@ -43,6 +43,7 @@ var _root: Control
 var _gear: GearPages
 var _journal_page: JournalPage
 var _map_page: MapPage
+var _relations_page: RelationsPage
 var _pages: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 var _hint: Label
@@ -61,7 +62,8 @@ func _ready() -> void:
 	_gear.drop_requested.connect(drop_requested.emit)
 	_journal_page = JournalPage.new()
 	_map_page = MapPage.new()
-	_pages = [_gear.inventory_page, _gear.equipment_page, _journal_page, _map_page, RelationsPage.new()]
+	_relations_page = RelationsPage.new()
+	_pages = [_gear.inventory_page, _gear.equipment_page, _journal_page, _map_page, _relations_page]
 
 	var root := DropZone.new()
 	root.menu = self
@@ -108,6 +110,7 @@ func bind(player: Node3D) -> void:
 	_gear.bind(player.inventory, player.equipment, player.stats, player.MODEL_PATH)
 	_journal_page.bind(player.journal)
 	_map_page.set_tracked(player)
+	_relations_page.bind(player.relations)
 
 
 func toggle() -> void:

@@ -44,7 +44,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Ozzo. Been running this stall since the lifts worked. Ozzo's Synth Noodle, best in Kessar-9. Only in Kessar-9, but still the best.",
+			"text": "Ozzo. Been running this stall since the lifts worked. Ozzo's Synth Noodle, best in the Heights. Only in the Heights, but still the best.",
 			"intro": true,
 			"choices_from": "menu",
 		},

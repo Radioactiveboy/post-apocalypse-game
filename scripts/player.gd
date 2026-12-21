@@ -51,6 +51,8 @@ var stats: SurvivalStats
 var inventory := Inventory.new()
 var equipment := Equipment.new()
 var journal := Journal.new()
+## Standing with each faction (see Factions); shown on the Relations page.
+var relations := Relations.new()
 ## True while a menu (the character menu, a conversation, a search) is open:
 ## no moving, looking or hotkeys, and no interact prompt.
 var input_locked := false:
