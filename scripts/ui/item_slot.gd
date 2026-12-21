@@ -13,6 +13,9 @@ var kind := "backpack"
 ## Backpack slot index, or equipment slot id.
 var key: Variant = 0
 var item_id := ""
+## When true a plain left click (press and release without dragging) also
+## sends `clicked`, for windows where clicking an item acts on it (LootMenu).
+var click_to_act := false
 
 var _swatch: Panel
 var _icon: TextureRect
@@ -114,6 +117,9 @@ func _gui_input(event: InputEvent) -> void:
 		if click.button_index == MOUSE_BUTTON_RIGHT or click.shift_pressed or click.double_click:
 			clicked.emit(self, click.button_index if not click.double_click else MOUSE_BUTTON_RIGHT, click.shift_pressed)
 			accept_event()
+	elif click and click_to_act and not click.pressed and click.button_index == MOUSE_BUTTON_LEFT and Rect2(Vector2.ZERO, size).has_point(click.position):
+		clicked.emit(self, MOUSE_BUTTON_LEFT, click.shift_pressed)
+		accept_event()
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:

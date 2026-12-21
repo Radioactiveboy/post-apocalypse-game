@@ -1,11 +1,27 @@
 class_name Stash
 extends Area3D
-## A container the player searches once with the interact key, taking what
-## fits in the backpack. Whatever doesn't fit stays inside for later.
+## A container the player can walk up to and press the interact key on: a
+## locker, a footlocker, a bedroll. That opens a small menu (LootMenu) to
+## search it, look it over or, if it's locked, pick the lock.
+## Bodies are Stashes too (see Corpse), with clothes to strip as well.
 
+## What it's called in prompts and menus ("footlocker", "gang stash").
 @export var label := "footlocker"
 ## Item id to amount.
 @export var contents: Dictionary = {}
+## What you see when you look it over.
+@export_multiline var description := ""
+@export var locked := false
+## 1 to 3: how many pins the lock has past the first two, and how fine the
+## margin is (see LockpickGame).
+@export_range(1, 3) var lock_level := 1
+
+const LOCK_NAMES: Array[String] = ["A cheap tumbler latch", "A sturdy padlock", "A security-grade lock"]
+
+## True once the player has looked inside.
+var searched := false
+## True once the player has picked its lock.
+var picked := false
 
 
 func _ready() -> void:
@@ -18,26 +34,65 @@ func _ready() -> void:
 	add_child(collision)
 
 
+## The name with a capital, for menu headings.
+func title() -> String:
+	return label.capitalize() if label == label.to_lower() else label
+
+
 func prompt() -> String:
-	if contents.is_empty():
-		return ""  # Nothing left, so nothing to offer.
-	return "[E] Search %s" % label
+	if locked:
+		return "[E] %s  (locked)" % title()
+	if searched and contents.is_empty():
+		return "[E] %s  (empty)" % title()
+	return "[E] %s" % title()
 
 
 func interact(player: Node) -> void:
-	var found: Array[String] = []
-	for id: String in contents.keys():
-		var added: int = player.inventory.add(id, contents[id])
-		if added <= 0:
-			continue
-		var item_name := Items.display_name(id).to_lower()
-		found.append(item_name if added == 1 else "%d %s" % [added, item_name])
-		contents[id] -= added
+	LootMenu.open_for(self, player)
+
+
+## Text for the Examine option.
+func examine_text() -> String:
+	var lines: PackedStringArray = []
+	lines.append(description if description != "" else "A %s, scuffed and dented like everything else down here." % label)
+	if locked:
+		lines.append(LOCK_NAMES[lock_level - 1] + ". Someone wanted this kept shut.")
+	elif searched and contents.is_empty():
+		lines.append("You've already been through it. Nothing left.")
+	return "\n\n".join(lines)
+
+
+func lock_name() -> String:
+	return LOCK_NAMES[clampi(lock_level, 1, 3) - 1]
+
+
+## The contents as an ordered list of stacks, for the loot window.
+func stacks() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for id: String in Items.DEFS:
+		var left: int = contents.get(id, 0)
+		while left > 0:
+			var take := mini(left, Items.max_stack(id))
+			result.append({"id": id, "count": take})
+			left -= take
+	return result
+
+
+## Moves up to `amount` of an item into the player's backpack. Returns how
+## many went in.
+func take(id: String, amount: int, inventory: Inventory) -> int:
+	var added := inventory.add(id, mini(amount, int(contents.get(id, 0))))
+	if added > 0:
+		contents[id] = int(contents[id]) - added
 		if contents[id] <= 0:
 			contents.erase(id)
-	if found.is_empty():
-		player.message.emit("No room in your backpack")
-	elif contents.is_empty():
-		player.message.emit("Found %s" % ", ".join(found))
-	else:
-		player.message.emit("Found %s, backpack full" % ", ".join(found))
+	return added
+
+
+## Puts a backpack stack in here.
+func store(index: int, inventory: Inventory) -> bool:
+	var taken := inventory.take_from_slot(index, 999)
+	if taken.is_empty():
+		return false
+	contents[taken["id"]] = int(contents.get(taken["id"], 0)) + int(taken["count"])
+	return true

@@ -11,6 +11,14 @@ const DEFS := {
 	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3", "weight": 0.8, "stack": 3, "short": "+"},
 	"scrap": {"name": "Scrap metal", "color": Color(0.5, 0.5, 0.52), "weight": 1.5, "stack": 20, "short": "Scrap"},
 	"straw_hat": {"name": "Straw hat", "color": Color(0.85, 0.72, 0.42), "weight": 0.3, "stack": 1, "equip": "head", "short": "Hat", "description": "Keeps the sun off. Barely."},
+	"lockpick": {"name": "Lockpick", "color": Color(0.7, 0.72, 0.76), "weight": 0.02, "stack": 20, "short": "Pick", "description": "A bent sliver of spring steel. Snaps if you force it."},
+	# What the Kronos Kings wear, and what you can strip off them.
+	"kings_rag": {"name": "Kings rag", "color": Color(0.45, 0.08, 0.07), "weight": 0.1, "stack": 1, "equip": "face", "short": "Rag", "description": "Blood-red cloth tied over the mouth. Kronos Kings colours. Smells of him."},
+	"stained_sweater": {"name": "Stained knit sweater", "color": Color(0.42, 0.24, 0.2), "weight": 0.9, "stack": 1, "equip": "torso", "short": "Knit", "description": "Moth-eaten wool, stiff with old blood. Not all of it his."},
+	"knuckle_wraps": {"name": "Knuckle wraps", "color": Color(0.38, 0.33, 0.3), "weight": 0.2, "stack": 1, "equip": "hands", "short": "Wraps", "description": "Grimy wraps, split across the knuckles from use."},
+	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "stack": 1, "equip": "legs", "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
+	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "stack": 1, "equip": "back", "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
+	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "stack": 1, "equip": "feet", "short": "Boots", "description": "Heavy, studded, still warm inside."},
 }
 
 ## The order items show in the HUD and the action that uses each.

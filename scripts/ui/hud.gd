@@ -1,12 +1,10 @@
 class_name Hud
 extends CanvasLayer
-## Character card (headshot and survival icons), inventory, interaction prompt and death screen.
-## Built in code; call bind() with the player's stats and inventory.
+## Character card (headshot and survival icons), interaction prompt and death screen.
+## Built in code; call bind() with the player's stats.
 
 var _stats: SurvivalStats
-var _inventory: Inventory
 var _card: CharacterCard
-var _inventory_label: Label
 var _prompt_label: Label
 var _message_label: Label
 var _death_panel: ColorRect
@@ -23,11 +21,6 @@ func _ready() -> void:
 	_card = CharacterCard.new()
 	_card.position = Vector2(16, 16)
 	root.add_child(_card)
-
-	_inventory_label = _make_label(16)
-	_inventory_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_KEEP_SIZE, 20)
-	_inventory_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root.add_child(_inventory_label)
 
 	_prompt_label = _make_label(20)
 	_prompt_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, 120)
@@ -69,14 +62,11 @@ func _process(delta: float) -> void:
 			_message_label.text = ""
 
 
-func bind(stats: SurvivalStats, inventory: Inventory) -> void:
+func bind(stats: SurvivalStats) -> void:
 	_stats = stats
-	_inventory = inventory
 	stats.changed.connect(_refresh_stats)
-	inventory.changed.connect(_refresh_inventory)
 	_card.bind(stats)
 	_refresh_stats()
-	_refresh_inventory()
 
 
 ## Shows this model's headshot, wearing this equipment, on the character card.
@@ -103,18 +93,6 @@ func show_message(text: String, seconds: float = 2.5) -> void:
 
 func _refresh_stats() -> void:
 	_death_panel.visible = _stats.dead
-
-
-func _refresh_inventory() -> void:
-	var lines: PackedStringArray = []
-	for id: String in Items.DEFS:
-		var count := _inventory.count(id)
-		if count == 0:
-			continue
-		var key: String = Items.DEFS[id].get("key", "")
-		var prefix := "[%s] " % key if key != "" else ""
-		lines.append("%s%s x%d" % [prefix, Items.display_name(id), count])
-	_inventory_label.text = "\n".join(lines) if not lines.is_empty() else "Inventory empty"
 
 
 func _make_label(size: int) -> Label:

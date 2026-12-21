@@ -247,12 +247,6 @@ func build_corner_room(root: Node3D, side: int) -> void:
 	light.position = c + Vector3(0.0, 4.5, 0.0)
 	root.add_child(PracticalLight.make(light, PracticalLight.Kind.FLUORESCENT if kind != "squat" else PracticalLight.Kind.STEADY))
 	level.add_hook("atmo_dust", frame * (c + Vector3(1.5, 3.0, 1.5)), {"extents": Vector3(5.5, 3.0, 5.5), "strength": 0.7})
-	# Something worth finding in every room.
-	var loot := ["scrap", "medkit", "water", "canned_food"]
-	var pickup := Pickup.new()
-	pickup.item_id = loot[side]
-	pickup.position = c + Vector3(3.0, 0.0, -3.0)
-	root.add_child(pickup)
 
 
 func _shelf_row(batch: MeshBatch, material: Material, xform: Transform3D) -> void:
@@ -503,7 +497,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			GrimeKit.model(root, "old_tyre", c + Vector3(4.8, 0.0, -1.8), 20.0)
 			GrimeKit.model(root, "rusted_wheel_rim_01", c + Vector3(-1.8, 0.0, 0.9), 40.0, 1.0, false)
 			MegablockKit.decal(root, "oil", c + Vector3(-2.4, 0.0, -1.6), Vector3(2.4, 0.0, 2.0), 30.0)
-			_pickup(root, "scrap", c + Vector3(-3.4, 0.0, 0.6))
 		"water":
 			title = "WATER RECLAM. B"
 			light_color = Color(0.7, 0.85, 1.0)
@@ -524,7 +517,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			for z: float in [-1.0, 1.4]:
 				level.add_hook("atmo_drip", frame * (c + Vector3(-1.6, ROOM_CEILING - 0.1, z)))
 			level.add_hook("atmo_hum", frame * (c + Vector3(-3.7, 1.5, 0.0)), {"strength": 0.8})
-			_pickup(root, "water", c + Vector3(5.0, 0.0, 3.3))
 		"clinic":
 			title = "FREE CLINIC"
 			light_color = Color(0.85, 0.95, 0.9)
@@ -567,7 +559,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			MegablockKit.cable_run(root, c + Vector3(-1.0, ROOM_CEILING + 0.4, -2.0), c + Vector3(-0.6, 1.8, -1.4), 0.2, 2)
 			level.add_hook("atmo_falling_debris", frame * (c + Vector3(-2.0, Megablock.CEILING - 0.5, 0.0)))
 			level.add_hook("atmo_dust", frame * (c + Vector3(-2.0, 3.0, 0.0)), {"extents": Vector3(3.0, 3.0, 3.5), "strength": 1.0})
-			_pickup(root, "canned_food", c + Vector3(4.8, 0.0, -3.0))
 		"dorm":
 			title = "BUNKS 6C"
 			light_color = Color(1.0, 0.8, 0.6)
@@ -613,7 +604,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 				var z := -half.y + 0.02 if i % 2 == 0 else half.y - 0.02
 				batch.quad(paper, Vector2(0.15, 0.5), Transform3D(Basis(Vector3.UP, 0.0 if i % 2 == 0 else PI), c + Vector3(-5.0 + floorf(i / 2.0) * 0.5, 1.7 + _rng.randf_range(-0.3, 0.3), z)))
 			_spray(root, "THE SHARD PROVIDES", c + Vector3(-half.x + 0.02, 3.2, 0.0), 90.0, 0.008)
-			_pickup(root, "water", c + Vector3(-3.9, 0.0, 2.6))
 		"cold_store":
 			title = "COLD STORE 2"
 			light_color = Color(0.7, 0.85, 1.0)
@@ -633,7 +623,6 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			GrimeKit.model(root, "plastic_crate_03", c + Vector3(4.9, 0.0, -3.0), 5.0)
 			GrimeKit.model(root, "plastic_crate_03", c + Vector3(4.9, 0.0, -2.0), -12.0)
 			MegablockKit.decal(root, "puddle", c + Vector3(-3.6, 0.0, 0.0), Vector3(2.0, 0.0, 5.0))
-			_pickup(root, "canned_food", c + Vector3(-2.3, 0.0, 3.4))
 	batch.build(root, "BackRoom_" + kind.to_pascal_case())
 	MegablockKit.litter(root, c + Vector3(-1.5, 0.0, 0.0), 3.5, 30, 1300 + side * 3 + int(east))
 	MegablockKit.wall_decal(root, "rust_streak", c + Vector3(2.0, 2.4, half.y - 0.01), Vector2(1.6, 2.6), 180.0)
@@ -755,8 +744,6 @@ func _corner_yard(batch: MeshBatch, root: Node3D, side: int) -> void:
 	if side % 2 == 0:
 		level.burn_barrel(root, c + Vector3(0.5, 0.0, -0.5))
 	_lane_lamp(root, c + Vector3(0.0, 5.2, 0.0), Color(1.0, 0.6, 0.3), PracticalLight.Kind.STEADY)
-	var loot := ["scrap", "water", "canned_food", "medkit"]
-	_pickup(root, loot[side], c + Vector3(3.0, 0.0, -3.4))
 	level.add_hook("atmo_dust", frame * (c + Vector3(0.0, 3.0, 0.0)), {"extents": Vector3(6.0, 3.0, 6.0), "strength": 0.6})
 
 
@@ -844,9 +831,3 @@ func _stash(root: Node3D, label_text: String, contents: Dictionary, pos: Vector3
 	stash.position = pos
 	root.add_child(stash)
 
-
-func _pickup(root: Node3D, item: String, pos: Vector3) -> void:
-	var pickup := Pickup.new()
-	pickup.item_id = item
-	pickup.position = pos
-	root.add_child(pickup)

@@ -85,9 +85,6 @@ const FRONT_STYLES := {
 	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded", Vector2i(2, 7): "burnt",
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
-const LOOT_COUNT := 24
-## Rarer items are listed fewer times.
-const LOOT_TABLE: Array[String] = ["canned_food", "canned_food", "canned_food", "water", "water", "water", "medkit", "scrap", "scrap"]
 const FOUNTAIN_RADIUS := 6.0
 
 var _rng := RandomNumberGenerator.new()
@@ -121,7 +118,6 @@ func _ready() -> void:
 	_build_benches()
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
-	_add_loot()
 	_add_townsfolk()
 
 
@@ -967,7 +963,7 @@ func _hauler(pos: Vector3, heading: float) -> void:
 	_clear_world(pos, 3.5)
 
 
-# --- Hooks and loot --------------------------------------------------------
+# --- Hooks ------------------------------------------------------------------
 
 func _add_atmosphere_hooks() -> void:
 	_hook("atmo_dust", Vector3(0.0, 8.0, 0.0), {"extents": Vector3(ATRIUM_HALF, 8.0, ATRIUM_HALF)})
@@ -1007,32 +1003,6 @@ func _is_clear(pos: Vector3) -> bool:
 		if rect.has_point(Vector2(pos.x, pos.z)):
 			return false
 	return true
-
-
-## Loot scattered over the atrium and concourse (the open shops have their
-## own lockers). The first few land near the spawn.
-func _add_loot() -> void:
-	var loot := _group_node("Loot")
-	var placed := 0
-	var tries := 0
-	while placed < LOOT_COUNT and tries < 500:
-		tries += 1
-		var pos: Vector3
-		if placed < 3:
-			pos = Vector3(_rng.randf_range(-6.0, 6.0), 0.0, _rng.randf_range(22.0, 30.0))
-		elif _rng.randf() < 0.5:
-			pos = Vector3(_rng.randf_range(-16.0, 16.0), 0.0, _rng.randf_range(-16.0, 16.0))
-		else:
-			var side := _rng.randi() % 4
-			pos = side_frame(side) * Vector3(_rng.randf_range(-30.0, 30.0), 0.0, _rng.randf_range(21.0, 30.5))
-		if not _is_clear(pos):
-			continue
-		var pickup := Pickup.new()
-		pickup.item_id = LOOT_TABLE[_rng.randi() % LOOT_TABLE.size()]
-		pickup.position = pos
-		loot.add_child(pickup)
-		_clear_world(pos, 0.8)
-		placed += 1
 
 
 # --- People ----------------------------------------------------------------

@@ -15,7 +15,8 @@ are also uploaded to a private itch.io page.
 3. Press F5.
 
 Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
-(click to capture the mouse, Esc to release it). E picks up loot,
+(click to capture the mouse, Esc to release it). E opens doors, talks, and
+opens the search menu on containers and bodies,
 1 eats, 2 drinks, 3 uses a first aid kit. U opens the character menu
 (Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
 switch tabs). Left click punches: a jab, then a cross if you click again
@@ -93,6 +94,26 @@ Drag a stack onto another slot to move it, onto the same item to stack it, or
 onto the hazard-striped patch (or outside the panels) to drop it on the ground; Shift+click splits a stack in half,
 and Sort merges and tidies everything. Right-click uses food, water and medkits,
 or puts on and takes off wearable items. Loot that doesn't fit stays where it is.
+
+## Searching, lock picking and looting bodies
+
+Nothing lies loose on the floor: loot is in containers and on bodies. Press E
+on one for a small menu (`scripts/loot/loot_menu.gd`): **Search** opens it
+next to your backpack (click an item to take it, click one of yours to leave
+it there, R takes everything), **Examine** describes it, and a locked one
+offers **Pick the lock** if you have lockpicks. A body (the thug, once he's
+down) opens like your Equipment tab: his clothes on his figure, which you
+strip off him piece by piece, and his pockets below.
+
+Lock picking (`scripts/loot/lockpick_game.gd`) shows a cutaway pin tumbler
+lock. Move the pick between pins with the mouse or A/D and hold the left
+button (or W) to lift. One pin at a time binds: you feel it as a tick and a
+tremor, and loose pins fly up and fall straight back. Let go when the binding
+pin's gap sits on the glowing shear line and it sets. Lift too far and the
+pick strains; strain it too much and it snaps, costing a pick and letting a
+pin slip. Locks have 3 to 5 pins (`Stash.lock_level`). You start with five
+lockpicks, and there's a locked militia footlocker by the burn barrel in the
+gate hall to try them on.
 
 The Equipment tab has slots for head, face, torso, hands, legs, feet and back,
 with the backpack alongside so you can drag gear on and off. You start with a

@@ -70,6 +70,29 @@ static func build_visual(item_id: String) -> Node3D:
 			var box := BoxMesh.new()
 			box.size = Vector3(0.35, 0.18, 0.25)
 			mesh = box
+		"lockpick":
+			return _lockpick_visual(material)
+		"scrap_pauldron":
+			var shell := SphereMesh.new()
+			shell.radius = 0.16
+			shell.height = 0.12
+			shell.is_hemisphere = true
+			material.metallic = 0.7
+			material.roughness = 0.55
+			mesh = shell
+		"hobnail_boots":
+			var boot := BoxMesh.new()
+			boot.size = Vector3(0.14, 0.2, 0.32)
+			material.metallic = 0.0
+			material.roughness = 0.85
+			mesh = boot
+		"stained_sweater", "patched_trousers", "kings_rag", "knuckle_wraps":
+			# Folded cloth: a soft, flat bundle.
+			var cloth := BoxMesh.new()
+			cloth.size = Vector3(0.36, 0.07, 0.28) if item_id != "kings_rag" and item_id != "knuckle_wraps" else Vector3(0.26, 0.04, 0.18)
+			material.roughness = 1.0
+			material.metallic = 0.0
+			mesh = cloth
 		_:
 			var plate := BoxMesh.new()
 			plate.size = Vector3(0.4, 0.05, 0.3)
@@ -78,3 +101,34 @@ static func build_visual(item_id: String) -> Node3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	return instance
+
+
+## A thin steel pick with a bent tip and a wrapped grip.
+static func _lockpick_visual(material: StandardMaterial3D) -> Node3D:
+	material.metallic = 0.9
+	material.roughness = 0.3
+	var root := Node3D.new()
+	var shaft := BoxMesh.new()
+	shaft.size = Vector3(0.36, 0.012, 0.018)
+	shaft.material = material
+	var shaft_mesh := MeshInstance3D.new()
+	shaft_mesh.mesh = shaft
+	root.add_child(shaft_mesh)
+	var tip := BoxMesh.new()
+	tip.size = Vector3(0.012, 0.05, 0.018)
+	tip.material = material
+	var tip_mesh := MeshInstance3D.new()
+	tip_mesh.mesh = tip
+	tip_mesh.position = Vector3(0.174, 0.02, 0.0)
+	root.add_child(tip_mesh)
+	var wrap := StandardMaterial3D.new()
+	wrap.albedo_color = Color(0.35, 0.12, 0.08)
+	wrap.roughness = 1.0
+	var grip := BoxMesh.new()
+	grip.size = Vector3(0.12, 0.03, 0.035)
+	grip.material = wrap
+	var grip_mesh := MeshInstance3D.new()
+	grip_mesh.mesh = grip
+	grip_mesh.position = Vector3(-0.12, 0.0, 0.0)
+	root.add_child(grip_mesh)
+	return root

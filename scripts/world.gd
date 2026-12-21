@@ -8,6 +8,7 @@ func _ready() -> void:
 	InputSetup.register()
 	_add_level()
 	_add_training_dummy()
+	_add_starting_locker()
 	_add_hud()
 	_add_thug()
 	_add_music()
@@ -45,6 +46,24 @@ func _add_training_dummy() -> void:
 	add_child(dummy)
 
 
+## A locked footlocker by the burn barrel in the gate hall, for trying out
+## lock picking (the player starts with a few picks, see Player.STARTING_ITEMS).
+func _add_starting_locker() -> void:
+	var pos := Vector3(5.5, 0.0, 39.8)
+	var crate := MegablockKit.crate(self, pos, -90.0, "military")
+	if crate:
+		crate.name = "StartingLockerCrate"
+	var stash := Stash.new()
+	stash.name = "StartingLocker"
+	stash.label = "militia footlocker"
+	stash.description = "An old militia footlocker, olive paint flaking off the steel. Someone's scratched KINGS KEEP OUT into the lid and hung a fat padlock off the hasp."
+	stash.locked = true
+	stash.lock_level = 2
+	stash.contents = {"medkit": 1, "water": 2, "canned_food": 2, "lockpick": 2}
+	stash.position = pos
+	add_child(stash)
+
+
 ## A Kronos Kings thug hanging about in the mouth of their alley off the
 ## south concourse, just west of the gate hall, under the gang's red lamp
 ## (see Megablock.THUG_ALLEY). He's in plain view from the concourse; walking
@@ -79,7 +98,7 @@ func _add_hud() -> void:
 	var hud := Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
-	hud.bind(player.stats, player.inventory)
+	hud.bind(player.stats)
 	hud.set_portrait_model(player.MODEL_PATH, player.equipment)
 	player.prompt_changed.connect(hud.set_prompt)
 	player.message.connect(hud.show_message)

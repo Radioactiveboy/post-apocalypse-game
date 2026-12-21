@@ -15,6 +15,25 @@ const TINTS := {
 }
 ## Meshes left off: the hair (he's shaved).
 const HIDDEN_PARTS: Array[String] = ["short02"]
+## Equipment slot -> the part of him that shows it (a mesh name part, or one
+## of the pieces strapped on below), so stripping his body takes it off him.
+const WORN_PARTS := {
+	"face": "facerag",
+	"torso": "sweater",
+	"hands": "gloves",
+	"legs": "pants",
+	"feet": "boots",
+	"back": "shoulderplate",
+}
+## What he has on: equipment slot -> item id (see Items).
+const OUTFIT := {
+	"face": "kings_rag",
+	"torso": "stained_sweater",
+	"hands": "knuckle_wraps",
+	"legs": "patched_trousers",
+	"feet": "hobnail_boots",
+	"back": "scrap_pauldron",
+}
 const RAG_COLOR := Color(0.32, 0.07, 0.06)
 const METAL_COLOR := Color(0.38, 0.34, 0.3)
 
@@ -44,6 +63,22 @@ static func apply(model: Node3D) -> void:
 	if skeleton:
 		_attach(skeleton, "head", _face_rag())
 		_attach(skeleton, "upperarm_l", _shoulder_plate())
+
+
+## Shows the parts of his outfit still in `equipment` and hides the rest, so
+## a looted body lies there in whatever it was left in.
+static func show_worn(model: Node3D, equipment: Equipment) -> void:
+	for node in model.find_children("*", "", true, false):
+		var node_3d := node as Node3D
+		if node_3d == null or not (node_3d is MeshInstance3D or node_3d.name in ["FaceRag", "ShoulderPlate"]):
+			continue
+		var node_name := node_3d.name.to_lower()
+		if _matches(node_name, HIDDEN_PARTS):
+			continue
+		for slot: String in WORN_PARTS:
+			if node_name.contains(WORN_PARTS[slot]):
+				node_3d.visible = equipment.get_item(slot) != ""
+				break
 
 
 static func _matches(text: String, parts: Array[String]) -> bool:
