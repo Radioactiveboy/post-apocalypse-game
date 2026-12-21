@@ -72,6 +72,10 @@ func _add_first_quest() -> void:
 	quest.name = "GetHomeQuest"
 	add_child(quest)
 	quest.bind(player, player.quests, tracker)
+	var kings_cut := KingsCutQuest.new()
+	kings_cut.name = "KingsCutQuest"
+	add_child(kings_cut)
+	kings_cut.bind(player.quests, tracker, get_node_or_null("Megablock") as Node3D)
 
 
 func _add_level() -> void:

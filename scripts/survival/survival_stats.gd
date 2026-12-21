@@ -6,6 +6,8 @@ extends Node
 
 signal changed
 signal died
+## A stim (Kronos) kicked in, or wore off.
+signal stim_changed(active: bool)
 
 const MAX_VALUE := 100.0
 const HUNGER_PER_SECOND := 100.0 / (20.0 * 60.0)  # Empty after 20 minutes.
@@ -33,6 +35,11 @@ var time_dead := 0.0
 var cause_of_death := ""
 
 var _since_stamina_use := 0.0
+## Seconds left on a stim (Kronos), and what it does while it lasts: punch
+## damage scale, stamina cost scale. Stamina also comes back faster.
+var stim_left := 0.0
+var _stim_strength := 1.0
+var _stim_endurance := 1.0
 
 
 func _process(delta: float) -> void:
@@ -52,9 +59,14 @@ func _process(delta: float) -> void:
 			health_change = HEALTH_REGEN
 		health = clampf(health + health_change * delta, 0.0, MAX_VALUE)
 
+	if stim_left > 0.0:
+		stim_left = maxf(stim_left - delta, 0.0)
+		if stim_left <= 0.0:
+			stim_changed.emit(false)
 	_since_stamina_use += delta
 	if _since_stamina_use > STAMINA_REGEN_DELAY:
-		stamina = minf(stamina + STAMINA_REGEN * delta, MAX_VALUE)
+		var regen := STAMINA_REGEN * (1.0 / _stim_endurance if stim_left > 0.0 else 1.0)
+		stamina = minf(stamina + regen * delta, MAX_VALUE)
 	if exhausted and stamina >= EXHAUSTED_RECOVER:
 		exhausted = false
 
@@ -71,12 +83,39 @@ func can_sprint() -> bool:
 func use_stamina(amount: float) -> bool:
 	if dead or exhausted or stamina <= 0.0:
 		return false
-	stamina = maxf(stamina - amount, 0.0)
+	stamina = maxf(stamina - amount * endurance_scale(), 0.0)
 	_since_stamina_use = 0.0
 	if stamina <= 0.0:
 		exhausted = true
 	changed.emit()
 	return true
+
+
+## Scales punch damage: above 1 while a stim lasts.
+func strength_scale() -> float:
+	return _stim_strength if stim_left > 0.0 else 1.0
+
+
+## Scales stamina costs: below 1 while a stim lasts.
+func endurance_scale() -> float:
+	return _stim_endurance if stim_left > 0.0 else 1.0
+
+
+## A combat stim (see Items "stim"): stronger and tireless for a while, and
+## thirsty. Another dose restarts the clock rather than stacking.
+func take_stim(stim: Dictionary) -> void:
+	if dead:
+		return
+	var was_on := stim_left > 0.0
+	stim_left = float(stim.get("seconds", 60.0))
+	_stim_strength = float(stim.get("strength", 1.0))
+	_stim_endurance = float(stim.get("endurance", 1.0))
+	thirst = maxf(thirst - float(stim.get("thirst", 0.0)), 0.0)
+	stamina = MAX_VALUE
+	exhausted = false
+	changed.emit()
+	if not was_on:
+		stim_changed.emit(true)
 
 
 func eat(amount: float) -> void:
@@ -111,6 +150,7 @@ func reset() -> void:
 	thirst = 80.0
 	exhausted = false
 	dead = false
+	stim_left = 0.0
 	time_alive = 0.0
 	time_dead = 0.0
 	cause_of_death = ""

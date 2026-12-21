@@ -212,6 +212,7 @@ func _apply(node: Dictionary) -> void:
 	if node.get("intro", false):
 		DialogueState.meet(_npc.npc_id)
 	_set_flags(node.get("set", []))
+	_story(node)
 	var gifts: Dictionary = node.get("give", {})
 	for id: String in gifts:
 		var inventory: Inventory = _player.get("inventory")
@@ -324,6 +325,7 @@ func _pick(index: int) -> void:
 	if _greys_out(choice):
 		DialogueState.set_flag(_said_flag(choice))
 	_set_flags(choice.get("set", []))
+	_story(choice)
 	if choice.has("shop"):
 		# Straight on to the trading window, still facing them.
 		var npc := _npc
@@ -403,6 +405,20 @@ func _set_flags(flags: Variant) -> void:
 	elif flags is Array:
 		for flag: String in flags:
 			DialogueState.set_flag(flag)
+
+
+## Quests moved on and standing changed by a node or a choice.
+func _story(entry: Dictionary) -> void:
+	if entry.has("quest"):
+		var quests: QuestLog = _player.get("quests")
+		var step: Array = entry["quest"]
+		if quests:
+			quests.set_stage(step[0], step[1])
+	var standings: Dictionary = entry.get("relation", {})
+	var relations: Relations = _player.get("relations")
+	for faction: String in standings:
+		if relations:
+			relations.change(faction, int(standings[faction]))
 
 
 func _tell_player(text: String) -> void:

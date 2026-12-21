@@ -5,7 +5,9 @@ extends RefCounted
 ## "weight" is in kg per item, "stack" is how many fit in one backpack slot,
 ## "equip" names the equipment slot a wearable item goes in, and "value" is
 ## what it's worth in Imperial Kin (see Traders for buying and selling); an
-## item with no value can't be sold.
+## item with no value can't be sold. "stim" makes a usable combat stim:
+## {seconds, strength (punch damage scale), endurance (stamina cost scale),
+## thirst (water it costs you)}, see SurvivalStats.take_stim().
 
 const DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
@@ -31,6 +33,10 @@ const DEFS := {
 	"bandage_roll": {"name": "Bandage roll", "heal": 15.0, "color": Color(0.85, 0.82, 0.72), "weight": 0.1, "value": 5, "stack": 5, "short": "Band", "description": "A roll of grey gauze, sealed in waxed paper. Probably clean."},
 	"wrist_chrono": {"name": "Wrist chrono", "color": Color(0.75, 0.62, 0.35), "weight": 0.1, "value": 28, "stack": 1, "short": "Chrono", "description": "A wind-up chrono on a cracked leather strap, brass gone green at the edges. Still keeps shift time."},
 	"data_slate": {"name": "Cracked data-slate", "color": Color(0.3, 0.45, 0.4), "weight": 0.6, "value": 12, "stack": 1, "short": "Slate", "description": "A hand-held slate with a spidered screen. It still boots, to a lock screen in someone else's name."},
+	# The Kronos Kings' combat stim (Brask pays you in it).
+	"kronos": {"name": "Kronos", "stim": {"seconds": 120.0, "strength": 1.5, "endurance": 0.5, "thirst": 15.0}, "color": Color(0.95, 0.62, 0.22), "weight": 0.1, "value": 45, "stack": 5, "short": "Kronos", "description": "A brass auto-injector of amber Kronos, CORP. MINING DIVISION still stamped on the barrel. Made to keep crystal miners swinging through three shifts. Hits like a hauler and leaves you parched."},
+	# Collected for the Kings from the laundrette on Floor 1 (BraskJob).
+	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
 	"brass_lighter": {"name": "Brass lighter", "color": Color(0.8, 0.62, 0.3), "weight": 0.08, "value": 8, "stack": 1, "short": "Light", "description": "A heavy flip-top lighter, the aquila worn off the lid by somebody's thumb."},
 }
 
@@ -48,7 +54,7 @@ static func display_name(id: String) -> String:
 
 static func is_usable(id: String) -> bool:
 	var def: Dictionary = DEFS.get(id, {})
-	return def.has("eat") or def.has("drink") or def.has("heal")
+	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim")
 
 
 static func weight(id: String) -> float:
@@ -89,6 +95,9 @@ static func describe(id: String) -> String:
 		lines.append("Water +%d" % int(def["drink"]))
 	if def.has("heal"):
 		lines.append("Health +%d" % int(def["heal"]))
+	if def.has("stim"):
+		var stim: Dictionary = def["stim"]
+		lines.append("Punches +%d%%, stamina costs -%d%% for %d s" % [roundi((float(stim["strength"]) - 1.0) * 100.0), roundi((1.0 - float(stim["endurance"])) * 100.0), int(stim["seconds"])])
 	if def.has("equip"):
 		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
 	if value(id) > 0:
@@ -106,3 +115,5 @@ static func apply(id: String, stats: SurvivalStats) -> void:
 		stats.drink(def["drink"])
 	if def.has("heal"):
 		stats.heal(def["heal"])
+	if def.has("stim"):
+		stats.take_stim(def["stim"])

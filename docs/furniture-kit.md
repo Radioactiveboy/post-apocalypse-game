@@ -68,10 +68,17 @@ lights each mesh with a handful of lights.
 | `pendant_lamp(parent, pos, drop, color, energy, light_range, kind)` | The HD enamel pendant hung `drop` below a ceiling point, with a `PracticalLight`. |
 | `ceiling_fan(parent, pos, turns_per_second)` | The HD ceiling fan hung from a ceiling point, blades turning. |
 
+## Laundry
+
+| Call | What you get |
+| --- | --- |
+| `washing_machine(parent, pos, rot_y_deg, tint, running, broken, number, rng_seed)` | Coin-op front loader: enamel body, chrome porthole and drum, raked panel with dial, coin slot and lamp. `running` adds suds and turning washing; `broken` tapes an OUT OF ORDER sign on. Solid. |
+| `dryer_stack(parent, pos, rot_y_deg, tint, running, number)` | Two tumble dryers stacked on one frame, big portholes, lint traps and coin boxes; the top drum glows warm when `running`. Solid. |
+
 ## Materials
 
 `cast_concrete()`, `gunmetal()`, `steel()`, `paint(tint)`, `bright_metal()`,
-`black_iron()`, `vinyl(color)`, `cloth(color)` (two-sided), `glow(color,
+`black_iron()`, `glass()`, `vinyl(color)`, `cloth(color)` (two-sided), `glow(color,
 strength)` and `screen(color, strength)` (scanline phosphor, unshaded). All
 cached.
 
@@ -105,6 +112,7 @@ Place these with `GrimeKit.model(parent, id, pos, rot_y_deg, scale, solid)`:
 | `portable_searchlight`, `portable_generator` | Site kit |
 | `worn_metal_rack`, `metal_tool_chest`, `tool_cart` | Workshop storage |
 | `standing_chalkboard_01` | A-board for a menu or notices |
+| `bleach_bottle`, `multi_cleaner_5_litre`, `wicker_basket_01`, `WetFloorSign_01`, `wall_clock` | Laundrette clutter: bleach, a jug of cleaner, a washing basket, a wet floor sign, a wall clock |
 | `street_rat` | A rat |
 
 All use 512 px textures to keep the web build light (about 15 MB for the

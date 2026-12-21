@@ -1683,6 +1683,150 @@ def build_brass_lighter(paths):
     return parts, dict(azimuth=0, elevation=18)
 
 
+def build_kronos(paths):
+    """A chunky corp auto-injector: red safety cap over the needle end, a
+    labelled barrel with a window onto the glowing amber dose, a knurled steel
+    grip and a brass thumb plunger. Lies on its side, needle toward camera."""
+    r = 0.0125
+    # Needle-end cap: red rubberised plastic with grip ribs.
+    cap_prof = [(0.0, 0.0), (r * 0.72, 0.0), (r * 0.9, 0.003), (r * 0.95, 0.022), (r * 1.02, 0.024), (r * 1.02, 0.03), (0.0, 0.03)]
+    cap = lathe("Cap", cap_prof, 96, radial=lambda th, z: 1.0 + (0.035 * max(0.0, math.cos(th * 16)) ** 3 if 0.004 < z < 0.021 else 0.0))
+    c = Mat("CapRed")
+    wear = c.edges(0.0015, True)
+    c.feed("Base Color", c.mix(c.mask(wear, 0.2, 0.7), (0.16, 0.008, 0.006), (0.4, 0.1, 0.06)))
+    c.feed("Roughness", c.math("ADD", 0.42, c.math("MULTIPLY", c.noise(200, 4), 0.2)))
+    assign(cap, c.mat)
+    # Steel collar between cap and barrel.
+    collar = lathe("Collar", [(0.0, 0.03), (r * 1.08, 0.03), (r * 1.1, 0.032), (r * 1.1, 0.038), (r * 1.08, 0.04), (0.0, 0.04)], 96)
+    steel = rust_metal("InjectorSteel", (0.72, 0.71, 0.68), 0.06, 260.0, 0.24, 0.0015)
+    assign(collar, steel)
+    # Barrel: the label from the collar to a glass window, where the amber
+    # dose glows through, then the grip.
+    label_len = 0.05
+    lab_prof = [(r, 0.04 + label_len * i / 12) for i in range(13)]
+    label = lathe("Label", lab_prof, 128, v_scale=1 / label_len)
+    lm = Mat("KronosLabel")
+    sep = lm.node("ShaderNodeSeparateXYZ")
+    lm.link(lm.coord("UV"), sep.inputs[0])
+    comb = lm.node("ShaderNodeCombineXYZ")
+    # The texture runs along the barrel in x and round it in y.
+    lm.link(lm.math("SUBTRACT", 1.0, sep.outputs["Y"]), comb.inputs["X"])
+    lm.link(sep.outputs["X"], comb.inputs["Y"])
+    img = lm.image(paths["kronos_label"], comb.outputs["Vector"], extension="REPEAT")
+    lm.feed("Base Color", img.outputs["Color"])
+    lm.set(Roughness=0.45, Coat_Weight=0.4, Coat_Roughness=0.2)
+    lm.feed("Normal", lm.bump(lm.noise(600, 3), 0.1, 0.0002))
+    assign(label, lm.mat)
+    # Turn the KRONOS mark round to face the camera.
+    label.rotation_euler.z = math.radians(100)
+    ring = lathe("Ring", [(0.0, 0.0895), (r * 1.06, 0.0895), (r * 1.06, 0.0925), (0.0, 0.0925)], 96)
+    steel_ring = ring
+    dose = lathe("Dose", [(0.0, 0.09), (r * 0.99, 0.09), (r * 0.99, 0.111), (0.0, 0.111)], 96)
+    dm = Mat("KronosDose")
+    swirl = dm.noise(90, 3, 0.5, distortion=0.8)
+    dm.feed("Base Color", dm.mix(dm.mask(swirl, 0.35, 0.7), (0.6, 0.12, 0.0), (0.85, 0.36, 0.02)))
+    dm.feed("Emission Color", dm.mix(dm.mask(swirl, 0.35, 0.7), (0.9, 0.22, 0.0), (1.0, 0.5, 0.05)))
+    dm.set(Emission_Strength=0.9, Roughness=0.12)
+    assign(dose, dm.mat)
+    # Graduation ticks on the window.
+    ticks = []
+    for i in range(5):
+        tick = box("Tick", (0.0006, 0.004, 0.0005), 0.0, 1, (0, -r * 1.003, 0.095 + i * 0.0035))
+        assign(tick, Mat("Tick").set(Base_Color=(0.05, 0.04, 0.03, 1), Roughness=0.6).mat)
+        ticks.append(tick)
+    # Grip: knurled steel, then a flared shoulder and the brass plunger.
+    grip_prof = [(0.0, 0.112), (r * 1.06, 0.112)] + [(r * 1.06, 0.112 + 0.034 * i / 20) for i in range(1, 21)] + [(r * 1.2, 0.148), (r * 1.2, 0.153), (r * 0.7, 0.155), (0.0, 0.155)]
+    grip = lathe("Grip", grip_prof, 160, radial=lambda th, z: 1.0 + (0.05 * abs(math.sin(th * 24 + z * 900)) ** 4 if 0.114 < z < 0.145 else 0.0))
+    assign(grip, steel)
+    plunger = lathe("Plunger", [(0.0, 0.155), (r * 0.55, 0.155), (r * 0.55, 0.162), (r * 0.8, 0.163), (r * 0.82, 0.168), (r * 0.6, 0.171), (0.0, 0.171)], 96)
+    assign(plunger, brass("PlungerBrass", 0.15, 260.0))
+    # A pocket clip along the grip.
+    clip = box("Clip", (0.004, 0.0018, 0.036), 0.0007, 2, (0, -r * 1.25, 0.128))
+    assign(clip, steel)
+    assign(steel_ring, steel)
+    parts = [cap, collar, label, steel_ring, dose, grip, plunger, clip] + ticks
+    pivot = bpy.data.objects.new("KronosPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for o in parts:
+        o.parent = pivot
+    # Lying across the frame, needle end down-left, window turned up to camera.
+    pivot.rotation_euler = (math.radians(90), math.radians(-28), math.radians(-44))
+    # An amber glow off the dose, catching the steel.
+    glow = bpy.data.lights.new("DoseGlow", "POINT")
+    glow.energy = 0.6
+    glow.color = (1.0, 0.55, 0.15)
+    glow.shadow_soft_size = 0.01
+    go = bpy.data.objects.new("DoseGlow", glow)
+    bpy.context.scene.collection.objects.link(go)
+    go.location = (0.0, -0.05, 0.03)
+    return parts, dict(azimuth=0, elevation=40)
+
+
+def build_kings_dues(paths):
+    """Fenn's cash box: a dented green steel box with a carry handle, the lid
+    sprung open on a wad of Kin chits and the dues tally slip."""
+    w, d, h = 0.2, 0.13, 0.07
+    body = box("Box", (w, d, h), 0.004, 3, (0, 0, h / 2))
+    paint = painted_metal("BoxPaint", (0.16, 0.24, 0.17, 1), 0.35, 0.4, 25.0)
+    assign(body, paint)
+    # Lid hinged at the back, propped open.
+    lid = box("Lid", (w + 0.004, d + 0.004, 0.018), 0.004, 3, (0, 0, 0))
+    lid_pivot = bpy.data.objects.new("LidPivot", None)
+    bpy.context.scene.collection.objects.link(lid_pivot)
+    lid_pivot.location = (0, d / 2, h)
+    lid.parent = lid_pivot
+    lid.location = (0, -d / 2, 0.009)
+    lid_pivot.rotation_euler = (math.radians(-105), 0, 0)
+    assign(lid, paint)
+    # Handle on the lid.
+    handle = tube("Handle", [(-0.04, -d / 2, 0.018), (-0.035, -d / 2, 0.034), (0.035, -d / 2, 0.034), (0.04, -d / 2, 0.018)], 0.0035, rust_metal("Handle", (0.5, 0.5, 0.48), 0.2, 200.0))
+    handle.parent = lid
+    # Lock plate, a bit chewed, on the front.
+    lock = box("Lock", (0.03, 0.004, 0.022), 0.001, 2, (0, -d / 2 - 0.001, h - 0.016))
+    assign(lock, brass("LockBrass", 0.5, 200.0))
+    # Inside: a tray of Kin chits in rubber-banded bundles.
+    parts = [body, lid, handle, lock]
+    chit = brass("Chits", 0.35, 300.0)
+    rng = random.Random(11)
+    for i in range(4):
+        x = -w / 2 + 0.03 + i * 0.045
+        bundle = box("Bundle", (0.036, 0.09, 0.024 + rng.uniform(0, 0.01)), 0.002, 2, (x, -0.005, h - 0.008))
+        bundle.rotation_euler = (0, 0, math.radians(rng.uniform(-6, 6)))
+        assign(bundle, chit)
+        band = box("Band", (0.038, 0.008, 0.03), 0.001, 2, (x, -0.005, h - 0.008))
+        band.rotation_euler = bundle.rotation_euler
+        assign(band, Mat("Rubber").set(Base_Color=(0.45, 0.08, 0.05, 1), Roughness=0.6).mat)
+        parts += [bundle, band]
+    # A few loose chits on top, and the tally slip tucked under the lid.
+    for i in range(5):
+        coin = lathe("Coin", [(0.0, 0.0), (0.011, 0.0), (0.011, 0.002), (0.0, 0.002)], 48)
+        coin.location = (rng.uniform(-0.07, 0.07), rng.uniform(-0.04, 0.03), h + 0.008 + i * 0.001)
+        coin.rotation_euler = (math.radians(rng.uniform(-15, 15)), math.radians(rng.uniform(-15, 15)), 0)
+        assign(coin, chit)
+        parts.append(coin)
+    slip = box("Slip", (0.06, 0.0008, 0.075), 0.0, 1, (0.045, d / 2 - 0.012, h + 0.035))
+    slip.rotation_euler = (math.radians(-12), 0, math.radians(6))
+    sm = Mat("Slip")
+    co = sm.coord("Generated")
+    sep = sm.node("ShaderNodeSeparateXYZ")
+    sm.link(co, sep.inputs[0])
+    comb = sm.node("ShaderNodeCombineXYZ")
+    sm.link(sep.outputs["X"], comb.inputs["X"])
+    sm.link(sep.outputs["Z"], comb.inputs["Y"])
+    img = sm.image(paths["dues_slip"], comb.outputs["Vector"], extension="EXTEND")
+    sm.feed("Base Color", img.outputs["Color"])
+    sm.set(Roughness=0.8)
+    assign(slip, sm.mat)
+    parts.append(slip)
+    pivot = bpy.data.objects.new("DuesPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for o in [body, lid_pivot, lock, slip] + parts[4:]:
+        if o.parent is None:
+            o.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(-24))
+    return parts, dict(azimuth=0, elevation=38)
+
+
 BUILDERS = {
     "canned_food": build_canned_food,
     "water": build_water,
@@ -1702,6 +1846,8 @@ BUILDERS = {
     "wrist_chrono": build_wrist_chrono,
     "data_slate": build_data_slate,
     "brass_lighter": build_brass_lighter,
+    "kronos": build_kronos,
+    "kings_dues": build_kings_dues,
 }
 
 
