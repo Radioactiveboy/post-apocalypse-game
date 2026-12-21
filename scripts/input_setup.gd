@@ -20,7 +20,10 @@ const KEY_ACTIONS := {
 	"map": [KEY_M],
 	"menu_prev_tab": [KEY_Q],
 	"menu_next_tab": [KEY_E],
+	# Esc closes whichever menu is open; with none open it pauses (PauseMenu).
 	"release_mouse": [KEY_ESCAPE],
+	"pause_menu": [KEY_ESCAPE],
+	"free_mouse": [KEY_ALT],
 }
 const MOUSE_ACTIONS := {
 	"attack": [MOUSE_BUTTON_LEFT],

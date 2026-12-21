@@ -16,6 +16,7 @@ func _ready() -> void:
 	_add_recyclers()
 	_add_music()
 	_add_area_loader()
+	_add_pause_menu()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
 
@@ -32,6 +33,14 @@ func _add_music() -> void:
 	var music := GameMusic.new()
 	music.name = "Music"
 	add_child(music)
+
+
+## Esc pauses the game and opens Resume / Options / Quit (PauseMenu).
+func _add_pause_menu() -> void:
+	var pause := PauseMenu.new()
+	pause.name = "PauseMenu"
+	add_child(pause)
+	pause.bind($Player)
 
 
 ## Takes the player between the megablock and interiors such as the Wesland

@@ -15,7 +15,8 @@ are also uploaded to a private itch.io page.
 3. Press F5.
 
 Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
-(click to capture the mouse, Esc to release it). E opens doors, talks, and
+(click to capture the mouse, Alt to free it so you can click prompts).
+Esc pauses the game: Resume, Options, Quit to Title or Quit. E opens doors, talks, and
 opens the search menu on containers and bodies,
 1 eats, 2 drinks, 3 uses a first aid kit. U opens the character menu
 (Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
