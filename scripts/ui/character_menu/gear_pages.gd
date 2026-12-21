@@ -149,6 +149,7 @@ func _build_inspector() -> Control:
 	_inspect_icon = TextureRect.new()
 	_inspect_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_inspect_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_inspect_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_inspect_icon.custom_minimum_size = Vector2(140, 140)
 	well.add_child(_inspect_icon)
 	column.add_child(well)
