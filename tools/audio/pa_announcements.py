@@ -43,7 +43,7 @@ WOMAN = {"speaker": 207, "carrier": 180.0}
 PERKY = {"speaker": 513, "carrier": 220.0}
 
 # (voice, text[, flags...]). Text can also be a list of segments, each
-# (text, semitones up, pause after, stretch, gain), for a delivery the TTS
+# (text, semitones up, pause after, stretch, gain[, voice]), for a delivery the TTS
 # won't give on its own. Flags: "cut" (pulled mid-word), "jingle" (a
 # cheery arpeggio instead of the chime). Happy Heights' PA still runs the corp's old recordings on a
 # loop, long after Dagbore pulled its people out, so most of it is out of
@@ -73,9 +73,10 @@ LINES = [
 	(PERKY, [
 		("Happy Heights!", 3.0, 0.3, 1.0, 1.0),
 		("A happy home,", 2.0, 0.4, 1.1, 1.0),
-		("for a", -2.0, 0.1, 1.0, 0.85),
-		("grateful", 6.0, 0.04, 1.35, 1.35),
-		("workforce!", 2.0, 0.0, 1.4, 1.0),
+		("for a", 2.0, 0.25, 1.0, 1.0),
+		# Then the flat man cuts in, slow and heavy.
+		("Grateful.", 0.0, 0.2, 1.6, 1.2, MAN),
+		("Workforce.", 0.0, 0.0, 1.6, 1.2, MAN),
 	], "jingle"),
 ]
 
@@ -139,11 +140,13 @@ def speak(tts: PiperVoice, voice: dict, text: str | list) -> np.ndarray:
 def speak_segments(tts: PiperVoice, voice: dict, segments: list) -> np.ndarray:
 	"""Each segment spoken separately, pitched up by its semitones (synthesised
 	that much slower, then sped up, so its length holds), stretched, made
-	louder or softer, and followed by its pause."""
+	louder or softer, and followed by its pause. A segment can name another
+	voice to speak it."""
 	parts = []
-	for text, semitones, pause, stretch, gain in segments:
+	for text, semitones, pause, stretch, gain, *other in segments:
+		speaker = (other[0] if other else voice)["speaker"]
 		ratio = 2.0 ** (semitones / 12.0)
-		config = SynthesisConfig(speaker_id=voice["speaker"], length_scale=1.05 * stretch * ratio,
+		config = SynthesisConfig(speaker_id=speaker, length_scale=1.05 * stretch * ratio,
 			noise_scale=0.8, noise_w_scale=1.0)
 		audio = np.concatenate([c.audio_float_array for c in tts.synthesize(text, config)])
 		audio = signal.resample(audio, int(len(audio) * SR / tts.config.sample_rate / ratio))
