@@ -72,8 +72,9 @@ func is_swinging() -> bool:
 
 ## Asks for a punch towards `forward` (flat, world space). Starts it now if
 ## possible, or remembers it for a moment if a swing is already under way.
-## Returns false if there isn't the stamina for it.
-func punch(forward: Vector3) -> bool:
+## Returns false if there isn't the stamina for it. `opener` starts a fresh
+## combo with that move instead of the jab (an enemy's haymaker).
+func punch(forward: Vector3, opener := "") -> bool:
 	forward.y = 0.0
 	if forward.length_squared() < 0.0001:
 		return false
@@ -81,7 +82,7 @@ func punch(forward: Vector3) -> bool:
 	if _move != "":
 		_buffered = BUFFER_TIME
 		return true
-	return _start()
+	return _start(opener)
 
 
 func cancel() -> void:
@@ -111,11 +112,13 @@ func _physics_process(delta: float) -> void:
 		_idle_time = 0.0
 
 
-func _start() -> bool:
+func _start(opener := "") -> bool:
 	if _stats.dead or not _body.is_on_floor():
 		return false
 	if _move == "" and _idle_time > COMBO_WINDOW:
 		_combo_index = 0
+	if opener != "" and _move == "":
+		_combo_index = maxi(COMBO.find(opener), 0)
 	var next: String = COMBO[_combo_index % COMBO.size()]
 	if not _stats.use_stamina(MOVES[next]["stamina"]):
 		return false

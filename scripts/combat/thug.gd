@@ -9,41 +9,69 @@ extends CharacterBody3D
 ## Set `home` (where he lurks) and `ambush_zone` (where walking in sets him
 ## off) before adding him, then call bind() with the player.
 ##
-## The fight: he closes in, squares up, and after a short pause throws a jab,
-## often followed by a cross. Each hit you land staggers him and cancels his
-## punch; take three in a row and he shrugs the next ones off for a moment and
-## swings back. Get far enough away and he gives up and goes back to his spot.
-## Knocked out, he lies where he fell and you can go through his pockets and
-## strip his clothes off him (Corpse); he's back in his corner a while after
-## you've left, dressed again.
+## Getting about: he bakes his own small navigation mesh round his patch from
+## the level's collision (NpcNavigation) and follows paths on it, so he goes
+## round corners and props instead of grinding into them. If he stops making
+## headway anyway he steps sideways to whichever side is clear and asks for a
+## fresh path.
+##
+## The fight: he hangs just out of reach and circles, switching direction and
+## steering away from walls, then rushes in and throws a jab, often followed
+## by a cross, and backs off again. Now and then he feints a rush to draw a
+## swing, or winds up a heavier haymaker (shouted, so it can be read). He
+## reads the player's punches as they start and often slips them, sideways to
+## the clear side, and comes straight back with a counter. He presses harder
+## when the player is hurt or out of breath. Each hit you land staggers him
+## and cancels his punch; take a couple in a row and he shrugs the next ones
+## off for a moment and swings back. Get far enough away and he gives up and
+## goes back to his spot.
+##
+## Killed, he stays dead: he lies where he fell, you can go through his
+## pockets and strip his clothes off him (Corpse), and passers-by who see the
+## body remark on it (he joins BODY_GROUP, see NpcRoutine).
 
 signal health_changed(health: float, max_health: float)
 ## True when he starts a fight, false when it's over (either way).
 signal engaged_changed(engaged: bool)
 signal defeated
 
-enum State { LURK, AMBUSH, FIGHT, STAGGER, RETURN, DOWN }
+enum State { LURK, CHASE, FIGHT, DODGE, STAGGER, RETURN, DOWN }
+## What he's up to between punches in a fight.
+enum Plan { CIRCLE, RUSH, BACK_OFF, FEINT }
 
 const DISPLAY_NAME := "Back-alley thug"
+## Dead bodies NPCs notice and remark on (NpcRoutine).
+const BODY_GROUP := "dead_bodies"
 const MAX_HEALTH := 90.0
 const WALK_SPEED := 1.6
-const RUN_SPEED := 4.2
+## Quicker than the player's walk; slower than a sprint, which costs stamina.
+const RUN_SPEED := 5.4
 ## Speed at which the model switches from walk to run clips (as Player.SPRINT_SPEED).
-const RUN_CLIP_SPEED := 5.0
+const RUN_CLIP_SPEED := 6.5
 ## His grunts are lower and rougher than the player's (same takes, pitched).
 const VOICE_PITCH := 0.82
-const ACCELERATION := 10.0
+const ACCELERATION := 12.0
 ## He throws punches from this far (centre to centre); his fist reaches about 1.6 m.
 const PUNCH_RANGE := 1.35
 ## Closer than this he backs off a step, so he doesn't crowd into you.
 const TOO_CLOSE := 0.95
-## Sideways shuffle while waiting to swing.
-const STRAFE_SPEED := 0.8
-## Pause before each attack, so the player can read it coming.
-const WINDUP := 0.35
-const COOLDOWN_MIN := 0.9
-const COOLDOWN_MAX := 1.9
-const COMBO_CHANCE := 0.55
+## Where he hangs between attacks: just outside the player's reach.
+const SPACING := 2.4
+const CIRCLE_SPEED := 1.9
+## He rushes in from this far or closer, and how fast.
+const RUSH_RANGE := 3.6
+const RUSH_SPEED := 4.6
+## Pause before each attack, so the player can read it coming (shorter out of a rush).
+const WINDUP := 0.3
+const RUSH_WINDUP := 0.12
+const HAYMAKER_WINDUP := 0.55
+const HAYMAKER_CHANCE := 0.2
+## How much harder the haymaker hits than his ordinary cross.
+const HAYMAKER_POWER := 1.6
+const FEINT_CHANCE := 0.2
+const COOLDOWN_MIN := 0.7
+const COOLDOWN_MAX := 1.5
+const COMBO_CHANCE := 0.65
 const COMBO_DELAY := 0.15
 ## His punches are a bit softer than the player's (Fists.MOVES): 6 and 10.
 const DAMAGE_SCALE := 0.75
@@ -54,22 +82,32 @@ const KNOCKBACK_DECAY := 8.0
 const HITS_TO_ARMOR := 2
 const HIT_MEMORY := 2.0
 const ARMOR_TIME := 1.4
-## When he sees a punch coming and isn't busy, he may slip back out of reach.
-const DODGE_CHANCE := 0.35
-const DODGE_SPEED := 3.6
-## He won't chase further than this from home.
-const LEASH := 16.0
-## How long he stays down before he can be back in his corner (when the player
-## is out of sight, at least RESET_DISTANCE away).
-const DOWN_TIME := 45.0
-const RESET_DISTANCE := 18.0
+## When he sees a punch coming and isn't committed to his own, he may slip it.
+## The player's fist lands 0.16 s into the swing, so the step is quick.
+const DODGE_CHANCE := 0.5
+const DODGE_SPEED := 5.5
+const DODGE_TIME := 0.3
+const DODGE_STAMINA := 8.0
+## Reacting to the cross that follows a jab is harder.
+const FOLLOW_UP_DODGE_FACTOR := 0.6
+## He won't chase further than this from home, nor keep after someone he
+## hasn't seen for LOST_TIME.
+const LEASH := 20.0
+const LOST_TIME := 6.0
+## Making no headway this long while trying to move counts as stuck.
+const STUCK_TIME := 0.5
+const UNSTICK_TIME := 0.45
+const REPATH_TIME := 0.3
 ## What's in his pockets.
 const LOOT := {"scrap": 2, "canned_food": 1}
-const BODY_DESCRIPTION := "A Kronos Kings enforcer, face down in his own alley. Knuckles split, teeth gone, still warm. Nobody's coming for him."
+const BODY_DESCRIPTION := "A Kronos Kings enforcer, face down in his own alley. Knuckles split, teeth gone, already going cold. Nobody's coming for him, except maybe the recyclers."
 
-const AMBUSH_LINES: Array[String] = ["Oi! Pockets. Now.", "Wrong alley, rat.", "Hand it over. All of it."]
+const AMBUSH_LINES: Array[String] = ["Oi! Pockets. Now.", "Wrong alley, rat.", "Hand it over. All of it.", "Kings' turf. You pay the toll."]
 const HURT_LINES: Array[String] = ["Argh!", "Lucky...", "That all you got?"]
 const ARMOR_LINES: Array[String] = ["Enough!", "My turn."]
+const TAUNT_LINES: Array[String] = ["Come on then!", "Getting tired?", "I'll break you in half.", "Nowhere to run, rat.", "You're done.", "Keep your guard up... oh wait."]
+const DODGE_LINES: Array[String] = ["Too slow!", "Missed.", "Ha!"]
+const HAYMAKER_LINES: Array[String] = ["Hrraagh!", "Night night!"]
 const WIN_LINES: Array[String] = ["Should've stayed in the light.", "Thanks for the scraps."]
 const GIVE_UP_LINES: Array[String] = ["Yeah, run.", "Don't come back."]
 
@@ -78,10 +116,6 @@ const GIVE_UP_LINES: Array[String] = ["Yeah, run.", "Don't come back."]
 @export var lurk_facing := Vector3.RIGHT
 ## World-space box: the player stepping inside it sets him off.
 @export var ambush_zone := AABB()
-## The alley's centre line (x) and where it meets the service corridor (z):
-## he goes round that corner instead of straight at the wall.
-@export var alley_x := 0.0
-@export var corridor_z := 0.0
 
 var stats: SurvivalStats
 var state := State.LURK
@@ -96,18 +130,38 @@ var _knockback := Vector3.ZERO
 var _timer := 0.0
 var _cooldown := 0.0
 var _windup := -1.0
+var _haymaker := false
 ## Seconds until he asks Fists for the follow-up cross (-1: not going for one).
 ## Asked too early, Fists forgets the click before the jab can chain.
 var _combo_in := -1.0
-var _strafe_dir := 1.0
-var _strafe_timer := 0.0
+var _plan := Plan.CIRCLE
+var _plan_time := 0.0
+var _circle_dir := 1.0
+var _circle_flip := 0.0
+var _taunt_in := 0.0
+var _dodge_dir := Vector3.ZERO
+## A dodge earns a quick counter.
+var _counter := false
 var _recent_hits := 0
 var _since_hit := INF
 var _armor_left := 0.0
 var _engaged := false
-var _player_was_punching := false
+## Seconds since he last had a clear line to the player.
+var _unseen := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _body: Corpse
+## Rays look through the player (they're not a wall).
+var _ray_exclude: Array[RID] = []
+# Navigation: his own map, so the townsfolk's mesh and his don't overlap.
+var _nav_map := RID()
+var _nav_region := RID()
+var _path := PackedVector3Array()
+var _path_index := 0
+var _path_goal := Vector3.INF
+var _repath_in := 0.0
+var _stuck_for := 0.0
+var _unstick_left := 0.0
+var _unstick_dir := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -155,6 +209,36 @@ func _ready() -> void:
 	_vocals.pitch = VOICE_PITCH
 	add_child(_vocals)
 
+	# Once the rest of the level is in the tree.
+	_build_navigation.call_deferred()
+
+
+func _exit_tree() -> void:
+	if _nav_region.is_valid():
+		NavigationServer3D.free_rid(_nav_region)
+		_nav_region = RID()
+	if _nav_map.is_valid():
+		NavigationServer3D.free_rid(_nav_map)
+		_nav_map = RID()
+
+
+## Bakes a navigation mesh over his patch (everything he can reach on the
+## leash, and a bit) into a map of his own.
+func _build_navigation() -> void:
+	var source_root := get_parent()
+	if source_root == null:
+		return
+	var reach := LEASH + 4.0
+	var bounds := AABB(home - Vector3(reach, 0.5, reach), Vector3(reach * 2.0, 3.5, reach * 2.0))
+	var navmesh := NpcNavigation.bake_mesh(source_root, bounds, 0.5)
+	_nav_map = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(_nav_map, NpcNavigation.CELL_SIZE)
+	NavigationServer3D.map_set_cell_height(_nav_map, NpcNavigation.CELL_HEIGHT)
+	NavigationServer3D.map_set_active(_nav_map, true)
+	_nav_region = NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(_nav_region, _nav_map)
+	NavigationServer3D.region_set_navigation_mesh(_nav_region, navmesh)
+
 
 ## What's left of him once he's down: pockets and clothes to go through.
 func _build_body() -> void:
@@ -172,7 +256,7 @@ func _build_body() -> void:
 	_dress()
 
 
-## Fills his pockets and puts his clothes back on.
+## Fills his pockets and dresses him.
 func _dress() -> void:
 	_body.active = false
 	_body.searched = false
@@ -185,7 +269,12 @@ func _dress() -> void:
 func bind(player: Node3D, player_stats: SurvivalStats) -> void:
 	_player = player
 	_player_stats = player_stats
-	_player_was_punching = false
+	_ray_exclude = [get_rid()]
+	if player is CollisionObject3D:
+		_ray_exclude.append((player as CollisionObject3D).get_rid())
+	var player_fists := player.get_node_or_null("Fists") as Fists
+	if player_fists:
+		player_fists.swung.connect(_on_player_swung)
 
 
 func is_engaged() -> bool:
@@ -202,7 +291,7 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	if stats.dead:
 		return  # _on_died takes it from here.
 	_vocals.hurt()
-	if state in [State.LURK, State.RETURN, State.AMBUSH]:
+	if state in [State.LURK, State.RETURN]:
 		_engage()
 	_recent_hits = _recent_hits + 1 if _since_hit < HIT_MEMORY else 1
 	_since_hit = 0.0
@@ -210,9 +299,7 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 		return  # Shrugs it off.
 	direction.y = 0.0
 	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
-	_fists.cancel()
-	_windup = -1.0
-	_combo_in = -1.0
+	_stop_attack()
 	_model.play_action("hit")
 	state = State.STAGGER
 	_timer = STAGGER_TIME
@@ -221,9 +308,13 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 		_armor_left = STAGGER_TIME + ARMOR_TIME
 		_recent_hits = 0
 		_cooldown = 0.0
+		_haymaker = _rng.randf() < 0.5
 		_say(ARMOR_LINES)
-	elif _rng.randf() < 0.25:
-		_say(HURT_LINES)
+	else:
+		# Smarting from it: sometimes gives himself room before going again.
+		_set_plan(Plan.BACK_OFF if _rng.randf() < 0.5 else Plan.CIRCLE)
+		if _rng.randf() < 0.25:
+			_say(HURT_LINES)
 
 
 func _physics_process(delta: float) -> void:
@@ -233,8 +324,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_model.look_ahead()
 	if state == State.DOWN:
-		_down(delta)  # Lies where he fell: no collision, so no physics either.
-		return
+		return  # Lies where he fell: no collision, so no physics either.
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	else:
@@ -242,24 +332,32 @@ func _physics_process(delta: float) -> void:
 	_since_hit += delta
 	_armor_left = maxf(_armor_left - delta, 0.0)
 	_cooldown = maxf(_cooldown - delta, 0.0)
+	_repath_in -= delta
 	var wanted := Vector3.ZERO
 	match state:
 		State.LURK:
 			wanted = _lurk()
-		State.AMBUSH:
-			wanted = _ambush(delta)
+		State.CHASE:
+			wanted = _chase(delta)
 		State.FIGHT:
 			wanted = _fight(delta)
+		State.DODGE:
+			wanted = _dodge(delta)
 		State.STAGGER:
 			_timer -= delta
 			if _timer <= 0.0:
 				state = State.FIGHT
 		State.RETURN:
-			wanted = _return_home()
-	var speed := wanted.length()
-	var accel := ACCELERATION * maxf(speed, WALK_SPEED) * delta
-	velocity.x = move_toward(velocity.x, wanted.x, accel)
-	velocity.z = move_toward(velocity.z, wanted.z, accel)
+			wanted = _return_home(delta)
+	wanted = _unstick(wanted, delta)
+	if state == State.DODGE:
+		# A dodge is a quick step, not a run-up.
+		velocity.x = wanted.x
+		velocity.z = wanted.z
+	else:
+		var accel := ACCELERATION * maxf(wanted.length(), WALK_SPEED) * delta
+		velocity.x = move_toward(velocity.x, wanted.x, accel)
+		velocity.z = move_toward(velocity.z, wanted.z, accel)
 	velocity += _knockback
 	move_and_slide()
 	velocity -= _knockback
@@ -269,35 +367,43 @@ func _physics_process(delta: float) -> void:
 
 func _lurk() -> Vector3:
 	if _player_alive() and ambush_zone.has_point(_player.global_position):
-		_engage()
-		state = State.AMBUSH
-		_say(AMBUSH_LINES)
+		_start_chase()
 	return Vector3.ZERO
 
 
-func _ambush(delta: float) -> Vector3:
-	if not _check_chase():
+func _start_chase() -> void:
+	_engage()
+	state = State.CHASE
+	_unseen = 0.0
+	_say(AMBUSH_LINES)
+
+
+## Running the player down.
+func _chase(delta: float) -> Vector3:
+	if not _check_chase(delta):
 		return Vector3.ZERO
 	var to_player := _flat(_player.global_position - global_position)
-	if to_player.length() <= PUNCH_RANGE + 0.3:
+	if to_player.length() <= RUSH_RANGE and _can_see_player():
 		state = State.FIGHT
-		_cooldown = 0.25  # A beat to square up before the first swing.
-		return Vector3.ZERO
-	var heading := _steer_towards(_player.global_position)
-	_model.face_direction(heading, delta)
+		# Arriving at a run, he goes straight in.
+		_set_plan(Plan.RUSH)
+		_cooldown = 0.0
+		return to_player.normalized() * RUN_SPEED
+	var heading := _path_direction(_player.global_position)
+	if heading != Vector3.ZERO:
+		_model.face_direction(heading, delta)
 	return heading * RUN_SPEED
 
 
 func _fight(delta: float) -> Vector3:
-	if not _check_chase():
+	if not _check_chase(delta):
 		return Vector3.ZERO
 	var to_player := _flat(_player.global_position - global_position)
 	var distance := to_player.length()
-	var facing := to_player.normalized()
+	var facing := to_player.normalized() if distance > 0.01 else -global_basis.z
 	if not _fists.is_swinging():
 		_model.face_direction(facing, delta)
 
-	_watch_for_punches(facing, distance)
 	# Swinging: keep at it, and queue the follow-up cross if he's going for one.
 	if _fists.is_swinging():
 		if _combo_in >= 0.0:
@@ -305,75 +411,211 @@ func _fight(delta: float) -> Vector3:
 			if _combo_in < 0.0:
 				_fists.punch(facing)
 		return facing * 0.3
-	# Winding up: plant the feet, then let fly.
+	if _fists.damage_scale != DAMAGE_SCALE:
+		_fists.damage_scale = DAMAGE_SCALE  # The haymaker's done.
+	# Winding up: plant the feet (or keep coming, out of a rush), then let fly.
 	if _windup >= 0.0:
 		_windup -= delta
 		if _windup < 0.0:
-			if _fists.punch(facing):
-				_combo_in = COMBO_DELAY if _rng.randf() < COMBO_CHANCE else -1.0
-			_cooldown = _rng.randf_range(COOLDOWN_MIN, COOLDOWN_MAX)
+			_throw(facing)
+		if distance > PUNCH_RANGE:
+			return facing * WALK_SPEED
 		return Vector3.ZERO
-	# Out of reach: close in.
-	if distance > PUNCH_RANGE + 0.6:
-		var heading := _steer_towards(_player.global_position)
-		return heading * (RUN_SPEED if distance > 4.0 else WALK_SPEED * 1.3)
-	if distance > PUNCH_RANGE:
-		return facing * WALK_SPEED
-	if _cooldown <= 0.0:
-		_windup = WINDUP
+
+	# Lost sight of them round a corner, or they've run: go after them.
+	if distance > RUSH_RANGE + 1.5 or not _can_see_player():
+		state = State.CHASE
+		return _path_direction(_player.global_position) * RUN_SPEED
+
+	_plan_time -= delta
+	_taunt(delta)
+	match _plan:
+		Plan.RUSH:
+			if distance <= PUNCH_RANGE:
+				_windup = HAYMAKER_WINDUP if _haymaker else (0.02 if _counter else RUSH_WINDUP)
+				if _haymaker:
+					_say(HAYMAKER_LINES)
+				_counter = false
+				return Vector3.ZERO
+			if _plan_time <= 0.0:
+				_set_plan(Plan.CIRCLE)  # Couldn't get there; reset.
+			return _clear(_path_direction(_player.global_position), facing) * RUSH_SPEED
+		Plan.FEINT:
+			# Darts in to draw a swing, then hops back out.
+			if distance <= PUNCH_RANGE + 0.5 or _plan_time <= 0.0:
+				_set_plan(Plan.BACK_OFF)
+			return facing * RUSH_SPEED
+		Plan.BACK_OFF:
+			if distance >= SPACING or _plan_time <= 0.0:
+				_set_plan(Plan.CIRCLE)
+			return _clear(-facing, facing) * WALK_SPEED * 1.6
+	# Circling: hold just out of reach, sidestepping, until there's an opening.
+	if _cooldown <= 0.0 and distance <= RUSH_RANGE and not stats.exhausted and stats.stamina > Fists.MOVES["punch_jab"]["stamina"] * 2.0:
+		_choose_attack()
 		return Vector3.ZERO
-	# Waiting for an opening: back off if crowded, otherwise circle.
+	return _circle(facing, distance, delta)
+
+
+## Picks how to go in: a plain rush, a feint, or a big haymaker.
+func _choose_attack() -> void:
+	if _rng.randf() < FEINT_CHANCE:
+		_set_plan(Plan.FEINT)
+		_cooldown = 0.4
+		return
+	_haymaker = _haymaker or _rng.randf() < HAYMAKER_CHANCE
+	_set_plan(Plan.RUSH)
+
+
+func _throw(facing: Vector3) -> void:
+	var landed := false
+	if _haymaker:
+		_fists.damage_scale = DAMAGE_SCALE * HAYMAKER_POWER
+		landed = _fists.punch(facing, "punch_cross")
+		_combo_in = -1.0
+	else:
+		landed = _fists.punch(facing)
+		_combo_in = COMBO_DELAY if landed and _rng.randf() < COMBO_CHANCE else -1.0
+	_haymaker = false
+	var pressing := _pressing()
+	_cooldown = _rng.randf_range(COOLDOWN_MIN, COOLDOWN_MAX) * (0.5 if pressing else 1.0)
+	# Hit and run, unless they're on the ropes.
+	_set_plan(Plan.CIRCLE if pressing else Plan.BACK_OFF)
+
+
+## Moves round the player at SPACING, changing direction now and then and
+## whenever a wall is in the way.
+func _circle(facing: Vector3, distance: float, delta: float) -> Vector3:
+	_circle_flip -= delta
+	if _circle_flip <= 0.0:
+		_circle_flip = _rng.randf_range(0.8, 2.0)
+		if _rng.randf() < 0.45:
+			_circle_dir = -_circle_dir
+	var side := facing.cross(Vector3.UP) * _circle_dir
+	if _room(side, 1.0) < 0.9:
+		_circle_dir = -_circle_dir
+		side = -side
+		_circle_flip = _rng.randf_range(0.8, 1.6)
 	if distance < TOO_CLOSE:
-		return -facing * WALK_SPEED
-	_strafe_timer -= delta
-	if _strafe_timer <= 0.0:
-		_strafe_timer = _rng.randf_range(0.6, 1.4)
-		_strafe_dir = [-1.0, 0.0, 1.0][_rng.randi_range(0, 2)]
-	return facing.cross(Vector3.UP) * _strafe_dir * STRAFE_SPEED
+		return _clear(-facing, side) * WALK_SPEED
+	# Pull in or ease out towards the ring (a tighter one when pressing).
+	var spacing := SPACING * (0.75 if _pressing() else 1.0)
+	var radial := clampf((distance - spacing) * 1.5, -1.0, 1.0)
+	var move := side + facing * radial
+	if move.length_squared() < 0.0001:
+		return Vector3.ZERO
+	return _clear(move.normalized(), side) * CIRCLE_SPEED
 
 
-## Reads the player's swing as it starts: if he's free and close, sometimes
-## sways back out of reach (a shove backwards through _knockback).
-func _watch_for_punches(facing: Vector3, distance: float) -> void:
-	var punching: bool = _player.has_method("is_punching") and _player.is_punching()
-	if punching and not _player_was_punching and distance < PUNCH_RANGE + 0.5:
-		if not _fists.is_swinging() and _windup < 0.0 and _rng.randf() < DODGE_CHANCE:
-			_knockback = -facing * DODGE_SPEED
-			_cooldown = minf(_cooldown, 0.3)  # And comes straight back in.
-	_player_was_punching = punching
+## He's after blood: the player's hurt, out of breath or just took a beating.
+func _pressing() -> bool:
+	if _player_stats == null:
+		return false
+	return _player_stats.exhausted or _player_stats.stamina < 25.0 or _player_stats.health < 35.0 or _armor_left > 0.0
 
 
-func _return_home() -> Vector3:
+func _taunt(delta: float) -> void:
+	_taunt_in -= delta
+	if _taunt_in <= 0.0:
+		_taunt_in = _rng.randf_range(6.0, 11.0)
+		if _rng.randf() < 0.6:
+			_say(TAUNT_LINES)
+
+
+func _set_plan(plan: Plan) -> void:
+	_plan = plan
+	match plan:
+		Plan.RUSH:
+			_plan_time = 1.4
+		Plan.FEINT:
+			_plan_time = 0.5
+		Plan.BACK_OFF:
+			_plan_time = _rng.randf_range(0.4, 0.8)
+		_:
+			_plan_time = 0.0
+
+
+## The player's started a swing (each punch of a combo). If he's close enough
+## to be hit and isn't committed to a punch of his own, he may slip it.
+func _on_player_swung(move: String) -> void:
+	if state != State.FIGHT or _fists.is_swinging() or _player == null:
+		return
+	var to_player := _flat(_player.global_position - global_position)
+	if to_player.length() > PUNCH_RANGE + 0.9:
+		return
+	var chance := DODGE_CHANCE
+	if move != Fists.COMBO[0]:
+		chance *= FOLLOW_UP_DODGE_FACTOR
+	if _windup >= 0.0:
+		chance *= 0.5  # Caught setting his feet.
+	if stats.stamina < DODGE_STAMINA * 2.0:
+		chance *= 0.3
+	if _rng.randf() >= chance:
+		return
+	var facing := to_player.normalized()
+	var dir := _pick_dodge(facing)
+	if dir == Vector3.ZERO or not stats.use_stamina(DODGE_STAMINA):
+		return
+	_windup = -1.0
+	_haymaker = false
+	_dodge_dir = dir
+	_timer = DODGE_TIME
+	state = State.DODGE
+
+
+## A slip to one side and a little back, towards whichever side has room;
+## straight back if both sides are walled in. Zero when he's cornered.
+func _pick_dodge(facing: Vector3) -> Vector3:
+	var side := facing.cross(Vector3.UP) * (1.0 if _rng.randf() < 0.5 else -1.0)
+	var need := DODGE_SPEED * DODGE_TIME + 0.2
+	for option: Vector3 in [side, -side]:
+		var dir := (option - facing * 0.5).normalized()
+		if _room(dir, need) >= need:
+			return dir
+	if _room(-facing, need) >= need:
+		return -facing
+	return Vector3.ZERO
+
+
+func _dodge(delta: float) -> Vector3:
+	_timer -= delta
+	if _player != null:
+		_model.face_direction(_flat(_player.global_position - global_position).normalized(), delta)
+	if _timer <= 0.0:
+		state = State.FIGHT
+		# Straight back in while they're over-extended.
+		_counter = true
+		_cooldown = 0.0
+		_set_plan(Plan.RUSH)
+		if _rng.randf() < 0.3:
+			_say(DODGE_LINES)
+		return Vector3.ZERO
+	return _dodge_dir * DODGE_SPEED * clampf(_timer / DODGE_TIME + 0.4, 0.0, 1.0)
+
+
+func _return_home(delta: float) -> Vector3:
 	if _player_alive() and ambush_zone.has_point(_player.global_position):
-		_engage()
-		state = State.AMBUSH
+		_start_chase()
 		return Vector3.ZERO
 	var to_home := _flat(home - global_position)
 	if to_home.length() < 0.3:
 		state = State.LURK
 		_model.snap_facing(lurk_facing)
 		return Vector3.ZERO
-	var heading := _steer_towards(home)
-	_model.face_direction(heading, get_physics_process_delta_time())
+	var heading := _path_direction(home)
+	if heading != Vector3.ZERO:
+		_model.face_direction(heading, delta)
 	return heading * WALK_SPEED
 
 
-func _down(delta: float) -> void:
-	_timer -= delta
-	if _timer > 0.0 or _player == null:
-		return
-	if _flat(_player.global_position - global_position).length() > RESET_DISTANCE and _flat(_player.global_position - home).length() > RESET_DISTANCE:
-		_reset()
-
-
 ## True if the fight is still on. Otherwise ends it and heads home.
-func _check_chase() -> bool:
+func _check_chase(delta: float) -> bool:
 	if not _player_alive():
 		if _player_stats and _player_stats.dead:
 			_say(WIN_LINES)
 		_disengage()
 		return false
-	if _flat(_player.global_position - home).length() > LEASH:
+	_unseen = 0.0 if _can_see_player() else _unseen + delta
+	if _flat(_player.global_position - home).length() > LEASH or _unseen > LOST_TIME:
 		_say(GIVE_UP_LINES)
 		_disengage()
 		return false
@@ -385,13 +627,13 @@ func _engage() -> void:
 		_engaged = true
 		engaged_changed.emit(true)
 		health_changed.emit(stats.health, MAX_HEALTH)
+	_taunt_in = _rng.randf_range(4.0, 7.0)
 
 
 func _disengage() -> void:
 	state = State.RETURN
-	_windup = -1.0
-	_combo_in = -1.0
-	_fists.cancel()
+	_stop_attack()
+	_counter = false
 	if _engaged:
 		_engaged = false
 		engaged_changed.emit(false)
@@ -401,52 +643,114 @@ func _disengage() -> void:
 		health_changed.emit(stats.health, MAX_HEALTH)
 
 
-func _on_died() -> void:
-	state = State.DOWN
-	_timer = DOWN_TIME
+func _stop_attack() -> void:
 	_fists.cancel()
+	_fists.damage_scale = DAMAGE_SCALE
 	_windup = -1.0
 	_combo_in = -1.0
+	_haymaker = false
+
+
+func _on_died() -> void:
+	state = State.DOWN
+	_stop_attack()
 	$Collision.set_deferred("disabled", true)
 	_model.play_action("death")
 	_vocals.death()
 	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
 	_body.active = true
+	set_meta("died_at", Time.get_ticks_msec())
+	add_to_group(BODY_GROUP)
+	remove_from_group(GameMusic.ENEMY_GROUP)
 	defeated.emit()
 	if _engaged:
 		_engaged = false
 		engaged_changed.emit(false)
 
 
-## Back in his corner, fresh, as if it never happened.
-func _reset() -> void:
-	_dress()
-	stats.reset()
-	stats.health = MAX_HEALTH
-	$Collision.disabled = false
-	global_position = home
-	velocity = Vector3.ZERO
-	_knockback = Vector3.ZERO
-	_recent_hits = 0
-	_armor_left = 0.0
-	state = State.LURK
-	_model.snap_facing(lurk_facing)
-	_model.update_locomotion(0.0, true, RUN_CLIP_SPEED)
-	health_changed.emit(stats.health, MAX_HEALTH)
+# --- Getting about ----------------------------------------------------------
 
-
-## Direction to walk to reach `target`, going via the alley's end when one of
-## them is in the corridor and the other isn't, so he turns the corner instead
-## of grinding along the wall.
-func _steer_towards(target: Vector3) -> Vector3:
+## Which way to head (flat, unit) to get to `target` along his navigation
+## mesh. Straight at it if there's no mesh yet or no path.
+func _path_direction(target: Vector3) -> Vector3:
 	var me := global_position
-	var aim := target
-	var mine_in_corridor := me.z > corridor_z
-	var theirs_in_corridor := target.z > corridor_z
-	if mine_in_corridor != theirs_in_corridor and absf(me.x - alley_x) > 0.6:
-		aim = Vector3(alley_x, me.y, corridor_z + (1.2 if mine_in_corridor else -0.8))
-	var direction := _flat(aim - me)
-	return direction.normalized() if direction.length_squared() > 0.0001 else Vector3.ZERO
+	if _nav_map.is_valid() and NavigationServer3D.map_get_iteration_id(_nav_map) > 0:
+		if _repath_in <= 0.0 or _path_goal.distance_to(target) > 0.75 or _path_index >= _path.size():
+			_path = NavigationServer3D.map_get_path(_nav_map, me, target, true)
+			_path_index = 1 if _path.size() > 1 else 0
+			_path_goal = target
+			_repath_in = REPATH_TIME
+		while _path_index < _path.size() - 1 and _flat(_path[_path_index] - me).length() < 0.5:
+			_path_index += 1
+		if _path_index < _path.size():
+			var step := _flat(_path[_path_index] - me)
+			if step.length_squared() > 0.0025:
+				return step.normalized()
+	var direct := _flat(target - me)
+	return direct.normalized() if direct.length_squared() > 0.0001 else Vector3.ZERO
+
+
+## Watches for running into something and making no headway; when that
+## happens, steps off to the clearer side for a moment and finds a new path.
+func _unstick(wanted: Vector3, delta: float) -> Vector3:
+	if _unstick_left > 0.0:
+		_unstick_left -= delta
+		return _unstick_dir * WALK_SPEED * 1.3
+	var trying := wanted.length() > 1.0 and state in [State.CHASE, State.FIGHT, State.RETURN] and not _fists.is_swinging()
+	var moving := Vector2(velocity.x, velocity.z).length() > wanted.length() * 0.3
+	_stuck_for = _stuck_for + delta if trying and not moving and _knockback.length() < 0.1 else 0.0
+	if _stuck_for < STUCK_TIME:
+		return wanted
+	_stuck_for = 0.0
+	var side := wanted.normalized().cross(Vector3.UP)
+	_unstick_dir = (side if _room(side, 1.5) >= _room(-side, 1.5) else -side)
+	_unstick_dir = (_unstick_dir - wanted.normalized() * 0.4).normalized()
+	_unstick_left = UNSTICK_TIME
+	_repath_in = 0.0
+	return _unstick_dir * WALK_SPEED * 1.3
+
+
+## `dir`, or if a wall is right there, `dir` slid along it (or `fallback`).
+func _clear(dir: Vector3, fallback: Vector3) -> Vector3:
+	if _room(dir, 0.8) >= 0.8:
+		return dir
+	var hit := _wall_normal(dir, 0.8)
+	var slid := _flat(dir - hit * dir.dot(hit))
+	if slid.length_squared() > 0.04 and _room(slid.normalized(), 0.8) >= 0.6:
+		return slid.normalized()
+	return fallback.normalized() if _room(fallback.normalized(), 0.8) >= 0.6 else Vector3.ZERO
+
+
+## How far he could go along `dir` (flat, unit) before hitting the level,
+## checked at knee and chest height from the edge of his body; at most `limit`.
+func _room(dir: Vector3, limit: float) -> float:
+	var best := limit
+	for height: float in [0.35, 1.1]:
+		var hit := _ray(dir, limit, height)
+		if not hit.is_empty():
+			best = minf(best, (hit["position"] as Vector3 - (global_position + Vector3.UP * height)).length() - 0.4)
+	return maxf(best, 0.0)
+
+
+func _wall_normal(dir: Vector3, limit: float) -> Vector3:
+	var hit := _ray(dir, limit, 0.6)
+	return _flat(hit["normal"]).normalized() if not hit.is_empty() else Vector3.ZERO
+
+
+func _ray(dir: Vector3, limit: float, height: float) -> Dictionary:
+	var from := global_position + Vector3.UP * height
+	var query := PhysicsRayQueryParameters3D.create(from, from + dir * (limit + 0.4), 1, _ray_exclude)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+## A clear line from his eyes to the player's chest, through the level.
+func _can_see_player() -> bool:
+	if _player == null:
+		return false
+	var from := global_position + Vector3.UP * 1.6
+	var to := _player.global_position + Vector3.UP * 1.2
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1, _ray_exclude)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _player_alive() -> bool:
