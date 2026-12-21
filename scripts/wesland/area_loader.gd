@@ -1,0 +1,164 @@
+class_name AreaLoader
+extends Node
+## Moves the player between areas that aren't drawn at the same time, behind
+## a LoadingScreen. The megablock stays loaded (everyone in it carries
+## on as they were) but is hidden, so not drawn, while the player is in an
+## interior; the interior is built when entered and freed on leaving, so it
+## costs nothing the rest of the time.
+##
+## Areas: "megablock" (the ground floor, see Megablock) and "wesland" (the
+## Wesland Working Terminus, see WeslandTerminus). AreaDoor calls travel().
+
+const GROUP := "area_loader"
+## Where interiors are built: well away from the megablock, so it can stay
+## loaded without anything showing through.
+const INTERIOR_ORIGIN := Vector3(400.0, 0.0, 400.0)
+## The shortest a loading card stays up, so it reads as a place change.
+const MIN_LOAD_TIME := 1.1
+
+signal area_changed(area: String)
+
+var player: CharacterBody3D
+var megablock: Node3D
+var current := "megablock"
+
+var _screen: LoadingScreen
+var _interior: Node3D
+var _busy := false
+## Atmosphere settings swapped for the interior, to put back on leaving.
+var _outdoor := {}
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	_screen = LoadingScreen.new()
+	_screen.name = "LoadingScreen"
+	add_child(_screen)
+
+
+func bind(the_player: CharacterBody3D, level: Node3D) -> void:
+	player = the_player
+	megablock = level
+
+
+func travel(area: String) -> void:
+	if _busy or area == current or player == null:
+		return
+	_busy = true
+	player.set("input_locked", true)
+	match area:
+		"wesland":
+			await _screen.show_card(WeslandTerminus.TITLE, "Kessar-9 // East Mezzanine")
+			var started := Time.get_ticks_msec()
+			_screen.progress(0.35, 0.3)
+			_set_megablock_active(false)
+			await get_tree().process_frame
+			_interior = WeslandTerminus.new()
+			_interior.name = "WeslandTerminus"
+			_interior.position = INTERIOR_ORIGIN
+			get_parent().add_child(_interior)
+			_set_indoor_atmosphere(true)
+			await _screen.progress(0.8, 0.35)
+			var arrival: Transform3D = (_interior as WeslandTerminus).arrival()
+			_place_player(arrival)
+			# A couple of frames for the new area's shaders and lights.
+			for i in 3:
+				await get_tree().process_frame
+			var waited := (Time.get_ticks_msec() - started) / 1000.0
+			await _screen.progress(1.0, maxf(MIN_LOAD_TIME - waited, 0.2))
+		"megablock":
+			await _screen.show_card("Kessar-9 Atrium", "Leaving the Wesland Working Terminus")
+			_screen.progress(0.6, 0.4)
+			_set_megablock_active(true)
+			_place_player(_outside_wesland())
+			await get_tree().physics_frame
+			_leave_interior()
+			await _screen.progress(1.0, 0.7)
+	current = area
+	area_changed.emit(area)
+	player.set("input_locked", false)
+	await _screen.hide_card()
+	_busy = false
+
+
+func _physics_process(_delta: float) -> void:
+	# Died inside (respawning puts the player back at the gate): bring the
+	# megablock back without a loading card.
+	if current != "megablock" and not _busy and _interior and player.global_position.distance_to(_interior.global_position) > 200.0:
+		_leave_interior()
+		current = "megablock"
+		area_changed.emit(current)
+
+
+func _leave_interior() -> void:
+	if _interior:
+		_interior.queue_free()
+		_interior = null
+	_set_indoor_atmosphere(false)
+	_set_megablock_active(true)
+	# Anyone left open from the interior (a terminal) shouldn't outlive it.
+	var shift := get_tree().get_first_node_in_group("terminal_shift")
+	if shift and shift.has_method("is_open") and shift.is_open() and shift.has_method("abandon"):
+		shift.abandon()
+
+
+func _set_megablock_active(active: bool) -> void:
+	if megablock == null:
+		return
+	# Only hidden, not paused: pausing would take its floor out of the
+	# physics world from under everyone else standing on it.
+	megablock.visible = active
+
+
+## Indoors: no sun or sky light coming through the walls, thinner fog.
+func _set_indoor_atmosphere(indoor: bool) -> void:
+	var atmosphere := get_tree().get_first_node_in_group("atmosphere") as Atmosphere
+	if atmosphere == null:
+		return
+	if indoor:
+		_outdoor = {
+			"sun": atmosphere.sun.visible,
+			"fog": atmosphere.environment.fog_density,
+			"height_fog": atmosphere.environment.fog_height_density,
+			"sky": atmosphere.environment.ambient_light_sky_contribution,
+			"ambient": atmosphere.environment.ambient_light_energy,
+			"volumetric": atmosphere.environment.volumetric_fog_density,
+		}
+		atmosphere.sun.visible = false
+		atmosphere.environment.fog_density = _outdoor["fog"] * 0.35
+		atmosphere.environment.fog_height_density = 0.0
+		atmosphere.environment.ambient_light_sky_contribution = 0.0
+		atmosphere.environment.ambient_light_energy = 0.5
+		atmosphere.environment.volumetric_fog_density = _outdoor["volumetric"] * 0.4
+	elif not _outdoor.is_empty():
+		atmosphere.sun.visible = _outdoor["sun"]
+		atmosphere.environment.fog_density = _outdoor["fog"]
+		atmosphere.environment.fog_height_density = _outdoor["height_fog"]
+		atmosphere.environment.ambient_light_sky_contribution = _outdoor["sky"]
+		atmosphere.environment.ambient_light_energy = _outdoor["ambient"]
+		atmosphere.environment.volumetric_fog_density = _outdoor["volumetric"]
+		_outdoor = {}
+
+
+## On the landing outside the Wesland door, facing the stairs.
+func _outside_wesland() -> Transform3D:
+	var local := Vector3(EastStair.DOOR_WALL_X - 1.8, EastStair.LANDING_Y + 0.1, EastStair.WESLAND_DOOR_Z)
+	var frame := Megablock.side_frame(EastStair.SIDE)
+	var facing := frame.basis * Vector3(-1.0, 0.0, 0.0)
+	return Transform3D(Basis.looking_at(facing), frame * local)
+
+
+## Puts the player at `xform`'s origin with the camera looking along its -Z.
+func _place_player(xform: Transform3D) -> void:
+	player.global_position = xform.origin
+	player.velocity = Vector3.ZERO
+	var forward := -xform.basis.z
+	var pivot := player.get("_pivot") as Node3D
+	if pivot:
+		pivot.rotation.y = atan2(-forward.x, -forward.z)
+	var model := player.get("_model") as Node3D
+	if model:
+		model.global_rotation.y = atan2(-forward.x, -forward.z)
+	# Sets where the prompt points, now that the surroundings changed.
+	if player.has_method("refresh_prompt"):
+		player.call("refresh_prompt")

@@ -86,6 +86,10 @@ const FRONT_STYLES := {
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
 const FOUNTAIN_RADIUS := 6.0
+## Burn barrels in the atrium, where people gather to keep warm.
+const BURN_BARRELS: Array[Vector3] = [Vector3(-11.0, 0.0, 9.5), Vector3(12.0, 0.0, -12.5), Vector3(-12.0, 0.0, -13.0)]
+## The dead cargo hauler, nudged clear of the foot of the east stair.
+const HAULER := Vector3(9.0, 0.0, 11.0)
 
 var _rng := RandomNumberGenerator.new()
 var _hooks: Node3D
@@ -116,6 +120,7 @@ func _ready() -> void:
 	_build_memorial()
 	_build_noodle_stall(Vector3(-3.0, 0.0, -12.5))
 	_build_benches()
+	_build_east_stair()
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
 	_add_townsfolk()
@@ -766,16 +771,13 @@ func _build_benches() -> void:
 
 func _build_atrium_clutter() -> void:
 	# Burn barrels where people gather.
-	for spot: Vector3 in [Vector3(-11.0, 0.0, 9.5), Vector3(12.5, 0.0, -10.0), Vector3(-12.0, 0.0, -13.0)]:
+	for spot in BURN_BARRELS:
 		burn_barrel(_props, spot)
 	# A row of market stalls on the west side, mostly abandoned.
 	for i in 3:
 		_stall(Vector3(-14.5, 0.0, -6.0 + i * 5.0), i)
 	# A cargo hauler that dropped dead and got stripped.
-	_hauler(Vector3(10.0, 0.0, 9.0), -35.0)
-	# Crates stacked by the east concourse.
-	for c: Array in [[Vector3(14.0, 0.0, -2.0), 10.0], [Vector3(15.3, 0.0, -1.5), -5.0], [Vector3(14.6, 1.0, -1.8), 30.0], [Vector3(13.6, 0.0, -3.4), 45.0]]:
-		MegablockKit.crate(_props, c[0], c[1])
+	_hauler(HAULER, -35.0)
 	_clear(1, Vector3(-1.8, 0.0, 14.5), 2.5)
 	# Things that have fallen down the shaft.
 	var debris := MeshBatch.new()
@@ -882,6 +884,18 @@ func _hauler(pos: Vector3, heading: float) -> void:
 	_clear_world(pos, 3.5)
 
 
+# --- East stair -------------------------------------------------------------
+
+## The grand dog-leg stair up the east side to the mezzanine landing (the
+## Wesland Working Terminus door) and on to the first-floor gallery.
+func _build_east_stair() -> void:
+	var stair := EastStair.new()
+	stair.name = "EastStair"
+	add_child(stair)
+	var area := EastStair.footprint()
+	_keep_clear.append(area)
+
+
 # --- Hooks ------------------------------------------------------------------
 
 func _add_atmosphere_hooks() -> void:
@@ -931,7 +945,7 @@ func _is_clear(pos: Vector3) -> bool:
 func _add_townsfolk() -> void:
 	var spots := _group_node("NpcSpots")
 	# Warming hands round the burn barrels.
-	for barrel: Vector3 in [Vector3(-11.0, 0.0, 9.5), Vector3(12.5, 0.0, -10.0), Vector3(-12.0, 0.0, -13.0)]:
+	for barrel in BURN_BARRELS:
 		for k in 3:
 			var a := TAU * k / 3.0 + 0.4
 			_npc_spot(spots, "warm", barrel + Vector3(cos(a), 0.0, sin(a)) * 1.15, barrel + Vector3(0.0, 0.9, 0.0))
@@ -947,10 +961,11 @@ func _add_townsfolk() -> void:
 		_npc_spot(spots, "browse", Vector3(-12.75, 0.0, z), Vector3(-14.5, 1.0, z))
 	# Picking through what fell down the shaft, and the crates by the east side.
 	_npc_spot(spots, "scavenge", Vector3(5.0, 0.0, -11.2), Vector3(5.5, 0.0, -12.8))
-	_npc_spot(spots, "scavenge", Vector3(12.6, 0.0, -3.0), Vector3(13.6, 0.0, -3.4))
+	# (Under the east stair's upper flight, by the crates stored there.)
+	_npc_spot(spots, "scavenge", Vector3(15.0, 0.0, 1.0), Vector3(16.6, 0.0, 1.6))
 	_npc_spot(spots, "scavenge", Vector3(-7.5, 0.0, 12.5), Vector3(-7.5, 0.0, 14.0))
 	# Tinkering with the dead cargo hauler.
-	var hauler := Vector3(10.0, 0.0, 9.0)
+	var hauler := HAULER
 	var heading := Basis(Vector3.UP, deg_to_rad(-35.0))
 	_npc_spot(spots, "fix", hauler + heading * Vector3(-1.75, 0.0, 0.9), hauler + heading * Vector3(-1.1, 0.6, 0.9))
 	_npc_spot(spots, "fix", hauler + heading * Vector3(1.75, 0.0, -1.2), hauler + heading * Vector3(1.1, 0.6, -1.2))

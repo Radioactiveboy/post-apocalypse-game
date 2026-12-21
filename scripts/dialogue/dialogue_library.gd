@@ -300,6 +300,58 @@ const CONVERSATIONS := {
 		},
 		"bye": {"text": ["Yeah.", "Mind how you go.", "Don't drink from the drains."]},
 	},
+
+	# The reception clerk at the Wesland Working Terminus. Checking in sets
+	# "wesland_checked_in", which opens the turnstile and the pod terminals
+	# (see WeslandTerminus).
+	"wesland_clerk": {
+		"start": {
+			"text": "Wesland Working Terminus. Name, hab number and purpose of visit. Quickly, there is a queue.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["You again. The Administratum appreciates your continued existence. State your purpose.", "{name} speaking. Purpose of visit?"],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Anything further? The queue is not getting shorter.",
+			"choices": [
+				{"text": "I'm here for work. Check me in.", "next": "check_in", "unless": "wesland_checked_in"},
+				{"text": "What do you do here?", "next": "what"},
+				{"text": "What's Imperial Kin?", "next": "kin"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "How do I do the work?", "next": "how", "if": "wesland_checked_in"},
+				{"text": "Never mind.", "next": "bye"},
+			],
+		},
+		"check_in": {
+			"text": "Labourer, unregistered... registered. Thumb here. *stamp* Temporary chit issued. Proceed through the turnstile and take any vacant pod. Your output will be measured. Your errors will be remembered.",
+			"set": "wesland_checked_in",
+			"next": "check_in_more",
+		},
+		"check_in_more": {
+			"text": "Payment is in Imperial Kin, credited on completion of each task. Do not touch the cogitator banks. Do not speak to the Overseer. Do not look at the Overseer.",
+			"choices_from": "menu",
+		},
+		"what": {
+			"text": "Records. Tithes, deaths, conscriptions, relocations, denunciations. Every soul in Kessar-9 is a line in a ledger, and every ledger must balance. When it doesn't, someone sits in a pod until it does.",
+			"choices_from": "menu",
+		},
+		"kin": {
+			"text": "Imperial Kin. Scrip of the Administratum, redeemable at approved vendors and at the Emperor's discretion. Not at the noodle stall. Ozzo takes it anyway.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "Clerk Vashti, Fourth Grade, Reception and Intake. Thirty-one years at this desk. I was promoted to it from the desk behind it.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"how": {
+			"text": "Sit at a terminal, follow the prompt, finish the task. Ledgers, filing, transcription, redaction. A literate rat could do it. Several have.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Next.", "Next!", "The Emperor protects. Next."]},
+	},
 }
 
 ## Short lines an NPC calls out when the player walks past, by dialogue id.
@@ -309,6 +361,7 @@ const BARKS := {
 	"mechanic": ["Come on, you old wreck...", "Who took my spanner?", "Mind the repulsors."],
 	"devotee": ["The Tree remembers.", "Peace be on you.", "Even false light is light."],
 	"ganger": ["Eyes front.", "Kings' turf.", "Keep walking."],
+	"wesland_clerk": ["Next.", "Form 7-Gamma is the blue one.", "Take a number."],
 	"drifter": ["Spare a can?", "Cold today. Always cold.", "Don't drink from the drains.", "Seen anything fall lately?"],
 }
 

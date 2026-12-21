@@ -102,21 +102,24 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 	# Apartment fronts, likewise owning their corner.
 	var wall_len := facade_z * 2.0 + 0.4
 	_shadowed_box(batch, concrete, Vector3(wall_len, floor_height, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3(0.2, y + floor_height / 2.0 - 0.5, facade_z + 0.2)))
-	_build_railing(batch, frame, y, dead)
+	# The east stair (EastStair) comes up through the first-floor railing.
+	var gap := EastStair.GALLERY_GAP if f == 0 and side == EastStair.SIDE else Vector2.ZERO
+	_build_railing(batch, frame, y, dead, gap)
 	_build_units(batch, frame, y, dead)
 	# Some galleries have been fenced in or have washing strung out.
 	if not dead and _rng.randf() < 0.3:
 		_build_laundry(batch, frame, y)
 
 
-func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool) -> void:
+## `gap`: an x range (side frame) left open, or Vector2.ZERO for none.
+func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool, gap := Vector2.ZERO) -> void:
 	var steel := MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	var z := shaft_half + 0.08
 	var segments := int(shaft_half * 2.0 / 3.0)
 	for i in segments:
 		var x0 := -shaft_half + i * 3.0
 		var missing := _rng.randf() < (0.45 if dead else 0.06)
-		if missing:
+		if missing or (x0 >= gap.x and x0 + 3.0 <= gap.y and gap != Vector2.ZERO):
 			continue
 		batch.box(steel, Vector3(0.08, 1.1, 0.08), frame * Transform3D(Basis.IDENTITY, Vector3(x0, y + 0.55, z)), false)
 		var sag := _rng.randf_range(-0.06, 0.0) if _rng.randf() < 0.2 else 0.0

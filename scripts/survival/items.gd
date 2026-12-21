@@ -11,6 +11,9 @@ const DEFS := {
 	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3", "weight": 0.8, "stack": 3, "short": "+"},
 	"scrap": {"name": "Scrap metal", "color": Color(0.5, 0.5, 0.52), "weight": 1.5, "stack": 20, "short": "Scrap"},
 	"straw_hat": {"name": "Straw hat", "color": Color(0.85, 0.72, 0.42), "weight": 0.3, "stack": 1, "equip": "head", "short": "Hat", "description": "Keeps the sun off. Barely."},
+	# Imperial Kin: the Imperium's scrip, stamped brass chits paid out for
+	# work at the Wesland Working Terminus. Weightless, stacks without limit.
+	"imperial_kin": {"name": "Imperial Kin", "color": Color(0.85, 0.66, 0.28), "weight": 0.0, "stack": 99999, "short": "Kin", "description": "Stamped brass chits, the Emperor's aquila on one face and a tithe number on the other. Honest wages for honest toil."},
 	"lockpick": {"name": "Lockpick", "color": Color(0.7, 0.72, 0.76), "weight": 0.02, "stack": 20, "short": "Pick", "description": "A bent sliver of spring steel. Snaps if you force it."},
 	# What the Kronos Kings wear, and what you can strip off them.
 	"kings_rag": {"name": "Kings rag", "color": Color(0.45, 0.08, 0.07), "weight": 0.1, "stack": 1, "equip": "face", "short": "Rag", "description": "Blood-red cloth tied over the mouth. Kronos Kings colours. Smells of him."},

@@ -10,8 +10,10 @@ func _ready() -> void:
 	_add_training_dummy()
 	_add_starting_locker()
 	_add_hud()
+	_add_kin_counter()
 	_add_thug()
 	_add_music()
+	_add_area_loader()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
 
@@ -28,6 +30,23 @@ func _add_music() -> void:
 	var music := GameMusic.new()
 	music.name = "Music"
 	add_child(music)
+
+
+## Takes the player between the megablock and interiors such as the Wesland
+## Working Terminus, behind a loading screen (AreaLoader).
+func _add_area_loader() -> void:
+	var loader := AreaLoader.new()
+	loader.name = "AreaLoader"
+	add_child(loader)
+	loader.bind($Player, $Megablock)
+
+
+## The player's Imperial Kin, top right (KinCounter).
+func _add_kin_counter() -> void:
+	var counter := KinCounter.new()
+	counter.name = "KinCounter"
+	add_child(counter)
+	counter.bind($Player.inventory)
 
 
 func _add_level() -> void:
