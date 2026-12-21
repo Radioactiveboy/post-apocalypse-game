@@ -40,7 +40,7 @@ WOMAN = {"speaker": 207, "carrier": 180.0}
 # loop, long after Dagbore pulled its people out, so most of it is out of
 # date, a bit threatening, or both.
 LINES = [
-	(WOMAN, "Attention, residents of Happy Heights. The crystal tithe is now due. Compliance is mandatory. Glory to House Takahashi."),
+	(WOMAN, "Attention, residents of Happy Heights. Obedience is safety. Safety is prosperity. Glory to House Takahashi."),
 	(MAN, "Dagbore Industries thanks you for your labour. Shift change in ten minutes. Report to your assigned shaft."),
 	(WOMAN, "Notice. The main transit gate is sealed by order of Sector Fourteen security. Do not approach the blast doors."),
 	(MAN, "Hab lifts are temporarily out of service. Dagbore Industries apologises for any inconvenience."),
@@ -49,11 +49,15 @@ LINES = [
 	(WOMAN, "Water rationing is in effect. Do not drink from the atrium fountain."),
 	(MAN, "Air quality warning. Toxic fog is rising in the lower levels. Seal your hab and await the all clear."),
 	(WOMAN, "Hungry? Synth Noodle. Real taste, straight from the vat. Now at the atrium stall."),
-	(MAN, "Under the mandate of His Imperial Majesty, all able workers will present themselves for crystal shaft duty."),
+	(MAN, "Under the mandate of His Imperial Majesty, all residents will obey the lawful instructions of corporate security."),
 	(WOMAN, "This is a test of the emergency broadcast system. This is only a test. Remain calm."),
 	(MAN, "Kronos is a controlled substance. Possession of Kronos is punishable by labour."),
 	(WOMAN, "Medicae hours are suspended until further notice. Injured workers should return to work."),
 	(MAN, "Remember. Dagbore built this block for you. Be grateful."),
+	(WOMAN, "Reminder. Gatherings of more than five residents are prohibited. Disperse and return to your hab."),
+	(MAN, "The Mag Rail lines are protected by the Justicar, by the will of the Crown Prince. Trespassers will not be warned."),
+	(WOMAN, "The law sees you. The law protects you. Obey, and you have nothing to fear."),
+	(MAN, "Do not obstruct the Justicar. Do not address the Justicar. Kneel when the Justicar pass."),
 ]
 
 

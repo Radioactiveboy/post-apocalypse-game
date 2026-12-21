@@ -9,7 +9,7 @@ extends Node
 const DIR := "res://assets/audio/pa/"
 ## How many pa_NN.ogg clips there are (listed by number, not by reading the
 ## folder, which doesn't work the same in exported builds).
-const CLIP_COUNT := 14
+const CLIP_COUNT := 18
 
 @export var volume_db := -9.0
 ## Seconds between announcements, and before the first.

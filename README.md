@@ -142,7 +142,7 @@ toggles the screen grime). Sounds are synthesised by
 
 Every minute or two the block's PA chimes and plays one of the corp's old
 recorded announcements (`scripts/audio/pa_system.gd`), waiting while you're in
-a conversation. The 14 lines in `assets/audio/pa/` are spoken by an offline
+a conversation. The 18 lines in `assets/audio/pa/` are spoken by an offline
 neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
 LibriTTS model), then vocoded, put through an overdriven tannoy and the shaft's
 echo by `tools/audio/pa_announcements.py`; edit `LINES` there and re-run to
