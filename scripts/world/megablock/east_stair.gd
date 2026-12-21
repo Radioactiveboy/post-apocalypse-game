@@ -1,44 +1,56 @@
 class_name EastStair
 extends Node3D
-## The grand stair on the east side of the atrium: a brutalist dog-leg that
-## climbs from the atrium floor to a landing halfway up, then turns back on
-## itself to the first-floor gallery. Off the landing are three doors in the
-## face of the Administratum annexe: the Wesland Working Terminus in the
-## middle (an AreaDoor into its own area, see AreaLoader), with a sealed
-## records office and a locked maintenance hatch either side. A guard post
-## marker ("guard_post" group) sits beside the Wesland door.
+## The stair hall on the east side of the concourse, in place of one shop
+## unit: a dog-leg stair recessed into the shop row. The lower flight runs
+## from an archway in the shop front back into the building, to a landing
+## at mid height that bridges the service corridor; the doors off it lead
+## into the back of the block, the Wesland Working Terminus (an AreaDoor
+## into its own area, see AreaLoader) in the middle with a sealed records
+## office and a welded maintenance hatch either side. The upper flight
+## turns back toward the atrium, up through the concourse ceiling, and a
+## short passage at first-floor level comes out through the apartment
+## fronts onto the gallery (balcony) round the atrium. A "guard_post"
+## marker sits beside the Wesland door.
 ##
 ## Built in the east side's frame (Megablock.side_frame(1)): local +Z looks
-## out from the atrium, local X runs along the east edge. In that frame:
-##   flight A  z 11.0 .. 14.4, x -7.0 (floor) .. 1.1 (landing)
-##   landing   z 11.0 .. 18.0, x 1.1 .. 5.5, at LANDING_Y
-##   annexe    z 11.0 .. 18.0, x 5.5 .. 9.5, up to GALLERY_Y
-##   flight B  z 14.6 .. 18.0, x 1.1 (landing) .. -7.0 (top)
-##   top       z 14.6 .. 18.0, x -9.6 .. -7.0, at GALLERY_Y, open to the gallery
+## out from the atrium, local X runs along the side. It takes shop slot
+## SLOT (x SLOT_X0 .. SLOT_X1):
+##   flight A   x A_X, z FOOT_Z (floor) .. LANDING_Z (landing)
+##   flight B   x B_X, z LANDING_Z (landing) .. FOOT_Z (first floor)
+##   landing    z LANDING_Z .. DOOR_Z at LANDING_Y, bridging the corridor
+##   passage    x B_X, z FACADE_Z .. FOOT_Z at GALLERY_Y, out to the gallery
 
-const GALLERY_Y := 10.8
-const LANDING_Y := GALLERY_Y / 2.0
-const STEPS := 30
-const RISE := LANDING_Y / STEPS
-const TREAD := 0.27
-const RUN := TREAD * STEPS
-const FOOT_X := -7.0
-const LANDING_X := FOOT_X + RUN
-const DOOR_WALL_X := 5.5
-const ANNEXE_BACK_X := 9.5
-const INNER_Z := 11.0
-const SPLIT_Z := 14.5
-const EDGE_Z := 18.0
-const TOP_X := -9.6
-## Where the doors stand along the landing (local z) and how wide they are.
-const WESLAND_DOOR_Z := 13.4
-const WESLAND_DOOR_WIDTH := 2.2
-const SIDE_DOORS: Array = [[11.9, "ADMINISTRATUM RECORDS", "Sealed by order of the Administratum. A wax seal the size of your fist hangs off the bar."], [16.9, "MAINTENANCE 7E", "Locked. The keypad's been smashed in and someone's welded the frame shut."]]
-## Local frame of the stair in the level: the east side.
 const SIDE := 1
-## The bit of first-floor gallery railing (local x range) taken out where
-## the stair arrives; Tower leaves it open.
-const GALLERY_GAP := Vector2(-12.0, -6.0)
+## The shop slot the stair hall takes (Megablock skips the shop there).
+const SLOT := 3
+const SLOT_X0 := -Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * SLOT
+const SLOT_X1 := SLOT_X0 + Megablock.SLOT_WIDTH
+const WALL := 0.3
+const GALLERY_Y := Megablock.CEILING + Megablock.CEILING_THICKNESS
+const LANDING_Y := GALLERY_Y / 2.0
+const STEPS := 27
+const RISE := LANDING_Y / STEPS
+const TREAD := 0.24
+const RUN := TREAD * STEPS
+const FRONT_Z := Megablock.SHOP_FRONT
+const FRONT_WALL := 0.4
+const FOOT_Z := FRONT_Z + FRONT_WALL + 0.2
+const LANDING_Z := FOOT_Z + RUN
+## The shops' back wall, and the corridor's outer wall the doors are in.
+const BACK_Z := Megablock.SHOP_FRONT + Shop.DEPTH + Shop.BACK_WALL
+const DOOR_Z := Megablock.OUTER
+## Flights: x ranges, A (lower) on the -X side, B (upper) on the +X side.
+const A_X := Vector2(SLOT_X0 + WALL, SLOT_X0 + WALL + 3.6)
+const B_X := Vector2(SLOT_X1 - WALL - 3.6, SLOT_X1 - WALL)
+## The apartment fronts on the first floor (Tower.facade_z) and the gallery edge.
+const FACADE_Z := 21.2
+const EDGE_Z := Megablock.ATRIUM_HALF
+## Opening cut in the concourse ceiling over the upper flight (x, z rect).
+const CEILING_HOLE := Rect2(B_X.x, FRONT_Z + FRONT_WALL, B_X.y - B_X.x, 3.8)
+const PASSAGE_HEIGHT := 3.2
+const WESLAND_DOOR_X := (SLOT_X0 + SLOT_X1) / 2.0
+const WESLAND_DOOR_WIDTH := 2.2
+const SIDE_DOORS: Array = [[SLOT_X0 + 1.35, "ADMINISTRATUM RECORDS", "Sealed by order of the Administratum. A wax seal the size of your fist hangs off the bar."], [SLOT_X1 - 1.35, "MAINTENANCE 7E", "Locked. The keypad's been smashed in and someone's welded the frame shut."]]
 
 var _concrete: Material
 var _steel: Material
@@ -50,217 +62,211 @@ func _ready() -> void:
 	_concrete = MegablockKit.concrete()
 	_steel = MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	_dark = MegablockKit.metal_panel(Color(0.22, 0.21, 0.2))
+	_build_hall()
 	_build_flight_a()
 	_build_flight_b()
-	_build_landing_and_annexe()
+	_build_landing()
 	_build_doors()
+	_build_passage()
 	_build_gallery()
-	_build_dressing()
+	_build_lights()
 
 
-## Where flight A's foot meets the atrium floor, in level space (for keeping
-## clutter clear and for the doors' approach).
-static func footprint() -> Rect2:
-	# Local x -9.6 .. 9.5, z 11 .. 18, turned into the east frame.
-	var a := Megablock.side_frame(SIDE) * Vector3(TOP_X - 0.5, 0.0, INNER_Z - 1.0)
-	var b := Megablock.side_frame(SIDE) * Vector3(ANNEXE_BACK_X, 0.0, EDGE_Z)
-	return Rect2(Vector2(minf(a.x, b.x), minf(a.z, b.z)), Vector2(absf(a.x - b.x), absf(a.z - b.z)))
+## True if the shop row should leave this side and slot to the stair.
+static func takes_slot(side: int, slot: int) -> bool:
+	return side == SIDE and slot == SLOT
+
+
+# --- The hall in the shop row ----------------------------------------------
+
+## Shop front with an archway onto the lower flight, the side walls up to
+## the concourse ceiling, and the shop back wall under the landing.
+func _build_hall() -> void:
+	var batch := MeshBatch.new()
+	var h := Megablock.CEILING
+	var fz := FRONT_Z + FRONT_WALL / 2.0
+	var arch_top := 4.2
+	# Front: solid beside the arch, a deep lintel over it.
+	batch.box(_concrete, Vector3(WALL, h, FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(SLOT_X0 + WALL / 2.0, h / 2.0, fz)))
+	batch.box(_concrete, Vector3(SLOT_X1 - A_X.y, h, FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3((A_X.y + SLOT_X1) / 2.0, h / 2.0, fz)))
+	batch.box(_concrete, Vector3(A_X.y - A_X.x, h - arch_top, FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3((A_X.x + A_X.y) / 2.0, arch_top + (h - arch_top) / 2.0, fz)))
+	batch.box(MegablockKit.hazard_stripes(), Vector3(A_X.y - A_X.x + 0.3, 0.25, FRONT_WALL + 0.06), Transform3D(Basis.IDENTITY, Vector3((A_X.x + A_X.y) / 2.0, arch_top + 0.12, fz)), false)
+	for x: float in [A_X.x + 0.1, A_X.y - 0.1]:
+		batch.box(_dark, Vector3(0.2, arch_top, FRONT_WALL + 0.1), Transform3D(Basis.IDENTITY, Vector3(x, arch_top / 2.0, fz)), false)
+	# Side walls, full depth from front wall to corridor.
+	var depth := BACK_Z - FRONT_Z - FRONT_WALL
+	for x: float in [SLOT_X0 + WALL / 2.0, SLOT_X1 - WALL / 2.0]:
+		batch.box(_concrete, Vector3(WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(x, h / 2.0, FRONT_Z + FRONT_WALL + depth / 2.0)))
+	# Back wall: up to the landing bridge, and a lintel at the top.
+	var bz := BACK_Z - Shop.BACK_WALL / 2.0
+	batch.box(_concrete, Vector3(SLOT_X1 - SLOT_X0, LANDING_Y - 0.4, Shop.BACK_WALL), Transform3D(Basis.IDENTITY, Vector3(WESLAND_DOOR_X, (LANDING_Y - 0.4) / 2.0, bz)))
+	batch.box(_concrete, Vector3(SLOT_X1 - SLOT_X0, 0.8, Shop.BACK_WALL), Transform3D(Basis.IDENTITY, Vector3(WESLAND_DOOR_X, h - 0.4, bz)))
+	batch.build(self, "Hall")
+
+	# Over the arch: the Terminus sign and an aquila; a banner beside it.
+	MegablockKit.neon_sign(self, Vector3((A_X.x + A_X.y) / 2.0, 5.4, FRONT_Z - 0.1), "WESLAND WORKING TERMINUS", Color(1.0, 0.72, 0.3), 180.0, 0.55)
+	var deco := MeshBatch.new()
+	_aquila(deco, Transform3D(Basis(Vector3.UP, PI), Vector3((A_X.x + A_X.y) / 2.0, 7.2, FRONT_Z - 0.06)), 1.4)
+	var hang := Transform3D(Basis(Vector3.UP, PI), Vector3((B_X.x + B_X.y) / 2.0, 5.8, FRONT_Z - 0.04))
+	deco.quad(MegablockKit.flat(Color(0.4, 0.06, 0.05), 0.95), Vector2(2.4, 6.0), hang, Color.WHITE, true)
+	deco.box(MegablockKit.metal_panel(Color(0.75, 0.58, 0.25)), Vector3(2.8, 0.1, 0.1), hang * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.05, -0.05)), false)
+	deco.build(self, "Frontage", false)
+	var words := Label3D.new()
+	words.text = "ADMINISTRATUM\nSTAIR\n\nMEZZANINE\nGALLERY 1"
+	words.font_size = 56
+	words.pixel_size = 0.006
+	words.modulate = Color(0.95, 0.82, 0.55)
+	words.outline_size = 0
+	words.position = hang.origin + Vector3(0.0, 0.6, -0.04)
+	words.rotation.y = PI
+	add_child(words)
 
 
 # --- Flights ----------------------------------------------------------------
 
-## The lower flight, solid concrete down to the floor, rising toward +X.
+## The lower flight, solid down to the floor, rising toward the back (+Z).
 func _build_flight_a() -> void:
 	var batch := MeshBatch.new()
-	var width := SPLIT_Z - INNER_Z - 0.1
-	var mid_z := INNER_Z + width / 2.0
+	var width := A_X.y - A_X.x
+	var mid_x := (A_X.x + A_X.y) / 2.0
 	for i in STEPS:
 		var top := RISE * (i + 1)
-		batch.box(_concrete, Vector3(TREAD, top, width), Transform3D(Basis.IDENTITY, Vector3(FOOT_X + TREAD * (i + 0.5), top / 2.0, mid_z)), false)
-		# Worn hazard nosing on every step.
-		batch.box(MegablockKit.hazard_stripes(), Vector3(0.05, 0.03, width), Transform3D(Basis.IDENTITY, Vector3(FOOT_X + TREAD * i + 0.025, top + 0.005, mid_z)), false)
-	_ramp(batch, Vector3(FOOT_X, 0.0, mid_z), Vector3(LANDING_X, LANDING_Y, mid_z), width)
-	# Solid fill under the ramp so nobody walks in under it from the side.
-	const FILL := 6
-	for k in FILL:
-		var x0 := FOOT_X + RUN * k / FILL
-		var h := LANDING_Y * k / FILL
-		if h > 0.05:
-			batch.add_solid(Vector3(RUN / FILL, h, width), Transform3D(Basis.IDENTITY, Vector3(x0 + RUN / FILL / 2.0, h / 2.0, mid_z)))
-	# Parapet on the atrium side.
-	_parapet(batch, Vector3(FOOT_X, 0.0, INNER_Z + 0.1), Vector3(LANDING_X, LANDING_Y, INNER_Z + 0.1))
+		var z := FOOT_Z + TREAD * (i + 0.5)
+		batch.box(_concrete, Vector3(width, top, TREAD), Transform3D(Basis.IDENTITY, Vector3(mid_x, top / 2.0, z)), false)
+		batch.box(MegablockKit.hazard_stripes(), Vector3(width, 0.03, 0.05), Transform3D(Basis.IDENTITY, Vector3(mid_x, top + 0.005, FOOT_Z + TREAD * i + 0.025)), false)
+	_ramp(batch, Vector3(mid_x, 0.0, FOOT_Z), Vector3(mid_x, LANDING_Y, LANDING_Z), width)
+	_rail(batch, Vector3(A_X.x + 0.12, 0.0, FOOT_Z), Vector3(A_X.x + 0.12, LANDING_Y, LANDING_Z), -1.0)
+	# The spine wall between the flights, up to the ceiling.
+	var h := Megablock.CEILING
+	batch.box(_concrete, Vector3(B_X.x - A_X.y, h, LANDING_Z - FOOT_Z + 0.2), Transform3D(Basis.IDENTITY, Vector3((A_X.y + B_X.x) / 2.0, h / 2.0, (FOOT_Z + LANDING_Z) / 2.0 - 0.1)))
 	batch.build(self, "FlightA")
 
 
-## The upper flight, a slab on columns, rising back toward -X.
+## The upper flight, rising back toward the atrium (-Z), up through the
+## concourse ceiling to first-floor level.
 func _build_flight_b() -> void:
 	var batch := MeshBatch.new()
-	var z0 := SPLIT_Z + 0.1
-	var width := EDGE_Z - z0
-	var mid_z := z0 + width / 2.0
+	var width := B_X.y - B_X.x
+	var mid_x := (B_X.x + B_X.y) / 2.0
 	for i in STEPS:
 		var top := LANDING_Y + RISE * (i + 1)
-		var x := LANDING_X - TREAD * (i + 0.5)
-		batch.box(_concrete, Vector3(TREAD, RISE + 0.3, width), Transform3D(Basis.IDENTITY, Vector3(x, top - (RISE + 0.3) / 2.0, mid_z)), false)
-		batch.box(MegablockKit.hazard_stripes(), Vector3(0.05, 0.03, width), Transform3D(Basis.IDENTITY, Vector3(LANDING_X - TREAD * i - 0.025, top + 0.005, mid_z)), false)
+		var z := LANDING_Z - TREAD * (i + 0.5)
+		batch.box(_concrete, Vector3(width, RISE + 0.35, TREAD), Transform3D(Basis.IDENTITY, Vector3(mid_x, top - (RISE + 0.35) / 2.0, z)), false)
+		batch.box(MegablockKit.hazard_stripes(), Vector3(width, 0.03, 0.05), Transform3D(Basis.IDENTITY, Vector3(mid_x, top + 0.005, LANDING_Z - TREAD * i - 0.025)), false)
 	# Sloped soffit under the steps.
-	var from := Vector3(LANDING_X, LANDING_Y - 0.3, mid_z)
-	var to := Vector3(FOOT_X, GALLERY_Y - 0.3, mid_z)
-	var length := from.distance_to(to)
+	var from := Vector3(mid_x, LANDING_Y - 0.35, LANDING_Z)
+	var to := Vector3(mid_x, GALLERY_Y - 0.35, FOOT_Z)
 	var angle := atan2(LANDING_Y, RUN)
-	batch.box(_concrete, Vector3(length, 0.3, width), Transform3D(Basis(Vector3.BACK, -angle), (from + to) / 2.0 + Vector3(0.0, -0.15, 0.0)), false)
-	_ramp(batch, Vector3(LANDING_X, LANDING_Y, mid_z), Vector3(FOOT_X, GALLERY_Y, mid_z), width)
-	# Columns carrying it, and the spine wall between the two flights.
-	for x: float in [-5.0, -1.5]:
-		var h := LANDING_Y + LANDING_Y * (LANDING_X - x) / RUN - 0.4
-		batch.box(_concrete, Vector3(0.5, h, 0.5), Transform3D(Basis.IDENTITY, Vector3(x, h / 2.0, EDGE_Z - 0.4)))
-	const SPINE := 8
-	for k in SPINE:
-		var x0 := FOOT_X + RUN * k / SPINE
-		var x1 := x0 + RUN / SPINE
-		# Up to a metre over flight B at this segment's high end.
-		var h := LANDING_Y + LANDING_Y * (LANDING_X - x0) / RUN + 1.0
-		batch.box(_concrete, Vector3(x1 - x0, h, 0.2), Transform3D(Basis.IDENTITY, Vector3((x0 + x1) / 2.0, h / 2.0, SPLIT_Z)))
-	# Railing on the open, concourse side.
-	_parapet(batch, Vector3(LANDING_X, LANDING_Y, EDGE_Z - 0.05), Vector3(FOOT_X, GALLERY_Y, EDGE_Z - 0.05))
-	# The top landing, open to the gallery on +Z.
-	var top_len := FOOT_X - TOP_X
-	batch.box(_concrete, Vector3(top_len, 0.5, width), Transform3D(Basis.IDENTITY, Vector3(TOP_X + top_len / 2.0, GALLERY_Y - 0.25, mid_z)))
-	batch.box(_concrete, Vector3(0.6, GALLERY_Y - 0.5, 0.6), Transform3D(Basis.IDENTITY, Vector3(TOP_X + 0.4, (GALLERY_Y - 0.5) / 2.0, z0 + 0.4)))
-	_parapet(batch, Vector3(TOP_X, GALLERY_Y, z0), Vector3(FOOT_X, GALLERY_Y, z0))
-	_parapet(batch, Vector3(TOP_X, GALLERY_Y, z0), Vector3(TOP_X, GALLERY_Y, EDGE_Z))
+	batch.box(_concrete, Vector3(width, 0.3, from.distance_to(to)), Transform3D(Basis(Vector3.RIGHT, angle), (from + to) / 2.0 + Vector3(0.0, -0.15, 0.0)), false)
+	# The dead space under it, closed off at the front.
+	batch.box(_concrete, Vector3(width, LANDING_Y, 0.3), Transform3D(Basis.IDENTITY, Vector3(mid_x, LANDING_Y / 2.0, FRONT_Z + FRONT_WALL + 0.15)), false)
+	_ramp(batch, Vector3(mid_x, LANDING_Y, LANDING_Z), Vector3(mid_x, GALLERY_Y, FOOT_Z), width)
+	_rail(batch, Vector3(B_X.y - 0.12, LANDING_Y, LANDING_Z), Vector3(B_X.y - 0.12, GALLERY_Y, FOOT_Z), 1.0)
 	batch.build(self, "FlightB")
 
 
 ## A walkable slope from one nosing line to the other (collision only).
 func _ramp(batch: MeshBatch, from: Vector3, to: Vector3, width: float) -> void:
 	var run := to - from
-	var length := run.length()
-	# Tilted about Z so the slab's length follows the run, up toward +X or -X.
-	var basis := Basis(Vector3.BACK, atan2(run.y, absf(run.x)) * signf(run.x))
+	# Tilted about X so the slab's length follows the run, up toward +Z or -Z.
+	var basis := Basis(Vector3.RIGHT, -atan2(run.y, absf(run.z)) * signf(run.z))
 	var normal := basis.y
-	batch.add_solid(Vector3(length, 0.3, width), Transform3D(basis, (from + to) / 2.0 - normal * 0.15))
+	batch.add_solid(Vector3(width, 0.3, run.length()), Transform3D(basis, (from + to) / 2.0 - normal * 0.15))
 
 
-## A steel handrail with posts from one point to another, following any
-## slope, with a solid (invisible) barrier under it.
-func _parapet(batch: MeshBatch, from: Vector3, to: Vector3) -> void:
-	var up := Vector3.UP * 1.0
+## A handrail on brackets off the wall on the `wall_side` (-1 or +1 in X).
+func _rail(batch: MeshBatch, from: Vector3, to: Vector3, wall_side: float) -> void:
+	var up := Vector3.UP * 0.95
 	batch.rod(_steel, 0.035, from + up, to + up)
-	batch.rod(_steel, 0.025, from + up * 0.5, to + up * 0.5)
-	var length := Vector2(to.x - from.x, to.z - from.z).length()
-	var posts := maxi(int(length / 1.5), 1)
-	for i in posts + 1:
-		var p := from.lerp(to, float(i) / posts)
-		batch.rod(_steel, 0.03, p, p + up)
-	var mid := (from + to) / 2.0 + up * 0.6
-	var dir := to - from
-	var flat := Vector3(dir.x, 0.0, dir.z)
-	var yaw := atan2(-flat.z, flat.x)
-	var pitch := atan2(dir.y, flat.length())
-	var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, pitch)
-	batch.add_solid(Vector3(dir.length(), 1.4, 0.1), Transform3D(basis, mid))
+	var brackets := maxi(int(from.distance_to(to) / 1.5), 1)
+	for i in brackets + 1:
+		var p := from.lerp(to, float(i) / brackets) + up
+		batch.rod(_steel, 0.02, p, p + Vector3(wall_side * 0.12, -0.1, 0.0))
 
 
-# --- Landing, annexe and doors --------------------------------------------
+# --- Landing and doors -------------------------------------------------------
 
-func _build_landing_and_annexe() -> void:
+## The landing: solid at the top of the lower flight, then a bridge over the
+## service corridor to the doors in its outer wall, walled in either side.
+func _build_landing() -> void:
 	var batch := MeshBatch.new()
-	var depth := EDGE_Z - INNER_Z
-	var mid_z := INNER_Z + depth / 2.0
-	var landing_len := DOOR_WALL_X - LANDING_X
-	# The landing: a solid block from the floor.
-	batch.box(_concrete, Vector3(landing_len, LANDING_Y, depth), Transform3D(Basis.IDENTITY, Vector3(LANDING_X + landing_len / 2.0, LANDING_Y / 2.0, mid_z)))
-	batch.box(MegablockKit.floor_grate(), Vector3(landing_len, 0.02, depth - 0.2), Transform3D(Basis.IDENTITY, Vector3(LANDING_X + landing_len / 2.0, LANDING_Y + 0.011, mid_z)), false)
-	# The annexe block the doors are set in, up to the gallery.
-	var annexe_len := ANNEXE_BACK_X - DOOR_WALL_X
-	batch.box(_concrete, Vector3(annexe_len, GALLERY_Y, depth), Transform3D(Basis.IDENTITY, Vector3(DOOR_WALL_X + annexe_len / 2.0, GALLERY_Y / 2.0, mid_z)))
-	# A heavy cornice and pilasters on the door face.
-	batch.box(_dark, Vector3(0.5, 0.6, depth + 0.2), Transform3D(Basis.IDENTITY, Vector3(DOOR_WALL_X - 0.2, GALLERY_Y - 0.3, mid_z)), false)
-	batch.box(MegablockKit.hazard_stripes(), Vector3(0.52, 0.2, depth + 0.22), Transform3D(Basis.IDENTITY, Vector3(DOOR_WALL_X - 0.2, GALLERY_Y - 0.7, mid_z)), false)
-	for z: float in [INNER_Z + 0.25, 15.1, EDGE_Z - 0.25]:
-		batch.box(_concrete, Vector3(0.4, GALLERY_Y - LANDING_Y, 0.5), Transform3D(Basis.IDENTITY, Vector3(DOOR_WALL_X - 0.2, LANDING_Y + (GALLERY_Y - LANDING_Y) / 2.0, z)))
-	# Landing rails on both open sides.
-	_parapet(batch, Vector3(LANDING_X, LANDING_Y, INNER_Z + 0.1), Vector3(DOOR_WALL_X - 0.4, LANDING_Y, INNER_Z + 0.1))
-	_parapet(batch, Vector3(LANDING_X, LANDING_Y, EDGE_Z - 0.05), Vector3(DOOR_WALL_X - 0.4, LANDING_Y, EDGE_Z - 0.05))
-	# The landing's face toward the atrium: plinth band and a dead vox horn.
-	batch.box(_dark, Vector3(landing_len + annexe_len, 0.35, 0.1), Transform3D(Basis.IDENTITY, Vector3(LANDING_X + (landing_len + annexe_len) / 2.0, LANDING_Y - 0.2, INNER_Z - 0.05)), false)
+	var width := SLOT_X1 - SLOT_X0 - WALL * 2.0
+	var cx := WESLAND_DOOR_X
+	var in_hall := BACK_Z - LANDING_Z
+	batch.box(_concrete, Vector3(width, LANDING_Y, in_hall), Transform3D(Basis.IDENTITY, Vector3(cx, LANDING_Y / 2.0, LANDING_Z + in_hall / 2.0)))
+	var bridge := DOOR_Z - BACK_Z
+	batch.box(_concrete, Vector3(SLOT_X1 - SLOT_X0, 0.4, bridge), Transform3D(Basis.IDENTITY, Vector3(cx, LANDING_Y - 0.2, BACK_Z + bridge / 2.0)))
+	batch.box(MegablockKit.hazard_stripes(), Vector3(SLOT_X1 - SLOT_X0, 0.15, 0.05), Transform3D(Basis.IDENTITY, Vector3(cx, LANDING_Y - 0.35, BACK_Z + 0.02)), false)
+	batch.box(MegablockKit.floor_grate(), Vector3(width, 0.02, DOOR_Z - LANDING_Z), Transform3D(Basis.IDENTITY, Vector3(cx, LANDING_Y + 0.011, (LANDING_Z + DOOR_Z) / 2.0)), false)
+	# Walls either side of the bridge, from the deck to the ceiling.
+	var wall_h := Megablock.CEILING - LANDING_Y + 0.4
+	for x: float in [SLOT_X0 + WALL / 2.0, SLOT_X1 - WALL / 2.0]:
+		batch.box(_concrete, Vector3(WALL, wall_h, bridge), Transform3D(Basis.IDENTITY, Vector3(x, LANDING_Y - 0.4 + wall_h / 2.0, BACK_Z + bridge / 2.0)))
+	# Beams under the bridge, seen from the corridor.
+	for x: float in [SLOT_X0 + 1.0, SLOT_X1 - 1.0]:
+		batch.box(_dark, Vector3(0.3, 0.5, bridge), Transform3D(Basis.IDENTITY, Vector3(x, LANDING_Y - 0.65, BACK_Z + bridge / 2.0)), false)
 	batch.build(self, "Landing")
-	# Light over the doors: a hard sodium lamp on an arm.
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.7, 0.4)
-	lamp.light_energy = 2.2
-	lamp.omni_range = 9.0
-	lamp.position = Vector3(DOOR_WALL_X - 1.6, LANDING_Y + 4.0, 14.5)
-	add_child(PracticalLight.make(lamp, PracticalLight.Kind.STEADY))
-	var low := OmniLight3D.new()
-	low.light_color = Color(0.9, 0.85, 0.7)
-	low.light_energy = 1.2
-	low.omni_range = 8.0
-	low.position = Vector3(-3.0, 3.2, INNER_Z - 1.0)
-	add_child(PracticalLight.make(low, PracticalLight.Kind.FLUORESCENT))
+	MegablockKit.litter(self, Vector3(cx, LANDING_Y, LANDING_Z + 1.5), 1.6, 14, 932)
 
 
 func _build_doors() -> void:
-	var facing := Basis(Vector3.UP, -PI / 2.0)  # Local +Z of each door looks down -X.
+	var facing := Basis(Vector3.UP, PI)  # Local +Z of each door looks toward the stairs.
 	var batch := MeshBatch.new()
+	var face_z := DOOR_Z - 0.02
 	# Wesland: a wide steel double door under a lit lintel and an aquila.
-	var frame := Transform3D(facing, Vector3(DOOR_WALL_X - 0.4, LANDING_Y, WESLAND_DOOR_Z))
+	var frame := Transform3D(facing, Vector3(WESLAND_DOOR_X, LANDING_Y, face_z))
 	var w := WESLAND_DOOR_WIDTH
-	batch.box(_dark, Vector3(w + 0.6, 3.4, 0.2), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, -0.05)), false)
+	batch.box(_dark, Vector3(w + 0.5, 3.0, 0.2), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, -0.05)), false)
 	for side: float in [-1.0, 1.0]:
 		batch.box(MegablockKit.metal_panel(Color(0.32, 0.36, 0.38)), Vector3(w / 2.0 - 0.04, 2.6, 0.1), frame * Transform3D(Basis.IDENTITY, Vector3(side * w / 4.0, 1.3, 0.08)), false)
 		batch.box(MegablockKit.glow(Color(0.4, 1.0, 0.55), 1.2), Vector3(0.3, 0.5, 0.02), frame * Transform3D(Basis.IDENTITY, Vector3(side * w / 4.0, 1.7, 0.14)), false)
 	batch.box(MegablockKit.glow(Color(1.0, 0.75, 0.35), 2.5), Vector3(w + 0.2, 0.06, 0.06), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.7, 0.14)), false)
-	batch.box(MegablockKit.hazard_stripes(), Vector3(w + 0.6, 0.15, 0.25), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.075, 0.08)), false)
-	_aquila(batch, frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.6, 0.1)), 1.2)
-	# A card reader by the door, its light green.
-	batch.box(_dark, Vector3(0.22, 0.32, 0.08), frame * Transform3D(Basis.IDENTITY, Vector3(w / 2.0 + 0.45, 1.3, 0.1)), false)
-	batch.box(MegablockKit.glow(Color(0.3, 1.0, 0.4), 3.0), Vector3(0.06, 0.06, 0.02), frame * Transform3D(Basis.IDENTITY, Vector3(w / 2.0 + 0.45, 1.38, 0.15)), false)
-	MegablockKit.neon_sign(self, Vector3(DOOR_WALL_X - 0.55, LANDING_Y + 4.5, WESLAND_DOOR_Z), "WESLAND WORKING TERMINUS", Color(1.0, 0.72, 0.3), -90.0, 0.85)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(w + 0.5, 0.15, 0.25), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.075, 0.08)), false)
+	_aquila(batch, frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.4, 0.1)), 0.9)
+	MegablockKit.neon_sign(self, Vector3(WESLAND_DOOR_X, LANDING_Y + 4.1, face_z - 0.1), "WESLAND WORKING TERMINUS", Color(1.0, 0.72, 0.3), 180.0, 0.55)
 	var entrance := AreaDoor.new()
 	entrance.name = "WeslandEntrance"
 	entrance.label = "Enter the Wesland Working Terminus"
 	entrance.target = "wesland"
-	entrance.position = Vector3(DOOR_WALL_X - 0.9, LANDING_Y, WESLAND_DOOR_Z)
-	entrance.size = Vector3(1.6, 2.4, w)
+	entrance.position = Vector3(WESLAND_DOOR_X, LANDING_Y, DOOR_Z - 0.5)
+	entrance.size = Vector3(w, 2.4, 1.6)
 	add_child(entrance)
 
 	# The two side doors: narrow, shut for good.
 	for entry: Array in SIDE_DOORS:
-		var z: float = entry[0]
-		var side_frame := Transform3D(facing, Vector3(DOOR_WALL_X - 0.4, LANDING_Y, z))
-		batch.box(_dark, Vector3(1.5, 2.6, 0.2), side_frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, -0.05)), false)
-		batch.box(MegablockKit.rusted_metal(), Vector3(1.1, 2.2, 0.1), side_frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.1, 0.08)), false)
-		batch.box(MegablockKit.metal_panel(Color(0.5, 0.15, 0.1)), Vector3(1.3, 0.12, 0.1), side_frame * Transform3D(Basis(Vector3.BACK, 0.12), Vector3(0.0, 1.2, 0.18)), false)
+		var x: float = entry[0]
+		var side_frame := Transform3D(facing, Vector3(x, LANDING_Y, face_z))
+		batch.box(_dark, Vector3(1.3, 2.5, 0.2), side_frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.25, -0.05)), false)
+		batch.box(MegablockKit.rusted_metal(), Vector3(1.0, 2.2, 0.1), side_frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.1, 0.08)), false)
+		batch.box(MegablockKit.metal_panel(Color(0.5, 0.15, 0.1)), Vector3(1.2, 0.12, 0.1), side_frame * Transform3D(Basis(Vector3.BACK, 0.12), Vector3(0.0, 1.2, 0.18)), false)
 		var plate := Label3D.new()
 		plate.text = entry[1]
-		plate.font_size = 28
+		plate.font_size = 24
 		plate.pixel_size = 0.004
 		plate.modulate = Color(0.85, 0.8, 0.65)
 		plate.outline_size = 0
-		plate.width = 300.0
+		plate.width = 260.0
 		plate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		plate.position = Vector3(DOOR_WALL_X - 0.33, LANDING_Y + 2.45, z)
-		plate.rotation.y = -PI / 2.0
+		plate.position = Vector3(x, LANDING_Y + 2.4, face_z - 0.16)
+		plate.rotation.y = PI
 		add_child(plate)
 		var locked := AreaDoor.new()
 		locked.name = "LockedDoor"
 		locked.label = "Try the door"
 		locked.locked_message = entry[2]
-		locked.position = Vector3(DOOR_WALL_X - 0.9, LANDING_Y, z)
-		locked.size = Vector3(1.2, 2.4, 1.1)
+		locked.position = Vector3(x, LANDING_Y, DOOR_Z - 0.5)
+		locked.size = Vector3(1.0, 2.4, 1.2)
 		add_child(locked)
 	batch.build(self, "Doors")
 
 	# Where the Wesland security officer stands: beside the door, looking
-	# down the landing toward the stairs.
+	# back down the landing toward the stairs.
 	var post := Marker3D.new()
 	post.name = "WeslandGuardPost"
-	post.position = Vector3(DOOR_WALL_X - 1.0, LANDING_Y, WESLAND_DOOR_Z + WESLAND_DOOR_WIDTH / 2.0 + 0.9)
+	post.position = Vector3(WESLAND_DOOR_X + w / 2.0 + 0.6, LANDING_Y, DOOR_Z - 1.4)
 	post.add_to_group("guard_post")
 	add_child(post)
-	post.set_meta("face", to_global(Vector3(LANDING_X, LANDING_Y + 1.6, post.position.z)))
+	post.set_meta("face", to_global(Vector3(WESLAND_DOOR_X, LANDING_Y + 1.6, LANDING_Z)))
 
 
 ## A crude two-headed eagle in brass: body, two heads and swept wings.
@@ -274,57 +280,82 @@ func _aquila(batch: MeshBatch, xform: Transform3D, size: float) -> void:
 			batch.box(brass, Vector3(span, 0.06 * size, 0.05 * size), xform * Transform3D(Basis(Vector3.BACK, side * (0.35 - k * 0.18)), Vector3(side * (0.08 * size + span / 2.0), (0.12 - k * 0.1) * size, 0.0)), false)
 
 
-# --- The first-floor gallery -----------------------------------------------
+# --- Up through the ceiling and out to the gallery --------------------------
 
-## The east gallery at the top of the stair is walkable: collision for its
-## floor, the apartment fronts and the railing (Tower is visuals only), and
-## barricades where it turns the corners.
+## The stairwell over the upper flight, and a passage at first-floor level
+## on top of the concourse ceiling, out through the apartment fronts.
+func _build_passage() -> void:
+	var batch := MeshBatch.new()
+	var top := GALLERY_Y + PASSAGE_HEIGHT
+	var back := CEILING_HOLE.end.y + WALL
+	var length := back - FACADE_Z
+	var mid_z := FACADE_Z + length / 2.0
+	var cx := (B_X.x + B_X.y) / 2.0
+	var width := B_X.y - B_X.x
+	# Walls either side, the end wall over the stairwell, and a roof.
+	for x: float in [B_X.x - WALL / 2.0, B_X.y + WALL / 2.0]:
+		batch.box(_concrete, Vector3(WALL, PASSAGE_HEIGHT + 0.4, length), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + (PASSAGE_HEIGHT - 0.4) / 2.0, mid_z)))
+	batch.box(_concrete, Vector3(width + WALL * 2.0, PASSAGE_HEIGHT + 0.8, WALL), Transform3D(Basis.IDENTITY, Vector3(cx, GALLERY_Y + PASSAGE_HEIGHT / 2.0 - 0.4, back - WALL / 2.0)))
+	batch.box(_concrete, Vector3(width + WALL * 2.0, 0.3, length), Transform3D(Basis.IDENTITY, Vector3(cx, top + 0.15, mid_z)))
+	# The passage floor (the ceiling slab itself has no collision).
+	var floor_len := FOOT_Z - FACADE_Z
+	batch.add_solid(Vector3(width, 0.5, floor_len), Transform3D(Basis.IDENTITY, Vector3(cx, GALLERY_Y - 0.25, FACADE_Z + floor_len / 2.0)))
+	batch.box(MegablockKit.floor_grate(), Vector3(width, 0.02, CEILING_HOLE.position.y - FACADE_Z), Transform3D(Basis.IDENTITY, Vector3(cx, GALLERY_Y + 0.011, (FACADE_Z + CEILING_HOLE.position.y) / 2.0)), false)
+	# A door frame where it comes out through the apartment fronts.
+	var fz := FACADE_Z - 0.03
+	for x: float in [B_X.x - 0.1, B_X.y + 0.1]:
+		batch.box(_dark, Vector3(0.2, 2.9, 0.5), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 1.45, fz + 0.2)), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(width + 0.4, 0.2, 0.5), Transform3D(Basis.IDENTITY, Vector3(cx, GALLERY_Y + 2.9, fz + 0.2)), false)
+	# Pipes along the passage wall.
+	batch.rod(MegablockKit.rusted_metal(), 0.08, Vector3(B_X.x + 0.15, GALLERY_Y + 2.6, FACADE_Z + 0.4), Vector3(B_X.x + 0.15, GALLERY_Y + 2.6, back - 0.4))
+	batch.rod(_steel, 0.05, Vector3(B_X.x + 0.15, GALLERY_Y + 2.3, FACADE_Z + 0.4), Vector3(B_X.x + 0.15, GALLERY_Y + 2.3, back - 0.4))
+	batch.build(self, "Passage")
+	var label := Label3D.new()
+	label.text = "STAIR TO MEZZANINE\nWESLAND WORKING TERMINUS"
+	label.font_size = 28
+	label.pixel_size = 0.004
+	label.modulate = Color(0.95, 0.8, 0.5)
+	label.outline_size = 0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.position = Vector3(cx, GALLERY_Y + 3.2, fz - 0.06)
+	label.rotation.y = PI
+	add_child(label)
+	MegablockKit.litter(self, Vector3(cx, GALLERY_Y, 25.0), 1.5, 14, 933)
+
+
+## The first-floor gallery on this side is walkable: collision for its
+## floor, the apartment fronts (open at the passage) and the railing (Tower
+## is visuals only), and barricades where it turns the corners.
 func _build_gallery() -> void:
 	var batch := MeshBatch.new()
 	var half := Megablock.ATRIUM_HALF
-	var facade := 21.2
-	batch.add_solid(Vector3(half * 2.0, 0.5, facade - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y - 0.25, (EDGE_Z + facade) / 2.0)))
-	batch.add_solid(Vector3(half * 2.0, 3.0, 0.4), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y + 1.5, facade + 0.2)))
-	for span: Vector2 in [Vector2(-half, TOP_X), Vector2(FOOT_X, half)]:
-		batch.add_solid(Vector3(span.y - span.x, 1.4, 0.1), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, GALLERY_Y + 0.7, EDGE_Z + 0.08)))
-	# Tower leaves its railing out over GALLERY_GAP; rail the bits either
-	# side of the stair head again.
-	_parapet(batch, Vector3(GALLERY_GAP.x, GALLERY_Y, EDGE_Z + 0.08), Vector3(TOP_X, GALLERY_Y, EDGE_Z + 0.08))
-	_parapet(batch, Vector3(FOOT_X, GALLERY_Y, EDGE_Z + 0.08), Vector3(GALLERY_GAP.y, GALLERY_Y, EDGE_Z + 0.08))
-	# Barricades of welded mesh and crates where the gallery turns the corners.
+	batch.add_solid(Vector3(half * 2.0, 0.5, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y - 0.25, (EDGE_Z + FACADE_Z) / 2.0)))
+	for span: Vector2 in [Vector2(-half, B_X.x - WALL), Vector2(B_X.y + WALL, half)]:
+		batch.add_solid(Vector3(span.y - span.x, 3.0, 0.4), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, GALLERY_Y + 1.5, FACADE_Z + 0.2)))
+	batch.add_solid(Vector3(half * 2.0, 1.4, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y + 0.7, EDGE_Z + 0.08)))
+	# Barricades of welded mesh where the gallery turns the corners.
 	for x: float in [-half + 1.0, half - 1.0]:
-		batch.box(_steel, Vector3(0.08, 2.4, facade - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 1.2, (EDGE_Z + facade) / 2.0)))
-		batch.quad(MegablockKit.railing_mesh(), Vector2(facade - EDGE_Z, 2.3), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(x + 0.05, GALLERY_Y + 1.15, facade)), Color.WHITE)
-		batch.box(MegablockKit.hazard_stripes(), Vector3(0.1, 0.25, facade - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 2.35, (EDGE_Z + facade) / 2.0)), false)
+		batch.box(_steel, Vector3(0.08, 2.4, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 1.2, (EDGE_Z + FACADE_Z) / 2.0)))
+		batch.quad(MegablockKit.railing_mesh(), Vector2(FACADE_Z - EDGE_Z, 2.3), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(x + 0.05, GALLERY_Y + 1.15, (EDGE_Z + FACADE_Z) / 2.0)), Color.WHITE, true)
+		batch.box(MegablockKit.hazard_stripes(), Vector3(0.1, 0.25, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 2.35, (EDGE_Z + FACADE_Z) / 2.0)), false)
 	batch.build(self, "Gallery")
 	for x: float in [-half + 1.7, half - 1.7]:
 		MegablockKit.crate(self, Vector3(x, GALLERY_Y, EDGE_Z + 1.6), 12.0 if x < 0.0 else -8.0)
 
 
-# --- Dressing ---------------------------------------------------------------
-
-func _build_dressing() -> void:
-	# A banner of the Administratum down the annexe face toward the atrium.
-	var banner := MeshBatch.new()
-	var cloth := MegablockKit.flat(Color(0.4, 0.06, 0.05), 0.95)
-	var trim := MegablockKit.metal_panel(Color(0.75, 0.58, 0.25))
-	var hang := Transform3D(Basis(Vector3.UP, PI), Vector3(7.5, 7.2, INNER_Z - 0.03))
-	banner.quad(cloth, Vector2(2.4, 5.6), hang * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0)), Color.WHITE)
-	banner.box(trim, Vector3(2.8, 0.1, 0.1), hang * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.85, -0.05)), false)
-	_aquila(banner, hang * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.4, -0.03)), 1.6)
-	banner.build(self, "Banner")
-	var words := Label3D.new()
-	words.text = "WESLAND\nWORKING\nTERMINUS\n\nMEZZANINE"
-	words.font_size = 64
-	words.pixel_size = 0.006
-	words.modulate = Color(0.95, 0.82, 0.55)
-	words.outline_size = 0
-	words.position = Vector3(7.5, 6.2, INNER_Z - 0.06)
-	words.rotation.y = PI
-	add_child(words)
-	# Crates and a squat under the upper flight, out of the way.
-	for c: Array in [[Vector3(-4.2, 0.0, 16.4), 10.0], [Vector3(-3.0, 0.0, 16.9), -5.0], [Vector3(-3.6, 1.0, 16.6), 30.0], [Vector3(-0.8, 0.0, 16.2), 45.0]]:
-		MegablockKit.crate(self, c[0], c[1])
-	MegablockKit.litter(self, Vector3(-2.0, 0.0, 16.3), 2.0, 25, 931)
-	MegablockKit.decal(self, "oil", Vector3(-6.5, 0.0, 12.6), Vector3(2.0, 0.0, 1.4), 20.0)
-	MegablockKit.litter(self, Vector3(3.3, LANDING_Y, 14.5), 1.6, 14, 932)
+func _build_lights() -> void:
+	var spots: Array = [
+		# [position, colour, energy, range, kind]
+		[Vector3((A_X.x + A_X.y) / 2.0, 3.4, FOOT_Z + 1.5), Color(1.0, 0.75, 0.45), 1.6, 7.0, PracticalLight.Kind.STEADY],
+		[Vector3((A_X.x + A_X.y) / 2.0, 8.6, LANDING_Z - 1.0), Color(0.85, 0.95, 0.85), 1.4, 8.0, PracticalLight.Kind.FLUORESCENT],
+		[Vector3(WESLAND_DOOR_X, LANDING_Y + 3.6, DOOR_Z - 2.5), Color(1.0, 0.7, 0.4), 2.2, 8.0, PracticalLight.Kind.STEADY],
+		[Vector3((B_X.x + B_X.y) / 2.0, GALLERY_Y + 2.6, CEILING_HOLE.end.y - 1.0), Color(0.85, 0.95, 0.85), 1.6, 8.0, PracticalLight.Kind.FLUORESCENT],
+		[Vector3((B_X.x + B_X.y) / 2.0, GALLERY_Y + 2.8, FACADE_Z + 3.5), Color(0.85, 0.95, 0.85), 1.3, 7.0, PracticalLight.Kind.FLUORESCENT],
+	]
+	for spot: Array in spots:
+		var light := OmniLight3D.new()
+		light.position = spot[0]
+		light.light_color = spot[1]
+		light.light_energy = spot[2]
+		light.omni_range = spot[3]
+		add_child(PracticalLight.make(light, spot[4]))

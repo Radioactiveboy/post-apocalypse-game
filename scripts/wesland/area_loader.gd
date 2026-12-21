@@ -142,9 +142,9 @@ func _set_indoor_atmosphere(indoor: bool) -> void:
 
 ## On the landing outside the Wesland door, facing the stairs.
 func _outside_wesland() -> Transform3D:
-	var local := Vector3(EastStair.DOOR_WALL_X - 1.8, EastStair.LANDING_Y + 0.1, EastStair.WESLAND_DOOR_Z)
+	var local := Vector3(EastStair.WESLAND_DOOR_X, EastStair.LANDING_Y + 0.1, EastStair.DOOR_Z - 2.2)
 	var frame := Megablock.side_frame(EastStair.SIDE)
-	var facing := frame.basis * Vector3(-1.0, 0.0, 0.0)
+	var facing := frame.basis * Vector3(0.0, 0.0, -1.0)
 	return Transform3D(Basis.looking_at(facing), frame * local)
 
 
