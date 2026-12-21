@@ -40,6 +40,8 @@ const DECALS := [
 	["decal_pauldron_emblem.png", Vector3(0.27, 1.45, 0.02), Vector3(1.0, 0.4, 0.0), Vector2(0.11, 0.11)],
 	["decal_pauldron_number.png", Vector3(-0.27, 1.45, 0.02), Vector3(-1.0, 0.4, 0.0), Vector2(0.12, 0.12)],
 ]
+## The node holding the baton on his hip.
+const HOLSTER := "HolsteredBaton"
 ## The wardrobe item the plates are cut from, and the body the helmet fits
 ## (and the arm plates are cut from, below the sleeves).
 const SUIT := "survivor_male_worksuit01"
@@ -205,11 +207,18 @@ static func apply(model: CharacterModel) -> void:
 		_box(steel, Vector3(0.025, 0.2, 0.04), Vector3(0.08, 1.31, -0.235), Vector3(4.0, 0.0, 0.0)),
 		_box(_glow(HAZARD, 1.5), Vector3(0.05, 0.02, 0.01), Vector3(0.0, 1.22, -0.223), Vector3(4.0, 0.0, 0.0)),
 	])
-	# Shock maul hung on the right hip, head down, and a pouch on the left.
-	_fix(skeleton, "pelvis", [
+	# Shock baton hung on the right hip, head down (HOLSTER, hidden while
+	# it's drawn), and a pouch on the left.
+	var holster := Node3D.new()
+	holster.name = HOLSTER
+	for part: Node3D in [
 		_cylinder(trim, 0.018, 0.018, 0.42, Vector3(-0.235, 0.84, 0.03), Vector3(0.0, 0.0, -5.0)),
 		_cylinder(steel, 0.04, 0.04, 0.11, Vector3(-0.241, 0.64, 0.03), Vector3(0.0, 0.0, -5.0)),
 		_cylinder(_glow(Color(0.4, 0.7, 1.0), 2.0), 0.03, 0.03, 0.02, Vector3(-0.244, 0.58, 0.03), Vector3(0.0, 0.0, -5.0)),
+	]:
+		holster.add_child(part)
+	_fix(skeleton, "pelvis", [
+		holster,
 		_box(trim, Vector3(0.07, 0.09, 0.05), Vector3(0.16, 0.99, 0.1), Vector3(0.0, 30.0, 0.0)),
 	])
 
