@@ -72,6 +72,12 @@ const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-
 @export var yaw_offset := PI
 @export var fallback_color := Color(0.25, 0.35, 0.3)
 
+## Loaded scenes (the model and clip files) by path, kept for the session.
+## Godot drops a resource from its cache once nothing holds it, and a spawned
+## character doesn't hold its scene, so without this every character read
+## and parsed player.glb and the clip files afresh when it was made.
+static var _scenes := {}
+
 var _anim: AnimationPlayer
 ## Plays everything: an idle and a speed-blended walk/jog/run, and action
 ## slots crossfaded over them (see _build_tree).
@@ -248,7 +254,7 @@ func _transition(input: int, blend: float) -> void:
 
 
 func _load_model() -> void:
-	var scene := load(model_path) as PackedScene
+	var scene := _scene(model_path)
 	if scene == null:
 		push_warning("CharacterModel: %s is not a scene, using fallback." % model_path)
 		_build_fallback()
@@ -381,7 +387,7 @@ func _clip_speed(state: String, clip: String) -> float:
 func _load_clips(model: Node3D, clips_path: String, library_name: String) -> void:
 	if clips_path == "" or not ResourceLoader.exists(clips_path):
 		return
-	var scene := load(clips_path) as PackedScene
+	var scene := _scene(clips_path)
 	var skeleton := _find_skeleton(model)
 	if scene == null or skeleton == null:
 		return
@@ -441,6 +447,17 @@ func _find_clip(candidates: Array[String]) -> String:
 			if short.to_lower() == wanted:
 				return clip
 	return ""
+
+
+## The scene at `path`, loaded once and then kept (see _scenes). Null if it
+## isn't one.
+static func _scene(path: String) -> PackedScene:
+	if not _scenes.has(path):
+		var scene := load(path) as PackedScene
+		if scene == null:
+			return null
+		_scenes[path] = scene
+	return _scenes[path]
 
 
 func _build_fallback() -> void:

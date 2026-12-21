@@ -190,6 +190,13 @@ class MapView:
 		draw_line(Vector2(gate.position.x + 6, gate.end.y - 2), Vector2(gate.end.x - 6, gate.end.y - 2), SEALED_COLOR, 4.0)
 		_label(gate.get_center() + Vector2(0, -6), "TRANSIT GATE 14-S", 9, Color(line, 0.9))
 		_label(gate.get_center() + Vector2(0, 8), "SEALED", 9, SEALED_COLOR)
+		# The gate's lock housing behind it, closing the back lane off.
+		var housing := _side_rect(Basis.IDENTITY, -BackOfHouse.GATE_HALF, BackOfHouse.GATE_HALF, Megablock.OUTER, Megablock.BACK_OUTER)
+		draw_rect(housing, Color(line, 0.12))
+		draw_rect(housing, Color(line, 0.5), false, 1.2)
+		for x: float in [housing.position.x, housing.end.x]:
+			draw_line(Vector2(x, housing.position.y), Vector2(x, housing.end.y), SEALED_COLOR, 3.0)
+		_label(housing.get_center(), "GATE LOCK", 7, Color(line, 0.7))
 		var lobby := _side_rect(Basis(Vector3.UP, PI), hall_x0, hall_x1, Megablock.SHOP_FRONT, Megablock.OUTER)
 		draw_rect(lobby.grow(-1.5), Color(line, 0.08))
 		draw_rect(lobby.grow(-1.5), Color(line, 0.6), false, 1.2)

@@ -344,14 +344,16 @@ func _build_gallery() -> void:
 	# That gallery's slab, so the camera can't swing up through it.
 	batch.add_solid(Vector3(half * 2.0, 0.5, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(0.0, upper + 0.25, (EDGE_Z + FACADE_Z) / 2.0)))
 	batch.add_solid(Vector3(half * 2.0, 1.4, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y + 0.7, EDGE_Z + 0.08)))
-	# Barricades of welded mesh where the gallery turns the corners.
-	for x: float in [-half + 1.0, half - 1.0]:
+	# Barricades of welded mesh where the gallery turns the corners, right at
+	# the ends so the end flats' doors (see Apartments) stay clear.
+	for x: float in [-half + 0.3, half - 0.3]:
 		batch.box(_steel, Vector3(0.08, 2.4, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 1.2, (EDGE_Z + FACADE_Z) / 2.0)))
 		batch.quad(MegablockKit.railing_mesh(), Vector2(FACADE_Z - EDGE_Z, 2.3), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(x + 0.05, GALLERY_Y + 1.15, (EDGE_Z + FACADE_Z) / 2.0)), Color.WHITE, true)
 		batch.box(MegablockKit.hazard_stripes(), Vector3(0.1, 0.25, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 2.35, (EDGE_Z + FACADE_Z) / 2.0)), false)
 	batch.build(self, "Gallery")
-	for x: float in [-half + 1.7, half - 1.7]:
-		MegablockKit.crate(self, Vector3(x, GALLERY_Y, EDGE_Z + 1.6), 12.0 if x < 0.0 else -8.0)
+	# A crate against the railing at each end, out of the way of the doors.
+	for x: float in [-half + 3.6, half - 1.6]:
+		MegablockKit.crate(self, Vector3(x, GALLERY_Y, EDGE_Z + 0.65), 4.0 if x < 0.0 else -6.0)
 
 
 func _build_lights() -> void:
