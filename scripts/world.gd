@@ -45,20 +45,24 @@ func _add_training_dummy() -> void:
 	add_child(dummy)
 
 
-## A thug lurking round the corner at the end of the service alley off the
-## south concourse, west of the gate hall. Walking down the alley sets him off.
+## A Kronos Kings thug hanging about in the mouth of their alley off the
+## south concourse, just west of the gate hall, under the gang's red lamp
+## (see Megablock.THUG_ALLEY). He's in plain view from the concourse; walking
+## up to the alley mouth, or into it, sets him off.
 func _add_thug() -> void:
-	var alley_x := -Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * 2.5
+	var slot := Megablock.THUG_ALLEY.y
+	var alley_x := -Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * (slot + 0.5)
 	var corridor_z := BackOfHouse.CORRIDOR_START
 	var thug := Thug.new()
 	thug.name = "Thug"
-	# In the short dead end east of the alley, hidden by its wall.
-	thug.home = Vector3(alley_x + 2.9, 0.0, corridor_z + 1.5)
-	thug.lurk_facing = Vector3.LEFT
+	# Just inside the alley mouth, on the side you can see from the gate hall.
+	thug.home = Vector3(alley_x - 0.8, 0.0, Megablock.SHOP_FRONT + 0.9)
+	thug.lurk_facing = Vector3.FORWARD
 	thug.alley_x = alley_x
 	thug.corridor_z = corridor_z
-	# The back half of the alley and the corridor either side of it.
-	thug.ambush_zone = AABB(Vector3(alley_x - 3.5, -1.0, Megablock.SHOP_FRONT + 3.5), Vector3(7.5, 4.0, Megablock.OUTER - Megablock.SHOP_FRONT - 3.5))
+	# The concourse right in front of the alley, and the alley itself.
+	var zone_start := Megablock.SHOP_FRONT - 3.5
+	thug.ambush_zone = AABB(Vector3(alley_x - 2.5, -1.0, zone_start), Vector3(5.0, 4.0, corridor_z + 1.0 - zone_start))
 	thug.position = thug.home
 	thug.add_to_group(GameMusic.ENEMY_GROUP)
 	add_child(thug)

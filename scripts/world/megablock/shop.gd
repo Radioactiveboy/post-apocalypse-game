@@ -38,6 +38,11 @@ const WINDOW := Rect2(1.4, 1.0, 2.0, 1.8)
 ## Height of the concourse ceiling the frontage reaches up to.
 @export var frontage_height := 10.0
 @export var layout_seed := 0
+## How a locked unit's front looks: "plain" (shutter down), "boarded"
+## (planks nailed over, sign hanging dead), "burnt" (scorched and
+## gutted), "caged" (a padlocked grille over the shutter) or "awning" (a
+## tattered canopy with someone's table set out under it).
+@export var front_style := "plain"
 
 var shutter: RollerShutter
 var _rng := RandomNumberGenerator.new()
@@ -51,9 +56,20 @@ func _ready() -> void:
 	_build_back_wall(batch)
 	if open:
 		_build_interior(batch)
+	var style := "plain" if open else front_style
+	if style == "boarded":
+		_board_up(batch)
 	batch.build(self, "Structure")
-	_build_shutter()
+	if style != "boarded":
+		_build_shutter()
 	_build_sign()
+	match style:
+		"burnt":
+			_burn()
+		"caged":
+			_cage()
+		"awning":
+			_awning()
 	if open:
 		_build_back_shutter()
 		_build_light()
@@ -157,8 +173,153 @@ func _build_back_shutter() -> void:
 
 
 func _build_sign() -> void:
-	var sign_node := MegablockKit.neon_sign(self, Vector3(0.0, 4.6, 0.0), title, sign_color, 180.0, 2.2, sign_lit)
+	var dead := not open and front_style in ["boarded", "burnt"]
+	var sign_node := MegablockKit.neon_sign(self, Vector3(0.0, 4.6, 0.0), title, sign_color, 180.0, 2.2, sign_lit and not dead)
 	sign_node.name = "ShopSign"
+	if dead:
+		# Hanging off one bracket.
+		sign_node.rotation_degrees.z = (1.0 if layout_seed % 2 == 0 else -1.0) * _rng.randf_range(8.0, 16.0)
+		sign_node.position.y -= 0.3
+
+
+# --- Locked fronts -----------------------------------------------------------
+
+## Planks nailed over the doorway and window, with the dark unit behind.
+func _board_up(batch: MeshBatch) -> void:
+	var wood := [MegablockKit.flat(Color(0.32, 0.24, 0.16), 0.95), MegablockKit.flat(Color(0.26, 0.2, 0.14), 0.95), MegablockKit.flat(Color(0.4, 0.33, 0.24), 0.95)]
+	var nail := MegablockKit.flat(Color(0.2, 0.2, 0.2), 0.5, 0.8)
+	batch.box(MegablockKit.flat(Color(0.015, 0.015, 0.015)), Vector3(DOOR_WIDTH, DOOR_HEIGHT, 0.05), Transform3D(Basis.IDENTITY, Vector3(DOOR_X, DOOR_HEIGHT / 2.0, FRONT_WALL)), false)
+	var y := 0.35
+	while y < DOOR_HEIGHT - 0.1:
+		var tilt := _rng.randf_range(-0.06, 0.06)
+		var plank := Transform3D(Basis(Vector3.BACK, tilt), Vector3(DOOR_X + _rng.randf_range(-0.15, 0.15), y, -0.04))
+		batch.box(wood[_rng.randi() % wood.size()], Vector3(DOOR_WIDTH + 0.5, _rng.randf_range(0.2, 0.3), 0.05), plank, false)
+		for end: float in [-1.0, 1.0]:
+			batch.box(nail, Vector3(0.03, 0.03, 0.03), plank * Transform3D(Basis.IDENTITY, Vector3(end * (DOOR_WIDTH / 2.0 + 0.05), 0.0, -0.03)), false)
+		y += _rng.randf_range(0.38, 0.55)
+	# Two braces across, and a plank or two over the window plate.
+	for s: float in [-1.0, 1.0]:
+		var angle := s * atan2(DOOR_HEIGHT - 0.6, DOOR_WIDTH)
+		batch.box(wood[0], Vector3(sqrt(DOOR_WIDTH * DOOR_WIDTH + 9.0), 0.22, 0.05), Transform3D(Basis(Vector3.BACK, angle), Vector3(DOOR_X, DOOR_HEIGHT / 2.0, -0.09 - (s + 1.0) * 0.03)), false)
+	var window_center := Vector3((WINDOW.position.x + WINDOW.end.x) / 2.0, (WINDOW.position.y + WINDOW.end.y) / 2.0, -0.14)
+	for k in 2:
+		batch.box(wood[1 + k], Vector3(WINDOW.size.x + 0.6, 0.24, 0.05), Transform3D(Basis(Vector3.BACK, 0.5 - k * 1.0), window_center), false)
+	# Something has to stop people walking through the gaps.
+	batch.add_solid(Vector3(DOOR_WIDTH, DOOR_HEIGHT, 0.2), Transform3D(Basis.IDENTITY, Vector3(DOOR_X, DOOR_HEIGHT / 2.0, 0.1)))
+	var scrawl := Label3D.new()
+	scrawl.text = ["CLOSED", "NOTHING LEFT", "KEEP OUT", "GONE"][layout_seed % 4]
+	scrawl.font_size = 96
+	scrawl.pixel_size = 0.008
+	scrawl.outline_size = 0
+	scrawl.modulate = Color(0.85, 0.82, 0.75, 0.85)
+	scrawl.position = Vector3(DOOR_X, 2.2, -0.13)
+	scrawl.rotation_degrees = Vector3(0.0, 180.0, _rng.randf_range(-8.0, 8.0))
+	add_child(scrawl)
+
+
+## Soot up the frontage, ash and charred junk out front.
+func _burn() -> void:
+	MegablockKit.wall_decal(self, "scorch", Vector3(DOOR_X, 3.2, -0.22), Vector2(DOOR_WIDTH + 1.5, 4.4), 180.0)
+	MegablockKit.wall_decal(self, "scorch", Vector3(2.4, 3.6, -0.02), Vector2(3.0, 4.0), 180.0)
+	MegablockKit.wall_decal(self, "scorch", Vector3(0.0, 5.6, -0.02), Vector2(6.0, 2.5), 180.0)
+	MegablockKit.decal(self, "scorch", Vector3(DOOR_X + 0.3, 0.0, -1.4), Vector3(5.0, 0.0, 2.6), 10.0)
+	MegablockKit.rubbish_pile(self, Vector3(2.5, 0.0, -0.9), 0.9, layout_seed)
+	var batch := MeshBatch.new()
+	var charred := MegablockKit.flat(Color(0.05, 0.045, 0.04), 0.95)
+	for i in 6:
+		var pos := Vector3(_rng.randf_range(-3.5, 3.0), 0.05, _rng.randf_range(-2.2, -0.5))
+		batch.box(charred, Vector3(_rng.randf_range(0.8, 1.8), 0.08, 0.14), Transform3D(Basis.from_euler(Vector3(0.0, _rng.randf() * TAU, _rng.randf_range(-0.15, 0.15))), pos), false)
+	# The window plate's buckled off one corner.
+	batch.box(MegablockKit.metal_panel(Color(0.15, 0.13, 0.12)), Vector3(WINDOW.size.x, WINDOW.size.y * 0.6, 0.05), Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3((WINDOW.position.x + WINDOW.end.x) / 2.0, 0.45, -0.45)), false)
+	batch.build(self, "Charred", false)
+
+
+## A padlocked grille bolted over the shutter and window.
+func _cage() -> void:
+	var batch := MeshBatch.new()
+	var mesh := MegablockKit.railing_mesh()
+	var steel := MegablockKit.metal_panel(Color(0.35, 0.35, 0.33))
+	var spans: Array[Rect2] = [Rect2(DOOR_X - DOOR_WIDTH / 2.0 - 0.2, 0.0, DOOR_WIDTH + 0.4, DOOR_HEIGHT + 0.2), Rect2(WINDOW.position.x - 0.2, WINDOW.position.y - 0.2, WINDOW.size.x + 0.4, WINDOW.size.y + 0.4)]
+	for r in spans:
+		var center := Vector3(r.position.x + r.size.x / 2.0, r.position.y + r.size.y / 2.0, -0.35)
+		batch.quad(mesh, r.size, Transform3D(Basis(Vector3.UP, PI), center), Color.WHITE, true)
+		for x: float in [r.position.x, r.end.x]:
+			batch.rod(steel, 0.03, Vector3(x, r.position.y, -0.35), Vector3(x, r.end.y, -0.35))
+		for y: float in [r.position.y, r.end.y]:
+			batch.rod(steel, 0.03, Vector3(r.position.x, y, -0.35), Vector3(r.end.x, y, -0.35))
+		for k in 2:
+			# Bolted to the wall top and bottom.
+			batch.box(steel, Vector3(0.1, 0.1, 0.35), Transform3D(Basis.IDENTITY, Vector3(r.position.x + 0.1 + k * (r.size.x - 0.2), r.end.y, -0.18)), false)
+	# Hasp and padlock where the door half meets.
+	var lock := Vector3(DOOR_X + 0.3, 1.1, -0.42)
+	batch.box(steel, Vector3(0.5, 0.06, 0.04), Transform3D(Basis.IDENTITY, lock + Vector3(0.0, 0.12, 0.02)), false)
+	batch.box(MegablockKit.flat(Color(0.45, 0.4, 0.25), 0.4, 0.8), Vector3(0.14, 0.16, 0.06), Transform3D(Basis.IDENTITY, lock), false)
+	batch.rod(steel, 0.015, lock + Vector3(-0.04, 0.08, 0.0), lock + Vector3(-0.04, 0.18, 0.0))
+	batch.rod(steel, 0.015, lock + Vector3(0.04, 0.08, 0.0), lock + Vector3(0.04, 0.18, 0.0))
+	batch.add_solid(Vector3(DOOR_WIDTH + 0.4, DOOR_HEIGHT + 0.2, 0.1), Transform3D(Basis.IDENTITY, Vector3(DOOR_X, (DOOR_HEIGHT + 0.2) / 2.0, -0.35)))
+	batch.build(self, "Grille", false)
+	var notice := Label3D.new()
+	notice.text = "REPOSSESSED\nDAGBORE IND. SECURITY"
+	notice.font_size = 64
+	notice.pixel_size = 0.0045
+	notice.outline_size = 0
+	notice.modulate = Color(0.9, 0.3, 0.2)
+	notice.position = Vector3(DOOR_X, 2.6, -0.4)
+	notice.rotation_degrees.y = 180.0
+	add_child(notice)
+
+
+## A tattered canopy out over the front, and a table under it where
+## someone sells what they can.
+func _awning() -> void:
+	var batch := MeshBatch.new()
+	var steel := MegablockKit.metal_panel(Color(0.35, 0.35, 0.33))
+	var reach := 2.4
+	var high := 4.0
+	var low := 3.1
+	var slope := atan2(high - low, reach)
+	var length := sqrt(reach * reach + (high - low) * (high - low))
+	var colors := [sign_color.darkened(0.55), Color(0.55, 0.52, 0.45)]
+	# Strips of cloth, some torn short, one gone.
+	var strips := 7
+	var strip_width := (WIDTH - 0.6) / strips
+	for i in strips:
+		if i == 2 + layout_seed % 3:
+			continue
+		var torn := 1.0 if _rng.randf() < 0.6 else _rng.randf_range(0.45, 0.8)
+		var cloth := MegablockKit.flat(colors[i % 2], 0.95)
+		var x := -WIDTH / 2.0 + 0.3 + strip_width * (i + 0.5)
+		var along := length * torn
+		var xform := Transform3D(Basis(Vector3.RIGHT, PI / 2.0 - slope), Vector3(x, high - sin(slope) * along / 2.0, -cos(slope) * along / 2.0))
+		batch.quad(cloth, Vector2(strip_width - 0.02, along), xform, Color.WHITE, true)
+		if torn > 0.99:
+			# A ragged valance off the front edge.
+			batch.quad(cloth, Vector2(strip_width - 0.02, _rng.randf_range(0.2, 0.4)), Transform3D(Basis(Vector3.UP, PI), Vector3(x, low - 0.15, -reach - 0.01)), Color.WHITE, true)
+	for x: float in [-WIDTH / 2.0 + 0.3, WIDTH / 2.0 - 0.3]:
+		batch.rod(steel, 0.035, Vector3(x, high, 0.0), Vector3(x, low, -reach))
+		batch.rod(steel, 0.035, Vector3(x, 0.0, -reach), Vector3(x, low, -reach))
+	batch.rod(steel, 0.03, Vector3(-WIDTH / 2.0 + 0.3, low, -reach), Vector3(WIDTH / 2.0 - 0.3, low, -reach))
+	# The table: a door on two crates, with whatever's for sale.
+	var top := Vector3(2.3, 0.8, -1.2)
+	batch.box(MegablockKit.flat(Color(0.3, 0.26, 0.2), 0.9), Vector3(2.0, 0.06, 0.8), Transform3D(Basis(Vector3.UP, 0.05), top))
+	batch.add_solid(Vector3(2.0, 0.8, 0.8), Transform3D(Basis.IDENTITY, top - Vector3(0.0, 0.4, 0.0)))
+	var wares := [MegablockKit.flat(Color(0.5, 0.45, 0.3), 0.6, 0.4), MegablockKit.flat(Color(0.25, 0.4, 0.5), 0.5), MegablockKit.metal_panel(Color(0.5, 0.5, 0.48))]
+	for i in 7:
+		var spot := top + Vector3(_rng.randf_range(-0.85, 0.85), 0.03, _rng.randf_range(-0.3, 0.3))
+		var size := Vector3(_rng.randf_range(0.08, 0.3), _rng.randf_range(0.06, 0.22), _rng.randf_range(0.08, 0.25))
+		batch.box(wares[i % wares.size()], size, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), spot + Vector3(0.0, size.y / 2.0, 0.0)), false)
+	batch.build(self, "Awning", false)
+	for x: float in [-0.7, 0.7]:
+		MegablockKit.crate(self, top + Vector3(x, -0.8, 0.0), _rng.randf_range(-10.0, 10.0), "plastic")
+	var card := Label3D.new()
+	card.text = ["PARTS - CHEAP", "FILTERS / CELLS", "SWAP ONLY", "FIX ANYTHING"][layout_seed % 4]
+	card.font_size = 64
+	card.pixel_size = 0.004
+	card.outline_size = 0
+	card.modulate = Color(0.9, 0.85, 0.7)
+	card.position = top + Vector3(0.0, -0.2, -0.42)
+	card.rotation_degrees.y = 180.0
+	add_child(card)
 
 
 func _build_light() -> void:
