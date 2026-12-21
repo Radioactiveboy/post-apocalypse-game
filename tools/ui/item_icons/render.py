@@ -27,6 +27,7 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import shop_textures  # noqa: E402
 import textures  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -744,12 +745,419 @@ def build_straw_hat(paths):
     return parts, dict(azimuth=0, elevation=26)
 
 
+# --- Shop items (sold by Ozzo, the Pawn Brokers and the Ration-Mat) ----------
+
+def build_noodle_bowl(paths):
+    r, h = 0.075, 0.055
+    prof = [(0.0, 0.0), (0.035, 0.0), (0.037, 0.004), (0.04, 0.008)]
+    for i in range(1, 25):
+        t = i / 24
+        prof.append((0.04 + (r - 0.04) * math.sin(t * math.pi / 2), 0.008 + (h - 0.008) * t))
+    prof += [(r + 0.002, h + 0.002), (r + 0.003, h), (r - 0.002, h - 0.002)]
+    for i in range(1, 12):
+        t = i / 11
+        prof.append(((r - 0.004) - (r - 0.044) * (1 - math.cos(t * math.pi / 2)), h - 0.003 - (h - 0.012) * t))
+    prof.append((0.0, 0.009))
+    bowl = lathe("Bowl", prof, 128, deform=dent((r * math.cos(2.4), r * math.sin(2.4), h * 0.7), 0.025, 0.004))
+    # Off-white enamel with a blue rim line.
+    m = Mat("Enamel")
+    sep = m.node("ShaderNodeSeparateXYZ")
+    m.link(m.coord("Object"), sep.inputs[0])
+    rim = m.mask(sep.outputs["Z"], h - 0.008, h - 0.006)
+    n1 = m.noise(60, 10, 0.7, distortion=0.5)
+    edge = m.edges(0.0015, True)
+    chipped = m.mask(m.math("ADD", n1, m.math("MULTIPLY", edge, 0.9)), 0.78, 0.81)
+    col = m.mix(rim, (0.82, 0.8, 0.72), (0.08, 0.16, 0.42))
+    col = m.mix(m.mask(m.noise(20, 6), 0.45, 0.95), col, (0.6, 0.5, 0.35))
+    col = m.mix(chipped, col, (0.04, 0.035, 0.03))
+    m.feed("Base Color", col)
+    m.feed("Roughness", m.mixf(chipped, 0.2, 0.7))
+    m.set(Coat_Weight=0.4, Coat_Roughness=0.12)
+    m.feed("Normal", m.bump(chipped, 0.5, 0.0005))
+    assign(bowl, m.mat)
+    # Broth: a cloudy brown disc with fat spots.
+    broth_z = h - 0.014
+    broth = lathe("Broth", [(0.0, broth_z), (r - 0.01, broth_z)], 96)
+    b = Mat("Broth")
+    spots = b.noise(140, 4, 0.5)
+    b.feed("Base Color", b.mix(b.mask(spots, 0.6, 0.65), (0.26, 0.12, 0.04), (0.5, 0.3, 0.1)))
+    b.set(Roughness=0.05, Coat_Weight=1.0, Coat_Roughness=0.0)
+    b.feed("Normal", b.bump(b.noise(30, 3), 0.15, 0.0005))
+    assign(broth, b.mat)
+    parts = [bowl, broth]
+    # Noodles: pale tangled strands heaped in the middle.
+    rng = random.Random(4)
+    nm = Mat("Noodle")
+    nm.set(Base_Color=(0.85, 0.72, 0.45, 1), Roughness=0.35)
+    nm.bsdf.inputs["Subsurface Weight"].default_value = 0.4
+    nm.bsdf.inputs["Subsurface Radius"].default_value = (0.004, 0.003, 0.002)
+    for k in range(26):
+        a0 = rng.uniform(0, math.tau)
+        pts = []
+        rr = rng.uniform(0.005, 0.05)
+        for j in range(7):
+            a = a0 + j * rng.uniform(0.4, 0.9)
+            rad = min(r - 0.015, rr + rng.uniform(-0.012, 0.012))
+            z = broth_z + 0.002 + max(0.0, 0.016 * (1 - rad / (r - 0.015))) + rng.uniform(0, 0.004)
+            pts.append((rad * math.cos(a), rad * math.sin(a), z))
+        parts.append(tube("Noodle%d" % k, pts, 0.0016, nm.mat))
+    # A few scraps of green and a slice of something.
+    green = Mat("Scallion").set(Base_Color=(0.2, 0.45, 0.1, 1), Roughness=0.5).mat
+    for k in range(9):
+        a, rad = rng.uniform(0, math.tau), rng.uniform(0.0, 0.045)
+        bit = lathe("Scallion", [(0.0, 0.0), (0.0035, 0.0), (0.0035, 0.002), (0.0, 0.002)], 16)
+        bit.location = (rad * math.cos(a), rad * math.sin(a), broth_z + 0.014 + rng.uniform(0, 0.005))
+        bit.rotation_euler = (rng.uniform(0, 1), rng.uniform(0, 1), 0)
+        assign(bit, green)
+        parts.append(bit)
+    slice_ = box("Slice", (0.03, 0.022, 0.003), 0.002, 3, (0.022, -0.01, broth_z + 0.019))
+    slice_.rotation_euler = (0.25, -0.15, 0.6)
+    assign(slice_, Mat("Meat").set(Base_Color=(0.45, 0.2, 0.12, 1), Roughness=0.45).mat)
+    parts.append(slice_)
+    # Chopsticks across the rim.
+    wood = Mat("Sticks")
+    grain = wood.noise(8, 4, 0.5, vector=wood.coord("Object"))
+    wood.feed("Base Color", wood.mix(grain, (0.5, 0.3, 0.14), (0.32, 0.18, 0.08)))
+    wood.set(Roughness=0.6)
+    for off in (-0.007, 0.007):
+        stick = lathe("Stick", [(0.0, -0.11), (0.0022, -0.11), (0.0032, 0.08), (0.0, 0.08)], 12)
+        stick.rotation_euler = (math.radians(90), 0, math.radians(70))
+        stick.location = (off - 0.005, off * 1.5, h + 0.006)
+        stick.rotation_euler.y = math.radians(4 if off < 0 else -3)
+        assign(stick, wood.mat)
+        parts.append(stick)
+    return parts, dict(azimuth=0, elevation=40)
+
+
+def build_ration_bar(paths):
+    w, d, hgt = 0.13, 0.045, 0.02
+    foil = box("Foil", (w, d, hgt), 0.004, 4)
+    crinkle = foil.modifiers.new("Crinkle", "DISPLACE")
+    tex = bpy.data.textures.new("Crinkle", "VORONOI")
+    tex.noise_scale = 0.008
+    crinkle.texture = tex
+    crinkle.strength = 0.0012
+    sub = foil.modifiers.new("Sub", "SUBSURF")
+    sub.subdivision_type = "SIMPLE"
+    sub.levels = 4
+    sub.render_levels = 4
+    foil.modifiers.move(2, 1)
+    m = Mat("FoilMat")
+    m.set(Base_Color=(0.75, 0.73, 0.7, 1), Metallic=1.0)
+    m.feed("Roughness", m.math("ADD", 0.15, m.math("MULTIPLY", m.noise(200, 6), 0.3)))
+    m.feed("Normal", m.bump(m.noise(450, 8, 0.7, distortion=1.5), 0.6, 0.0005))
+    assign(foil, m.mat)
+    # Paper band round the middle, printed.
+    band = box("Band", (w * 0.6, d + 0.0015, hgt + 0.0015), 0.0015, 3)
+    bm_ = Mat("BandMat")
+    co = bm_.coord("Object")
+    sep = bm_.node("ShaderNodeSeparateXYZ")
+    bm_.link(co, sep.inputs[0])
+    comb = bm_.node("ShaderNodeCombineXYZ")
+    bm_.link(bm_.math("ADD", bm_.math("MULTIPLY", sep.outputs["X"], 1 / (w * 0.6)), 0.5), comb.inputs["X"])
+    bm_.link(bm_.math("ADD", bm_.math("MULTIPLY", sep.outputs["Y"], 1 / d), 0.5), comb.inputs["Y"])
+    img = bm_.image(paths["ration_band"], comb.outputs["Vector"], extension="EXTEND")
+    bm_.feed("Base Color", img.outputs["Color"])
+    bm_.set(Roughness=0.7)
+    bm_.feed("Normal", bm_.bump(bm_.noise(300, 4), 0.15, 0.0004))
+    assign(band, bm_.mat)
+    # Torn-open end with the bar poking out.
+    bar = box("Bar", (0.03, d * 0.86, hgt * 0.8), 0.003, 3, (w / 2 + 0.008, 0, 0))
+    bb = Mat("BarMat")
+    bb.feed("Base Color", bb.mix(bb.mask(bb.noise(300, 8), 0.3, 0.7), (0.5, 0.36, 0.2), (0.35, 0.24, 0.12)))
+    bb.set(Roughness=0.85)
+    bb.feed("Normal", bb.bump(bb.noise(500, 8, 0.8), 0.8, 0.001))
+    assign(bar, bb.mat)
+    pivot = bpy.data.objects.new("RationPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    parts = [foil, band, bar]
+    for p in parts:
+        p.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(-24))
+    return parts, dict(azimuth=0, elevation=42)
+
+
+def build_kaff_can(paths):
+    r, h = 0.033, 0.122
+    prof = [(0.0, 0.006), (0.02, 0.006), (0.022, 0.001), (0.026, 0.0), (0.03, 0.004), (r, 0.014)]
+    for i in range(1, 30):
+        prof.append((r, 0.014 + (h - 0.03) * i / 30))
+    prof += [(r, h - 0.016), (0.0285, h - 0.004), (0.0275, h), (0.0262, h - 0.0005), (0.026, h - 0.004), (0.0, h - 0.004)]
+    can = lathe("KaffCan", prof, 128, deform=dent((r * math.cos(0.9), r * math.sin(0.9), 0.05), 0.022, 0.004))
+    assign(can, rust_metal("Alu", (0.8, 0.8, 0.8), 0.08, 80.0, 0.22))
+    lab_prof = [(r * 1.004, 0.015 + (h - 0.033) * i / 30) for i in range(31)]
+    label = lathe("KaffLabel", lab_prof, 128, deform=dent((r * math.cos(0.9), r * math.sin(0.9), 0.05), 0.022, 0.004), v_scale=1.0 / (h - 0.033))
+    m = Mat("KaffPrint")
+    img = m.image(paths["kaff_label"], m.coord("UV"), extension="EXTEND")
+    m.feed("Base Color", img.outputs["Color"])
+    m.set(Roughness=0.32, Metallic=0.35, Coat_Weight=0.3)
+    m.feed("Normal", m.bump(m.noise(400, 4), 0.06, 0.0003))
+    assign(label, m.mat)
+    # Ring pull on the lid.
+    steel = rust_metal("Pull", (0.75, 0.75, 0.74), 0.05, 300.0, 0.25)
+    ring = lathe("Ring", [(0.006, h - 0.0035), (0.0085, h - 0.0035), (0.0085, h - 0.0025), (0.006, h - 0.0025)], 48)
+    ring.location = (0.008, 0, 0)
+    assign(ring, steel)
+    tab = box("Tab", (0.012, 0.007, 0.001), 0.0004, 2, (-0.002, 0, h - 0.003))
+    assign(tab, steel)
+    parts = [can, label, ring, tab]
+    for o in parts:
+        o.rotation_euler.z += math.radians(200)
+    pivot = bpy.data.objects.new("KaffPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for p in parts:
+        p.parent = pivot
+    pivot.rotation_euler = (0, math.radians(-8), 0)
+    return parts, dict(azimuth=0, elevation=22)
+
+
+def build_bandage_roll(paths):
+    r_out, r_in, w = 0.032, 0.011, 0.05
+    prof = [(r_in, -w / 2), (r_out - 0.002, -w / 2), (r_out, -w / 2 + 0.002), (r_out, w / 2 - 0.002), (r_out - 0.002, w / 2), (r_in, w / 2), (r_in, -w / 2)]
+    roll = lathe("Roll", prof, 128, radial=lambda th, z: 1.0 + 0.01 * math.sin(th * 3))
+    g = Mat("Gauze")
+    co = g.coord("Object")
+    weave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Z")
+    weave.inputs["Scale"].default_value = 900
+    g.link(co, weave.inputs["Vector"])
+    weave2 = g.node("ShaderNodeTexWave", wave_type="RINGS")
+    weave2.inputs["Scale"].default_value = 900
+    g.link(co, weave2.inputs["Vector"])
+    cloth = g.math("MULTIPLY", weave.outputs["Fac"], weave2.outputs["Fac"])
+    dirt = g.noise(25, 6, 0.6)
+    col = g.mix(g.mask(dirt, 0.4, 0.85), (0.74, 0.72, 0.66), (0.5, 0.45, 0.35))
+    g.feed("Base Color", col)
+    g.set(Roughness=0.95)
+    g.bsdf.inputs["Sheen Weight"].default_value = 0.5
+    g.feed("Normal", g.bump(cloth, 0.5, 0.0004))
+    assign(roll, g.mat)
+    # Rings in the end face where the layers wind.
+    ends = []
+    for z in (-w / 2 - 0.0002, w / 2 + 0.0002):
+        disc = lathe("End", [(r_in, z), (r_out - 0.002, z)], 96)
+        e = Mat("EndMat")
+        rings = e.node("ShaderNodeTexWave", wave_type="RINGS")
+        rings.inputs["Scale"].default_value = 60
+        rings.inputs["Distortion"].default_value = 2
+        e.link(e.coord("Object"), rings.inputs["Vector"])
+        e.feed("Base Color", e.mix(e.mask(rings.outputs["Fac"], 0.3, 0.7), (0.8, 0.78, 0.7), (0.55, 0.52, 0.45)))
+        e.set(Roughness=0.95)
+        assign(disc, e.mat)
+        ends.append(disc)
+    # Loose tail trailing off.
+    tail = grid_sheet("Tail", 0.12, w * 0.96, 40, 6, lambda x, y: 0.0, 0.0008)
+    bend = tail.modifiers.new("Bend", "SIMPLE_DEFORM")
+    bend.deform_method = "BEND"
+    bend.angle = math.radians(-120)
+    bend.deform_axis = "Y"
+    tail.modifiers.move(2, 0)
+    tail.rotation_euler = (math.radians(90), 0, 0)
+    tail.location = (0.05, 0, -r_out + 0.004)
+    assign(tail, g.mat)
+    # A steel clip holding the end down.
+    clip = box("Clip", (0.012, w * 0.7, 0.0015), 0.0005, 2, (r_out + 0.0004, 0, 0))
+    clip.rotation_euler = (0, math.radians(90), 0)
+    assign(clip, rust_metal("ClipSteel", (0.7, 0.7, 0.68), 0.1, 300.0, 0.25))
+    parts = [roll, tail, clip] + ends
+    pivot = bpy.data.objects.new("BandagePivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for o in parts:
+        o.parent = pivot
+    pivot.rotation_euler = (math.radians(90), 0, math.radians(-30))
+    return parts, dict(azimuth=0, elevation=34)
+
+
+def brass(name: str, tarnish: float = 0.35, scale: float = 120.0):
+    m = Mat(name)
+    n1 = m.noise(scale, 10, 0.65, distortion=0.4)
+    n2 = m.noise(scale * 4, 6, 0.6)
+    edge = m.edges(0.002, True)
+    crev = m.edges(0.006, False)
+    green = m.mask(m.math("SUBTRACT", n1, m.math("MULTIPLY", edge, 0.6)), 1.0 - tarnish, 1.1 - tarnish)
+    col = m.mix(m.mask(n2, 0.3, 0.8), (0.86, 0.62, 0.3), (0.62, 0.42, 0.18))
+    col = m.mix(m.mask(edge, 0.2, 0.7), col, (1.0, 0.82, 0.5))
+    col = m.mix(green, col, (0.22, 0.32, 0.22))
+    col = m.mix(m.math("SUBTRACT", 1.0, crev), col, (0.03, 0.025, 0.015), "MULTIPLY")
+    m.feed("Base Color", col)
+    m.feed("Metallic", m.mixf(green, 1.0, 0.2))
+    m.feed("Roughness", m.mixf(green, m.math("ADD", 0.22, m.math("MULTIPLY", n2, 0.2)), 0.8))
+    m.feed("Normal", m.bump(m.math("MULTIPLY", n2, 0.5), 0.2, 0.0005))
+    return m.mat
+
+
+def build_wrist_chrono(paths):
+    rc, hc = 0.02, 0.009
+    case_prof = [(0.0, 0.0), (rc - 0.002, 0.0), (rc, 0.002), (rc + 0.0008, hc * 0.6), (rc - 0.001, hc), (rc - 0.003, hc + 0.0006), (0.0, hc + 0.0006)]
+    case = lathe("Case", case_prof, 128)
+    assign(case, brass("CaseBrass", 0.4))
+    dial = lathe("Dial", [(0.0, hc + 0.0007), (rc - 0.003, hc + 0.0007)], 128)
+    dm = Mat("DialMat")
+    co = dm.coord("Object")
+    sep = dm.node("ShaderNodeSeparateXYZ")
+    dm.link(co, sep.inputs[0])
+    comb = dm.node("ShaderNodeCombineXYZ")
+    k = 1 / (2 * (rc - 0.003))
+    dm.link(dm.math("ADD", dm.math("MULTIPLY", sep.outputs["X"], k), 0.5), comb.inputs["X"])
+    dm.link(dm.math("ADD", dm.math("MULTIPLY", sep.outputs["Y"], k), 0.5), comb.inputs["Y"])
+    img = dm.image(paths["chrono_dial"], comb.outputs["Vector"], extension="CLIP")
+    dm.feed("Base Color", img.outputs["Color"])
+    dm.set(Roughness=0.5)
+    assign(dial, dm.mat)
+    glass = lathe("Crystal", [(0.0, hc + 0.0032), (rc - 0.0035, hc + 0.0022), (rc - 0.003, hc + 0.0006)], 96)
+    gm = Mat("Crystal")
+    gm.set(Base_Color=(0.95, 0.95, 0.9, 1), Roughness=0.03, IOR=1.5)
+    gm.bsdf.inputs["Transmission Weight"].default_value = 1.0
+    crack = gm.noise(80, 2, 0.4, distortion=4)
+    gm.feed("Normal", gm.bump(gm.mask(crack, 0.48, 0.5), 0.05, 0.0002))
+    assign(glass, gm.mat)
+    crown = lathe("Crown", [(0.0, -0.0025), (0.0022, -0.0025), (0.0022, 0.0025), (0.0, 0.0025)], 24, radial=lambda th, z: 1.0 + 0.08 * max(0, math.cos(th * 10)))
+    crown.rotation_euler = (0, math.radians(90), 0)
+    crown.location = (rc + 0.0025, 0, hc * 0.5)
+    assign(crown, brass("CrownBrass", 0.2))
+    # Leather strap: two curled lengths off either side, cracked and dark.
+    leather = Mat("Leather")
+    cr = leather.noise(300, 10, 0.75, distortion=0.3)
+    leather.feed("Base Color", leather.mix(leather.mask(cr, 0.4, 0.75), (0.12, 0.055, 0.025), (0.05, 0.025, 0.012)))
+    leather.feed("Roughness", leather.math("ADD", 0.45, leather.math("MULTIPLY", cr, 0.3)))
+    leather.feed("Normal", leather.bump(leather.mask(cr, 0.55, 0.6), 0.6, 0.0006))
+    parts = [case, dial, glass, crown]
+    for side in (-1, 1):
+        # Curving down away from the case, as if still round a wrist.
+        strap = grid_sheet("Strap", 0.018, 0.06, 4, 30, lambda x, y: -9.0 * (y + 0.03) ** 2, 0.0028)
+        strap.location = (0, side * (rc + 0.028), hc * 0.4)
+        if side < 0:
+            strap.rotation_euler = (0, 0, math.pi)
+        assign(strap, leather.mat)
+        parts.append(strap)
+    buckle = lathe("Buckle", [(0.009, 0.0), (0.011, 0.0), (0.011, 0.0015), (0.009, 0.0015)], 48)
+    buckle.scale = (1.0, 0.7, 1)
+    buckle.rotation_euler = (math.radians(-60), 0, 0)
+    buckle.location = (0, -(rc + 0.052), -0.012)
+    assign(buckle, rust_metal("BuckleSteel", (0.6, 0.6, 0.58), 0.3, 200.0, 0.3))
+    parts.append(buckle)
+    pivot = bpy.data.objects.new("ChronoPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for o in parts:
+        o.parent = pivot
+    pivot.rotation_euler = (math.radians(10), 0, math.radians(-20))
+    return parts, dict(azimuth=0, elevation=55)
+
+
+def build_data_slate(paths):
+    w, d, hgt = 0.15, 0.1, 0.016
+    body = box("Slate", (w, d, hgt), 0.006, 5)
+    assign(body, painted_metal("SlateBody", (0.13, 0.16, 0.14, 1), 0.2, 0.25, 30.0))
+    bezel = box("Bezel", (w * 0.72, d * 0.8, 0.002), 0.002, 3, (-0.012, 0, hgt / 2))
+    assign(bezel, Mat("Bezel").set(Base_Color=(0.02, 0.02, 0.02, 1), Roughness=0.4).mat)
+    screen = box("Screen", (w * 0.66, d * 0.72, 0.001), 0.0, 1, (-0.012, 0, hgt / 2 + 0.0011))
+    m = Mat("ScreenMat")
+    co = m.coord("Object")
+    sep = m.node("ShaderNodeSeparateXYZ")
+    m.link(co, sep.inputs[0])
+    comb = m.node("ShaderNodeCombineXYZ")
+    m.link(m.math("ADD", m.math("MULTIPLY", sep.outputs["X"], 1 / (w * 0.66)), 0.5), comb.inputs["X"])
+    m.link(m.math("ADD", m.math("MULTIPLY", sep.outputs["Y"], 1 / (d * 0.72)), 0.5), comb.inputs["Y"])
+    img = m.image(paths["slate_screen"], comb.outputs["Vector"], extension="EXTEND")
+    crack = m.image(paths["slate_crack"], comb.outputs["Vector"], non_color=True, extension="EXTEND")
+    m.feed("Base Color", (0.0, 0.0, 0.0, 1))
+    m.feed("Emission Color", img.outputs["Color"])
+    m.set(Emission_Strength=2.2, Roughness=0.05, Coat_Weight=1.0, Coat_Roughness=0.02)
+    m.feed("Normal", m.bump(crack.outputs["Color"], 0.15, 0.0003))
+    assign(screen, m.mat)
+    parts = [body, bezel, screen]
+    keys = rust_metal("Keys", (0.5, 0.48, 0.42), 0.15, 200.0, 0.35)
+    for i in range(3):
+        key = box("Key", (0.012, 0.012, 0.004), 0.0015, 2, (w / 2 - 0.018, d * 0.25 - i * 0.022, hgt / 2 + 0.001))
+        assign(key, keys)
+        parts.append(key)
+    led = box("Led", (0.004, 0.004, 0.002), 0.0008, 2, (w / 2 - 0.018, d * 0.25 + 0.02, hgt / 2 + 0.0005))
+    assign(led, Mat("Led").set(Base_Color=(1, 0.2, 0.1, 1), Emission_Color=(1, 0.15, 0.05, 1), Emission_Strength=6.0).mat)
+    parts.append(led)
+    # Grey tape holding the corner together.
+    tape = box("Tape", (0.035, 0.03, 0.0012), 0.0004, 2, (-w / 2 + 0.01, -d / 2 + 0.008, hgt / 2 + 0.0004))
+    tape.rotation_euler = (0, 0, math.radians(45))
+    t = Mat("SlateTape")
+    t.feed("Base Color", t.mix(t.mask(t.noise(90, 6), 0.3, 0.8), (0.45, 0.45, 0.42), (0.28, 0.27, 0.24)))
+    t.set(Roughness=0.5)
+    assign(tape, t.mat)
+    parts.append(tape)
+    pivot = bpy.data.objects.new("SlatePivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for o in parts:
+        o.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(-18))
+    return parts, dict(azimuth=0, elevation=48)
+
+
+def build_brass_lighter(paths):
+    w, d, h = 0.038, 0.013, 0.04
+    body = box("Body", (w, d, h), 0.0025, 4, (0, 0, h / 2))
+    mat = brass("LighterBrass", 0.3, 160.0)
+    assign(body, mat)
+    # Lid hinged open on the right.
+    lid = box("Lid", (w, d, 0.017), 0.0025, 4, (0, 0, 0))
+    lid.location = (w / 2 + 0.0085, 0, h + 0.002 - 0.002)
+    lid.rotation_euler = (0, math.radians(-100), 0)
+    assign(lid, mat)
+    hinge = lathe("Hinge", [(0.0, -0.005), (0.002, -0.005), (0.002, 0.005), (0.0, 0.005)], 16)
+    hinge.rotation_euler = (math.radians(90), 0, 0)
+    hinge.location = (w / 2, 0, h)
+    assign(hinge, mat)
+    # Chimney with holes, wheel and wick.
+    steel = rust_metal("Chimney", (0.72, 0.7, 0.66), 0.04, 250.0, 0.3)
+    chimney = box("Chimney", (0.02, d * 0.85, 0.014), 0.001, 2, (-0.006, 0, h + 0.007))
+    holes = chimney.modifiers.new("Holes", "SOLIDIFY")
+    holes.thickness = 0.0006
+    assign(chimney, steel)
+    parts = [body, lid, hinge, chimney]
+    dark = Mat("Hole").set(Base_Color=(0.01, 0.01, 0.01, 1), Roughness=0.9).mat
+    for i in range(4):
+        for j in range(2):
+            hole = lathe("Hole", [(0.0, -0.0003), (0.0011, -0.0003), (0.0011, 0.0003), (0.0, 0.0003)], 12)
+            hole.rotation_euler = (math.radians(90), 0, 0)
+            hole.location = (-0.0135 + i * 0.005, -d * 0.43, h + 0.004 + j * 0.005)
+            assign(hole, dark)
+            parts.append(hole)
+    wheel = lathe("Wheel", [(0.0, -0.0025), (0.0035, -0.0025), (0.0035, 0.0025), (0.0, 0.0025)], 40, radial=lambda th, z: 1.0 + 0.1 * max(0, math.cos(th * 20)))
+    wheel.rotation_euler = (math.radians(90), 0, 0)
+    wheel.location = (0.0085, 0, h + 0.009)
+    assign(wheel, steel)
+    wick = lathe("Wick", [(0.0, 0.0), (0.0012, 0.0), (0.0012, 0.004), (0.0, 0.0045)], 12)
+    wick.location = (-0.006, 0, h + 0.012)
+    assign(wick, Mat("Wick").set(Base_Color=(0.08, 0.06, 0.04, 1), Roughness=0.95).mat)
+    parts += [wheel, wick]
+    # A worn aquila on the front face: a body and two swept wings.
+    eagle = [box("EagleBody", (0.0035, 0.0006, 0.011), 0.0003, 2, (0, -d / 2 - 0.0002, h * 0.52))]
+    for side in (-1, 1):
+        for k in range(3):
+            span = 0.009 - k * 0.002
+            wing = box("Wing", (span, 0.0006, 0.0018), 0.0003, 2, (side * (0.002 + span / 2), -d / 2 - 0.0002, h * 0.56 - k * 0.0028))
+            wing.rotation_euler = (0, side * math.radians(-18 + k * 10), 0)
+            eagle.append(wing)
+    for e in eagle:
+        assign(e, mat)
+        parts.append(e)
+    pivot = bpy.data.objects.new("LighterPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for o in parts:
+        o.parent = pivot
+    pivot.rotation_euler = (0, 0, math.radians(-26))
+    return parts, dict(azimuth=0, elevation=18)
+
+
 BUILDERS = {
     "canned_food": build_canned_food,
     "water": build_water,
     "medkit": build_medkit,
     "scrap": build_scrap,
     "straw_hat": build_straw_hat,
+    "noodle_bowl": build_noodle_bowl,
+    "ration_bar": build_ration_bar,
+    "kaff_can": build_kaff_can,
+    "bandage_roll": build_bandage_roll,
+    "wrist_chrono": build_wrist_chrono,
+    "data_slate": build_data_slate,
+    "brass_lighter": build_brass_lighter,
 }
 
 
@@ -771,5 +1179,6 @@ if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     ids = args or list(BUILDERS)
     tex = textures.make_all(TEX)
+    tex.update(shop_textures.make_all(TEX))
     for item in ids:
         print("rendered", render(item, tex))

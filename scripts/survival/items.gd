@@ -3,25 +3,35 @@ extends RefCounted
 ## Item definitions. "eat", "drink" and "heal" say what using one does;
 ## items without them are materials, kept for crafting later.
 ## "weight" is in kg per item, "stack" is how many fit in one backpack slot,
-## and "equip" names the equipment slot a wearable item goes in.
+## "equip" names the equipment slot a wearable item goes in, and "value" is
+## what it's worth in Imperial Kin (see Traders for buying and selling); an
+## item with no value can't be sold.
 
 const DEFS := {
-	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "stack": 10, "short": "Can"},
-	"water": {"name": "Water bottle", "drink": 45.0, "color": Color(0.35, 0.6, 0.85), "key": "2", "weight": 0.5, "stack": 5, "short": "H2O"},
-	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3", "weight": 0.8, "stack": 3, "short": "+"},
-	"scrap": {"name": "Scrap metal", "color": Color(0.5, 0.5, 0.52), "weight": 1.5, "stack": 20, "short": "Scrap"},
-	"straw_hat": {"name": "Straw hat", "color": Color(0.85, 0.72, 0.42), "weight": 0.3, "stack": 1, "equip": "head", "short": "Hat", "description": "Keeps the sun off. Barely."},
+	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
+	"water": {"name": "Water bottle", "drink": 45.0, "color": Color(0.35, 0.6, 0.85), "key": "2", "weight": 0.5, "value": 3, "stack": 5, "short": "H2O"},
+	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3", "weight": 0.8, "value": 18, "stack": 3, "short": "+"},
+	"scrap": {"name": "Scrap metal", "color": Color(0.5, 0.5, 0.52), "weight": 1.5, "value": 1, "stack": 20, "short": "Scrap"},
+	"straw_hat": {"name": "Straw hat", "color": Color(0.85, 0.72, 0.42), "weight": 0.3, "value": 2, "stack": 1, "equip": "head", "short": "Hat", "description": "Keeps the sun off. Barely."},
 	# Imperial Kin: the Imperium's scrip, stamped brass chits paid out for
 	# work at the Wesland Working Terminus. Weightless, stacks without limit.
 	"imperial_kin": {"name": "Imperial Kin", "color": Color(0.85, 0.66, 0.28), "weight": 0.0, "stack": 99999, "short": "Kin", "description": "Stamped brass chits, the Emperor's aquila on one face and a tithe number on the other. Honest wages for honest toil."},
-	"lockpick": {"name": "Lockpick", "color": Color(0.7, 0.72, 0.76), "weight": 0.02, "stack": 20, "short": "Pick", "description": "A bent sliver of spring steel. Snaps if you force it."},
+	"lockpick": {"name": "Lockpick", "color": Color(0.7, 0.72, 0.76), "weight": 0.02, "value": 3, "stack": 20, "short": "Pick", "description": "A bent sliver of spring steel. Snaps if you force it."},
 	# What the Kronos Kings wear, and what you can strip off them.
-	"kings_rag": {"name": "Kings rag", "color": Color(0.45, 0.08, 0.07), "weight": 0.1, "stack": 1, "equip": "face", "short": "Rag", "description": "Blood-red cloth tied over the mouth. Kronos Kings colours. Smells of him."},
-	"stained_sweater": {"name": "Stained knit sweater", "color": Color(0.42, 0.24, 0.2), "weight": 0.9, "stack": 1, "equip": "torso", "short": "Knit", "description": "Moth-eaten wool, stiff with old blood. Not all of it his."},
-	"knuckle_wraps": {"name": "Knuckle wraps", "color": Color(0.38, 0.33, 0.3), "weight": 0.2, "stack": 1, "equip": "hands", "short": "Wraps", "description": "Grimy wraps, split across the knuckles from use."},
-	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "stack": 1, "equip": "legs", "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
-	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "stack": 1, "equip": "back", "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
-	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "stack": 1, "equip": "feet", "short": "Boots", "description": "Heavy, studded, still warm inside."},
+	"kings_rag": {"name": "Kings rag", "color": Color(0.45, 0.08, 0.07), "weight": 0.1, "value": 2, "stack": 1, "equip": "face", "short": "Rag", "description": "Blood-red cloth tied over the mouth. Kronos Kings colours. Smells of him."},
+	"stained_sweater": {"name": "Stained knit sweater", "color": Color(0.42, 0.24, 0.2), "weight": 0.9, "value": 3, "stack": 1, "equip": "torso", "short": "Knit", "description": "Moth-eaten wool, stiff with old blood. Not all of it his."},
+	"knuckle_wraps": {"name": "Knuckle wraps", "color": Color(0.38, 0.33, 0.3), "weight": 0.2, "value": 2, "stack": 1, "equip": "hands", "short": "Wraps", "description": "Grimy wraps, split across the knuckles from use."},
+	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "value": 3, "stack": 1, "equip": "legs", "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
+	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "value": 6, "stack": 1, "equip": "back", "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
+	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "value": 6, "stack": 1, "equip": "feet", "short": "Boots", "description": "Heavy, studded, still warm inside."},
+	# Sold by Ozzo, the vendor machine in the Pawn Brokers, and the broker.
+	"noodle_bowl": {"name": "Synth noodles", "eat": 45.0, "color": Color(0.85, 0.7, 0.45), "weight": 0.5, "value": 3, "stack": 4, "short": "Noodle", "description": "Ozzo's finest: grey noodles in a tin bowl of broth nobody asks about."},
+	"ration_bar": {"name": "Ration bar", "eat": 20.0, "color": Color(0.6, 0.55, 0.35), "weight": 0.15, "value": 2, "stack": 10, "short": "Bar", "description": "Compressed synth-starch in a foil wrap. Tastes of the wrapper."},
+	"kaff_can": {"name": "Can of kaff", "drink": 25.0, "color": Color(0.35, 0.22, 0.15), "weight": 0.35, "value": 2, "stack": 6, "short": "Kaff", "description": "Bitter black kaff, cold from the machine. Keeps a hab worker upright through a fourteen-hour shift."},
+	"bandage_roll": {"name": "Bandage roll", "heal": 15.0, "color": Color(0.85, 0.82, 0.72), "weight": 0.1, "value": 5, "stack": 5, "short": "Band", "description": "A roll of grey gauze, sealed in waxed paper. Probably clean."},
+	"wrist_chrono": {"name": "Wrist chrono", "color": Color(0.75, 0.62, 0.35), "weight": 0.1, "value": 28, "stack": 1, "short": "Chrono", "description": "A wind-up chrono on a cracked leather strap, brass gone green at the edges. Still keeps shift time."},
+	"data_slate": {"name": "Cracked data-slate", "color": Color(0.3, 0.45, 0.4), "weight": 0.6, "value": 12, "stack": 1, "short": "Slate", "description": "A hand-held slate with a spidered screen. It still boots, to a lock screen in someone else's name."},
+	"brass_lighter": {"name": "Brass lighter", "color": Color(0.8, 0.62, 0.3), "weight": 0.08, "value": 8, "stack": 1, "short": "Light", "description": "A heavy flip-top lighter, the aquila worn off the lid by somebody's thumb."},
 }
 
 ## The order items show in the HUD and the action that uses each.
@@ -47,6 +57,11 @@ static func weight(id: String) -> float:
 
 static func max_stack(id: String) -> int:
 	return DEFS.get(id, {}).get("stack", 1)
+
+
+## What an item is worth in Imperial Kin; 0 if it can't be traded.
+static func value(id: String) -> int:
+	return DEFS.get(id, {}).get("value", 0)
 
 
 static func color(id: String) -> Color:
@@ -76,6 +91,8 @@ static func describe(id: String) -> String:
 		lines.append("Health +%d" % int(def["heal"]))
 	if def.has("equip"):
 		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
+	if value(id) > 0:
+		lines.append("Worth about %d Kin" % value(id))
 	lines.append("%.1f kg each, stacks to %d" % [weight(id), max_stack(id)])
 	return "\n".join(lines)
 

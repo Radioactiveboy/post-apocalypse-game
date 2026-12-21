@@ -152,9 +152,9 @@ class MapView:
 					_dashed_rect(rect.grow(-1.5), Color(line, 0.5))
 					_label(rect.get_center(), "ALLEY", 8, Color(line, 0.8))
 					continue
-				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot))
+				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot)
 				var index := Megablock.shop_index(side, slot)
-				var title: String = Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]
+				var title: String = "PAWN BROKERS" if PawnBrokers.takes_slot(side, slot) else Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.22) if open else Color(line, 0.06))
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.9) if open else Color(line, 0.45), false, 1.2)
 				_label_box(rect.grow(-3.0), title, 8, OPEN_COLOR if open else Color(line, 0.65))

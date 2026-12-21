@@ -29,6 +29,7 @@ const TASKS := {
 	"chat": {"time": Vector2(15.0, 30.0), "repeat": "interact", "every": Vector2(6.0, 12.0), "mutter": 0.6},
 	"watch": {"time": Vector2(8.0, 18.0)},
 	"cook": {"time": Vector2(6.0, 12.0), "repeat": "interact", "every": Vector2(2.5, 5.0)},
+	"pawn": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(5.0, 9.0), "mutter": 0.1},
 	"wander": {"time": Vector2(2.0, 6.0)},
 }
 const NOTICE_RANGE := 3.2

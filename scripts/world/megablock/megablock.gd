@@ -80,7 +80,7 @@ const OPEN_SHOPS := {
 ## How the locked units look from the concourse (see Shop.front_style);
 ## any not listed are plain shuttered fronts.
 const FRONT_STYLES := {
-	Vector2i(0, 0): "boarded", Vector2i(0, 5): "caged", Vector2i(0, 7): "awning",
+	Vector2i(0, 0): "boarded", Vector2i(0, 7): "awning",
 	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded", Vector2i(1, 6): "awning", Vector2i(1, 7): "caged",
 	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded", Vector2i(2, 7): "burnt",
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
@@ -238,6 +238,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			continue
 		if EastStair.takes_slot(side, slot):
 			continue  # The stair hall up to the Wesland Working Terminus.
+		if PawnBrokers.takes_slot(side, slot):
+			var pawn := PawnBrokers.new()
+			pawn.name = "PawnBrokers"
+			pawn.position = Vector3(-SHOP_FRONT + SLOT_WIDTH * (slot + 0.5), 0.0, SHOP_FRONT)
+			root.add_child(pawn)
+			continue
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			if Vector2i(side, slot) == THUG_ALLEY:
@@ -375,7 +381,11 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		var spot := Vector3(_rng.randf_range(-28.0, 28.0), 0.0, _rng.randf_range(30.0, 31.2))
 		if (side == 0 or side == 2) and absf(spot.x) < 9.0:
 			continue
-		MegablockKit.rubbish_pile(root, spot, _rng.randf_range(0.6, 1.3), side * 100 + i)
+		var size := _rng.randf_range(0.6, 1.3)
+		# Not in the Pawn Brokers' doorway.
+		if side == PawnBrokers.SIDE and absf(spot.x - (-SHOP_FRONT + SLOT_WIDTH * (PawnBrokers.SLOT + 0.5))) < 2.6:
+			continue
+		MegablockKit.rubbish_pile(root, spot, size, side * 100 + i)
 		_clear(side, spot, 1.5)
 	for px: float in [-16.0, 0.0, 16.0]:
 		if _rng.randf() < 0.35:
@@ -404,6 +414,9 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var tall := kind == "leak" or kind == "rust_streak"
 		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
+		# Nothing low over the Pawn Brokers' windows and door.
+		if side == PawnBrokers.SIDE and not tall and absf(px - (-SHOP_FRONT + SLOT_WIDTH * (PawnBrokers.SLOT + 0.5))) < SLOT_WIDTH / 2.0 + 1.0:
+			continue
 		MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
 	for px: float in [-8.0, 8.0]:
 		MegablockKit.wall_decal(root, "leak", Vector3(px, 7.0, PILLAR_Z - 0.61), Vector2(1.0, 4.0), 180.0)

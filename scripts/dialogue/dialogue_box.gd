@@ -324,6 +324,13 @@ func _pick(index: int) -> void:
 	if _greys_out(choice):
 		DialogueState.set_flag(_said_flag(choice))
 	_set_flags(choice.get("set", []))
+	if choice.has("shop"):
+		# Straight on to the trading window, still facing them.
+		var npc := _npc
+		var player := _player
+		close()
+		ShopWindow.open_for(choice["shop"], player, npc)
+		return
 	_go(choice.get("next", ""))
 
 

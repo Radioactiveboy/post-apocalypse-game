@@ -30,6 +30,17 @@ const ATRIUM := [
 		"voice": {"pitch": 122.0, "vowels": "aeo", "rasp": 0.2, "rate": 1.15},
 	},
 	{
+		# Behind the glass in the Pawn Brokers, south side by the gate hall.
+		"id": "grue", "idle": "Idle_Arms_Crossed", "name": "Silas Grue", "role": "Pawnbroker", "dialogue": "pawnbroker", "post": "pawn",
+		"face": {"seed": 31, "race": "caucasian", "age": 0.72},
+		"look": {
+			"outfit": ["male_casualsuit03", "shoes03", "fedora01", "wdg_scruffy_beard"],
+			"hair": Color(0.85, 0.82, 0.78), "top": Color(0.75, 0.7, 0.62), "hat": Color(0.55, 0.5, 0.45),
+			"height": 0.95, "build": 0.9,
+		},
+		"voice": {"pitch": 98.0, "vowels": "oei", "rasp": 0.35, "rate": 0.95},
+	},
+	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
