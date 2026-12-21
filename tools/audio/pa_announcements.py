@@ -1,0 +1,211 @@
+"""Renders the megablock's public address announcements to Ogg Vorbis files.
+
+Each line is spoken by an offline neural text-to-speech voice (Piper, with
+the LibriTTS model), then run through a channel vocoder and blended back
+with the dry voice so it sounds part machine but stays clear. After that
+it goes through a cheap, overdriven tannoy and the echo of a huge concrete
+shaft, with a chime before it, a key click and a little mains hum.
+
+    pip install numpy scipy piper-tts
+    curl -LO https://github.com/rhasspy/piper/releases/download/v0.0.2/voice-en-us-libritts-high.tar.gz
+    tar xzf voice-en-us-libritts-high.tar.gz
+    python3 tools/audio/pa_announcements.py en-us-libritts-high.onnx assets/audio/pa
+
+The LibriTTS voices are trained on LibriTTS (CC BY 4.0, Zen et al. 2019,
+from LibriVox recordings). Edit LINES and re-run to change what's said;
+the game picks up pa_*.ogg by the count in scripts/audio/pa_system.gd.
+"""
+
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+
+import numpy as np
+try:
+	from piper_tts import PiperVoice, SynthesisConfig
+except ImportError:  # piper-tts before 1.9
+	from piper import PiperVoice, SynthesisConfig
+from scipy import signal
+
+SR = 44100
+RNG = np.random.default_rng(14)
+
+# LibriTTS speakers: a low, flat man and a brisk woman.
+MAN = {"speaker": 414, "carrier": 92.0}
+WOMAN = {"speaker": 207, "carrier": 180.0}
+
+# (voice, text). Happy Heights' PA still runs the corp's old recordings on a
+# loop, long after Dagbore pulled its people out, so most of it is out of
+# date, a bit threatening, or both.
+LINES = [
+	(WOMAN, "Attention, residents of Happy Heights. Obedience is safety. Safety is prosperity. Glory to House Takahashi."),
+	(MAN, "Dagbore Industries thanks you for your labour. Shift change in ten minutes. Report to your assigned shaft."),
+	(WOMAN, "Notice. The main transit gate is sealed by order of Sector Fourteen security. Do not approach the blast doors."),
+	(MAN, "Hab lifts are temporarily out of service. Dagbore Industries apologises for any inconvenience."),
+	(WOMAN, "Curfew is now in effect in Zone I twenty-two. Residents found on the concourse after curfew will be detained."),
+	(MAN, "Report all gang activity to your nearest Dagbore security officer. Loyalty is rewarded."),
+	(WOMAN, "Water rationing is in effect. Do not drink from the atrium fountain."),
+	(MAN, "Air quality warning. Toxic fog is rising in the lower levels. Seal your hab and await the all clear."),
+	(WOMAN, "Hungry? Synth Noodle. Real taste, straight from the vat. Now at the atrium stall."),
+	(MAN, "Under the mandate of His Imperial Majesty, all residents will obey the lawful instructions of corporate security."),
+	(WOMAN, "This is a test of the emergency broadcast system. This is only a test. Remain calm."),
+	(MAN, "Kronos is a controlled substance. Possession of Kronos is punishable by labour."),
+	(WOMAN, "Medicae hours are suspended until further notice. Injured workers should return to work."),
+	(MAN, "Remember. Dagbore built this block for you. Be grateful."),
+	(WOMAN, "Reminder. Gatherings of more than five residents are prohibited. Disperse and return to your hab."),
+	(MAN, "The Mag Rail lines are protected by the Justicar, by the will of the Crown Prince. Trespassers will not be warned."),
+	(WOMAN, "The law sees you. The law protects you. Obey, and you have nothing to fear."),
+	(MAN, "Do not obstruct the Justicar. Do not address the Justicar. Kneel when the Justicar pass."),
+]
+
+
+# --- Helpers --------------------------------------------------------------
+
+def bandpass(x: np.ndarray, lo: float, hi: float, order: int = 2) -> np.ndarray:
+	sos = signal.butter(order, [lo, min(hi, SR * 0.45)], "bandpass", fs=SR, output="sos")
+	return signal.sosfilt(sos, x)
+
+
+def lowpass(x: np.ndarray, cutoff: float, order: int = 2) -> np.ndarray:
+	return signal.sosfilt(signal.butter(order, cutoff, "lowpass", fs=SR, output="sos"), x)
+
+
+def place(target: np.ndarray, x: np.ndarray, start: float, gain: float = 1.0) -> None:
+	i = int(start * SR)
+	end = min(len(target), i + len(x))
+	target[i:end] += x[:end - i] * gain
+
+
+def normalise(x: np.ndarray, peak: float = 0.8) -> np.ndarray:
+	return x * (peak / max(1e-9, float(np.max(np.abs(x)))))
+
+
+def write(path: Path, x: np.ndarray, peak: float = 0.85) -> None:
+	pcm = (normalise(x, peak) * 32767).astype(np.int16)
+	with tempfile.NamedTemporaryFile(suffix=".wav") as tmp:
+		with wave.open(tmp.name, "wb") as w:
+			w.setnchannels(1)
+			w.setsampwidth(2)
+			w.setframerate(SR)
+			w.writeframes(pcm.tobytes())
+		subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp.name,
+			"-c:a", "libvorbis", "-q:a", "4", str(path)], check=True)
+
+
+# --- Voice ----------------------------------------------------------------
+
+def speak(tts: PiperVoice, voice: dict, text: str) -> np.ndarray:
+	"""The line from the TTS, slowed a touch like a recorded announcement."""
+	config = SynthesisConfig(speaker_id=voice["speaker"], length_scale=1.12, noise_scale=0.5)
+	audio = np.concatenate([c.audio_float_array for c in tts.synthesize(text, config)])
+	return signal.resample_poly(audio, SR, tts.config.sample_rate)
+
+
+def carrier(n: int, f0: float) -> np.ndarray:
+	"""A buzzy, almost-monotone sawtooth with a slow wobble, plus hiss for
+	the sibilants."""
+	t = np.arange(n) / SR
+	f = f0 * (1.0 + 0.012 * np.sin(2 * np.pi * 0.37 * t))
+	phase = np.cumsum(f) / SR
+	saw = 2.0 * (phase % 1.0) - 1.0
+	return saw + 0.25 * RNG.standard_normal(n)
+
+
+def vocode(x: np.ndarray, f0: float, bands: int = 22) -> np.ndarray:
+	"""A channel vocoder: the speech's band envelopes imposed on the carrier."""
+	c = carrier(len(x), f0)
+	edges = np.geomspace(110.0, 7500.0, bands + 1)
+	out = np.zeros_like(x)
+	env_lp = signal.butter(2, 45.0, "lowpass", fs=SR, output="sos")
+	for lo, hi in zip(edges[:-1], edges[1:]):
+		env = signal.sosfilt(env_lp, np.abs(bandpass(x, lo, hi, 3)))
+		band = bandpass(c, lo, hi, 3)
+		band /= np.sqrt(np.mean(band ** 2)) + 1e-9
+		out += band * env
+	return out
+
+
+# --- Tannoy and shaft -----------------------------------------------------
+
+def chime() -> np.ndarray:
+	"""Two rising notes, the 'ding-dong' before an announcement."""
+	out = np.zeros(int(1.3 * SR))
+	for start, f in [(0.0, 523.3), (0.42, 784.0)]:
+		t = np.arange(int(0.9 * SR)) / SR
+		tone = (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(4 * np.pi * f * t) + 0.08 * np.sin(6 * np.pi * f * t))
+		place(out, tone * np.exp(-t * 4.0), start, 0.5)
+	return out
+
+
+def key_click() -> np.ndarray:
+	n = int(0.05 * SR)
+	return RNG.standard_normal(n) * np.exp(-np.arange(n) / (0.006 * SR))
+
+
+def tannoy(x: np.ndarray) -> np.ndarray:
+	"""A small, overdriven horn speaker: thin, mid-heavy and a bit crunchy."""
+	x = bandpass(x, 320.0, 3800.0, 3)
+	x = np.tanh(normalise(x, 1.0) * 2.4)
+	# A horn resonance around 1.6 kHz.
+	b, a = signal.iirpeak(1600.0, 2.5, fs=SR)
+	x = x + 0.5 * signal.lfilter(b, a, x)
+	return bandpass(x, 300.0, 4200.0, 2)
+
+
+def shaft(x: np.ndarray) -> np.ndarray:
+	"""The same speech from speakers on other floors, arriving late, and the
+	shaft's long concrete tail."""
+	tail = 3.5
+	out = np.zeros(len(x) + int(tail * SR))
+	out[:len(x)] += x
+	for delay, gain, cutoff in [(0.13, 0.32, 3000.0), (0.29, 0.2, 2200.0), (0.52, 0.11, 1600.0)]:
+		place(out, lowpass(x, cutoff), delay, gain)
+	n = int(tail * SR)
+	ir = RNG.standard_normal(n) * np.exp(-np.arange(n) / (0.75 * SR))
+	ir = bandpass(ir, 200.0, 2500.0, 2)
+	ir /= np.sqrt(np.sum(ir ** 2))
+	place(out, signal.fftconvolve(x, ir), 0.0, 0.55)
+	return out
+
+
+def announcement(tts: PiperVoice, voice: dict, text: str) -> np.ndarray:
+	dry = speak(tts, voice, text)
+	dry = normalise(dry, 1.0)
+	robot = normalise(vocode(dry, voice["carrier"]), 1.0)
+	speech = 0.55 * robot + 0.5 * dry
+
+	lead = 1.5
+	n = int((lead + 0.15) * SR) + len(speech) + int(0.4 * SR)
+	mix = np.zeros(n)
+	place(mix, chime(), 0.0, 0.6)
+	place(mix, key_click(), lead - 0.1, 0.35)
+	place(mix, speech, lead, 1.0)
+	place(mix, key_click(), lead + len(speech) / SR + 0.15, 0.3)
+	# Mains hum and line hiss while the mic is open.
+	t = np.arange(n) / SR
+	open_mic = ((t > lead - 0.1) & (t < lead + len(speech) / SR + 0.15)).astype(float)
+	open_mic = lowpass(open_mic, 30.0, 1)
+	hum = 0.02 * (np.sin(2 * np.pi * 50 * t) + 0.5 * np.sin(2 * np.pi * 150 * t)) + 0.012 * RNG.standard_normal(n)
+	mix += hum * open_mic
+	out = shaft(tannoy(mix))
+	fade = int(0.3 * SR)
+	out[-fade:] *= np.linspace(1.0, 0.0, fade)
+	return out
+
+
+def main() -> None:
+	if len(sys.argv) != 3:
+		sys.exit(__doc__)
+	tts = PiperVoice.load(sys.argv[1])
+	out_dir = Path(sys.argv[2])
+	out_dir.mkdir(parents=True, exist_ok=True)
+	for i, (voice, text) in enumerate(LINES, 1):
+		path = out_dir / f"pa_{i:02d}.ogg"
+		write(path, announcement(tts, voice, text))
+		print(path, "-", text)
+
+
+if __name__ == "__main__":
+	main()

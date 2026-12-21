@@ -39,8 +39,8 @@ past it the way they read past the corporate logos:
 
 - Worn inscriptions under newer corporate plaques ("under the mandate of His
   Imperial Majesty").
-- Imperial notices that only ever mean one thing: the **crystal tithe** is
-  due.
+- Imperial notices and PA announcements about law and order: obey, keep
+  the curfew, don't gather, don't obstruct the Justicar.
 - The occasional screen high in a megablock's atrium, near the sky, still
   showing the House's name to people who can barely make it out.
 - Graffiti from people who've heard the word and can't imagine what it means.
@@ -51,10 +51,23 @@ trade, or is just a name on a decree, is something the hive has no way to
 know.
 
 In the starting area: the back of the fountain plinth carries the old
-mandate, a faded "BY IMPERIAL DECREE / CRYSTAL TITHE DUE" notice sits high on
+mandate, a faded "BY IMPERIAL DECREE / OBEDIENCE IS SAFETY" notice sits high on
 each concourse wall, "WHAT EMPEROR?" is scrawled on the fountain rim, and a
 dim screen near the top of the atrium shaft reads "HOUSE TAKAHASHI / GLORY TO
-CROWN PRINCE ICHIRO".
+CROWN PRINCE ICHIRO". The block's PA still plays the corp's old recorded
+announcements, curfews and warnings every minute or two.
+
+### The Justicar
+
+The **Justicar** are the legal arm of the Crown Prince on Ichirio Prime:
+superhuman soldiers, barely human any more and mostly machine, who enact his
+will. They rarely get involved in the outer hive unless they're needed, but
+they guard the **Mag-Rails**, the lines that run in and out of the inner
+city, and protect the interests of the Imperial House. To a hiver, seeing
+one means something has gone very wrong.
+
+Nobody in the outer hive pays a crystal tithe or ever sees Krylaton; keep
+Imperial notices about law, order and obedience, not crystals.
 
 ## Krylaton Crystals
 
