@@ -68,9 +68,11 @@ func _init(model_path: String, equipment: Equipment, view_size: Vector2i) -> voi
 
 func _ready() -> void:
 	# The model loads its skeleton when it enters the tree, so gear goes on now.
-	var gear := GearVisuals.new()
-	_turntable.add_child(gear)
-	gear.bind(_model, _equipment)
+	# Someone else's body (dress) shows what it has on its own way.
+	if not dress.is_valid():
+		var gear := GearVisuals.new()
+		_turntable.add_child(gear)
+		gear.bind(_model, _equipment)
 	if dress.is_valid():
 		_redress()
 		_equipment.changed.connect(_redress)

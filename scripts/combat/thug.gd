@@ -28,12 +28,15 @@ extends CharacterBody3D
 ##
 ## Killed, he stays dead: he lies where he fell, you can go through his
 ## pockets and strip his clothes off him (Corpse), and passers-by who see the
-## body remark on it (he joins BODY_GROUP, see NpcRoutine).
+## body remark on it (he joins BODY_GROUP, see NpcRoutine). Before long a
+## Recycler Crew comes and carts him away (RecyclerCrew, cart_away()).
 
 signal health_changed(health: float, max_health: float)
 ## True when he starts a fight, false when it's over (either way).
 signal engaged_changed(engaged: bool)
 signal defeated
+## The Recycler Crew have bagged the body and carted it off (RecyclerCrew).
+signal carted_away
 
 enum State { LURK, CHASE, FIGHT, DODGE, STAGGER, RETURN, DOWN }
 ## What he's up to between punches in a fight.
@@ -666,6 +669,31 @@ func _on_died() -> void:
 	if _engaged:
 		_engaged = false
 		engaged_changed.emit(false)
+
+
+# --- Once he's dead (RecyclerCrew) ---------------------------------------------
+
+## Where the body lies: under the hips of the fallen model.
+func body_position() -> Vector3:
+	var at := _body.marker_position()
+	at.y = global_position.y
+	return at
+
+
+## His own navigation map, which covers his alley and the service corridor
+## behind it, where the townsfolk's doesn't reach.
+func navigation_map() -> RID:
+	return _nav_map
+
+
+## Bagged and loaded on the Recycler Crew's cart: gone from the floor for
+## good, with whatever was still on him.
+func cart_away() -> void:
+	remove_from_group(BODY_GROUP)
+	_body.active = false
+	hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+	carted_away.emit()
 
 
 # --- Getting about ----------------------------------------------------------

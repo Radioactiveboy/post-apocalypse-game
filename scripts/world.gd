@@ -13,6 +13,7 @@ func _ready() -> void:
 	_add_kin_counter()
 	_add_first_quest()
 	_add_thug()
+	_add_recyclers()
 	_add_music()
 	_add_area_loader()
 	# Last, so the level is in place when it looks for its atmo_* markers.
@@ -123,6 +124,16 @@ func _add_thug() -> void:
 	bar.name = "EnemyHealthBar"
 	add_child(bar)
 	bar.bind(thug)
+
+
+## The Recycler Crew, who come for the bodies (RecyclerCrew). They set out
+## from the back lane, up the cross alley behind the thug's alley, so they
+## arrive by the service corridor out of the player's sight.
+func _add_recyclers() -> void:
+	var crew := RecyclerCrew.new()
+	crew.name = "RecyclerCrew"
+	crew.depot = Vector3(BackOfHouse.CROSS_X[0], 0.0, (BackOfHouse.ROW_END + BackOfHouse.LANE_END) / 2.0)
+	add_child(crew)
 
 
 func _add_hud() -> void:

@@ -1,6 +1,6 @@
 """Paints the decal textures the item models use: the bean can's torn label,
-the water bottle's tape label, the first aid kit's stencil and the straw
-weave. Seeded, so a re-run gives the same pictures. Called by render.py.
+the water bottle's tape label, the first aid kit's stencil, the straw
+weave, and the cloth height maps (knit, plain weave, twill) for the clothes. Seeded, so a re-run gives the same pictures. Called by render.py.
 """
 
 from __future__ import annotations
@@ -232,6 +232,47 @@ def straw_weave(path: str, height_path: str) -> None:
     Image.fromarray((height * 255).clip(0, 255).astype(np.uint8)).save(height_path)
 
 
+def knit(height_path: str) -> None:
+    """Tileable stocking stitch: columns of little V-shaped loops."""
+    w = h = 1024
+    cols, rows = 16, 22
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = (xx * cols / w) % 1.0
+    v = (yy * rows / h) % 1.0
+    height = np.zeros((h, w), np.float32)
+    for side in (-1.0, 1.0):
+        # Each leg of the V: an ellipse leaning in towards the middle.
+        cx = 0.5 + side * 0.23
+        dx, dy = u - cx, v - 0.5
+        a = -math.radians(30.0) * side
+        rx = dx * math.cos(a) - dy * math.sin(a)
+        ry = dx * math.sin(a) + dy * math.cos(a)
+        d = (rx / 0.25) ** 2 + (ry / 0.56) ** 2
+        height = np.maximum(height, np.clip(1.0 - d, 0.0, 1.0) ** 0.5)
+    fibres = noise(w, h, 2, 61)
+    height = height * (0.82 + 0.18 * fibres)
+    Image.fromarray((height * 255).clip(0, 255).astype(np.uint8)).save(height_path)
+
+
+def weave(height_path: str, twill: bool = False) -> None:
+    """Tileable cloth: plain over-under weave, or a diagonal twill (denim)."""
+    w = h = 1024
+    threads = 64
+    cell = w // threads
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = (xx % cell) / cell
+    v = (yy % cell) / cell
+    cx = (xx // cell).astype(int)
+    cy = (yy // cell).astype(int)
+    over = ((cx + cy) % 4 < 2) if twill else ((cx + cy) % 2 == 0)
+    along = np.where(over, v, u)
+    across = np.where(over, u, v)
+    bulge = np.sin(along * math.pi) ** 0.5 * np.sin(across * math.pi) ** 0.35
+    slub = noise(w, h, 24, 71 if twill else 73)
+    height = bulge * (0.75 + 0.25 * slub) * np.where(over, 1.0, 0.72)
+    Image.fromarray((height * 255).clip(0, 255).astype(np.uint8)).save(height_path)
+
+
 def make_all(out_dir: str) -> dict:
     os.makedirs(out_dir, exist_ok=True)
     paths = {
@@ -240,11 +281,17 @@ def make_all(out_dir: str) -> dict:
         "medkit_stencil": os.path.join(out_dir, "medkit_stencil.png"),
         "straw": os.path.join(out_dir, "straw.png"),
         "straw_height": os.path.join(out_dir, "straw_height.png"),
+        "knit": os.path.join(out_dir, "knit.png"),
+        "weave": os.path.join(out_dir, "weave.png"),
+        "twill": os.path.join(out_dir, "twill.png"),
     }
     can_label(paths["can_label"])
     bottle_label(paths["bottle_label"])
     medkit_stencil(paths["medkit_stencil"])
     straw_weave(paths["straw"], paths["straw_height"])
+    knit(paths["knit"])
+    weave(paths["weave"])
+    weave(paths["twill"], twill=True)
     return paths
 
 

@@ -8,7 +8,7 @@ extends Node
 const ICON_SIZE := 96
 const ART_PATH := "res://assets/ui/items/%s.png"
 ## Camera view size per item, in metres; larger zooms out.
-const VIEW_SIZE := {"canned_food": 0.42, "water": 0.5, "medkit": 0.52, "scrap": 0.5, "straw_hat": 0.5, "lockpick": 0.42, "imperial_kin": 0.4, "hobnail_boots": 0.45}
+const VIEW_SIZE := {"canned_food": 0.42, "water": 0.5, "medkit": 0.52, "scrap": 0.5, "straw_hat": 0.5, "lockpick": 0.42, "imperial_kin": 0.4}
 
 static var icons := {}  # item id -> Texture2D
 

@@ -1,7 +1,9 @@
 """Scales render.py's 512 px renders down to the 256 px icons the game loads,
 and lays them out on a showcase sheet.
 
-    python3 tools/ui/item_icons/finish.py [sheet.png]
+    python3 tools/ui/item_icons/finish.py [sheet.png [item_id ...]]
+
+With item ids, only those are finished and shown on the sheet.
 """
 
 from __future__ import annotations
@@ -15,7 +17,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 RAW = "/tmp/item-icons-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "items")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
-ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter"]
+ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter",
+         "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots"]
 NAMES = {
     "canned_food": "Canned beans",
     "water": "Water bottle",
@@ -29,6 +32,12 @@ NAMES = {
     "wrist_chrono": "Wrist chrono",
     "data_slate": "Data-slate",
     "brass_lighter": "Brass lighter",
+    "kings_rag": "Kings rag",
+    "stained_sweater": "Stained sweater",
+    "knuckle_wraps": "Knuckle wraps",
+    "patched_trousers": "Patched trousers",
+    "scrap_pauldron": "Shoulder plate",
+    "hobnail_boots": "Hobnail boots",
 }
 SIZE = 256
 
@@ -94,6 +103,7 @@ def sheet(icons: dict, path: str) -> None:
 
 if __name__ == "__main__":
     # Only items that have been rendered: render.py can do a few at a time.
-    icons = {item_id: finish(item_id) for item_id in ORDER if os.path.exists(os.path.join(RAW, item_id + ".png"))}
+    wanted = sys.argv[2:] or ORDER
+    icons = {item_id: finish(item_id) for item_id in wanted if os.path.exists(os.path.join(RAW, item_id + ".png"))}
     if len(sys.argv) > 1:
         sheet(icons, sys.argv[1])

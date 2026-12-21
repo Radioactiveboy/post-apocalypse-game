@@ -1,17 +1,33 @@
 class_name GearVisuals
 extends Node
-## Shows worn equipment on a CharacterModel: each item is a small mesh fixed
-## to a bone of the model's skeleton (the head for hats). Placeholder meshes
-## built in code until there are real gear models.
+## Shows worn equipment on a CharacterModel. Hats and the like are small
+## meshes fixed to a bone of the model's skeleton (the head for hats);
+## clothes the model already has a mesh for (the sweater, trousers, hand
+## wraps and boots of the survivor model) recolour that mesh instead, so
+## putting on the Kronos Kings thug's sweater turns yours into his.
+##
+## Placeholder meshes built in code until there are real gear models.
 
 ## Equipment slot -> bone names to try, UE-style (MPFB game_engine) first.
 const SLOT_BONES := {
 	"head": ["head", "Head", "mixamorig:Head", "DEF-spine.006"],
+	"face": [ThugLook.FACE_BONE, "Head", "mixamorig:Head", "DEF-spine.006"],
+	"back": [ThugLook.SHOULDER_BONE, "LeftArm", "mixamorig:LeftArm", "DEF-upper_arm.L"],
+}
+## Items worn as a recolour of one of the model's own clothing meshes:
+## item id -> the mesh/material name part it recolours (tints in ThugLook).
+const CLOTHES := {
+	"stained_sweater": "sweater",
+	"patched_trousers": "pants",
+	"knuckle_wraps": "gloves",
+	"hobnail_boots": "boots",
 }
 ## Where to put gear when the model has no skeleton (the capsule stand-in).
 const FALLBACK_OFFSETS := {"head": Vector3(0.0, 1.8, 0.0)}
 ## Offset from the head bone's origin (the top of the neck) to the hat's band.
 const HAT_OFFSET := Vector3(0.0, 0.1, 0.0)
+## Marks a surface override material as one of our recolours.
+const TINT_META := &"gear_tint"
 
 var _model: Node3D
 var _equipment: Equipment
@@ -65,6 +81,7 @@ static func make_straw_hat() -> Node3D:
 
 
 func _refresh() -> void:
+	_recolour_clothes()
 	for slot: String in Equipment.SLOTS:
 		var id := _equipment.get_item(slot)
 		var current: Node3D = _attached.get(slot)
@@ -92,7 +109,43 @@ func _make_visual(id: String) -> Node3D:
 			var holder := Node3D.new()
 			holder.add_child(hat)
 			return holder
+		"kings_rag":
+			return ThugLook.face_rag()
+		"scrap_pauldron":
+			return ThugLook.shoulder_plate()
 	return null
+
+
+## Tints each clothing mesh named in CLOTHES whose item is worn, and puts the
+## rest back to the model's own colours.
+func _recolour_clothes() -> void:
+	var tints := {}  # mesh name part -> tint
+	for slot: String in Equipment.SLOTS:
+		var part: String = CLOTHES.get(_equipment.get_item(slot), "")
+		if part != "":
+			tints[part] = ThugLook.TINTS.get(part, Color.WHITE)
+	for node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		for i in mesh_instance.mesh.get_surface_count():
+			var source := mesh_instance.mesh.surface_get_material(i) as BaseMaterial3D
+			if source == null:
+				continue
+			var source_name := source.resource_name.to_lower()
+			for part: String in CLOTHES.values():
+				if not source_name.contains(part):
+					continue
+				var current := mesh_instance.get_surface_override_material(i)
+				if not tints.has(part):
+					if current and current.has_meta(TINT_META):
+						mesh_instance.set_surface_override_material(i, null)
+				elif current == null or current.get_meta(TINT_META, "") != part:
+					var material := source.duplicate() as BaseMaterial3D
+					material.albedo_color = source.albedo_color * tints[part]
+					material.set_meta(TINT_META, part)
+					mesh_instance.set_surface_override_material(i, material)
+				break
 
 
 func _attach(slot: String, visual: Node3D) -> void:
