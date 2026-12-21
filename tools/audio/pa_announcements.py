@@ -36,7 +36,7 @@ RNG = np.random.default_rng(14)
 MAN = {"speaker": 414, "carrier": 92.0}
 WOMAN = {"speaker": 207, "carrier": 180.0}
 
-# (voice, text). Kessar-9's PA still runs the corp's old recordings on a
+# (voice, text). Happy Heights' PA still runs the corp's old recordings on a
 # loop, long after Dagbore pulled its people out, so most of it is out of
 # date, a bit threatening, or both.
 LINES = [
