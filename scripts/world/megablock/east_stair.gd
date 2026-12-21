@@ -9,8 +9,8 @@ extends Node3D
 ## office and a welded maintenance hatch either side. The upper flight
 ## turns back toward the atrium, up through the concourse ceiling, and a
 ## short passage at first-floor level comes out through the apartment
-## fronts onto the gallery (balcony) round the atrium. A "guard_post"
-## marker sits beside the Wesland door.
+## fronts onto the gallery (balcony) round the atrium, which FirstFloor
+## makes walkable. A "guard_post" marker sits beside the Wesland door.
 ##
 ## Built in the east side's frame (Megablock.side_frame(1)): local +Z looks
 ## out from the atrium, local X runs along the side. It takes shop slot
@@ -68,7 +68,6 @@ func _ready() -> void:
 	_build_landing()
 	_build_doors()
 	_build_passage()
-	_build_gallery()
 	_build_lights()
 
 
@@ -321,39 +320,6 @@ func _build_passage() -> void:
 	label.rotation.y = PI
 	add_child(label)
 	MegablockKit.litter(self, Vector3(cx, GALLERY_Y, 25.0), 1.5, 14, 933)
-
-
-## The first-floor gallery on this side is walkable: collision for its
-## floor, the apartment fronts (open at the passage), the railing and the
-## gallery above (Tower is visuals only), and barricades where it turns the
-## corners.
-func _build_gallery() -> void:
-	var batch := MeshBatch.new()
-	var half := Megablock.ATRIUM_HALF
-	# The floor reaches just past the edge to take in the fascia strip.
-	var lip := EDGE_Z - 0.1
-	batch.add_solid(Vector3(half * 2.0, 0.5, FACADE_Z - lip), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y - 0.25, (lip + FACADE_Z) / 2.0)))
-	# The fronts run full height, up to the second-floor gallery overhead,
-	# and stand 0.1 m proud to take in the sills and door frames.
-	var upper := GALLERY_Y + Megablock.FLOOR_HEIGHT - 0.5
-	for span: Vector2 in [Vector2(-half, B_X.x - WALL), Vector2(B_X.y + WALL, half)]:
-		batch.add_solid(Vector3(span.y - span.x, upper - GALLERY_Y, 0.5), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, (GALLERY_Y + upper) / 2.0, FACADE_Z + 0.15)))
-	# The lintel over the passage where it comes through the fronts.
-	var lintel_y := GALLERY_Y + 2.5
-	batch.add_solid(Vector3(B_X.y - B_X.x + WALL * 2.0, upper - lintel_y, 0.4), Transform3D(Basis.IDENTITY, Vector3((B_X.x + B_X.y) / 2.0, (lintel_y + upper) / 2.0, FACADE_Z + 0.2)))
-	# That gallery's slab, so the camera can't swing up through it.
-	batch.add_solid(Vector3(half * 2.0, 0.5, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(0.0, upper + 0.25, (EDGE_Z + FACADE_Z) / 2.0)))
-	batch.add_solid(Vector3(half * 2.0, 1.4, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, GALLERY_Y + 0.7, EDGE_Z + 0.08)))
-	# Barricades of welded mesh where the gallery turns the corners, right at
-	# the ends so the end flats' doors (see Apartments) stay clear.
-	for x: float in [-half + 0.3, half - 0.3]:
-		batch.box(_steel, Vector3(0.08, 2.4, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 1.2, (EDGE_Z + FACADE_Z) / 2.0)))
-		batch.quad(MegablockKit.railing_mesh(), Vector2(FACADE_Z - EDGE_Z, 2.3), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(x + 0.05, GALLERY_Y + 1.15, (EDGE_Z + FACADE_Z) / 2.0)), Color.WHITE, true)
-		batch.box(MegablockKit.hazard_stripes(), Vector3(0.1, 0.25, FACADE_Z - EDGE_Z), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 2.35, (EDGE_Z + FACADE_Z) / 2.0)), false)
-	batch.build(self, "Gallery")
-	# A crate against the railing at each end, out of the way of the doors.
-	for x: float in [-half + 3.6, half - 1.6]:
-		MegablockKit.crate(self, Vector3(x, GALLERY_Y, EDGE_Z + 0.65), 4.0 if x < 0.0 else -6.0)
 
 
 func _build_lights() -> void:

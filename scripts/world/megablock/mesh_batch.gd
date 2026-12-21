@@ -65,13 +65,14 @@ func quad(material: Material, size: Vector2, xform: Transform3D, color := Color.
 
 
 ## An upright cylinder of `height` centred on `xform.origin` (sides only,
-## plus caps when `caps` is true).
-func cylinder(material: Material, radius: float, height: float, xform: Transform3D, caps := true, solid := false) -> void:
+## plus caps when `caps` is true). `sides` above the default rounds off
+## large discs such as table tops.
+func cylinder(material: Material, radius: float, height: float, xform: Transform3D, caps := true, solid := false, sides := CYLINDER_SIDES) -> void:
 	var st := _tool(material)
 	var h := height / 2.0
-	for i in CYLINDER_SIDES:
-		var a0 := TAU * i / CYLINDER_SIDES
-		var a1 := TAU * (i + 1) / CYLINDER_SIDES
+	for i in sides:
+		var a0 := TAU * i / sides
+		var a1 := TAU * (i + 1) / sides
 		var p0 := Vector3(cos(a0), 0.0, sin(a0)) * radius
 		var p1 := Vector3(cos(a1), 0.0, sin(a1)) * radius
 		var n0 := xform.basis * Vector3(cos(a0), 0.0, sin(a0))
@@ -105,6 +106,102 @@ func cylinder(material: Material, radius: float, height: float, xform: Transform
 		collision.shape = shape
 		collision.transform = xform
 		_shapes.append(collision)
+
+
+## A box with its edges and corners chamfered by `bevel` metres. The bevels
+## catch the light along every edge, which is most of what makes a hard
+## surface read as solid and well made rather than a grey block.
+func bevel_box(material: Material, size: Vector3, xform: Transform3D, bevel := 0.02, solid := true, color := Color.WHITE) -> void:
+	var half := size / 2.0
+	var b := minf(bevel, minf(half.x, minf(half.y, half.z)) * 0.9)
+	if b <= 0.0005:
+		box(material, size, xform, solid, color)
+		return
+	var st := _tool(material)
+	var inner := half - Vector3.ONE * b
+	var axes: Array[Vector3] = [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+	for i in 3:
+		var j := (i + 1) % 3
+		var k := (i + 2) % 3
+		for s: float in [-1.0, 1.0]:
+			# The flat face, inset by the bevel on all four sides.
+			var n := axes[i] * s
+			var c := n * half[i]
+			var u := axes[j] * inner[j]
+			var v := axes[k] * inner[k]
+			_quad_pts(st, xform, c - u - v, c + u - v, c + u + v, c - u + v, n, color)
+			# The chamfer running along axis k between faces i and j.
+			for t: float in [-1.0, 1.0]:
+				var en := (axes[i] * s + axes[j] * t).normalized()
+				var a := axes[i] * s * half[i] + axes[j] * t * inner[j]
+				var d := axes[i] * s * inner[i] + axes[j] * t * half[j]
+				var w := axes[k] * inner[k]
+				_quad_pts(st, xform, a - w, d - w, d + w, a + w, en, color)
+	# The eight corner triangles.
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				var corner := Vector3(sx, sy, sz)
+				var cn := corner.normalized()
+				var p0 := Vector3(half.x, inner.y, inner.z) * corner
+				var p1 := Vector3(inner.x, half.y, inner.z) * corner
+				var p2 := Vector3(inner.x, inner.y, half.z) * corner
+				_tri(st, xform, p0, p1, p2, cn, color)
+	if solid:
+		add_solid(size, xform)
+
+
+## A flat-sided solid made by pushing the polygon `profile` (in the XY plane
+## of `xform`) `depth` metres along Z, centred. Good for wedges, kerbs,
+## chamfered beams and the stepped outlines of brutalist concrete.
+## Collision, when `solid`, is the profile's convex hull.
+func prism(material: Material, profile: PackedVector2Array, depth: float, xform: Transform3D, solid := true, color := Color.WHITE) -> void:
+	var st := _tool(material)
+	var hz := depth / 2.0
+	var count := profile.size()
+	# Counter-clockwise outline, so side normals point outward.
+	var area := 0.0
+	for i in count:
+		var p := profile[i]
+		var q := profile[(i + 1) % count]
+		area += p.x * q.y - q.x * p.y
+	var points := profile.duplicate()
+	if area < 0.0:
+		points.reverse()
+	for i in count:
+		var p := points[i]
+		var q := points[(i + 1) % count]
+		var edge := q - p
+		if edge.length_squared() < 0.0000001:
+			continue
+		var n := Vector3(edge.y, -edge.x, 0.0).normalized()
+		_quad_pts(st, xform, Vector3(p.x, p.y, hz), Vector3(q.x, q.y, hz), Vector3(q.x, q.y, -hz), Vector3(p.x, p.y, -hz), n, color)
+	var tris := Geometry2D.triangulate_polygon(points)
+	for t in range(0, tris.size(), 3):
+		var a := points[tris[t]]
+		var b := points[tris[t + 1]]
+		var c := points[tris[t + 2]]
+		_tri(st, xform, Vector3(a.x, a.y, hz), Vector3(b.x, b.y, hz), Vector3(c.x, c.y, hz), Vector3.BACK, color)
+		_tri(st, xform, Vector3(a.x, a.y, -hz), Vector3(b.x, b.y, -hz), Vector3(c.x, c.y, -hz), Vector3.FORWARD, color)
+	if solid:
+		var hull := PackedVector3Array()
+		for p in points:
+			hull.append(Vector3(p.x, p.y, hz))
+			hull.append(Vector3(p.x, p.y, -hz))
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = hull
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		collision.transform = xform
+		_shapes.append(collision)
+
+
+## One triangle in local space, wound to face `normal` (also local).
+func triangle(material: Material, a: Vector3, b: Vector3, c: Vector3, xform: Transform3D, color := Color.WHITE) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length_squared() < 0.0000001:
+		return
+	_tri(_tool(material), xform, a, b, c, n.normalized(), color)
 
 
 ## A straight cylinder between two points, for pipes, cables and rails.
@@ -181,3 +278,30 @@ func _vertex(st: SurfaceTool, pos: Vector3, normal: Vector3, uv: Vector2, color:
 	st.set_normal(normal)
 	st.set_uv(uv)
 	st.add_vertex(pos)
+
+
+## A four-sided face from corners in local space, wound to face `normal`.
+func _quad_pts(st: SurfaceTool, xform: Transform3D, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, color: Color) -> void:
+	_tri(st, xform, a, b, c, normal, color)
+	_tri(st, xform, a, c, d, normal, color)
+
+
+## One triangle, wound clockwise as seen from the side `normal` points to
+## (Godot's front face). UVs are planar in metres along the normal's
+## strongest axis, so tiling materials line up across faces.
+func _tri(st: SurfaceTool, xform: Transform3D, a: Vector3, b: Vector3, c: Vector3, normal: Vector3, color: Color) -> void:
+	if (b - a).cross(c - a).dot(normal) > 0.0:
+		var swap := b
+		b = c
+		c = swap
+	var n := (xform.basis * normal).normalized()
+	var ax := absf(normal.x)
+	var ay := absf(normal.y)
+	var az := absf(normal.z)
+	for p: Vector3 in [a, b, c]:
+		var uv := Vector2(p.x, -p.y)
+		if ay >= ax and ay >= az:
+			uv = Vector2(p.x, p.z)
+		elif ax >= az:
+			uv = Vector2(p.z, -p.y)
+		_vertex(st, xform * p, n, uv, color)

@@ -53,7 +53,35 @@ MODELS = [
 	"water_manhole_cover",
 	"rusted_wheel_rim_01",
 	"spray_paint_bottles_02",
+	# Furniture and fittings for FurnitureKit (interiors, the noodle bar).
+	"metal_stool_01",
+	"metal_stool_02",
+	"plastic_monobloc_chair_01",
+	"SchoolChair_01",
+	"sofa_02",
+	"metal_office_desk",
+	"Television_01",
+	"CashRegister_01",
+	"pot_enamel_01",
+	"russian_food_cans_01",
+	"plastic_jerrycan",
+	"propane_tank",
+	"hanging_industrial_lamp",
+	"industrial_wall_lamp",
+	"portable_searchlight",
+	"worn_metal_rack",
+	"metal_tool_chest",
+	"drawer_cabinet",
+	"standing_chalkboard_01",
+	"street_rat",
+	"portable_generator",
+	"ceiling_fan",
+	"tool_cart",
 ]
+
+# Every furniture piece above uses 512 px maps too: rooms are small and the
+# player is close, but the web build has to stay light.
+FURNITURE = set(MODELS[MODELS.index("metal_stool_01"):])
 
 # Small props don't need 1K maps; their textures are shrunk to keep the web
 # build light.
@@ -99,7 +127,7 @@ def fetch_model(asset: str) -> None:
 	for rel, info in gltf["include"].items():
 		path = os.path.join(folder, rel)
 		save(info["url"], path)
-		if asset in SMALL_PROPS and path.endswith(".jpg"):
+		if (asset in SMALL_PROPS or asset in FURNITURE) and path.endswith(".jpg"):
 			shrink(path)
 
 
