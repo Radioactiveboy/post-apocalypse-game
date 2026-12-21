@@ -38,6 +38,11 @@ const TURN_RATE := 5.0
 const STUCK_SPEED := 0.15
 const STUCK_TIME := 2.5
 const TALK_RADIUS := 1.2
+## Turns their head to the player within this distance (m), when the player
+## is in front of them; always while talking.
+const NOTICE_DISTANCE := 5.0
+## The player's group (player.gd GROUP).
+const PLAYER_GROUP := "player"
 ## Clips NPCs use for their tasks, on top of the locomotion set.
 const ACTIONS := {
 	"interact": [["interact"], false],
@@ -84,6 +89,7 @@ var _idle := ""
 var _chatter: AudioStreamPlayer3D
 var _bubble: Label3D
 var _bubble_time := 0.0
+var _player: Node3D
 
 
 func _ready() -> void:
@@ -194,6 +200,20 @@ func is_action_done() -> bool:
 	return _action == "" or model.is_action_done()
 
 
+## Looks at the player when they come close (CharacterRig keeps the turn
+## within the neck's reach and lets go of a player behind them).
+func _look_at_player() -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(PLAYER_GROUP) as Node3D
+		if _player == null:
+			return
+	var near := global_position.distance_to(_player.global_position) < NOTICE_DISTANCE
+	if in_conversation or near:
+		model.look_at_point(_player.global_position + Vector3.UP * 1.6)
+	else:
+		model.look_ahead()
+
+
 ## Says a short line out loud: a speech bubble over the head for a few
 ## seconds, with the voice muttering along.
 func say(text: String, seconds := 3.5) -> void:
@@ -271,6 +291,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _turn_and_animate(flat: Vector3, delta: float) -> void:
+	_look_at_player()
 	var speed := flat.length()
 	if speed > 0.3:
 		model.face_direction(flat, delta)
