@@ -243,10 +243,14 @@ toggles the screen grime). Sounds are synthesised by
 `tools/atmosphere/make_ambience.py`.
 
 Every minute or two the block's PA chimes and plays one of the corp's old
-recorded announcements (`scripts/audio/pa_system.gd`), waiting while you're in
-a conversation. The 18 lines in `assets/audio/pa/` are spoken by an offline
+recorded announcements (`scripts/audio/pa_system.gd`), with the music and
+background dipping under it so the words carry. When the Recycler Crew turn
+up for a body it warns everyone not to interfere, or risk a Justicar
+incursion, and now and then a picked lock sets it off about tampering
+(`PaSystem.announce_event`). It waits while you're in
+a conversation. The 20 lines in `assets/audio/pa/` are spoken by an offline
 neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
-LibriTTS model), then vocoded, put through an overdriven tannoy and the shaft's
+LibriTTS model), then lightly vocoded, put through a tinny tannoy and the shaft's
 echo by `tools/audio/pa_announcements.py`; edit `LINES` there and re-run to
 change them (the script's header says how to get the voice). The voice model
 is trained on [LibriTTS](https://www.openslr.org/60/) (CC BY 4.0, Zen et al.

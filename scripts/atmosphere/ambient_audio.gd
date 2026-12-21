@@ -17,6 +17,8 @@ const EVENTS: Array[String] = [
 
 @export var bed_volume_db := -10.0
 @export var events_volume_db := -6.0
+## How far the drone and distant events drop while the PA is speaking.
+@export var pa_duck_db := -8.0
 ## Seconds between distant events.
 @export var event_gap := Vector2(6.0, 18.0)
 ## Horizontal and vertical range for where events happen, around the listener.
@@ -58,6 +60,7 @@ func _ready() -> void:
 
 	var pa := PaSystem.new()
 	pa.name = "PaSystem"
+	pa.announcing.connect(_on_pa_announcing)
 	add_child(pa)
 
 	_timer = Timer.new()
@@ -84,6 +87,15 @@ static func one_shot(sound: String) -> AudioStream:
 	random.random_pitch = 1.12
 	random.random_volume_offset_db = 2.0
 	return random
+
+
+## Drops the drone and distant events under a PA announcement, and back.
+func _on_pa_announcing(on: bool) -> void:
+	var drop := pa_duck_db if on else 0.0
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_bed, "volume_db", bed_volume_db + drop, 0.6 if on else 1.5)
+	for player in _event_players:
+		tween.tween_property(player, "volume_db", events_volume_db + drop, 0.6 if on else 1.5)
 
 
 func _play_event() -> void:
