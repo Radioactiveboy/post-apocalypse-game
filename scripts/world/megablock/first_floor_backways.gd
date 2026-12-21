@@ -484,17 +484,14 @@ func _laundry(i: int) -> void:
 	GrimeKit.model(root, "plastic_jerrycan", bench + Vector3(0.0, 0.46, -0.7), 80.0, 1.0, false)
 	_stash(i, "laundry basket", "A wicker basket of other people's washing, still damp. Someone's tucked a few things under it.", {"water": 1, "imperial_kin": 6}, bench + Vector3(0.0, 0.45, 0.6))
 	FurnitureKit.wall_shelf(root, Vector3(r.position.x + WALL / 2.0, Y + 1.7, r.end.y - 2.2), 90.0, 1.4, true, 21)
-	# Washing lines across the room, sheets hanging off them.
-	var colors: Array[Color] = [Color(0.7, 0.68, 0.6), Color(0.45, 0.15, 0.12), Color(0.25, 0.3, 0.4), Color(0.55, 0.52, 0.42)]
+	# Washing lines across the room, on hooks in the walls, high enough to
+	# walk under.
 	for k in 3:
-		var z := r.position.y + 1.4 + k * 1.6
-		var y := Y + 2.6
-		batch.rod(MegablockKit.flat(Color(0.1, 0.1, 0.1)), 0.01, Vector3(r.position.x + 0.2, y, z), Vector3(r.end.x - 0.2, y, z))
-		var x := r.position.x + 1.6 + _rng.randf_range(0.0, 0.6)
-		while x < r.end.x - 1.4:
-			var size := Vector2(_rng.randf_range(0.5, 1.1), _rng.randf_range(0.5, 0.9))
-			batch.quad(FurnitureKit.cloth(colors[_rng.randi() % colors.size()]), size, Transform3D(Basis.IDENTITY, Vector3(x + size.x / 2.0, y - size.y / 2.0, z)), Color.WHITE, true)
-			x += size.x + _rng.randf_range(0.3, 1.0)
+		var z := r.position.y + 1.5 + k * 1.5
+		var hook_y := Y + HEIGHT - 0.25
+		for x: float in [r.position.x + WALL / 2.0, r.end.x - WALL / 2.0]:
+			batch.box(FurnitureKit.black_iron(), Vector3(0.12, 0.04, 0.04), Transform3D(Basis.IDENTITY, Vector3(x, hook_y, z)), false)
+		WashingLine.hang(batch, Vector3(r.position.x + 0.25, hook_y, z), Vector3(r.end.x - 0.25, hook_y, z), _rng, 0.07, 0.7)
 	MegablockKit.decal(root, "puddle", Vector3(r.get_center().x, Y + 0.03, back - 1.2), Vector3(5.0, 0.0, 1.6))
 	MegablockKit.decal(root, "puddle", Vector3(r.get_center().x - 1.0, Y + 0.03, r.get_center().y), Vector3(2.0, 0.0, 2.0), 30.0)
 	MegablockKit.wall_decal(root, "leak", Vector3(r.get_center().x + 1.0, Y + 2.0, r.end.y - WALL / 2.0 - 0.01), Vector2(2.4, 2.0), 180.0)

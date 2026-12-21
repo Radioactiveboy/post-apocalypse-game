@@ -14,6 +14,8 @@ extends RefCounted
 ##           from then on.
 ##   "set": a flag (or Array of flags) to remember, see DialogueState.
 ##   "give": {item id: count} handed to the player.
+##   "quest": [quest id, stage id] moves a quest on (QuestLog.set_stage).
+##   "relation": {faction id: amount} changes standing (Relations.change).
 ## A choice can have:
 ##   "text": what the player says.  "next": the node it leads to ("" ends).
 ##   "if" / "unless": only shown when a flag is / isn't set.
@@ -23,6 +25,7 @@ extends RefCounted
 ##           can't pay.
 ##   "set": flag(s) to remember.
 ##   "shop": a Traders id; picking it opens the ShopWindow onto that trader.
+##   "quest" and "relation": as for nodes, when the reply is picked.
 
 const CONVERSATIONS := {
 	"cook": {
@@ -319,8 +322,44 @@ const CONVERSATIONS := {
 				{"text": "What is this place?", "next": "place"},
 				{"text": "Can I fight in the pits?", "next": "pits"},
 				{"text": "What's Kronos?", "next": "kronos"},
+				{"text": "Got any work for me?", "next": "job", "unless": "kings_job_taken"},
+				{"text": "That job at the laundrette. I'll do it.", "next": "job_yes", "if": "kings_job_declined", "unless": "kings_job_taken", "set": "kings_job_taken", "quest": ["kings_cut", "collect"]},
+				{"text": "Here's Fenn's money.", "next": "job_paid", "if": "kings_job_taken", "unless": "kings_job_done", "cost": {"kings_dues": 1}},
+				{"text": "About Fenn...", "next": "job_status", "if": "kings_job_taken", "unless": "kings_job_done"},
+				{"text": "Any more work?", "next": "job_more", "if": "kings_job_done"},
 				{"text": "I'll leave you to it.", "next": "bye"},
 			],
+		},
+		"job": {
+			"text": "Work. Ha. Alright, rat. There's a laundrette on One, south side. Fenn. Washes every rag on the floor and owes the Kings three weeks. Says the machines ate it. Go and get our money. Do it right and the Kings'll know your face for the right reasons.",
+			"choices": [
+				{"text": "Consider it done.", "next": "job_yes", "set": "kings_job_taken", "quest": ["kings_cut", "collect"]},
+				{"text": "Not my business.", "next": "job_no", "set": "kings_job_declined"},
+			],
+		},
+		"job_yes": {
+			"text": "Fenn sits behind his glass like it'll save him. It won't. However you get it, don't come back light.",
+			"choices_from": "menu",
+		},
+		"job_no": {
+			"text": "Then stop wasting my air. Offer stands. For now.",
+			"choices_from": "menu",
+		},
+		"job_status": {
+			"text": "Fenn's still breathing and I'm still not holding my money. Laundrette, Floor 1, south side. Glass won't stop you if you go round it.",
+			"choices_from": "menu",
+		},
+		"job_paid": {
+			"text": "Hm. All of it, too. Fenn'll be counting his teeth for a week. Here. Kronos, the good stuff. One pin before a fight and you'll hit like a King. Come back soon, rat. There's always more work for someone who gets it done.",
+			"give": {"kronos": 2},
+			"set": "kings_job_done",
+			"quest": ["kings_cut", "done"],
+			"relation": {"kronos_kings": 15},
+			"choices_from": "menu",
+		},
+		"job_more": {
+			"text": "Not yet. Lift something. Come back soon. The Kings always need hands that don't shake.",
+			"choices_from": "menu",
 		},
 		"who": {
 			"text": "Brask. Crown of Two. The King sits up on three. Down here, I'm what passes for him. Rook works for me. Everyone on this floor works for me.",
@@ -341,6 +380,51 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"bye": {"text": "Mind the toll on the way back up."},
+	},
+
+	"launderer": {
+		"start": {
+			"text": "Machines take Kin, not conversation. Wash is three, dry is two. Booth's for me.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still here? Wash something or get out.", "If you're waiting on a machine, number two eats socks.", "{name}'s Wash & Fold. Talk through the grille, I can't hear you through the glass."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Well?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Brask sent me. The Kings want their money.", "next": "demand", "if": "kings_job_taken", "unless": "fenn_paid_up"},
+				{"text": "Pay up, or I come in there and take it.", "next": "threat", "if": "fenn_refused", "unless": "fenn_paid_up"},
+				{"text": "Nice glass.", "next": "glass"},
+				{"text": "Never mind.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Fenn. Fenn's Wash & Fold, since before any King on this floor was born. The machines are older than me and better tempered.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"demand": {
+			"text": "Brask sent you? Course he did. Tell him the machines ate it. Tell him the Wardens put the water tithe up again. Tell him whatever you like. He's getting nothing through this glass.",
+			"set": "fenn_refused",
+			"quest": ["kings_cut", "break_in"],
+			"choices_from": "menu",
+		},
+		"threat": {
+			"text": "Ha! That's a Hessler deadlock on that door and armoured glass in front of me. Come in here? You'd need the key, and I've got the only one. Go on. Try.",
+			"choices_from": "menu",
+		},
+		"glass": {
+			"text": "Stops a slug. Stops a King. Stops you. Best Kin I ever spent.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Mind the wet floor."},
+	},
+
+	"launderer_beaten": {
+		"start": {"text": ["You've got it. You've GOT it. Now get out of my shop.", "Tell Brask I'm paid up. Tell him that. Please.", "Forty years. Forty years, and a Kings' errand boy picks my lock..."]},
 	},
 
 	"drifter": {
@@ -485,6 +569,7 @@ const BARKS := {
 	"wesland_guard": ["Move along.", "Keep the stairway clear.", "Papers ready for the clerk."],
 	"wesland_clerk": ["Next.", "Form 7-Gamma is the blue one.", "Take a number."],
 	"pawnbroker": ["Hands where I can see them.", "We buy anything. Almost.", "Don't tap the glass."],
+	"launderer": ["Three Kin a wash.", "Number two eats socks.", "Mind the wet floor."],
 	"drifter": ["Spare a can?", "Cold today. Always cold.", "Don't drink from the drains.", "Seen anything fall lately?"],
 }
 
