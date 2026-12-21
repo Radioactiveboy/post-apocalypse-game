@@ -70,3 +70,8 @@ Re-download with `python3 tools/fetch_kit_assets.py` from the repository root.
 - [portable_generator](https://polyhaven.com/a/portable_generator)
 - [ceiling_fan](https://polyhaven.com/a/ceiling_fan)
 - [tool_cart](https://polyhaven.com/a/tool_cart)
+- [bleach_bottle](https://polyhaven.com/a/bleach_bottle)
+- [multi_cleaner_5_litre](https://polyhaven.com/a/multi_cleaner_5_litre)
+- [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01)
+- [WetFloorSign_01](https://polyhaven.com/a/WetFloorSign_01)
+- [wall_clock](https://polyhaven.com/a/wall_clock)

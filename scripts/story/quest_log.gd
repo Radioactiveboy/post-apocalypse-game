@@ -39,6 +39,36 @@ const QUESTS := {
 			},
 		],
 	},
+	# Brask's first job for the Kronos Kings (KingsCutQuest, Laundrette).
+	"kings_cut": {
+		"title": "The Kings' cut",
+		"stages": [
+			{
+				"id": "collect",
+				"objective": "Collect the Kings' money from the laundrette on Floor 1",
+				"place": "Fenn's Wash & Fold, Floor 1, south gallery",
+				"text": "Brask, the Crown who runs the Kronos Kings' gym, has a job for me. Fenn keeps the laundrette on the first floor, south side, and owes the Kings three weeks. He says the machines ate it.\n\nGo and get it. Do this right and the Kings might start treating me like something better than a rat.",
+			},
+			{
+				"id": "break_in",
+				"objective": "Pick the lock on Fenn's booth and take the money",
+				"place": "Fenn's Wash & Fold, Floor 1, south gallery",
+				"text": "Fenn won't pay. He sits behind armoured glass with a deadlock on his booth door and laughs at me through the grille.\n\nA lock's only a lock. Pick it, go in, and take the Kings' money off him.",
+			},
+			{
+				"id": "return",
+				"objective": "Take the laundrette takings to Brask in the gym",
+				"place": "Kronos Kings' gym, Floor 2",
+				"text": "Fenn's cash box: three weeks of dues and a tally slip with KINGS written across the bottom. He gave it up in the end.\n\nBrask is in the gym on Floor 2, up the Kings' stair.",
+			},
+			{
+				"id": "done",
+				"objective": "Come back to Brask soon for another job",
+				"place": "Kronos Kings' gym, Floor 2",
+				"text": "Brask took the money without counting it and paid me in Kronos, the Kings' own stim. One pin before a fight and I'll hit like a King, he says. It'll leave me parched after.\n\nHe told me to come back soon. There's always more work for someone who gets it done.",
+			},
+		],
+	},
 }
 
 ## The journal the quests are written into, if any.

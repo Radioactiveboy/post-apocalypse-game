@@ -133,14 +133,39 @@ lifts in the north lobby. Trying any of the three (`LiftCallPanel`) finds
 them dead and sends you to the east stair; reaching the first floor moves it
 on to "Keep climbing to Floor 15", where it waits for the floors above.
 
+## Brask's job: the Kings' cut
+
+Talk to Brask in the Kings' gym and ask for work: Fenn, who runs the
+laundrette on the first floor's south gallery, owes the Kings three weeks.
+That starts **The Kings' cut** (`scripts/laundrette/kings_cut_quest.gd`).
+Fenn's Wash & Fold (`scripts/laundrette/laundrette.gd`) is its own area
+behind a loading card, like the flats: coin-op washers and stacked dryers
+(`FurnitureKit.washing_machine()` and `dryer_stack()`), a folding table,
+Poly Haven clutter, and Fenn's booth in the back corner behind a counter
+and armoured glass. Talk to him through the grille and he refuses to pay;
+pick the deadlock on his booth door (`BoothDoor`, using the flats'
+`DoorMenu`) and he comes out swinging (`LaundretteKeeper`). Beat him down
+and he gives up and hands over the takings. Bring them to Brask for two
+doses of Kronos, better standing with the Kings, and a "come back soon".
+
+**Kronos** (`kronos` in `items.gd`) is the Kings' combat stim: for two
+minutes punches hit half again as hard and cost half the stamina, stamina
+comes back faster, and it leaves you thirsty. A timer shows under the
+bio-monitor while it lasts, with an amber pulse round the screen
+(`SurvivalStats.take_stim()`).
+
+Dialogue nodes and replies can move quests on and change standing with
+`"quest": [quest, stage]` and `"relation": {faction: amount}` (see
+`DialogueLibrary`).
+
 ## Character menu
 
 U opens a full-screen character menu with five tabs: Inventory (the backpack
 and an item inspector), Equipment (the character on the block's registry wall,
 gear slots, condition and the backpack), Journal (quests, leads and notes in
 the survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
-plan drawn from the level's layout, with your position) and Relations (your
-standing with each faction). The code is in `scripts/ui/character_menu/`.
+plan drawn from the level's layout, with your position) and Reputation (your
+standing with each faction, and your karma). The code is in `scripts/ui/character_menu/`.
 
 Relations shows a card of artwork for each faction: the Happy Heights
 Dwellers and the Kronos Kings (both Neutral to start) and the Local Thugs
@@ -154,6 +179,15 @@ moves one. The artwork is rendered like the item icons:
 /tmp/bpyvenv/bin/python tools/ui/faction_art/render.py
 /tmp/bpyvenv/bin/python tools/ui/faction_art/finish.py
 ```
+
+Reputation's second view, Karma, is a set of holographic scales weighing good
+deeds against sins: the beam springs towards the heavier pan, flexes as it
+swings and the pans sway on their chains. `player.karma.record(text, weight)`
+weighs a deed (positive for good, negative for bad) and drops weights into a
+pan; `tilt()` (-1 to 1) and `tier()` (Wicked, Callous, Grey, Decent, Virtuous)
+say where the beam has settled. Nothing records deeds yet. Debug builds show
+test buttons beside the ledger. See `scripts/story/karma.gd` and
+`scripts/ui/character_menu/karma_scales.gd`.
 
 Its artwork (the hive skyline behind the menu, the registry wall, the journal
 paper, the map sheet, the relations wall, the panel frame and the tab icons) is

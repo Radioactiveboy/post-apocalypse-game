@@ -26,6 +26,7 @@ const FURNITURE_MODELS: Array[String] = [
 	"hanging_industrial_lamp", "industrial_wall_lamp", "portable_searchlight",
 	"worn_metal_rack", "metal_tool_chest", "drawer_cabinet", "standing_chalkboard_01",
 	"street_rat", "portable_generator", "ceiling_fan", "tool_cart",
+	"bleach_bottle", "multi_cleaner_5_litre", "wicker_basket_01", "WetFloorSign_01", "wall_clock",
 ]
 
 static var _materials: Dictionary[String, Resource] = {}
@@ -895,6 +896,120 @@ static func ceiling_fan(parent: Node3D, pos: Vector3, turns_per_second := 0.6) -
 		parent_node.add_child(spinner)
 		blades.transform = spinner.transform.affine_inverse() * blades.transform
 		spinner.add_child(blades)
+	return root
+
+
+# --- Laundry -------------------------------------------------------------------
+
+## Scuffed, slightly green glass for portholes and screens.
+static func glass() -> StandardMaterial3D:
+	if not _materials.has("glass"):
+		var material := StandardMaterial3D.new()
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(0.6, 0.72, 0.7, 0.22)
+		material.roughness = 0.12
+		material.metallic = 0.3
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_materials["glass"] = material
+	return _materials["glass"] as StandardMaterial3D
+
+
+## A coin-op front-loading washer, worked from +Z: chipped enamel body on a
+## black plinth, a chrome porthole with a rubber seal and a steel drum behind
+## the glass, a raked control panel with a dial, a coin slot and a lamp.
+## `running` fills the drum with grey suds and tumbling washing (it turns);
+## `broken` tapes an OUT OF ORDER sign across the door and kills the lamp.
+## `number` is stencilled on the panel. Solid.
+static func washing_machine(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, tint := Color(0.78, 0.75, 0.66), running := false, broken := false, number := 0, rng_seed := 0) -> Node3D:
+	var root := _root(parent, "Washer", pos, rot_y_deg)
+	var batch := MeshBatch.new()
+	var w := 0.66
+	var d := 0.64
+	var h := 0.86
+	batch.bevel_box(black_iron(), Vector3(w - 0.04, 0.08, d - 0.04), _at(0.0, 0.04, 0.0), 0.01, false)
+	batch.bevel_box(paint(tint), Vector3(w, h - 0.08, d), _at(0.0, 0.08 + (h - 0.08) / 2.0, 0.0), 0.03, false)
+	batch.add_solid(Vector3(w, h, d), _at(0.0, h / 2.0, 0.0))
+	batch.bevel_box(paint(tint.darkened(0.12)), Vector3(w + 0.01, 0.03, d + 0.01), _at(0.0, h + 0.005, 0.0), 0.01, false)
+	# The raked control panel along the back of the top.
+	var panel := Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0.0, h + 0.07, -d / 2.0 + 0.07))
+	batch.bevel_box(gunmetal(), Vector3(w, 0.14, 0.1), panel, 0.015, false)
+	batch.cylinder(bright_metal(), 0.035, 0.03, panel * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(-0.18, 0.0, 0.055)))
+	batch.box(black_iron(), Vector3(0.012, 0.05, 0.012), panel * _at(-0.18, 0.01, 0.075), false)
+	# Coin slot: a brass plate with a black slit.
+	batch.bevel_box(paint(Color(0.7, 0.54, 0.26)), Vector3(0.1, 0.08, 0.02), panel * _at(0.14, 0.0, 0.055), 0.006, false)
+	batch.box(black_iron(), Vector3(0.008, 0.045, 0.01), panel * _at(0.14, 0.0, 0.066), false)
+	var lamp := Color(0.2, 0.9, 0.3) if running else (Color(0.9, 0.15, 0.1) if not broken else Color(0.08, 0.05, 0.04))
+	batch.cylinder(glow(lamp, 2.5) if not broken else black_iron(), 0.012, 0.015, panel * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.26, 0.0, 0.055)))
+	# Porthole: chrome ring, rubber seal, the drum's steel face and the glass.
+	var door := Vector3(0.0, 0.42, d / 2.0)
+	var face := Basis(Vector3.RIGHT, PI / 2.0)
+	batch.cylinder(bright_metal(), 0.215, 0.05, Transform3D(face, door + Vector3(0.0, 0.0, 0.02)), true, false, 32)
+	batch.cylinder(black_iron(), 0.175, 0.056, Transform3D(face, door + Vector3(0.0, 0.0, 0.022)), true, false, 32)
+	batch.cylinder(steel(), 0.17, 0.02, Transform3D(face, door + Vector3(0.0, 0.0, -0.2)), true, false, 24)
+	batch.bevel_box(bright_metal(), Vector3(0.05, 0.11, 0.04), _at(0.21, 0.42, d / 2.0 + 0.045), 0.012, false)
+	batch.cylinder(glass(), 0.168, 0.01, Transform3D(face, door + Vector3(0.0, 0.0, 0.05)), true, false, 32)
+	# Scuffs and a rust bloom round the plinth.
+	batch.quad(GrimeMaterials.rusted_metal(), Vector2(w - 0.1, 0.06), _at(0.0, 0.11, d / 2.0 + 0.002))
+	if running:
+		# Grey suds in the bottom of the drum, and washing that turns.
+		batch.cylinder(_flat("suds", Color(0.62, 0.66, 0.68), 0.3, 0.0), 0.16, 0.02, Transform3D(face, door + Vector3(0.0, -0.08, -0.12)), true, false, 24)
+		var spinner := KitSpinner.new()
+		spinner.name = "Drum"
+		spinner.axis = Vector3.BACK
+		spinner.turns_per_second = 0.7
+		spinner.position = door + Vector3(0.0, 0.0, -0.1)
+		root.add_child(spinner)
+		var washing := MeshBatch.new()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = rng_seed
+		var colours: Array[Color] = [Color(0.45, 0.12, 0.1), Color(0.3, 0.32, 0.36), Color(0.7, 0.66, 0.56), Color(0.2, 0.26, 0.4), Color(0.4, 0.36, 0.2)]
+		for k in 6:
+			var a := TAU * k / 6.0 + rng.randf_range(-0.3, 0.3)
+			var r := rng.randf_range(0.05, 0.12)
+			var lump := Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a) * r, sin(a) * r, rng.randf_range(-0.04, 0.04)))
+			washing.bevel_box(cloth(colours[k % colours.size()]), Vector3(rng.randf_range(0.08, 0.14), rng.randf_range(0.05, 0.09), 0.08), lump, 0.025, false)
+		washing.build(spinner, "Washing", false)
+	if broken:
+		_label(root, "OUT OF\nORDER", door + Vector3(0.0, 0.02, 0.062), 0.0, 0.0011, Color(0.15, 0.1, 0.08))
+		batch.quad(_flat("paper", Color(0.82, 0.78, 0.66), 0.9, 0.0), Vector2(0.26, 0.16), Transform3D(Basis(Vector3.BACK, 0.05), door + Vector3(0.0, 0.02, 0.058)))
+		for side: float in [-1.0, 1.0]:
+			batch.quad(_flat("tape", Color(0.62, 0.58, 0.48), 0.6, 0.0), Vector2(0.06, 0.03), Transform3D(Basis(Vector3.BACK, side * 0.5), door + Vector3(side * 0.13, 0.08, 0.06)))
+	batch.build(root, "Machine")
+	if number > 0:
+		var plate := _label(root, "%02d" % number, Vector3(-0.02, h + 0.09, -d / 2.0 + 0.135), 0.0, 0.0011, Color(0.85, 0.8, 0.65))
+		plate.rotation.x = -0.35
+	return root
+
+
+## A tumble dryer stack, two drums high on one steel frame, worked from +Z:
+## big portholes over lint traps, a coin box each, and the top one glowing
+## warm behind the glass when `running`. Solid.
+static func dryer_stack(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, tint := Color(0.66, 0.64, 0.58), running := false, number := 0) -> Node3D:
+	var root := _root(parent, "Dryers", pos, rot_y_deg)
+	var batch := MeshBatch.new()
+	var w := 0.78
+	var d := 0.7
+	var unit := 0.86
+	batch.bevel_box(black_iron(), Vector3(w, 0.1, d - 0.04), _at(0.0, 0.05, 0.0), 0.01, false)
+	batch.add_solid(Vector3(w, 0.1 + unit * 2.0, d), _at(0.0, (0.1 + unit * 2.0) / 2.0, 0.0))
+	var face := Basis(Vector3.RIGHT, PI / 2.0)
+	for k in 2:
+		var base := 0.1 + unit * k
+		batch.bevel_box(paint(tint if k == 0 else tint.darkened(0.06)), Vector3(w, unit - 0.02, d), _at(0.0, base + unit / 2.0, 0.0), 0.025, false)
+		var door := Vector3(0.0, base + unit * 0.55, d / 2.0)
+		batch.cylinder(bright_metal(), 0.27, 0.05, Transform3D(face, door + Vector3(0.0, 0.0, 0.02)), true, false, 32)
+		batch.cylinder(black_iron(), 0.235, 0.056, Transform3D(face, door + Vector3(0.0, 0.0, 0.022)), true, false, 32)
+		var inside: Material = glow(Color(1.0, 0.55, 0.25), 0.8) if running and k == 1 else steel()
+		batch.cylinder(inside, 0.23, 0.02, Transform3D(face, door + Vector3(0.0, 0.0, -0.25)), true, false, 24)
+		batch.cylinder(glass(), 0.228, 0.01, Transform3D(face, door + Vector3(0.0, 0.0, 0.05)), true, false, 32)
+		batch.bevel_box(bright_metal(), Vector3(0.05, 0.14, 0.04), _at(0.3, door.y, d / 2.0 + 0.045), 0.012, false)
+		# Lint trap slot and coin box under the door.
+		batch.box(black_iron(), Vector3(0.42, 0.02, 0.02), _at(0.0, base + 0.12, d / 2.0 + 0.005), false)
+		batch.bevel_box(paint(Color(0.7, 0.54, 0.26)), Vector3(0.12, 0.08, 0.03), _at(-0.26, base + 0.14, d / 2.0 + 0.01), 0.006, false)
+		batch.box(black_iron(), Vector3(0.008, 0.05, 0.01), _at(-0.26, base + 0.14, d / 2.0 + 0.026), false)
+		if number > 0:
+			_label(root, "D%d" % (number + k), Vector3(0.26, base + 0.14, d / 2.0 + 0.004), 0.0, 0.0012, Color(0.2, 0.18, 0.15))
+	batch.build(root, "Machine")
 	return root
 
 

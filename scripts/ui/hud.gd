@@ -10,6 +10,10 @@ var _message_label: Label
 var _death_screen: DeathScreen
 var _hurt_flash: ColorRect
 var _message_time := 0.0
+## While a stim (Kronos) lasts: its timer under the card and an amber pulse
+## round the screen edge.
+var _stim_label: Label
+var _stim_glow: ColorRect
 
 
 func _ready() -> void:
@@ -37,6 +41,19 @@ func _ready() -> void:
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_message_label)
 
+	_stim_glow = ColorRect.new()
+	_stim_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stim_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stim_glow.material = _edge_glow_material()
+	_stim_glow.visible = false
+	root.add_child(_stim_glow)
+
+	_stim_label = _make_label(15)
+	_stim_label.position = Vector2(24, 16 + CharacterCard.CARD_SIZE.y + 6)
+	_stim_label.add_theme_color_override("font_color", Color(1.0, 0.68, 0.25))
+	_stim_label.visible = false
+	root.add_child(_stim_label)
+
 	_hurt_flash = ColorRect.new()
 	_hurt_flash.color = Color(0.6, 0.02, 0.0, 0.0)
 	_hurt_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -45,6 +62,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var stim := _stats != null and _stats.stim_left > 0.0
+	_stim_label.visible = stim
+	_stim_glow.visible = stim
+	if stim:
+		var left := ceili(_stats.stim_left)
+		_stim_label.text = "KRONOS  %d:%02d" % [left / 60, left % 60]
+		# Pulses like a racing heart, fading in its last ten seconds.
+		var beat := pow(absf(sin(Time.get_ticks_msec() / 1000.0 * PI * 1.6)), 6.0)
+		var fade := clampf(_stats.stim_left / 10.0, 0.0, 1.0)
+		(_stim_glow.material as ShaderMaterial).set_shader_parameter("strength", (0.12 + beat * 0.16) * fade)
 	if _message_time > 0.0:
 		_message_time -= delta
 		if _message_time <= 0.0:
@@ -83,6 +110,23 @@ func show_message(text: String, seconds: float = 2.5) -> void:
 	_message_label.text = text
 	# Long lines stay up long enough to read.
 	_message_time = maxf(seconds, text.length() / 20.0)
+
+
+## An amber glow creeping in from the screen's edges.
+static func _edge_glow_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+uniform float strength = 0.2;
+void fragment() {
+	vec2 d = abs(UV - 0.5) * 2.0;
+	float edge = smoothstep(0.55, 1.05, max(d.x, d.y) * 0.6 + length(d) * 0.4);
+	COLOR = vec4(1.0, 0.55, 0.12, edge * strength);
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	return material
 
 
 func _make_label(size: int) -> Label:

@@ -152,6 +152,38 @@ const KINDS := {
 			"win": ["Dismissed.", "Tell the wardens Hollan sends his regards."],
 		},
 	},
+	# Fenn of the laundrette (LaundretteKeeper), who has his own way of
+	# losing: "glass" is said through his window, "yield" when he gives up.
+	"launderer": {
+		"name": "Fenn", "role": "Laundrette keeper",
+		"look": {
+			"outfit": ["male_worksuit01", "toigo_ankle_boots_male"],
+			"top": Color(0.3, 0.4, 0.38), "legs": Color(0.28, 0.3, 0.3), "boots": Color(0.2, 0.17, 0.14),
+			"hair": Color(0.55, 0.52, 0.48), "height": 0.97, "build": 1.08,
+			"gear": [["apron", Color(0.62, 0.6, 0.52)]],
+		},
+		"face": {"seed": 6107, "age": 0.7},
+		"voice": {"pitch": 118.0, "vowels": "eai", "rasp": 0.35, "rate": 1.15},
+		"temper": "fight",
+		"health": 85.0, "damage": 0.6, "speed": 3.0, "cooldown": Vector2(0.9, 1.7), "combo": 0.35,
+		"examine": "A wiry old man in a laundrette apron gone grey from washing, sleeves rolled over stringy forearms. He smells of bleach and cheap lho. His eyes keep flicking to the cash box on his desk.",
+		"body": "Fenn, curled up on his own floorboards. Still breathing.",
+		"loot": {"imperial_kin": 9},
+		"wear": {},
+		"bribe": 0,
+		"lines": {
+			"break_in": ["Out! Get out of my booth!", "You picked my lock? MY lock?"],
+			"back": ["You again?! I'll have your teeth!", "Back for more, are you?"],
+			"cower": ["You've got it, you've got it all...", "Tell Brask I'm paid up. Tell him.", "Forty years I've run this place...", "My machines... my glass..."],
+			"near": ["Stay back! I paid!", "Enough! It's yours!", "Don't! I gave you it!"],
+			"bribe": [],
+			"fight": ["I've wrung out bigger rags than you!", "Come on then!", "Get out of my booth!", "I'll put you through the mangle!"],
+			"hurt": ["Ow!", "My ribs!", "Gah!"],
+			"win": ["And stay down. Kings' errand boy."],
+			"glass": ["Go on, punch the glass. I'll wait.", "Ha! Stops a slug, that glass.", "Through armoured glass? Be my guest."],
+			"yield": ["Enough! ENOUGH! Take it! Take the bloody lot!", "Alright! Alright! It's in the box! Take it!"],
+		},
+	},
 }
 
 ## A key of KINDS.
