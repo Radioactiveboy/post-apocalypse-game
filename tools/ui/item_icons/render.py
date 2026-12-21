@@ -1827,6 +1827,59 @@ def build_kings_dues(paths):
     return parts, dict(azimuth=0, elevation=38)
 
 
+def build_cable_loom(paths):
+    """A metre of orange armoured cable, coiled and tied, with a brass clip on
+    each end."""
+    r = 0.0085
+    points = []
+    turns, steps = 3.0, 40
+    for i in range(int(turns * steps) + 1):
+        a = i / steps * math.tau + math.radians(-60)
+        wobble = 0.004 * math.sin(a * 0.7 + 1.0)
+        radius = 0.066 + wobble + 0.005 * math.sin(i / steps * 2.2)
+        points.append((math.cos(a) * radius, math.sin(a) * radius, r + i / (turns * steps) * r * 4.6))
+    # The ends leave the coil: one out to the front, one lying over the top.
+    first, last = points[0], points[-1]
+    points.insert(0, (first[0] - 0.045, first[1] - 0.026, r))
+    points += [(last[0] + 0.035, last[1] + 0.012, last[2] + 0.002), (last[0] + 0.062, last[1] + 0.04, last[2] - 0.004)]
+    sheath = Mat("Sheath")
+    worn = sheath.mask(sheath.noise(70, 6), 0.45, 0.8)
+    sheath.feed("Base Color", sheath.mix(worn, (0.85, 0.2, 0.02), (0.42, 0.11, 0.025)))
+    sheath.set(Roughness=0.5)
+    cable = tube("Cable", points, r, sheath.mat)
+    parts = [cable]
+    clip = brass("ClipBrass", 0.25, 220.0)
+    copper = Mat("Copper").set(Base_Color=(0.9, 0.38, 0.18, 1), Metallic=1.0, Roughness=0.3).mat
+    for end, inner in ((points[0], points[1]), (points[-1], points[-2])):
+        way = Vector(end) - Vector(inner)
+        turn = way.to_track_quat("Z", "Y")
+        ferrule = lathe("Ferrule", [(0.0, -0.014), (0.0115, -0.014), (0.0125, -0.011), (0.0125, 0.0), (0.0105, 0.003), (0.0105, 0.012), (0.0125, 0.014), (0.0125, 0.02), (0.0, 0.02)], 48)
+        assign(ferrule, clip)
+        pins = [ferrule]
+        for i in range(4):
+            a = i * math.tau / 4 + 0.4
+            pin = lathe("Pin", [(0.0, 0.0), (0.0018, 0.0), (0.0018, 0.012), (0.0, 0.0135)], 16)
+            pin.location = Vector(end) + turn @ Vector((math.cos(a) * 0.006, math.sin(a) * 0.006, 0.019))
+            assign(pin, copper)
+            pins.append(pin)
+        ferrule.location = end
+        for o in pins:
+            o.rotation_mode = "QUATERNION"
+            o.rotation_quaternion = turn
+        parts += pins
+    # Two black cable ties round the coil.
+    tie = Mat("Tie").set(Base_Color=(0.02, 0.02, 0.022, 1), Roughness=0.4).mat
+    for a in (math.radians(100), math.radians(215)):
+        out = Vector((math.cos(a), math.sin(a), 0))
+        middle = out * 0.066 + Vector((0, 0, r * 3.1))
+        ring = [tuple(middle + out * (0.0165 * math.cos(t * math.tau / 24)) + Vector((0, 0, 0.0285 * math.sin(t * math.tau / 24)))) for t in range(25)]
+        parts.append(tube("Tie", ring, 0.0019, tie))
+        head = box("TieHead", (0.007, 0.007, 0.006), 0.001, 2, tuple(middle + Vector((0, 0, 0.029))))
+        assign(head, tie)
+        parts.append(head)
+    return parts, dict(azimuth=0, elevation=46)
+
+
 BUILDERS = {
     "canned_food": build_canned_food,
     "water": build_water,
@@ -1848,6 +1901,7 @@ BUILDERS = {
     "brass_lighter": build_brass_lighter,
     "kronos": build_kronos,
     "kings_dues": build_kings_dues,
+    "cable_loom": build_cable_loom,
 }
 
 

@@ -72,7 +72,6 @@ const OPEN_SHOPS := {
 	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3}},
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
 	Vector2i(1, 5): {"interior": "counter", "stash": {}},
-	Vector2i(2, 0): {"interior": "shelves", "stash": {"medkit": 1}},
 	Vector2i(2, 6): {"interior": "workshop", "stash": {}},
 	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
 	Vector2i(3, 6): {"interior": "shelves", "stash": {"scrap": 2, "medkit": 1}},
@@ -254,6 +253,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			pawn.position = Vector3(-SHOP_FRONT + SLOT_WIDTH * (slot + 0.5), 0.0, SHOP_FRONT)
 			root.add_child(pawn)
 			continue
+		if SleepPods.takes_slot(side, slot):
+			var sleep_pods := SleepPods.new()
+			sleep_pods.name = "SleepPods"
+			sleep_pods.position = Vector3(SleepPods.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(sleep_pods)
+			continue
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			if Vector2i(side, slot) == THUG_ALLEY:
@@ -395,6 +400,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Not in the Pawn Brokers' doorway.
 		if side == PawnBrokers.SIDE and absf(spot.x - (-SHOP_FRONT + SLOT_WIDTH * (PawnBrokers.SLOT + 0.5))) < 2.6:
 			continue
+		# Nor in front of the sleep pods, where their guard stands.
+		if side == SleepPods.SIDE and absf(spot.x - SleepPods.center_x()) < 4.6:
+			continue
 		MegablockKit.rubbish_pile(root, spot, size, side * 100 + i)
 		_clear(side, spot, 1.5)
 	for px: float in [-16.0, 0.0, 16.0]:
@@ -426,6 +434,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
 		# Nothing low over the Pawn Brokers' windows and door.
 		if side == PawnBrokers.SIDE and not tall and absf(px - (-SHOP_FRONT + SLOT_WIDTH * (PawnBrokers.SLOT + 0.5))) < SLOT_WIDTH / 2.0 + 1.0:
+			continue
+		if side == SleepPods.SIDE and not tall and absf(px - SleepPods.center_x()) < SLOT_WIDTH / 2.0 + 1.0:
 			continue
 		MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
 	for px: float in [-8.0, 8.0]:

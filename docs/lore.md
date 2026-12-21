@@ -145,8 +145,11 @@ month: right now, the Kronos Kings.
   back rooms and a **back lane** that runs right round the block to the
   sealed cargo doors. Most back rooms are locked plant rooms. A few have been
   taken over: a Kronos Kings den, a fab shop, a water reclamation room, a free
-  clinic, bunks, a makeshift Shard chapel and a dead cold store; one has had
-  the floor above come through it.
+  clinic, bunks, a makeshift Shard chapel and a dead cold store.
+- Behind the sleep pods on the north side is a cable bay, where
+  **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
+  things that live under the sumps and don't belong this far up. Something
+  must have moved them.
 - Not every unit on the concourse is just shuttered. Some are boarded up,
   one or two are burnt out, Dagbore has caged and repossessed others, and a
   few have someone selling scraps off a table under a torn awning.

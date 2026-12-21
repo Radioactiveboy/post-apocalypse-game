@@ -18,12 +18,14 @@ extends RefCounted
 ##   "relation": {faction id: amount} changes standing (Relations.change).
 ## A choice can have:
 ##   "text": what the player says.  "next": the node it leads to ("" ends).
-##   "if" / "unless": only shown when a flag is / isn't set.
+##   "if" / "unless": only shown when a flag is / isn't set (an Array: when
+##           all of them are, or none of them is).
 ## Replies the player has already said to this NPC stay available, greyed
 ## out (except goodbyes and trades, which are meant to be repeated).
 ##   "cost": {item id: count} taken from the player; greyed out if they
 ##           can't pay.
 ##   "set": flag(s) to remember.
+##   "do": something for the world to do, by name (DialogueBox.ACTION_GROUP).
 ##   "shop": a Traders id; picking it opens the ShopWindow onto that trader.
 ##   "quest" and "relation": as for nodes, when the reply is picked.
 
@@ -112,6 +114,118 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"bye": {"text": "Don't lean on the glass on your way out."},
+	},
+
+	# Wendel Crake at the sleep pods (SleepPods), and his bad wiring
+	# (BadWiringQuest sets the pods_* flags).
+	"pod_clerk": {
+		"start": {
+			"text": "Evening. Or morning. Hard to say from in here. You want lying down in the dark for a while? Course you do. Look at you.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Back for another lie down?", "Mind your head on the way in. And the way out. Mostly the way out.", "Shh. Eleven's a light sleeper."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Anything else?",
+			"choices": [
+				{"text": "It was Sub-Rats, chewing your cables. They're dead.", "if": ["pods_job", "pods_rats_dead"], "unless": "pods_parts", "next": "rats_dead"},
+				{"text": "Your lights are fixed.", "if": "pods_fixed", "unless": "pods_paid", "next": "paid"},
+				{"text": "I need more of that cable.", "if": "pods_short", "next": "more_cable"},
+				{"text": "I'll take a pod. One sleep.", "next": "rented", "do": "rent_pod", "cost": {"imperial_kin": 10}, "unless": ["pod_rented", "pods_friend"]},
+				{"text": "I'll take a pod. Friend's rate.", "next": "rented", "do": "rent_pod", "cost": {"imperial_kin": 5}, "if": "pods_friend", "unless": "pod_rented"},
+				{"text": "Which pod was mine?", "next": "which", "if": "pod_rented"},
+				{"text": "What's wrong with the lights?", "next": "lights", "unless": "pods_job"},
+				{"text": "Remind me about the lights?", "next": "remind", "if": "pods_job", "unless": ["pods_rats_dead", "pods_parts"]},
+				{"text": "What do I do with this cable?", "next": "how", "if": "pods_parts", "unless": "pods_fixed"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What is this place?", "next": "place"},
+				{"text": "Why the King on the door?", "next": "king"},
+				{"text": "Sleep well.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Wendel Crake. Proprietor, porter, laundry. I had a flat on nine with a window. Sold it for fifteen drawers. Best decision I ever made, I tell myself, about four every morning.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"place": {
+			"text": "Sleep pods. Bed in a drawer. You climb in, you slide shut, nobody bothers you till you slide out. They were cold storage once. We don't dwell on that. Sleep as long as you like. Wounds knit, clock goes round, you wake up hungry. Same as a bed, less floor.",
+			"choices_from": "menu",
+		},
+		"king": {
+			"text": "Dozer? People don't rob a man in his sleep if there's a bat outside. I pay the Kings, the Kings send Dozer, and everybody's boots are still there in the morning. Don't touch the bat.",
+			"choices_from": "menu",
+		},
+		"rented": {
+			"intro": true,
+			"text": "Ta. Let's see what's free... You're in pod {pod}. {pod_where}. Lamp's gone blue, that's you. It's good for one sleep, as long as you like. Boots off.",
+			"choices_from": "menu",
+		},
+		"pods_full": {
+			"text": "Ah. Every drawer's got somebody in it. Come back in an hour. Somebody always wakes up screaming and leaves.",
+		},
+		"which": {
+			"text": "Pod {pod}. {pod_where}, blue lamp. They're numbered. I numbered them.",
+			"choices_from": "menu",
+		},
+		"lights": {
+			"intro": true,
+			"text": "You noticed. Everybody's noticed. Pod lights have been going on and off for a week. Try sleeping in that. It's the wiring out back, in the maintenance bay behind the shop. I went to look and I heard something. Scratching. Big scratching. So I came back in and bolted the shutter.",
+			"choices": [
+				{"text": "I'll go and look. What's it worth?", "next": "accept"},
+				{"text": "Send Dozer.", "next": "dozer"},
+				{"text": "Not my problem.", "next": "not_yet"},
+			],
+		},
+		"dozer": {
+			"text": "I did ask. He says he's front of house.",
+			"choices": [
+				{"text": "Fine. I'll look. What's it worth?", "next": "accept"},
+				{"text": "Not my problem.", "next": "not_yet"},
+			],
+		},
+		"accept": {
+			"intro": true,
+			"text": "Forty Kin if my lights stay on. I'll open the back shutter for you. Across the service corridor, door marked maintenance. Whatever's in there, I don't want to know how big it is. Just tell me when it isn't.",
+			"set": "pods_job",
+			"quest": ["bad_wiring", "investigate"],
+			"choices_from": "menu",
+		},
+		"not_yet": {
+			"text": "No. No, it's mine. It's all mine. Offer stands, if you change your mind.",
+			"choices_from": "menu",
+		},
+		"remind": {
+			"text": "Out the back shutter, across the corridor, the maintenance bay. Something's at the wiring. Make it stop being at the wiring.",
+			"choices_from": "menu",
+		},
+		"rats_dead": {
+			"text": "Sub-Rats. This far up? They live under the sumps. Under the sumps, that's the whole point of them. How big? No. Don't. Right. Here, two lengths of armoured cable, off the old cold plant. Put them in where it's chewed through and we might get a night's sleep out of this.",
+			"give": {"cable_loom": 2},
+			"set": "pods_parts",
+			"quest": ["bad_wiring", "rewire"],
+			"choices_from": "menu",
+		},
+		"how": {
+			"text": "Two places they've had it through, you said. Pull the chewed bit, clip the new bit in. Red to red. If you smell burning, that's you, let go.",
+			"choices_from": "menu",
+		},
+		"more_cable": {
+			"text": "Lost it? Lost it. It's a metre long and it's orange. Here. That's the last of the cold plant.",
+			"give": {"cable_loom": 2},
+			"choices_from": "menu",
+		},
+		"paid": {
+			"text": "Look at that. Steady as you like. Pod four cried. Forty Kin, as agreed, and it's friend's rate on a drawer from now on. If you hear scratching... no. You know what, don't tell me.",
+			"give": {"imperial_kin": 40},
+			"set": ["pods_paid", "pods_friend"],
+			"relation": {"heights_dwellers": 6},
+			"quest": ["bad_wiring", "done"],
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Quietly on the way out.", "Mind the bat."]},
 	},
 
 	"scavenger": {
@@ -569,6 +683,7 @@ const BARKS := {
 	"wesland_guard": ["Move along.", "Keep the stairway clear.", "Papers ready for the clerk."],
 	"wesland_clerk": ["Next.", "Form 7-Gamma is the blue one.", "Take a number."],
 	"pawnbroker": ["Hands where I can see them.", "We buy anything. Almost.", "Don't tap the glass."],
+	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
 	"launderer": ["Three Kin a wash.", "Number two eats socks.", "Mind the wet floor."],
 	"drifter": ["Spare a can?", "Cold today. Always cold.", "Don't drink from the drains.", "Seen anything fall lately?"],
 }

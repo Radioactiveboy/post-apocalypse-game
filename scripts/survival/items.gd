@@ -37,6 +37,8 @@ const DEFS := {
 	"kronos": {"name": "Kronos", "stim": {"seconds": 120.0, "strength": 1.5, "endurance": 0.5, "thirst": 15.0}, "color": Color(0.95, 0.62, 0.22), "weight": 0.1, "value": 45, "stack": 5, "short": "Kronos", "description": "A brass auto-injector of amber Kronos, CORP. MINING DIVISION still stamped on the barrel. Made to keep crystal miners swinging through three shifts. Hits like a hauler and leaves you parched."},
 	# Collected for the Kings from the laundrette on Floor 1 (BraskJob).
 	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
+	# From Crake at the sleep pods, to mend his lights (BadWiringQuest).
+	"cable_loom": {"name": "Armoured cable", "color": Color(0.85, 0.4, 0.12), "weight": 0.6, "stack": 4, "short": "Cable", "description": "A metre of orange armoured cable with a brass clip crimped on each end, coiled and tied. Too tough for a rat. Probably."},
 	"brass_lighter": {"name": "Brass lighter", "color": Color(0.8, 0.62, 0.3), "weight": 0.08, "value": 8, "stack": 1, "short": "Light", "description": "A heavy flip-top lighter, the aquila worn off the lid by somebody's thumb."},
 }
 

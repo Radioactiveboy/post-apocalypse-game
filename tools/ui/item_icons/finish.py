@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 RAW = "/tmp/item-icons-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "items")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
-ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter", "kronos", "kings_dues",
+ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter", "kronos", "kings_dues", "cable_loom",
          "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots"]
 NAMES = {
     "canned_food": "Canned beans",
@@ -34,6 +34,7 @@ NAMES = {
     "brass_lighter": "Brass lighter",
     "kronos": "Kronos",
     "kings_dues": "Laundrette takings",
+    "cable_loom": "Armoured cable",
     "kings_rag": "Kings rag",
     "stained_sweater": "Stained sweater",
     "knuckle_wraps": "Knuckle wraps",

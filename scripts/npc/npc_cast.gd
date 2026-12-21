@@ -42,6 +42,17 @@ const ATRIUM := [
 		"voice": {"pitch": 98.0, "vowels": "oei", "rasp": 0.35, "rate": 0.95},
 	},
 	{
+		# Behind the counter at the sleep pods, north side.
+		"id": "crake", "idle": "Idle_Hands_On_Hips", "name": "Wendel Crake", "role": "Pod clerk", "dialogue": "pod_clerk", "post": "pods",
+		"face": {"seed": 58, "race": "caucasian", "age": 0.6},
+		"look": {
+			"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
+			"hair": Color(0.5, 0.47, 0.44), "top": Color(0.42, 0.45, 0.72), "legs": Color(0.5, 0.5, 0.56),
+			"height": 0.98, "build": 0.88,
+		},
+		"voice": {"pitch": 112.0, "vowels": "eoa", "rasp": 0.25, "rate": 0.85},
+	},
+	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
