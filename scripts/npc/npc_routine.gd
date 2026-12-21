@@ -7,6 +7,12 @@ extends Node
 ## wanders. It turns to look at the player passing close by and now and then
 ## calls something out (DialogueLibrary.BARKS).
 ##
+## A dead body (a node in Thug.BODY_GROUP) in sight, or walked past, stops
+## them for a moment: they turn to it and the first few to see it say
+## something (Townsfolk keeps count): the first to speak up says someone
+## should get a Recycler Crew to take it away. The first to spot it from close
+## enough walks over for a look.
+##
 ## Add it as a child of an Npc. With `post` set, the NPC stays at that spot
 ## for good (a stall keeper) instead of wandering.
 
@@ -29,6 +35,40 @@ const NOTICE_RANGE := 3.2
 const GLANCE_TIME := 3.0
 const BARK_RANGE := 4.0
 const BARK_COOLDOWN := 30.0
+## How far off a body is noticed (with a clear line to it), and how often to look.
+const BODY_SIGHT := 14.0
+const BODY_CHECK := 0.5
+## The first to see a body this close goes over for a look.
+const BODY_APPROACH := 10.0
+const BODY_REACT_TIME := 4.0
+## Witness lines: the first to speak up, then the call for the Recyclers (the
+## same person, a moment later), anyone after; then for a body that's been
+## lying there a while.
+const BODY_FIRST_LINES: Array[String] = [
+	"Throne's teeth... that's one of the Kronos Kings.",
+	"Somebody finally put that Kings thug down.",
+	"Is he... yeah. He's not getting up.",
+]
+const BODY_RECYCLER_LINES: Array[String] = [
+	"Someone ping a Recycler Crew before he starts to smell.",
+	"I'll call the Recyclers. They'll have him rendered by shift change.",
+	"Leave him. The Recycler Crew'll be round for the body.",
+]
+const BODY_OTHER_LINES: Array[String] = [
+	"Another one. Don't look, just keep walking.",
+	"Kings won't like this. Not one bit.",
+	"Had it coming, that one.",
+	"Emperor's mercy...",
+]
+const BODY_STALE_LINES: Array[String] = [
+	"Recyclers still haven't come for him?",
+	"He's still lying there. Typical.",
+	"Nobody's even taken his boots yet?",
+]
+## After this many seconds dead, a body counts as old news.
+const BODY_STALE_AFTER := 120.0
+## Only this many witnesses speak up; the rest just stare.
+const BODY_SPEAKERS := 4
 
 ## Spot tasks this person likes; repeat a task to make it likelier.
 @export var likes: Array[String] = []
@@ -51,6 +91,19 @@ var _next_bark := 0.0
 var _turned_away := 0.0
 ## True while a repeated gesture interrupts a held pose.
 var _gesturing := false
+var _next_body_check := 0.0
+var _seen_bodies := {}  # Node3D -> true
+## Seconds left staring at a body; the body itself while walking over.
+var _reacting := 0.0
+var _body: Node3D
+## Seconds until they say something about the body.
+var _speak_in := -1.0
+## Said a few seconds after `_line` (the Recyclers), or empty.
+var _follow_up := ""
+var _follow_in := -1.0
+## What they were doing before the body: "task" (carry on) or anything else
+## (find something new).
+var _was := ""
 
 
 func _ready() -> void:
@@ -72,6 +125,19 @@ func _process(delta: float) -> void:
 	if npc == null or npc.in_conversation:
 		return
 	_next_bark -= delta
+	_next_body_check -= delta
+	if _next_body_check <= 0.0 and _state != "inspect" and _reacting <= 0.0:
+		_next_body_check = BODY_CHECK
+		_look_for_bodies()
+	if _reacting > 0.0:
+		_react(delta)
+		return
+	if _state == "inspect":
+		# Walking over: close enough (or long enough) is as good as arriving.
+		_timer -= delta
+		if not is_instance_valid(_body) or _timer <= 0.0 or npc.global_position.distance_to(_body.global_position) < 2.0:
+			_stand_over_body()
+		return
 	_watch_player(delta)
 	match _state:
 		"wait":
@@ -101,6 +167,9 @@ func _choose_next() -> void:
 
 
 func _on_arrived() -> void:
+	if _state == "inspect":
+		_stand_over_body()
+		return
 	if _state != "walk":
 		return
 	if _spot:
@@ -110,6 +179,9 @@ func _on_arrived() -> void:
 
 
 func _on_blocked() -> void:
+	if _state == "inspect":
+		_stand_over_body()
+		return
 	_leave_spot()
 	_wait(randf_range(0.5, 1.5))
 
@@ -203,6 +275,131 @@ func _watch_player(delta: float) -> void:
 		var line := DialogueLibrary.random_bark(npc.dialogue_id)
 		if line != "":
 			npc.say(line)
+
+
+# --- Bodies ----------------------------------------------------------------
+
+func _look_for_bodies() -> void:
+	if town == null:
+		return
+	for node in get_tree().get_nodes_in_group(Thug.BODY_GROUP):
+		var body := node as Node3D
+		if body == null or _seen_bodies.has(body):
+			continue
+		var distance := npc.global_position.distance_to(body.global_position)
+		if distance > BODY_SIGHT or not _can_see(body):
+			continue
+		_seen_bodies[body] = true
+		_notice_body(body, distance)
+		return
+
+
+func _can_see(body: Node3D) -> bool:
+	var from := npc.global_position + Vector3.UP * 1.6
+	var to := body.global_position + Vector3.UP * 0.4
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1, [npc.get_rid()])
+	var hit := npc.get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.is_empty() or (hit["position"] as Vector3).distance_to(to) < 0.6
+
+
+## Stops what they're doing and turns to the body; the first witness close
+## enough walks over to it first.
+func _notice_body(body: Node3D, distance: float) -> void:
+	_body = body
+	_was = _state
+	npc.stop_action()
+	if not npc.anchored and post == null and town.witness_count(body) == 0 and distance < BODY_APPROACH:
+		var spot := _spot_by(body)
+		if spot != Vector3.INF:
+			town.witness(body)
+			_state = "inspect"
+			_timer = 15.0
+			npc.walk_to(spot)
+			return
+	npc.stop()
+	npc.face(body.global_position)
+	town.witness(body)
+	_speak_about(body, randf_range(0.4, 1.2))
+
+
+## A reachable point a step from the body, on the near side; INF if there's none.
+func _spot_by(body: Node3D) -> Vector3:
+	var away := npc.global_position - body.global_position
+	away.y = 0.0
+	var target := body.global_position + away.normalized() * 1.6
+	var point := NavigationServer3D.map_get_closest_point(npc.get_world_3d().navigation_map, target)
+	return point if point.distance_to(target) < 1.0 else Vector3.INF
+
+
+func _stand_over_body() -> void:
+	_state = "react"
+	_was = ""  # They've left wherever they were.
+	npc.stop()
+	if is_instance_valid(_body):
+		npc.face(_body.global_position)
+		_speak_about(_body, 0.3)
+	else:
+		_reacting = 0.01
+
+
+func _speak_about(body: Node3D, delay: float) -> void:
+	_reacting = BODY_REACT_TIME + delay
+	_speak_in = delay
+	_follow_up = ""
+	_follow_in = -1.0
+
+
+## Says something about the body. What depends on how many have spoken up
+## before: the first is shocked and says to get the Recyclers in, the next
+## few mutter about it, the rest just stare.
+func _speak_now() -> void:
+	if not is_instance_valid(_body) or town == null:
+		return
+	var spoken := town.speak_about(_body)
+	if spoken >= BODY_SPEAKERS:
+		npc.mutter(randi_range(2, 5))
+		return
+	var dead_for := (Time.get_ticks_msec() - int(_body.get_meta("died_at", Time.get_ticks_msec()))) / 1000.0
+	var stale := dead_for > BODY_STALE_AFTER
+	var line := ""
+	if spoken == 0:
+		line = town.pick_line(_body, BODY_STALE_LINES if stale else BODY_FIRST_LINES)
+		if town.call_recyclers(_body):
+			_follow_up = town.pick_line(_body, BODY_RECYCLER_LINES)
+			_follow_in = 3.5
+			_reacting += 3.5
+	elif town.call_recyclers(_body):
+		line = town.pick_line(_body, BODY_RECYCLER_LINES)
+	else:
+		line = town.pick_line(_body, BODY_STALE_LINES if stale else BODY_OTHER_LINES)
+	npc.say(line, 4.0)
+	town.hold_barks()
+
+
+func _react(delta: float) -> void:
+	if _speak_in >= 0.0:
+		_speak_in -= delta
+		if _speak_in < 0.0:
+			_speak_now()
+	if _follow_in >= 0.0:
+		_follow_in -= delta
+		if _follow_in < 0.0 and _follow_up != "":
+			npc.say(_follow_up, 4.0)
+			town.hold_barks()
+	_reacting -= delta
+	if _reacting > 0.0:
+		return
+	# Back to it: a task picks up where it was, anything else starts afresh.
+	_body = null
+	if _was == "task" and _spot:
+		_state = "task"
+		if _spot.has_meta("face"):
+			npc.face(_spot.get_meta("face"))
+		if _task.has("hold"):
+			npc.play_action(_task["hold"])
+	else:
+		_leave_spot()
+		_wait(randf_range(0.5, 1.5))
 
 
 func _wait(seconds: float) -> void:
