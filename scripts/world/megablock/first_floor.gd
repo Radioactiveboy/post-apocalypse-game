@@ -134,8 +134,8 @@ func _sign(root: Node3D, gap: Vector2, text: String) -> void:
 	root.add_child(label)
 
 
-## Lamps along the gallery (the east one has the stair's), and a little
-## junk against the fronts, kept off the doors.
+## Lamps along the gallery (the east one has the stair's), and a bench,
+## a planter and some litter against the fronts, kept off the doors.
 func _dress(root: Node3D, side: int) -> void:
 	if side != EastStair.SIDE:
 		for x: float in [-10.0, 10.0]:
@@ -149,7 +149,7 @@ func _dress(root: Node3D, side: int) -> void:
 	var junk: Array = [
 		# [x, kind] in front of the window halves (Tower's units are 4 m
 		# apart, window at +0.9 from the unit centre, door at -0.9).
-		[-15.1 + side * 4.0, "litter"], [-3.1 + side * 4.0, "barrel"], [12.9 - side * 4.0, "litter"],
+		[-15.1 + side * 4.0, "litter"], [-3.1 + side * 4.0, "bench"], [12.9 - side * 4.0, "planter"],
 	]
 	for entry: Array in junk:
 		var x: float = entry[0]
@@ -157,8 +157,10 @@ func _dress(root: Node3D, side: int) -> void:
 			continue
 		var pos := Vector3(x, FLOOR_Y, FACADE_Z - 0.6)
 		match entry[1]:
-			"barrel":
-				MegablockKit.barrel(root, pos, side * 37.0)
+			"bench":
+				FurnitureKit.bench(root, pos + Vector3(0.0, 0.0, 0.15), 180.0, 1.6)
+			"planter":
+				FurnitureKit.planter(root, pos + Vector3(0.0, 0.0, 0.2), 180.0, 1.4, false, 60 + side)
 			_:
 				MegablockKit.litter(root, pos + Vector3(0.0, 0.0, -0.6), 1.2, 12, 940 + side * 3 + int(x))
 	MegablockKit.decal(root, ["dirt", "oil", "puddle", "dirt"][side], Vector3(-6.0 + side * 3.0, FLOOR_Y, 19.6), Vector3(2.4, 0.0, 1.6), side * 40.0)
