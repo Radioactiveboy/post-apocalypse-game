@@ -68,6 +68,14 @@ func prompt() -> String:
 	return "[E] Lower shutter" if is_open else "[E] Raise shutter"
 
 
+## The interact marker rides on the bottom edge of the curtain, so it goes up
+## and down with it.
+func marker_position() -> Vector3:
+	var shown := _roll.scale.y * height
+	var y := _body.position.y + minf(0.6, shown * 0.5)
+	return to_global(Vector3(0.0, y, 0.12) + _roll.position * Vector3(0, 0, 1))
+
+
 func interact(player: Node) -> void:
 	if locked:
 		if player.has_signal("message"):
