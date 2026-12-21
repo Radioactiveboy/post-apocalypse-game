@@ -13,7 +13,12 @@ extends Control
 const ACCENT := Color(1.0, 0.66, 0.24)
 const BLOOD := Color(0.85, 0.12, 0.1)
 const PLATE_BG := Color(0.03, 0.03, 0.035, 0.86)
-const LEAD := Vector2(46.0, -54.0)
+## Where the plate sits from the reticle, in pixels.
+const LEAD := Vector2(72.0, -54.0)
+## The plate trails the reticle on a spring, so when the thing moves (a
+## shutter rolling up, someone walking) the line stretches and swings after it.
+const PLATE_STIFFNESS := 70.0
+const PLATE_DAMPING := 11.0
 const APPEAR_TIME := 0.22
 
 const RING_SHADER := """
@@ -46,6 +51,8 @@ var _time := 0.0
 var _anchor := Vector2.ZERO
 var _on_screen := false
 var _plate_rect := Rect2()
+var _plate_pos := Vector2.ZERO
+var _plate_velocity := Vector2.ZERO
 var _hover := false
 var _ring: MeshInstance3D
 var _ring_material: ShaderMaterial
@@ -107,8 +114,25 @@ func _process(delta: float) -> void:
 		if camera and not camera.is_position_behind(world):
 			_anchor = camera.unproject_position(world)
 			_on_screen = true
+	_update_plate(delta)
 	_update_ring(showing)
 	queue_redraw()
+
+
+func _update_plate(delta: float) -> void:
+	var goal := _anchor + LEAD
+	if _appear <= delta / APPEAR_TIME + 0.001 or not _on_screen:
+		# Just appeared: start in place rather than flying in from the last one.
+		_plate_pos = goal
+		_plate_velocity = Vector2.ZERO
+		return
+	# Semi-implicit spring, stepped in small slices so a slow frame can't blow up.
+	var steps := ceili(delta / 0.008)
+	var dt := delta / steps
+	for i in steps:
+		var force := (goal - _plate_pos) * PLATE_STIFFNESS - _plate_velocity * PLATE_DAMPING
+		_plate_velocity += force * dt
+		_plate_pos += _plate_velocity * dt
 
 
 func _marker_position() -> Vector3:
@@ -152,6 +176,23 @@ func _input(event: InputEvent) -> void:
 		_player.interact_focused()
 
 
+## The line from the reticle to the plate: a curve that bends as the plate
+## trails behind, with a bead running along it.
+func _draw_lead(from_centre: Vector2, radius: float, to: Vector2, accent: Color, t: float) -> void:
+	var bend := Vector2(lerpf(from_centre.x, to.x, 0.3), to.y)
+	var start := from_centre + (bend - from_centre).normalized() * (radius + 4.0)
+	var points := PackedVector2Array()
+	for k in 17:
+		var u := k / 16.0
+		points.append(start.lerp(bend, u).lerp(bend.lerp(to, u), u))
+	draw_polyline(points, Color(0, 0, 0, 0.45 * t), 3.5, true)
+	draw_polyline(points, Color(accent, 0.85 * t), 1.5, true)
+	var bead := fmod(_time * 0.9, 1.0)
+	var at := start.lerp(bend, bead).lerp(bend.lerp(to, bead), bead)
+	draw_circle(at, 2.5, Color(accent.lightened(0.4), t * sin(bead * PI)))
+	draw_circle(to, 3.0, Color(accent, t))
+
+
 func _draw() -> void:
 	if not _on_screen or _appear <= 0.0:
 		return
@@ -170,13 +211,6 @@ func _draw() -> void:
 	draw_arc(a, radius * 0.45, 0.0, TAU, 24, Color(accent, 0.35 * t), 1.0, true)
 	draw_circle(a, 3.0, Color(accent, t))
 
-	# Lead-out line to the plate.
-	var elbow := a + Vector2(LEAD.x * 0.45, LEAD.y) * t
-	var plate_at := a + LEAD * Vector2(1.0, 1.0) * t + Vector2(LEAD.x * 0.55, 0.0) * t
-	var from := a + (elbow - a).normalized() * (radius + 4.0)
-	draw_line(from, elbow, Color(accent, 0.8 * t), 1.5, true)
-	draw_line(elbow, plate_at, Color(accent, 0.8 * t), 1.5, true)
-
 	# The plate: keycap, verb, name and tag.
 	var verb := (_info.get("verb", "") as String).to_upper()
 	var item_name: String = _info.get("name", "")
@@ -190,11 +224,13 @@ func _draw() -> void:
 	var text_w := maxf(verb_w, name_w + (tag_w + 8.0 if tag != "" else 0.0))
 	var height := 52.0 if item_name != "" or tag != "" else 40.0
 	var width := 12.0 + key_size + 12.0 + text_w + 16.0
+	var plate_at := a.lerp(_plate_pos, t)
 	var rect := Rect2(plate_at + Vector2(0.0, -height / 2.0), Vector2(width, height))
 	# Keep it on screen.
 	rect.position.x = minf(rect.position.x, size.x - width - 12.0)
 	rect.position.y = clampf(rect.position.y, 12.0, size.y - height - 12.0)
 	_plate_rect = rect
+	_draw_lead(a, radius, Vector2(rect.position.x, rect.position.y + height / 2.0), accent, t)
 	var reveal := Rect2(rect.position, Vector2(rect.size.x * t, rect.size.y))
 	draw_rect(Rect2(reveal.position + Vector2(4, 5), reveal.size), Color(0, 0, 0, 0.35 * t))
 	draw_rect(reveal, Color(PLATE_BG, PLATE_BG.a * t) if not _hover else Color(0.12, 0.08, 0.04, 0.92 * t))

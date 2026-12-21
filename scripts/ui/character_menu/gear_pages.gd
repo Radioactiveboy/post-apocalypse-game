@@ -43,6 +43,7 @@ var _inspect_icon: TextureRect
 var _inspect_name: Label
 var _inspect_text: Label
 var _inspect_hint: Label
+var _actions: ItemActionMenu
 
 
 func _ready() -> void:
@@ -52,6 +53,17 @@ func _ready() -> void:
 	inventory_page = _build_inventory_page()
 	equipment_page = _build_equipment_page()
 	_inspect("")
+	# The click menu sits on its own layer, above the character menu.
+	var layer := CanvasLayer.new()
+	layer.layer = 11
+	add_child(layer)
+	_actions = ItemActionMenu.new()
+	layer.add_child(_actions)
+
+
+## Closes the item click menu, e.g. when the character menu closes or changes page.
+func close_actions() -> void:
+	_actions.close()
 
 
 ## model_path is the player's character model, shown on the equipment page.
@@ -149,6 +161,7 @@ func _build_inspector() -> Control:
 	_inspect_icon = TextureRect.new()
 	_inspect_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_inspect_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_inspect_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_inspect_icon.custom_minimum_size = Vector2(140, 140)
 	well.add_child(_inspect_icon)
 	column.add_child(well)
@@ -182,12 +195,12 @@ func _inspect(id: String) -> void:
 	lines.remove_at(0)  # The name, already shown above.
 	_inspect_text.text = "\n".join(lines)
 	if Items.equip_slot(id) != "":
-		_inspect_hint.text = "Right-click to wear it"
+		_inspect_hint.text = "Click for options  ·  Right-click to wear it"
 	elif Items.is_usable(id):
 		var key: String = Items.DEFS[id].get("key", "")
-		_inspect_hint.text = "Right-click to use it" + ("  ·  [%s] in the field" % key if key != "" else "")
+		_inspect_hint.text = "Click for options  ·  Right-click to %s it" % _use_verb(id).to_lower() + ("  ·  [%s] in the field" % key if key != "" else "")
 	else:
-		_inspect_hint.text = "Material. Worth keeping for later."
+		_inspect_hint.text = "Material. Worth keeping for later.  ·  Click for options"
 
 
 ## A marked patch of floor: drag a stack here to drop it.
@@ -312,6 +325,7 @@ func _refresh_stats() -> void:
 
 func _make_slot(kind: String, key: Variant) -> ItemSlot:
 	var slot := ItemSlot.new(kind, key)
+	slot.click_to_act = true
 	slot.dropped_on.connect(_on_dropped)
 	slot.clicked.connect(_on_clicked)
 	slot.mouse_entered.connect(func() -> void:
@@ -359,19 +373,55 @@ func _on_dropped(target: ItemSlot, data: Dictionary) -> void:
 		_equipment.equip_from(_inventory, data["key"], target.key)
 
 
+## Left click opens the action menu; shift+click splits a stack; right-click
+## is the quick action: wear, use, or take off.
 func _on_clicked(slot: ItemSlot, button: MouseButton, shift: bool) -> void:
 	if slot.item_id == "":
 		return
-	if slot.kind == "equipment":
-		if button == MOUSE_BUTTON_RIGHT and not _equipment.unequip(_inventory, slot.key):
+	if button == MOUSE_BUTTON_LEFT:
+		if shift and slot.kind == "backpack":
+			_inventory.split(slot.key)
+		elif not shift:
+			_open_actions(slot)
+	elif slot.kind == "equipment":
+		if not _equipment.unequip(_inventory, slot.key):
 			_flash_full()
-	elif button == MOUSE_BUTTON_LEFT and shift:
-		_inventory.split(slot.key)
-	elif button == MOUSE_BUTTON_RIGHT:
-		if Items.equip_slot(slot.item_id) != "":
-			_equipment.equip_from(_inventory, slot.key)
-		elif Items.is_usable(slot.item_id):
-			use_requested.emit(slot.key)
+	elif Items.equip_slot(slot.item_id) != "":
+		_equipment.equip_from(_inventory, slot.key)
+	elif Items.is_usable(slot.item_id):
+		use_requested.emit(slot.key)
+
+
+## Pops up the list of things to do with the item in a slot.
+func _open_actions(slot: ItemSlot) -> void:
+	var id := slot.item_id
+	var key: Variant = slot.key
+	if slot.kind == "backpack":
+		_inspect(id)
+	var actions: Array = []
+	if slot.kind == "equipment":
+		actions.append(["Take off", func() -> void:
+			if not _equipment.unequip(_inventory, key):
+				_flash_full()])
+	else:
+		if Items.equip_slot(id) != "":
+			actions.append(["Equip", func() -> void: _equipment.equip_from(_inventory, key)])
+		if Items.is_usable(id):
+			actions.append([_use_verb(id), func() -> void: use_requested.emit(key)])
+		if int(_inventory.get_slot(key).get("count", 0)) > 1:
+			actions.append(["Split stack", func() -> void: _inventory.split(key)])
+	actions.append(["Drop", func() -> void: drop_requested.emit(slot.kind, key)])
+	_actions.open(slot, id, actions)
+
+
+## "Eat", "Drink" or "Use", for the item's action button.
+static func _use_verb(id: String) -> String:
+	var def: Dictionary = Items.DEFS.get(id, {})
+	if def.has("eat"):
+		return "Eat"
+	if def.has("drink"):
+		return "Drink"
+	return "Use"
 
 
 func _flash_full() -> void:

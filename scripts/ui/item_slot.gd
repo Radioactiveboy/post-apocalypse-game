@@ -14,7 +14,8 @@ var kind := "backpack"
 var key: Variant = 0
 var item_id := ""
 ## When true a plain left click (press and release without dragging) also
-## sends `clicked`, for windows where clicking an item acts on it (LootMenu).
+## sends `clicked`, for windows where clicking an item acts on it (LootMenu)
+## or opens its action menu (GearPages). Shift+click is sent on the press only.
 var click_to_act := false
 
 var _swatch: Panel
@@ -62,6 +63,8 @@ func _init(slot_kind: String, slot_key: Variant, placeholder: String = "") -> vo
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	# Item art is 256 px; mipmaps keep it clean at slot size.
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
 	add_child(_icon)
 
@@ -117,7 +120,7 @@ func _gui_input(event: InputEvent) -> void:
 		if click.button_index == MOUSE_BUTTON_RIGHT or click.shift_pressed or click.double_click:
 			clicked.emit(self, click.button_index if not click.double_click else MOUSE_BUTTON_RIGHT, click.shift_pressed)
 			accept_event()
-	elif click and click_to_act and not click.pressed and click.button_index == MOUSE_BUTTON_LEFT and Rect2(Vector2.ZERO, size).has_point(click.position):
+	elif click and click_to_act and not click.pressed and not click.shift_pressed and click.button_index == MOUSE_BUTTON_LEFT and Rect2(Vector2.ZERO, size).has_point(click.position):
 		clicked.emit(self, MOUSE_BUTTON_LEFT, click.shift_pressed)
 		accept_event()
 
