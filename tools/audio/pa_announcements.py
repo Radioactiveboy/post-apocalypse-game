@@ -40,11 +40,11 @@ WOMAN = {"speaker": 207, "carrier": 180.0}
 # loop, long after Dagbore pulled its people out, so most of it is out of
 # date, a bit threatening, or both.
 LINES = [
-	(WOMAN, "Attention, residents of Kessar Nine. The crystal tithe is now due. Compliance is mandatory. Glory to House Takahashi."),
+	(WOMAN, "Attention, residents of Happy Heights. The crystal tithe is now due. Compliance is mandatory. Glory to House Takahashi."),
 	(MAN, "Dagbore Industries thanks you for your labour. Shift change in ten minutes. Report to your assigned shaft."),
 	(WOMAN, "Notice. The main transit gate is sealed by order of Sector Fourteen security. Do not approach the blast doors."),
 	(MAN, "Hab lifts are temporarily out of service. Dagbore Industries apologises for any inconvenience."),
-	(WOMAN, "Curfew is now in effect in Zone Cinderfall. Residents found on the concourse after curfew will be detained."),
+	(WOMAN, "Curfew is now in effect in Zone I twenty-two. Residents found on the concourse after curfew will be detained."),
 	(MAN, "Report all gang activity to your nearest Dagbore security officer. Loyalty is rewarded."),
 	(WOMAN, "Water rationing is in effect. Do not drink from the atrium fountain."),
 	(MAN, "Air quality warning. Toxic fog is rising in the lower levels. Seal your hab and await the all clear."),
