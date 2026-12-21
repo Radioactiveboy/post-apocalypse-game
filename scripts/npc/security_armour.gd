@@ -1,8 +1,9 @@
 class_name SecurityArmour
 extends RefCounted
 ## Heavy corporate security plate for the Wesland guards: thick orange plate
-## over a dark undersuit, and a full helmet with a smoked visor and a glowing
-## sight slit.
+## over a dark undersuit, chipped and grimy at the edges, with the company's
+## markings sprayed on, and a full helmet with a mirrored visor behind which
+## a sight sweeps from side to side.
 ##
 ## The plates are made from the wearer's own body, not stuck-on shapes: the
 ## body mesh is copied, cut into pieces by the bone each part of it follows
@@ -29,6 +30,16 @@ const HAZARD := Color(0.95, 0.72, 0.1)
 const SIGHT := Color(1.0, 0.32, 0.08)
 ## Scan the plates are painted over (see GrimeMaterials).
 const GRIME := "res://assets/kit/textures/concrete_wall_006/concrete_wall_006_diff.jpg"
+const GRIME_ARM := "res://assets/kit/textures/concrete_wall_006/concrete_wall_006_arm.jpg"
+## Painted markings (tools/character/armour_decals.py).
+const DECAL_DIR := "res://assets/characters/armour/"
+## Where they're painted: [texture, centre (rest pose), facing, size (w, h)].
+## Each is projected straight onto the plates facing that way.
+const DECALS := [
+	["decal_chest.png", Vector3(0.0, 1.405, 0.2), Vector3(0.0, 0.0, 1.0), Vector2(0.3, 0.15)],
+	["decal_pauldron_emblem.png", Vector3(0.27, 1.45, 0.02), Vector3(1.0, 0.4, 0.0), Vector2(0.11, 0.11)],
+	["decal_pauldron_number.png", Vector3(-0.27, 1.45, 0.02), Vector3(-1.0, 0.4, 0.0), Vector2(0.12, 0.12)],
+]
 ## The wardrobe item the plates are cut from, and the body the helmet fits
 ## (and the arm plates are cut from, below the sleeves).
 const SUIT := "survivor_male_worksuit01"
@@ -42,7 +53,7 @@ const BODY := "survivor_npcbody"
 ## stands off the clothes under it.
 const PLATES := [
 	# Pauldron, riding high and thick over the shoulder, then the arm.
-	["upperarm", -0.2, 0.42, 0.03, "plate"],
+	["upperarm", -0.2, 0.42, 0.034, "plate"],
 	["upperarm", 0.5, 0.9, 0.012, "plate"],
 	["lowerarm", 0.06, 0.93, 0.012, "plate"],
 	["thigh", 0.06, 0.46, 0.014, "plate"],
@@ -61,8 +72,15 @@ const PLATES := [
 	# A rubber neck seal up into the helmet.
 	["neck", 0.0, 9.0, 0.014, "trim"],
 ]
+## How thick the plates' edges are, and how far in from an edge the paint
+## is chipped (m).
+const PLATE_THICKNESS := 0.009
+const WEAR_REACH := 0.035
+## Bare metal where the paint has chipped (multiplies the paint colour).
+const CHIPPED := Color(0.32, 0.3, 0.29)
 ## Smoothing passes over each plate (see _relax).
 const RELAX_PASSES := 12
+const RIM_PASSES := 24
 ## Clothes closer to the body than this sideways count as under a point.
 const CLOTH_REACH := 0.045
 ## Size of the grid cells clothes are sorted into to find them quickly.
@@ -80,7 +98,7 @@ const HELMET_MARGIN := 0.022
 const HELMET_RINGS := 40
 const HELMET_SEGMENTS := 72
 ## How far down the helmet comes, in degrees from the crown.
-const HELMET_REACH := 122.0
+const HELMET_REACH := 130.0
 ## The visor band and sight slit: degrees from the crown, and how far round
 ## from the front either way.
 const VISOR_TOP := 72.0
@@ -89,16 +107,65 @@ const VISOR_WIDTH := 78.0
 const SLIT_TOP := 83.0
 const SLIT_BOTTOM := 85.5
 const SLIT_WIDTH := 52.0
+## How far the visor glass sits in from the shell (m).
+const VISOR_INSET := 0.005
+## Fittings on the helmet: name -> (degrees from the crown, degrees round
+## from the front, + to his left).
+const HELMET_FITTINGS := {
+	"ear_l": Vector2(90.0, 92.0), "ear_r": Vector2(90.0, -92.0),
+	"lamp": Vector2(60.0, 0.0),
+}
+## The raised crest down the middle of the helmet: half its width (degrees),
+## height (m) and where it stops above the visor (degrees from the crown).
+const CREST_HALF_WIDTH := 5.5
+const CREST_HEIGHT := 0.008
+const CREST_START := 12.0
+const CREST_END := 58.0
+const VISOR_SHADER := """
+shader_type spatial;
+render_mode specular_schlick_ggx;
+
+uniform vec3 sight : source_color = vec3(1.0, 0.32, 0.08);
+uniform float slit_top = 0.461;
+uniform float slit_bottom = 0.475;
+uniform float slit_half_width = 0.145;
+
+void fragment() {
+	float across = abs(UV.x - 0.5);
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	ALBEDO = vec3(0.012, 0.012, 0.016);
+	METALLIC = 0.85;
+	ROUGHNESS = 0.04;
+	SPECULAR = 1.0;
+	float middle = (slit_top + slit_bottom) * 0.5;
+	float half_height = (slit_bottom - slit_top) * 0.5;
+	float inside = 1.0 - smoothstep(slit_half_width - 0.02, slit_half_width, across);
+	float band = (1.0 - smoothstep(half_height * 0.6, half_height, abs(UV.y - middle))) * inside;
+	// The sight's eye, sweeping side to side.
+	float sweep = (UV.x - 0.5) / slit_half_width;
+	float eye = exp(-pow((sweep - sin(TIME * 1.3) * 0.8) * 6.0, 2.0));
+	float flicker = 0.93 + 0.07 * sin(TIME * 31.0) * sin(TIME * 7.0);
+	vec3 glow = sight * band * (1.2 + 6.0 * eye) * flicker;
+	// Its light spilling into the smoked glass round it.
+	float halo = exp(-pow((UV.y - middle) * 55.0, 2.0)) * inside;
+	glow += sight * halo * (0.18 + 0.9 * eye);
+	// Faint display lines in the glass.
+	glow += sight * 0.05 * step(0.8, fract(UV.y * 240.0)) * (1.0 - smoothstep(0.08, 0.16, across));
+	// Light catching the edge of the glass at a glance.
+	glow += vec3(0.35, 0.16, 0.08) * pow(1.0 - facing, 4.0) * 0.5;
+	EMISSION = glow;
+}
+"""
 
 ## Source mesh instance id -> built mesh, shared by every guard.
 static var _plates_cache := {}
 static var _helmet_cache := {}
 static var _materials := {}
+static var _noise: FastNoiseLite
 
 
 ## Armours a dressed CharacterModel (its outfit must include the suit).
-## `stencil` is printed on the chest.
-static func apply(model: CharacterModel, stencil := "WESLAND") -> void:
+static func apply(model: CharacterModel) -> void:
 	var skeleton := model.get_skeleton()
 	if skeleton == null:
 		return
@@ -114,17 +181,23 @@ static func apply(model: CharacterModel, stencil := "WESLAND") -> void:
 	skeleton.add_child(plates)
 	plates.skeleton = plates.get_path_to(skeleton)
 
-	var chest := _chest_front(plates.mesh as ArrayMesh)
 	var trim := _material("trim")
 	var steel := _metal(STEEL)
-	_fix(skeleton, "head", [
-		_mesh(_helmet_for(body, skeleton), Vector3.ZERO, Vector3.ZERO),
-		# A short antenna off the left side.
-		_cylinder(steel, 0.004, 0.004, 0.15, Vector3(0.13, 1.83, -0.04), Vector3(-12.0, 0.0, -8.0)),
-	])
+	var helmet := _helmet_for(body, skeleton)
+	var anchors: Dictionary = helmet["anchors"]
+	var fittings: Array = [_mesh(helmet["mesh"], Vector3.ZERO, Vector3.ZERO)]
+	# Comms housings over the ears, the left one with a status light.
+	for ear: String in ["ear_l", "ear_r"]:
+		fittings.append(_on_helmet(_cylinder(trim, 0.04, 0.046, 0.03, Vector3.ZERO, Vector3.ZERO), anchors[ear], 0.006))
+		fittings.append(_on_helmet(_cylinder(steel, 0.028, 0.03, 0.012, Vector3.ZERO, Vector3.ZERO), anchors[ear], 0.024))
+	fittings.append(_on_helmet(_box(_glow(SIGHT, 4.0), Vector3(0.012, 0.006, 0.012), Vector3(0.0, 0.0, -0.028), Vector3.ZERO), anchors["ear_l"], 0.022))
+	# A lamp on the brow.
+	fittings.append(_on_helmet(_box(trim, Vector3(0.05, 0.016, 0.026), Vector3.ZERO, Vector3.ZERO), anchors["lamp"], 0.004))
+	fittings.append(_on_helmet(_box(_glow(Color(1.0, 0.88, 0.7), 2.5), Vector3(0.036, 0.004, 0.014), Vector3(0.0, 0.0, 0.004), Vector3.ZERO), anchors["lamp"], 0.012))
+	# A short antenna off the left side.
+	fittings.append(_cylinder(steel, 0.003, 0.004, 0.15, Vector3(0.13, 1.83, -0.04), Vector3(-12.0, 0.0, -8.0)))
+	_fix(skeleton, "head", fittings)
 	_fix(skeleton, "spine_03", [
-		_stencil(stencil, Vector3(0.0, 1.42, chest.y + 0.004), chest.x),
-		_box(_flat(HAZARD), Vector3(0.18, 0.025, 0.01), Vector3(0.0, 1.3, chest.z + 0.002), Vector3(chest.x, 0.0, 0.0)),
 		# Power pack on the back, with two cooling fins and a status lamp.
 		_box(trim, Vector3(0.28, 0.3, 0.1), Vector3(0.0, 1.33, -0.17), Vector3(4.0, 0.0, 0.0)),
 		_box(_material("plate"), Vector3(0.3, 0.07, 0.11), Vector3(0.0, 1.45, -0.175), Vector3(4.0, 0.0, 0.0)),
@@ -198,9 +271,14 @@ static func _cut_plates(by_material: Dictionary, source: ArrayMesh, skin: Skin, 
 		var along := 0.0
 		var base := top.trim_suffix("_l").trim_suffix("_r")
 		if base == "clavicle":
-			# Out at the shoulder it's under the pauldron, else the chest.
-			group = "upperarm" if absf(centre.x) > 0.13 else "chest"
-			along = -0.1 if group == "upperarm" else centre.y
+			# Out at the shoulder it's under the pauldron, else the chest. They
+			# overlap a little, the pauldron riding over the breastplate's
+			# edge, so there's no seam to see between them.
+			if absf(centre.x) > 0.105:
+				_assign(plates, plate_maps, plate_tris, "upperarm", -0.1, tri)
+			if absf(centre.x) < 0.14:
+				_assign(plates, plate_maps, plate_tris, "chest", centre.y, tri)
+			continue
 		elif LIMBS.has(base):
 			var side := top.substr(base.length())
 			var a: Vector3 = joints.get(top, Vector3.ZERO)
@@ -210,16 +288,8 @@ static func _cut_plates(by_material: Dictionary, source: ArrayMesh, skin: Skin, 
 		elif TRUNK.has(top):
 			group = TRUNK[top]
 			along = centre.y if group != "neck" else 0.5
-		if group == "":
-			continue
-		for p in plates.size():
-			var plate: Array = plates[p]
-			if plate[0] == group and along >= plate[1] and along < plate[2]:
-				for v in tri:
-					if not plate_maps[p].has(v):
-						plate_maps[p][v] = plate_maps[p].size()
-					plate_tris[p].append(plate_maps[p][v])
-				break
+		if group != "":
+			_assign(plates, plate_maps, plate_tris, group, along, tri)
 
 	# One surface per material, each plate pushed out by its own offset.
 	for p in plates.size():
@@ -227,13 +297,14 @@ static func _cut_plates(by_material: Dictionary, source: ArrayMesh, skin: Skin, 
 			continue
 		var material: String = plates[p][4]
 		if not by_material.has(material):
-			by_material[material] = [PackedVector3Array(), PackedVector3Array(), PackedInt32Array(), PackedFloat32Array(), PackedInt32Array()]
+			by_material[material] = _new_surface()
 		var out: Array = by_material[material]
 		var out_verts: PackedVector3Array = out[0]
 		var out_normals: PackedVector3Array = out[1]
 		var out_bones: PackedInt32Array = out[2]
 		var out_weights: PackedFloat32Array = out[3]
 		var out_indices: PackedInt32Array = out[4]
+		var out_colours: PackedColorArray = out[5]
 		var start := out_verts.size()
 		var order := PackedInt32Array()
 		order.resize(plate_maps[p].size())
@@ -250,36 +321,219 @@ static func _cut_plates(by_material: Dictionary, source: ArrayMesh, skin: Skin, 
 				clear[point] = _cloth_height(cloth, verts[v], normals[v])
 				lifted[point] = verts[v] + normals[v] * (float(clear[point]) + offset)
 		var relaxed := _relax(lifted, order, plate_tris[p], point_of)
+		var placed := PackedVector3Array()
 		for v in order:
 			# Never let the smoothing sink it back into the clothes.
 			var moved: Vector3 = relaxed[point_of[v]]
 			var height := (moved - verts[v]).dot(normals[v])
 			var lowest := float(clear[point_of[v]]) + 0.006
-			out_verts.append(moved + normals[v] * maxf(lowest - height, 0.0))
+			placed.append(moved + normals[v] * maxf(lowest - height, 0.0))
+		var colours := _wear(placed, order, plate_tris[p], point_of, material)
+		for i in order.size():
+			var v := order[i]
+			out_verts.append(placed[i])
 			out_normals.append(normals[v])
+			out_colours.append(colours[i])
 			for k in per_vertex:
 				out_bones.append(bones[v * per_vertex + k])
 				out_weights.append(weights[v * per_vertex + k])
 		for index in plate_tris[p]:
 			out_indices.append(start + index)
-		by_material[material] = [out_verts, out_normals, out_bones, out_weights, out_indices]
+		by_material[material] = [out_verts, out_normals, out_bones, out_weights, out_indices, out_colours]
+		# The plate's cut edge, turned under to give it thickness.
+		if not by_material.has("edge"):
+			by_material["edge"] = _new_surface()
+		_add_edge(by_material["edge"], placed, normals, order, plate_tris[p], point_of, bones, weights, per_vertex)
+
+
+## Adds triangle `tri` to the first plate of `group` it lies within.
+static func _assign(plates: Array, plate_maps: Array[Dictionary], plate_tris: Array[PackedInt32Array], group: String, along: float, tri: Array[int]) -> void:
+	for p in plates.size():
+		var plate: Array = plates[p]
+		if plate[0] == group and along >= plate[1] and along < plate[2]:
+			for v in tri:
+				if not plate_maps[p].has(v):
+					plate_maps[p][v] = plate_maps[p].size()
+				plate_tris[p].append(plate_maps[p][v])
+			return
+
+
+## Empty arrays for one surface: vertices, normals, bones, weights,
+## indices, colours.
+static func _new_surface() -> Array:
+	return [PackedVector3Array(), PackedVector3Array(), PackedInt32Array(), PackedFloat32Array(), PackedInt32Array(), PackedColorArray()]
+
+
+## Wear painted into the plate's vertex colours (multiplied into the paint):
+## chips and scrapes down to dark metal near the plate's edges, where things
+## knock it, and a little grime everywhere.
+static func _wear(placed: PackedVector3Array, order: PackedInt32Array, tris: PackedInt32Array, point_of: PackedInt32Array, material: String) -> PackedColorArray:
+	var colours := PackedColorArray()
+	colours.resize(order.size())
+	if material != "plate" and material != "dark":
+		colours.fill(Color.WHITE)
+		return colours
+	# Distance from the rim, spread from the edge inwards along the mesh.
+	var edge_uses := {}
+	for t in range(0, tris.size(), 3):
+		for k in 3:
+			var a := point_of[order[tris[t + k]]]
+			var b := point_of[order[tris[t + (k + 1) % 3]]]
+			var key := Vector2i(mini(a, b), maxi(a, b))
+			edge_uses[key] = int(edge_uses.get(key, 0)) + 1
+	var where := {}
+	for i in order.size():
+		where[point_of[order[i]]] = placed[i]
+	var from_rim := {}
+	for edge: Vector2i in edge_uses:
+		if edge_uses[edge] == 1:
+			from_rim[edge.x] = 0.0
+			from_rim[edge.y] = 0.0
+	for pass_index in 8:
+		for edge: Vector2i in edge_uses:
+			var length := (where[edge.x] as Vector3).distance_to(where[edge.y])
+			var a: float = from_rim.get(edge.x, 1.0)
+			var b: float = from_rim.get(edge.y, 1.0)
+			if a + length < b:
+				from_rim[edge.y] = a + length
+			elif b + length < a:
+				from_rim[edge.x] = b + length
+	if _noise == null:
+		_noise = FastNoiseLite.new()
+		_noise.seed = 449
+		_noise.frequency = 28.0
+		_noise.fractal_octaves = 3
+	for i in order.size():
+		var at := placed[i]
+		var rim := clampf(1.0 - float(from_rim.get(point_of[order[i]], 1.0)) / WEAR_REACH, 0.0, 1.0)
+		var chips := _noise.get_noise_3dv(at) * 0.5 + 0.5
+		var grime := _noise.get_noise_3dv(at * 0.15 + Vector3(7.0, 0.0, 0.0)) * 0.5 + 0.5
+		var colour := Color.WHITE.lerp(Color(0.86, 0.84, 0.8), grime)
+		if chips < rim * 0.75 + 0.06:
+			colour = CHIPPED
+		colours[i] = colour
+	return colours
+
+
+## Walls round a plate's cut edge, from its face back towards the body, so
+## it reads as a thick plate, not a skin.
+static func _add_edge(out: Array, placed: PackedVector3Array, normals: PackedVector3Array, order: PackedInt32Array, tris: PackedInt32Array, point_of: PackedInt32Array, bones: PackedInt32Array, weights: PackedFloat32Array, per_vertex: int) -> void:
+	var edge_uses := {}
+	var sides := {}
+	for t in range(0, tris.size(), 3):
+		for k in 3:
+			var a := tris[t + k]
+			var b := tris[t + (k + 1) % 3]
+			var key := Vector2i(mini(point_of[order[a]], point_of[order[b]]), maxi(point_of[order[a]], point_of[order[b]]))
+			edge_uses[key] = int(edge_uses.get(key, 0)) + 1
+			sides[key] = Vector2i(a, b)
+	var verts: PackedVector3Array = out[0]
+	var out_normals: PackedVector3Array = out[1]
+	var out_bones: PackedInt32Array = out[2]
+	var out_weights: PackedFloat32Array = out[3]
+	var indices: PackedInt32Array = out[4]
+	var colours: PackedColorArray = out[5]
+	for key: Vector2i in edge_uses:
+		if edge_uses[key] != 1:
+			continue
+		var side: Vector2i = sides[key]
+		var start := verts.size()
+		for local in [side.x, side.y]:
+			var v := order[local]
+			for depth: float in [0.0, PLATE_THICKNESS]:
+				verts.append(placed[local] - normals[v] * depth)
+				out_normals.append((placed[side.y] - placed[side.x]).cross(normals[v]).normalized())
+				colours.append(Color.WHITE)
+				for k in per_vertex:
+					out_bones.append(bones[v * per_vertex + k])
+					out_weights.append(weights[v * per_vertex + k])
+		indices.append_array([start, start + 2, start + 1, start + 1, start + 2, start + 3])
+	out[0] = verts
+	out[1] = out_normals
+	out[2] = out_bones
+	out[3] = out_weights
+	out[4] = indices
+	out[5] = colours
 
 
 static func _plates_mesh(by_material: Dictionary, flags: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for material: String in by_material:
+		if material != "edge":
+			# Shade the relaxed shape, not the cloth it came from.
+			by_material[material][1] = _smooth_normals(by_material[material][0], by_material[material][4], _weld(by_material[material][0]))
+	if by_material.has("plate"):
+		for decal: Array in DECALS:
+			by_material["decal:" + str(decal[0])] = _decal(by_material["plate"], decal)
+	for material: String in by_material:
 		var out: Array = by_material[material]
+		if (out[4] as PackedInt32Array).is_empty():
+			continue
 		var surface := []
 		surface.resize(Mesh.ARRAY_MAX)
 		surface[Mesh.ARRAY_VERTEX] = out[0]
-		# Shade the relaxed shape, not the cloth it came from.
-		surface[Mesh.ARRAY_NORMAL] = _smooth_normals(out[0], out[4], _weld(out[0]))
+		surface[Mesh.ARRAY_NORMAL] = out[1]
 		surface[Mesh.ARRAY_BONES] = out[2]
 		surface[Mesh.ARRAY_WEIGHTS] = out[3]
 		surface[Mesh.ARRAY_INDEX] = out[4]
+		surface[Mesh.ARRAY_COLOR] = out[5]
+		if out.size() > 6:
+			surface[Mesh.ARRAY_TEX_UV] = out[6]
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface, [], {}, flags)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(material))
 	return mesh
+
+
+## A copy of the plate triangles under a decal, a hair proud of them, with
+## the decal projected on as UVs. Triangles at a slant to it are left out,
+## so it doesn't smear down the sides.
+static func _decal(plate: Array, decal: Array) -> Array:
+	var verts: PackedVector3Array = plate[0]
+	var normals: PackedVector3Array = plate[1]
+	var indices: PackedInt32Array = plate[4]
+	var centre: Vector3 = decal[1]
+	var facing := (decal[2] as Vector3).normalized()
+	var size: Vector2 = decal[3]
+	var up := (Vector3.UP - facing * facing.y).normalized()
+	var right := up.cross(facing)
+	var per_vertex := (plate[2] as PackedInt32Array).size() / verts.size()
+	var source_bones: PackedInt32Array = plate[2]
+	var source_weights: PackedFloat32Array = plate[3]
+	var out_verts := PackedVector3Array()
+	var out_normals := PackedVector3Array()
+	var out_bones := PackedInt32Array()
+	var out_weights := PackedFloat32Array()
+	var out_indices := PackedInt32Array()
+	var out_colours := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var copied := {}
+	for t in range(0, indices.size(), 3):
+		var keep := true
+		var inside := false
+		for k in 3:
+			var v := indices[t + k]
+			var d := verts[v] - centre
+			if normals[v].dot(facing) < 0.1 or absf(d.dot(facing)) > 0.12:
+				keep = false
+				break
+			if absf(d.dot(right)) < size.x * 0.5 + 0.02 and absf(d.dot(up)) < size.y * 0.5 + 0.02:
+				inside = true
+		if not keep or not inside:
+			continue
+		for k in 3:
+			var v := indices[t + k]
+			if not copied.has(v):
+				copied[v] = out_verts.size()
+				var d := verts[v] - centre
+				out_verts.append(verts[v] + normals[v] * 0.0015)
+				out_normals.append(normals[v])
+				out_colours.append(Color.WHITE)
+				uvs.append(Vector2(d.dot(right) / size.x + 0.5, 0.5 - d.dot(up) / size.y))
+				for b in per_vertex:
+					out_bones.append(source_bones[v * per_vertex + b])
+					out_weights.append(source_weights[v * per_vertex + b])
+			out_indices.append(copied[v])
+	return [out_verts, out_normals, out_bones, out_weights, out_indices, out_colours, uvs]
 
 
 ## Every vertex of the clothes he has on (rest pose), sorted into a grid of
@@ -382,9 +636,10 @@ static func _relax(start: Dictionary, order: PackedInt32Array, tris: PackedInt32
 				if not rim.has(pair.x):
 					rim[pair.x] = []
 				rim[pair.x].append(pair.y)
-	for pass_index in RELAX_PASSES:
+	for pass_index in RELAX_PASSES + RIM_PASSES:
 		var next := positions.duplicate()
-		for point: int in positions:
+		# The last passes only straighten the rim, which zigzags the most.
+		for point: int in positions if pass_index < RELAX_PASSES else rim:
 			var around: Array = rim[point] if rim.has(point) else (neighbours[point] as Dictionary).keys() if neighbours.has(point) else []
 			if around.is_empty() or (rim.has(point) and around.size() != 2):
 				continue
@@ -438,28 +693,10 @@ static func _smooth_normals(verts: PackedVector3Array, indices: PackedInt32Array
 	return normals
 
 
-## The breastplate's front down the middle: (tilt in degrees, z at the
-## stencil's height, z at the hazard stripe's height).
-static func _chest_front(plates: ArrayMesh) -> Vector3:
-	var high := -1.0
-	var low := -1.0
-	for s in plates.get_surface_count():
-		var verts: PackedVector3Array = plates.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
-		for v in verts:
-			if absf(v.x) < 0.03:
-				if absf(v.y - 1.42) < 0.02:
-					high = maxf(high, v.z)
-				elif absf(v.y - 1.3) < 0.02:
-					low = maxf(low, v.z)
-	if high < 0.0 or low < 0.0:
-		return Vector3(0.0, 0.17, 0.17)
-	return Vector3(rad_to_deg(atan2(high - low, 0.12)), high, low)
-
-
 # --- Helmet ------------------------------------------------------------------
 
 ## Fitted to the wardrobe's shared body, so every guard shares one helmet.
-static func _helmet_for(body: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
+static func _helmet_for(body: MeshInstance3D, skeleton: Skeleton3D) -> Dictionary:
 	var source: ArrayMesh = NpcOutfit._meshes.get(NpcOutfit.BODY, body.mesh)
 	var key := source.get_instance_id()
 	if not _helmet_cache.has(key):
@@ -470,7 +707,8 @@ static func _helmet_for(body: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh
 ## A dome over the head: how far the head reaches in each direction from
 ## SKULL, binned on the helmet's own grid, gaps filled, smoothed, plus the
 ## margin.
-static func _build_helmet(source: ArrayMesh, skin: Skin, skeleton: Skeleton3D) -> ArrayMesh:
+## Returns {"mesh": ArrayMesh, "anchors": fitting -> [point, outward]}.
+static func _build_helmet(source: ArrayMesh, skin: Skin, skeleton: Skeleton3D) -> Dictionary:
 	var arrays := source.surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
@@ -538,9 +776,16 @@ static func _build_helmet(source: ArrayMesh, skin: Skin, skeleton: Skeleton3D) -
 		for segment in segments + 1:
 			var phi := float(segment) / segments * TAU
 			var r := (crown if ring == 0 else reach[ring * segments + segment % segments]) + HELMET_MARGIN
+			# The visor sits a little in from the shell, so the shell frames it.
+			var theta_deg := rad_to_deg(theta)
+			var phi_deg := absf(wrapf(rad_to_deg(phi), -180.0, 180.0))
+			if _visor_part(theta_deg, phi_deg):
+				r -= VISOR_INSET
+			elif theta_deg > CREST_START and theta_deg < CREST_END and absf(theta_deg * sin(phi)) < CREST_HALF_WIDTH * 0.9:
+				r += CREST_HEIGHT
 			points[ring * (segments + 1) + segment] = SKULL + Vector3(sin(theta) * sin(phi), cos(theta), sin(theta) * cos(phi)) * r
 	var tools := {}
-	for part: String in ["plate", "visor", "slit", "trim"]:
+	for part: String in ["plate", "visor", "trim"]:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		tool.set_smooth_group(0)
@@ -550,20 +795,24 @@ static func _build_helmet(source: ArrayMesh, skin: Skin, skeleton: Skeleton3D) -
 		for segment in segments:
 			var phi := absf(wrapf(rad_to_deg((segment + 0.5) / segments * TAU), -180.0, 180.0))
 			var part := "plate"
-			if theta > SLIT_TOP and theta < SLIT_BOTTOM and phi < SLIT_WIDTH:
-				part = "slit"
-			elif theta > VISOR_TOP and theta < VISOR_BOTTOM and phi < VISOR_WIDTH:
+			if _visor_part(theta, phi):
 				part = "visor"
 			elif theta > VISOR_BOTTOM + 4.0 and phi < 32.0:
 				part = "trim"  # The jaw guard's breathing grille.
-			elif theta > HELMET_REACH - 6.0 or (phi < 3.0 and theta < VISOR_TOP - 8.0):
-				part = "trim"  # Rubber rim round the bottom, and a crest ridge.
+			elif theta > HELMET_REACH - 6.0:
+				part = "trim"  # Rubber seal round the bottom.
+			elif theta > CREST_START and theta < CREST_END and absf(theta * sin(deg_to_rad((segment + 0.5) / segments * 360.0))) < CREST_HALF_WIDTH:
+				part = "trim"  # The crest.
 			var a := ring * (segments + 1) + segment
 			var b := a + 1
 			var c := a + segments + 1
 			var d := c + 1
 			var tool: SurfaceTool = tools[part]
 			for index: int in [a, b, c, b, d, c]:
+				# UV: x round the head (0.5 dead ahead), y down from the crown.
+				var corner_ring := index / (segments + 1)
+				var corner_segment := index % (segments + 1)
+				tool.set_uv(Vector2(wrapf(float(corner_segment) / segments, -0.5, 0.5) + 0.5, float(corner_ring) / HELMET_RINGS * HELMET_REACH / 180.0))
 				tool.add_vertex(points[index])
 	var mesh := ArrayMesh.new()
 	for part: String in tools:
@@ -574,8 +823,39 @@ static func _build_helmet(source: ArrayMesh, skin: Skin, skeleton: Skeleton3D) -
 		if (surface[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 			continue
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(part))
-	return mesh
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _visor_material() if part == "visor" else _material(part))
+	# Where fittings go on the shell: name -> [point, outward direction].
+	var anchors := {}
+	for fitting: String in HELMET_FITTINGS:
+		var at: Vector2 = HELMET_FITTINGS[fitting]
+		var theta := deg_to_rad(at.x)
+		var phi := deg_to_rad(at.y)
+		var cell := _cell(theta / max_theta * HELMET_RINGS, phi / TAU * segments, segments)
+		var dir := Vector3(sin(theta) * sin(phi), cos(theta), sin(theta) * cos(phi))
+		anchors[fitting] = [SKULL + dir * (reach[cell] + HELMET_MARGIN), dir]
+	return {"mesh": mesh, "anchors": anchors}
+
+
+static func _visor_part(theta: float, phi: float) -> bool:
+	return theta > VISOR_TOP and theta < VISOR_BOTTOM and phi < VISOR_WIDTH
+
+
+## The visor glass: smoked and mirror-glossy, with a warm sight strip lit
+## behind it and a bright point sweeping slowly side to side along it, faint
+## display lines in the glass, and a rim of reflected light at a glance.
+static func _visor_material() -> Material:
+	if _materials.has("visor_shader"):
+		return _materials["visor_shader"]
+	var shader := Shader.new()
+	shader.code = VISOR_SHADER
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("sight", SIGHT)
+	material.set_shader_parameter("slit_top", SLIT_TOP / 180.0)
+	material.set_shader_parameter("slit_bottom", SLIT_BOTTOM / 180.0)
+	material.set_shader_parameter("slit_half_width", SLIT_WIDTH / 360.0)
+	_materials["visor_shader"] = material
+	return material
 
 
 ## Grid cell for a (ring, segment) position, rounded; segments wrap round.
@@ -605,6 +885,12 @@ static func _material(kind: String) -> StandardMaterial3D:
 	if _materials.has(kind):
 		return _materials[kind]
 	var material := StandardMaterial3D.new()
+	if kind.begins_with("decal:"):
+		material.albedo_texture = load(DECAL_DIR + kind.trim_prefix("decal:"))
+		material.texture_repeat = false
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		material.roughness = 0.8
+		material.render_priority = 1
 	match kind:
 		"plate", "dark":
 			# Painted plate, grimy: a stained concrete scan tinted orange.
@@ -612,35 +898,25 @@ static func _material(kind: String) -> StandardMaterial3D:
 			material.albedo_texture = load(GRIME)
 			material.uv1_triplanar = true
 			material.uv1_scale = Vector3.ONE * 1.5
-			material.roughness = 0.62
-			material.metallic = 0.1
-			# The plates are one surface thick; this shows their inside at the edges.
+			# Sheen varies with the same scan's roughness, so it isn't plastic.
+			material.roughness_texture = load(GRIME_ARM)
+			material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+			material.roughness = 0.85
+			material.metallic = 0.15
+			# Chips and grime (see _wear).
+			material.vertex_color_use_as_albedo = true
+			material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"edge":
+			# The plate's thickness: paint worn off the edge to dark steel.
+			material.albedo_color = Color(0.2, 0.19, 0.18)
+			material.metallic = 0.7
+			material.roughness = 0.45
 			material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"trim":
 			material.albedo_color = TRIM
 			material.roughness = 0.8
 			material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		"visor":
-			# Smoked, glossy and nearly black, with a faint amber sheen.
-			material.albedo_color = Color(0.03, 0.03, 0.035)
-			material.metallic = 0.6
-			material.roughness = 0.06
-			material.emission_enabled = true
-			material.emission = Color(0.25, 0.08, 0.02)
-			material.emission_energy_multiplier = 0.4
-		"slit":
-			material.albedo_color = SIGHT
-			material.emission_enabled = true
-			material.emission = SIGHT
-			material.emission_energy_multiplier = 3.0
 	_materials[kind] = material
-	return material
-
-
-static func _flat(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.75
 	return material
 
 
@@ -661,6 +937,20 @@ static func _glow(color: Color, energy: float) -> StandardMaterial3D:
 	return material
 
 
+## Stands `part` on the helmet at an anchor ([point, outward]), `lift`
+## metres out, its Y axis pointing out and its Z axis as near forward as
+## the surface allows. Keeps the part's own offset, in that frame.
+static func _on_helmet(part: Node3D, anchor: Array, lift: float) -> Node3D:
+	var out: Vector3 = anchor[1]
+	var forward := Vector3.BACK - out * out.z
+	if forward.length_squared() < 0.01:
+		forward = Vector3.UP - out * out.y
+	forward = forward.normalized()
+	var basis := Basis(out.cross(forward), out, forward)
+	part.transform = Transform3D(basis, (anchor[0] as Vector3) + out * lift) * part.transform
+	return part
+
+
 ## Fixes `parts`, placed in rest-pose space, to a bone (like NpcGear.attach).
 static func _fix(skeleton: Skeleton3D, bone_name: String, parts: Array) -> void:
 	var bone := skeleton.find_bone(bone_name)
@@ -675,22 +965,6 @@ static func _fix(skeleton: Skeleton3D, bone_name: String, parts: Array) -> void:
 	attachment.add_child(holder)
 	for part: Node3D in parts:
 		holder.add_child(part)
-
-
-## The company name in stencil letters, flat on the breastplate.
-static func _stencil(text: String, pos: Vector3, tilt_deg: float) -> Label3D:
-	var label := Label3D.new()
-	label.name = "Stencil"
-	label.text = text
-	label.font_size = 40
-	label.pixel_size = 0.0016
-	label.outline_size = 0
-	label.modulate = Color(0.06, 0.06, 0.06, 0.9)
-	label.shaded = true
-	label.double_sided = false
-	label.position = pos
-	label.rotation_degrees = Vector3(tilt_deg, 0.0, 0.0)
-	return label
 
 
 static func _mesh(mesh: Mesh, pos: Vector3, rotation_deg: Vector3, material: Material = null) -> MeshInstance3D:

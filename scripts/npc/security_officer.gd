@@ -25,7 +25,7 @@ func _init() -> void:
 		# Big: a head taller and much broader than anyone else in the atrium.
 		"height": 1.13, "build": 1.3,
 		"outfit": ["male_worksuit01", "rehmanpolanski_viking_boots", "toigo_gloves_short"],
-		"top": Color(0.32, 0.32, 0.35), "boots": Color(0.35, 0.33, 0.32), "wraps": Color(0.3, 0.3, 0.3),
+		"top": Color(0.17, 0.17, 0.19), "boots": Color(0.3, 0.29, 0.28), "wraps": Color(0.22, 0.22, 0.22),
 		"bald": true,
 	}
 
