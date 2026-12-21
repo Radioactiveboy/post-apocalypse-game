@@ -444,8 +444,8 @@ static func service_counter(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, leng
 	batch.bevel_box(GrimeMaterials.rubber(), Vector3(length + 0.02, 0.05, 0.05), _at(0.0, 1.04, depth / 2.0 + 0.28), 0.02, false)
 	batch.box(glow(accent, 3.5), Vector3(length - 0.5, 0.02, 0.02), _at(0.0, 1.005, depth / 2.0 + 0.2), false)
 	# A pass shelf on the server's side, under the top.
-	batch.bevel_box(steel(), Vector3(length - 0.5, 0.03, 0.28), _at(0.0, 0.72, -depth / 2.0 - 0.1), 0.01, false)
-	batch.add_solid(Vector3(length, 1.1, depth + 0.3), _at(0.0, 0.55, 0.12))
+	batch.bevel_box(steel(), Vector3(length - 0.5, 0.03, 0.16), _at(0.0, 0.72, -depth / 2.0 - 0.08), 0.01, false)
+	batch.add_solid(Vector3(length, 1.1, depth), _at(0.0, 0.55, 0.0))
 	batch.build(root, "Mesh")
 	return root
 
@@ -716,20 +716,23 @@ static func curtain(parent: Node3D, from: Vector3, to: Vector3, drop := 1.9, col
 	var batch := MeshBatch.new()
 	batch.rod(black_iron(), 0.006, from, to)
 	var axis := to - from
-	var out := axis.cross(Vector3.UP).normalized()
-	var pleats := maxi(4, int(axis.length() / 0.12))
-	var cloth_material := cloth(color)
-	for i in pleats:
-		var t0 := float(i) / pleats
-		var t1 := float(i + 1) / pleats
-		var a := from + axis * t0 + out * (0.04 if i % 2 == 0 else -0.04)
-		var b := from + axis * t1 + out * (-0.04 if i % 2 == 0 else 0.04)
-		var hem0 := drop - (0.06 if i % 3 == 0 else 0.0)
-		var hem1 := drop - (0.06 if (i + 1) % 3 == 0 else 0.0)
-		batch.triangle(cloth_material, a, b, b + Vector3(0.0, -hem1, 0.0), Transform3D.IDENTITY)
-		batch.triangle(cloth_material, a, b + Vector3(0.0, -hem1, 0.0), a + Vector3(0.0, -hem0, 0.0), Transform3D.IDENTITY)
+	var length := axis.length()
+	if length < 0.01:
+		return root
+	var along := Basis(Vector3.UP, atan2(-axis.z, axis.x))
+	var mid := (from + to) / 2.0
+	# One sheet, with darker folds and lighter ridges laid over it so it
+	# reads as pleated however it's lit, and a ragged hem.
+	batch.box(cloth(color), Vector3(length, drop, 0.008), Transform3D(along, mid + Vector3(0.0, -drop / 2.0 - 0.02, 0.0)), false)
+	var folds := maxi(4, int(length / 0.09))
+	for i in folds:
+		var x := -length / 2.0 + (i + 0.5) * length / folds
+		var shade := color.darkened(0.3) if i % 2 == 0 else color.lightened(0.08)
+		var hem := drop - (0.05 if i % 3 == 0 else 0.0)
+		for face: float in [-1.0, 1.0]:
+			batch.box(cloth(shade), Vector3(length / folds * 0.55, hem, 0.004), Transform3D(along, mid + along * Vector3(x, 0.0, face * 0.007) + Vector3(0.0, -hem / 2.0 - 0.02, 0.0)), false)
 		if i % 2 == 0:
-			batch.cylinder(bright_metal(), 0.012, 0.004, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), from + axis * t0 + Vector3(0.0, -0.01, 0.0)))
+			batch.cylinder(bright_metal(), 0.012, 0.004, Transform3D(along * Basis(Vector3.RIGHT, PI / 2.0), mid + along * Vector3(x, 0.0, 0.0) + Vector3(0.0, -0.01, 0.0)))
 	batch.build(root, "Mesh", false)
 	return root
 
@@ -772,6 +775,7 @@ static func terminal(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, color := Co
 	if lines != "":
 		var label := _label(root, lines, Vector3(0.0, 1.32, 0.18 + 0.01), 0.0, 0.0012, color.lightened(0.2))
 		label.position.z = -0.08 + 0.255
+		label.font_size = 28
 		label.width = 0.38 / 0.0012
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
