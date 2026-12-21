@@ -109,6 +109,15 @@ func _build_shell() -> void:
 	batch.box(_dark, Vector3(0.6, 0.4, 0.05), Transform3D(Basis.IDENTITY, Vector3(1.8, 2.2, -DEPTH + 0.02)), false)
 	for k in 5:
 		batch.box(_steel, Vector3(0.56, 0.025, 0.03), Transform3D(Basis.IDENTITY, Vector3(1.8, 2.05 + k * 0.075, -DEPTH + 0.05)), false)
+	# Structure: chamfered pilasters down the side walls, two beams across
+	# the ceiling, and a steel threshold plate inside the door.
+	var concrete := FurnitureKit.cast_concrete()
+	for side: float in [-1.0, 1.0]:
+		for z: float in [-1.0, -DEPTH + 0.15]:
+			batch.bevel_box(concrete, Vector3(0.22, HEIGHT, 0.3), Transform3D(Basis.IDENTITY, Vector3(side * (HALF_WIDTH - 0.08), HEIGHT / 2.0, z)), 0.03, false)
+	for z: float in [-1.0, -4.3]:
+		batch.bevel_box(concrete, Vector3(HALF_WIDTH * 2.0, 0.28, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, HEIGHT - 0.14, z)), 0.03, false)
+	batch.bevel_box(GrimeMaterials.floor_plate(), Vector3(1.3, 0.02, 0.7), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.01, -0.4)), 0.006, false)
 	batch.build(self, "Shell")
 	MegablockKit.decal(self, "dirt", Vector3(0.0, 0.0, -1.2), Vector3(1.6, 0.0, 1.4), 0.0)
 	MegablockKit.wall_decal(self, "dirt", Vector3(-HALF_WIDTH + 0.01, 1.0, -2.5), Vector2(1.8, 1.4), 90.0)
@@ -127,80 +136,57 @@ func _build_shell() -> void:
 	add_child(exit)
 
 
-## A steel bunk along the west wall behind a curtain on a wire: thin
-## mattress, a folded blanket, a flat pillow.
+## A tube-frame bunk along the west wall behind a pleated curtain on a
+## wire, and a shelf over it with a tin cup, a book of hymns and a pict.
 func _build_bunk() -> void:
-	var batch := MeshBatch.new()
-	var bunk := Transform3D(Basis.IDENTITY, Vector3(-HALF_WIDTH + 0.5, 0.0, -5.95))
-	batch.box(_steel, Vector3(0.9, 0.08, 2.0), bunk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.42, 0.0)))
-	for x: float in [-0.42, 0.42]:
-		for z: float in [-0.95, 0.95]:
-			batch.box(_dark, Vector3(0.05, 0.42, 0.05), bunk * Transform3D(Basis.IDENTITY, Vector3(x, 0.21, z)), false)
-	batch.box(MegablockKit.flat(Color(0.55, 0.52, 0.45), 0.95), Vector3(0.84, 0.1, 1.94), bunk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.51, 0.0)), false)
 	var blanket: Color = _room.get("blanket", Color(0.3, 0.3, 0.3))
-	batch.box(MegablockKit.flat(blanket, 0.95), Vector3(0.86, 0.04, 1.2), bunk * Transform3D(Basis(Vector3.UP, 0.04), Vector3(0.0, 0.575, 0.32)), false)
-	batch.box(MegablockKit.flat(Color(0.7, 0.68, 0.62), 0.95), Vector3(0.55, 0.08, 0.32), bunk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.6, -0.78)), false)
-	# The curtain: a wire across, a stained sheet hung from half of it.
+	FurnitureKit.bunk(self, Vector3(-HALF_WIDTH + 0.55, 0.0, -5.95), 0.0, blanket)
 	var wire_z := -4.55
-	batch.rod(_dark, 0.008, Vector3(-HALF_WIDTH, 2.1, wire_z), Vector3(-0.6, 2.1, wire_z))
-	batch.quad(MegablockKit.flat(Color(0.5, 0.46, 0.38), 0.95), Vector2(1.5, 1.9), Transform3D(Basis.IDENTITY, Vector3(-HALF_WIDTH + 0.8, 1.15, wire_z)), Color.WHITE, true)
-	for k in 6:
-		batch.box(_dark, Vector3(0.02, 0.06, 0.02), Transform3D(Basis.IDENTITY, Vector3(-HALF_WIDTH + 0.1 + k * 0.27, 2.08, wire_z)), false)
-	# A shelf over the bunk: a tin cup, a book of hymns, a pict.
-	batch.box(_wood, Vector3(0.25, 0.03, 1.0), Transform3D(Basis.IDENTITY, Vector3(-HALF_WIDTH + 0.14, 1.5, -6.3)), false)
+	FurnitureKit.curtain(self, Vector3(-HALF_WIDTH, 2.1, wire_z), Vector3(-HALF_WIDTH + 1.5, 2.1, wire_z), 1.95, Color(0.5, 0.46, 0.38))
+	FurnitureKit.wall_shelf(self, Vector3(-HALF_WIDTH, 1.5, -6.3), 90.0, 1.0, false)
+	var batch := MeshBatch.new()
 	batch.cylinder(_steel, 0.035, 0.08, Transform3D(Basis.IDENTITY, Vector3(-HALF_WIDTH + 0.14, 1.555, -6.6)))
-	batch.box(MegablockKit.flat(Color(0.35, 0.1, 0.08)), Vector3(0.14, 0.2, 0.04), Transform3D(Basis(Vector3.UP, 0.2), Vector3(-HALF_WIDTH + 0.15, 1.615, -6.2)), false)
+	batch.bevel_box(MegablockKit.flat(Color(0.35, 0.1, 0.08)), Vector3(0.04, 0.2, 0.14), Transform3D(Basis(Vector3.UP, 0.2), Vector3(-HALF_WIDTH + 0.15, 1.615, -6.2)), 0.008, false)
 	batch.quad(MegablockKit.flat(Color(0.6, 0.55, 0.45)), Vector2(0.16, 0.2), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-HALF_WIDTH + 0.01, 1.85, -5.9)))
 	batch.build(self, "Bunk")
 
 
-## A hot plate and a pan on a steel shelf, a kettle, a water drum.
+## A one-ring steel cooker against the east wall with a pan on it, a shelf
+## of tins over it, and a water drum with a tap.
 func _build_kitchen() -> void:
+	var x := HALF_WIDTH - 0.38
+	var cooker := FurnitureKit.cooking_range(self, Vector3(x, 0.0, -3.3), -90.0, 1.0, 1, false)
+	for burner: Vector3 in cooker.get_meta("burners"):
+		GrimeKit.model(self, "pot_enamel_01", cooker.position + cooker.basis * burner, 40.0, 1.2, false)
+	FurnitureKit.wall_shelf(self, Vector3(HALF_WIDTH, 1.65, -3.3), -90.0, 1.0, true, unit_id.hash())
 	var batch := MeshBatch.new()
-	var x := HALF_WIDTH - 0.3
-	batch.box(_steel, Vector3(0.5, 0.05, 1.3), Transform3D(Basis.IDENTITY, Vector3(x, 0.9, -3.2)))
-	batch.box(_steel, Vector3(0.5, 0.05, 1.3), Transform3D(Basis.IDENTITY, Vector3(x, 0.3, -3.2)), false)
-	for z: float in [-3.8, -2.6]:
-		batch.box(_dark, Vector3(0.04, 0.9, 0.04), Transform3D(Basis.IDENTITY, Vector3(x - 0.22, 0.45, z)), false)
-	batch.add_solid(Vector3(0.5, 0.9, 1.3), Transform3D(Basis.IDENTITY, Vector3(x, 0.45, -3.2)))
-	batch.box(_dark, Vector3(0.4, 0.07, 0.35), Transform3D(Basis.IDENTITY, Vector3(x, 0.96, -3.5)), false)
-	batch.cylinder(MegablockKit.glow(Color(1.0, 0.35, 0.12), 1.2), 0.1, 0.01, Transform3D(Basis.IDENTITY, Vector3(x, 1.0, -3.5)))
-	batch.cylinder(_steel, 0.13, 0.07, Transform3D(Basis.IDENTITY, Vector3(x, 1.04, -3.5)))
-	batch.cylinder(MegablockKit.metal_panel(Color(0.5, 0.42, 0.3)), 0.08, 0.16, Transform3D(Basis.IDENTITY, Vector3(x, 1.0, -2.95)))
-	# Ration tins on the lower shelf.
-	for k in 3:
-		batch.cylinder(MegablockKit.metal_panel(Color(0.6, 0.5, 0.3)), 0.04, 0.1, Transform3D(Basis.IDENTITY, Vector3(x - 0.05, 0.38, -3.6 + k * 0.12)))
-	# The water drum, with a tap.
-	var drum := Vector3(x - 0.05, 0.0, -2.05)
-	batch.cylinder(MegablockKit.metal_panel(Color(0.25, 0.35, 0.42)), 0.28, 0.85, Transform3D(Basis.IDENTITY, drum + Vector3(0.0, 0.425, 0.0)), true, true)
+	var drum := Vector3(x + 0.05, 0.0, -2.2)
+	batch.cylinder(MegablockKit.metal_panel(Color(0.25, 0.35, 0.42)), 0.28, 0.85, Transform3D(Basis.IDENTITY, drum + Vector3(0.0, 0.425, 0.0)), true, true, 20)
+	for y: float in [0.15, 0.7]:
+		batch.cylinder(FurnitureKit.black_iron(), 0.29, 0.04, Transform3D(Basis.IDENTITY, drum + Vector3(0.0, y, 0.0)), false, false, 20)
 	batch.rod(_steel, 0.02, drum + Vector3(-0.28, 0.2, 0.0), drum + Vector3(-0.38, 0.18, 0.0))
 	batch.build(self, "Kitchen")
 
 
-## A small table, a stool or two, a bowl.
+## A welded table, a chair or a stool, a bowl.
 func _build_table() -> void:
-	var batch := MeshBatch.new()
 	var at := Vector3(0.6, 0.0, -3.6)
-	batch.box(_wood, Vector3(1.0, 0.05, 0.7), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.75, 0.0)))
-	for x: float in [-0.45, 0.45]:
-		for z: float in [-0.3, 0.3]:
-			batch.box(_dark, Vector3(0.04, 0.73, 0.04), Transform3D(Basis.IDENTITY, at + Vector3(x, 0.365, z)), false)
-	batch.add_solid(Vector3(1.0, 0.75, 0.7), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.375, 0.0)))
-	batch.cylinder(MegablockKit.flat(Color(0.55, 0.5, 0.42)), 0.09, 0.05, Transform3D(Basis.IDENTITY, at + Vector3(0.2, 0.8, 0.05)))
-	batch.box(MegablockKit.flat(Color(0.8, 0.76, 0.64)), Vector3(0.2, 0.01, 0.28), Transform3D(Basis(Vector3.UP, 0.4), at + Vector3(-0.25, 0.78, -0.05)), false)
-	var stools := 1 if _unit["occupant"] == "" else 2
-	for k in stools:
-		var stool := at + Vector3(-0.2 + k * 0.7, 0.0, 0.6 - k * 1.2)
-		batch.cylinder(_dark, 0.025, 0.45, Transform3D(Basis.IDENTITY, stool + Vector3(0.0, 0.225, 0.0)))
-		batch.cylinder(_wood, 0.18, 0.05, Transform3D(Basis.IDENTITY, stool + Vector3(0.0, 0.47, 0.0)))
+	FurnitureKit.steel_table(self, at, 0.0, Vector2(1.0, 0.7), Color(0.5, 0.42, 0.32))
+	var batch := MeshBatch.new()
+	batch.cylinder(MegablockKit.flat(Color(0.55, 0.5, 0.42)), 0.09, 0.05, Transform3D(Basis.IDENTITY, at + Vector3(0.2, 0.805, 0.05)), true, false, 16)
+	batch.box(MegablockKit.flat(Color(0.8, 0.76, 0.64)), Vector3(0.2, 0.01, 0.28), Transform3D(Basis(Vector3.UP, 0.4), at + Vector3(-0.25, 0.785, -0.05)), false)
 	batch.build(self, "Table")
+	GrimeKit.model(self, "SchoolChair_01", at + Vector3(-0.2, 0.0, 0.62), 180.0 + 12.0)
+	if _unit["occupant"] != "":
+		GrimeKit.model(self, "metal_stool_02", at + Vector3(0.5, 0.0, -0.62), 30.0)
 
 
 ## Whatever this tenant has that the others don't.
 func _build_extras() -> void:
 	var batch := MeshBatch.new()
 	if _room.has("rug"):
-		batch.quad(MegablockKit.flat(_room["rug"], 0.98), Vector2(1.6, 1.1), Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.4, 0.012, -2.2)))
+		var rug_color: Color = _room["rug"]
+		FurnitureKit.rug(self, Vector3(0.4, 0.0, -2.2), Vector2(1.6, 1.1), 4.0, rug_color, rug_color.lightened(0.35))
 	if _room.get("shrine", false):
 		# A shelf of candles under a tin aquila and a picture of the Emperor.
 		var shelf := Vector3(-0.2, 1.0, -DEPTH + 0.18)
@@ -241,6 +227,13 @@ func _build_extras() -> void:
 		for side: float in [-1.0, 1.0]:
 			batch.cylinder(_dark, 0.12, 0.06, Transform3D(Basis(Vector3.BACK, PI / 2.0), bar + Vector3(side * 0.55, 0.0, 0.0)))
 			batch.cylinder(_dark, 0.12, 0.06, Transform3D(Basis(Vector3.BACK, PI / 2.0), bar + Vector3(side * 0.47, 0.0, 0.0)))
+	if _room.get("terminal", false):
+		# A shift terminal from the Terminus, still logged in.
+		FurnitureKit.terminal(self, Vector3(1.0, 0.0, -6.55), 0.0, Color(0.35, 1.0, 0.55), "WESLAND TERMINUS\nSHIFT ROTA\n> TARKO J. LOADER 3\n> 0600-1700 D1-6\n> LATE: 3 DOCKED\n> EMPEROR PROTECTS", true)
+	if _room.get("tv", false):
+		# A set on the tool chest, angled at the weights bench.
+		GrimeKit.model(self, "metal_tool_chest", Vector3(-2.6, 0.0, -1.3), 90.0)
+		GrimeKit.model(self, "Television_01", Vector3(-2.6, 0.66, -1.3), 70.0, 0.75, false)
 	var bottles: int = _room.get("bottles", 0)
 	for k in bottles:
 		var row := floori(k / 3.0)
@@ -255,23 +248,24 @@ func _build_extras() -> void:
 	MegablockKit.litter(self, Vector3(0.5, 0.0, -4.0), 2.0, 8 if _unit["occupant"] == "" else 5, unit_id.hash())
 
 
-## One bare bulb on a flex in the middle of the ceiling.
+## An enamel shade on a flex in the middle of the ceiling.
 func _build_light() -> void:
 	var batch := MeshBatch.new()
 	var at := Vector3(0.3, HEIGHT - 0.55, -3.4)
-	batch.rod(_dark, 0.008, at + Vector3(0.0, 0.55, 0.0), at + Vector3(0.0, 0.06, 0.0))
-	batch.cylinder(_dark, 0.03, 0.05, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.05, 0.0)))
-	var bulb := MegablockKit.glow(Color(1.0, 0.82, 0.55), 3.5).duplicate() as StandardMaterial3D
-	batch.cylinder(bulb, 0.04, 0.09, Transform3D(Basis.IDENTITY, at + Vector3(0.0, -0.02, 0.0)))
-	batch.build(self, "Bulb", false)
+	# The HD enamel shade; its glass glows on its own.
+	var shade := GrimeKit.model(self, "hanging_industrial_lamp", at + Vector3(0.0, -0.05, 0.0), 0.0, 0.8, false)
+	var shade_top := GrimeKit.bounds_of(shade).end.y if shade else at.y
+	batch.rod(_dark, 0.008, at + Vector3(0.0, 0.55, 0.0), Vector3(at.x, shade_top, at.z))
+	batch.cylinder(_dark, 0.03, 0.05, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.53, 0.0)))
+	batch.build(self, "Flex", false)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.8, 0.55)
 	light.light_energy = 1.8
 	light.omni_range = 7.5
 	light.shadow_enabled = true
-	light.position = at + Vector3(0.0, -0.15, 0.0)
+	light.position = at + Vector3(0.0, -0.25, 0.0)
 	var kind := PracticalLight.Kind.FLUORESCENT if _unit["occupant"] == "" else PracticalLight.Kind.STEADY
-	add_child(PracticalLight.make(light, kind, bulb))
+	add_child(PracticalLight.make(light, kind))
 	# A little bounce off the floor so the corners aren't black.
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(0.6, 0.65, 0.7)
@@ -293,17 +287,14 @@ func _add_stashes() -> void:
 		var pos: Vector3 = STASH_SPOTS.get(key, Vector3(0.0, 0.0, -5.0))
 		match key:
 			"locker":
-				var face := Transform3D(Basis(Vector3.UP, -PI / 2.0), pos + Vector3(0.15, 0.0, 0.0))
-				batch.box(MegablockKit.metal_panel(Color(0.36, 0.4, 0.36)), Vector3(0.8, 1.95, 0.5), face * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.975, 0.0)))
-				batch.box(_dark, Vector3(0.02, 1.8, 0.02), face * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.95, 0.26)), false)
-				for k in 4:
-					batch.box(_dark, Vector3(0.3, 0.02, 0.01), face * Transform3D(Basis.IDENTITY, Vector3(-0.2, 1.65 + k * 0.05, 0.255)), false)
-				batch.box(MegablockKit.metal_panel(Color(0.7, 0.55, 0.28)), Vector3(0.04, 0.12, 0.04), face * Transform3D(Basis.IDENTITY, Vector3(0.08, 1.0, 0.27)), false)
+				FurnitureKit.locker_bank(self, pos + Vector3(0.15, 0.0, 0.0), -90.0, 1, Color(0.36, 0.4, 0.36), unit_id.substr(unit_id.length() - 2).to_int())
 				pos += Vector3(-0.35, 0.0, 0.0)
 			"footlocker":
-				batch.box(MegablockKit.metal_panel(Color(0.32, 0.34, 0.26)), Vector3(0.7, 0.4, 0.42), Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.2, 0.0)))
-				batch.box(_dark, Vector3(0.72, 0.03, 0.44), Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.33, 0.0)), false)
-				batch.box(MegablockKit.metal_panel(Color(0.6, 0.55, 0.45)), Vector3(0.06, 0.08, 0.03), Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.3, 0.23)), false)
+				batch.bevel_box(MegablockKit.metal_panel(Color(0.32, 0.34, 0.26)), Vector3(0.7, 0.4, 0.42), Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.2, 0.0)), 0.02)
+				batch.bevel_box(_dark, Vector3(0.72, 0.03, 0.44), Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.33, 0.0)), 0.008, false)
+				for side: float in [-1.0, 1.0]:
+					batch.bevel_box(FurnitureKit.bright_metal(), Vector3(0.08, 0.36, 0.43), Transform3D(Basis.IDENTITY, pos + Vector3(side * 0.24, 0.2, 0.0)), 0.006, false)
+				batch.bevel_box(MegablockKit.metal_panel(Color(0.6, 0.55, 0.45)), Vector3(0.06, 0.08, 0.03), Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.3, 0.23)), 0.006, false)
 			"tin":
 				batch.cylinder(MegablockKit.metal_panel(Color(0.55, 0.12, 0.1)), 0.09, 0.1, Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.08, 0.0)))
 				batch.cylinder(MegablockKit.metal_panel(Color(0.75, 0.58, 0.25)), 0.095, 0.015, Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.135, 0.0)))
