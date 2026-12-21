@@ -122,6 +122,7 @@ func _ready() -> void:
 	_build_noodle_stall(Vector3(-3.0, 0.0, -12.5))
 	_build_benches()
 	_build_east_stair()
+	_build_kings_stair()
 	Apartments.build_doors(self)
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
@@ -947,6 +948,14 @@ func _hauler(pos: Vector3, heading: float) -> void:
 func _build_east_stair() -> void:
 	var stair := EastStair.new()
 	stair.name = "EastStair"
+	add_child(stair)
+
+
+## The Kronos Kings' barricaded stair up to Floor 2, across the atrium from
+## the east stair's way out onto the first-floor gallery (KingsStair).
+func _build_kings_stair() -> void:
+	var stair := KingsStair.new()
+	stair.name = "KingsStair"
 	add_child(stair)
 
 

@@ -34,6 +34,10 @@ const HIT_HEIGHT := 1.35
 
 ## Multiplies every move's damage (enemies hit a little softer than MOVES).
 var damage_scale := 1.0
+## How far in front of the chest a blow lands, and how wide it sweeps: longer
+## with something in the hand (a King's metal pole).
+var reach := REACH
+var hit_radius := HIT_RADIUS
 
 var _body: CharacterBody3D
 var _stats: SurvivalStats
@@ -56,7 +60,6 @@ func bind(body: CharacterBody3D, stats: SurvivalStats, model: CharacterModel) ->
 	_body = body
 	_stats = stats
 	_model = model
-	_hit_shape.radius = HIT_RADIUS
 	for move: String in MOVES:
 		# The whoosh peaks as the fist reaches full stretch.
 		var peak: float = MOVES[move]["impact"] / PLAYBACK
@@ -136,8 +139,9 @@ func _start(opener := "") -> bool:
 func _land_hit(damage: float) -> void:
 	var space := _body.get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
+	_hit_shape.radius = hit_radius
 	params.shape = _hit_shape
-	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * HIT_HEIGHT + _forward * REACH)
+	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * HIT_HEIGHT + _forward * reach)
 	params.exclude = [_body.get_rid()]
 	var struck := false
 	for result in space.intersect_shape(params, 8):

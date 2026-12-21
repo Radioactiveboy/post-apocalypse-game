@@ -152,6 +152,12 @@ month: right now, the Kronos Kings.
   few have someone selling scraps off a table under a torn awning.
 - The Kings keep a lookout in the service alley just west of the gate hall,
   under a red lamp and their name sprayed on the wall.
+- On the first-floor gallery, across the atrium from the east stair, the
+  Kings have walled off the west stair up to Floor 2 with a gatehouse and a
+  steel gate. Two enforcers with scaffold poles take a **toll of 20 Kin**
+  from anyone going up. Up the stair is their gym, the block's old **Happy
+  Heights Wellness Centre**: a recessed sports hall whose basketball court
+  has been dug into fighting pits. **Brask**, the Crown of Floor 2, runs it.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,

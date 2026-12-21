@@ -303,6 +303,46 @@ const CONVERSATIONS := {
 		"bye": {"text": "Yeah. You are."},
 	},
 
+	"kings_crown": {
+		"start": {
+			"text": "You paid the toll. Good. Paying's the first thing a rat learns up here. Second thing is don't stare at the Kronos.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still here, rat? Watch, then. Watching's free.", "{name} sees you. {name} sees everything on two."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What.",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What is this place?", "next": "place"},
+				{"text": "Can I fight in the pits?", "next": "pits"},
+				{"text": "What's Kronos?", "next": "kronos"},
+				{"text": "I'll leave you to it.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Brask. Crown of Two. The King sits up on three. Down here, I'm what passes for him. Rook works for me. Everyone on this floor works for me.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"place": {
+			"text": "Corp built it so the shaft workers'd stay healthy enough to keep digging. Wellness centre. Ha. We kept the iron and dug up the floor. Every argument on our floors ends in one of those pits.",
+			"choices_from": "menu",
+		},
+		"pits": {
+			"text": "You? Reps fight Reps. Kings fight Kings. You're not even a Spotter. Put some meat on, come back, and maybe I'll let you bleed in the end pit for the lads.",
+			"set": "kings_pits_asked",
+			"choices_from": "menu",
+		},
+		"kronos": {
+			"text": "Strength in a pin. Corp made it for the crystal mines, three shifts on, no sleep. Now it's ours. Touch a tank and you'll find out how strong.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Mind the toll on the way back up."},
+	},
+
 	"drifter": {
 		"start": {
 			"text": ["What? I'm not buying anything.", "Another face. Don't see many new ones down here.", "If you're selling, I've got nothing. If you're buying, I've got less."],
