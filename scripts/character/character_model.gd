@@ -29,6 +29,16 @@ const BLEND_TIME := 0.2
 ## down to match the character's real speed, so the feet don't skate. Measured
 ## from the root motion of Quaternius' clips, scaled to the survivor's legs.
 const CLIP_SPEEDS := {"walk": 1.12, "run": 5.4}
+## Everyday movement from real motion capture (tools/character/mocap_clips.py),
+## shared by every character on the survivor's skeleton. Its Idle, Walk, Jog
+## and Run replace the model's own; the rest are there for use_clip().
+const MOTION_PATH := "res://assets/characters/motion.glb"
+## Ground speed (m/s) each motion clip was captured at, as mocap_clips.py
+## prints them.
+const MOTION_SPEEDS := {"Walk": 1.26, "Walk_Casual": 1.18, "Jog": 4.02, "Run": 6.79}
+## Below this speed a runner jogs, if the model has a jog.
+const JOG_BELOW := 5.4
+const STRIDES: Array[String] = ["walk", "jog", "run"]
 const MIN_PLAYBACK := 0.7
 const MAX_PLAYBACK := 2.0
 ## Jump_Start opens with a crouch; by the time it plays the body is already
@@ -102,14 +112,26 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 	if ACTION_NAMES.has(_current) and _anim.is_playing() and _anim.current_animation_position < _anim.current_animation_length - BLEND_TIME:
 		return  # Let a punch (or other one-shot) finish.
 	var state := _pick_state(horizontal_speed, on_floor, run_speed, vertical_speed)
+	if state == "run" and horizontal_speed < JOG_BELOW and _clips.has("jog"):
+		state = "jog"
 	if not _clips.has(state):
 		return
 	if state != _current:
+		# Walk, jog and run all start on the same foot, so one carries on
+		# from where in the stride the other left off.
+		var stride := -1.0
+		if state in STRIDES and _current in STRIDES and _clips[state].begins_with("motion/") and _anim.current_animation_length > 0.0:
+			stride = _anim.current_animation_position / _anim.current_animation_length
 		_current = state
 		_anim.play(_clips[state], BLEND_TIME)
 		if state == "jump":
 			_anim.seek(JUMP_START_SKIP, true)
-	var clip_speed: float = CLIP_SPEEDS.get(state, 0.0)
+		elif stride >= 0.0:
+			_anim.seek(stride * _anim.current_animation_length, true)
+	var clip: String = _clips[state]
+	var clip_speed: float = CLIP_SPEEDS.get("run" if state == "jog" else state, 0.0)
+	if clip.begins_with("motion/"):
+		clip_speed = MOTION_SPEEDS.get(clip.trim_prefix("motion/"), clip_speed if state != "idle" else 0.0)
 	_anim.speed_scale = clampf(horizontal_speed / clip_speed, MIN_PLAYBACK, MAX_PLAYBACK) if clip_speed > 0.0 else 1.0
 
 
@@ -181,7 +203,12 @@ func _load_model() -> void:
 	_clips["air"] = _find_clip(AIR_NAMES)
 	_clips["jump"] = _find_clip(JUMP_NAMES)
 	_clips["land"] = _find_clip(LAND_NAMES)
-	_load_extra_clips(model)
+	_load_clips(model, MOTION_PATH, "motion")
+	for state: String in ["idle", "walk", "jog", "run"]:
+		var clip := "motion/" + state.capitalize()
+		if _anim.has_animation(clip):
+			_clips[state] = clip
+	_load_clips(model, extra_clips_path, "extra")
 	for key: String in ACTION_NAMES:
 		var names: Array[String] = []
 		names.assign(ACTION_NAMES[key])
@@ -197,12 +224,13 @@ func _load_model() -> void:
 	update_locomotion(0.0, true, 1.0)
 
 
-## Copies the clips from `extra_clips_path` into the model's AnimationPlayer as
-## the "extra" library, pointing each track at the model's skeleton by bone name.
-func _load_extra_clips(model: Node3D) -> void:
-	if extra_clips_path == "" or not ResourceLoader.exists(extra_clips_path):
+## Copies the clips of the .glb at `clips_path` into the model's AnimationPlayer as
+## library `library`, pointing each track at the model's skeleton by bone name.
+## Clips that move none of this model's bones are left out.
+func _load_clips(model: Node3D, clips_path: String, library_name: String) -> void:
+	if clips_path == "" or not ResourceLoader.exists(clips_path):
 		return
-	var scene := load(extra_clips_path) as PackedScene
+	var scene := load(clips_path) as PackedScene
 	var skeleton := _find_skeleton(model)
 	if scene == null or skeleton == null:
 		return
@@ -225,8 +253,9 @@ func _load_extra_clips(model: Node3D) -> void:
 				else:
 					animation.track_set_path(track, NodePath("%s:%s" % [skeleton_path, bone]))
 			var short := clip.get_slice("/", clip.get_slice_count("/") - 1)
-			library.add_animation(short, animation)
-		_anim.add_animation_library("extra", library)
+			if animation.get_track_count() > 0:
+				library.add_animation(short, animation)
+		_anim.add_animation_library(library_name, library)
 	source.free()
 
 
@@ -315,16 +344,27 @@ func play_action_smooth(key: String, blend := 0.35) -> void:
 
 
 ## Swaps the clip behind a locomotion state ("idle", "walk", "run") for
-## another one, such as an NPC's own idle pose from extra_clips_path. Returns
-## false if the model has no clip called `clip` (alone or under "extra/").
+## another one, such as an NPC's own way of standing. Returns false if the
+## model has no clip called `clip` (in the motion clips, the extra ones or
+## its own, in that order).
 func use_clip(state: String, clip: String) -> bool:
 	if _anim == null:
 		return false
-	var full := clip if _anim.has_animation(clip) else "extra/" + clip
-	if not _anim.has_animation(full):
+	var full := ""
+	for candidate: String in ["motion/" + clip, "extra/" + clip, clip]:
+		if _anim.has_animation(candidate):
+			full = candidate
+			break
+	if full == "":
 		return false
 	_anim.get_animation(full).loop_mode = Animation.LOOP_LINEAR
 	_clips[state] = full
 	if _current == state:
 		_anim.play(full, BLEND_TIME * 2.0)
 	return true
+
+
+## Jumps the current clip to a random point, so a crowd doesn't move in step.
+func scatter_phase() -> void:
+	if _anim and _anim.is_playing() and _anim.current_animation_length > 0.0:
+		_anim.seek(randf() * _anim.current_animation_length, true)

@@ -36,9 +36,12 @@ Add an entry to `NpcCast.ATRIUM`:
 }
 ```
 
-- `idle` is how they stand about: `Idle_Stand`, `Idle_Arms_Crossed`,
-  `Idle_Hands_On_Hips`, `Idle_Hands_Behind` or `Idle_Weight_Shift`
-  (assets/characters/npc_clips.glb). NPCs walk with the calmer `Walk_Calm`.
+- `idle` is how they stand about, one of `Npc.IDLES`: `Idle`, `Idle_Tough`,
+  `Idle_Hands_On_Hips`, `Idle_Check_Watch`, `Idle_Smoke` (motion capture,
+  assets/characters/motion.glb), `Idle_Arms_Crossed` or `Idle_Hands_Behind`
+  (assets/characters/npc_clips.glb). Left out, they get one of the plainer
+  ones. NPCs walk with `Walk_Casual` and switch to `Idle_Talk` (explaining
+  with their hands) while the player talks to them.
 - `likes` are spot tasks from `NpcRoutine.TASKS`; repeat one to make it
   likelier. `"post": "cook"` pins someone to the first spot with that task
   for good (and lets them stand inside other collision, behind a counter).

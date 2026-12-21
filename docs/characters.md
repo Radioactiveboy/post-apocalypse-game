@@ -22,8 +22,22 @@ patches; `finish.py` bakes the jumper's 3D shape into texture space to tear its
 hem and sleeves), and `CharacterLook` draws torn cloth with an alpha cut-out on
 both sides, so skin and the garment's inside show through.
 
-Its animations are motion capture from Quaternius' Universal Animation Library
-(CC0), retargeted onto the MPFB rig by `tools/character/retarget.py`:
+Standing, walking and running are real motion capture from the CMU Graphics
+Lab Motion Capture Database (free for any use), put onto the MPFB rig by
+`tools/character/mocap.py` and kept in `assets/characters/motion.glb`, which
+every character on this skeleton shares:
+
+| Clip | CMU take | Used for |
+|---|---|---|
+| Idle | 18_08, listening before a conversation | standing |
+| Walk | 35_01 | walking (1.26 m/s at 1x) |
+| Jog | 16_45 | running slower than 5.4 m/s, such as the thug (4.02 m/s at 1x) |
+| Run | 143_01 | sprinting (6.79 m/s at 1x) |
+| Walk_Casual, Idle_Talk, Idle_Tough, Idle_Hands_On_Hips, Idle_Check_Watch, Idle_Smoke | 104_19, 18_08, 137_41, 80_28 | NPCs (see docs/npcs.md) |
+
+The rest are hand-animated clips from Quaternius' Universal Animation Library
+(CC0), retargeted by `tools/character/retarget.py` and stored in `player.glb`
+itself. Its Idle, Walk and Run are still in there but no longer play:
 
 | Clip | From UAL | Used for |
 |---|---|---|
@@ -47,7 +61,8 @@ whole character.
 Godot strips a trailing `_Loop` from clip names on import, which is why the
 crouch idle shows up as `Crouch`. `scripts/character/character_model.gd` scales
 playback to the character's ground speed (clamped to 0.7x-2x) so the feet don't
-skate; the player's walk speed (1.8 m/s) was picked to suit the walk clip.
+skate. Walk, jog and run all start on the left foot, so changing pace carries
+on from the same point in the stride.
 
 `scripts/character/character_look.gd` adds the shading glTF can't carry:
 subsurface scattering and red transmittance on skin (Forward+ only), glossy

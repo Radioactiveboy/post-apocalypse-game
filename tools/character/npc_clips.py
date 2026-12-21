@@ -1,20 +1,21 @@
-"""NPC clips, exported as clips only (assets/characters/npc_clips.glb).
+"""NPC-only poses, exported as clips only (assets/characters/npc_clips.glb).
 
-Standing idles (straight, hands on hips, hands behind back, weight on one leg)
-are posed here on player.glb's rig. Arms crossed and the walk come from
-Quaternius' hand-animated Universal Animation Library 1 and 2 (CC0),
-retargeted with retarget.py: UAL2's Idle_FoldArms_Loop for the arms and upper
-body over our own standing legs, and UAL1's upright Walk_Formal_Loop with
-loose hands.
-python npc_clips.py -- player.glb UAL1_Standard.glb UAL2_Standard.glb out.glb [UAL1_Standard_RM.glb]"""
+Everyday standing and walking is motion capture (mocap_clips.py). These two
+have no good take there:
+
+- Idle_Hands_Behind is posed here on player.glb's rig, breathing slowly.
+- Idle_Arms_Crossed is Idle_FoldArms_Loop from Quaternius' hand-animated
+  Universal Animation Library 2 (CC0), retargeted with retarget.py onto our
+  own standing legs and back.
+
+python npc_clips.py -- player.glb UAL2_Standard.glb out.glb"""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector, Quaternion, Matrix
 
 args = sys.argv[sys.argv.index("--") + 1:]
-src, ual1, ual2, out = args[:4]
-ual1_rm = args[4] if len(args) > 4 else ""
+src, ual2, out = args[:3]
 preview = ""
 import retarget
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -92,18 +93,8 @@ def with_(base, **kw):
     d = dict(base); d.update({k: v for k, v in kw.items()}); return d
 
 POSES = {
-    "Idle_Stand": with_(STAND, clavicle_l=V(1, -0.06, -0.38), upperarm_l=V(0.07, 0.06, -1), lowerarm_l=V(0.03, -0.22, -1),
-                        hand_l=V(0.0, -0.2, -1)),
-    "Idle_Hands_On_Hips": with_(STAND, clavicle_l=V(1, 0.02, -0.28), upperarm_l=V(0.6, 0.3, -0.8), lowerarm_l=V(-0.75, -0.2, -0.75),
-                                hand_l=V(-0.35, 0.25, -1), curl=0.7),
     "Idle_Hands_Behind": with_(STAND, clavicle_l=V(1, 0.06, -0.36), upperarm_l=V(0.12, 0.3, -1), lowerarm_l=V(-0.9, 0.22, -0.2),
                                hand_l=V(-1, 0.0, -0.25), curl=0.6),
-    "Idle_Weight_Shift": with_(STAND, hips=(0.035, 0.015), spine_01=V(-0.05, 0.02, 1), spine_03=V(-0.06, -0.02, 1), neck_01=V(0.02, -0.12, 1),
-                               thigh_l=V(-0.02, 0.0, -1), calf_l=V(0.0, 0.02, -1),
-                               thigh_r=V(-0.02, -0.12, -1), calf_r=V(-0.1, 0.12, -1), foot_r=V(-0.25, -1, -0.4),
-                               clavicle_l=V(1, -0.06, -0.38), upperarm_l=V(0.09, 0.06, -1), lowerarm_l=V(0.04, -0.2, -1), hand_l=V(0.0, -0.18, -1),
-                               upperarm_r=V(-0.06, 0.04, -1), lowerarm_r=V(-0.02, -0.26, -1), hand_r=V(0.0, -0.22, -1),
-                               no_mirror=("thigh_r", "calf_r", "foot_r")),
 }
 
 def breathe(spec, amount):
@@ -151,12 +142,6 @@ def hold(curves, values):
             for kp in curves[i].keyframe_points:
                 kp.co[1] = kp.handle_left[1] = kp.handle_right[1] = v
 
-FINGER_BEND = {"01": 0.6, "02": 1.0, "03": 0.8}
-def loose_hands(action, amount=0.35):
-    for bone, props in bone_curves(action).items():
-        if bone.split("_")[0] in ("index", "middle", "ring", "pinky") and "rotation_quaternion" in props:
-            hold(props["rotation_quaternion"], Quaternion(Vector((1, 0, 0)), amount * FINGER_BEND[bone.split("_")[1]]))
-
 LEGS = ("pelvis", "thigh", "calf", "foot", "ball")
 def stand_on(action, spec, also=()):
     """Puts a retargeted clip's upper body on our own standing legs. `also`
@@ -178,22 +163,6 @@ bpy.data.objects.remove(s2, do_unlink=True)
 # turns into a stoop, so the back, neck and head stay in the standing pose.
 stand_on(fold, STAND, also=("spine_01", "spine_02", "spine_03", "neck_01", "head"))
 clips.append(fold)
-
-# Walk: UAL1's upright formal walk, arms swinging a little less, hands loose.
-s1 = retarget.import_source(ual1)
-walk = retarget.retarget(arm, s1, "Walk_Formal_Loop", "Walk_Calm", True,
-                         pitch={"spine_01": 3, "spine_02": 4, "spine_03": 4, "neck_01": 8, "head": 9},
-                         soften={"clavicle": (0.8, 0.0), "upperarm": (0.8, 0.0), "lowerarm": (0.85, 0.0), "head": (0.6, 0.0)})
-bpy.data.objects.remove(s1, do_unlink=True)
-loose_hands(walk)
-clips.append(walk)
-if ual1_rm:
-    for a in [a for a in bpy.data.actions if a.name.startswith("UAL_")]:
-        bpy.data.actions.remove(a)
-    rm = retarget.import_source(ual1_rm)
-    scale = retarget._leg(arm.data.bones) / retarget._leg(rm.data.bones)
-    print("WALK_SPEED %.3f m/s" % (retarget.root_speed(rm, "Walk_Formal_Loop") * scale))
-    bpy.data.objects.remove(rm, do_unlink=True)
 
 # Export only the new clips on the armature.
 for o in list(bpy.data.objects):

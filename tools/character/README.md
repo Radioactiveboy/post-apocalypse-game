@@ -83,25 +83,45 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes
   vertices under each item (MPFB's delete groups plus a ray test along the
   skin's normals), then exports a full body and all items on the survivor rig.
 
-## NPC idles and walk
+## Everyday movement (motion capture)
 
 ```sh
-/tmp/bpyvenv/bin/python npc_clips.py -- ../../assets/characters/player.glb \
-    UAL1_Standard.glb UAL2_Standard.glb ../../assets/characters/npc_clips.glb [UAL1_Standard_RM.glb]
+/tmp/bpyvenv/bin/python mocap_clips.py -- ../../assets/characters/player.glb CMU_DIR ../../assets/characters/motion.glb
 ```
 
-The UAL files are Quaternius' Universal Animation Library 1 and 2 (Standard,
-CC0). The optional root-motion file is only used to print the walk's ground
-speed (1.13 m/s, which matches `CLIP_SPEEDS["walk"]`).
+Standing, walking, jogging, running and waiting about are real motion capture
+from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, free for
+any use; "The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217."), in Bruce
+Hahne's .bvh conversion. `CMU_DIR` is any folder; takes it lacks are
+downloaded from https://github.com/una-dinosauria/cmu-mocap.
 
-- Standing, hands on hips, hands behind the back and weight on one leg are
-  written as directions for each bone in world space (`POSES`), so they're
-  easy to read and tweak, each breathing over six seconds. The rig rests in
-  an A-pose, so every pose drops the clavicles as well as the arms; lowering
-  only the arms leaves square, padded-looking shoulders.
-- `Idle_Arms_Crossed` is UAL2's `Idle_FoldArms_Loop`, with the legs, back and
-  head held in our standing pose.
-- `Walk_Calm` is UAL1's upright `Walk_Formal_Loop`, with a little less arm
-  swing, the head lifted and loose hands instead of fists.
+- `mocap.py` reads a take, finds the stride of a walk (`cycle`) or the
+  stretch of a standing take (`window`) that loops best, bends it shut, and
+  bakes it onto our rig. Things it corrects on the way: CMU's added T-pose is
+  not how the actor really stood, so the torso's and legs' average tilt over
+  the clip is taken out; the collarbones drop when the arms hang (our rig
+  rests in an A-pose, and lowering only the arms leaves square shoulders);
+  fingers are given a relaxed curl (CMU captured none); the lower foot is
+  kept on the floor. Every stride starts on the left foot so walk, jog and
+  run can be swapped mid-stride.
+- `mocap_clips.py` lists which take becomes which clip (`CLIPS`) and prints
+  each walk's and run's ground speed, which goes in
+  `CharacterModel.MOTION_SPEEDS`.
+
+`CharacterModel` loads motion.glb for every character; its `Idle`, `Walk`,
+`Jog` and `Run` replace the model's own.
+
+## NPC-only poses
+
+```sh
+/tmp/bpyvenv/bin/python npc_clips.py -- ../../assets/characters/player.glb UAL2_Standard.glb ../../assets/characters/npc_clips.glb
+```
+
+Two ways of standing with no good take in CMU's library: `Idle_Hands_Behind`
+is written as directions for each bone in world space (`POSES`), breathing
+over six seconds, and `Idle_Arms_Crossed` is `Idle_FoldArms_Loop` from
+Quaternius' Universal Animation Library 2 (Standard, CC0), with the legs,
+back and head held in our standing pose.
 
 NPCs load them through `CharacterModel.extra_clips_path` and `use_clip()`.
