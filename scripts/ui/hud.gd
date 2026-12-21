@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Character card (headshot and survival icons), the interact marker and death screen.
+## Character card (headshot, health readout and survival gauges), the interact marker and death screen.
 ## Built in code; call bind() with the player's stats.
 
 var _stats: SurvivalStats
