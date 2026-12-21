@@ -72,6 +72,8 @@ static func build_visual(item_id: String) -> Node3D:
 			mesh = box
 		"lockpick":
 			return _lockpick_visual(material)
+		"imperial_kin":
+			return _kin_visual(material)
 		"scrap_pauldron":
 			var shell := SphereMesh.new()
 			shell.radius = 0.16
@@ -131,4 +133,30 @@ static func _lockpick_visual(material: StandardMaterial3D) -> Node3D:
 	grip_mesh.mesh = grip
 	grip_mesh.position = Vector3(-0.12, 0.0, 0.0)
 	root.add_child(grip_mesh)
+	return root
+
+
+## A short, slightly toppled stack of octagonal brass Kin chits.
+static func _kin_visual(material: StandardMaterial3D) -> Node3D:
+	material.metallic = 0.85
+	material.roughness = 0.35
+	var root := Node3D.new()
+	var chit := CylinderMesh.new()
+	chit.top_radius = 0.07
+	chit.bottom_radius = 0.07
+	chit.height = 0.018
+	chit.radial_segments = 8
+	chit.rings = 1
+	chit.material = material
+	for i in 5:
+		var piece := MeshInstance3D.new()
+		piece.mesh = chit
+		piece.position = Vector3(sin(i * 1.7) * 0.012, 0.009 + i * 0.019, cos(i * 2.3) * 0.012)
+		piece.rotation.y = i * 0.4
+		root.add_child(piece)
+	var loose := MeshInstance3D.new()
+	loose.mesh = chit
+	loose.position = Vector3(0.13, 0.03, 0.04)
+	loose.rotation = Vector3(0.0, 0.3, 1.2)
+	root.add_child(loose)
 	return root
