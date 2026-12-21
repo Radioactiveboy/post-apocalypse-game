@@ -43,7 +43,7 @@ WOMAN = {"speaker": 207, "carrier": 180.0}
 PERKY = {"speaker": 513, "carrier": 220.0}
 
 # (voice, text[, flags...]). Text can also be a list of segments, each
-# (text, semitones up, pause after, stretch, gain[, voice]), for a delivery the TTS
+# (text, semitones up, pause after, stretch, gain[, options]), for a delivery the TTS
 # won't give on its own. Flags: "cut" (pulled mid-word), "jingle" (a
 # cheery arpeggio instead of the chime). Happy Heights' PA still runs the corp's old recordings on a
 # loop, long after Dagbore pulled its people out, so most of it is out of
@@ -74,7 +74,7 @@ LINES = [
 		("Happy Heights!", 3.0, 0.3, 1.0, 1.0),
 		("A happy home for a", 2.0, 0.55, 1.1, 1.0),
 		# Then the flat man cuts in, slow and heavy.
-		("Grateful workforce.", 0.0, 0.0, 1.6, 1.2, MAN),
+		("Grateful workforce.", 0.0, 0.0, 1.4, 1.2, {"voice": MAN, "robot": 0.6}),
 	], "jingle"),
 ]
 
@@ -138,11 +138,14 @@ def speak(tts: PiperVoice, voice: dict, text: str | list) -> np.ndarray:
 def speak_segments(tts: PiperVoice, voice: dict, segments: list) -> np.ndarray:
 	"""Each segment spoken separately, pitched up by its semitones (synthesised
 	that much slower, then sped up, so its length holds), stretched, made
-	louder or softer, and followed by its pause. A segment can name another
-	voice to speak it."""
+	louder or softer, and followed by its pause. Options: "voice", another
+	voice to speak it; "robot", how much of it to vocode (0-1) on top of the
+	usual blend."""
 	parts = []
 	for text, semitones, pause, stretch, gain, *other in segments:
-		speaker = (other[0] if other else voice)["speaker"]
+		options: dict = other[0] if other else {}
+		seg_voice: dict = options.get("voice", voice)
+		speaker = seg_voice["speaker"]
 		ratio = 2.0 ** (semitones / 12.0)
 		config = SynthesisConfig(speaker_id=speaker, length_scale=1.05 * stretch * ratio,
 			noise_scale=0.8, noise_w_scale=1.0)
@@ -150,6 +153,10 @@ def speak_segments(tts: PiperVoice, voice: dict, segments: list) -> np.ndarray:
 		audio = signal.resample(audio, int(len(audio) * SR / tts.config.sample_rate / ratio))
 		loud = np.nonzero(np.abs(audio) > 0.02 * np.max(np.abs(audio)))[0]
 		audio = audio[max(0, loud[0] - 200):loud[-1] + 200]
+		robot = float(options.get("robot", 0.0))
+		if robot > 0.0:
+			audio = normalise(audio, 1.0)
+			audio = robot * normalise(vocode(audio, seg_voice["carrier"]), 1.0) + (1.0 - robot) * audio
 		parts += [normalise(audio, gain), np.zeros(int(pause * SR))]
 	return np.concatenate(parts)
 
