@@ -5,15 +5,17 @@ extends Node3D
 ## east stair comes out. The Kings have walled it off. A gatehouse of cast
 ## concrete buttresses, a spiked I-beam lintel, sandbags and razor wire
 ## stands out on the gallery round a steel gate, and two enforcers with
-## metal poles (KingsEnforcer) mind it. Twenty Kin and the gate slides open
-## (KingsToll); refuse and try to push through, and they'll put you on the
-## floor.
+## metal poles (KingsEnforcer) mind it. Pay either of them twenty Kin
+## (KingsGuardTalk, KingsToll) and the gate slides open, and they send you
+## up to see Brask; refuse and try to push through, and they'll put you on
+## the floor.
 ##
 ## Inside, the stair is a dog-leg like the east stair's: a lower flight
 ## back into the block to a half landing, an upper flight turning back
 ## toward the atrium, and a landing at Floor 2 level over the gate room,
 ## where the gym's double doors (an AreaDoor into KingsGym) are in the end
-## wall.
+## wall, and a doorway (F2_DOOR) leads out onto the Floor 2 gallery
+## (SecondFloor).
 ##
 ## Built in the west side's frame (Megablock.side_frame(SIDE)), moved
 ## X_OFFSET along the side to clear the rusty riser up the fronts: local +Z
@@ -38,6 +40,10 @@ const INNER_Z := FACADE_Z + 0.4
 ## side's own frame) open.
 const OPENING := Vector2(-1.5, 1.5)
 const FRONT_GAP := Vector2(OPENING.x + X_OFFSET, OPENING.y + X_OFFSET)
+## The door from the Floor 2 landing out onto the Floor 2 gallery, straight
+## ahead off the top of flight B; SecondFloor and Tower leave F2_GAP open.
+const F2_DOOR := Vector2(0.6, 2.6)
+const F2_GAP := Vector2(F2_DOOR.x + X_OFFSET, F2_DOOR.y + X_OFFSET)
 const LINTEL := FirstFloor.LINTEL_Y - FLOOR_Y
 const WALL := 0.3
 ## Inner faces of the stair hall's side walls.
@@ -64,8 +70,8 @@ const GYM_DOOR_Z := 23.1
 const GYM_DOOR_WIDTH := 2.0
 ## Where each enforcer stands (local, on the gallery), and who he is.
 const GUARDS: Array = [
-	[Vector3(-2.1, 0.0, 19.7), {"seed": 5101, "race": "caucasian", "age": 0.45, "skin": "face_tattoos"}, Color(0.3, 0.27, 0.25), 1.1, 1.3],
-	[Vector3(2.1, 0.0, 19.7), {"seed": 5133, "race": "african", "age": 0.35}, Color(0.1, 0.09, 0.08), 1.13, 1.34],
+	[Vector3(-2.1, 0.0, 19.8), {"seed": 5101, "race": "caucasian", "age": 0.45, "skin": "face_tattoos"}, Color(0.3, 0.27, 0.25), 1.1, 1.3],
+	[Vector3(2.1, 0.0, 19.8), {"seed": 5133, "race": "african", "age": 0.35}, Color(0.1, 0.09, 0.08), 1.13, 1.34],
 ]
 
 var _concrete: Material
@@ -88,12 +94,16 @@ func _ready() -> void:
 	_build_flights()
 	_build_top_landing()
 	_build_gym_doors()
+	_build_f2_door()
 	_build_gatehouse()
 	_build_gate()
 	_build_dressing()
 	_build_lights()
 	_add_toll()
 	_add_people.call_deferred()
+	# Paid on an earlier visit: the Kings remember.
+	if DialogueState.has_flag(KingsToll.PAID_FLAG):
+		_open_now()
 
 
 ## True once the toll's been paid (or the gate forced): the gate's open.
@@ -118,17 +128,32 @@ func _build_shell() -> void:
 	batch.box(_concrete, Vector3(HALL_X.y - HALL_X.x + WALL * 2.0, height, WALL), _at(Vector3(0.0, bottom + height / 2.0, BACK_Z + WALL / 2.0)))
 	batch.box(_concrete, Vector3(HALL_X.y - HALL_X.x + WALL * 2.0, 0.3, depth + 0.4), _at(Vector3(0.0, ROOF_Y + 0.15, mid_z - 0.2)))
 	# The Floor 2 front over the landing (Tower draws it; FirstFloor has the
-	# first floor's), so the camera stays in.
-	batch.add_solid(Vector3(HALL_X.y - HALL_X.x + WALL * 2.0, ROOF_Y - TOP_Y, 0.4), _at(Vector3(0.0, (TOP_Y + ROOF_Y) / 2.0, FACADE_Z + 0.2)))
-	# Inside face of the fronts, so the hall doesn't show Tower's back faces.
-	for span: Vector2 in [Vector2(HALL_X.x, OPENING.x), Vector2(OPENING.y, HALL_X.y)]:
-		batch.box(_concrete, Vector3(span.y - span.x, ROOF_Y - FLOOR_Y, 0.1), _at(Vector3((span.x + span.y) / 2.0, (FLOOR_Y + ROOF_Y) / 2.0, INNER_Z - 0.05)), false)
-	batch.box(_concrete, Vector3(OPENING.y - OPENING.x, ROOF_Y - FLOOR_Y - LINTEL, 0.1), _at(Vector3(0.0, FLOOR_Y + LINTEL + (ROOF_Y - FLOOR_Y - LINTEL) / 2.0, INNER_Z - 0.05)), false)
+	# first floor's), so the camera stays in, with the way out onto the
+	# Floor 2 gallery cut through it.
+	var full := Vector2(HALL_X.x - WALL, HALL_X.y + WALL)
+	for span in FirstFloor.spans_between(full.x, full.y, [F2_DOOR] as Array[Vector2]):
+		batch.add_solid(Vector3(span.y - span.x, ROOF_Y - TOP_Y, 0.4), _at(Vector3((span.x + span.y) / 2.0, (TOP_Y + ROOF_Y) / 2.0, FACADE_Z + 0.2)))
+	batch.add_solid(Vector3(F2_DOOR.y - F2_DOOR.x, ROOF_Y - TOP_Y - LINTEL, 0.4), _at(Vector3((F2_DOOR.x + F2_DOOR.y) / 2.0, TOP_Y + LINTEL + (ROOF_Y - TOP_Y - LINTEL) / 2.0, FACADE_Z + 0.2)))
+	# Inside face of the fronts, so the hall doesn't show Tower's back faces:
+	# round the gate below, round the Floor 2 door above.
+	for level: Array in [[FLOOR_Y, TOP_Y, OPENING], [TOP_Y, ROOF_Y, F2_DOOR]]:
+		var bottom_y: float = level[0]
+		var top_y: float = level[1]
+		var gap: Vector2 = level[2]
+		for span: Vector2 in [Vector2(HALL_X.x, gap.x), Vector2(gap.y, HALL_X.y)]:
+			batch.box(_concrete, Vector3(span.y - span.x, top_y - bottom_y, 0.1), _at(Vector3((span.x + span.y) / 2.0, (bottom_y + top_y) / 2.0, INNER_Z - 0.05)), false)
+		batch.box(_concrete, Vector3(gap.y - gap.x, top_y - bottom_y - LINTEL, 0.1), _at(Vector3((gap.x + gap.y) / 2.0, bottom_y + LINTEL + (top_y - bottom_y - LINTEL) / 2.0, INNER_Z - 0.05)), false)
 	# Ribbed panels up the side walls: the brutalist rhythm of the place.
+	# Round the gym doors they stop under the landing, so they don't run
+	# through the door frame.
+	var door_span := Vector2(GYM_DOOR_Z - GYM_DOOR_WIDTH / 2.0 - 0.45, GYM_DOOR_Z + GYM_DOOR_WIDTH / 2.0 + 0.45)
 	for x: float in [HALL_X.x + 0.06, HALL_X.y - 0.06]:
 		var z := INNER_Z + 0.9
 		while z < BACK_Z - 0.4:
-			batch.box(_concrete, Vector3(0.12, ROOF_Y - FLOOR_Y - 0.2, 0.22), _at(Vector3(x, (FLOOR_Y + ROOF_Y) / 2.0, z)), false)
+			var top := ROOF_Y - 0.1
+			if x < 0.0 and z > door_span.x and z < door_span.y:
+				top = TOP_Y - 0.35
+			batch.box(_concrete, Vector3(0.12, top - FLOOR_Y - 0.1, 0.22), _at(Vector3(x, (FLOOR_Y + 0.1 + top) / 2.0, z)), false)
 			z += 1.6
 	batch.build(self, "Shell")
 
@@ -250,6 +275,34 @@ func _build_gym_doors() -> void:
 	add_child(door)
 
 
+## The way out from the Floor 2 landing onto the Floor 2 gallery: a
+## doorway through the fronts (SecondFloor and Tower leave it open), framed
+## in steel both sides, the crown sprayed beside it out on the gallery.
+func _build_f2_door() -> void:
+	var batch := MeshBatch.new()
+	var mid := (F2_DOOR.x + F2_DOOR.y) / 2.0
+	var width := F2_DOOR.y - F2_DOOR.x
+	# Tower's front is cut to the slab below; fill the threshold.
+	batch.box(_floor, Vector3(width, 0.5, INNER_Z - FACADE_Z + 0.02), _at(Vector3(mid, TOP_Y - 0.25, (FACADE_Z + INNER_Z) / 2.0)), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(width, 0.02, 0.3), _at(Vector3(mid, TOP_Y + 0.005, (FACADE_Z + INNER_Z) / 2.0)), false)
+	for face_z: float in [FACADE_Z - 0.06, INNER_Z + 0.06]:
+		for x: float in [F2_DOOR.x - 0.1, F2_DOOR.y + 0.1]:
+			batch.box(_dark, Vector3(0.2, LINTEL, 0.14), _at(Vector3(x, TOP_Y + LINTEL / 2.0, face_z)), false)
+		batch.box(MegablockKit.hazard_stripes(), Vector3(width + 0.4, 0.2, 0.14), _at(Vector3(mid, TOP_Y + LINTEL + 0.1, face_z)), false)
+	BrutalistKit.crown_tag(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(F2_DOOR.y + 1.4, TOP_Y + 1.9, FACADE_Z - 0.02)), 1.3)
+	batch.build(self, "Floor2Door")
+	for entry: Array in [["KINGS' STAIR  ·  GYM", FACADE_Z - 0.14, PI], ["FLOOR 2", INNER_Z + 0.14, 0.0]]:
+		var label := Label3D.new()
+		label.text = entry[0]
+		label.font_size = 40
+		label.pixel_size = 0.0045
+		label.outline_size = 0
+		label.modulate = Color(0.95, 0.3, 0.2) if entry[2] == PI else Color(0.95, 0.82, 0.55)
+		label.position = Vector3(mid, TOP_Y + LINTEL + 0.45, entry[1])
+		label.rotation.y = entry[2]
+		add_child(label)
+
+
 ## Where leaving the gym puts the player (world space): on the landing,
 ## facing the doors' way out (down the stairs side).
 func gym_exit() -> Transform3D:
@@ -295,9 +348,10 @@ func _build_gatehouse() -> void:
 	words.position = plate.origin + Vector3(0.0, 0.0, -0.03)
 	words.rotation.y = PI
 	add_child(words)
-	# Concrete road barriers angled out on the gallery, either side.
-	for side: float in [-1.0, 1.0]:
-		GrimeKit.model(self, "concrete_road_barrier_02", Vector3(side * 5.3, FLOOR_Y, 20.4), side * 70.0)
+	# Jersey barriers along the fronts either side, out of the way: the
+	# gallery in front of the gate stays clear to walk along.
+	FurnitureKit.jersey_barrier(self, Vector3(-5.3, FLOOR_Y, 20.75), 0.0, 1.8)
+	FurnitureKit.jersey_barrier(self, Vector3(4.6, FLOOR_Y, 20.75), 0.0, 1.6)
 
 
 ## Two leaves of welded plate and bar, sliding apart into the fronts.
@@ -334,6 +388,14 @@ func _build_gate() -> void:
 		_gate.append(leaf)
 
 
+## The gate already open, no fuss.
+func _open_now() -> void:
+	_gate_open = true
+	var half := (OPENING.y - OPENING.x) / 2.0
+	for i in _gate.size():
+		_gate[i].position.x = (-1.0 if i == 0 else 1.0) * (half / 2.0 + half - 0.12)
+
+
 ## Opens the gate: each leaf slides into the wall on its side.
 func open_gate() -> void:
 	if _gate_open:
@@ -363,24 +425,19 @@ func _build_dressing() -> void:
 	batch.box(MegablockKit.metal_panel(Color(0.5, 0.15, 0.1)), Vector3(0.36, 0.14, 0.24), _at(table + Vector3(-0.3, 0.88, 0.0)), false)
 	BrutalistKit.kronos_tank(batch, _at(Vector3(2.65, FLOOR_Y, 23.6)))
 	BrutalistKit.kronos_tank(batch, _at(Vector3(2.7, FLOOR_Y, 22.9)), 0.9)
-	# A bench press out on the gallery, where the guards pass the time.
-	var bench := Vector3(-5.9, FLOOR_Y, 19.4)
-	batch.box(MegablockKit.flat(Color(0.12, 0.05, 0.04), 0.6), Vector3(0.35, 0.1, 1.3), _at(bench + Vector3(0.0, 0.48, 0.0)))
-	batch.box(_dark, Vector3(0.08, 0.44, 0.08), _at(bench + Vector3(0.0, 0.22, 0.5)), false)
-	batch.box(_dark, Vector3(0.08, 0.44, 0.08), _at(bench + Vector3(0.0, 0.22, -0.5)), false)
-	for side: float in [-1.0, 1.0]:
-		batch.box(_dark, Vector3(0.06, 1.15, 0.06), _at(bench + Vector3(side * 0.55, 0.575, -0.55)), false)
-	BrutalistKit.barbell(batch, _at(bench + Vector3(0.0, 1.12, -0.55)), 1.9, 2)
+	# Their iron, kept tight against the fronts so the gallery stays clear:
+	# a barbell on the floor and a stack of plates.
+	BrutalistKit.barbell(batch, _at(Vector3(-9.6, FLOOR_Y + 0.22, 20.85)), 1.6, 2)
 	for k in 3:
-		BrutalistKit.weight_plate(batch, Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(-7.0, FLOOR_Y + 0.03 + k * 0.055, 20.5)), 0.25 - k * 0.03)
+		BrutalistKit.weight_plate(batch, Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(5.85, FLOOR_Y + 0.03 + k * 0.055, 20.8)), 0.25 - k * 0.03)
 	# The crown, big, sprayed on the fronts either side of the gatehouse.
 	for x: float in [-6.8, 5.4]:
 		BrutalistKit.crown_tag(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(x, FLOOR_Y + 2.4, FACADE_Z - 0.03)), 1.6)
 	batch.build(self, "Dressing")
-	GrimeKit.burn_barrel(self, Vector3(4.4, FLOOR_Y, 19.4))
+	GrimeKit.burn_barrel(self, Vector3(-8.1, FLOOR_Y, 20.65))
 	MegablockKit.barrel(self, Vector3(-2.75, FLOOR_Y, 23.4), 20.0)
 	MegablockKit.crate(self, Vector3(-2.5, FLOOR_Y, 22.3), 8.0, "military")
-	MegablockKit.decal(self, "scorch", Vector3(4.4, FLOOR_Y + 0.01, 19.4), Vector3(1.8, 0.1, 1.8))
+	MegablockKit.decal(self, "scorch", Vector3(-8.1, FLOOR_Y + 0.01, 20.4), Vector3(1.8, 0.1, 1.8))
 	MegablockKit.decal(self, "dirt", Vector3(0.0, FLOOR_Y + 0.01, 19.8), Vector3(5.0, 0.1, 2.2))
 	MegablockKit.litter(self, Vector3(0.0, FLOOR_Y, 19.6), 3.0, 20, 3103)
 
@@ -411,8 +468,8 @@ func _add_toll() -> void:
 	var toll := KingsToll.new()
 	toll.name = "Toll"
 	toll.stair = self
-	toll.position = Vector3(0.0, FLOOR_Y, PIER_FRONT - 0.4)
-	toll.size = Vector3(OPENING.y - OPENING.x + 0.6, 2.4, 1.8)
+	toll.position = Vector3(0.0, FLOOR_Y, PIER_FRONT + 0.3)
+	toll.size = Vector3(OPENING.y - OPENING.x, 2.4, 1.6)
 	add_child(toll)
 
 
@@ -442,6 +499,12 @@ func _add_people() -> void:
 		if player:
 			guard.bind(player, player.get("stats"))
 		_guards.append(guard)
+		# You pay the men, not the gate.
+		var talk := KingsGuardTalk.new()
+		talk.name = "Talk"
+		talk.guard = guard
+		talk.toll = get_node_or_null("Toll") as KingsToll
+		guard.add_child(talk)
 		var bar := EnemyHealthBar.new()
 		bar.name = "KingsEnforcerBar%d" % (i + 1)
 		bar.row = i

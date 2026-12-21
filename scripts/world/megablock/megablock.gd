@@ -118,6 +118,9 @@ func _ready() -> void:
 	var first_floor := FirstFloor.new()
 	first_floor.name = "FirstFloor"
 	add_child(first_floor)
+	var second_floor := SecondFloor.new()
+	second_floor.name = "SecondFloor"
+	add_child(second_floor)
 	_build_memorial()
 	_build_noodle_stall(Vector3(-3.0, 0.0, -12.5))
 	_build_benches()

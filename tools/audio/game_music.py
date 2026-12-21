@@ -1,24 +1,27 @@
 """Renders the in-game music: layered loops that GameMusic mixes live.
 
-Gentle, rainy-night synthwave in D minor at 86 BPM, in three stems that all
-start on the same downbeat, so any mix of them stays in time and in key:
+Gentle, rainy-night synthwave, as a handful of songs (see SONGS) that GameMusic
+plays in turn. Each song is three stems that all start on the same downbeat,
+so any mix of them stays in time and in key ("hive" shown; the others are
+<song>_bed.ogg and so on):
 
     hive_bed.ogg      16 bars. Warm pad and sub bass: always playing.
-    hive_explore.ogg  64 bars. Exploring: glassy FM arpeggio, a soft lo-fi
-                      beat, electric piano and a slow, sad lead, in sections
-                      so it doesn't wear thin. The bed loops four times under it.
-    hive_combat.ogg   16 bars. Fighting: a drum and bass break at double time
-                      (172), a growling reese bass, a fast arpeggio and stabs.
+    hive_explore.ogg  64 bars. Exploring: glassy FM arpeggio, a soft beat,
+                      electric piano and a slow, sad lead, in sections so it
+                      doesn't wear thin. The bed loops four times under it.
+    hive_combat.ogg   16 bars. Fighting: a drum and bass break at double time,
+                      a growling reese bass, a fast arpeggio and stabs.
 
-Plus two one-shot stingers: combat_start.ogg (a low hit as a fight breaks
-out) and combat_end.ogg (a glassy chord when the fight is won).
+Plus two one-shot stingers per song, in its key: combat_start.ogg (a low hit
+as a fight breaks out) and combat_end.ogg (a glassy chord when the fight is
+won); songs other than hive prefix them with their name.
 
 Each loop's reverb and delay tails are folded back onto its start, so the files
 loop without a gap. A preview of exploring sliding into a fight and back can be
 written too (see --preview).
 
     pip install numpy scipy
-    python3 tools/audio/game_music.py assets/audio/music [--preview out.ogg]
+    python3 tools/audio/game_music.py assets/audio/music [--songs hive ash] [--preview out.ogg]
 
 Needs ffmpeg with libvorbis. Everything is synthesised here, so the output has
 no third-party samples or licences attached. Shares its synth voices with
@@ -26,6 +29,7 @@ menu_music.py.
 """
 
 import argparse
+import dataclasses
 import subprocess
 import sys
 import tempfile
@@ -62,6 +66,138 @@ CHORDS = [
 ]
 
 
+# Exploring melody, D minor, in (note, beats); 0 is a rest. Sixteen bars.
+MELODY = [
+	(69, 3), (72, 1), (74, 4),
+	(72, 2), (70, 2), (69, 4),
+	(67, 3), (69, 1), (70, 2), (74, 2),
+	(73, 6), (0, 2),
+	(69, 3), (72, 1), (77, 4),
+	(76, 2), (72, 2), (74, 4),
+	(70, 3), (69, 1), (67, 2), (65, 2),
+	(64, 4), (69, 4),
+]
+
+
+@dataclasses.dataclass
+class Song:
+	"""One song's key, tempo and arrangement. All chord lists are eight chords of
+	two bars (16 bars), and melodies are 64 beats."""
+	name: str
+	bpm: float
+	tonic: int  # Low root (MIDI), for the bell and the stingers.
+	arp_root: int  # Arpeggios spread up two octaves from here.
+	chords: list
+	melody: list
+	seed: int
+	beat: str = "lofi"  # Exploring beat: lofi, halftime or pulse.
+	arp_order: tuple = (0, 2, 4, 3, 1, 3, 5, 2)  # Eighths, or sixteenths if 16 long.
+	lead: str = "cs"  # cs (brassy synth), glass (bells) or epiano.
+	combat_kicks: tuple = (0, 10)  # 16ths of each half bar of the break.
+	combat_order: tuple = (0, 2, 4, 2, 5, 2, 4, 1, 0, 3, 5, 3, 4, 2, 1, 2)
+	prefix: str = ""  # Before the stinger file names.
+
+
+SONGS = {
+	# Rainy-night synthwave, D minor: the original.
+	"hive": Song("hive", 86.0, 38, 62, CHORDS, MELODY, 86),
+	# Slower and lower, E minor: a half-time beat, heavy and patient.
+	"undercroft": Song(
+		"undercroft", 76.0, 40, 64,
+		[
+			(40, [50, 54, 55, 59, 62], None),  # Em9
+			(36, [48, 52, 55, 59, 64], None),  # Cmaj7
+			(45, [48, 52, 55, 57, 59], None),  # Am9
+			(47, [52, 54, 57, 59, 64], [51, 54, 57, 59, 63]),  # B7sus4 -> B7
+			(40, [50, 54, 55, 59, 62], None),  # Em9
+			(43, [50, 54, 55, 59, 62], None),  # Gmaj7
+			(36, [52, 54, 55, 59, 64], None),  # Cmaj7#11
+			(47, [52, 54, 59, 64, 66], [51, 54, 59, 63, 66]),  # Bsus4 -> B
+		],
+		[
+			(71, 4), (74, 2), (72, 2),
+			(71, 6), (67, 2),
+			(69, 3), (71, 1), (72, 4),
+			(71, 2), (69, 2), (66, 4),
+			(67, 3), (71, 1), (76, 4),
+			(74, 2), (71, 2), (74, 4),
+			(78, 4), (76, 2), (72, 2),
+			(71, 4), (75, 2), (71, 2),
+		],
+		76, beat="halftime", arp_order=(0, 3, 1, 4, 2, 5, 3, 1),
+		combat_kicks=(0, 3, 10), combat_order=(0, 3, 5, 3, 0, 2, 4, 2, 1, 3, 5, 4, 3, 2, 0, 1),
+		prefix="undercroft_"),
+	# Brighter and driving, F minor: four-on-the-floor and a bell melody.
+	"neon": Song(
+		"neon", 90.0, 41, 65,
+		[
+			(41, [53, 56, 60, 63, 67], None),  # Fm9
+			(39, [51, 53, 58, 63, 65], [51, 55, 58, 63, 67]),  # Ebsus2 -> Eb
+			(37, [49, 53, 56, 60, 65], None),  # Dbmaj7
+			(39, [51, 53, 58, 63, 65], [51, 55, 58, 63, 67]),  # Ebsus2 -> Eb
+			(41, [53, 56, 60, 63, 67], None),  # Fm9
+			(44, [51, 56, 60, 63, 67], None),  # Abmaj7
+			(46, [49, 53, 56, 58, 60], None),  # Bbm9
+			(36, [53, 55, 60, 65, 67], [52, 55, 58, 60, 64]),  # Csus4 -> C7
+		],
+		[
+			(72, 2), (75, 2), (77, 3), (75, 1),
+			(70, 4), (72, 2), (75, 2),
+			(77, 3), (75, 1), (72, 4),
+			(70, 6), (0, 2),
+			(72, 2), (75, 2), (80, 3), (79, 1),
+			(79, 4), (75, 2), (72, 2),
+			(73, 3), (72, 1), (70, 2), (68, 2),
+			(67, 2), (70, 2), (76, 4),
+		],
+		90, beat="pulse", lead="glass",
+		arp_order=(0, 2, 4, 2, 1, 3, 5, 3, 0, 2, 4, 6, 5, 3, 2, 1),
+		combat_order=(0, 4, 2, 4, 1, 4, 3, 5, 0, 4, 2, 4, 5, 3, 2, 1),
+		prefix="neon_"),
+	# Wistful, G dorian: a lo-fi beat with the tune on electric piano.
+	"ash": Song(
+		"ash", 80.0, 43, 67,
+		[
+			(43, [53, 55, 57, 58, 62], None),  # Gm9
+			(36, [52, 55, 58, 60, 62], None),  # C9
+			(43, [53, 55, 57, 58, 62], None),  # Gm9
+			(36, [52, 55, 58, 60, 62], None),  # C9
+			(39, [51, 55, 58, 62, 67], None),  # Ebmaj7
+			(41, [53, 57, 60, 62, 65], None),  # F6
+			(38, [50, 53, 57, 60, 62], None),  # Dm7
+			(38, [50, 55, 57, 62, 67], [50, 54, 57, 62, 66]),  # Dsus4 -> D
+		],
+		[
+			(74, 3), (72, 1), (70, 2), (69, 2),
+			(70, 3), (72, 1), (76, 4),
+			(74, 3), (77, 1), (74, 2), (72, 2),
+			(70, 6), (0, 2),
+			(70, 2), (74, 2), (79, 4),
+			(77, 3), (74, 1), (72, 4),
+			(69, 3), (72, 1), (77, 2), (76, 2),
+			(74, 4), (66, 2), (69, 2),
+		],
+		80, lead="epiano", arp_order=(0, 4, 2, 5, 1, 4, 3, 2), combat_kicks=(0, 6, 10),
+		combat_order=(0, 2, 5, 2, 4, 2, 3, 1, 0, 2, 5, 2, 4, 3, 2, 1),
+		prefix="ash_"),
+}
+SONG = SONGS["hive"]
+
+
+def use(song: Song) -> None:
+	"""Makes this the song every render below plays: its tempo, chords, tune
+	and noise seed."""
+	global SONG, BPM, BEAT, SIXTEENTH, BAR, CHORDS, MELODY, RNG
+	SONG = song
+	BPM = song.bpm
+	BEAT = 60.0 / BPM
+	SIXTEENTH = BEAT / 4.0
+	BAR = BEAT * 4.0
+	CHORDS = song.chords
+	MELODY = song.melody
+	RNG = np.random.default_rng(song.seed)
+
+
 def chord(bar: int) -> tuple[int, list[int]]:
 	"""(bass note, pad notes) for a bar."""
 	bass, first, second = CHORDS[(bar // 2) % len(CHORDS)]
@@ -71,8 +207,9 @@ def chord(bar: int) -> tuple[int, list[int]]:
 def scale_notes(bar: int) -> list[int]:
 	"""The bar's chord tones spread over two octaves, for arpeggios."""
 	_, notes = chord(bar)
+	root = SONG.arp_root
 	tones = sorted({n % 12 for n in notes})
-	out = [62 + ((t - 62) % 12) for t in tones]
+	out = [root + ((t - root) % 12) for t in tones]
 	out = sorted(out) + sorted(n + 12 for n in out)
 	return out
 
@@ -349,17 +486,74 @@ def render_bed() -> np.ndarray:
 	return stem.render(reverb_ir(6.0, 4.5), 0.6)
 
 
-# Exploring melody, D minor, in (note, beats); 0 is a rest. Sixteen bars.
-MELODY = [
-	(69, 3), (72, 1), (74, 4),
-	(72, 2), (70, 2), (69, 4),
-	(67, 3), (69, 1), (70, 2), (74, 2),
-	(73, 6), (0, 2),
-	(69, 3), (72, 1), (77, 4),
-	(76, 2), (72, 2), (74, 4),
-	(70, 3), (69, 1), (67, 2), (65, 2),
-	(64, 4), (69, 4),
-]
+def explore_beat(stem: Stem, bar: int, kick: np.ndarray, rim_: np.ndarray) -> None:
+	"""One bar of the song's exploring beat (with a lighter bar every 8 for a
+	breath)."""
+	base = bar * BAR
+	sparse = bar % 8 == 7
+	style = SONG.beat
+	if style == "halftime":
+		kicks = [0.0, 2.75] if not sparse else [0.0]
+		snaps = [2] if not sparse else []
+	elif style == "pulse":
+		kicks = [0.0, 1.0, 2.0, 3.0] if not sparse else [0.0, 2.0]
+		snaps = [1, 3] if not sparse else [1]
+	else:
+		kicks = [0.0, 2.5] if not sparse else [0.0]
+		if bar % 2 == 1 and not sparse:
+			kicks.append(1.75)
+		snaps = [1, 3] if not sparse else [1]
+	kick_gain = 0.45 if style == "pulse" else 0.55
+	for beat in kicks:
+		stem.add(kick, base + beat * BEAT, gain=kick_gain)
+		stem.add_duck(base + beat * BEAT, depth=0.35)
+	for beat in snaps:
+		# Laid back: snaps land a touch late.
+		stem.add(rim_, base + beat * BEAT + 0.018, pan=-0.1, gain=0.18 if style == "pulse" else 0.22,
+			verb=0.8 if style == "halftime" else 0.6)
+	for step in range(16):
+		if style == "halftime" and step % 2 == 1:
+			continue
+		swing = 0.035 if step % 2 == 1 and style == "lofi" else 0.0
+		if style == "pulse":
+			accent = 1.0 if step % 4 == 2 else 0.4
+		else:
+			accent = 1.0 if step % 4 == 2 else (0.6 if step % 2 == 0 else 0.35)
+		stem.add(shaker(accent), base + step * SIXTEENTH + swing, pan=0.35, gain=0.1)
+
+
+def lead_line(melody: list[tuple[int, float]]) -> np.ndarray:
+	"""The tune on the song's lead instrument; mono, from beat 0."""
+	if SONG.lead == "cs":
+		line, _ = cs_lead(melody, 0.0)
+		return line
+	total = sum(b for _, b in melody)
+	events = []
+	at = 0.0
+	for note, beats in melody:
+		if note > 0:
+			if SONG.lead == "glass":
+				# Bells, an octave doubled underneath, held notes struck again.
+				for hit in np.arange(0.0, beats, 2.0):
+					velocity = 1.0 if hit == 0.0 else 0.55
+					events.append((glass(note, velocity, 2.5) * 1.6, (at + hit) * BEAT))
+					events.append((glass(note - 12, velocity * 0.6, 2.5) * 0.9, (at + hit) * BEAT))
+			else:
+				events.append((epiano(note, beats * BEAT - 0.05, 0.85) * 2.0, at * BEAT))
+				events.append((epiano(note - 12, beats * BEAT - 0.05, 0.5) * 0.8, at * BEAT + 0.01))
+		at += beats
+	return place(events, int((total * BEAT + 3.0) * SR))
+
+
+def first_half(melody: list[tuple[int, float]]) -> list[tuple[int, float]]:
+	"""The tune's first eight bars."""
+	out, beats = [], 0.0
+	for note, length in melody:
+		if beats >= 32:
+			break
+		out.append((note, length))
+		beats += length
+	return out
 
 
 def render_explore() -> np.ndarray:
@@ -370,39 +564,30 @@ def render_explore() -> np.ndarray:
 	def section(bar: int) -> int:
 		return bar // 16
 
-	# Lo-fi beat in sections 1 and 2 (with a lighter last bar for a breath).
+	# The beat in sections 1 and 2.
 	k, r = soft_kick(), rim()
 	for bar in range(16, 48):
-		base = bar * BAR
-		sparse = bar % 8 == 7
-		kicks = [0.0, 2.5] if not sparse else [0.0]
-		if bar % 2 == 1 and not sparse:
-			kicks.append(1.75)
-		for beat in kicks:
-			stem.add(k, base + beat * BEAT, gain=0.55)
-			stem.add_duck(base + beat * BEAT, depth=0.35)
-		for beat in (1, 3):
-			if not (sparse and beat == 3):
-				# Laid back: snaps land a touch late.
-				stem.add(r, base + beat * BEAT + 0.018, pan=-0.1, gain=0.22, verb=0.6)
-		for step in range(16):
-			swing = 0.035 if step % 2 == 1 else 0.0
-			accent = 1.0 if step % 4 == 2 else (0.6 if step % 2 == 0 else 0.35)
-			stem.add(shaker(accent), base + step * SIXTEENTH + swing, pan=0.35, gain=0.1)
+		explore_beat(stem, bar, k, r)
 
-	# Glass arpeggio throughout, in eighths, quietest when the melody plays.
-	order = [0, 2, 4, 3, 1, 3, 5, 2]
+	# Glass arpeggio throughout, quietest when the melody plays.
+	order = SONG.arp_order
+	steps = len(order)
 	arp = []
 	for bar in range(bars):
 		notes = scale_notes(bar)
 		sec = section(bar)
 		level = {0: 1.0, 1: 0.85, 2: 0.6, 3: 0.9}[sec]
 		fade = min(bar / 4.0, 1.0) if bar < 4 else 1.0
-		for step in range(8):
+		for step in range(steps):
 			if sec == 3 and step % 2 == 1 and bar >= 56:
 				continue  # Thins out before the loop comes round again.
-			velocity = (0.9 if step % 4 == 0 else 0.6) * level * fade
-			arp.append((glass(notes[order[step] % len(notes)], velocity), bar * BAR + step * BEAT / 2))
+			velocity = (0.9 if step % (steps // 2) == 0 else 0.6) * level * fade
+			if steps == 16:
+				velocity *= 0.75
+				if step % 2 == 1:
+					velocity *= 0.7
+			arp.append((glass(notes[order[step] % len(notes)], velocity, 1.6 if steps == 8 else 1.0),
+				bar * BAR + step * BAR / steps))
 	arp_track = place(arp, n_total - int(3 * SR))
 	stem.add(stereo_delay(arp_track, BEAT * 0.75, 0.42, 6), 0.0, gain=0.16, verb=0.45, ducked=1.0)
 
@@ -418,14 +603,14 @@ def render_explore() -> np.ndarray:
 					pan=-0.3 + i * 0.15, gain=0.07, verb=0.5)
 
 	# The melody: section 2, then its first phrase echoed, softly, in section 3.
-	line, at = cs_lead(MELODY, 32 * BAR)
-	stem.add(stereo_delay(line, BEAT * 1.5, 0.3, 3, tone=2500), at, gain=0.16, verb=0.8)
-	echo, at = cs_lead(MELODY[:8], 52 * BAR)
-	stem.add(stereo_delay(echo, BEAT * 1.5, 0.35, 4, tone=2000), at, gain=0.08, verb=1.0)
+	line = lead_line(MELODY)
+	stem.add(stereo_delay(line, BEAT * 1.5, 0.3, 3, tone=2500), 32 * BAR, gain=0.16, verb=0.8)
+	echo = lead_line(first_half(MELODY))
+	stem.add(stereo_delay(echo, BEAT * 1.5, 0.35, 4, tone=2000), 52 * BAR, gain=0.08, verb=1.0)
 
 	# A low glass bell marks each 16 bars.
 	for bar in range(0, bars, 16):
-		stem.add(glass(38, 1.0, 4.0), bar * BAR, gain=0.25, verb=0.8)
+		stem.add(glass(SONG.tonic, 1.0, 4.0), bar * BAR, gain=0.25, verb=0.8)
 	return stem.render(reverb_ir(6.0, 4.8), 0.55)
 
 
@@ -443,7 +628,9 @@ def render_combat() -> np.ndarray:
 		for half in range(2):
 			base = bar * BAR + half * BAR / 2
 			fill = bar % 4 == 3 and half == 1
-			kicks = [0, 10] if not fill else [0, 6, 10]
+			kicks = list(SONG.combat_kicks)
+			if fill and 6 not in kicks:
+				kicks.append(6)
 			for s in kicks:
 				stem.add(kick, base + s * step, gain=0.7)
 				stem.add_duck(base + s * step, depth=0.7, release=0.08)
@@ -472,7 +659,7 @@ def render_combat() -> np.ndarray:
 				gain=0.26, ducked=1.0)
 
 	# Driving 16th arpeggio, opening up over each 8 bars.
-	order = [0, 2, 4, 2, 5, 2, 4, 1, 0, 3, 5, 3, 4, 2, 1, 2]
+	order = SONG.combat_order
 	events = []
 	for bar in range(bars):
 		notes = scale_notes(bar)
@@ -504,10 +691,11 @@ def render_combat_start() -> np.ndarray:
 	t = seconds(n)
 	hit = taiko()
 	out[:, : len(hit)] += hit * 0.9
-	drop = sub_drop(38, 1.8)
+	drop = sub_drop(SONG.tonic, 1.8)
 	out[:, : len(drop)] += drop * 0.8
 	x = np.zeros(n)
-	for note, level in ((26, 1.0), (38, 0.8), (45, 0.5), (50, 0.35)):
+	r = SONG.tonic
+	for note, level in ((r - 12, 1.0), (r, 0.8), (r + 7, 0.5), (r + 12, 0.35)):
 		x += supersaw(hz(note), n, voices=5, spread=12) * level
 	cutoff = 200.0 + 1800.0 * np.exp(-t / 0.4)
 	x = np.tanh(sweep_lowpass(x, cutoff, q=1.3) * 1.6) * np.minimum(t / 0.01, 1.0) * np.exp(-t / 1.2)
@@ -521,15 +709,16 @@ def render_combat_start() -> np.ndarray:
 def render_combat_end() -> np.ndarray:
 	n = int(6.0 * SR)
 	out = np.zeros((2, n + int(5 * SR)))
-	# D major: the fight resolves.
-	for i, note in enumerate((50, 57, 62, 66, 69, 74)):
+	# The tonic major: the fight resolves.
+	r = SONG.tonic + 12
+	for i, note in enumerate((r, r + 7, r + 12, r + 16, r + 19, r + 24)):
 		bell = glass(note, 0.8, 5.0)
 		at = int(i * 0.06 * SR)
 		pan = -0.6 + i * 0.24
 		angle = (pan + 1.0) * np.pi / 4.0
 		out[0, at: at + len(bell)] += bell * np.cos(angle) * 0.4
 		out[1, at: at + len(bell)] += bell * np.sin(angle) * 0.4
-	pad = warm_pad([50, 54, 57, 62], 2.5, brightness=1.2)
+	pad = warm_pad([r, r + 4, r + 7, r + 12], 2.5, brightness=1.2)
 	out[:, : pad.shape[1]] += pad * 0.35
 	hall = reverb_ir(6.0, 4.5)
 	for ch in range(2):
@@ -571,33 +760,32 @@ def rms_db(x: np.ndarray) -> float:
 	return 20.0 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-12)
 
 
-def main() -> None:
-	parser = argparse.ArgumentParser()
-	parser.add_argument("out_dir", type=Path)
-	parser.add_argument("--preview", type=Path, help="also write a demo of explore -> combat -> explore")
-	args = parser.parse_args()
-	args.out_dir.mkdir(parents=True, exist_ok=True)
+## Exploring loudness every song is levelled to (the hive song's own).
+TARGET_RMS_DB = -17.7
 
+
+def render_song(song: Song, out_dir: Path, preview: Path | None) -> None:
+	use(song)
 	bed = render_bed()
 	explore = render_explore()
 	combat = render_combat()
 	# One gain for all three, so their balance is what's set above and a mix
-	# of the bed with either top layer never clips.
+	# of the bed with either top layer never clips; songs match in loudness.
 	n = explore.shape[1]
 	exploring = tile(bed, n) + explore
 	fighting = tile(bed, combat.shape[1]) + combat
 	peak = max(np.max(np.abs(exploring)), np.max(np.abs(fighting)))
-	gain = 0.89 / peak
-	print(f"exploring {rms_db(exploring * gain):.1f} dB RMS, fighting {rms_db(fighting * gain):.1f} dB RMS")
-	stems = {"hive_bed": bed, "hive_explore": explore, "hive_combat": combat}
+	gain = min(0.89 / peak, 10.0 ** ((TARGET_RMS_DB - rms_db(exploring)) / 20.0))
+	print(f"{song.name}: exploring {rms_db(exploring * gain):.1f} dB RMS, fighting {rms_db(fighting * gain):.1f} dB RMS")
+	stems = {"bed": bed, "explore": explore, "combat": combat}
 	for name, audio in stems.items():
-		write_ogg(args.out_dir / f"{name}.ogg", audio * gain)
+		write_ogg(out_dir / f"{song.name}_{name}.ogg", audio * gain)
 	start = trim_tail(render_combat_start())
 	end = trim_tail(render_combat_end())
-	write_ogg(args.out_dir / "combat_start.ogg", start / np.max(np.abs(start)) * 0.8)
-	write_ogg(args.out_dir / "combat_end.ogg", end / np.max(np.abs(end)) * 0.5)
+	write_ogg(out_dir / f"{song.prefix}combat_start.ogg", start / np.max(np.abs(start)) * 0.8)
+	write_ogg(out_dir / f"{song.prefix}combat_end.ogg", end / np.max(np.abs(end)) * 0.5)
 
-	if args.preview:
+	if preview:
 		# 40 s exploring (from the melody section), 25 s fighting, back again.
 		offset = int(32 * BAR * SR)
 		length = int(95 * SR)
@@ -618,7 +806,23 @@ def main() -> None:
 		mix *= gain
 		fade = int(3 * SR)
 		mix[:, -fade:] *= np.linspace(1, 0, fade)
-		write_ogg(args.preview, np.clip(mix, -1, 1), quality=5)
+		write_ogg(preview, np.clip(mix, -1, 1), quality=5)
+
+
+def main() -> None:
+	parser = argparse.ArgumentParser()
+	parser.add_argument("out_dir", type=Path)
+	parser.add_argument("--songs", nargs="+", choices=list(SONGS), default=list(SONGS),
+		help="which songs to render (default: all)")
+	parser.add_argument("--preview", type=Path,
+		help="also write a demo of explore -> combat -> explore (one per song, named after it)")
+	args = parser.parse_args()
+	args.out_dir.mkdir(parents=True, exist_ok=True)
+	for name in args.songs:
+		preview = None
+		if args.preview:
+			preview = args.preview.with_name(f"{args.preview.stem}_{name}{args.preview.suffix}")
+		render_song(SONGS[name], args.out_dir, preview)
 
 
 if __name__ == "__main__":

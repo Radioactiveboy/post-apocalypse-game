@@ -17,6 +17,9 @@ extends Control
 
 signal finished(success: bool)
 
+## Chance that a lock picked open sets the PA off about tampering.
+const PA_WARNING_CHANCE := 0.3
+
 ## Per lock level (Stash.lock_level 1 to 3).
 const PIN_COUNTS: Array[int] = [3, 4, 5]
 ## How close to the shear line the gap has to be, in lift units (a key pin's
@@ -382,6 +385,9 @@ func _win() -> void:
 	_state_time = 0.0
 	_play_sound(LootSounds.unlock(), 0.0, 1.0)
 	_set_status("The plug turns. It's open.", SET_GLOW)
+	# Now and then the PA happens to remind everyone about tampering.
+	if randf() < PA_WARNING_CHANCE:
+		PaSystem.announce_event(get_tree(), "lockpick")
 
 
 func _finish(success: bool) -> void:

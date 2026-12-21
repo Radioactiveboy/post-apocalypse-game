@@ -56,17 +56,21 @@ west side of the first-floor gallery, the Kronos Kings have walled off their
 stair up to Floor 2: a gatehouse of cast concrete buttresses, a spiked
 I-beam lintel, sandbags, razor wire and a steel gate, with two enforcers on
 it (`scripts/world/megablock/kings_stair.gd`, pieces in
-`brutalist_kit.gd`). Press E at the gate to talk to them
-(`kings_toll.gd`): pay the toll of 20 Kin and the gate slides open for the
-rest of the session (the Kings like you a little better for it), ask what's
-up there, try to haggle, or push past them. That starts a fight you can't
+`brutalist_kit.gd`). Walk up to either enforcer and press E to talk to them
+(`kings_guard_talk.gd`, `kings_toll.gd`): pay the toll of 20 Kin and the gate
+slides open and stays open (the Kings like you a little better for it, and
+tell you to go and see Brask in the gym), ask what's up there, try to
+haggle, or push past them. That starts a fight you can't
 win yet: the enforcers (`scripts/combat/kings_enforcer.gd`) fight with the
 thug's brain but are half again your size, have 420 health each and swing
 metal poles that reach further and hit two to three times as hard as a
 fist; hit either one and both come for you. Starting on them costs you
 standing with the Kings.
 
-Up the stair, the Floor 2 landing has the old wellness centre's doors, and
+Up the stair, a doorway off the Floor 2 landing leads out onto the Floor 2
+gallery, walkable right round the atrium like the first floor's
+(`scripts/world/megablock/second_floor.gd`). The landing also has the old
+wellness centre's doors, and
 through them (behind a loading screen, like the Wesland Terminus) is the
 Kings' gym (`scripts/world/kings_gym.gd`): a recessed sports hall whose
 basketball court, a storey below the entrance gallery, has been dug into
@@ -93,7 +97,9 @@ that follows the action: three loops start together (a pad bed, a calm
 exploring layer and a drum and bass fight layer), and it fades between them
 when an enemy in the `enemies` group picks a fight or the fight ends, with a
 low hit as a fight starts and a resolving chord when you win. It dips under
-conversations.
+conversations. There are four songs built this way (hive, undercroft, neon and
+ash); when one has played through, the next crossfades in, though never in the
+middle of a fight.
 
 The music and UI sounds are synthesised by scripts in `tools/audio/` (needs
 `numpy`, `scipy` and `ffmpeg`), so they have no third-party licences:
@@ -266,10 +272,14 @@ toggles the screen grime). Sounds are synthesised by
 `tools/atmosphere/make_ambience.py`.
 
 Every minute or two the block's PA chimes and plays one of the corp's old
-recorded announcements (`scripts/audio/pa_system.gd`), waiting while you're in
-a conversation. The 18 lines in `assets/audio/pa/` are spoken by an offline
+recorded announcements (`scripts/audio/pa_system.gd`), with the music and
+background dipping under it so the words carry. When the Recycler Crew turn
+up for a body it warns everyone not to interfere, or risk a Justicar
+incursion, and now and then a picked lock sets it off about tampering
+(`PaSystem.announce_event`). It waits while you're in
+a conversation. The 20 lines in `assets/audio/pa/` are spoken by an offline
 neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
-LibriTTS model), then vocoded, put through an overdriven tannoy and the shaft's
+LibriTTS model), then lightly vocoded, put through a tinny tannoy and the shaft's
 echo by `tools/audio/pa_announcements.py`; edit `LINES` there and re-run to
 change them (the script's header says how to get the voice). The voice model
 is trained on [LibriTTS](https://www.openslr.org/60/) (CC BY 4.0, Zen et al.

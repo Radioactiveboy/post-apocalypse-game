@@ -220,6 +220,8 @@ func _dispatch(body: Node3D) -> void:
 	_cart.visible = true
 	_bag_visible(false)
 	_say(_crew[0], ARRIVE_LINES, 2.0)
+	# The block's PA warns everyone off while they work.
+	PaSystem.announce_event(get_tree(), "recyclers")
 	_go_to_body()
 
 
