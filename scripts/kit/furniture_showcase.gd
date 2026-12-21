@@ -134,7 +134,7 @@ func _build_hab(at: Vector3) -> void:
 	FurnitureKit.curtain(self, at + Vector3(-3.8, 2.2, -0.6), at + Vector3(-2.2, 2.2, -0.6), 2.0, Color(0.42, 0.38, 0.3))
 	FurnitureKit.locker_bank(self, at + Vector3(-0.6, 0.0, -2.75), 0.0, 3, Color(0.36, 0.42, 0.38), 12)
 	FurnitureKit.wall_shelf(self, at + Vector3(1.9, 1.6, -3.0), 0.0, 1.4, true, 4)
-	FurnitureKit.terminal(self, at + Vector3(2.8, 0.0, -2.4), -20.0, Color(0.35, 1.0, 0.55), "HAB 1-01 // RATION CYCLE 4471\n> WATER QUOTA: 2.1L\n> NEXT SHIFT: 0600\n> PRAISE THE EMPEROR")
+	FurnitureKit.terminal(self, at + Vector3(2.8, 0.0, -2.4), -20.0, Color(0.35, 1.0, 0.55), "HAB 1-01\nRATION CYCLE 4471\n> WATER: 2.1L\n> NEXT SHIFT 0600\n> PRAISE HIM")
 	FurnitureKit.steel_table(self, at + Vector3(0.8, 0.0, -0.6), 8.0, Vector2(1.2, 0.75))
 	GrimeKit.model(self, "SchoolChair_01", at + Vector3(0.6, 0.0, 0.2), 170.0)
 	GrimeKit.model(self, "Television_01", at + Vector3(1.1, 0.78, -0.75), 10.0, 0.7, false)

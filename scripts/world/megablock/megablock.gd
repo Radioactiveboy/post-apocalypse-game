@@ -692,96 +692,107 @@ func _build_memorial() -> void:
 	_keep_clear.append(Rect2(-FOUNTAIN_RADIUS - 1.0, -FOUNTAIN_RADIUS - 1.0, FOUNTAIN_RADIUS * 2.0 + 2.0, FOUNTAIN_RADIUS * 2.0 + 2.0))
 
 
-## A street-food counter still trading: a tin canopy, steaming pots, a
-## neon sign, stools at the counter and a few battered tables in front.
-## Faces +Z (toward the fountain).
+## Ozzo's street-food counter, still trading: a tiled kitchen wall under a
+## corrugated canopy, a steel range with steaming pots under its extractor
+## hood, a fluted counter with bar stools, a menu screen, paper lanterns and
+## a neon sign, and café tables out front. Built from FurnitureKit; faces +Z
+## (toward the fountain). The cook works between the counter and the range.
 func _build_noodle_stall(pos: Vector3) -> void:
 	var root := Node3D.new()
 	root.name = "NoodleStall"
 	root.position = pos
 	_props.add_child(root)
 	var batch := MeshBatch.new()
-	var steel := MegablockKit.metal_panel(Color(0.45, 0.45, 0.43))
-	var rust := MegablockKit.rusted_metal()
-	var red := MegablockKit.metal_panel(Color(0.6, 0.22, 0.18))
-	# Back wall, counter and canopy.
-	batch.box(rust, Vector3(4.4, 2.8, 0.15), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.4, -1.2)))
-	batch.box(red, Vector3(4.2, 1.05, 0.8), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.525, 0.4)))
-	batch.box(steel, Vector3(4.4, 0.06, 1.0), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.08, 0.45)), false)
-	for x: float in [-2.1, 2.1]:
-		batch.box(steel, Vector3(0.1, 2.9, 0.1), Transform3D(Basis.IDENTITY, Vector3(x, 1.45, 0.8)), false)
-	batch.box(MegablockKit.metal_panel(Color(0.35, 0.4, 0.35)), Vector3(5.0, 0.08, 2.6), Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0.0, 2.95, -0.1)), false)
-	# Hob with three pots behind the counter.
-	batch.box(MegablockKit.flat(Color(0.12, 0.12, 0.12), 0.5, 0.6), Vector3(3.0, 0.9, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, -0.75)))
-	for x: float in [-1.0, 0.0, 1.0]:
-		batch.cylinder(MegablockKit.flat(Color(0.35, 0.35, 0.36), 0.35, 0.9), 0.22, 0.35, Transform3D(Basis.IDENTITY, Vector3(x, 1.08, -0.75)), true)
-		batch.cylinder(MegablockKit.glow(Color(1.0, 0.35, 0.1), 1.5), 0.18, 0.02, Transform3D(Basis.IDENTITY, Vector3(x, 0.91, -0.75)), true)
-	# Hanging paper lanterns along the canopy edge.
-	for i in 4:
-		var lx := -1.6 + i * 1.07
-		batch.rod(steel, 0.008, Vector3(lx, 2.98, 1.0), Vector3(lx, 2.55, 1.0))
-		batch.cylinder(MegablockKit.glow(Color(1.0, 0.45, 0.25), 1.6), 0.14, 0.3, Transform3D(Basis.IDENTITY, Vector3(lx, 2.4, 1.0)), true)
-	# Stools at the counter, one knocked over.
-	for i in 4:
-		var sx := -1.5 + i * 1.0
-		var stool := Transform3D(Basis(Vector3.RIGHT, PI / 2.0) if i == 3 else Basis.IDENTITY, Vector3(sx, 0.25 if i == 3 else 0.0, 1.4 if i == 3 else 1.15))
-		batch.cylinder(steel, 0.04, 0.7, stool * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.35, 0.0)), false)
-		batch.cylinder(MegablockKit.flat(Color(0.5, 0.12, 0.1), 0.7), 0.19, 0.07, stool * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.72, 0.0)), true)
-	batch.add_solid(Vector3(4.4, 1.1, 2.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.55, -0.3)))
+	var concrete := FurnitureKit.cast_concrete()
+	var frame := FurnitureKit.gunmetal()
+	# Back wall of cast concrete with a tiled splashback, and short end walls.
+	batch.bevel_box(concrete, Vector3(5.0, 3.3, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.65, -1.5)), 0.05)
+	var tile := FurnitureKit.paint(Color(0.66, 0.72, 0.64))
+	var cracked := FurnitureKit.paint(Color(0.5, 0.52, 0.46))
+	for row in 7:
+		for col in 15:
+			var tx := -2.1 + col * 0.3 + (0.15 if row % 2 == 1 else 0.0)
+			if tx > 2.15 or _rng.randf() < 0.06:
+				continue
+			batch.bevel_box(cracked if _rng.randf() < 0.15 else tile, Vector3(0.28, 0.14, 0.025), Transform3D(Basis.IDENTITY, Vector3(tx, 0.95 + row * 0.155, -1.34)), 0.008, false)
+	for side: float in [-1.0, 1.0]:
+		batch.bevel_box(concrete, Vector3(0.28, 2.6, 1.2), Transform3D(Basis.IDENTITY, Vector3(side * 2.45, 1.3, -0.85)), 0.05)
+	# Canopy: four steel posts, a deep fascia and corrugated sheet on top.
+	for x: float in [-2.35, 2.35]:
+		for z: float in [-1.25, 1.05]:
+			batch.bevel_box(frame, Vector3(0.12, 3.0, 0.12), Transform3D(Basis.IDENTITY, Vector3(x, 1.5, z)), 0.02, z > 0.0)
+			batch.bevel_box(FurnitureKit.black_iron(), Vector3(0.22, 0.03, 0.22), Transform3D(Basis.IDENTITY, Vector3(x, 0.015, z)), 0.008, false)
+	batch.bevel_box(frame, Vector3(5.0, 0.28, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.95, 1.1)), 0.02, false)
+	batch.box(GrimeMaterials.hazard_stripes(), Vector3(4.9, 0.06, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.84, 1.16)), false)
+	for side: float in [-1.0, 1.0]:
+		batch.bevel_box(frame, Vector3(0.1, 0.2, 2.5), Transform3D(Basis.IDENTITY, Vector3(side * 2.35, 3.0, -0.1)), 0.015, false)
+	batch.box(GrimeMaterials.container_metal(Color(0.45, 0.5, 0.45)), Vector3(5.3, 0.05, 2.9), Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(0.0, 3.2, -0.15)), false)
+	# Paper lanterns strung along the fascia.
+	var lantern := MegablockKit.glow(Color(1.0, 0.42, 0.22), 1.8)
+	for i in 6:
+		var lx := -2.0 + i * 0.8
+		batch.rod(FurnitureKit.black_iron(), 0.006, Vector3(lx, 2.8, 1.2), Vector3(lx, 2.55, 1.2))
+		batch.cylinder(lantern, 0.13, 0.26, Transform3D(Basis.IDENTITY, Vector3(lx, 2.42, 1.2)), true, false, 16)
+		for cap: float in [0.13, -0.13]:
+			batch.cylinder(FurnitureKit.black_iron(), 0.08, 0.015, Transform3D(Basis.IDENTITY, Vector3(lx, 2.42 + cap, 1.2)))
 	batch.build(root, "Stall")
-	MegablockKit.neon_sign(root, Vector3(0.0, 3.4, 1.1), "NOODLES", Color(1.0, 0.3, 0.45), 0.0, 1.8)
+
+	# The kitchen line: range and hood, pots on the burners, the counter.
+	var range_node := FurnitureKit.cooking_range(root, Vector3(0.0, 0.0, -0.95), 0.0, 2.8, 3, true, 3.2)
+	for burner: Vector3 in range_node.get_meta("burners"):
+		GrimeKit.model(root, "pot_enamel_01", Vector3(burner.x, burner.y, -0.95 + burner.z), _rng.randf() * 360.0, 1.5, false)
+	FurnitureKit.service_counter(root, Vector3(0.0, 0.0, 0.4), 0.0, 4.4, Color(1.0, 0.3, 0.5), Color(0.52, 0.14, 0.12))
+	GrimeKit.model(root, "CashRegister_01", Vector3(1.75, 1.09, 0.35), 180.0, 0.75, false)
+	GrimeKit.model(root, "russian_food_cans_01", Vector3(-1.8, 1.09, 0.4), 25.0, 1.0, false)
+	for i in 4:
+		GrimeKit.model(root, "metal_stool_01", Vector3(-1.5 + i * 1.0, 0.0, 1.2), _rng.randf_range(0.0, 360.0))
+	FurnitureKit.wall_screen(root, Vector3(-1.75, 2.35, -1.35), 0.0, Vector2(1.0, 0.62), Color(1.0, 0.45, 0.6), "OZZO'S SYNTH NOODLE\nBOWL ...... 3 KIN\nBROTH ..... 1 KIN\nKAFF ...... 2 KIN\nNO CREDIT. NO RATS.", 0.0013)
+	FurnitureKit.wall_shelf(root, Vector3(1.75, 2.0, -1.35), 0.0, 1.0, true, 811)
+	GrimeKit.model(root, "propane_tank", Vector3(-1.95, 0.0, -1.0), 30.0)
+	GrimeKit.model(root, "plastic_jerrycan", Vector3(1.85, 0.0, -1.05), -20.0)
+	MegablockKit.crate(root, Vector3(2.95, 0.0, -0.9), 8.0, "cardboard")
+	MegablockKit.crate(root, Vector3(3.0, 0.0, -0.1), -12.0, "plastic")
+	GrimeKit.model(root, "standing_chalkboard_01", Vector3(3.1, 0.0, 1.9), -35.0)
+	MegablockKit.neon_sign(root, Vector3(0.0, 3.6, 1.15), "NOODLES", Color(1.0, 0.3, 0.45), 0.0, 1.8)
+	for x: float in [-1.0, 1.0]:
+		FurnitureKit.pendant_lamp(root, Vector3(x, 3.15, 0.35), 0.4, Color(1.0, 0.68, 0.4), 1.4, 5.0)
 	var cook := OmniLight3D.new()
 	cook.light_color = Color(1.0, 0.6, 0.35)
-	cook.light_energy = 1.6
-	cook.omni_range = 7.0
-	cook.position = Vector3(0.0, 2.3, 0.6)
+	cook.light_energy = 0.9
+	cook.omni_range = 4.0
+	cook.position = Vector3(0.0, 1.7, -0.6)
 	root.add_child(PracticalLight.make(cook, PracticalLight.Kind.STEADY))
-	_hook("atmo_steam_vent", pos + Vector3(0.0, 1.3, -0.75), {"direction": Vector3.UP, "strength": 0.35})
+	_hook("atmo_steam_vent", pos + Vector3(0.0, 1.3, -0.95), {"direction": Vector3.UP, "strength": 0.35})
 	# Tables out front, worn and patched.
 	var tables: Array[Vector3] = [Vector3(-2.4, 0.0, 3.4), Vector3(0.6, 0.0, 3.9), Vector3(3.2, 0.0, 2.8)]
 	for i in tables.size():
 		_cafe_table(root, tables[i], i)
 	MegablockKit.litter(root, Vector3(0.0, 0.0, 2.5), 4.0, 50, 811)
 	MegablockKit.decal(root, "oil", Vector3(0.5, 0.0, 1.6), Vector3(2.5, 0.0, 1.6), 10.0)
+	MegablockKit.decal(root, "dirt", Vector3(0.0, 0.0, -0.4), Vector3(4.6, 0.0, 1.6), 0.0)
+	GrimeKit.model(root, "street_rat", Vector3(-2.9, 0.0, -0.2), 120.0, 1.0, false)
 	_clear_world(pos + Vector3(0.0, 0.0, 1.5), 4.5)
 
 
-## A plastic table with mismatched chairs, one of them broken.
+## A pedestal café table with mismatched chairs: plastic garden chairs and a
+## workshop stool, one chair knocked over.
 func _cafe_table(parent: Node3D, pos: Vector3, index: int) -> void:
-	var root := Node3D.new()
-	root.position = pos
-	root.rotation_degrees.y = _rng.randf_range(-25.0, 25.0)
-	parent.add_child(root)
-	var batch := MeshBatch.new()
-	var plastic: Array[Material] = [MegablockKit.flat(Color(0.55, 0.52, 0.45), 0.8), MegablockKit.flat(Color(0.2, 0.35, 0.4), 0.8), MegablockKit.flat(Color(0.5, 0.2, 0.15), 0.8)]
-	var top := plastic[index % plastic.size()]
-	batch.cylinder(top, 0.55, 0.05, Transform3D(Basis(Vector3.FORWARD, 0.03 if index == 1 else 0.0), Vector3(0.0, 0.74, 0.0)), true)
-	batch.cylinder(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), 0.05, 0.72, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.36, 0.0)), false)
-	batch.cylinder(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), 0.3, 0.03, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.015, 0.0)), true)
-	batch.add_solid(Vector3(1.0, 0.75, 1.0), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.375, 0.0)))
+	var tops: Array[Color] = [Color(0.55, 0.52, 0.45), Color(0.2, 0.33, 0.38), Color(0.5, 0.2, 0.15)]
+	FurnitureKit.round_table(parent, pos, tops[index % tops.size()], 0.5)
 	for c in 3:
-		var a := TAU * c / 3.0 + _rng.randf_range(-0.3, 0.3)
-		var broken := c == (index + 1) % 3
-		var chair := Transform3D(Basis(Vector3.UP, -a + PI / 2.0), Vector3(cos(a), 0.0, sin(a)) * 0.95)
-		if broken:
-			chair = chair * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, 0.22, 0.0))
-		_chair(batch, plastic[(index + c + 1) % plastic.size()], chair, broken)
-	batch.build(root, "Table")
-	MegablockKit.litter(root, Vector3.ZERO, 1.3, 10, 820 + index)
-
-
-## A cheap moulded chair facing its local -Z; `broken` ones lose a leg and
-## the back hangs split.
-func _chair(batch: MeshBatch, material: Material, xform: Transform3D, broken: bool) -> void:
-	var leg := MegablockKit.metal_panel(Color(0.3, 0.3, 0.3))
-	for x: float in [-0.2, 0.2]:
-		for z: float in [-0.2, 0.2]:
-			if broken and x > 0.0 and z > 0.0:
-				continue
-			batch.box(leg, Vector3(0.03, 0.45, 0.03), xform * Transform3D(Basis.IDENTITY, Vector3(x, 0.225, z)), false)
-	batch.box(material, Vector3(0.46, 0.05, 0.46), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.47, 0.0)), false)
-	var back_tilt := Basis(Vector3.RIGHT, 0.5 if broken else -0.12)
-	batch.box(material, Vector3(0.46, 0.45, 0.04), xform * Transform3D(back_tilt, Vector3(0.0, 0.72, 0.22)), false)
+		var a := TAU * c / 3.0 + _rng.randf_range(-0.3, 0.3) + index
+		var at := pos + Vector3(cos(a), 0.0, sin(a)) * 0.85
+		# Facing the table: the scans face +Z.
+		var facing := rad_to_deg(atan2(-cos(a), -sin(a))) + _rng.randf_range(-20.0, 20.0)
+		if c == (index + 1) % 3:
+			var fallen := GrimeKit.model(parent, "plastic_monobloc_chair_01", at + Vector3(0.0, 0.43, 0.0), facing)
+			if fallen:
+				fallen.rotation_degrees.x = -90.0 + _rng.randf_range(-6.0, 6.0)
+		elif c == 2:
+			GrimeKit.model(parent, "metal_stool_02", at, facing)
+		else:
+			GrimeKit.model(parent, "plastic_monobloc_chair_01", at, facing)
+	MegablockKit.litter(parent, pos, 1.3, 10, 820 + index)
 
 
 ## Worn benches round the memorial, facing the tree: split seats, a missing

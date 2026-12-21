@@ -36,7 +36,7 @@ const UNITS: Array[Dictionary] = [
 		"knock": [""],
 		"after": [""],
 		"occupant": "",
-		"room": {"blanket": Color(0.32, 0.34, 0.3), "mirror": true, "rug": Color(0.3, 0.2, 0.15)},
+		"room": {"blanket": Color(0.32, 0.34, 0.3), "mirror": true, "terminal": true, "rug": Color(0.3, 0.2, 0.15)},
 		"stashes": {
 			"locker": {"label": "wall locker", "description": "A tall steel locker with TARKO stencilled on the door. A spare work smock hangs inside over a pair of boots with no soles.", "contents": {"canned_food": 2, "water": 1, "imperial_kin": 14}, "locked": false, "lock": 1},
 			"footlocker": {"label": "footlocker", "description": "A dented tin footlocker pushed under the bunk. A cheap padlock through the hasp.", "contents": {"medkit": 1, "lockpick": 1, "imperial_kin": 22}, "locked": true, "lock": 1},
@@ -60,7 +60,7 @@ const UNITS: Array[Dictionary] = [
 		"knock": ["\"What.\"", "\"Knock again and I'll break your hand.\"", "Heavy footsteps come right up to the door and stop. He's waiting on the other side."],
 		"after": ["\"Come back. Please. Come back.\"", "Something heavy hits the inside of the door. Hard."],
 		"occupant": "docker",
-		"room": {"blanket": Color(0.25, 0.27, 0.32), "weights": true, "bottles": 6, "rug": Color(0.2, 0.2, 0.22)},
+		"room": {"blanket": Color(0.25, 0.27, 0.32), "weights": true, "tv": true, "bottles": 6, "rug": Color(0.2, 0.2, 0.22)},
 		"stashes": {
 			"locker": {"label": "wall locker", "description": "A big union-issue locker, KORVEN stencilled over someone else's name. Work gloves, a hook, a bottle of something clear.", "contents": {"scrap": 3, "canned_food": 2, "imperial_kin": 30}, "locked": true, "lock": 2},
 			"crate": {"label": "cargo crate", "description": "A cargo crate with DOCK 7 on the side. It certainly didn't leave the docks on the manifest.", "contents": {"water": 3, "scrap": 2, "medkit": 1}, "locked": false, "lock": 1},
