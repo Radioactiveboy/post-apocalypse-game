@@ -93,7 +93,9 @@ that follows the action: three loops start together (a pad bed, a calm
 exploring layer and a drum and bass fight layer), and it fades between them
 when an enemy in the `enemies` group picks a fight or the fight ends, with a
 low hit as a fight starts and a resolving chord when you win. It dips under
-conversations.
+conversations. There are four songs built this way (hive, undercroft, neon and
+ash); when one has played through, the next crossfades in, though never in the
+middle of a fight.
 
 The music and UI sounds are synthesised by scripts in `tools/audio/` (needs
 `numpy`, `scipy` and `ffmpeg`), so they have no third-party licences:
