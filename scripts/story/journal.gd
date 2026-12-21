@@ -26,10 +26,10 @@ const STARTING := [
 		"text": "Hab Lifts 1 to 3, no power. One call light still glows red like it's waiting for someone. Forty-eight floors of people up there and not one of them coming down.\n\nIf the stair cores in the corners aren't sealed, that's the way up.",
 	},
 	{
-		"id": "kessar",
+		"id": "heights",
 		"category": "Notes",
-		"title": "Kessar-9, ground floor",
-		"place": "Zone Cinderfall, Sector 14",
+		"title": "Happy Heights, ground floor",
+		"place": "Zone I-22, Sector 14",
 		"text": "Concourse runs all the way round the atrium. Shop units behind security shutters, most of them locked, the rest picked clean. Sodium lamps, half of them flickering.\n\nThe atrium goes straight up to the sky. Rain comes down it. So does everything else.",
 	},
 	{

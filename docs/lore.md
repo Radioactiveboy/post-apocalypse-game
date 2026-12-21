@@ -121,9 +121,9 @@ The typical layout:
 
 ## The starting area
 
-*(placeholder names)* The game starts on the ground floor of
-**Megablock Kessar-9**, in **Zone Cinderfall**, **Sector 14** of the outer
-city. The block was built by Dagbore Industries to house its shaft workers and
+The game starts on the ground floor of **Happy Heights** ("the Heights" to
+locals), a megablock in **Zone I-22**, **Sector 14** *(placeholder)* of the
+outer city. Any mention of a Zone in the game means Zone I-22. The block was built by Dagbore Industries to house its shaft workers and
 sits in Dagbore territory, but the corp's people left long ago and the ground floor now belongs to whichever gang holds it this
 month: right now, the Kronos Kings.
 
@@ -160,7 +160,7 @@ Medicae, Chapel of the Shard.
 
 ### The Kronos Kings
 
-The gang running Kessar-9's lower floors, from the ground-floor concourses
+The gang running Happy Heights' lower floors, from the ground-floor concourses
 up to floor 3. Hulking, stim-pumped and not very bright, they operate out of
 a huge gymnasium they have taken over on **floor 2**, the block's old
 corporate wellness centre.
@@ -181,3 +181,20 @@ corporate wellness centre.
 
 The full design (types, named characters, the gymnasium, props and quest
 seeds) is in the [Kronos Kings gang bible](https://claude.ai/artifact/WRJCLiFEQc5seqrZAnsrjJ).
+
+## Factions
+
+The Relations page of the character menu tracks the survivor's standing with
+each faction, from Despised through Neutral to Honoured. Names, artwork and
+what each faction thinks of you at every standing are in
+`scripts/story/factions.gd`; the standings themselves in
+`scripts/story/relations.gd`.
+
+- **Happy Heights Dwellers** (start: Neutral). The ordinary residents of the
+  Heights and their residents' association. Emblem: the association's old
+  enamel sign, a smiling sun over the tower.
+- **Kronos Kings** (start: Neutral). See above. Emblem: a weight plate cast
+  with their crown over a barbell, a Kronos pin leaning on it.
+- **Local Thugs** (start: Despised). Freelancers who don't pay the Kings and
+  jump people in the back alleys, like the one behind the gate hall. Emblem:
+  a welded knuckle duster on a blood-red rag.
