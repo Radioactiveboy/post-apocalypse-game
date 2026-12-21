@@ -11,15 +11,18 @@ extends RefCounted
 ## emptied, people hurt or dead) is kept in `state` for the rest of the
 ## session, so a flat is as you left it when you come back.
 
-## The gallery frame (EastStair's side) and the floor it's on.
+## The gallery side a flat is on unless its entry says otherwise (EastStair's
+## side), and the floor they're all on.
 const SIDE := EastStair.SIDE
 const FLOOR_Y := EastStair.GALLERY_Y
 const FACADE_Z := EastStair.FACADE_Z
 
 ## One entry per door, west to east along the gallery. Keys:
 ##   id         number on the door, also the area name's suffix
-##   x          door centre along the gallery (EastStair's local X; these
-##              line up with the doors Tower draws on the apartment fronts)
+##   side       which side of the gallery (Megablock.side_frame), SIDE if left out
+##   x          door centre along the gallery (in that side's frame; these
+##              line up with the doors Tower draws on the apartment fronts,
+##              at -16.9, -12.9 ... 15.1)
 ##   name       name scrawled on the plate, "" for none
 ##   lock       1 to 3 (Stash.lock_level), or 0 for a door that won't pick
 ##   examine    what you see looking the door over
@@ -75,12 +78,65 @@ const UNITS: Array[Dictionary] = [
 		"room": {},
 		"stashes": {},
 	},
+	{
+		"id": "1-08", "x": 11.1, "name": "", "lock": 1,
+		"examine": "The paint's been picked off this door in long strips, down to bare metal. No name on the plate, just a smear of something sticky round the lock and a sweet chemical smell leaking under the door.\n\nThe latch is cheap and somebody's already had a go at it with a screwdriver.",
+		"knock": ["Something shuffles. \"...Who sent you? Did Vosk send you? I paid. I PAID.\"", "\"Go away go away go away.\"", "Giggling. Then nothing."],
+		"after": ["\"I know your face now. I know it.\"", "Something scrapes along the inside of the door, back and forth, back and forth."],
+		"occupant": "addict",
+		"room": {"mattress": true, "rack": true, "bottles": 9, "squalor": true, "blanket": Color(0.35, 0.3, 0.22)},
+		"stashes": {
+			"crate": {"label": "stash crate", "description": "A cargo crate kicked into the corner, a filthy blanket over it. Under the blanket, someone's whole economy.", "contents": {"lockpick": 3, "imperial_kin": 16, "scrap": 2}, "locked": false, "lock": 1},
+			"footlocker": {"label": "footlocker", "description": "A dented footlocker with the hasp torn off. Whatever was in it, most of it's been sold.", "contents": {"canned_food": 1, "water": 1}, "locked": false, "lock": 1},
+		},
+	},
+	{
+		"id": "1-09", "x": 15.1, "name": "SCRIBE O. PRAKK", "lock": 3,
+		"examine": "A clean door, the only one on the gallery. The plate reads SCRIBE O. PRAKK, ADMINISTRATUM GRADE IX, and a laminated notice warns that the premises are under seal of the Departmento Munitorum during the occupant's absence.\n\nThe lock is security grade. Whatever a scribe keeps at home, they want it kept.",
+		"knock": ["Silence. A neat little sign on the door says AT THE TERMINUS 0600 TO 2000.", "Nothing. Not a sound in there."],
+		"after": ["Silence. The flat's as you left it."],
+		"occupant": "",
+		"room": {"tidy": true, "terminal": true, "sofa": true, "chalkboard": true, "screen": "ADMINISTRATUM IX\nARREARS / GALLERY 1\n> 1-08 OVERDUE 14\n> 1-12 OVERDUE 41\n> REFER: WARDENS\n> EMPEROR PROTECTS", "blanket": Color(0.22, 0.26, 0.36), "rug": Color(0.18, 0.2, 0.3)},
+		"stashes": {
+			"locker": {"label": "document locker", "description": "A grey Administratum document locker, every drawer labelled in a tiny neat hand. The bottom one is locked twice.", "contents": {"imperial_kin": 65, "medkit": 1, "water": 2}, "locked": true, "lock": 3},
+			"footlocker": {"label": "footlocker", "description": "A footlocker of spare robes folded with frightening precision. A ration book is tucked in the lid.", "contents": {"canned_food": 3, "imperial_kin": 12}, "locked": false, "lock": 1},
+		},
+	},
+	{
+		"id": "1-12", "side": 0, "x": -4.9, "name": "M. ORREN", "lock": 1,
+		"examine": "M. ORREN, the plate says. Weeks of ration slips and wardens' notices are jammed in the gap under the door, the oldest gone yellow. RENT ARREARS. FINAL NOTICE. FINAL NOTICE.\n\nThere's a smell. Faint, sweet, wrong.",
+		"knock": ["Nothing. The slips under the door rustle in the draught.", "Nothing. The smell's stronger up close."],
+		"after": ["Nothing. Nobody's going to answer this one."],
+		"occupant": "",
+		"room": {"remains": true, "blanket": Color(0.4, 0.36, 0.3), "squalor": true},
+		"stashes": {
+			"footlocker": {"label": "footlocker", "description": "Orren's footlocker, pushed under the bunk. Whatever happened to them, it wasn't robbery. Not yet.", "contents": {"medkit": 1, "canned_food": 2, "water": 2, "imperial_kin": 24}, "locked": true, "lock": 1},
+			"tin": {"label": "pill tin", "description": "A tin of pills on the shelf, the label scratched off. Mostly empty. Next to it, a pict of a young woman, face down.", "contents": {"imperial_kin": 5}, "locked": false, "lock": 1},
+		},
+	},
+	{
+		"id": "1-13", "side": 0, "x": 7.1, "name": "SGT. HOLLAN (RET.)", "lock": 2,
+		"examine": "A heavy door painted regimental green, the paint touched up with care. SGT. HOLLAN (RET.) on a brass plate, polished, and under it the stencilled crest of some long-dead Guard regiment. A second bolt has been fitted on the inside, you can see the screw heads.\n\nThe lock is good. The man inside is probably better.",
+		"knock": ["\"Name and business.\"", "\"I said name and business, citizen. I won't ask a third time.\"", "A bolt slides home. Then a second."],
+		"after": ["\"Come back through that door and I'll finish what we started.\"", "\"I've held worse doors than this against worse than you.\""],
+		"occupant": "veteran",
+		"room": {"banner": true, "weights": true, "blanket": Color(0.25, 0.3, 0.22), "rug": Color(0.22, 0.26, 0.18), "tidy": true},
+		"stashes": {
+			"locker": {"label": "kit locker", "description": "A regimental kit locker, stencilled HOLLAN 214th. Inside, everything's folded the regulation way. Thirty years out, and he still kits out for inspection.", "contents": {"medkit": 2, "canned_food": 2, "imperial_kin": 40}, "locked": true, "lock": 2},
+			"tin": {"label": "medal tin", "description": "A tin on the shelf under the banner. A campaign medal, a lock of hair, a few chits for a rainy day.", "contents": {"imperial_kin": 18}, "locked": false, "lock": 1},
+		},
+	},
 ]
 
 ## What has happened to each unit, by id: unlocked, broken_in, knocks,
 ## occupant ("home", "angry", "dead") and its stashes' contents and locks.
 static var state := {}
 static var _sounds := {}
+
+
+## The gallery side a unit's door is on.
+static func side_of(entry: Dictionary) -> int:
+	return int(entry.get("side", SIDE))
 
 
 static func unit(id: String) -> Dictionary:
@@ -118,7 +174,7 @@ static func area_name(id: String) -> String:
 ## (world space).
 static func outside(id: String) -> Transform3D:
 	var entry := unit(id)
-	var frame := Megablock.side_frame(SIDE)
+	var frame := Megablock.side_frame(side_of(entry))
 	var local := Vector3(entry["x"], FLOOR_Y + 0.1, FACADE_Z - 1.3)
 	return Transform3D(Basis.looking_at(frame.basis * Vector3(0.0, 0.0, -1.0)), frame * local)
 
@@ -157,17 +213,16 @@ static func knock_sound() -> AudioStreamWAV:
 	return wav
 
 
-## The doors along the gallery, as children of `parent` (the level), in the
-## gallery's side frame.
+## The doors along the gallery, under one node added to `parent` (the
+## level), each placed in its own side's frame.
 static func build_doors(parent: Node3D) -> Node3D:
 	var row := Node3D.new()
 	row.name = "FirstFloorFlats"
-	row.transform = Megablock.side_frame(SIDE)
 	parent.add_child(row)
 	for entry: Dictionary in UNITS:
 		var door := ApartmentDoor.new()
 		door.name = "Door" + String(entry["id"]).replace("-", "_")
 		door.unit_id = entry["id"]
-		door.position = Vector3(entry["x"], FLOOR_Y, FACADE_Z)
+		door.transform = Megablock.side_frame(side_of(entry)) * Transform3D(Basis.IDENTITY, Vector3(entry["x"], FLOOR_Y, FACADE_Z))
 		row.add_child(door)
 	return row
