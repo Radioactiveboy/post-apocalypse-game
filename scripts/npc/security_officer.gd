@@ -32,4 +32,4 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	SecurityArmour.apply(model.get_skeleton())
+	SecurityArmour.apply(model)
