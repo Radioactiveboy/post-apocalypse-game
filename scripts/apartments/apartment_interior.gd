@@ -31,6 +31,8 @@ const STASH_SPOTS := {
 const HOME_SPOTS := {
 	"widow": [Vector3(-0.2, 0.0, -5.6), Vector3(-0.2, 1.1, -7.0), Vector3(-2.55, 0.0, -3.9)],
 	"docker": [Vector3(0.9, 0.0, -2.6), Vector3(0.0, 1.5, 0.0), Vector3.INF],
+	"addict": [Vector3(-1.7, 0.0, -4.9), Vector3(-2.6, 0.3, -6.0), Vector3.INF],
+	"veteran": [Vector3(-0.2, 0.0, -3.0), Vector3(0.0, 1.5, 0.0), Vector3.INF],
 }
 
 ## Which unit (an id in Apartments.UNITS).
@@ -140,15 +142,81 @@ func _build_shell() -> void:
 ## wire, and a shelf over it with a tin cup, a book of hymns and a pict.
 func _build_bunk() -> void:
 	var blanket: Color = _room.get("blanket", Color(0.3, 0.3, 0.3))
-	FurnitureKit.bunk(self, Vector3(-HALF_WIDTH + 0.55, 0.0, -5.95), 0.0, blanket)
+	var bed := Vector3(-HALF_WIDTH + 0.55, 0.0, -5.95)
+	if _room.get("mattress", false):
+		_build_floor_mattress(bed, blanket)
+		return
+	FurnitureKit.bunk(self, bed, 0.0, blanket)
+	if _room.get("remains", false):
+		_build_remains(bed + Vector3(0.0, 0.5, 0.0), blanket)
 	var wire_z := -4.55
-	FurnitureKit.curtain(self, Vector3(-HALF_WIDTH, 2.1, wire_z), Vector3(-HALF_WIDTH + 1.5, 2.1, wire_z), 1.95, Color(0.5, 0.46, 0.38))
+	# Somebody's pulled the curtain back to look, and left it.
+	var drawn := 0.45 if _room.get("remains", false) else 1.5
+	FurnitureKit.curtain(self, Vector3(-HALF_WIDTH, 2.1, wire_z), Vector3(-HALF_WIDTH + drawn, 2.1, wire_z), 1.95, Color(0.5, 0.46, 0.38))
 	FurnitureKit.wall_shelf(self, Vector3(-HALF_WIDTH, 1.5, -6.3), 90.0, 1.0, false)
 	var batch := MeshBatch.new()
 	batch.cylinder(_steel, 0.035, 0.08, Transform3D(Basis.IDENTITY, Vector3(-HALF_WIDTH + 0.14, 1.555, -6.6)))
 	batch.bevel_box(MegablockKit.flat(Color(0.35, 0.1, 0.08)), Vector3(0.04, 0.2, 0.14), Transform3D(Basis(Vector3.UP, 0.2), Vector3(-HALF_WIDTH + 0.15, 1.615, -6.2)), 0.008, false)
 	batch.quad(MegablockKit.flat(Color(0.6, 0.55, 0.45)), Vector2(0.16, 0.2), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-HALF_WIDTH + 0.01, 1.85, -5.9)))
 	batch.build(self, "Bunk")
+
+
+## No bunk, just a stained mattress dragged onto the floor, a blanket in a
+## heap, and the curtain torn down and used as a second blanket.
+func _build_floor_mattress(at: Vector3, blanket: Color) -> void:
+	var batch := MeshBatch.new()
+	var ticking := MegablockKit.flat(Color(0.52, 0.48, 0.38), 0.95)
+	batch.bevel_box(ticking, Vector3(0.9, 0.16, 1.9), Transform3D(Basis(Vector3.UP, 0.08), at + Vector3(0.1, 0.08, 0.0)), 0.05)
+	var cloth := MegablockKit.flat(blanket, 0.95)
+	batch.bevel_box(cloth, Vector3(0.8, 0.09, 0.9), Transform3D(Basis(Vector3.UP, 0.35) * Basis(Vector3.BACK, 0.06), at + Vector3(0.15, 0.2, 0.3)), 0.04, false)
+	batch.bevel_box(cloth, Vector3(0.5, 0.14, 0.45), Transform3D(Basis(Vector3.UP, -0.5), at + Vector3(0.35, 0.22, -0.4)), 0.06, false)
+	batch.bevel_box(MegablockKit.flat(Color(0.5, 0.46, 0.38), 0.95), Vector3(1.2, 0.05, 0.7), Transform3D(Basis(Vector3.UP, 1.2), at + Vector3(0.6, 0.025, 1.2)), 0.02, false)
+	batch.bevel_box(MegablockKit.flat(Color(0.7, 0.68, 0.6), 0.95), Vector3(0.45, 0.1, 0.3), Transform3D(Basis(Vector3.UP, 0.15), at + Vector3(0.0, 0.21, -0.75)), 0.04, false)
+	batch.build(self, "Mattress")
+	MegablockKit.decal(self, "oil", at + Vector3(0.6, 0.0, 0.4), Vector3(1.2, 0.0, 0.9), 70.0)
+	# The curtain wire's still up, with nothing on it.
+	var wire := MeshBatch.new()
+	wire.rod(_steel, 0.005, Vector3(-HALF_WIDTH, 2.1, -4.55), Vector3(-HALF_WIDTH + 1.5, 2.1, -4.55))
+	wire.build(self, "Wire", false)
+
+
+## Someone under the blanket on the bunk who isn't going to wake up: the
+## shape of them, a hand out on the mattress, and the flies.
+func _build_remains(top: Vector3, blanket: Color) -> void:
+	var batch := MeshBatch.new()
+	var cloth := MegablockKit.flat(blanket.darkened(0.5), 0.95)
+	# What's soaked into the mattress under them.
+	batch.box(MegablockKit.flat(Color(0.2, 0.13, 0.08), 0.6), Vector3(0.7, 0.01, 1.3), Transform3D(Basis.IDENTITY, top + Vector3(0.05, 0.005, 0.0)), false)
+	# Head under the cloth, shoulders, hips, knees drawn up a little.
+	batch.bevel_box(cloth, Vector3(0.28, 0.2, 0.3), Transform3D(Basis.IDENTITY, top + Vector3(0.0, 0.1, -0.72)), 0.09, false)
+	batch.bevel_box(cloth, Vector3(0.52, 0.24, 0.6), Transform3D(Basis.IDENTITY, top + Vector3(0.0, 0.12, -0.25)), 0.1, false)
+	batch.bevel_box(cloth, Vector3(0.46, 0.2, 0.45), Transform3D(Basis.IDENTITY, top + Vector3(0.02, 0.1, 0.25)), 0.09, false)
+	batch.bevel_box(cloth, Vector3(0.38, 0.26, 0.4), Transform3D(Basis(Vector3.RIGHT, -0.3), top + Vector3(0.03, 0.12, 0.65)), 0.1, false)
+	var skin := MegablockKit.flat(Color(0.55, 0.5, 0.42), 0.8)
+	batch.bevel_box(skin, Vector3(0.07, 0.04, 0.18), Transform3D(Basis(Vector3.UP, 0.4), top + Vector3(0.36, 0.03, -0.25)), 0.015, false)
+	batch.build(self, "Remains", false)
+	MegablockKit.decal(self, "oil", Vector3(top.x + 0.3, 0.0, top.z - 0.2), Vector3(0.9, 0.0, 0.8), 20.0)
+	var flies := CPUParticles3D.new()
+	flies.name = "Flies"
+	flies.amount = 14
+	flies.lifetime = 3.0
+	flies.position = top + Vector3(0.0, 0.5, -0.2)
+	flies.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	flies.emission_sphere_radius = 0.35
+	flies.direction = Vector3.UP
+	flies.spread = 180.0
+	flies.gravity = Vector3.ZERO
+	flies.initial_velocity_min = 0.2
+	flies.initial_velocity_max = 0.5
+	flies.orbit_velocity_min = 0.4
+	flies.orbit_velocity_max = 0.9
+	flies.scale_amount_min = 0.6
+	flies.scale_amount_max = 1.0
+	var speck := BoxMesh.new()
+	speck.size = Vector3(0.012, 0.008, 0.012)
+	speck.material = MegablockKit.flat(Color(0.03, 0.03, 0.03))
+	flies.mesh = speck
+	add_child(flies)
 
 
 ## A one-ring steel cooker against the east wall with a pan on it, a shelf
@@ -229,7 +297,8 @@ func _build_extras() -> void:
 			batch.cylinder(_dark, 0.12, 0.06, Transform3D(Basis(Vector3.BACK, PI / 2.0), bar + Vector3(side * 0.47, 0.0, 0.0)))
 	if _room.get("terminal", false):
 		# A shift terminal from the Terminus, still logged in.
-		FurnitureKit.terminal(self, Vector3(1.0, 0.0, -6.55), 0.0, Color(0.35, 1.0, 0.55), "WESLAND TERMINUS\nSHIFT ROTA\n> TARKO J. LOADER 3\n> 0600-1700 D1-6\n> LATE: 3 DOCKED\n> EMPEROR PROTECTS", true)
+		var screen: String = _room.get("screen", "WESLAND TERMINUS\nSHIFT ROTA\n> TARKO J. LOADER 3\n> 0600-1700 D1-6\n> LATE: 3 DOCKED\n> EMPEROR PROTECTS")
+		FurnitureKit.terminal(self, Vector3(1.0, 0.0, -6.55), 0.0, Color(0.35, 1.0, 0.55), screen, true)
 	if _room.get("tv", false):
 		# A set on the tool chest, angled at the weights bench.
 		GrimeKit.model(self, "metal_tool_chest", Vector3(-2.6, 0.0, -1.3), 90.0)
@@ -241,11 +310,31 @@ func _build_extras() -> void:
 		var standing := k % 4 != 3
 		var xform := Transform3D(Basis.IDENTITY if standing else Basis(Vector3.BACK, PI / 2.0), at + Vector3(0.0, 0.13 if standing else 0.04, 0.0))
 		batch.cylinder(MegablockKit.flat(Color(0.2, 0.32, 0.18), 0.2, 0.1), 0.04, 0.26, xform)
+	if _unit.get("stashes", {}).has("tin") and not _room.get("shrine", false):
+		# Something for the tin to stand on.
+		FurnitureKit.wall_shelf(self, Vector3(-0.2, 1.05, -DEPTH), 0.0, 0.8, false)
+	if _room.get("banner", false):
+		# His old regiment's colours over the shelf, kept brushed.
+		FurnitureKit.banner(self, Vector3(-0.2, 2.5, -DEPTH + 0.06), 0.0, Color(0.2, 0.28, 0.16), Color(0.8, 0.65, 0.25), 0.8, 1.15, "214")
+	if _room.get("rack", false):
+		# A rack of everything worth selling, and some things that aren't.
+		GrimeKit.model(self, "worn_metal_rack", Vector3(-HALF_WIDTH + 0.35, 0.0, -2.3), 90.0)
+	if _room.get("sofa", false):
+		# A real sofa, sagging but clean: a scribe's wages.
+		GrimeKit.model(self, "sofa_02", Vector3(-HALF_WIDTH + 0.55, 0.0, -2.2), 90.0)
+	if _room.get("chalkboard", false):
+		# A board of tallies and dates in a tiny hand, half rubbed out.
+		GrimeKit.model(self, "standing_chalkboard_01", Vector3(-0.8, 0.0, -5.0), 15.0)
 	if not batch.is_empty():
 		batch.build(self, "Belongings")
-	if _room.is_empty():
+	if _room.is_empty() or _room.get("tidy", false):
 		return
-	MegablockKit.litter(self, Vector3(0.5, 0.0, -4.0), 2.0, 8 if _unit["occupant"] == "" else 5, unit_id.hash())
+	var mess := 8 if _unit["occupant"] == "" else 5
+	if _room.get("squalor", false):
+		mess = 22
+		MegablockKit.decal(self, "dirt", Vector3(-1.0, 0.0, -4.6), Vector3(2.2, 0.0, 2.0), 40.0)
+		MegablockKit.wall_decal(self, "dirt", Vector3(HALF_WIDTH - 0.01, 0.9, -5.5), Vector2(1.6, 1.2), -90.0)
+	MegablockKit.litter(self, Vector3(0.5, 0.0, -4.0), 2.0 if mess < 10 else 2.6, mess, unit_id.hash())
 
 
 ## An enamel shade on a flex in the middle of the ceiling.
