@@ -39,6 +39,9 @@ var _hand_bone := -1
 var _grip_in_bone := Vector3.ZERO
 ## 0 leaning on the pole, 1 holding it out on guard.
 var _guard_blend := 0.0
+## Who he's turned to talk to (face_toward()), and for how much longer.
+var _attend: Node3D
+var _attend_left := 0.0
 
 
 func _init() -> void:
@@ -154,6 +157,28 @@ func _process(delta: float) -> void:
 	_aim_pole(delta)
 
 
+## Turns to `target` and keeps an eye on them for a while: someone's
+## talking to him.
+func face_toward(target: Node3D, seconds := 8.0) -> void:
+	_attend = target
+	_attend_left = seconds
+
+
+func _physics_process(delta: float) -> void:
+	super._physics_process(delta)
+	if state != State.LURK or _engaged:
+		_attend_left = 0.0
+		return
+	var facing := lurk_facing
+	if _attend_left > 0.0 and is_instance_valid(_attend):
+		_attend_left -= delta
+		facing = _attend.global_position - global_position
+		_model.look_at_point(_attend.global_position + Vector3.UP * 1.6)
+	facing.y = 0.0
+	if facing.length_squared() > 0.0001:
+		_model.face_direction(facing.normalized(), delta * 0.5)
+
+
 func _aim_pole(delta: float) -> void:
 	if _pole == null or not is_instance_valid(_skeleton):
 		return
@@ -186,6 +211,8 @@ func _pole_facing() -> Vector3:
 		flat = _player.global_position - global_position
 	elif Vector2(velocity.x, velocity.z).length() > 0.5:
 		flat = velocity
+	elif _model:
+		flat = -_model.global_basis.z
 	else:
 		flat = lurk_facing
 	flat.y = 0.0

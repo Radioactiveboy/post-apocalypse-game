@@ -1,18 +1,28 @@
 class_name KingsToll
 extends Area3D
-## The Kronos Kings' toll gate at the foot of their stair (KingsStair). The
-## interact key opens a ChoiceMenu: pay the twenty Kin and the gate slides
-## open for the rest of the day; ask what's up there; or tell them where to
-## put their toll, and the enforcers on the gate (KingsEnforcer) come for
-## you. They're bigger and stronger than you and they swing metal poles: for
-## now it's a fight to lose. Should they ever end up on the floor, the gate
-## can be hauled open by hand.
+## The Kronos Kings' toll at the foot of their stair (KingsStair). You pay
+## the men, not the gate: talking to either enforcer (KingsGuardTalk) opens
+## a ChoiceMenu: pay the twenty Kin and the gate slides open; ask what's up
+## there; or tell them where to put their toll, and the enforcers on the
+## gate (KingsEnforcer) come for you. They're bigger and stronger than you
+## and they swing metal poles: for now it's a fight to lose. Once you've
+## paid, they send you up to see Brask in the gym. This area in front of
+## the gate only does anything once nobody's left standing on it: then the
+## gate can be hauled open by hand.
 
 const TOLL := 20
 const KIN := "imperial_kin"
 const FACTION := "kronos_kings"
 ## Set once the toll's been paid (or the gate forced).
 const PAID_FLAG := "kings_toll_paid"
+## Set once the men on the gate have told you to go and see Brask.
+const BRASK_FLAG := "kings_sent_to_brask"
+## What they tell you about him, once you've paid.
+const BRASK_LINES: Array[String] = [
+	"Brask wants a look at you. Gym, top of the stairs.",
+	"You paid. Now go see Brask. Gym doors, top of the stairs.",
+	"Brask's in the gym. Don't keep him waiting.",
+]
 ## Paying the Kings' cut sits well with them; starting on their men doesn't.
 const PAY_STANDING := 3
 const FIGHT_STANDING := -12
@@ -22,6 +32,8 @@ var stair: KingsStair
 @export var size := Vector3(3.6, 2.4, 1.8)
 
 var _fought := false
+## The enforcer you're talking to, who does the talking back.
+var _speaker: KingsEnforcer
 
 
 func _ready() -> void:
@@ -35,15 +47,13 @@ func _ready() -> void:
 
 
 func prompt() -> String:
-	if stair == null or stair.is_open():
+	if stair == null or stair.is_open() or _anyone_standing():
 		return ""
-	if not _anyone_standing():
-		return "[E] Haul the gate open"
-	return "[E] Talk to the Kings  (toll %d Kin)" % TOLL
+	return "[E] Haul the gate open"
 
 
 func prompt_info() -> Dictionary:
-	return {"verb": "Talk", "name": "Kings' toll gate", "tag": "TOLL %d KIN" % TOLL, "tag_color": Color(0.95, 0.32, 0.22)}
+	return {"verb": "Open", "name": "Kings' toll gate", "tag": "UNGUARDED", "tag_color": Color(0.95, 0.75, 0.3)}
 
 
 func marker_position() -> Vector3:
@@ -54,11 +64,26 @@ func marker_radius() -> float:
 	return 0.8
 
 
+## True once the toll's been paid (this visit or an earlier one).
+func is_paid() -> bool:
+	return DialogueState.has_flag(PAID_FLAG)
+
+
+## Only the gate, once the men on it are down.
 func interact(player: Node) -> void:
-	if stair == null or stair.is_open():
+	if stair == null or stair.is_open() or _anyone_standing():
 		return
-	if not _anyone_standing():
-		_open(player, "You get your shoulder into the gate and drag it open, leaf by leaf. Nobody's left on the gate to stop you.")
+	_open(player, "You get your shoulder into the gate and drag it open, leaf by leaf. Nobody's left on the gate to stop you.")
+
+
+## Talking to one of the men on the gate (KingsGuardTalk).
+func talk(player: Node, guard: KingsEnforcer) -> void:
+	if stair == null:
+		return
+	_speaker = guard
+	guard.face_toward(player)
+	if is_paid():
+		_talk_paid(player)
 		return
 	var have: int = player.inventory.count(KIN)
 	var can_pay := have >= TOLL
@@ -80,16 +105,41 @@ func interact(player: Node) -> void:
 	})
 
 
+## Once you've paid: they've nothing to say but go and see Brask.
+func _talk_paid(player: Node) -> void:
+	_send_to_brask()
+	ChoiceMenu.open_for(player, {
+		"kicker": "Kronos Kings",
+		"title": "The toll gate",
+		"status": "Toll paid",
+		"status_color": Color(0.6, 0.85, 0.45),
+		"options": [
+			["brask", "Who's Brask?", true],
+			["ask", "What's up there?", true],
+			["examine", "Examine", true],
+			["fight", "Start something", true],
+			["leave", "Leave", true],
+		],
+		"on_choose": _on_choose.bind(player),
+	})
+
+
 func _on_choose(id: String, player: Node) -> Variant:
 	match id:
 		"pay":
 			if not player.inventory.remove(KIN, TOLL):
 				return "You count out what you've got. It isn't twenty."
 			_relations(player, PAY_STANDING)
-			_say("Pleasure. Hands to yourself up there.")
 			_open(player, "You count twenty Kin into a calloused palm the size of a dinner plate. He doesn't bother checking it. The gate grinds open behind him.")
-			return null
+			_send_to_brask(true)
+			return "He pockets the Kin and jerks his head at the stair. \"Pleasure. Now: Brask wants a look at every new face that pays its way up. Gym, top of the stairs, the doors with the crown on. Go see him. Hands to yourself up there.\""
+		"brask":
+			_say("Brask runs Two.")
+			return "\"Brask. Crown of Two.\" He says it like a rank. \"The King sits up on three. Down here, Brask's what passes for him. Anyone new comes up our stair, Brask wants to see them. Gym, top of the stairs. Don't keep him waiting.\""
 		"ask":
+			if is_paid():
+				_say("Gym. Brask.")
+				return "\"The gym. Pits, iron, Kronos.\" He thumbs at the stair. \"And Brask, who you're going to see. Top of the stairs.\""
 			_say("The gym.")
 			return "\"The gym. Kings' gym.\" He jerks his head at the stair without looking round. \"Pits, iron, Kronos. You want to see it, it's twenty. You want to fight in it, that's a different conversation, and you'll lose it.\""
 		"haggle":
@@ -111,6 +161,14 @@ func _open(player: Node, text: String) -> void:
 		player.emit_signal("message", text)
 	if player.has_method("refresh_prompt"):
 		player.call("refresh_prompt")
+
+
+## Points you at Brask: a bark from the man you're talking to, and a flag
+## for Brask's side of it. `quiet` skips the bark (the menu says it).
+func _send_to_brask(quiet := false) -> void:
+	DialogueState.set_flag(BRASK_FLAG)
+	if not quiet:
+		_say(BRASK_LINES[randi() % BRASK_LINES.size()])
 
 
 ## Starting on the Kings' men costs you with the Kings, once a day.
@@ -136,6 +194,9 @@ func _anyone_standing() -> bool:
 
 
 func _say(line: String) -> void:
+	if is_instance_valid(_speaker) and _speaker.state != Thug.State.DOWN:
+		CombatText.say(_speaker, line)
+		return
 	for guard in stair.guards():
 		if is_instance_valid(guard) and guard.state != Thug.State.DOWN:
 			CombatText.say(guard, line)

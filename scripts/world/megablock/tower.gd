@@ -101,8 +101,13 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 	batch.box(MegablockKit.metal_panel(Color(0.35, 0.33, 0.3)), Vector3(shaft_half * 2.0, 0.3, 0.05), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, y - 0.3, shaft_half - 0.03)), false)
 	# Apartment fronts, likewise owning their corner.
 	var wall_len := facade_z * 2.0 + 0.4
-	# Ways back into the block come out through the first-floor fronts.
-	var gaps: Array[Vector2] = FirstFloor.openings(side) if f == 0 else ([] as Array[Vector2])
+	# Ways back into the block come out through the first- and second-floor
+	# fronts.
+	var gaps: Array[Vector2] = []
+	if f == 0:
+		gaps = FirstFloor.openings(side)
+	elif f == 1:
+		gaps = SecondFloor.openings(side)
 	var left := -wall_len / 2.0 + 0.2
 	var right := wall_len / 2.0 + 0.2
 	for span in FirstFloor.spans_between(left, right, gaps):
