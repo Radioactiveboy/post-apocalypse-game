@@ -46,10 +46,12 @@ func _initialize() -> void:
 func _run() -> void:
 	for i in 5:
 		await process_frame
-	var interiors: Array[Node3D] = [WeslandTerminus.new(), KingsGym.new(), Laundrette.new()]
+	var interiors: Array[Node3D] = [WeslandTerminus.new(), KingsGym.new(), Laundrette.new(), FloorTwo.new()]
 	for i in interiors.size():
 		interiors[i].name = "Interior%d_%s" % [i, (interiors[i].get_script() as Script).get_global_name()]
-		interiors[i].position = Vector3(400.0 + i * 200.0, 0.0, 400.0)
+		# Floor 2 is built in place, over the block.
+		if not interiors[i].has_method("in_place"):
+			interiors[i].position = Vector3(400.0 + i * 200.0, 0.0, 400.0)
 		_scene_root.add_child(interiors[i])
 	for unit in Apartments.UNITS:
 		var flat := ApartmentInterior.new()

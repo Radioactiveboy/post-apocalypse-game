@@ -472,6 +472,13 @@ func _place_keeper() -> void:
 	spot.set_meta("face", to_global(Vector3(0.0, 1.6, 1.0)))
 	spot.set_meta("customers", to_global(Vector3(0.0, 1.6, 1.5)))
 	spot.add_to_group(Townsfolk.SPOT_GROUP)
+	# Townsfolk come in to deal and to use the machine (NpcErrands). They
+	# stand to the right of the tray, so there's room for you at the grille.
+	NpcInterior.add(self, AABB(Vector3(-WIDTH / 2.0, -0.5, FRONT_WALL), Vector3(WIDTH, 3.0, COUNTER_Z - FRONT_WALL + 0.3)), Vector3(0.0, 0.0, -1.4), Vector3(0.0, 0.0, FRONT_WALL + 1.0))
+	Townsfolk.add_spot(self, "pawn_counter", Vector3(1.15, 0.0, COUNTER_Z - 0.65), Vector3(0.3, 1.5, COUNTER_Z + 1.0))
+	var machine := get_node("RationMat") as VendingMachine
+	var at_machine := Townsfolk.add_spot(self, "vend", machine.position + Vector3(0.85, 0.0, 0.0), machine.position + Vector3.UP)
+	at_machine.set_meta("machine", machine)
 
 
 func _wall(batch: MeshBatch, x0: float, x1: float, y0: float, y1: float, z: float) -> void:

@@ -12,6 +12,14 @@ extends Thug
 ## ambush_zone): he waits to be paid, and only a menu choice or a punch
 ## (provoke(), take_hit()) sets him off. Everyone in the same `crew` group
 ## joins in when one of them is set off.
+##
+## Give him a `dialogue_id` and the interact key opens the same menu as on
+## the Wesland officer (NpcActionMenu): talk to him in the DialogueBox,
+## examine him, or fight. He's a Thug, not an Npc, so the part of Npc those
+## two use is here (see "Talking").
+
+signal talk_started
+signal talk_ended
 
 ## Far above anyone else on the ground floor. With his build that's 420 health
 ## (EnemyLevel); you land 8 or 13 a punch.
@@ -27,12 +35,30 @@ const POLE_COLOR := Color(0.42, 0.4, 0.38)
 ## behind (the scaffold_pole weapon's model).
 const POLE_FRONT := 1.16
 const POLE_BACK := 0.55
+## He's a big man: talked to from further off, the marker up on his chest.
+const TALK_RADIUS := 1.9
+const TALK_MARKER_HEIGHT := 1.35
 const NPC_CLIPS := "res://assets/characters/npc_clips.glb"
 
 ## Group shared by every enforcer on the same post.
 @export var crew := "kings_toll_crew"
 ## NpcLook for him (see KingsStair for the two on the gate).
 @export var look := {}
+## As on Npc: who he is to DialogueState, what he's called until you've been
+## introduced (then it's display_name), his DialogueLibrary conversation and
+## his DialogueVoice.
+@export var npc_id := ""
+@export var role := "Kronos Kings enforcer"
+@export var dialogue_id := ""
+@export var voice := {}
+## What you see when you look him over.
+@export_multiline var examine := ""
+
+## True while the player's talking to him.
+var in_conversation := false
+var model: CharacterModel:
+	get:
+		return _model
 
 var _calling_crew := false
 var _pole: Node3D
@@ -45,6 +71,8 @@ var _guard_blend := 0.0
 ## Who he's turned to talk to (face_toward()), and for how much longer.
 var _attend: Node3D
 var _attend_left := 0.0
+## Where he looks during a conversation (face()).
+var _face_point := Vector3.INF
 
 
 func _init() -> void:
@@ -77,6 +105,13 @@ func _ready() -> void:
 	_fists.reach = POLE_REACH
 	_fists.hit_radius = POLE_RADIUS
 	engaged_changed.connect(_on_engaged_changed)
+	if dialogue_id != "":
+		var zone := NpcTalkZone.new()
+		zone.name = "TalkZone"
+		zone.npc = self
+		zone.radius = TALK_RADIUS
+		zone.marker_height = TALK_MARKER_HEIGHT
+		add_child(zone)
 
 
 func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
@@ -168,6 +203,49 @@ func _process(delta: float) -> void:
 	_aim_pole(delta)
 
 
+# --- Talking (what NpcTalkZone, NpcActionMenu and DialogueBox ask of an Npc) ---
+
+func shown_name() -> String:
+	return display_name if dialogue_id == "" or DialogueState.knows(npc_id) else role
+
+
+func nameplate_info() -> Dictionary:
+	var info := super.nameplate_info()
+	info["title"] = shown_name()
+	return info
+
+
+func examine_text() -> String:
+	return examine
+
+
+## True when he's in no state to chat: fighting, or down.
+func is_fighting() -> bool:
+	return _engaged or state == State.DOWN
+
+
+func start_fight(_foe: Node3D) -> void:
+	provoke()
+
+
+func face(point: Vector3) -> void:
+	_face_point = point
+
+
+## Npc's: he only walks when he's fighting or going home, and
+## _return_home() waits for the conversation.
+func stop() -> void:
+	pass
+
+
+func stop_action() -> void:
+	pass
+
+
+func _return_home(delta: float) -> Vector3:
+	return Vector3.ZERO if in_conversation else super._return_home(delta)
+
+
 ## Turns to `target` and keeps an eye on them for a while: someone's
 ## talking to him.
 func face_toward(target: Node3D, seconds := 8.0) -> void:
@@ -177,11 +255,14 @@ func face_toward(target: Node3D, seconds := 8.0) -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	if state != State.LURK or _engaged:
+	if _engaged or (state != State.LURK and not in_conversation):
 		_attend_left = 0.0
 		return
 	var facing := lurk_facing
-	if _attend_left > 0.0 and is_instance_valid(_attend):
+	if in_conversation and _face_point != Vector3.INF:
+		facing = _face_point - global_position
+		_model.look_at_point(_face_point + Vector3.UP * 1.6)
+	elif _attend_left > 0.0 and is_instance_valid(_attend):
 		_attend_left -= delta
 		facing = _attend.global_position - global_position
 		_model.look_at_point(_attend.global_position + Vector3.UP * 1.6)

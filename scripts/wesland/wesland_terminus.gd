@@ -15,6 +15,9 @@ extends Node3D
 ##   pod hall   x -14 .. 14, z -24 .. 4, ceiling HALL_HEIGHT
 ## Rebuilt on every visit, so it keeps no state of its own; checking in is
 ## a DialogueState flag, cleared on each arrival.
+##
+## Dressed with FurnitureKit (docs/furniture-kit.md) to match the megablock:
+## cast concrete over painted steel wainscot, ribbed walls, grime and pipes.
 
 const TITLE := "Wesland Working Terminus"
 ## Set by the clerk's conversation ("wesland_clerk") when the player checks in.
@@ -54,7 +57,7 @@ func _ready() -> void:
 	_rng.seed = 1701
 	DialogueState.clear_flag(CHECKED_IN_FLAG)
 	_concrete = MegablockKit.concrete()
-	_wall = MegablockKit.metal_panel(Color(0.36, 0.38, 0.36))
+	_wall = MegablockKit.concrete()
 	_steel = MegablockKit.metal_panel(Color(0.42, 0.42, 0.4))
 	_dark = MegablockKit.metal_panel(Color(0.18, 0.18, 0.18))
 	_blink = MegablockKit.glow(Color(0.4, 1.0, 0.5), 3.0).duplicate() as StandardMaterial3D
@@ -117,9 +120,14 @@ func _build_shell() -> void:
 		var span := HALL_HALF - GATE_HALF
 		lobby.box(_wall, Vector3(span, HALL_HEIGHT, 0.3), Transform3D(Basis.IDENTITY, Vector3(side * (GATE_HALF + span / 2.0), HALL_HEIGHT / 2.0, DIVIDE_Z)))
 	lobby.box(_wall, Vector3(GATE_HALF * 2.0, HALL_HEIGHT - 2.6, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.6 + (HALL_HEIGHT - 2.6) / 2.0, DIVIDE_Z)))
-	# Wainscot and a hazard band round the lobby.
+	# Painted steel wainscot with a capping rail, and a hazard band.
+	var wainscot := FurnitureKit.paint(Color(0.3, 0.36, 0.34))
 	for side: float in [-1.0, 1.0]:
-		lobby.box(_dark, Vector3(0.05, 1.1, lobby_depth), Transform3D(Basis.IDENTITY, Vector3(side * (LOBBY_HALF - 0.02), 0.55, lobby_mid)), false)
+		lobby.bevel_box(wainscot, Vector3(0.05, 1.1, lobby_depth), Transform3D(Basis.IDENTITY, Vector3(side * (LOBBY_HALF - 0.02), 0.55, lobby_mid)), 0.01, false)
+		lobby.bevel_box(FurnitureKit.gunmetal(), Vector3(0.08, 0.06, lobby_depth), Transform3D(Basis.IDENTITY, Vector3(side * (LOBBY_HALF - 0.04), 1.12, lobby_mid)), 0.015, false)
+	for side: float in [-1.0, 1.0]:
+		var span := LOBBY_HALF - 1.2
+		lobby.bevel_box(wainscot, Vector3(span, 1.1, 0.05), Transform3D(Basis.IDENTITY, Vector3(side * (1.2 + span / 2.0), 0.55, LOBBY_FRONT - 0.02)), 0.01, false)
 	lobby.box(MegablockKit.hazard_stripes(), Vector3(GATE_HALF * 2.0 + 0.6, 0.2, 0.34), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.7, DIVIDE_Z)), false)
 	lobby.build(self, "LobbyShell")
 
@@ -133,6 +141,7 @@ func _build_shell() -> void:
 		batch.box(_concrete, Vector3(HALL_HALF * 2.0, 0.4, depth), Transform3D(Basis.IDENTITY, Vector3(0.0, HALL_HEIGHT + 0.2, z)))
 		for side: float in [-1.0, 1.0]:
 			batch.box(_wall, Vector3(0.3, HALL_HEIGHT, depth), Transform3D(Basis.IDENTITY, Vector3(side * (HALL_HALF + 0.15), HALL_HEIGHT / 2.0, z)))
+			batch.box(FurnitureKit.paint(Color(0.3, 0.36, 0.34)), Vector3(0.04, 1.2, depth), Transform3D(Basis.IDENTITY, Vector3(side * (HALL_HALF - 0.02), 0.6, z)), false)
 			# Ducts and cable trays along the ceiling.
 			batch.box(_steel, Vector3(0.7, 0.5, depth), Transform3D(Basis.IDENTITY, Vector3(side * 7.0, HALL_HEIGHT - 0.35, z)), false)
 			batch.box(_dark, Vector3(0.5, 0.08, depth), Transform3D(Basis.IDENTITY, Vector3(side * 1.9, HALL_HEIGHT - 0.6, z)), false)
@@ -142,6 +151,7 @@ func _build_shell() -> void:
 	var back := MeshBatch.new()
 	back.box(_wall, Vector3(HALL_HALF * 2.0 + 0.6, HALL_HEIGHT, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, HALL_HEIGHT / 2.0, HALL_BACK - 0.15)))
 	back.build(self, "BackWall")
+	_dress_walls()
 
 
 # --- Lobby ------------------------------------------------------------------
@@ -154,25 +164,33 @@ func _build_lobby() -> void:
 	exit.position = Vector3(0.0, 0.0, LOBBY_FRONT - 0.6)
 	exit.size = Vector3(2.4, 2.4, 1.2)
 	add_child(exit)
-	# Waiting benches along the east wall, bolted down.
+	# Waiting benches along the east wall: cast slabs, a rail to lean on.
+	for z: float in [6.5, 9.5]:
+		FurnitureKit.bench(self, Vector3(LOBBY_HALF - 0.45, 0.0, z), 90.0, 2.4)
 	var batch := MeshBatch.new()
 	for z: float in [6.5, 9.5]:
-		var seat := Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(LOBBY_HALF - 0.5, 0.0, z))
-		batch.box(_steel, Vector3(2.4, 0.08, 0.5), seat * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.46, 0.0)))
-		batch.box(_dark, Vector3(2.4, 0.5, 0.06), seat * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.75, 0.25)), false)
-		for x: float in [-1.0, 1.0]:
-			batch.box(_dark, Vector3(0.06, 0.45, 0.4), seat * Transform3D(Basis.IDENTITY, Vector3(x, 0.22, 0.0)), false)
-	# Queue rails toward the desk.
+		batch.bevel_box(FurnitureKit.gunmetal(), Vector3(0.06, 0.06, 2.4), Transform3D(Basis.IDENTITY, Vector3(LOBBY_HALF - 0.08, 0.95, z)), 0.012, false)
+	# Queue rails toward the desk: bright steel on weighted posts.
 	for z: float in [7.4, 10.6]:
-		batch.rod(_steel, 0.03, Vector3(-3.5, 0.9, z), Vector3(-1.5, 0.9, z))
+		batch.rod(FurnitureKit.bright_metal(), 0.025, Vector3(-3.5, 0.92, z), Vector3(-1.5, 0.92, z))
 		for x: float in [-3.5, -1.5]:
-			batch.rod(_steel, 0.04, Vector3(x, 0.0, z), Vector3(x, 0.95, z))
-			batch.cylinder(_dark, 0.15, 0.04, Transform3D(Basis.IDENTITY, Vector3(x, 0.02, z)))
+			batch.cylinder(FurnitureKit.gunmetal(), 0.035, 0.95, Transform3D(Basis.IDENTITY, Vector3(x, 0.475, z)), false, false, 16)
+			batch.cylinder(FurnitureKit.black_iron(), 0.17, 0.05, Transform3D(Basis.IDENTITY, Vector3(x, 0.025, z)), true, false, 20)
+			batch.cylinder(FurnitureKit.bright_metal(), 0.045, 0.04, Transform3D(Basis.IDENTITY, Vector3(x, 0.96, z)), true, false, 16)
 	batch.build(self, "LobbyFurniture")
+	# A potted ration-grass planter each side of the door, a rack of forms.
+	FurnitureKit.planter(self, Vector3(-4.2, 0.0, LOBBY_FRONT - 0.5), 180.0, 1.6, false, 11)
+	FurnitureKit.planter(self, Vector3(4.2, 0.0, LOBBY_FRONT - 0.5), 180.0, 1.6, false, 12)
+	GrimeKit.model(self, "worn_metal_rack", Vector3(LOBBY_HALF - 0.6, 0.0, 4.8), -90.0)
+	GrimeKit.model(self, "WetFloorSign_01", Vector3(1.6, 0.0, 11.0), 30.0)
 	# Big lettering over the turnstile, and the queue display.
-	_sign("WESLAND WORKING TERMINUS", Vector3(0.0, 3.55, DIVIDE_Z + 0.17), 0.0, 72, Color(0.95, 0.78, 0.45))
-	_sign("LABOUR IS PRAYER", Vector3(0.0, 3.15, DIVIDE_Z + 0.17), 0.0, 36, Color(0.75, 0.68, 0.55))
-	_sign("NOW SERVING\n0451", Vector3(-3.8, 3.0, DIVIDE_Z + 0.17), 0.0, 40, SCREEN_AMBER, true)
+	_sign("WESLAND WORKING TERMINUS", Vector3(0.0, 2.88, DIVIDE_Z + 1.46), 0.0, 44, Color(0.95, 0.78, 0.45))
+	_sign("LABOUR IS PRAYER", Vector3(0.0, 3.85, DIVIDE_Z + 1.32), 0.0, 30, Color(0.75, 0.68, 0.55))
+	FurnitureKit.wall_screen(self, Vector3(-4.2, 3.0, DIVIDE_Z + 0.15), 0.0, Vector2(1.2, 0.6), SCREEN_AMBER, "NOW SERVING\n0451", 0.0026)
+	# The gate's heavy frame, banners of the Terminus either side.
+	FurnitureKit.gate_arch(self, Vector3(0.0, 0.0, DIVIDE_Z + 0.75), GATE_HALF * 2.0, 2.6, 0.0, false)
+	for side: float in [-1.0, 1.0]:
+		FurnitureKit.banner(self, Vector3(side * 3.4, 3.9, DIVIDE_Z + 0.2), 0.0, Color(0.55, 0.2, 0.06), Color(0.9, 0.75, 0.4), 1.0, 2.3, "W")
 	_sign("ALL LABOURERS MUST CHECK IN\nBEFORE ENTERING THE POD HALL", Vector3(LOBBY_HALF - 0.03, 2.1, 8.0), -90.0, 32, Color(0.85, 0.8, 0.7))
 	_sign("IDLENESS IS THEFT\nFROM THE EMPEROR", Vector3(-LOBBY_HALF + 0.03, 2.9, 12.0), 90.0, 40, Color(0.85, 0.3, 0.2))
 	MegablockKit.litter(self, Vector3(2.0, 0.0, 11.0), 3.0, 20, 4401)
@@ -182,32 +200,29 @@ func _build_lobby() -> void:
 ## The reception desk: a high steel counter on the west side of the lobby,
 ## a cogitator and a stamp rack on it, the clerk behind.
 func _build_reception() -> void:
-	var batch := MeshBatch.new()
 	var desk := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-4.2, 0.0, 9.0))
-	# Front (facing +X, into the lobby), top and a raised screen behind glass.
-	batch.box(_wall, Vector3(4.2, 1.25, 0.5), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.625, 0.0)))
-	batch.box(_steel, Vector3(4.4, 0.06, 0.8), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.28, -0.1)), false)
-	batch.box(MegablockKit.hazard_stripes(), Vector3(4.2, 0.12, 0.52), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.06, 0.0)), false)
+	# A fluted counter, customers on the lobby side (+X).
+	FurnitureKit.service_counter(self, desk.origin, 90.0, 4.2, SCREEN_GREEN, Color(0.3, 0.34, 0.32))
+	var batch := MeshBatch.new()
 	# Returns closing the desk off against the wall.
 	for x: float in [-2.1, 2.1]:
-		batch.box(_wall, Vector3(0.3, 1.25, 1.9), desk * Transform3D(Basis.IDENTITY, Vector3(x, 0.625, -0.95)))
-	# A grille over the counter with a slot to talk through.
-	batch.quad(MegablockKit.railing_mesh(), Vector2(4.2, 1.1), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.15, 0.2)), Color.WHITE, true)
-	batch.box(_dark, Vector3(4.3, 0.1, 0.1), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.75, 0.2)), false)
-	batch.add_solid(Vector3(4.2, 1.5, 0.1), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 0.2)))
+		batch.bevel_box(FurnitureKit.cast_concrete(), Vector3(0.3, 1.25, 1.9), desk * Transform3D(Basis.IDENTITY, Vector3(x, 0.625, -0.95)), 0.04)
+	# A grille over the counter in a steel frame, with a slot to talk through.
+	batch.quad(MegablockKit.railing_mesh(), Vector2(4.2, 1.1), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.2, 0.05)), Color.WHITE, true)
+	batch.bevel_box(FurnitureKit.gunmetal(), Vector3(4.4, 0.12, 0.12), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.8, 0.05)), 0.02, false)
+	for x: float in [-2.15, -0.7, 0.7, 2.15]:
+		batch.bevel_box(FurnitureKit.gunmetal(), Vector3(0.08, 1.2, 0.08), desk * Transform3D(Basis.IDENTITY, Vector3(x, 2.2, 0.05)), 0.015, false)
+	batch.add_solid(Vector3(4.2, 1.5, 0.1), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 0.05)))
 	# Terminal, stacks of forms, a stamp rack.
-	_terminal(batch, desk * Transform3D(Basis(Vector3.UP, PI), Vector3(-1.0, 1.31, -0.35)), SCREEN_GREEN)
+	_terminal(batch, desk * Transform3D(Basis(Vector3.UP, PI), Vector3(-1.0, 1.09, -0.2)), SCREEN_GREEN)
 	for k in 4:
-		batch.box(MegablockKit.flat(Color(0.85, 0.8, 0.68)), Vector3(0.3, 0.05 + k * 0.03, 0.22), desk * Transform3D(Basis(Vector3.UP, k * 0.3), Vector3(0.6 + k * 0.32, 1.33 + k * 0.015, -0.3)), false)
-	batch.box(MegablockKit.metal_panel(Color(0.6, 0.45, 0.2)), Vector3(0.5, 0.2, 0.12), desk * Transform3D(Basis.IDENTITY, Vector3(1.6, 1.4, -0.45)), false)
-	# Filing cabinets on the wall behind the clerk.
-	for k in 4:
-		var cab := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-LOBBY_HALF + 0.35, 0.0, 7.6 + k * 0.95))
-		batch.box(MegablockKit.metal_panel(Color(0.34, 0.37, 0.33)), Vector3(0.9, 1.9, 0.6), cab * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.95, 0.0)))
-		for d in 4:
-			batch.box(_dark, Vector3(0.25, 0.04, 0.02), cab * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.35 + d * 0.45, 0.31)), false)
+		batch.bevel_box(MegablockKit.flat(Color(0.85, 0.8, 0.68)), Vector3(0.3, 0.05 + k * 0.03, 0.22), desk * Transform3D(Basis(Vector3.UP, k * 0.3), Vector3(0.6 + k * 0.32, 1.115 + k * 0.015, -0.15)), 0.006, false)
+	batch.bevel_box(MegablockKit.metal_panel(Color(0.6, 0.45, 0.2)), Vector3(0.5, 0.2, 0.12), desk * Transform3D(Basis.IDENTITY, Vector3(1.6, 1.19, -0.25)), 0.015, false)
 	batch.build(self, "Reception")
-	_sign("RECEPTION // CHECK IN HERE", desk.origin + Vector3(0.28, 1.0, 0.0), 90.0, 30, Color(0.95, 0.8, 0.5))
+	GrimeKit.model(self, "CashRegister_01", desk * Vector3(0.1, 1.09, -0.1), -90.0, 0.7, false)
+	# Filing lockers on the wall behind the clerk.
+	FurnitureKit.locker_bank(self, Vector3(-LOBBY_HALF + 0.3, 0.0, 9.0), 90.0, 4, Color(0.34, 0.37, 0.33), 1)
+	_sign("RECEPTION // CHECK IN HERE", desk.origin + Vector3(0.39, 0.75, 0.0), 90.0, 30, Color(0.95, 0.8, 0.5))
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(0.85, 1.0, 0.85)
 	lamp.light_energy = 2.2
@@ -278,25 +293,37 @@ func _build_pod_row(row: int) -> void:
 	var batch := MeshBatch.new()
 	var cz: float = POD_ROWS[row]
 	var half := POD_SIZE / 2.0
-	var partition := MegablockKit.metal_panel(Color(0.42, 0.43, 0.4))
-	var desk_top := MegablockKit.flat(Color(0.28, 0.25, 0.22), 0.6)
+	var partition := FurnitureKit.paint(Color(0.62, 0.64, 0.58))
+	var desk_top := FurnitureKit.paint(Color(0.45, 0.4, 0.33))
+	var frame := FurnitureKit.gunmetal()
 	for side: float in [-1.0, 1.0]:
 		for c in POD_COLUMNS.size():
 			var cx: float = POD_COLUMNS[c] * side
 			var index := (c + 1) * int(side)
 			# Back partition and the side ones (each pod owns its outer side).
-			batch.box(partition, Vector3(POD_SIZE + 0.2, PARTITION_HEIGHT, 0.08), Transform3D(Basis.IDENTITY, Vector3(cx, PARTITION_HEIGHT / 2.0, cz - half)))
+			# Steel-framed partition panels on feet, capped with a rail.
+			batch.bevel_box(partition, Vector3(POD_SIZE + 0.2, PARTITION_HEIGHT - 0.08, 0.07), Transform3D(Basis.IDENTITY, Vector3(cx, PARTITION_HEIGHT / 2.0 + 0.04, cz - half)), 0.015)
+			batch.bevel_box(frame, Vector3(POD_SIZE + 0.24, 0.06, 0.11), Transform3D(Basis.IDENTITY, Vector3(cx, PARTITION_HEIGHT + 0.02, cz - half)), 0.015, false)
 			for x: float in [cx - half, cx + half]:
-				batch.box(partition, Vector3(0.08, PARTITION_HEIGHT, POD_SIZE), Transform3D(Basis.IDENTITY, Vector3(x, PARTITION_HEIGHT / 2.0, cz)))
-			batch.box(_dark, Vector3(POD_SIZE + 0.2, 0.05, 0.12), Transform3D(Basis.IDENTITY, Vector3(cx, PARTITION_HEIGHT, cz - half)), false)
+				batch.bevel_box(partition, Vector3(0.07, PARTITION_HEIGHT - 0.08, POD_SIZE), Transform3D(Basis.IDENTITY, Vector3(x, PARTITION_HEIGHT / 2.0 + 0.04, cz)), 0.015)
+				batch.bevel_box(frame, Vector3(0.11, 0.06, POD_SIZE + 0.04), Transform3D(Basis.IDENTITY, Vector3(x, PARTITION_HEIGHT + 0.02, cz)), 0.015, false)
+				batch.bevel_box(frame, Vector3(0.11, PARTITION_HEIGHT, 0.09), Transform3D(Basis.IDENTITY, Vector3(x, PARTITION_HEIGHT / 2.0, cz + half)), 0.015, false)
+				batch.bevel_box(FurnitureKit.black_iron(), Vector3(0.2, 0.04, 0.3), Transform3D(Basis.IDENTITY, Vector3(x, 0.02, cz + half - 0.2)), 0.008, false)
 			# Pod number stencilled on the partition's end.
 			var number := (row * POD_COLUMNS.size() * 2) + (c * 2) + (1 if side < 0.0 else 2)
 			_sign("POD %02d" % number, Vector3(cx - 0.6, 1.5, cz - half + 0.05), 0.0, 22, Color(0.8, 0.75, 0.6))
 			# Desk against the back partition.
 			var desk := Transform3D(Basis.IDENTITY, Vector3(cx, 0.0, cz - half + 0.4))
-			batch.box(desk_top, Vector3(1.8, 0.05, 0.7), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.76, 0.0)))
-			batch.box(_dark, Vector3(0.05, 0.74, 0.6), desk * Transform3D(Basis.IDENTITY, Vector3(-0.85, 0.37, 0.0)), false)
-			batch.box(_dark, Vector3(0.05, 0.74, 0.6), desk * Transform3D(Basis.IDENTITY, Vector3(0.85, 0.37, 0.0)), false)
+			batch.bevel_box(desk_top, Vector3(1.8, 0.05, 0.7), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.76, 0.0)), 0.015, false)
+			batch.bevel_box(frame, Vector3(1.7, 0.08, 0.6), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.69, 0.0)), 0.01, false)
+			for x: float in [-0.82, 0.82]:
+				batch.bevel_box(frame, Vector3(0.06, 0.66, 0.06), desk * Transform3D(Basis.IDENTITY, Vector3(x, 0.33, 0.22)), 0.01, false)
+				batch.bevel_box(frame, Vector3(0.06, 0.66, 0.06), desk * Transform3D(Basis.IDENTITY, Vector3(x, 0.33, -0.22)), 0.01, false)
+				batch.bevel_box(frame, Vector3(0.04, 0.04, 0.5), desk * Transform3D(Basis.IDENTITY, Vector3(x, 0.15, 0.0)), 0.006, false)
+			# A drawer pedestal under one end.
+			batch.bevel_box(frame, Vector3(0.42, 0.6, 0.55), desk * Transform3D(Basis.IDENTITY, Vector3(0.5, 0.36, 0.0)), 0.015, false)
+			for d in 3:
+				batch.bevel_box(FurnitureKit.bright_metal(), Vector3(0.14, 0.025, 0.02), desk * Transform3D(Basis.IDENTITY, Vector3(0.5, 0.56 - d * 0.18, 0.285)), 0.006, false)
 			batch.add_solid(Vector3(1.8, 0.8, 0.7), desk * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.4, 0.0)))
 			var occupied := WORKERS.has(Vector2i(index, row))
 			var tint := SCREEN_AMBER if (number % 3 == 0) else SCREEN_GREEN
@@ -307,9 +334,7 @@ func _build_pod_row(row: int) -> void:
 			batch.quad(MegablockKit.flat(Color(0.8, 0.75, 0.6)), Vector2(0.3, 0.4), Transform3D(Basis.IDENTITY, Vector3(cx + 0.7, 1.35, cz - half + 0.05)))
 			if not occupied:
 				# A stool, pushed back (the labourers stand: quota).
-				var stool := Vector3(cx + 0.5, 0.0, cz + 0.4)
-				batch.cylinder(_dark, 0.03, 0.55, Transform3D(Basis.IDENTITY, stool + Vector3(0.0, 0.275, 0.0)))
-				batch.cylinder(MegablockKit.flat(Color(0.3, 0.25, 0.2), 0.8), 0.2, 0.06, Transform3D(Basis.IDENTITY, stool + Vector3(0.0, 0.58, 0.0)))
+				GrimeKit.model(self, "metal_stool_02", Vector3(cx + 0.5, 0.0, cz + 0.45), _rng.randf_range(0.0, 360.0), 1.0, false)
 				var terminal := PodTerminal.new()
 				terminal.name = "PodTerminal%02d" % number
 				terminal.pod_number = number
@@ -322,13 +347,19 @@ func _build_pod_row(row: int) -> void:
 ## beige-grey CRT case, a glowing screen with a few lines of text, keyboard.
 func _terminal(batch: MeshBatch, xform: Transform3D, tint: Color) -> void:
 	var case_mat := MegablockKit.metal_panel(Color(0.5, 0.48, 0.42))
-	batch.box(case_mat, Vector3(0.55, 0.45, 0.5), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.3, -0.05)), false)
-	batch.box(case_mat, Vector3(0.4, 0.08, 0.35), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.04, -0.05)), false)
-	batch.box(MegablockKit.glow(tint, 1.6), Vector3(0.42, 0.32, 0.02), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.31, 0.205)), false)
+	batch.bevel_box(case_mat, Vector3(0.55, 0.45, 0.5), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.3, -0.05)), 0.04, false)
+	batch.bevel_box(case_mat, Vector3(0.4, 0.08, 0.35), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.04, -0.05)), 0.015, false)
+	batch.bevel_box(_dark, Vector3(0.47, 0.37, 0.03), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.31, 0.2)), 0.015, false)
+	batch.quad(FurnitureKit.screen(tint), Vector2(0.4, 0.3), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.31, 0.217)))
 	for k in 4:
 		var w := 0.3 - (k % 3) * 0.07
-		batch.box(MegablockKit.glow(tint.lightened(0.4), 3.0), Vector3(w, 0.018, 0.01), xform * Transform3D(Basis.IDENTITY, Vector3(-0.17 + w / 2.0, 0.42 - k * 0.055, 0.218)), false)
-	batch.box(_dark, Vector3(0.5, 0.03, 0.18), xform * Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(0.0, 0.02, 0.38)), false)
+		batch.box(MegablockKit.glow(tint.lightened(0.4), 3.0), Vector3(w, 0.018, 0.01), xform * Transform3D(Basis.IDENTITY, Vector3(-0.17 + w / 2.0, 0.42 - k * 0.055, 0.222)), false)
+	for side: float in [-1.0, 1.0]:
+		for k in 4:
+			batch.box(_dark, Vector3(0.006, 0.015, 0.25), xform * Transform3D(Basis.IDENTITY, Vector3(side * 0.278, 0.2 + k * 0.05, -0.08)), false)
+	batch.bevel_box(_dark, Vector3(0.5, 0.03, 0.18), xform * Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(0.0, 0.02, 0.38)), 0.008, false)
+	for k in 10:
+		batch.box(MegablockKit.flat(Color(0.62, 0.58, 0.5), 0.7), Vector3(0.035, 0.012, 0.035), xform * Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(-0.2 + k * 0.045, 0.04, 0.36)), false)
 	# Cables down the back.
 	batch.rod(_dark, 0.015, xform * Vector3(0.1, 0.2, -0.3), xform * Vector3(0.15, -0.75, -0.32))
 
@@ -342,7 +373,9 @@ func _build_back_wall() -> void:
 		if absf(x) < 2.8:
 			continue  # Leave the middle for the dais.
 		var base := Vector3(x, 0.0, HALL_BACK + 0.6)
-		batch.box(rack, Vector3(2.1, 3.6, 1.0), Transform3D(Basis.IDENTITY, base + Vector3(0.0, 1.8, 0.0)))
+		batch.bevel_box(rack, Vector3(2.1, 3.6, 1.0), Transform3D(Basis.IDENTITY, base + Vector3(0.0, 1.8, 0.0)), 0.04)
+		batch.bevel_box(FurnitureKit.black_iron(), Vector3(2.2, 0.12, 1.05), Transform3D(Basis.IDENTITY, base + Vector3(0.0, 0.06, 0.0)), 0.02, false)
+		batch.bevel_box(FurnitureKit.gunmetal(), Vector3(2.2, 0.1, 1.05), Transform3D(Basis.IDENTITY, base + Vector3(0.0, 3.6, 0.0)), 0.02, false)
 		for r in 8:
 			batch.box(_dark, Vector3(1.9, 0.02, 0.02), Transform3D(Basis.IDENTITY, base + Vector3(0.0, 0.4 + r * 0.42, 0.51)), false)
 			for b in 5:
@@ -354,19 +387,16 @@ func _build_back_wall() -> void:
 		batch.rod(_dark, 0.04, base + Vector3(0.5, 3.6, 0.2), base + Vector3(0.5, HALL_HEIGHT, 0.2))
 	# The supervisor's dais: a raised steel pulpit looking down the aisle.
 	var dais := Vector3(0.0, 0.0, HALL_BACK + 2.0)
-	batch.box(_concrete, Vector3(4.0, 1.0, 3.0), Transform3D(Basis.IDENTITY, dais + Vector3(0.0, 0.5, 0.0)))
-	batch.box(MegablockKit.hazard_stripes(), Vector3(4.02, 0.15, 3.02), Transform3D(Basis.IDENTITY, dais + Vector3(0.0, 0.92, 0.0)), false)
-	batch.box(_wall, Vector3(2.6, 1.1, 0.2), Transform3D(Basis.IDENTITY, dais + Vector3(0.0, 1.55, 1.2)))
+	batch.bevel_box(FurnitureKit.cast_concrete(), Vector3(4.0, 1.0, 3.0), Transform3D(Basis.IDENTITY, dais + Vector3(0.0, 0.5, 0.0)), 0.06)
+	batch.bevel_box(MegablockKit.hazard_stripes(), Vector3(4.02, 0.15, 3.02), Transform3D(Basis.IDENTITY, dais + Vector3(0.0, 0.92, 0.0)), 0.02, false)
+	batch.bevel_box(FurnitureKit.cast_concrete(), Vector3(2.6, 1.1, 0.25), Transform3D(Basis.IDENTITY, dais + Vector3(0.0, 1.55, 1.2)), 0.05)
+	batch.bevel_box(FurnitureKit.gunmetal(), Vector3(2.7, 0.08, 0.35), Transform3D(Basis.IDENTITY, dais + Vector3(0.0, 2.14, 1.2)), 0.02, false)
 	_terminal(batch, Transform3D(Basis(Vector3.UP, PI), dais + Vector3(0.6, 2.1, 1.05)), SCREEN_AMBER)
 	batch.build(self, "Cogitators")
 	# A huge banner over the dais.
-	var banner := MeshBatch.new()
-	var hang := Transform3D(Basis.IDENTITY, Vector3(0.0, 3.3, HALL_BACK + 0.03))
-	banner.quad(MegablockKit.flat(Color(0.42, 0.06, 0.05), 0.95), Vector2(3.6, 2.6), hang)
-	banner.box(MegablockKit.metal_panel(Color(0.75, 0.58, 0.25)), Vector3(3.9, 0.08, 0.08), hang * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.32, 0.04)), false)
-	banner.build(self, "Banner")
-	_sign("QUOTA IS PIETY", Vector3(0.0, 3.4, HALL_BACK + 0.06), 0.0, 64, Color(0.95, 0.78, 0.45))
-	_sign("THE EMPEROR'S LEDGER MUST BALANCE", Vector3(0.0, 2.7, HALL_BACK + 0.06), 0.0, 28, Color(0.85, 0.75, 0.55))
+	FurnitureKit.banner(self, Vector3(0.0, 4.6, HALL_BACK + 0.12), 0.0, Color(0.42, 0.06, 0.05), Color(0.85, 0.65, 0.25), 3.6, 3.4)
+	_sign("QUOTA IS PIETY", Vector3(0.0, 3.4, HALL_BACK + 0.16), 0.0, 64, Color(0.95, 0.78, 0.45))
+	_sign("THE EMPEROR'S LEDGER MUST BALANCE", Vector3(0.0, 2.85, HALL_BACK + 0.16), 0.0, 28, Color(0.85, 0.75, 0.55))
 	_sign("ERRORS ARE NOTED ON YOUR RECORD", Vector3(HALL_HALF - 0.03, 3.4, -8.0), -90.0, 44, Color(0.85, 0.3, 0.2))
 	_sign("A FULL QUOTA IS A FULL HEART", Vector3(-HALL_HALF + 0.03, 3.4, -8.0), 90.0, 44, Color(0.85, 0.8, 0.65))
 
@@ -416,6 +446,34 @@ func _build_lights() -> void:
 	gate_light.omni_range = 6.0
 	gate_light.position = Vector3(0.0, 3.4, DIVIDE_Z + 1.2)
 	add_child(PracticalLight.make(gate_light, PracticalLight.Kind.FLUORESCENT))
+
+
+## Concrete ribs down the long walls, pipes and conduit, vents, cameras,
+## a junction box and grime, so the Terminus reads as part of the same
+## block as the concourse outside.
+func _dress_walls() -> void:
+	for side: float in [-1.0, 1.0]:
+		var rot := -90.0 * side
+		for z: float in [1.5, -7.5, -12.5, -17.5, -22.5]:
+			FurnitureKit.wall_rib(self, Vector3(side * HALL_HALF, 0.0, z), HALL_HEIGHT, 0.45, rot)
+		FurnitureKit.wall_rib(self, Vector3(side * LOBBY_HALF, 0.0, 5.0), LOBBY_HEIGHT, 0.35, rot)
+		FurnitureKit.wall_rib(self, Vector3(side * LOBBY_HALF, 0.0, 12.6), LOBBY_HEIGHT, 0.35, rot)
+		GrimeKit.pipe_run(self, Vector3(side * (HALL_HALF - 0.18), HALL_HEIGHT - 0.9, DIVIDE_Z - 0.2), Vector3(side * (HALL_HALF - 0.18), HALL_HEIGHT - 0.9, HALL_BACK + 0.2), 0.1)
+		GrimeKit.pipe_run(self, Vector3(side * (HALL_HALF - 0.14), HALL_HEIGHT - 1.15, DIVIDE_Z - 0.2), Vector3(side * (HALL_HALF - 0.14), HALL_HEIGHT - 1.15, HALL_BACK + 0.2), 0.05)
+		GrimeKit.vent(self, Vector3(side * HALL_HALF, 2.9, -2.5), rot, true, 0.8)
+		GrimeKit.vent(self, Vector3(side * HALL_HALF, 2.9, -15.0), rot, false, 0.8)
+		GrimeKit.security_camera(self, Vector3(side * (HALL_HALF - 0.05), 3.9, DIVIDE_Z - 0.5), rot + side * 35.0)
+		GrimeKit.decal(self, "rust_streak", Vector3(side * (HALL_HALF - 0.01), 3.0, -10.0), Vector2(1.2, 2.4), rot, true)
+		GrimeKit.decal(self, "leak", Vector3(side * (LOBBY_HALF - 0.01), 2.8, 6.0), Vector2(1.4, 2.4), rot, true)
+	GrimeKit.junction_box(self, Vector3(HALL_HALF - 0.1, 0.0, -20.0), -90.0, 1)
+	GrimeKit.cable_run(self, Vector3(-HALL_HALF + 0.3, HALL_HEIGHT - 0.3, -19.5), Vector3(HALL_HALF - 0.3, HALL_HEIGHT - 0.3, -19.5), 0.6, 3)
+	GrimeKit.decal(self, "stencil_sector", Vector3(0.0, 1.5, LOBBY_FRONT - 0.03), Vector2(1.6, 1.6), 180.0, true)
+	for z: float in [-3.0, -12.0, -20.0]:
+		MegablockKit.decal(self, "dirt", Vector3(0.0, 0.0, z), Vector3(2.6, 0.0, 3.5), z * 10.0)
+	MegablockKit.decal(self, "oil", Vector3(-0.4, 0.0, 6.5), Vector3(1.6, 0.0, 1.2), 25.0)
+	MegablockKit.litter(self, Vector3(0.0, 0.0, -10.0), 9.0, 40, 4402)
+	MegablockKit.rubbish_pile(self, Vector3(HALL_HALF - 1.0, 0.0, 2.8), 0.7, 4403)
+	GrimeKit.model(self, "tool_cart", Vector3(-HALL_HALF + 0.9, 0.0, 2.6), 90.0)
 
 
 ## A flat sign of text on a wall (local +Z of the rotation faces out).
