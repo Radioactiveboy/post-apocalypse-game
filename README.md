@@ -61,7 +61,7 @@ away, and he presses harder when you're hurt or out of breath. Each punch that
 lands staggers whoever it hits and breaks off their swing. Hit him twice in
 quick succession and he shrugs off the next blows for a moment and swings
 back. Run far enough, or out of his sight for long enough, and he gives up.
-Kill him (90 health) and he stays dead: he drops some scrap and a can of food,
+Kill him (level 2, 90 health) and he stays dead: he drops some scrap and a can of food,
 and townsfolk who see the body stop and remark on it, the first of them
 saying someone should get a Recycler Crew to take it away. About 45 seconds
 after that call (or a couple of minutes on, if nobody makes it) the crew turn
@@ -71,6 +71,19 @@ it off, along with anything you left on him; stand over it and they wait and
 tell you to move along (`scripts/npc/recycler_crew.gd`). His health shows
 on a plate over his head while you fight (`scripts/ui/nameplates.gd`). He
 counts as one of the Local Thugs, not the Kronos Kings.
+
+## Enemy levels
+
+Everyone who fights you has a level (`scripts/combat/enemy_level.gd`), on the
+same scale as yours. It sets their health (70 + 10 a level), how hard they hit
+(65% of your bare-handed base + 5 points a level) and what knocking them out is worth
+(15 XP + 10 a level); each kind of enemy has a build on top that makes them
+frailer or tougher. Levels are fixed per enemy and don't follow yours: the
+alley thug is 2, people in the flats 1 to 4, the Kings' night crew 3 to 6, the
+toll gate enforcers 15 and the Wesland officer 25 (his health and baton are
+his own). The skulls on a nameplate compare their level with yours: one for
+your level or below, two from 1 above, three from 3, four from 5 and all five
+from 9.
 
 ## The Kings' stair and gym
 
@@ -85,7 +98,7 @@ slides open and stays open (the Kings like you a little better for it, and
 tell you to go and see Brask in the gym), ask what's up there, try to
 haggle, or push past them. That starts a fight you can't
 win yet: the enforcers (`scripts/combat/kings_enforcer.gd`) fight with the
-thug's brain but are half again your size, have 420 health each and swing
+thug's brain but are half again your size, are level 15 with 420 health each and swing
 metal poles that reach further and hit two to three times as hard as a
 fist; hit either one and both come for you. Starting on them costs you
 standing with the Kings.

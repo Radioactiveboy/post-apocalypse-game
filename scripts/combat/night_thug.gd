@@ -20,6 +20,8 @@ const CALM_TIME := 6.0
 const PAUSE := Vector2(1.5, 4.0)
 ## Trying to reach one point this long, he gives up on it for the next.
 const POINT_TIMEOUT := 15.0
+## Tougher than the alley thug: each comes out at a level in this range.
+const LEVELS := Vector2i(3, 6)
 const NIGHT_LOOT := {"scrap": 1, "kaff_can": 1}
 const NIGHT_BODY := "One of the Kings' night crew, sprawled where the lamps don't reach. Came out after the shutters went down and won't be going home."
 const NIGHT_AMBUSH_LINES: Array[String] = ["Curfew, rat. Nobody's coming.", "Lights are down. You're mine.", "Should be in your hab.", "Night toll. Pay up."]
@@ -38,6 +40,7 @@ var _heading := Vector3.FORWARD
 func _init() -> void:
 	display_name = "Kings night crew"
 	faction = "kronos_kings"
+	level = randi_range(LEVELS.x, LEVELS.y)
 	body_description = NIGHT_BODY
 	loot = NIGHT_LOOT
 	ambush_lines = NIGHT_AMBUSH_LINES

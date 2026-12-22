@@ -45,7 +45,7 @@ enum Plan { CIRCLE, RUSH, BACK_OFF, FEINT }
 const DISPLAY_NAME := "Back-alley thug"
 ## Dead bodies NPCs notice and remark on (NpcRoutine).
 const BODY_GROUP := "dead_bodies"
-const MAX_HEALTH := 90.0
+const LEVEL := 2
 const WALK_SPEED := 1.6
 ## Quicker than the player's walk; slower than a sprint, which costs stamina.
 const RUN_SPEED := 5.4
@@ -76,8 +76,6 @@ const COOLDOWN_MIN := 0.7
 const COOLDOWN_MAX := 1.5
 const COMBO_CHANCE := 0.65
 const COMBO_DELAY := 0.15
-## His punches are a bit softer than the player's (Fists.MOVES): 6 and 10.
-const DAMAGE_SCALE := 0.75
 const STAGGER_TIME := 0.45
 const KNOCKBACK := 2.4
 const KNOCKBACK_DECAY := 8.0
@@ -122,17 +120,21 @@ const GIVE_UP_LINES: Array[String] = ["Yeah, run.", "Don't come back."]
 
 ## Tuning, from the constants above; a tougher kind of enemy (KingsEnforcer)
 ## changes these before it's added to the tree.
-var max_health := MAX_HEALTH
-var damage_scale := DAMAGE_SCALE
+## His level and build set his health, damage and worth (EnemyLevel). At level
+## 2 that's 90 health and punches of 6 and 10, softer than the player's.
+var level := LEVEL
+var health_build := 1.0
+var damage_build := 1.0
+## Worked out from those in _ready().
+var max_health := 0.0
+var damage_scale := 0.0
 var display_name := DISPLAY_NAME
 var body_description := BODY_DESCRIPTION
 var loot: Dictionary = LOOT
 var voice_pitch := VOICE_PITCH
-## Nameplate: how dangerous he is (1 to 5), and whether he's named before a
-## fight starts, with this line under it.
-var threat := 2
 ## Who he answers to: a key of Nameplate.FACTIONS.
 var faction := "local_thugs"
+## Nameplate: whether he's named before a fight starts, with this line under it.
 var shows_tag := false
 var nameplate_detail := ""
 var ambush_lines: Array[String] = AMBUSH_LINES
@@ -193,6 +195,8 @@ var _unstick_dir := Vector3.ZERO
 func _ready() -> void:
 	_rng.randomize()
 	add_to_group(Nameplates.GROUP)
+	max_health = EnemyLevel.health(level, health_build)
+	damage_scale = EnemyLevel.damage(level, damage_build)
 	# Enemy layer (see player.gd ENEMY_LAYER): the camera's spring arm ignores it.
 	collision_layer = 2
 	collision_mask = 1
@@ -330,7 +334,7 @@ func is_engaged() -> bool:
 func nameplate_info() -> Dictionary:
 	return {
 		"title": display_name, "detail": nameplate_detail, "faction": faction, "tag": shows_tag,
-		"fighting": _engaged, "down": state == State.DOWN, "health": stats.health / max_health, "threat": threat,
+		"fighting": _engaged, "down": state == State.DOWN, "health": stats.health / max_health, "level": level,
 	}
 
 

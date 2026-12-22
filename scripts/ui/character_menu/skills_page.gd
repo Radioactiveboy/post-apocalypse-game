@@ -187,7 +187,12 @@ func _build_rewards() -> Control:
 	var strip := HBoxContainer.new()
 	strip.add_theme_constant_override("separation", 10)
 	strip.add_child(MenuStyle.label("EXPERIENCE", 11, UiStyle.TEXT_DIM, 700, 3))
-	for deed: Array in [["Knockout", "knockout"], ["Lock picked", "lock_picked"], ["Quest step", "quest_stage"]]:
+	for deed: Array in [
+		# More for a higher-level enemy (EnemyLevel).
+		["Knockout", "%d+" % EnemyLevel.experience(1)],
+		["Lock picked", "+%d" % Progression.XP_REWARDS["lock_picked"]],
+		["Quest step", "+%d" % Progression.XP_REWARDS["quest_stage"]],
+	]:
 		var chip := PanelContainer.new()
 		var style := UiStyle.box(Color(0.03, 0.025, 0.02, 0.75), UiStyle.EDGE_DIM, 1, 3, 0.0)
 		style.content_margin_left = 12
@@ -198,7 +203,7 @@ func _build_rewards() -> Control:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 8)
 		line.add_child(MenuStyle.label(String(deed[0]).to_upper(), 11, UiStyle.TEXT, 600, 1))
-		line.add_child(MenuStyle.label("+%d XP" % Progression.XP_REWARDS[deed[1]], 11, GLOW, 800, 1))
+		line.add_child(MenuStyle.label("%s XP" % String(deed[1]).to_upper(), 11, GLOW, 800, 1))
 		chip.add_child(line)
 		strip.add_child(chip)
 	return strip

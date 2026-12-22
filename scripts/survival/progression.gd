@@ -1,7 +1,7 @@
 class_name Progression
 extends RefCounted
 ## The survivor's level and skills. Experience comes from knocking people
-## out, picking locks and moving quests on (see XP_REWARDS); each level
+## out (EnemyLevel), picking locks and moving quests on (XP_REWARDS); each level
 ## raises max health and gives a skill point to put into any skill on the
 ## Skills page of the character menu. The player reads the skills back
 ## through bonus() and applies them (see player.gd).
@@ -16,9 +16,9 @@ const POINTS_PER_LEVEL := 1
 ## Experience for the first level-up; each one after needs XP_STEP more.
 const XP_BASE := 100
 const XP_STEP := 60
-## Experience for things the survivor does.
+## Experience for things the survivor does. A knockout pays by the level of
+## whoever went down (EnemyLevel.experience).
 const XP_REWARDS := {
-	"knockout": 35,
 	"lock_picked": 20,
 	"quest_stage": 60,
 }

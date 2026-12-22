@@ -36,7 +36,8 @@ const NEAR := 2.0
 const LEASH := 16.0
 
 ## Who lives where. Keys: name, role, look (NpcLook), face (NpcCast.face_for),
-## voice, temper, health, damage (scale of Fists.MOVES), speed, cooldown
+## voice, temper, level, health and damage (build, on top of what the level
+## gives, see EnemyLevel), speed, cooldown
 ## (between attacks), combo (chance of a follow-up), examine, body (examine
 ## text once dead), loot (pockets), wear (equipment slot -> item), bribe
 ## (Kin thrown at you, 0 for none) and lines.
@@ -52,7 +53,7 @@ const KINDS := {
 		"face": {"seed": 4402, "age": 0.95},
 		"voice": {"pitch": 205.0, "vowels": "eio", "rasp": 0.3, "rate": 1.35},
 		"temper": "cower",
-		"health": 40.0, "damage": 0.4, "speed": 2.6, "cooldown": Vector2(1.2, 2.2), "combo": 0.2,
+		"level": 1, "health": 0.5, "damage": 0.57, "speed": 2.6, "cooldown": Vector2(1.2, 2.2), "combo": 0.2,
 		"examine": "A tiny old woman in a threadbare robe, a red shawl clutched round her shoulders. She's shaking, but her eyes don't leave you. A rosary of brass chits is wound round one fist.",
 		"body": "Widow Sann, curled on her own floor beside the shrine. The candles are still burning. Somebody will notice the smell in a week or two.",
 		"loot": {"imperial_kin": 6, "water": 1},
@@ -80,7 +81,7 @@ const KINDS := {
 		"face": {"seed": 5150, "age": 0.45},
 		"voice": {"pitch": 82.0, "vowels": "aou", "rasp": 0.5, "rate": 0.9},
 		"temper": "fight",
-		"health": 100.0, "damage": 0.85, "speed": 3.6, "cooldown": Vector2(0.7, 1.4), "combo": 0.6,
+		"level": 3, "health": 1.0, "damage": 1.06, "speed": 3.6, "cooldown": Vector2(0.7, 1.4), "combo": 0.6,
 		"examine": "Built like a cargo loader and about as friendly. Forearms like pistons, a union tattoo gone green with age, knuckles scarred white. He's between you and the door and he's not moving.",
 		"body": "Dagan Korven of the Dock 7 Loaders, laid out on his own floor. Took a lot to put him down.",
 		"loot": {"imperial_kin": 18, "scrap": 1, "lockpick": 1},
@@ -108,7 +109,7 @@ const KINDS := {
 		"face": {"seed": 7731, "age": 0.3},
 		"voice": {"pitch": 160.0, "vowels": "eia", "rasp": 0.45, "rate": 1.55},
 		"temper": "fight",
-		"health": 45.0, "damage": 0.55, "speed": 4.2, "cooldown": Vector2(0.4, 1.0), "combo": 0.75,
+		"level": 1, "health": 0.56, "damage": 0.79, "speed": 4.2, "cooldown": Vector2(0.4, 1.0), "combo": 0.75,
 		"examine": "Skin and bone in a filthy hood, pupils blown so wide his eyes look black. His hands won't stop moving. He's grinning at you, and he doesn't seem to know he's doing it.",
 		"body": "Sillo, twisted up on his own mattress. Whatever he was on, he's off it now.",
 		"loot": {"lockpick": 2, "imperial_kin": 7},
@@ -135,7 +136,7 @@ const KINDS := {
 		"face": {"seed": 2140, "age": 0.85},
 		"voice": {"pitch": 92.0, "vowels": "aoe", "rasp": 0.35, "rate": 0.95},
 		"temper": "fight",
-		"health": 110.0, "damage": 0.95, "speed": 3.1, "cooldown": Vector2(0.9, 1.6), "combo": 0.7,
+		"level": 4, "health": 1.0, "damage": 1.12, "speed": 3.1, "cooldown": Vector2(0.9, 1.6), "combo": 0.7,
 		"examine": "Grey, heavy, and straight-backed as a rifle. A regimental tattoo on one forearm, a scar from ear to collar. He's taken a boxer's stance without thinking about it, chin tucked, eyes on your hands.",
 		"body": "Sergeant Hollan, retired, face down under his own regiment's banner. Thirty years in the Guard and it was a burglar in his own flat.",
 		"loot": {"imperial_kin": 12, "medkit": 1},
@@ -165,7 +166,7 @@ const KINDS := {
 		"face": {"seed": 6107, "age": 0.7},
 		"voice": {"pitch": 118.0, "vowels": "eai", "rasp": 0.35, "rate": 1.15},
 		"temper": "fight",
-		"health": 85.0, "damage": 0.6, "speed": 3.0, "cooldown": Vector2(0.9, 1.7), "combo": 0.35,
+		"level": 2, "health": 0.94, "damage": 0.8, "speed": 3.0, "cooldown": Vector2(0.9, 1.7), "combo": 0.35,
 		"examine": "A wiry old man in a laundrette apron gone grey from washing, sleeves rolled over stringy forearms. He smells of bleach and cheap lho. His eyes keep flicking to the cash box on his desk.",
 		"body": "Fenn, curled up on his own floorboards. Still breathing.",
 		"loot": {"imperial_kin": 9},
@@ -193,6 +194,8 @@ var unit_id := ""
 ## Where they back off to when frightened (world space).
 var cower_spot := Vector3.INF
 var stats: SurvivalStats
+var level := 1
+var max_health := 0.0
 var mood := Mood.CALM
 
 var _spec: Dictionary
@@ -217,6 +220,8 @@ func setup(occupant_kind: String, unit: String) -> void:
 	unit_id = unit
 	_spec = KINDS[kind]
 	_lines = _spec["lines"]
+	level = _spec["level"]
+	max_health = EnemyLevel.health(level, _spec["health"])
 	npc_id = "apartment_%s" % unit
 	display_name = _spec["name"]
 	role = _spec["role"]
@@ -237,7 +242,7 @@ func _ready() -> void:
 	stats.name = "Stats"
 	stats.has_needs = false
 	add_child(stats)
-	stats.health = _spec["health"]
+	stats.health = max_health
 	stats.died.connect(_on_died)
 	model.add_clip_library(COMBAT_CLIPS, "combat")
 	model.add_action("punch_jab", ["punch_jab", "jab"])
@@ -246,7 +251,7 @@ func _ready() -> void:
 	_fists.name = "Fists"
 	add_child(_fists)
 	_fists.bind(self, stats, model)
-	_fists.damage_scale = _spec["damage"]
+	_fists.damage_scale = EnemyLevel.damage(level, _spec["damage"])
 	_zone = NpcTalkZone.new()
 	_zone.name = "TalkZone"
 	_zone.npc = self
@@ -258,14 +263,8 @@ func _ready() -> void:
 ## For Nameplates.
 func nameplate_info() -> Dictionary:
 	var info := super.nameplate_info()
-	var full: float = _spec["health"]
-	info.merge({"fighting": _engaged, "down": mood == Mood.DOWN, "health": stats.health / full, "threat": _threat()}, true)
+	info.merge({"fighting": _engaged, "down": mood == Mood.DOWN, "health": stats.health / max_health, "level": level}, true)
 	return info
-
-
-## Danger rating, 1 to 5, from how much they take and how hard they hit.
-func _threat() -> int:
-	return clampi(roundi(float(_spec["health"]) * float(_spec["damage"]) / 35.0), 1, 5)
 
 
 func examine_text() -> String:
@@ -314,7 +313,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 		return
 	stats.damage(damage)
 	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
-	health_changed.emit(stats.health, float(_spec["health"]))
+	health_changed.emit(stats.health, max_health)
 	if stats.dead:
 		return  # _on_died takes it from here.
 	if mood != Mood.FIGHT and mood != Mood.STAGGER:
@@ -446,8 +445,8 @@ func _calm_down() -> void:
 	_fists.cancel()
 	_combo_in = -1.0
 	_set_engaged(false)
-	stats.health = _spec["health"]
-	health_changed.emit(stats.health, float(_spec["health"]))
+	stats.health = max_health
+	health_changed.emit(stats.health, max_health)
 	mood = Mood.COWER if _spec["temper"] == "cower" else Mood.CALM
 
 
@@ -480,7 +479,7 @@ func _set_engaged(on: bool) -> void:
 	_engaged = on
 	engaged_changed.emit(on)
 	if on:
-		health_changed.emit(stats.health, float(_spec["health"]))
+		health_changed.emit(stats.health, max_health)
 
 
 ## A few chits of Kin flung on the floor between you.

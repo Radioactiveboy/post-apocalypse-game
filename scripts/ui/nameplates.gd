@@ -10,7 +10,8 @@ extends CanvasLayer
 ##   "detail"    a small line under it.
 ##   "faction"   a key of Nameplate.FACTIONS.
 ##   "tag"       false to stay unmarked until there's a fight (an ambusher).
-##   "fighting", "down", "health" (0 to 1), "threat" (1 to 5).
+##   "fighting", "down", "health" (0 to 1), "level" (see EnemyLevel;
+##   the skulls are how far it is above the player's).
 ## and a child called "Model" (CharacterModel), whose head the plate follows.
 ##
 ## Fighters out of view keep their plate, pinned to the edge of the screen
@@ -74,6 +75,7 @@ func _process(delta: float) -> void:
 	_forget_gone()
 	var focus := _focused_person()
 	var busy: bool = _player.get("input_locked") or _player.get("stats").dead
+	var player_level: int = _player.get("progression").level
 	var fights: Array = []
 	var tags: Array = []
 	for node in get_tree().get_nodes_in_group(GROUP):
@@ -83,6 +85,8 @@ func _process(delta: float) -> void:
 		if not known and (distance > 40.0 or not target.is_visible_in_tree()):
 			continue
 		var info: Dictionary = target.call("nameplate_info")
+		if info.has("level"):
+			info["threat"] = EnemyLevel.skulls(info["level"], player_level)
 		var in_range := distance < (TAG_RANGE_OUT if known else TAG_RANGE)
 		var fighting: bool = info.get("fighting", false)
 		if not known and not fighting and (not in_range or info.get("down", false) or not info.get("tag", true)):

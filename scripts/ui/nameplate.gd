@@ -7,7 +7,8 @@ extends Control
 ## Two forms of the same plate:
 ##   the tag    an emblem, a name and what they do, for anyone you walk up to.
 ##   the threat a bigger armoured plate with a segmented health bar and a
-##              danger rating, for anyone fighting you.
+##              their level and a danger rating in skulls, for anyone fighting
+##              you.
 ## The name decodes out of garbled glyphs when the plate appears and again when
 ## you learn who somebody is. Blows tear the plate into its colour channels;
 ## a kill flatlines it, then it collapses like a dying screen.
@@ -15,16 +16,16 @@ extends Control
 ## Drawn with its origin at the tip of the pointer, just over the head.
 ## Nameplates calls show_info() and sets the position.
 
-const TAG_HEIGHT := 36.0
-const THREAT_HEIGHT := 56.0
-const TAG_MIN_WIDTH := 130.0
-const THREAT_MIN_WIDTH := 250.0
+const TAG_HEIGHT := 30.0
+const THREAT_HEIGHT := 40.0
+const TAG_MIN_WIDTH := 100.0
+const THREAT_MIN_WIDTH := 160.0
 ## From the bottom of the plate down to the tip of the pointer.
-const POINTER := 13.0
-const SEGMENTS := 18
+const POINTER := 10.0
+const SEGMENTS := 15
 const SEGMENT_GAP := 2.0
-const SEGMENT_SLANT := 4.0
-const BAR_HEIGHT := 10.0
+const SEGMENT_SLANT := 3.0
+const BAR_HEIGHT := 6.0
 const MAX_THREAT := 5
 ## Seconds for the plate to unfold, and for its name to decode.
 const OPEN_TIME := 0.28
@@ -43,7 +44,7 @@ const HEALTH_EMPTY := Color(0.24, 0.05, 0.05, 0.9)
 const GHOST := Color(1.0, 0.86, 0.62)
 const GARBLE := "#%&/<>=+*0123456789XZKVΔΛΞ"
 
-## Who people answer to: plate colour, and the name shown on a threat plate.
+## Who people answer to: plate colour, and a name for the small line of a tag.
 ## "" is nobody in particular.
 const FACTIONS := {
 	"": {"color": Color(0.72, 0.74, 0.78), "name": "Unaligned"},
@@ -64,6 +65,7 @@ var _detail := ""
 var _faction := ""
 var _color := Color.WHITE
 var _threat := 0
+var _level := 0
 var _fighting := false
 var _down := false
 var _focused := false
@@ -99,6 +101,7 @@ func show_info(info: Dictionary, focused: bool) -> void:
 	_color = FACTIONS[_faction]["color"]
 	_detail = String(info.get("detail", "")).to_upper()
 	_threat = info.get("threat", 0)
+	_level = info.get("level", 0)
 	_focused = focused
 	_fighting = info.get("fighting", false)
 	_down = info.get("down", false)
@@ -147,19 +150,17 @@ func _process(delta: float) -> void:
 	_down_time = _down_time + delta if _down else 0.0
 	var plate := _plate_size()
 	# The emblem cell sticks out past the left end.
-	var cell := lerpf(6.0, 19.0, _form)
+	var cell := lerpf(5.0, 13.0, _form)
 	bounds = Rect2(-plate.x / 2.0 - cell, -POINTER - plate.y, plate.x + cell, plate.y + POINTER)
 	queue_redraw()
 
 
 func _measure() -> void:
-	var name_width := _title_font().get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	var detail_width := _small_font().get_string_size(_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	_tag_width = maxf(TAG_MIN_WIDTH, maxf(name_width, detail_width) + 62.0)
-	var big_width := _title_font().get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	# Room under the bar for the faction's name and the danger rating.
-	var faction_width := _small_font().get_string_size(String(FACTIONS[_faction]["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	_threat_width = maxf(THREAT_MIN_WIDTH, maxf(big_width + 84.0, faction_width + 60.0 + MAX_THREAT * 13.0 + 22.0))
+	var name_width := _title_font().get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var detail_width := _small_font().get_string_size(_detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	_tag_width = maxf(TAG_MIN_WIDTH, maxf(name_width, detail_width) + 52.0)
+	var big_width := _title_font().get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	_threat_width = maxf(THREAT_MIN_WIDTH, big_width + 58.0)
 
 
 func _plate_size() -> Vector2:
@@ -220,7 +221,7 @@ func _accent() -> Color:
 
 func _draw_plate(rect: Rect2, open: float) -> void:
 	var accent := _accent()
-	var cut := lerpf(7.0, 12.0, _form)
+	var cut := lerpf(6.0, 9.0, _form)
 	var left := rect.position.x
 	var right := rect.end.x
 	var top := rect.position.y
@@ -263,18 +264,18 @@ func _draw_plate(rect: Rect2, open: float) -> void:
 ## The hexagonal cell at the left end with the faction's mark in it.
 func _draw_emblem_cell(rect: Rect2, open: float) -> void:
 	var accent := _accent()
-	var radius := lerpf(19.0, 33.0, _form)
-	var centre := Vector2(rect.position.x + lerpf(13.0, 18.0, _form), rect.get_center().y)
+	var radius := lerpf(15.0, 23.0, _form)
+	var centre := Vector2(rect.position.x + lerpf(11.0, 13.0, _form), rect.get_center().y)
 	var hexagon := _hexagon(centre, radius)
 	draw_colored_polygon(hexagon, Color(0.03, 0.032, 0.038, 0.96 * open))
-	draw_colored_polygon(_hexagon(centre, radius - 4.0), Color(accent.darkened(0.72), 0.9 * open))
+	draw_colored_polygon(_hexagon(centre, radius - 3.0), Color(accent.darkened(0.72), 0.9 * open))
 	hexagon.append(hexagon[0])
 	draw_polyline(hexagon, Color(accent, open), 2.0, true)
 	if _form > 0.5 and not _down:
 		# A sweep hunting round the rim while they're after you.
 		var start := _time * 2.6
 		for k in 2:
-			draw_arc(centre, radius + 4.0, start + k * PI, start + k * PI + 0.9, 12, Color(accent, 0.8 * _form * open), 2.0, true)
+			draw_arc(centre, radius + 3.0, start + k * PI, start + k * PI + 0.9, 12, Color(accent, 0.8 * _form * open), 2.0, true)
 	var mark := Color(accent.lightened(0.3), open)
 	if _down:
 		_draw_skull(centre, radius * 0.5, mark)
@@ -284,9 +285,9 @@ func _draw_emblem_cell(rect: Rect2, open: float) -> void:
 
 func _draw_words(rect: Rect2, fade: float) -> void:
 	var accent := _accent()
-	var font_size := 16 if _form > 0.5 else 14
-	var x := rect.position.x + lerpf(39.0, 60.0, _form)
-	var baseline := rect.position.y + lerpf(16.0, 20.0, _form)
+	var font_size := 12
+	var x := rect.position.x + lerpf(32.0, 43.0, _form)
+	var baseline := rect.position.y + lerpf(13.0, 14.0, _form)
 	var text := _decoded()
 	var ink := Color(UiStyle.TEXT.lerp(Color.WHITE, 0.4), fade)
 	# Torn into colour channels by a blow, or while it's still decoding.
@@ -296,20 +297,20 @@ func _draw_words(rect: Rect2, fade: float) -> void:
 		draw_string(_title_font(), Vector2(x + tear, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.1, 0.85, 1.0, 0.7 * fade))
 	draw_string(_title_font(), Vector2(x + 1.0, baseline + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0, 0, 0, 0.8 * fade))
 	draw_string(_title_font(), Vector2(x, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
-	var small_y := rect.end.y - lerpf(6.0, 7.0, _form)
+	var small_y := rect.end.y - lerpf(6.0, 5.0, _form)
 	if _form <= 0.5:
-		draw_string(_small_font(), Vector2(x, small_y), _detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(accent.lightened(0.15), 0.95 * fade))
+		draw_string(_small_font(), Vector2(x, small_y), _detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(accent.lightened(0.15), 0.95 * fade))
 		return
 	if _down:
 		if fmod(_down_time, 0.3) < 0.2:
-			draw_string(_title_font(), Vector2(x, small_y), "FLATLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(HEALTH.lightened(0.25), fade))
+			draw_string(_title_font(), Vector2(x, small_y), "FLATLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(HEALTH.lightened(0.25), fade))
 		return
-	draw_string(_small_font(), Vector2(x, small_y), String(FACTIONS[_faction]["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(accent.lightened(0.15), 0.95 * fade))
+	draw_string(_small_font(), Vector2(x, small_y), "LEVEL %d" % _level, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(accent.lightened(0.15), 0.95 * fade))
 	# Danger rating: a row of little skulls, lit up to how bad this is.
 	for i in MAX_THREAT:
-		var at := Vector2(rect.end.x - 12.0 - (MAX_THREAT - 1 - i) * 13.0, small_y - 3.0)
+		var at := Vector2(rect.end.x - 10.0 - (MAX_THREAT - 1 - i) * 11.0, small_y - 3.0)
 		var lit := i < _threat
-		_draw_skull(at, 4.5, Color(HEALTH.lightened(0.2), fade) if lit else Color(0.4, 0.4, 0.42, 0.4 * fade))
+		_draw_skull(at, 4.0, Color(HEALTH.lightened(0.2), fade) if lit else Color(0.4, 0.4, 0.42, 0.4 * fade))
 
 
 ## The name so far: decoded letters, then garble, resolving left to right.
@@ -325,9 +326,9 @@ func _decoded() -> String:
 
 
 func _draw_bar(rect: Rect2, fade: float) -> void:
-	var left := rect.position.x + 60.0
-	var width := rect.end.x - 10.0 - left
-	var top := rect.position.y + 27.0
+	var left := rect.position.x + 43.0
+	var width := rect.end.x - 7.0 - left
+	var top := rect.position.y + 18.5
 	if _down:
 		_draw_flatline(left, top + BAR_HEIGHT / 2.0, width, fade)
 		return
@@ -361,7 +362,7 @@ func _draw_flatline(left: float, y: float, width: float, fade: float) -> void:
 	var spike := left + width * minf(_down_time * 1.6, 1.4)
 	var points := PackedVector2Array([Vector2(left, y)])
 	if spike < left + width - 14.0:
-		points.append_array([Vector2(spike, y), Vector2(spike + 4.0, y - 9.0), Vector2(spike + 9.0, y + 7.0), Vector2(spike + 13.0, y)])
+		points.append_array([Vector2(spike, y), Vector2(spike + 4.0, y - 5.0), Vector2(spike + 9.0, y + 4.0), Vector2(spike + 13.0, y)])
 	points.append(Vector2(left + width, y))
 	draw_polyline(points, Color(HEALTH, 0.3 * fade), 5.0)
 	draw_polyline(points, Color(HEALTH.lightened(0.35), fade), 1.5)

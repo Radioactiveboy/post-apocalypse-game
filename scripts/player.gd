@@ -459,12 +459,14 @@ func _on_levelled_up(level: int) -> void:
 	message.emit("Level %d  ·  +%d max health  ·  skill point to spend [U]" % [level, roundi(Progression.HEALTH_PER_LEVEL)])
 
 
-## Knocking someone out is worth experience, once per body.
+## Knocking someone out is worth experience by their level, once per body.
 func _on_punch_landed(target: Node3D, _damage: float) -> void:
 	var target_stats: Variant = target.get("stats")
 	if target_stats is SurvivalStats and target_stats.dead and not target.has_meta("xp_given"):
 		target.set_meta("xp_given", true)
-		progression.reward("knockout")
+		var gained := EnemyLevel.experience(int(target.get("level")))
+		CombatText.popup(target, "+%d XP" % gained, Color(0.55, 0.9, 1.0), 0.8, 1.3)
+		progression.add_xp(gained)
 
 
 func _on_quest_updated(_quest_id: String, started: bool) -> void:
