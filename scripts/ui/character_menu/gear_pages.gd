@@ -31,6 +31,8 @@ var equipment_page: Control
 var _inventory: Inventory
 var _equipment: Equipment
 var _stats: SurvivalStats
+var _flashlight: Flashlight
+var _inspected := ""
 var _backpack_slots: Array[ItemSlot] = []
 var _equipment_slots := {}  # slot id -> ItemSlot
 var _equipment_names := {}  # slot id -> Label
@@ -67,10 +69,13 @@ func close_actions() -> void:
 
 
 ## model_path is the player's character model, shown on the equipment page.
-func bind(inventory: Inventory, equipment: Equipment, stats: SurvivalStats, model_path: String = "") -> void:
+func bind(inventory: Inventory, equipment: Equipment, stats: SurvivalStats, model_path: String = "", flashlight: Flashlight = null) -> void:
 	_inventory = inventory
 	_equipment = equipment
 	_stats = stats
+	_flashlight = flashlight
+	if flashlight:
+		flashlight.changed.connect(_on_flashlight_changed)
 	_preview_holder.add_child(CharacterPreview.new(model_path, equipment, PREVIEW_SIZE))
 	inventory.changed.connect(refresh)
 	equipment.changed.connect(refresh)
@@ -83,7 +88,7 @@ func refresh() -> void:
 		return
 	for slot in _backpack_slots:
 		var stack := _inventory.get_slot(slot.key)
-		slot.set_item(stack.get("id", ""), stack.get("count", 0))
+		slot.set_item(stack.get("id", ""), stack.get("count", 0), _badge(stack.get("id", "")))
 	for id: String in _equipment_slots:
 		var item := _equipment.get_item(id)
 		_equipment_slots[id].set_item(item, 1)
@@ -183,6 +188,7 @@ func _build_inspector() -> Control:
 
 ## Shows an item's picture and details, or a prompt when id is "".
 func _inspect(id: String) -> void:
+	_inspected = id
 	if id == "":
 		_inspect_icon.texture = null
 		_inspect_name.text = "Nothing in hand"
@@ -193,12 +199,14 @@ func _inspect(id: String) -> void:
 	_inspect_name.text = Items.display_name(id)
 	var lines := Items.describe(id).split("\n")
 	lines.remove_at(0)  # The name, already shown above.
+	if id == Flashlight.ITEM and _flashlight:
+		lines.insert(1, "Battery %d%%" % _flashlight.percent())
 	_inspect_text.text = "\n".join(lines)
 	if Items.equip_slot(id) != "":
 		_inspect_hint.text = "Click for options  ·  Right-click to wear it"
 	elif Items.is_usable(id):
 		var key: String = Items.DEFS[id].get("key", "")
-		_inspect_hint.text = "Click for options  ·  Right-click to %s it" % _use_verb(id).to_lower() + ("  ·  [%s] in the field" % key if key != "" else "")
+		_inspect_hint.text = "Click for options  ·  Right-click: %s" % _use_verb(id).to_lower() + ("  ·  [%s] in the field" % key if key != "" else "")
 	else:
 		_inspect_hint.text = "Material. Worth keeping for later.  ·  Click for options"
 
@@ -415,14 +423,33 @@ func _open_actions(slot: ItemSlot) -> void:
 	_actions.open(slot, id, actions)
 
 
-## "Eat", "Drink" or "Use", for the item's action button.
-static func _use_verb(id: String) -> String:
+## "Eat", "Drink", "Use" and so on, for the item's action button.
+func _use_verb(id: String) -> String:
 	var def: Dictionary = Items.DEFS.get(id, {})
 	if def.has("eat"):
 		return "Eat"
 	if def.has("drink"):
 		return "Drink"
+	if def.has("fits"):
+		return "Fit"
+	if id == Flashlight.ITEM and _flashlight:
+		if _flashlight.is_flat():
+			return "Change batteries"
+		return "Switch off" if _flashlight.is_on else "Switch on"
 	return "Use"
+
+
+## The flashlight's slot shows its charge.
+func _badge(id: String) -> String:
+	return "%d%%" % _flashlight.percent() if id == Flashlight.ITEM and _flashlight else ""
+
+
+func _on_flashlight_changed() -> void:
+	if not inventory_page.is_visible_in_tree() and not equipment_page.is_visible_in_tree():
+		return  # Opening the menu refreshes it.
+	refresh()
+	if _inspected == Flashlight.ITEM:
+		_inspect(_inspected)
 
 
 func _flash_full() -> void:

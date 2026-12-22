@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Third-person player: WASD to move, Shift to sprint, Space to jump,
 ## mouse to look, E to use doors, talk, or open the menu on a container or a
 ## body (search it, examine it, pick its lock: see LootMenu), 1/2/3 to eat, drink or heal,
+## F for the flashlight,
 ## U for the character menu (Tab or I opens it on the backpack, J on the
 ## journal, M on the map), left click to punch. Click the window to capture
 ## the mouse, Alt to free it again (PauseMenu), Esc to pause.
@@ -25,7 +26,7 @@ const JUMP_STAMINA := 10.0
 const INTERACT_RADIUS := 1.8
 const DROP_DISTANCE := 1.2
 ## What a fresh survivor carries.
-const STARTING_ITEMS := {"straw_hat": 1, "lockpick": 5}
+const STARTING_ITEMS := {"straw_hat": 1, "lockpick": 5, "flashlight": 1, "batteries": 2}
 ## Drop a rigged humanoid here to replace the capsule (see docs/characters.md).
 const MODEL_PATH := "res://assets/characters/player.glb"
 ## Fighting clips retargeted onto the same skeleton (tools/character/combat.py).
@@ -52,6 +53,11 @@ const ENEMY_LAYER := 2
 ## What the camera bumps into: the world, not enemies or the player.
 const CAMERA_MASK := 1
 
+## Standing with the flashlight on, the body turns to follow the beam once
+## it's this far round, until it's within the second angle.
+const BEAM_TURN_START := deg_to_rad(65.0)
+const BEAM_TURN_STOP := deg_to_rad(12.0)
+
 ## Group the player is in, so NPCs can find whom to look at.
 const GROUP := "player"
 ## How far ahead of the camera the head looks (m).
@@ -69,6 +75,8 @@ var relations := Relations.new()
 var progression := Progression.new()
 ## The weight of good and bad deeds (see Karma); shown under Reputation.
 var karma := Karma.new()
+## On the chest, F to switch on; lit only while there's charge in it.
+var flashlight: Flashlight
 ## True while a menu (the character menu, a conversation, a search) is open:
 ## no moving, looking or hotkeys, and no interact prompt.
 var input_locked := false:
@@ -96,6 +104,7 @@ var _model: CharacterModel
 var _vocals: Vocals
 var _fists: Fists
 var _interact_area: Area3D
+var _turning_to_beam := false
 ## The door, container, body or dropped item the interact key acts on.
 var _focused: Area3D
 
@@ -109,6 +118,7 @@ func _ready() -> void:
 	_build_body()
 	_build_camera()
 	_build_interact_area()
+	_build_flashlight()
 	_give_starting_items()
 	journal.add_starting_entries()
 	quests.journal = journal
@@ -185,6 +195,15 @@ func _build_camera() -> void:
 	_boom.add_child(_camera)
 
 
+func _build_flashlight() -> void:
+	flashlight = Flashlight.new()
+	flashlight.name = "Flashlight"
+	add_child(flashlight)
+	flashlight.bind(inventory, _camera, _model)
+	flashlight.message.connect(message.emit)
+	stats.died.connect(flashlight.switch_off)
+
+
 func _build_interact_area() -> void:
 	_interact_area = Area3D.new()
 	_interact_area.monitorable = false
@@ -217,6 +236,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_respawn()
 		else:
 			interact_focused()
+	elif event.is_action_pressed("flashlight"):
+		if not stats.dead:
+			flashlight.toggle()
 	else:
 		for action: String in Items.USABLE:
 			if event.is_action_pressed(action):
@@ -252,6 +274,8 @@ func _physics_process(delta: float) -> void:
 
 	if moving and not punching:
 		_model.face_direction(direction, delta)
+	elif not punching:
+		_face_beam(delta)
 
 	move_and_slide()
 	velocity -= _knockback
@@ -266,6 +290,22 @@ func _physics_process(delta: float) -> void:
 	else:
 		_model.look_ahead()
 	_update_focus()
+
+
+## Standing still, turns the body round after the flashlight's beam so it isn't
+## shining out of their back.
+func _face_beam(delta: float) -> void:
+	if not flashlight.is_on or stats.dead or input_locked:
+		_turning_to_beam = false
+		return
+	var ahead := -_pivot.global_basis.z
+	var off := absf(angle_difference(_model.rotation.y, atan2(-ahead.x, -ahead.z)))
+	if off > BEAM_TURN_START:
+		_turning_to_beam = true
+	elif off < BEAM_TURN_STOP:
+		_turning_to_beam = false
+	if _turning_to_beam:
+		_model.face_direction(ahead, delta * 0.6)
 
 
 ## Keeps the camera out of walls and ceilings. A ray from the head to the
@@ -403,6 +443,12 @@ func use_slot(index: int) -> void:
 	var id: String = inventory.get_slot(index).get("id", "")
 	if id == "" or stats.dead or not Items.is_usable(id):
 		return
+	if Items.DEFS[id].has("tool"):
+		flashlight.toggle()
+		return
+	if Items.DEFS[id].has("fits"):
+		flashlight.change_batteries()
+		return
 	inventory.take_from_slot(index, 1)
 	# Said first, so what the item does (a stim's rush) can have the last word.
 	message.emit("Used %s" % Items.display_name(id).to_lower())
@@ -490,6 +536,7 @@ func save_state(stand_at: Variant = null) -> Dictionary:
 		"stats": stats.save_state(), "inventory": inventory.save_state(), "equipment": equipment.save_state(),
 		"journal": journal.save_state(), "quests": quests.save_state(), "relations": relations.save_state(),
 		"progression": progression.save_state(), "karma": karma.save_state(),
+		"flashlight": flashlight.save_state(),
 	}
 
 
@@ -507,6 +554,11 @@ func load_state(state: Dictionary) -> void:
 	journal.last_written = last_written
 	relations.load_state(state.get("relations", {}))
 	karma.load_state(state.get("karma", {}))
+	if not state.has("flashlight"):
+		# Saved before there were any: they'd never have been given one.
+		for id: String in [Flashlight.ITEM, Flashlight.BATTERIES]:
+			inventory.add(id, STARTING_ITEMS[id])
+	flashlight.load_state(state.get("flashlight", {}))
 	global_position = state.get("position", _spawn)
 	_pivot.rotation.y = state.get("yaw", 0.0)
 	_boom.rotation.x = clampf(state.get("pitch", 0.0), MIN_PITCH, MAX_PITCH)
@@ -517,6 +569,7 @@ func _respawn() -> void:
 	inventory.clear()
 	equipment.clear()
 	_give_starting_items()
+	flashlight.reset()
 	stats.reset()
 	_fists.cancel()
 	global_position = _spawn

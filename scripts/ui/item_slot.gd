@@ -93,8 +93,9 @@ func _init(slot_kind: String, slot_key: Variant, placeholder: String = "") -> vo
 	set_item("", 0)
 
 
-## Shows a stack, or an empty slot when id is "".
-func set_item(id: String, count: int) -> void:
+## Shows a stack, or an empty slot when id is "". `badge` takes the count's
+## place in the corner (the flashlight's charge).
+func set_item(id: String, count: int, badge := "") -> void:
 	item_id = id
 	var has_item := id != ""
 	var icon: Texture2D = ItemIcons.icons.get(id) if has_item else null
@@ -103,7 +104,7 @@ func set_item(id: String, count: int) -> void:
 	_swatch.visible = has_item and icon == null
 	_name_label.visible = has_item and icon == null
 	_placeholder.visible = not has_item
-	_count_label.text = str(count) if count > 1 else ""
+	_count_label.text = badge if badge != "" else (str(count) if count > 1 else "")
 	if has_item:
 		var swatch_style := StyleBoxFlat.new()
 		swatch_style.bg_color = Items.color(id).darkened(0.35)

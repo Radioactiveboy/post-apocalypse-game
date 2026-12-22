@@ -38,7 +38,7 @@ func _ready() -> void:
 	root.add_child(_marker)
 
 	_message_label = _make_label(18)
-	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE, 40)
+	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE, 58)
 	_message_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_message_label)
