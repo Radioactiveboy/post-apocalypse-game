@@ -31,6 +31,8 @@ const REACH := 1.7
 const GLASS_LAYER := 2
 
 var shop_open := true
+## Held open for the guard, going in or out at curfew.
+var hold_open := false
 var state := State.IDLE
 
 var _player: Node3D
@@ -82,6 +84,9 @@ func _physics_process(delta: float) -> void:
 		_in_the_box(at, delta)
 	else:
 		_set_state(State.IDLE)
+	if hold_open:
+		_outer_wanted = true
+		_inner_wanted = true
 	_outer_open = _slide(_outer, _outer_open, _outer_wanted, at, OUTER_Z, delta)
 	_inner_open = _slide(_inner, _inner_open, _inner_wanted, at, INNER_Z, delta)
 	_animate_beam()

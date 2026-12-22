@@ -16,7 +16,11 @@ extends Node3D
 ##
 ## Draw a weapon in here, start on the pharmacist or reach for the Reserve and
 ## the turrets punish() you; if that would finish you, you're put out on the
-## concourse instead. The doors stay shut from curfew to first shift.
+## concourse instead.
+##
+## At curfew the guard walks in, thick shutters (MoramiShutter) come down over
+## the windows and door, and a force field (MoramiField) lights up in front of
+## the door. At first shift it all goes the other way.
 
 const SIDE := 2
 ## Its two slots (Megablock skips the shops there).
@@ -43,11 +47,17 @@ const KEEPER_SPOT := Vector3(5.0, 0.03, 6.55)
 const DOC_SPOT := Vector3(-4.75, 0.02, 5.4)
 const RESERVE_SPOT := Vector3(0.0, 0.0, 7.45)
 const GUARD_SPOT := Vector3(2.15, 0.0, -0.75)
+## Where he spends curfew, and the way there through the airlock.
+const GUARD_NIGHT_SPOT := Vector3(1.0, 0.0, 4.1)
+const GUARD_ROUTE: Array[Vector3] = [Vector3(1.2, 0.0, -1.15), Vector3(0.0, 0.0, -0.9), Vector3(0.0, 0.0, 3.7)]
 const TURRETS: Array[Vector3] = [Vector3(1.9, CEILING, 4.3), Vector3(-1.9, CEILING, 4.3)]
 ## Seconds you get to put a weapon away once you've drawn it inside.
 const GRACE := 5.0
 const SHOT_DAMAGE := 14.0
 const SHOTS := 3
+## ShockJolt, looked up by path so the shop still loads without it.
+const SHOCK_JOLT := "res://scripts/combat/shock_jolt.gd"
+const SHOCK_COLOR := Color(0.6, 0.88, 1.0)
 const SHOT_GAP := 0.45
 ## Health you're left with when they throw you out.
 const EJECT_HEALTH := 10.0
@@ -60,11 +70,19 @@ var airlock: MoramiAirlock
 var _rng := RandomNumberGenerator.new()
 var _turrets: Array[MoramiTurret] = []
 var _hours: ShopHours
-var _night_door: AreaDoor
+var _shutters: Array[MoramiShutter] = []
+var _door_shutter: MoramiShutter
+var _field: MoramiField
+var _guard: MoramiGuard
+## Goes up each time it opens or shuts, so a routine left behind gives up.
+var _shift := 0
+var _scan_line: Node3D
 var _lights: Array[OmniLight3D] = []
 var _light_levels: Array[float] = []
 var _player: Node3D
 var _was_open := true
+## True once the clock has said whether it's curfew at the start.
+var _settled := false
 var _warning := 0.0
 var _punishing := false
 var _ejecting := false
@@ -125,10 +143,12 @@ func _process(delta: float) -> void:
 		return
 	if _hours.is_open != _was_open:
 		_set_open(_hours.is_open)
+	_settled = true
 	var distance := global_position.distance_to(_player.global_position)
 	if distance > 30.0:
 		return
 	_holo.rotate_y(delta * 0.6)
+	_scan_line.position.y = 2.0 + 0.98 * sin(Time.get_ticks_msec() * 0.0009)
 	var inside := is_player_inside()
 	for turret in _turrets:
 		turret.track(_player.global_position + Vector3.UP * 1.2 if inside else Vector3.INF, delta)
@@ -178,6 +198,7 @@ func punish(foe: Node) -> void:
 		var target := (foe as Node3D).global_position + Vector3.UP * 1.2
 		var turret := _turrets[shot % _turrets.size()]
 		turret.fire(target)
+		_jolt(foe as Node3D)
 		if stats.health <= SHOT_DAMAGE + 1.0:
 			_eject(foe as Node3D, stats)
 			break
@@ -186,6 +207,12 @@ func punish(foe: Node) -> void:
 	_punishing = false
 	_warning = 0.0
 	_alert(false)
+
+
+## The shock showing on whoever's hit, the same as in every other fight.
+static func _jolt(foe: Node3D) -> void:
+	if ResourceLoader.exists(SHOCK_JOLT):
+		(load(SHOCK_JOLT) as GDScript).call("play", foe, SHOCK_COLOR, SHOT_GAP + 0.3)
 
 
 ## Out cold, and out on the concourse.
@@ -224,24 +251,122 @@ func _add_hours() -> void:
 	_hours.name = "ShopHours"
 	_hours.trader = "morami"
 	_hours.hurry_message = "Renji Seto: \"Curfew, I'm afraid. Do take your symptoms outside.\""
-	_hours.keep_clear = AABB(Vector3(-HALF, -1.0, 0.0), Vector3(WIDTH, 5.0, DEPTH))
+	# The shop, and the strip of concourse the shutters and field come down on.
+	_hours.keep_clear = AABB(Vector3(-HALF, -1.0, -1.1), Vector3(WIDTH, 5.0, DEPTH + 1.1))
 	add_child(_hours)
-	_night_door = AreaDoor.new()
-	_night_door.name = "NightDoor"
-	_night_door.label = "Try the door"
-	_night_door.locked_message = "The glass doesn't move. A soft voice: \"Morami is closed for curfew. If you are dying, please do so quietly.\""
-	_night_door.position = Vector3(0.0, 0.0, -0.4)
-	_night_door.size = Vector3(2.4, 2.4, 1.0)
-	add_child(_night_door)
-	_night_door.monitorable = false
+	for side: float in [-1.0, 1.0]:
+		_shutters.append(_add_shutter(side * (WINDOW_X.x + WINDOW_X.y) / 2.0, WINDOW_X.y - WINDOW_X.x + 0.2, 3.5, 2.5))
+	_door_shutter = _add_shutter(0.0, DOOR_HALF * 2.0 + 0.2, 3.2, 1.7)
+	_field = MoramiField.new()
+	_field.name = "ForceField"
+	_field.position = Vector3(0.0, 0.0, -0.36)
+	add_child(_field)
+
+
+func _add_shutter(x: float, width: float, height: float, crest_size: float) -> MoramiShutter:
+	var shutter := MoramiShutter.new()
+	shutter.name = "Shutter"
+	shutter.width = width
+	shutter.height = height
+	shutter.crest_size = crest_size
+	shutter.position = Vector3(x, 0.0, -0.11)
+	add_child(shutter, true)
+	return shutter
 
 
 func _set_open(open: bool) -> void:
 	_was_open = open
+	_shift += 1
+	# Already curfew when the level loads: no show.
+	var animate := _settled
 	airlock.set_shop_open(open)
-	_night_door.monitorable = not open
 	for i in _lights.size():
 		_lights[i].light_energy = _light_levels[i] * (1.0 if open else 0.3)
+	if not animate:
+		_shut_front(not open, false)
+		if _guard:
+			_place_guard(open)
+	elif open:
+		_open_up(_shift)
+	else:
+		_close_up(_shift)
+
+
+func _shut_front(shut: bool, animate: bool) -> void:
+	for shutter in _shutters:
+		shutter.set_open(not shut, animate)
+	_door_shutter.set_open(not shut, animate)
+	_field.set_on(shut, animate)
+
+
+## Windows first, then the door once the guard's through it, then the field.
+func _close_up(shift: int) -> void:
+	for shutter in _shutters:
+		shutter.set_open(false)
+	if _guard:
+		# He finishes any argument he's in before he goes.
+		while is_instance_valid(_guard) and _guard.is_fighting():
+			await get_tree().create_timer(0.5).timeout
+			if shift != _shift:
+				return
+		_guard.say("Curfew. Morami is closed.", 3.0)
+		await _march_guard(false)
+		if shift != _shift:
+			return
+	# Somebody may have slipped in behind him: don't shut them in.
+	var asked := false
+	while is_instance_valid(_player) and _hours.keep_clear.has_point(to_local(_player.global_position)):
+		if not asked and _player.has_signal("message"):
+			asked = true
+			_player.emit_signal("message", _hours.hurry_message)
+		await get_tree().create_timer(0.5).timeout
+		if shift != _shift:
+			return
+	_door_shutter.set_open(false)
+	await get_tree().create_timer(MoramiShutter.TIME).timeout
+	if shift == _shift:
+		_field.set_on(true)
+
+
+func _open_up(shift: int) -> void:
+	_field.set_on(false)
+	await get_tree().create_timer(0.8).timeout
+	if shift != _shift:
+		return
+	for shutter in _shutters:
+		shutter.set_open(true)
+	_door_shutter.set_open(true)
+	await get_tree().create_timer(MoramiShutter.TIME).timeout
+	if shift == _shift and _guard:
+		await _march_guard(true)
+
+
+## Walks him through the airlock, which is held open for him.
+func _march_guard(out: bool) -> void:
+	var points: Array[Vector3] = []
+	for point in GUARD_ROUTE:
+		points.append(to_global(point))
+	points.append(to_global(GUARD_NIGHT_SPOT))
+	if out:
+		points.reverse()
+		points.append(to_global(GUARD_SPOT))
+	airlock.hold_open = true
+	_guard.march(points, to_global(_guard_facing(out)))
+	while is_instance_valid(_guard) and _guard.is_marching():
+		await get_tree().physics_frame
+	airlock.hold_open = false
+
+
+func _place_guard(outside: bool) -> void:
+	_guard.global_position = to_global(GUARD_SPOT if outside else GUARD_NIGHT_SPOT)
+	var facing := to_global(_guard_facing(outside))
+	_guard.model.face_direction(facing - _guard.global_position, 0.1)
+	_guard.face(facing)
+
+
+## A point to look at: out over the concourse, or back at the door.
+static func _guard_facing(outside: bool) -> Vector3:
+	return GUARD_SPOT + Vector3(-0.25, 0.0, -5.0) if outside else Vector3(0.3, 0.0, 0.0)
 
 
 # --- People -------------------------------------------------------------------------
@@ -266,10 +391,8 @@ func _add_guard() -> void:
 	while level and not level is Megablock:
 		level = level.get_parent()
 	(level if level else get_parent()).add_child(guard)
-	guard.global_position = to_global(GUARD_SPOT)
-	var facing := to_global(GUARD_SPOT + Vector3(-0.25, 0.0, -5.0))
-	guard.model.face_direction(facing - guard.global_position, 0.1)
-	guard.face(facing)
+	_guard = guard
+	_place_guard(_was_open)
 
 
 # --- Front ----------------------------------------------------------------------------
@@ -355,7 +478,7 @@ func _build_front() -> void:
 	MoramiKit.label(self, "LONGER LIVES SINCE BEFORE YOURS", Vector3(-5.1, 4.02, -0.32), 180.0, 0.15, MoramiKit.GOLD, 500)
 	MoramiKit.label(self, "DISPENSARY", Vector3(4.9, 1.0, 0.055), 180.0, 0.13, Color(0.04, 0.1, 0.1, 0.9), 700)
 	MoramiKit.label(self, "MORA-DOC  ·  SEEN IN SECONDS", Vector3(-4.9, 1.0, 0.055), 180.0, 0.13, Color(0.04, 0.1, 0.1, 0.9), 700)
-	MoramiKit.label(self, "WEAPONS AWAY\nHANDS VISIBLE", Vector3(1.75, 1.45, -0.01), 180.0, 0.05, MoramiKit.JADE)
+	MoramiKit.label(self, "WEAPONS AWAY\nHANDS VISIBLE", Vector3(1.84, 1.45, -0.01), 180.0, 0.042, MoramiKit.JADE)
 	GrimeKit.security_camera(self, Vector3(2.0, 3.45, -0.02), 180.0)
 	GrimeKit.security_camera(self, Vector3(-2.0, 3.45, -0.02), 180.0)
 
@@ -542,17 +665,11 @@ func _build_clinic() -> void:
 	var glow := FurnitureKit.screen(MoramiKit.JADE, 0.22)
 	for side: float in [-1.0, 1.0]:
 		batch.quad(glow, Vector2(1.3, 2.1), Transform3D(Basis(Vector3.UP, PI), Vector3(DOC_SPOT.x + side * 1.5, 2.0, DEPTH - 0.09)))
-	# A heartbeat along the left-hand one, a figure on the right.
+	# A heartbeat along the left-hand one, the anatomical scan on the right.
 	var ink := MoramiKit.jade(2.6)
 	var beat: Array[Vector2] = [Vector2(-0.55, 0.0), Vector2(-0.25, 0.0), Vector2(-0.18, 0.1), Vector2(-0.12, 0.0), Vector2(-0.04, 0.0), Vector2(0.02, 0.36), Vector2(0.09, -0.2), Vector2(0.14, 0.0), Vector2(0.28, 0.0), Vector2(0.36, 0.08), Vector2(0.43, 0.0), Vector2(0.55, 0.0)]
 	for k in beat.size() - 1:
 		batch.rod(ink, 0.008, Vector3(DOC_SPOT.x + 1.5 - beat[k].x, 2.45 + beat[k].y, DEPTH - 0.1), Vector3(DOC_SPOT.x + 1.5 - beat[k + 1].x, 2.45 + beat[k + 1].y, DEPTH - 0.1))
-	var figure := Vector3(DOC_SPOT.x - 1.5, 1.95, DEPTH - 0.1)
-	batch.cylinder(ink, 0.1, 0.006, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), figure + Vector3(0.0, 0.62, 0.0)), true, false, 20)
-	for limb: Array in [[Vector2(0.0, 0.5), Vector2(0.0, -0.05)], [Vector2(-0.2, 0.42), Vector2(0.2, 0.42)], [Vector2(-0.2, 0.42), Vector2(-0.3, -0.08)], [Vector2(0.2, 0.42), Vector2(0.3, -0.08)], [Vector2(0.0, -0.05), Vector2(-0.14, -0.8)], [Vector2(0.0, -0.05), Vector2(0.14, -0.8)]]:
-		var a: Vector2 = limb[0]
-		var b: Vector2 = limb[1]
-		batch.rod(ink, 0.014, figure + Vector3(a.x, a.y, 0.0), figure + Vector3(b.x, b.y, 0.0))
 	# Steel worktop along the end wall, instruments laid out exactly.
 	var wx := -HALF + SIDE_WALL + 0.32
 	batch.bevel_box(MoramiKit.porcelain(), Vector3(0.55, 0.86, 2.6), _at(wx, 0.43, 6.4), 0.02)
@@ -566,10 +683,34 @@ func _build_clinic() -> void:
 		batch.box(MoramiKit.glass(Color(0.7, 0.95, 0.9, 0.14)), Vector3(span.y - span.x, 0.9, 0.03), _at(mid_x, 0.5, 3.35))
 		batch.box(MoramiKit.gold(), Vector3(span.y - span.x, 0.025, 0.05), _at(mid_x, 0.96, 3.35), false)
 	batch.build(self, "Clinic", false)
+	_build_scan(Vector3(DOC_SPOT.x - 1.5, 2.0, DEPTH - 0.1))
 	MoramiKit.lettering(self, "MORA-DOC", Vector3(DOC_SPOT.x, 3.6, DEPTH - 0.06), 0.2, MoramiKit.jade(2.4), 180.0, 500, 16, 0.03)
 	MoramiKit.label(self, "PATIENT: NEXT\nPROGNOSIS: IMPROVABLE", Vector3(DOC_SPOT.x + 1.5, 1.6, DEPTH - 0.1), 180.0, 0.05, MoramiKit.JADE)
 	MoramiKit.label(self, "QUICK ONCE-OVER   %d KIN" % MoraDocSession.PRICE, Vector3(DOC_SPOT.x, 1.55, DEPTH - 0.1), 180.0, 0.055, MoramiKit.GOLD)
 	MoramiKit.label(self, "FULL SERVICE   %d KIN" % MoraDocSession.FULL_PRICE, Vector3(DOC_SPOT.x, 1.4, DEPTH - 0.1), 180.0, 0.055, MoramiKit.GOLD)
+
+
+## The anatomical figure on the right-hand screen (tools/morami/anatomy.py),
+## with callouts and a line that sweeps up and down it.
+func _build_scan(at: Vector3) -> void:
+	var figure := Sprite3D.new()
+	figure.name = "Anatomy"
+	figure.texture = load("res://assets/signs/morami_anatomy.png")
+	figure.pixel_size = 1.96 / figure.texture.get_height()
+	figure.double_sided = false
+	figure.modulate = Color(1.35, 1.35, 1.35)
+	figure.position = at
+	figure.rotation.y = PI
+	figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(figure)
+	# Heights up the screen from its middle, and which way the note sits.
+	for note: Array in [["SKULL", 0.86, 1.0], ["HEART", 0.48, -1.0], ["SPINE", 0.24, 1.0], ["PELVIS", 0.07, -1.0], ["KNEE", -0.48, 1.0]]:
+		var side: float = note[2]
+		MoramiKit.label(self, note[0], at + Vector3(side * 0.52, note[1], -0.005), 180.0, 0.032, MoramiKit.JADE, 700)
+	var batch := MeshBatch.new()
+	batch.box(MoramiKit.jade(2.4), Vector3(1.24, 0.008, 0.004), Transform3D.IDENTITY, false)
+	_scan_line = batch.build(self, "ScanLine", false)
+	_scan_line.position = at + Vector3(0.0, 0.0, -0.01)
 
 
 # --- Straight ahead ---------------------------------------------------------------------------

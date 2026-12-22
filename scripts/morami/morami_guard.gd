@@ -10,6 +10,11 @@ const VISOR_SIGHT := Color(0.15, 1.0, 0.7)
 const MORAMI_EXAMINE := "White plate without a scratch on it, which down here is the most frightening thing about it. A gold camellia on the shoulder where a badge number should be. The jade sight behind the visor rests on your hands, then your pockets, then your hands."
 const MORAMI_KO_LINES: Array[String] = ["Mind the step.", "Morami wishes you a swift recovery.", "We do sell something for that."]
 
+const MARCH_SPEED := 1.25
+
+var _route: Array[Vector3] = []
+var _route_face := Vector3.INF
+
 
 func _init() -> void:
 	super._init()
@@ -28,6 +33,34 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	_repaint()
+
+
+## Walks `points` (world space) one after another, straight there: they're
+## inside, where the townsfolk's navigation doesn't go. He takes up his post
+## at the last, looking toward `facing`. A fight comes first.
+func march(points: Array[Vector3], facing: Vector3) -> void:
+	_route = points.duplicate()
+	_route_face = facing
+
+
+func is_marching() -> bool:
+	return not _route.is_empty()
+
+
+func _physics_process(delta: float) -> void:
+	if _route.is_empty() or is_fighting() or in_conversation:
+		super._physics_process(delta)
+		return
+	var step := _route[0] - global_position
+	step.y = 0.0
+	if step.length() < 0.08:
+		_route.remove_at(0)
+		if _route.is_empty():
+			face(_route_face)
+		return
+	var pace := minf(MARCH_SPEED * delta, step.length())
+	global_position += step.normalized() * pace
+	_turn_and_animate(step.normalized() * MARCH_SPEED, delta)
 
 
 func examine_text() -> String:

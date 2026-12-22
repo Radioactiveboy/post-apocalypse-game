@@ -1,12 +1,12 @@
 class_name MoramiKeeper
 extends Npc
-## Renji Seto, who keeps the Morami pharmacy: a professional in a very good
-## suit, behind glass that has never needed cleaning. Talk to him
+## Renji Seto, who keeps the Morami pharmacy: a professional in a white coat,
+## cap, mask and jade visor (MoramiDress), behind glass that has never needed cleaning. Talk to him
 ## (DialogueLibrary "pharmacist") to buy from the dispensary or to book the
 ## Mora-Doc; examine him; or start something, which he leaves to the ceiling
 ## (MoramiPharmacy.punish).
 
-const EXAMINE := "Pressed suit, pressed smile. His skin has the poreless look of somebody who takes his own products. He could be thirty. He could be ninety. Every so often his eyes flick up to the turrets, fondly."
+const EXAMINE := "White coat, pressed. White cap, white mask, and a jade visor with small figures running down the inside of it: yours, you suspect. The strip of skin in between has the poreless look of somebody who takes his own products. He could be thirty. He could be ninety. Every so often the visor tips up to the turrets, fondly."
 const GREETINGS: Array[String] = ["Welcome to Morami.", "Good health to you.", "Do come in. Touch nothing."]
 const IDLE_LINES: Array[String] = ["One moment. I am counting.", "Longevity is a habit.", "The Emperor endures. So might you."]
 const FIGHT_LINES: Array[String] = ["The ceiling handles that sort of thing.", "Oh dear. Security?", "How very local of you."]
@@ -26,11 +26,16 @@ func _init() -> void:
 	anchored = true
 	voice = {"pitch": 128.0, "vowels": "eio", "rasp": 0.04, "rate": 0.95}
 	look = {
-		"outfit": ["toigo_male_suit_3", "shoes03"],
+		"outfit": ["toigo_male_suit_3", "shoes03", "joepal_medical_mouth_protection"],
 		"face": NpcCast.face_for({"seed": 46, "race": "asian", "age": 0.42, "skin": "young_asian"}),
-		"hair": Color(0.22, 0.2, 0.2), "top": Color(0.9, 0.95, 1.0), "boots": Color(0.3, 0.3, 0.32),
+		"hair": Color(0.22, 0.2, 0.2), "bald": true, "mask": Color(0.95, 1.0, 1.0), "boots": Color(0.3, 0.3, 0.32),
 		"height": 1.02, "build": 0.94,
 	}
+
+
+func _ready() -> void:
+	super._ready()
+	MoramiDress.apply(model)
 
 
 func examine_text() -> String:

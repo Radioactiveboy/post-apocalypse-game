@@ -206,7 +206,7 @@ static func label(parent: Node3D, text: String, pos: Vector3, rot_y_deg := 0.0, 
 
 ## Two kanji, one above the other, `height` metres tall in all: "yakkyoku"
 ## (pharmacy), "furo" (never ageing) or "choju" (long life). Drawn by
-## tools/morami_kanji.py.
+## tools/morami/kanji.py.
 static func kanji(parent: Node3D, sign_name: String, pos: Vector3, height: float, color: Color, rot_y_deg := 0.0) -> Sprite3D:
 	var node := Sprite3D.new()
 	node.name = "Kanji"

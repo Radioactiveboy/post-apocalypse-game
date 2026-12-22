@@ -1,7 +1,7 @@
 """Draws the kanji on the Morami pharmacy's signs as white-on-clear textures,
 one character under another, so the game needn't ship a Japanese font.
 
-    python3 tools/morami_kanji.py ShipporiMincho-Bold.ttf
+    python3 tools/morami/kanji.py ShipporiMincho-Bold.ttf
 
 The font is Shippori Mincho Bold (SIL Open Font License), from
 https://github.com/google/fonts/tree/main/ofl/shipporimincho
@@ -12,7 +12,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "signs")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "signs")
 SIZE = 256
 SIGNS = {
     "yakkyoku": "薬局",  # pharmacy
