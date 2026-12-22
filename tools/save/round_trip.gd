@@ -12,7 +12,9 @@ var _failed := 0
 
 
 func _initialize() -> void:
-	root.size = Vector2i(1280, 720)  # Headless windows start tiny.
+	# Headless windows are tiny; lay the HUD out at a real size.
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_size = Vector2i(1280, 720)
 	_run.call_deferred()
 
 
