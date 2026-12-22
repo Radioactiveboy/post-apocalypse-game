@@ -313,7 +313,7 @@ func _strike(to_foe: Vector3) -> void:
 	if _foe.has_method("take_hit"):
 		_foe.take_hit(blow, self, to_foe.normalized())
 	stats.damage(damage - blow)
-	CombatText.popup(_foe, "STUNNED", Color(0.55, 0.8, 1.0), 1.2)
+	ShockJolt.play(_foe, baton_color, STUN_TIME)
 	if knockout:
 		_knock_out()
 	else:

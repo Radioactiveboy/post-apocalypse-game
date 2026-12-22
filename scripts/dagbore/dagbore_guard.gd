@@ -22,6 +22,7 @@ const EYE_HEIGHT := 1.7
 ## What a swing takes off a thug, and how much of it is the shove.
 const THUG_DAMAGE := 48.0
 const THUG_SHOVE := 13.0
+const JOLT_TIME := 0.8
 ## He runs at a thug further off than CHARGE_FROM.
 const CHARGE_SPEED := 4.7
 const CHARGE_FROM := 3.0
@@ -210,7 +211,7 @@ func _strike(to_foe: Vector3) -> void:
 	thug.stats.damage(THUG_DAMAGE - THUG_SHOVE)
 	if not thug.stats.dead:
 		thug.take_hit(THUG_SHOVE, self, to_foe.normalized())
-	CombatText.popup(thug, "SHOCKED", baton_color, 0.9, 1.3)
+	ShockJolt.play(thug, baton_color, JOLT_TIME)
 	if thug.stats.dead:
 		_say(DOWN_LINES)
 		_holster()
