@@ -17,6 +17,12 @@ extends Node
 ## doing, walk to a doorway off the concourse and are gone for the night;
 ## in the morning they come back out of it (come_back()).
 ##
+## Someone with a `day` (NpcDay) breaks off for errands when the hour comes
+## round (NpcErrands): they walk into the shop, say their piece, the keeper
+## answers, the goods change hands, and they go back to what they like. Bed
+## is an errand too: they pay Crake, climb into a drawer (NpcBed) and are out
+## of sight till it's time to get up.
+##
 ## Add it as a child of an Npc. With `post` set, the NPC stays at that spot
 ## for good (a stall keeper) instead of wandering.
 
@@ -37,6 +43,10 @@ const TASKS := {
 	# At the Dagbore Employment Centre: the clerk, and the people queueing.
 	"jobs": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(4.0, 8.0), "mutter": 0.15},
 	"jobs_line": {"time": Vector2(20.0, 45.0), "mutter": 0.2},
+	# Errands (NpcErrands).
+	"pawn_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},
+	"vend": {"time": Vector2(7.0, 10.0), "repeat": "interact", "every": Vector2(2.5, 4.0)},
+	"pod_desk": {"time": Vector2(8.0, 10.0), "repeat": "interact", "every": Vector2(4.0, 6.0)},
 	# Stood watching something going on (Townsfolk.loiter_point).
 	"wander": {"time": Vector2(6.0, 14.0), "mutter": 0.1},
 }
@@ -79,6 +89,17 @@ const BODY_STALE_AFTER := 120.0
 ## Only this many witnesses speak up; the rest just stare.
 const BODY_SPEAKERS := 4
 
+## How long after an errand's asking line the keeper answers and the goods
+## change hands, and how long they stay on after that at least.
+const SERVE_AFTER := 3.6
+const SERVED_LINGER := 3.0
+## Shop talk is only said out loud with the player this close.
+const EARSHOT := 14.0
+const CLINK := "res://assets/audio/ui/kin_clink.ogg"
+const WHIRR := "res://assets/audio/ui/vend_whirr.ogg"
+## How often they'll try again to reach their pod before giving it up.
+const POD_TRIES := 4
+
 ## Longest they'll spend walking home before they're simply gone.
 const HOME_TIMEOUT := 45.0
 const HOME_LINES: Array[String] = [
@@ -94,6 +115,9 @@ const HOME_LINES: Array[String] = [
 @export var wander_chance := 0.25
 ## A spot this NPC never leaves (a stall keeper), or null.
 var post: Marker3D
+
+## Their errands and when, or null for someone who only pleases themselves.
+var day: NpcDay
 
 var npc: Npc
 var town: Townsfolk
@@ -124,6 +148,15 @@ var _follow_in := -1.0
 ## What they were doing before the body: "task" (carry on) or anything else
 ## (find something new).
 var _was := ""
+## The errand they're on: its place in `day` (-1 for none) and its id.
+var _errand := -1
+var _errand_id := ""
+## Seconds till they're served; -1 once they have been.
+var _serve_in := -1.0
+## The drawer that's theirs for the night.
+var _pod: SleepPod
+var _pod_tries := 0
+var _shop_sound: AudioStreamPlayer3D
 ## The doorway they head home through.
 var _door := Vector3.INF
 
@@ -144,7 +177,7 @@ func begin_at(spot: Marker3D) -> void:
 
 
 func _process(delta: float) -> void:
-	if npc == null or npc.in_conversation or _state == "away":
+	if npc == null or npc.in_conversation or _state in ["away", "bed", "asleep"]:
 		return
 	if _state == "home":
 		_timer -= delta
@@ -187,7 +220,7 @@ func _process(delta: float) -> void:
 func go_home(door: Vector3) -> bool:
 	if npc == null or npc.in_conversation:
 		return false
-	if _state in ["home", "away"]:
+	if _state in ["home", "away"] or is_abed() or _is_off_to_bed():
 		return true
 	npc.stop_action()
 	_leave_spot()
@@ -222,6 +255,154 @@ func is_home() -> bool:
 	return _state in ["home", "away"]
 
 
+# --- Errands (NpcDay, NpcErrands) --------------------------------------------
+
+## Sets off on the errand that's due, if there is one, the place is open and
+## there's nobody at the counter.
+func _set_out() -> bool:
+	if day == null:
+		return false
+	var clock := HiveClock.find(get_tree())
+	var index := day.due(clock.hour) if clock else -1
+	if index == -1:
+		return false
+	var id := day.errand(index)
+	if not NpcErrands.is_open(get_tree(), id):
+		return false
+	var tasks: Array[String] = [NpcErrands.def(id)["task"]]
+	var spot := town.claim_spot(tasks, npc)
+	if spot == null:
+		return false
+	day.set_out(index)
+	_errand = index
+	_errand_id = id
+	_serve_in = -1.0
+	_spot = spot
+	_state = "walk"
+	NpcCarry.give(npc.model, NpcErrands.def(id).get("bring", ""))
+	npc.walk_to(spot.global_position)
+	return true
+
+
+## At the counter: says what they've come for.
+func _ask() -> void:
+	_serve_in = SERVE_AFTER
+	var errand := NpcErrands.def(_errand_id)
+	# Talking to a machine can wait if somebody else is saying something.
+	if errand.has("keeper") or town.can_bark():
+		_say_in_shop(npc, (errand["ask"] as Array).pick_random())
+
+
+func _wait_to_be_served(delta: float) -> void:
+	var errand := NpcErrands.def(_errand_id)
+	var keeper := town.person(errand["keeper"]) if errand.has("keeper") else null
+	_timer = maxf(_timer, SERVED_LINGER)
+	if (keeper and keeper.in_conversation) or _player_is_dealing():
+		return  # The keeper's busy with you: they wait their turn.
+	_serve_in -= delta
+	if _serve_in > 0.0:
+		return
+	_serve_in = -1.0
+	if errand.get("bed", false):
+		var pods := SleepPods.find(get_tree())
+		_pod = pods.check_in_guest() if pods else null
+		if _pod == null:
+			_say_in_shop(keeper, (errand["full"] as Array).pick_random())
+			day.finish(_errand)
+			return
+	else:
+		day.finish(_errand)
+	var machine: VendingMachine = _spot.get_meta("machine") if _spot.has_meta("machine") else null
+	NpcErrands.trade(_errand_id, machine)
+	NpcCarry.give(npc.model, errand.get("take", ""))
+	_play_in_shop(WHIRR if machine else CLINK)
+	var answer := NpcErrands.reply(_errand_id)
+	if keeper and answer != "":
+		_say_in_shop(keeper, answer)
+
+
+## Someone in a shop window, a menu or a conversation: stock shouldn't change
+## under their nose.
+func _player_is_dealing() -> bool:
+	return town.player != null and bool(town.player.get("input_locked")) and _in_earshot()
+
+
+func _in_earshot() -> bool:
+	return town.player != null and npc.global_position.distance_to(town.player.global_position) < EARSHOT
+
+
+func _say_in_shop(who: Npc, line: String) -> void:
+	if who and line != "" and _in_earshot():
+		who.say(line)
+		town.hold_barks()
+
+
+func _play_in_shop(path: String) -> void:
+	if not _in_earshot():
+		return
+	if _shop_sound == null:
+		_shop_sound = WorldSounds.emitter(npc, -8.0, 1.1, EARSHOT)
+	_shop_sound.stream = load(path)
+	_shop_sound.play()
+
+
+## Forgets the errand; if it isn't finished they'll set out again.
+func _drop_errand() -> void:
+	_errand = -1
+	_errand_id = ""
+	_serve_in = -1.0
+
+
+## True while they're off the concourse in one of the shops.
+func in_shop() -> bool:
+	return not is_home() and not town.bounds.has_point(npc.global_position)
+
+
+# --- Bed ---------------------------------------------------------------------
+
+func _go_to_pod() -> void:
+	_state = "to_pod"
+	npc.walk_to(NpcBed.beside(_pod))
+
+
+## Paid for a drawer, or on the way to.
+func _is_off_to_bed() -> bool:
+	return _state == "to_pod" or (_errand != -1 and NpcErrands.def(_errand_id).get("bed", false))
+
+
+func is_abed() -> bool:
+	return _state in ["bed", "asleep"]
+
+
+func _get_in() -> void:
+	_state = "bed"
+	day.finish(_errand)
+	await NpcBed.get_in(npc, _pod)
+	npc.hide()
+	npc.process_mode = Node.PROCESS_MODE_DISABLED
+	_state = "asleep"
+
+
+## Up they get, once it's their hour (Townsfolk asks every second or so).
+func check_bed(hour: float) -> void:
+	if _state != "asleep" or not day.is_morning(_errand, hour) or NpcBed.is_blocked(_pod, town.player):
+		return
+	_state = "bed"
+	npc.show()
+	npc.process_mode = Node.PROCESS_MODE_INHERIT
+	await NpcBed.get_up(npc, _pod)
+	_leave_pod()
+	_wait(randf_range(1.0, 2.0))
+
+
+func _leave_pod() -> void:
+	var pods := SleepPods.find(get_tree())
+	if pods and _pod:
+		pods.check_out_guest(_pod)
+	_pod = null
+	_drop_errand()
+
+
 func _out_of_sight() -> bool:
 	var player := town.player if town else null
 	if player == null or npc.global_position.distance_to(player.global_position) > 20.0:
@@ -236,9 +417,11 @@ func _out_of_sight() -> bool:
 ## (disabling the Npc also stops this routine) till come_back().
 func _vanish() -> void:
 	_state = "away"
+	NpcCarry.give(npc.model, "")
 	npc.stop()
 	npc.hide()
-	npc.process_mode = Node.PROCESS_MODE_DISABLED
+	# Not at once: this can be in the middle of the Npc's own physics step.
+	npc.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
 
 
 func _choose_next() -> void:
@@ -247,6 +430,11 @@ func _choose_next() -> void:
 		_start_task(post.get_meta("task", "watch"))
 		return
 	if town == null:
+		return
+	if town.is_out_late(self):
+		go_home(town.nearest_door(npc.global_position))
+		return
+	if _set_out():
 		return
 	if randf() >= wander_chance and not likes.is_empty():
 		var spot := town.claim_spot(likes, npc)
@@ -268,6 +456,9 @@ func _on_arrived() -> void:
 	if _state == "inspect":
 		_stand_over_body()
 		return
+	if _state == "to_pod":
+		_get_in()
+		return
 	if _state != "walk":
 		return
 	if _spot:
@@ -285,6 +476,12 @@ func _on_blocked() -> void:
 	if _state == "inspect":
 		_stand_over_body()
 		return
+	if _state == "to_pod":
+		_pod_tries += 1
+		if _pod_tries < POD_TRIES:
+			npc.walk_to(NpcBed.beside(_pod))
+			return
+		_leave_pod()
 	_leave_spot()
 	_wait(randf_range(0.5, 1.5))
 
@@ -293,6 +490,8 @@ func _on_talk_ended() -> void:
 	# Pick up where we left off, or set off again.
 	if _state == "home":
 		npc.walk_to(_door)
+	elif _state == "to_pod":
+		npc.walk_to(NpcBed.beside(_pod))
 	elif _state == "task":
 		if _task_face() != Vector3.INF:
 			npc.face(_task_face())
@@ -313,14 +512,26 @@ func _start_task(kind: String, mid_way := false) -> void:
 	if _task_face() != Vector3.INF:
 		npc.face(_task_face())
 	_gesturing = false
+	if _errand != -1:
+		_ask()
+	elif day and not mid_way:
+		NpcCarry.give(npc.model, "")  # Put the shopping down.
 	if _task.has("hold"):
 		npc.play_action(_task["hold"])
 
 
 func _run_task(delta: float) -> void:
 	_timer -= delta
+	if _serve_in >= 0.0:
+		_wait_to_be_served(delta)
 	if _timer <= 0.0:
 		npc.stop_action()
+		if _pod:
+			town.release_spot(_spot)
+			_spot = null
+			_pod_tries = 0
+			_go_to_pod()
+			return
 		if post:
 			_turn_to_customers()
 			return
@@ -522,6 +733,9 @@ func _wait(seconds: float) -> void:
 
 func _leave_spot() -> void:
 	_loiter_look = Vector3.INF
+	if _pod:
+		_leave_pod()
+	_drop_errand()
 	if _spot and town and _spot != post:
 		town.release_spot(_spot)
 	if _spot != post:

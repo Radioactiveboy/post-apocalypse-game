@@ -7,6 +7,8 @@ extends RefCounted
 ## "faction" is who they answer to (Nameplate.FACTIONS), a Heights dweller if left out.
 ## "post" pins them to the first spot with that task for good.
 ## "night_owl" keeps them out after curfew instead of going home (Townsfolk).
+## "day" is their round of errands and bed, by the hive's clock (NpcDay,
+## NpcErrands). Leave an hour or two between them for the things they like.
 ## "idle" is how they stand about (Npc.IDLES); drifters get one of the plainer ones.
 ## "face" picks their face (NpcFace.random): "seed", and optionally "race",
 ## "age" and "skin" (a texture in assets/characters/skins/) to pin it down.
@@ -56,6 +58,8 @@ const ATRIUM := [
 	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
+		# Lives off what falls down the shaft.
+		"day": [{"at": 7.4, "do": "snack"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 13.0, "do": "noodles"}, {"at": 17.0, "do": "sell_finds"}, {"at": 19.6, "do": "noodles"}],
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
 		"look": {
 			"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "aethelraed_unraed_cloche_hat"],
@@ -67,6 +71,7 @@ const ATRIUM := [
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"likes": ["fix", "fix", "fix", "warm", "eat"], "wander": 0.1,
+		"day": [{"at": 7.0, "do": "noodles"}, {"at": 12.4, "do": "noodles"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "snack"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
@@ -77,6 +82,7 @@ const ATRIUM := [
 	{
 		"id": "aske", "idle": "Idle_Hands_Behind", "name": "Brother Aske", "role": "Devotee", "dialogue": "devotee",
 		"likes": ["pray", "pray", "pray", "squat", "watch"], "wander": 0.15,
+		"day": [{"at": 8.6, "do": "snack"}, {"at": 13.8, "do": "noodles"}, {"at": 19.0, "do": "noodles"}],
 		"face": {"seed": 9, "race": "caucasian", "age": 0.85, "skin": "old_bearded"},
 		"look": {
 			"outfit": ["donitz_monk_robe", "donitz_monk_robe_hood", "shoes03", "rehmanpolanski_beard_viking"],
@@ -89,6 +95,8 @@ const ATRIUM := [
 		"id": "rook", "idle": "Idle_Tough", "name": "Rook", "role": "Kronos King", "faction": "kronos_kings", "dialogue": "ganger",
 		# A King: the night's theirs, so he doesn't go home at curfew.
 		"likes": ["watch", "watch", "warm", "chat"], "wander": 0.3, "night_owl": true,
+		# Sleeps the morning off instead. Grue doesn't serve Kings.
+		"day": [{"at": 7.0, "do": "pod", "until": 12.5}, {"at": 14.4, "do": "noodles"}, {"at": 18.6, "do": "noodles"}],
 		"face": {"seed": 5, "race": "caucasian", "age": 0.4, "skin": "face_tattoos"},
 		"look": {
 			# Kronos Kings run big: stim-pumped and broad.
@@ -144,6 +152,14 @@ const ATRIUM := [
 ]
 ## Drifters fill out the crowd: random looks and names, shared lines.
 const DRIFTERS := 4
+## A day each, in turn. The drifters have no hab to go home to at curfew, so
+## they sleep at the pods; the hab dwellers go home.
+const DRIFTER_DAYS: Array[Array] = [
+	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+	[{"at": 8.0, "do": "snack"}, {"at": 12.0, "do": "noodles"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "snack"}, {"at": 17.0, "do": "snack"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
+	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
+]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray"]
 
 
@@ -161,6 +177,7 @@ static func atrium(rng_seed := 77) -> Array:
 		people.append({
 			"id": "drifter_%s" % drifter_name.to_lower(), "name": drifter_name, "role": ["Drifter", "Hab dweller"][i % 2],
 			"dialogue": "drifter", "likes": DRIFTER_LIKES, "wander": 0.3,
+			"day": DRIFTER_DAYS[i % DRIFTER_DAYS.size()],
 			"look": random_look(rng),
 			"voice": {"pitch": rng.randf_range(95.0, 150.0), "vowels": ["aeo", "eiu", "aou", "aeiou"][rng.randi() % 4], "rasp": rng.randf_range(0.05, 0.4), "rate": rng.randf_range(0.85, 1.15)},
 		})
