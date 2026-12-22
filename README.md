@@ -1,6 +1,6 @@
 # Hive City - The Thirteenth Son
 
-A 3D survival game set in the hive cities of Ichirio Prime, built in [Godot 4.8](https://godotengine.org/) with GDScript.
+A 3D survival game set in the hive cities of Ichiro Prime, built in [Godot 4.8](https://godotengine.org/) with GDScript.
 
 ## Play the current build
 
