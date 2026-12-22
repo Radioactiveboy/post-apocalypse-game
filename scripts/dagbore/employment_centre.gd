@@ -45,7 +45,7 @@ const DESKS: Array = [[4.8, "1", "PAY & DOCKAGE"], [0.0, "2", "NEW HANDS"], [-4.
 const LANE_COLORS: Array[Color] = [Color(0.72, 0.52, 0.16), Color(0.78, 0.30, 0.10), Color(0.30, 0.46, 0.44)]
 const STEEL := Color(0.31, 0.30, 0.285)
 const LETTERS := Color(1.0, 0.78, 0.45)
-const TICKER := "NOW HIRING  ·  ALL LINES  ·  ALL SHIFTS  ·  NO EXPERIENCE NECESSARY  ·  NO QUESTIONS ENCOURAGED  ·  DAY CHITS ARE WITHDRAWN: ENROL TODAY  ·  WE DIG DEEP SO YOU CAN STAND TALL  ·  "
+const TICKER := "NOW HIRING  ·  ALL LINES  ·  ALL SHIFTS  ·  NO EXPERIENCE NECESSARY  ·  NO QUESTIONS ENCOURAGED  ·  DAY CHITS ARE WITHDRAWN: ENROL TODAY  ·  THE FIRE OF INDUSTRY WAITS FOR NO MAN  ·  "
 const TICKER_WINDOW := 54
 const TICKER_RATE := 7.0
 ## Beyond this from the camera the signs stop moving (m).
@@ -54,6 +54,8 @@ const LETTER_HEIGHT := 0.86
 const TERMINAL_SCALE := 1.12
 ## The clerk stands on a step, to look down on people.
 const CLERK_STEP := 0.18
+## Where the guard stands: out from the window, to the left of the doors.
+const GUARD_AT := Vector3(3.6, 0.0, -1.7)
 ## Block capitals as pen strokes in a unit square, for the name outside.
 const STROKES := {
 	"A": [[Vector2(0, 0), Vector2(0, 0.75), Vector2(0.25, 1), Vector2(0.75, 1), Vector2(1, 0.75), Vector2(1, 0)], [Vector2(0, 0.42), Vector2(1, 0.42)]],
@@ -376,8 +378,8 @@ func _build_back_office() -> void:
 		batch.box(DagboreEmblem.bronze(), Vector3(9.1, 0.07, 0.12), _at(0.0, y, DEPTH - 0.06), false)
 	batch.build(self, "BackOffice", false)
 	DagboreEmblem.relief(self, Vector3(0.0, 4.75, DEPTH - 0.22), 1.22, 180.0, 0.02)
-	_words("WE DIG DEEP", Vector3(2.9, 4.75, DEPTH - 0.08), 180.0, 0.3, LETTERS, 900)
-	_words("YOU STAND TALL", Vector3(-2.9, 4.75, DEPTH - 0.08), 180.0, 0.3, LETTERS, 900)
+	_words("THE FIRE\nOF INDUSTRY", Vector3(2.9, 4.75, DEPTH - 0.08), 180.0, 0.38, LETTERS, 900)
+	_words("WAITS FOR\nNO MAN", Vector3(-2.9, 4.75, DEPTH - 0.08), 180.0, 0.38, LETTERS, 900)
 
 
 ## The three job lines: railed lanes up to the windows, painted on the floor.
@@ -694,6 +696,8 @@ func _build_lights() -> void:
 		_lamp(Vector3(x, 4.9, 3.0), Color(1.0, 0.86, 0.70), 3.0, 8.5, PracticalLight.Kind.STEADY)
 	_lamp(Vector3(0.0, 3.3, 7.6), Color(1.0, 0.78, 0.55), 2.2, 6.5, PracticalLight.Kind.STEADY)
 	_lamp(Vector3(0.35, 2.55, 6.6), Color(1.0, 0.88, 0.72), 1.3, 2.2, PracticalLight.Kind.STEADY)
+	# On the guard.
+	_lamp(GUARD_AT + Vector3(-0.4, 3.0, -1.3), Color(1.0, 0.84, 0.66), 1.7, 4.2, PracticalLight.Kind.STEADY)
 	# Under the canopy, and washing up the badge and the name from its top.
 	_lamp(Vector3(0.0, 3.2, -1.1), Color(1.0, 0.82, 0.62), 1.8, 6.0, PracticalLight.Kind.STEADY)
 	_lamp(Vector3(-4.7, 0.75, 2.7), Color(1.0, 0.66, 0.36), 0.9, 2.6, PracticalLight.Kind.STEADY)
@@ -726,6 +730,16 @@ func _place_people() -> void:
 	_post("jobs_line", Vector3(4.8, 0.0, 5.2), Vector3(4.8, 1.5, 7.0))
 	_post("jobs_line", Vector3(-4.75, 0.0, 5.2), Vector3(-4.8, 1.5, 7.0))
 	_post("jobs_line", Vector3(-4.9, 0.0, 4.05), Vector3(-4.8, 1.5, 7.0))
+
+
+	# The heavy on the door (DagboreGuard), put there by Megablock._post_guards.
+	var guard := Marker3D.new()
+	guard.name = "Dagbore"
+	guard.position = GUARD_AT
+	add_child(guard)
+	guard.set_meta("company", "dagbore")
+	guard.set_meta("face", to_global(GUARD_AT + Vector3(0.0, 1.6, -10.0)))
+	guard.add_to_group(SecurityOfficer.GUARD_POST_GROUP)
 
 
 func _post(task: String, pos: Vector3, face: Vector3) -> void:

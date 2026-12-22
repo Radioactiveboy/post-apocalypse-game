@@ -142,7 +142,7 @@ func _build_rail() -> Control:
 		_rail_steps.append(step)
 		stack.add_child(step)
 	stack.add_child(filler())
-	var motto := words("WE DIG DEEP SO\nYOU CAN STAND TALL", 10, TEXT_DIM, 500, 1)
+	var motto := words("THE FIRE OF INDUSTRY\nWAITS FOR NO MAN.", 10, TEXT_DIM, 500, 1)
 	motto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(motto)
 	return rail

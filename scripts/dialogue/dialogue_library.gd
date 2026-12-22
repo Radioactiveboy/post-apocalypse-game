@@ -732,7 +732,51 @@ const CONVERSATIONS := {
 			"intro": true,
 			"choices_from": "menu",
 		},
-		"bye": {"text": ["Mind the cutter head. It isn't plugged in, but it's never needed to be.", "Next. Oh. There's nobody. Lovely.", "We dig deep. Off you go."]},
+		"bye": {"text": ["Mind the cutter head. It isn't plugged in, but it's never needed to be.", "Next. Oh. There's nobody. Lovely.", "The fire of industry waits for no man. Nor do I. Off you go."]},
+	},
+	# The guard on its door (DagboreGuard).
+	"dagbore_guard": {
+		"start": {
+			"text": "Job lines are inside. Trouble's out here, with me.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still walking. Good.", "Hands where the shield can see them.", "In or out. Don't lean on the glass."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Well?",
+			"choices": [
+				{"text": "What are you guarding?", "next": "what"},
+				{"text": "What about the Kings?", "next": "kings"},
+				{"text": "I've signed on.", "next": "signed", "if": "dagbore_enrolled"},
+				{"text": "Does that shield get much use?", "next": "shield"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Moving along.", "next": "bye"},
+			],
+		},
+		"what": {
+			"text": "The door, the glass and the queue. People in the queue are company property once they've signed. Before that they're just in the way.",
+			"choices_from": "menu",
+		},
+		"kings": {
+			"text": "They run the floor. They don't run this bit of it. Any thug comes past my window looking for a fight, he gets one. If one's chasing you, run this way. I like the exercise.",
+			"choices_from": "menu",
+		},
+		"signed": {
+			"text": "Then I'm your guard as well. Don't let it go to your head. I'm the furnace's guard too, and I like the furnace.",
+			"choices_from": "menu",
+		},
+		"shield": {
+			"text": "Every night, after curfew. I wash it in the morning.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "Site Warden Harrow. Nine years at the ore gate at Shaft 7, counting them in and counting them out. This is the quiet posting. They said I'd earned it.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Fire's waiting.", "Go on, then.", "Mind how you go."]},
 	},
 	"job_docked": {
 		"start": {

@@ -1,5 +1,5 @@
 """Paints the Dagbore Industries posters for the Employment Centre, and the
-labour card's icon (into assets/ui/items).
+labour card's icon and the site guard's armour markings (see CUTOUTS).
 
     python3 tools/dagbore/posters.py assets/dagbore
 
@@ -180,7 +180,7 @@ def herd() -> str:
 def dig() -> str:
 	rng = random.Random(4)
 	out = f'<rect width="{W}" height="{H}" fill="#d9a04c"/>' + rays(320, 178, 18, "#e6b566")
-	out += "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{300 - y}" fill="#6e4420"/>' for x, y, w in ((0, 150, 90), (76, 90, 60), (128, 176, 90), (440, 130, 70), (500, 60, 58), (550, 160, 90)))
+	out += "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{300 - y}" fill="#6e4420"/>' for x, y, w in ((0, 150, 90), (76, 156, 60), (128, 176, 90), (440, 168, 70), (500, 148, 58), (550, 160, 90)))
 	bands = ["#7a3a1c", "#5d2a16", "#452013", "#32180f", "#22110b", "#150b07"]
 	for i, color in enumerate(bands):
 		y = 262 + i * 102
@@ -196,8 +196,14 @@ def dig() -> str:
 	out += '<path d="M320 250V610" stroke="#caa06a" stroke-width="4"/><rect x="288" y="606" width="64" height="76" fill="#caa06a"/><rect x="296" y="616" width="48" height="44" fill="#ffdf9a"/>'
 	out += worker(312, 646, .19, INK) + worker(330, 648, .17, INK)
 	out += '<path d="M272 240L320 176L368 240Z" fill="none" stroke="#2a1609" stroke-width="12"/><circle cx="320" cy="186" r="20" fill="#2a1609"/>'
-	out += text("DIG DEEP.", 320, 124, 92, INK, 900, 580)
-	return out + text("STAND TALL.", 320, 838, 88, AMBER, 900, 580) + footer(CREAM, INK, "DEEP SHAFT 7  ·  VACANCIES AT EVERY LEVEL")
+	# The fire at the bottom of the shaft.
+	out += f'<path d="M320 690L176 {H}H464Z" fill="#b8400f"/>'
+	for x, top, w in ((236, 742, 60), (404, 736, 60), (282, 690, 74), (360, 698, 74), (320, 650, 84)):
+		out += f'<path d="M{x - w / 2} 800C{x - w / 2} 760 {x - w * .12} 752 {x} {top}C{x + w * .1} 748 {x + w / 2} 758 {x + w / 2} 800Z" fill="#f07a1e"/>'
+		out += f'<path d="M{x - w / 4} 800C{x - w / 4} 776 {x - w * .05} 768 {x} {top + 40}C{x + w * .06} 768 {x + w / 4} 776 {x + w / 4} 800Z" fill="#ffd884"/>'
+	out += f'<rect y="786" width="{W}" height="90" fill="{INK}"/>'
+	out += text("THE FIRE OF", 320, 54, 40, INK, 900, 580) + text("INDUSTRY", 320, 132, 90, INK, 900, 580)
+	return out + text("WAITS FOR NO MAN.", 320, 850, 56, AMBER, 900, 590) + footer(CREAM, INK, "DEEP SHAFT 7  ·  VACANCIES AT EVERY LEVEL")
 
 
 def report() -> str:
@@ -243,6 +249,15 @@ def card_icon() -> str:
 	return '<g transform="rotate(-9 128 128)">' + card + badge(192, 118, 34) + "</g>"
 
 
+def chest_decal() -> str:
+	"""Sprayed on the site guard's breastplate (SecurityArmour's "dagbore" livery)."""
+	return badge(256, 92, 52) + text("DAGBORE", 256, 206, 60, CREAM, 900, 420) + text("SITE SECURITY", 256, 240, 22, AMBER, 800, 420)
+
+
+def pauldron_decal() -> str:
+	return badge(128, 128, 74)
+
+
 def page(art: str, seed: int) -> str:
 	font = base64.b64encode((ROOT / "assets/fonts/Orbitron-Variable.ttf").read_bytes()).decode()
 	rng = random.Random(seed)
@@ -255,6 +270,14 @@ def page(art: str, seed: int) -> str:
 {art}{creases}{scuffs}<rect width="{W}" height="{H}" filter="url(#stain)" opacity=".75"/><rect width="{W}" height="{H}" filter="url(#grain)" opacity=".28"/></svg>"""
 
 
+# Transparent pictures: name -> (drawing, width, height, where it goes).
+CUTOUTS = {
+	"card": (card_icon, 256, 256, "assets/ui/items/dagbore_card.png"),
+	"chest": (chest_decal, 512, 256, "assets/characters/armour/decal_dagbore_chest.png"),
+	"pauldron": (pauldron_decal, 256, 256, "assets/characters/armour/decal_dagbore_pauldron.png"),
+}
+
+
 def main() -> None:
 	out = Path(sys.argv[1])
 	out.mkdir(parents=True, exist_ok=True)
@@ -262,16 +285,19 @@ def main() -> None:
 	with tempfile.TemporaryDirectory() as tmp:
 		for i, (name, art) in enumerate(posters.items()):
 			(Path(tmp) / f"{name}.html").write_text(page(art, i + 3))
-		(Path(tmp) / "card.html").write_text(f'<style>*{{margin:0}}svg{{display:block}}</style><svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">{card_icon()}</svg>')
+		font = base64.b64encode((ROOT / "assets/fonts/Orbitron-Variable.ttf").read_bytes()).decode()
+		for name, (art, w, h, _) in CUTOUTS.items():
+			(Path(tmp) / f"{name}.html").write_text(f'<style>@font-face{{font-family:O;src:url(data:font/ttf;base64,{font});font-weight:400 900}}*{{margin:0}}svg{{display:block}}</style><svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" font-family="O">{art()}</svg>')
 		script = """const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 const p=await b.newPage({viewport:{width:%d,height:%d}});
 for(const n of %s){await p.goto('file://%s/'+n+'.html');await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'%s/'+n+'.png'});}
-await p.goto('file://%s/card.html');await p.screenshot({path:'%s/card.png',omitBackground:true,clip:{x:0,y:0,width:256,height:256}});
-await b.close();})()""" % (W, H, json.dumps(list(posters)), tmp, tmp, tmp, tmp)
+for(const [n,w,h] of %s){await p.goto('file://%s/'+n+'.html');await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'%s/'+n+'.png',omitBackground:true,clip:{x:0,y:0,width:w,height:h}});}
+await b.close();})()""" % (W, H, json.dumps(list(posters)), tmp, tmp, json.dumps([[n, c[1], c[2]] for n, c in CUTOUTS.items()]), tmp, tmp)
 		subprocess.run(["node", "-e", script], check=True)
 		for name in posters:
 			Image.open(Path(tmp) / f"{name}.png").convert("RGB").save(out / f"{name}.jpg", quality=88)
-		Image.open(Path(tmp) / "card.png").save(ROOT / "assets/ui/items/dagbore_card.png")
+		for name, cutout in CUTOUTS.items():
+			Image.open(Path(tmp) / f"{name}.png").save(ROOT / cutout[3])
 
 
 if __name__ == "__main__":

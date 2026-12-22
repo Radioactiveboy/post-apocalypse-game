@@ -180,6 +180,12 @@ card for the backpack. Use one again to change line or replace a lost card.
 The noticeboards on the right open `NoticeboardScreen`, where some cards can
 be copied into the journal.
 
+Outside stands Warden Harrow (`DagboreGuard`), a `SecurityOfficer` in Dagbore's
+own livery of `SecurityArmour`, with a `RiotShield` held up by `ShieldArm`. He
+attacks any `Thug` he can see within 11 m of his post, such as the Kings'
+night crew after curfew, and the thug fights back. Blows from in front stop on
+the shield. He's as bad an idea to fight as the Wesland officers.
+
 The lines, questions, clauses and notices are all tables in `DagboreLabour`
 (`scripts/dagbore/dagbore_labour.gd`), which is also what a quest should ask:
 `is_enrolled()`, `line()`, `number()`; the flag `dagbore_enrolled` works in

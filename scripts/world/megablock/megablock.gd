@@ -86,7 +86,6 @@ const FRONT_STYLES := {
 }
 const FOUNTAIN_RADIUS := 6.0
 ## Who stands at each guard post (see _post_guards).
-const GUARD_SCENE := preload("res://scenes/npc/security_officer.tscn")
 
 var _rng := RandomNumberGenerator.new()
 var _hooks: Node3D
@@ -1114,7 +1113,8 @@ func _add_townsfolk() -> void:
 	add_child(town)
 
 
-## A Wesland security officer at every Marker3D in the guard post group
+## A security guard (Wesland's, or Dagbore's where the "company" meta says so)
+## at every Marker3D in the guard post group
 ## (SecurityOfficer.GUARD_POST_GROUP): stood on the marker, turned towards its
 ## "face" meta (a world point) or along the marker's own forward. Deferred, so
 ## posts added anywhere in the level while it builds are all found.
@@ -1123,7 +1123,7 @@ func _post_guards() -> void:
 		var post := node as Node3D
 		if post == null or not is_ancestor_of(post):
 			continue
-		var guard := GUARD_SCENE.instantiate() as SecurityOfficer
+		var guard: SecurityOfficer = DagboreGuard.new() if post.get_meta("company", "") == "dagbore" else SecurityOfficer.new()
 		guard.name = "Guard" + str(post.name).to_pascal_case()
 		add_child(guard, true)
 		guard.global_position = post.global_position
