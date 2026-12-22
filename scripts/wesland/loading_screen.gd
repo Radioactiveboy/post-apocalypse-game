@@ -103,11 +103,12 @@ func _process(delta: float) -> void:
 		_cog.rotation += delta * 1.4
 
 
-## Fades the card in over the game. Await it before swapping areas.
-func show_card(title: String, subtitle: String) -> void:
+## Fades the card in over the game. Await it before swapping areas. With no
+## `line` to show under the title, there's one of MOTTOS.
+func show_card(title: String, subtitle: String, line := "") -> void:
 	_title.text = title.to_upper()
 	_subtitle.text = subtitle.to_upper()
-	_motto.text = "\"%s\"" % MOTTOS.pick_random()
+	_motto.text = line if line != "" else "\"%s\"" % MOTTOS.pick_random()
 	_bar.value = 0.0
 	visible = true
 	if _tween:
