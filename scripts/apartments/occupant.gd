@@ -218,7 +218,7 @@ var _crouched := false
 func setup(occupant_kind: String, unit: String) -> void:
 	kind = occupant_kind
 	unit_id = unit
-	_spec = KINDS[kind]
+	_spec = spec_for(kind)
 	_lines = _spec["lines"]
 	level = _spec["level"]
 	max_health = EnemyLevel.health(level, _spec["health"])
@@ -230,6 +230,16 @@ func setup(occupant_kind: String, unit: String) -> void:
 	dress["face"] = NpcCast.face_for(_spec["face"])
 	look = dress
 	idle = "Idle_Arms_Crossed" if _spec["temper"] == "fight" else "Idle"
+
+
+## The KINDS entry for `occupant_kind`; people who live elsewhere bring their own.
+func spec_for(occupant_kind: String) -> Dictionary:
+	return KINDS[occupant_kind]
+
+
+## Where to walk while nobody's fighting, as a velocity: nowhere.
+func _calm() -> Vector3:
+	return Vector3.ZERO
 
 
 func _ready() -> void:
@@ -341,7 +351,7 @@ func _physics_process(delta: float) -> void:
 	var wanted := Vector3.ZERO
 	match mood:
 		Mood.CALM:
-			pass
+			wanted = _calm()
 		Mood.COWER:
 			wanted = _cower(delta)
 		Mood.FIGHT:

@@ -30,6 +30,7 @@ func _ready() -> void:
 	_add_recyclers()
 	_add_music()
 	_add_area_loader()
+	_add_tipsy()
 	_add_pause_menu()
 	_add_auto_save()
 	# Last, so the level is in place when it looks for its atmo_* markers.
@@ -94,6 +95,14 @@ func _add_area_loader() -> void:
 	loader.name = "AreaLoader"
 	add_child(loader)
 	loader.bind($Player, $Megablock)
+
+
+## What drink does to the player's eyes and balance (Tipsy).
+func _add_tipsy() -> void:
+	var tipsy := Tipsy.new()
+	tipsy.name = "Tipsy"
+	add_child(tipsy)
+	tipsy.bind($Player)
 
 
 ## The player's Imperial Kin, top right (KinCounter).

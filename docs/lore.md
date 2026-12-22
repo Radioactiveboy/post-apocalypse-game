@@ -179,6 +179,17 @@ month: right now, the Kronos Kings.
   sealed cargo doors. Most back rooms are locked plant rooms. A few have been
   taken over: a Kronos Kings den, a fab shop, a water reclamation room, a free
   clinic, bunks, a makeshift Shard chapel and a dead cold store.
+- **The Baseline Boozer** is the ground-floor bar, at the end of the south
+  concourse: an izakaya of rusted steel, charred planks and red paper lanterns,
+  with House Takahashi's portrait by the door because the licence says so. It's
+  named for the brass survey mark on its wall, **0.00 m**, the line every level
+  in the hive was measured up from. **Goro**, a dock loader until a pallet came
+  down on him, opened it with his Loaders' Union payout *(placeholder)*. He
+  pours draft, vat sake and foundry shochu for foundry hands, hauler drivers and
+  the odd Wesland clerk who isn't there. Curfew just means the door's bolted.
+  The Kings collect from him like everyone else. Old Tamaki says the cellar
+  stairs go down eleven floors, to doors with numbers that count up
+  *(placeholder)*.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Something

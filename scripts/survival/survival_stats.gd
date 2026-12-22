@@ -17,6 +17,9 @@ const REGEN_THRESHOLD := 60.0
 const HEALTH_REGEN := 0.5
 const STAMINA_REGEN := 22.0
 const STAMINA_REGEN_DELAY := 1.0
+## Drink wears off this fast (see `drunk`), and there's only so drunk you can get.
+const SOBER_PER_SECOND := 1.0 / 80.0
+const MAX_DRUNK := 8.0
 const EXHAUSTED_RECOVER := 25.0  # Stamina needed to sprint again after running out.
 
 var health := MAX_VALUE
@@ -29,6 +32,8 @@ var needs_scale := 1.0
 var stamina := MAX_VALUE
 var hunger := 80.0  # 100 is full, 0 is starving.
 var thirst := 80.0  # 100 is hydrated, 0 is dehydrated.
+## Drinks inside you, roughly: Tipsy makes the world swim from about 1.
+var drunk := 0.0
 var exhausted := false
 var dead := false
 ## False for characters that don't eat or drink (such as enemies): hunger and
@@ -56,6 +61,7 @@ func _process(delta: float) -> void:
 		time_dead += delta
 		return
 	time_alive += delta
+	drunk = maxf(drunk - SOBER_PER_SECOND * delta, 0.0)
 	if has_needs:
 		hunger = maxf(hunger - HUNGER_PER_SECOND * needs_scale * delta, 0.0)
 		thirst = maxf(thirst - THIRST_PER_SECOND * needs_scale * delta, 0.0)
@@ -163,7 +169,13 @@ func eat(amount: float) -> void:
 
 
 func drink(amount: float) -> void:
-	thirst = minf(thirst + amount, MAX_VALUE)
+	thirst = clampf(thirst + amount, 0.0, MAX_VALUE)
+	changed.emit()
+
+
+## Alcohol, in drinks; below 0 sobers you up a bit.
+func booze(amount: float) -> void:
+	drunk = clampf(drunk + amount, 0.0, MAX_DRUNK)
 	changed.emit()
 
 
@@ -191,6 +203,7 @@ func rest(new_health: float, new_hunger: float, new_thirst: float) -> void:
 	hunger = clampf(new_hunger, 0.0, MAX_VALUE)
 	thirst = clampf(new_thirst, 0.0, MAX_VALUE)
 	stamina = MAX_VALUE
+	drunk = 0.0
 	exhausted = false
 	changed.emit()
 
@@ -212,6 +225,7 @@ func reset() -> void:
 	stamina = MAX_VALUE
 	hunger = 80.0
 	thirst = 80.0
+	drunk = 0.0
 	exhausted = false
 	dead = false
 	stim_left = 0.0
@@ -228,6 +242,7 @@ func save_state() -> Dictionary:
 		"health": health, "stamina": stamina, "hunger": hunger, "thirst": thirst, "exhausted": exhausted, "time_alive": time_alive,
 		"stim_left": stim_left, "stim_strength": _stim_strength, "stim_endurance": _stim_endurance,
 		"boosts": boosts.duplicate(true),
+		"drunk": drunk,
 	}
 
 
@@ -242,6 +257,7 @@ func load_state(state: Dictionary) -> void:
 	_stim_strength = state.get("stim_strength", 1.0)
 	_stim_endurance = state.get("stim_endurance", 1.0)
 	boosts = (state.get("boosts", {}) as Dictionary).duplicate(true)
+	drunk = state.get("drunk", 0.0)
 	changed.emit()
 
 

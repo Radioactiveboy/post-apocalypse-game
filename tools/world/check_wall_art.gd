@@ -46,7 +46,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for i in 5:
 		await process_frame
-	var interiors: Array[Node3D] = [WeslandTerminus.new(), KingsGym.new(), Laundrette.new(), FloorTwo.new()]
+	var interiors: Array[Node3D] = [WeslandTerminus.new(), KingsGym.new(), Laundrette.new(), BaselineBoozer.new(), FloorTwo.new()]
 	for i in interiors.size():
 		interiors[i].name = "Interior%d_%s" % [i, (interiors[i].get_script() as Script).get_global_name()]
 		# Floor 2 is built in place, over the block.
