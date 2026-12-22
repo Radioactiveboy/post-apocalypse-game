@@ -367,6 +367,14 @@ Grue behind their shutters and Rook, who's a King and owns the night
 (`Townsfolk`, `NpcRoutine.go_home()`). They come back out over the first
 minute or so after curfew lifts.
 
+By day they keep a round of errands by the same clock (`NpcDay`,
+`NpcErrands`): noodles at Ozzo's, scrap and finds carried in to sell, odds and
+ends bought from Grue through the glass, something from the Ration-Mat in his
+lobby. What they sell turns up in the shop's stock and what they buy leaves
+it, though never the last one. The drifters, with no hab to go to, pay Crake
+and climb into a drawer at the sleep pods for the night, and Rook sleeps his
+mornings off in one.
+
 During curfew the Kronos Kings' night crew come out one by one and walk
 beats on the west, north and east concourses (`scripts/combat/night_thug.gd`,
 `night_prowlers.gd`). They fight like the back-alley thug, but they walk

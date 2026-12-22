@@ -15,6 +15,11 @@ extra download, and every NPC can use any clip the player has.
 | `scripts/npc/npc_gear.gd` (`NpcGear`) | Gear built from primitives and fixed to bones: beanie, cap, hood wrap, headband, goggles, respirator, scarf, backpack, satchel, apron, pauldron. Placeholders until there are gear models, like the straw hat. |
 | `scripts/npc/npc_routine.gd` (`NpcRoutine`) | The townsfolk brain: goes to spots, does the spot's task (holding a pose like `crouch` and repeating a gesture like `interact`), wanders in between, glances at the player and calls out lines. |
 | `scripts/npc/townsfolk.gd` (`Townsfolk`) | Added by a level: bakes the navigation mesh from the level's collision at run time, spawns the cast, and hands out spots one person at a time. |
+| `scripts/npc/npc_day.gd` (`NpcDay`) | Somebody's day: which errands they run and at what hour, by the hive's clock. |
+| `scripts/npc/npc_errands.gd` (`NpcErrands`) | What the errands are: where, who serves them, what's said, what changes hands. |
+| `scripts/npc/npc_bed.gd` (`NpcBed`) | Getting in and out of a drawer at the sleep pods. |
+| `scripts/npc/npc_carry.gd` (`NpcCarry`) | A sack or a carrier bag in the hand, on the way to or from a shop. |
+| `scripts/npc/npc_interior.gd` (`NpcInterior`) | Marks a shop's lobby that townsfolk can walk into, so `Townsfolk` bakes navigation for it. |
 | `scripts/npc/recycler_crew.gd` (`RecyclerCrew`) | The Recycler Crew: two workers and a cart who come for bodies (`Thug.BODY_GROUP`) once a townsperson has called for them, bag the body and wheel it away. Walks on the body's own navigation map when it lies outside the townsfolk's. |
 | `scripts/npc/npc_cast.gd` (`NpcCast`) | Who lives in the atrium: named characters plus seeded random drifters. |
 | `scripts/npc/npc_navigation.gd` (`NpcNavigation`) | The run-time navmesh bake (synchronous, so it works on the single-threaded web build). |
@@ -49,6 +54,30 @@ Add an entry to `NpcCast.ATRIUM`:
   for good (and lets them stand inside other collision, behind a counter).
 - Spots are `Marker3D`s in the `npc_spot` group with a `task` and a `face`
   meta; the megablock places them in `_add_townsfolk()`.
+
+## Daily rounds
+
+Give someone a `"day"` in `NpcCast` and they break off for errands when the
+hour comes round, then go back to their `likes`:
+
+```gdscript
+"day": [{"at": 12.4, "do": "noodles"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+```
+
+`do` is a key of `NpcErrands.DEFS`. An errand not started within an hour and a
+half is skipped till the next day, and nobody sets off for a shop that shuts
+at curfew after 21:00. At the counter they ask, the keeper answers a few
+seconds later and the goods change hands in `Traders` (or the Ration-Mat).
+They wait if you're dealing or talking to the keeper. Lines are only
+spoken with the player nearby.
+
+To open a new shop to them, in the shop's own script:
+
+1. Call `NpcInterior.add()` with the lobby's floor area and a point either
+   side of the doorway (not needed for a stall out on the concourse).
+2. Place a spot with `Townsfolk.add_spot(self, "my_counter", where, facing)`.
+3. Add `my_counter` to `NpcRoutine.TASKS`, an errand to `NpcErrands.DEFS`, and
+   the errand to people's days.
 
 ## Writing a conversation
 

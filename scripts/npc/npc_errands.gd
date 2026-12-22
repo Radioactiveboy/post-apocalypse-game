@@ -1,0 +1,120 @@
+class_name NpcErrands
+extends RefCounted
+## What townsfolk go out and do on their daily rounds (NpcDay says who and
+## when, NpcRoutine does the walking): a bowl of noodles at Ozzo's, selling
+## what they've found or buying odds and ends at Grue's, something from the
+## Ration-Mat in his lobby, a drawer at Crake's Sleep Pods.
+##
+## The goods are real: what they sell turns up in the trader's stock for the
+## player to buy, and what they buy comes out of it (Traders), within limits,
+## so nobody strips a shop bare or buys the last of anything. The same goes
+## for the Ration-Mat's coils.
+##
+## Each errand:
+##   "task"    the spot they do it at (Marker3Ds in Townsfolk.SPOT_GROUP)
+##   "place"   the trader whose ShopHours it keeps, if it shuts for curfew
+##   "keeper"  npc_id of who serves them, if anyone
+##   "trader", "sell" / "buy"  item ids to pick from, one a visit
+##   "vend"    item ids to pick from in the machine
+##   "bring", "take"  what's in their hand on the way there, and after
+##             (NpcCarry.KINDS)
+##   "ask"     what they say at the counter
+##   "reply"   what the keeper says; left out, it's one of the trader's own
+##             lines ("bought" or "sold")
+##   "bed"     true for a pod: once they've paid they go and lie down
+const DEFS := {
+	"noodles": {
+		"task": "eat", "place": "ozzo", "keeper": "ozzo", "trader": "ozzo", "buy": ["noodle_bowl"],
+		"ask": ["Bowl of the usual, Ozzo.", "One bowl. Extra broth.", "Noodles. Don't tell me what's in them.", "Same as yesterday. Better than yesterday, if you can."],
+	},
+	"sell_scrap": {
+		"task": "eat", "place": "ozzo", "keeper": "ozzo", "trader": "ozzo", "sell": ["scrap"], "bring": "sack",
+		"ask": ["Bit of scrap for you, Ozzo. Knock it off a bowl?", "Copper, mostly. What's it worth?", "Found this down the shaft. Any use?"],
+	},
+	"sell_finds": {
+		"task": "pawn_counter", "place": "pawnbroker", "keeper": "grue", "trader": "pawnbroker",
+		"sell": ["brass_lighter", "canned_food", "lockpick", "data_slate", "bandage_roll"], "bring": "sack",
+		"ask": ["What'll you give me for this?", "It was my uncle's. How much?", "Don't ask where I got it.", "Come on, Grue, it's worth twice that."],
+	},
+	"buy_supplies": {
+		"task": "pawn_counter", "place": "pawnbroker", "keeper": "grue", "trader": "pawnbroker",
+		"buy": ["bandage_roll", "canned_food", "brass_lighter", "lockpick"], "take": "bag",
+		"ask": ["How much for that one? No, behind you.", "That can't be the price.", "I'll take it. Bag it up.", "You had one of these last week. Cheaper."],
+	},
+	"snack": {
+		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
+		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],
+	},
+	"pod": {
+		"task": "pod_desk", "keeper": "crake", "bed": true,
+		"ask": ["One sleep. Somewhere near the bottom.", "Same drawer as last night, if it's going.", "Ten Kin. Count it.", "Just wake me for first shift."],
+		"reply": ["Boots off. Lamp's on the front.", "In you get. Mind your head.", "Ta. Sleep tight, there isn't any other way in there."],
+		"full": ["Every drawer's got somebody in it. Sorry."],
+	},
+}
+
+## Townsfolk don't buy the last of anything, nor sell a trader more than
+## this many of one thing.
+const LEAVE := 1
+const MOST_STOCK := 5
+## The Ration-Mat keeps this many in each coil for the player.
+const LEAVE_IN_COIL := 2
+## No setting off to a shop that shuts for curfew later than this.
+const LAST_ORDERS := 21.0
+
+
+static func def(id: String) -> Dictionary:
+	return DEFS.get(id, {})
+
+
+## True if the place is open, with time to get there and be served.
+static func is_open(tree: SceneTree, id: String) -> bool:
+	var place: String = def(id).get("place", "")
+	if place == "":
+		return true
+	var clock := HiveClock.find(tree)
+	if clock and (clock.curfew or clock.hour >= LAST_ORDERS):
+		return false
+	return ShopHours.is_trading(tree, place)
+
+
+## Changes the goods over. `machine` is the vending machine at the spot, if
+## that's where they are.
+static func trade(id: String, machine: VendingMachine = null) -> void:
+	var errand := def(id)
+	if errand.has("vend") and machine:
+		_vend(errand["vend"], machine)
+		return
+	var trader: String = errand.get("trader", "")
+	if trader == "":
+		return
+	var stock := Traders.stock(trader)
+	var goods: Array = (errand.get("sell", errand.get("buy", [])) as Array).duplicate()
+	goods.shuffle()
+	for item: String in goods:
+		var have := int(stock.get(item, 0))
+		if errand.has("sell") and have >= 0 and have < MOST_STOCK:
+			stock[item] = have + 1
+			return
+		if errand.has("buy") and (have < 0 or have > LEAVE):
+			if have > 0:
+				stock[item] = have - 1
+			return
+
+
+static func _vend(items: Array, machine: VendingMachine) -> void:
+	var coils := machine.coils.filter(func(coil: Dictionary) -> bool:
+		return coil["id"] in items and int(coil["count"]) > LEAVE_IN_COIL and coil["code"] != machine.jammed)
+	if not coils.is_empty():
+		var coil: Dictionary = coils.pick_random()
+		coil["count"] = int(coil["count"]) - 1
+
+
+## What the keeper says back.
+static func reply(id: String) -> String:
+	var errand := def(id)
+	if errand.has("reply"):
+		return (errand["reply"] as Array).pick_random()
+	if errand.has("trader"):
+		return Traders.line(errand["trader"], "sold" if errand.has("sell") else "bought")
+	return ""

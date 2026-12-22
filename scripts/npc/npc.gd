@@ -41,6 +41,11 @@ const STUCK_TIME := 2.5
 ## navigation mesh floats a little above the floor, so the agent's own 3D
 ## check can stay a hair short for ever and leave them jittering on the spot.
 const ARRIVE_DISTANCE := 0.4
+## How far the baked navigation mesh floats above the floor (NpcNavigation:
+## its cells round up). Taken off the path's points: the agent measures to
+## them in 3D, and one half a metre up is never quite reached, so walkers
+## used to stop dead under it wherever the mesh rises over some rubble.
+const MESH_FLOAT := 0.5
 ## Also blocked if the path left to walk hasn't shrunk by PROGRESS_STEP metres
 ## in PROGRESS_TIME seconds: circling a waypoint, or shoved back and forth by
 ## avoidance, without ever slowing down enough to count as stuck.
@@ -149,6 +154,7 @@ func _ready() -> void:
 	agent.radius = 0.4
 	agent.height = 1.8
 	agent.path_desired_distance = 0.6
+	agent.path_height_offset = MESH_FLOAT
 	agent.target_desired_distance = 0.35
 	agent.path_max_distance = 2.0
 	agent.avoidance_enabled = true
