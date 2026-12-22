@@ -161,6 +161,8 @@ func _build_body() -> void:
 	gear.name = "Gear"
 	add_child(gear)
 	gear.bind(_model, equipment)
+	# A weapon in the hand changes what the attack button swings.
+	equipment.changed.connect(func() -> void: _fists.arm(equipment.get_item("weapon")))
 
 
 func _build_camera() -> void:

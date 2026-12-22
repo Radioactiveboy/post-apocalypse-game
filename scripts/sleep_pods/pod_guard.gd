@@ -27,7 +27,7 @@ func _init() -> void:
 	display_name = NAME
 	crew = "sleep_pod_guard"
 	body_description = "Dozer, the Kronos King who minded the sleep pods, flat on his back outside them. First proper lie down he's had all week."
-	loot = {"imperial_kin": 14, "canned_food": 1}
+	loot = {"imperial_kin": 14, "canned_food": 1, "nail_bat": 1}
 	voice_pitch = 0.74
 	ambush_lines = ["Wrong shop, rat.", "People are SLEEPING.", "Bedtime."]
 	hurt_lines = ["Oof.", "Cheeky.", "I felt that one."]
@@ -90,8 +90,8 @@ func _on_engaged_changed(engaged: bool) -> void:
 			relations.change("kronos_kings", FIGHT_STANDING)
 
 
-## A bat somebody turned from a table leg: taped grip, a fat barrel dark
-## with use, and a ring of nails through the end of it.
+## The nail bat (Weapons), which is his to lose: it's on him when you search
+## him.
 func _attach_pole(skeleton: Skeleton3D) -> void:
 	super._attach_pole(skeleton)
 	if _pole == null:
@@ -104,36 +104,7 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 	_grip.gripped.connect(_hold_bat)
 	for child in _pole.get_children():
 		child.queue_free()
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.36, 0.22, 0.12)
-	wood.roughness = 0.62
-	var stained := StandardMaterial3D.new()
-	stained.albedo_color = Color(0.2, 0.09, 0.06)
-	stained.roughness = 0.5
-	var tape := StandardMaterial3D.new()
-	tape.albedo_color = Color(0.07, 0.07, 0.08)
-	tape.roughness = 0.95
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.45, 0.43, 0.4)
-	iron.metallic = 0.8
-	iron.roughness = 0.4
-	# Along +Y from the grip: [material, from, to, radius there, radius here].
-	for part: Array in [[tape, -0.1, 0.2, 0.016, 0.017], [wood, -0.13, -0.1, 0.028, 0.023], [wood, 0.2, 0.46, 0.017, 0.031], [wood, 0.46, 0.66, 0.031, 0.04], [stained, 0.66, 0.84, 0.04, 0.041], [stained, 0.84, 0.865, 0.041, 0.028]]:
-		var mesh := CylinderMesh.new()
-		mesh.bottom_radius = part[3]
-		mesh.top_radius = part[4]
-		mesh.height = part[2] - part[1]
-		mesh.radial_segments = 14
-		mesh.rings = 1
-		mesh.material = part[0]
-		var piece := MeshInstance3D.new()
-		piece.mesh = mesh
-		piece.position.y = (part[1] + part[2]) / 2.0
-		_pole.add_child(piece)
-	for i in 9:
-		var nail := _rod(iron, 0.0035, 0.11, Transform3D.IDENTITY)
-		nail.transform = Transform3D(Basis(Vector3.UP, i * 2.4) * Basis(Vector3.BACK, PI / 2.0 + 0.2 * sin(i * 3.0)), Vector3(0.0, 0.62 + i * 0.024, 0.0))
-		_pole.add_child(nail)
+	_pole.add_child(Weapons.make_model("nail_bat"))
 
 
 ## Says where the bat should point; BatGrip gets his arm and hand there, and

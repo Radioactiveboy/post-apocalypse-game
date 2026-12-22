@@ -1,6 +1,6 @@
 # Hive City - The Thirteenth Son
 
-A 3D survival game set in the hive cities of Ichirio Prime, built in [Godot 4.8](https://godotengine.org/) with GDScript.
+A 3D survival game set in the hive cities of Ichiro Prime, built in [Godot 4.8](https://godotengine.org/) with GDScript.
 
 ## Play the current build
 
@@ -23,6 +23,28 @@ opens the search menu on containers and bodies,
 switch tabs). Left click punches: a jab, then a cross if you click again
 quickly. Each punch costs stamina. A training dummy stands just inside the
 gate hall barricade to practise on.
+
+## Melee weapons
+
+Six scavenged weapons fight alongside your fists, each with its own model,
+backpack icon and pair of moves that chain into a combo like the jab and
+cross. Wield one from the backpack (it goes in the Weapon slot on the
+Equipment tab) and left click swings it instead of punching; put it away to
+go back to bare hands. They hit harder and reach further than a fist, but
+cost more stamina, the heavy ones most of all.
+
+| Weapon | Moves | Damage | Where to find one |
+| --- | --- | --- | --- |
+| Shiv | quick stab, ripping slash | 14-18 | Grue's Pawn Brokers; the stash crate in apartment 1-08 |
+| Lead pipe | forehand swing, backhand | 18-20 | Grue's; the boiler crew's tool locker on Floor 1 |
+| Meat cleaver | overhead chop, diagonal hack | 20-24 | Grue's; Korven's locker in the apartments |
+| Pipe wrench | overhead slam, hooking swing | 28-34 | The open workshop on the south concourse |
+| Nail bat | two-handed swing, overhead smash | 30-34 | The gang stash in the service corridors behind the shops; Dozer, at the sleep pods |
+| Scaffold pole | two-handed thrust, wide sweep | 22-26, longest reach | The open workshop on the north concourse; the Kings' enforcers carry them |
+
+How each weapon fights is in `scripts/combat/weapons.gd`; the models,
+animations and icons are made by scripts in `tools/weapons/` (see
+`docs/weapons.md`).
 
 ## The back-alley thug
 
@@ -170,7 +192,7 @@ hours mends you completely, the clock runs on (`HiveClock.sleep()`), and you
 wake hungrier and thirstier. You can't sleep with someone after you, and
 climbing out without sleeping keeps the pod yours.
 
-Dozer (`PodGuard`), a Kronos King with a nailed bat, stands outside. Talk to
+Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Talk to
 him, or swing at him if you must: he's the toll gate's fighter in a leaner
 body, and the Kings will think less of you.
 
@@ -187,8 +209,8 @@ counts, and he'll replace lost cable.
 `SubRat` (`scripts/creatures/`) is a dog-sized rat from under the sumps:
 thick blue-grey fur, a ridge of bristles, two pairs of deep grey eyes and a
 tail like twisted wire. It's quick. It circles you, hisses as it hunches,
-springs, and darts off again, and two of them take turns. Your punches bend
-down to meet them (`Stoop`, and `LOW_TARGET` in `Fists`). The fur is shells
+springs, and darts off again, and two of them take turns. Your punches and
+weapon swings bend down to meet them (`Stoop`, and `LOW_TARGET` in `Fists`). The fur is shells
 drawn by a shader, fewer of them on the web. The model and sounds are made by
 scripts:
 

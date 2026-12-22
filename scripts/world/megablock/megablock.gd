@@ -1,7 +1,7 @@
 class_name Megablock
 extends Node3D
 ## The starting area: the ground floor of Happy Heights, a megablock in
-## Zone I-22 on Ichirio Prime (see docs/lore.md). A square block with a central atrium open all
+## Zone I-22 on Ichiro Prime (see docs/lore.md). A square block with a central atrium open all
 ## the way up to the sky, a roofed concourse round it, and shop units behind
 ## thick roller shutters along the four sides. The south side has the sealed
 ## transit gate (where the player starts), the north side the hab lift lobby.
@@ -69,10 +69,10 @@ const SHOP_SIGNS: Array = [
 ## Units that can be opened, by side and slot, with what's left inside.
 const OPEN_SHOPS := {
 	Vector2i(0, 1): {"interior": "counter", "stash": {"canned_food": 1, "water": 1}},
-	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3}},
+	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3, "pipe_wrench": 1}},
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
 	Vector2i(1, 5): {"interior": "counter", "stash": {}},
-	Vector2i(2, 6): {"interior": "workshop", "stash": {}},
+	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
 	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
 	Vector2i(3, 6): {"interior": "shelves", "stash": {"scrap": 2, "medkit": 1}},
 }

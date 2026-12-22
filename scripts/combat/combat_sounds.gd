@@ -27,6 +27,31 @@ static func swing(peak: float) -> AudioStreamRandomizer:
 	return _cache[key]
 
 
+## A melee weapon cutting the air (see Weapons): a blade whistles high and
+## thin, a pipe hums lower, and a wrench or a nailed plank drags a deep rush.
+static func weapon_swing(peak: float, kind: String) -> AudioStreamRandomizer:
+	var key := "swing_%s_%d" % [kind, roundi(peak * 1000.0)]
+	if not _cache.has(key):
+		var pitch: float = {"blade": 1.6, "blunt": 0.8, "heavy": 0.6}.get(kind, 1.0)
+		var takes: Array[AudioStreamWAV] = []
+		for v in VARIANTS:
+			takes.append(_whoosh(peak, 500 + v, pitch))
+		_cache[key] = _randomizer(takes, 1.04)
+	return _cache[key]
+
+
+## A melee weapon landing: "blade" is a short wet slice, "blunt" a pipe's
+## ringing crack on bone, "heavy" a deep crunch with a dull clank in it.
+static func weapon_hit(kind: String) -> AudioStreamRandomizer:
+	var key := "hit_" + kind
+	if not _cache.has(key):
+		var takes: Array[AudioStreamWAV] = []
+		for v in VARIANTS:
+			takes.append(_strike(kind, 600 + v))
+		_cache[key] = _randomizer(takes, 1.06)
+	return _cache[key]
+
+
 ## A punch landing. `heavy` is a fuller, deeper blow (the cross) than the
 ## quick snap of a jab.
 static func hit(heavy: bool) -> AudioStreamRandomizer:
@@ -53,14 +78,14 @@ static func _randomizer(takes: Array[AudioStreamWAV], pitch: float) -> AudioStre
 	return randomizer
 
 
-static func _whoosh(peak: float, seed_value: int) -> AudioStreamWAV:
+static func _whoosh(peak: float, seed_value: int, pitch := 1.0) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var tail := 0.16 * rng.randf_range(0.85, 1.15)
 	var length := int(RATE * (peak + tail))
 	var samples := PackedFloat32Array()
 	samples.resize(length)
-	var top := rng.randf_range(850.0, 1150.0)
+	var top := rng.randf_range(850.0, 1150.0) * pitch
 	var air := BandPass.new()
 	var cloth := BandPass.new()
 	for i in length:
@@ -72,8 +97,8 @@ static func _whoosh(peak: float, seed_value: int) -> AudioStreamWAV:
 		else:
 			level = exp(-(t - peak) / (tail * 0.3))
 		var noise := rng.randf_range(-1.0, 1.0)
-		air.band_pass(noise, lerpf(260.0, top, level), 0.9)
-		cloth.band_pass(noise, lerpf(140.0, 320.0, level), 1.4)
+		air.band_pass(noise, lerpf(260.0 * pitch, top, level), 0.9 if pitch < 1.2 else 0.35)
+		cloth.band_pass(noise, lerpf(140.0, 320.0, level) * minf(pitch, 1.0), 1.4)
 		samples[i] = (air.band * 1.0 + cloth.band * 0.6) * level
 	return _to_wav(_normalise(samples, 0.75))
 
@@ -110,6 +135,50 @@ static func _smack(heavy: bool, seed_value: int) -> AudioStreamWAV:
 		var mix := body * (0.9 if heavy else 0.7) + smack * 2.6 + snap * 2.2
 		# A little saturation glues the layers into one blow.
 		samples[i] = tanh(mix * attack * 1.4)
+	return _to_wav(_normalise(samples, 0.9))
+
+
+static func _strike(kind: String, seed_value: int) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var blade := kind == "blade"
+	var heavy := kind == "heavy"
+	var length := int(RATE * (0.5 if not blade else 0.26))
+	var samples := PackedFloat32Array()
+	samples.resize(length)
+	# Body: the thud of the blow into someone, deeper for heavier things.
+	var start_hz := rng.randf_range(110.0, 130.0) * (0.75 if heavy else 1.0)
+	var body_decay := 0.05 if blade else (0.09 if heavy else 0.07)
+	# Ring: a few inharmonic partials of struck metal, quickly choked off.
+	var ring_hz := rng.randf_range(620.0, 760.0) * (0.6 if heavy else 1.0)
+	var ratios: Array[float] = [1.0, 2.76, 5.4, 8.93]
+	var ring_level := 0.0 if blade else (0.35 if heavy else 0.55)
+	var crack := BandPass.new()
+	var slice := BandPass.new()
+	var crunch := BandPass.new()
+	var phase := 0.0
+	var phases: Array[float] = [0.0, 0.0, 0.0, 0.0]
+	for i in length:
+		var t := float(i) / RATE
+		var attack := minf(t / 0.001, 1.0)
+		var frequency := lerpf(start_hz, start_hz * 0.5, minf(t / 0.1, 1.0))
+		phase += TAU * frequency / RATE
+		var body := (sin(phase) + 0.3 * sin(phase * 2.0)) * exp(-t / body_decay)
+		var ring := 0.0
+		for k in ratios.size():
+			phases[k] += TAU * ring_hz * ratios[k] / RATE
+			ring += sin(phases[k]) * exp(-t / (0.12 / (1.0 + k))) / (1.0 + k)
+		var noise := rng.randf_range(-1.0, 1.0)
+		crack.band_pass(noise, 3600.0, 0.6)
+		# A blade drags: a hiss that falls in pitch as it cuts through.
+		slice.band_pass(noise, lerpf(5200.0, 1800.0, minf(t / 0.12, 1.0)), 0.5)
+		crunch.band_pass(noise, 700.0, 1.2)
+		var mix := body * (1.0 if heavy else 0.8) + crack.band * exp(-t / 0.005) * 2.0 + ring * ring_level
+		if blade:
+			mix += slice.band * exp(-t / 0.07) * 2.4
+		else:
+			mix += crunch.band * exp(-t / (0.04 if heavy else 0.025)) * 2.2
+		samples[i] = tanh(mix * attack * 1.5)
 	return _to_wav(_normalise(samples, 0.9))
 
 

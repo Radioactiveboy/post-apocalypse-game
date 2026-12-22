@@ -6,13 +6,16 @@ extends Node
 ## wraps and boots of the survivor model) recolour that mesh instead, so
 ## putting on the Kronos Kings thug's sweater turns yours into his.
 ##
-## Placeholder meshes built in code until there are real gear models.
+## Placeholder meshes built in code until there are real gear models. A
+## melee weapon (see Weapons) goes in the right hand, its grip in the fist,
+## and a GripModifier closes the fingers round it.
 
 ## Equipment slot -> bone names to try, UE-style (MPFB game_engine) first.
 const SLOT_BONES := {
 	"head": ["head", "Head", "mixamorig:Head", "DEF-spine.006"],
 	"face": [ThugLook.FACE_BONE, "Head", "mixamorig:Head", "DEF-spine.006"],
 	"back": [ThugLook.SHOULDER_BONE, "LeftArm", "mixamorig:LeftArm", "DEF-upper_arm.L"],
+	"weapon": ["hand_r", "RightHand", "mixamorig:RightHand", "DEF-hand.R"],
 }
 ## Items worn as a recolour of one of the model's own clothing meshes:
 ## item id -> the mesh/material name part it recolours (tints in ThugLook).
@@ -23,7 +26,7 @@ const CLOTHES := {
 	"hobnail_boots": "boots",
 }
 ## Where to put gear when the model has no skeleton (the capsule stand-in).
-const FALLBACK_OFFSETS := {"head": Vector3(0.0, 1.8, 0.0)}
+const FALLBACK_OFFSETS := {"head": Vector3(0.0, 1.8, 0.0), "weapon": Vector3(-0.35, 0.95, 0.0)}
 ## Offset from the head bone's origin (the top of the neck) to the hat's band.
 const HAT_OFFSET := Vector3(0.0, 0.1, 0.0)
 ## Marks a surface override material as one of our recolours.
@@ -33,12 +36,13 @@ var _model: Node3D
 var _equipment: Equipment
 var _skeleton: Skeleton3D
 var _attached := {}  # slot -> Node3D
+## Curls the right hand's fingers while a weapon is held.
+var _grip: GripModifier
 
 
 func bind(model: Node3D, equipment: Equipment) -> void:
 	_model = model
 	_equipment = equipment
-	_skeleton = _find_skeleton(model)
 	equipment.changed.connect(_refresh)
 	_refresh()
 
@@ -81,6 +85,11 @@ static func make_straw_hat() -> Node3D:
 
 
 func _refresh() -> void:
+	if _skeleton == null:
+		# The model loads its body when it enters the tree; it may not have yet.
+		_skeleton = _find_skeleton(_model)
+		if _skeleton:
+			_add_grip()
 	_recolour_clothes()
 	for slot: String in Equipment.SLOTS:
 		var id := _equipment.get_item(slot)
@@ -98,6 +107,18 @@ func _refresh() -> void:
 		visual.set_meta("item_id", id)
 		_attach(slot, visual)
 		_attached[slot] = visual
+	if _grip:
+		_grip.active = Weapons.is_weapon(_equipment.get_item("weapon"))
+
+
+func _add_grip() -> void:
+	_grip = GripModifier.new()
+	_grip.name = "WeaponGrip"
+	_grip.active = false
+	_skeleton.add_child(_grip)
+	if not _grip.setup(_skeleton, "r"):
+		_grip.queue_free()
+		_grip = null
 
 
 func _make_visual(id: String) -> Node3D:
@@ -113,6 +134,13 @@ func _make_visual(id: String) -> Node3D:
 			return ThugLook.face_rag()
 		"scrap_pauldron":
 			return ThugLook.shoulder_plate()
+	if Weapons.is_weapon(id):
+		var holder := Node3D.new()
+		holder.name = "Weapon"
+		holder.add_child(Weapons.make_model(id))
+		if _skeleton:
+			holder.transform = Weapons.grip_in_hand(_skeleton, "r")
+		return holder
 	return null
 
 

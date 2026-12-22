@@ -97,6 +97,9 @@ var _action_time := 0.0
 var _action_length := 0.0
 var _action_speed := 1.0
 var _action_loops := false
+## Action keys added with add_action(..., finish = true): like the punches in
+## ACTION_NAMES, locomotion waits for them to end (a weapon's swings).
+var _finishing := {}
 
 
 func _ready() -> void:
@@ -140,7 +143,7 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 	if _tree == null:
 		return
 	_on_floor = on_floor
-	if ACTION_NAMES.has(_current) and not is_action_done():
+	if (ACTION_NAMES.has(_current) or _finishing.has(_current)) and not is_action_done():
 		return  # Let a punch (or other one-shot) finish.
 	var state := _pick_state(horizontal_speed, on_floor, run_speed, vertical_speed)
 	if state == LOCO:
@@ -475,8 +478,9 @@ func _build_fallback() -> void:
 
 ## Registers another clip under `key` for play_action(), such as an NPC's
 ## "crouch" or "interact". Returns false if the model has no such clip.
-## Looping actions keep playing until locomotion takes over again.
-func add_action(key: String, names: Array[String], looping := false) -> bool:
+## Looping actions keep playing until locomotion takes over again. With
+## `finish`, a one-shot plays to its end even while the character moves.
+func add_action(key: String, names: Array[String], looping := false, finish := false) -> bool:
 	if _tree == null:
 		return false
 	var clip := _find_clip(names)
@@ -484,6 +488,8 @@ func add_action(key: String, names: Array[String], looping := false) -> bool:
 		return false
 	_clips[key] = clip
 	_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+	if finish and not looping:
+		_finishing[key] = true
 	return true
 
 

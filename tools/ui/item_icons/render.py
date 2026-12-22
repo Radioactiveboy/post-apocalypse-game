@@ -1905,7 +1905,17 @@ BUILDERS = {
 }
 
 
+def add_weapons() -> None:
+    """The melee weapons' icons come from the same models the game uses
+    (tools/weapons/models.py), laid out flat."""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "weapons"))
+    import models as weapon_models
+    for weapon in weapon_models.ORDER:
+        BUILDERS.setdefault(weapon, weapon_models.icon_builder(weapon))
+
+
 def render(item_id: str, paths) -> str:
+    add_weapons()
     reset()
     objects, view = BUILDERS[item_id](paths)
     bpy.context.view_layer.update()
@@ -1921,6 +1931,7 @@ def render(item_id: str, paths) -> str:
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    add_weapons()
     ids = args or list(BUILDERS)
     tex = textures.make_all(TEX)
     tex.update(shop_textures.make_all(TEX))

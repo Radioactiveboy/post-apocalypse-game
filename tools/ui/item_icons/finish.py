@@ -18,7 +18,8 @@ RAW = "/tmp/item-icons-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "items")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
 ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter", "kronos", "kings_dues", "cable_loom",
-         "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots"]
+         "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots",
+         "shiv", "lead_pipe", "meat_cleaver", "pipe_wrench", "nail_bat", "scaffold_pole"]
 NAMES = {
     "canned_food": "Canned beans",
     "water": "Water bottle",
@@ -41,6 +42,12 @@ NAMES = {
     "patched_trousers": "Patched trousers",
     "scrap_pauldron": "Shoulder plate",
     "hobnail_boots": "Hobnail boots",
+    "shiv": "Shiv",
+    "lead_pipe": "Lead pipe",
+    "meat_cleaver": "Meat cleaver",
+    "pipe_wrench": "Pipe wrench",
+    "nail_bat": "Nail bat",
+    "scaffold_pole": "Scaffold pole",
 }
 SIZE = 256
 

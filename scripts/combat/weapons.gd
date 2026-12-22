@@ -1,0 +1,168 @@
+class_name Weapons
+extends RefCounted
+## Melee weapons: how each one fights, and its model in the hand.
+##
+## A weapon is an item worn in the "weapon" equipment slot (see Items). While
+## one is held, Fists swings it instead of throwing punches: each weapon has
+## its own pair of moves, chained into a combo like the jab and cross, with
+## its own animations (assets/characters/weapon_clips.glb, made by
+## tools/weapons/animate.py) and its own reach. The models are in
+## assets/weapons/weapons.glb (tools/weapons/export_models.py), one mesh per
+## weapon named by item id, built round the grip: +Y runs up the shaft and
+## +Z is the striking side.
+
+const MODELS_PATH := "res://assets/weapons/weapons.glb"
+const CLIPS_PATH := "res://assets/characters/weapon_clips.glb"
+const CLIP_LIBRARY := "weapons"
+## Where the grip sits in a closed fist, from the knuckles: into the palm and
+## back towards the wrist (metres). Same numbers as tools/weapons/animate.py.
+const GRIP_PALM := 0.024
+const GRIP_BACK := 0.012
+## The shaft crosses the palm on a slant, its head tilted this far from
+## square-on towards the fingertips (degrees), so a weapon in a hanging hand
+## points down and forward. Same as animate.py.
+const GRIP_TILT := 35.0
+
+## Per weapon: the moves in combo order. Each move is named after its clip
+## and has, like Fists.MOVES: damage, stamina, impact, chain and length (clip
+## seconds), and its reach and hit radius (metres). `playback` speeds the
+## clips up; `sound` is the kind of blow ("blade", "blunt" or "heavy");
+## `two_handed` brings the left hand onto it too; `second_grip` is how far up
+## the shaft (+Y) the left hand holds, as animate.py keys it.
+const DEFS := {
+	"shiv": {
+		"moves": {
+			"Shiv_Stab": {"damage": 14.0, "stamina": 6.0, "impact": 0.3, "chain": 0.44, "length": 0.7, "reach": 0.85, "radius": 0.4},
+			"Shiv_Rip": {"damage": 18.0, "stamina": 8.0, "impact": 0.3, "chain": 0.44, "length": 0.75, "reach": 0.8, "radius": 0.5},
+		},
+		"playback": 1.2,
+		"sound": "blade",
+	},
+	"lead_pipe": {
+		"moves": {
+			"Pipe_Swing": {"damage": 20.0, "stamina": 12.0, "impact": 0.42, "chain": 0.58, "length": 0.95, "reach": 1.0, "radius": 0.55},
+			"Pipe_Backhand": {"damage": 18.0, "stamina": 11.0, "impact": 0.4, "chain": 0.56, "length": 0.9, "reach": 1.0, "radius": 0.55},
+		},
+		"playback": 1.1,
+		"sound": "blunt",
+	},
+	"meat_cleaver": {
+		"moves": {
+			"Cleaver_Chop": {"damage": 24.0, "stamina": 12.0, "impact": 0.46, "chain": 0.6, "length": 0.95, "reach": 0.9, "radius": 0.45},
+			"Cleaver_Hack": {"damage": 20.0, "stamina": 10.0, "impact": 0.34, "chain": 0.5, "length": 0.85, "reach": 0.9, "radius": 0.5},
+		},
+		"playback": 1.1,
+		"sound": "blade",
+	},
+	"pipe_wrench": {
+		"moves": {
+			"Wrench_Slam": {"damage": 34.0, "stamina": 20.0, "impact": 0.6, "chain": 0.8, "length": 1.25, "reach": 0.95, "radius": 0.45},
+			"Wrench_Hook": {"damage": 28.0, "stamina": 17.0, "impact": 0.46, "chain": 0.66, "length": 1.1, "reach": 0.95, "radius": 0.55},
+		},
+		"playback": 1.05,
+		"sound": "heavy",
+	},
+	"nail_bat": {
+		"moves": {
+			"Bat_Swing": {"damage": 30.0, "stamina": 18.0, "impact": 0.44, "chain": 0.62, "length": 1.05, "reach": 1.15, "radius": 0.65},
+			"Bat_Overhead": {"damage": 34.0, "stamina": 20.0, "impact": 0.5, "chain": 0.7, "length": 1.1, "reach": 1.1, "radius": 0.5},
+		},
+		"playback": 1.05,
+		"sound": "heavy",
+		"two_handed": true,
+		"second_grip": -0.1,
+	},
+	"scaffold_pole": {
+		"moves": {
+			"Pole_Thrust": {"damage": 22.0, "stamina": 14.0, "impact": 0.38, "chain": 0.55, "length": 0.95, "reach": 1.5, "radius": 0.45},
+			"Pole_Sweep": {"damage": 26.0, "stamina": 18.0, "impact": 0.5, "chain": 0.72, "length": 1.2, "reach": 1.3, "radius": 0.8},
+		},
+		"playback": 1.1,
+		"sound": "blunt",
+		"two_handed": true,
+		"second_grip": -0.38,
+	},
+}
+
+static var _meshes := {}  # weapon id -> Mesh
+
+
+static func is_weapon(id: String) -> bool:
+	return DEFS.has(id)
+
+
+## The weapon's moves in combo order.
+static func combo(id: String) -> Array[String]:
+	var names: Array[String] = []
+	for move: String in DEFS.get(id, {}).get("moves", {}):
+		names.append(move)
+	return names
+
+
+## Lowest and highest damage of its moves, for the item tooltip.
+static func damage_range(id: String) -> Vector2:
+	var low := INF
+	var high := 0.0
+	for move: Dictionary in DEFS.get(id, {}).get("moves", {}).values():
+		low = minf(low, move["damage"])
+		high = maxf(high, move["damage"])
+	return Vector2(low, high)
+
+
+static func reach(id: String) -> float:
+	var best := 0.0
+	for move: Dictionary in DEFS.get(id, {}).get("moves", {}).values():
+		best = maxf(best, move["reach"])
+	return best
+
+
+## The weapon's mesh, from weapons.glb; null if it isn't there.
+static func mesh(id: String) -> Mesh:
+	if _meshes.is_empty() and ResourceLoader.exists(MODELS_PATH):
+		var scene := load(MODELS_PATH) as PackedScene
+		if scene:
+			var root := scene.instantiate()
+			for node in root.find_children("*", "MeshInstance3D", true, false):
+				_meshes[String(node.name)] = (node as MeshInstance3D).mesh
+			root.free()
+	return _meshes.get(id)
+
+
+## A MeshInstance3D of the weapon in its grip frame (the grip at the origin).
+static func make_model(id: String) -> MeshInstance3D:
+	var model := MeshInstance3D.new()
+	model.name = id.to_pascal_case()
+	model.mesh = mesh(id)
+	return model
+
+
+## The weapon's grip frame in the `side` ("r" or "l") hand bone's space,
+## worked out from the rest pose the same way animate.py does: the shaft
+## runs out of the fist past the index finger, the striking side faces the
+## way the knuckles do. Identity if the skeleton lacks the hand bones.
+static func grip_in_hand(skeleton: Skeleton3D, side := "r") -> Transform3D:
+	var bones := {}
+	for part: String in ["hand", "index_01", "pinky_01", "middle_01", "thumb_01"]:
+		var bone := skeleton.find_bone("%s_%s" % [part, side])
+		if bone == -1:
+			return Transform3D.IDENTITY
+		bones[part] = bone
+	var hand: Vector3 = skeleton.get_bone_global_rest(bones["hand"]).origin
+	var index: Vector3 = skeleton.get_bone_global_rest(bones["index_01"]).origin
+	var pinky: Vector3 = skeleton.get_bone_global_rest(bones["pinky_01"]).origin
+	var middle: Vector3 = skeleton.get_bone_global_rest(bones["middle_01"]).origin
+	var thumb: Vector3 = skeleton.get_bone_global_rest(bones["thumb_01"]).origin
+	var along := (index - pinky).normalized()
+	var knuckles := (index + pinky) / 2.0
+	var d := middle - hand
+	var strike := (d - along * d.dot(along)).normalized()
+	var palm := along.cross(strike)
+	if palm.dot(thumb - knuckles) < 0.0:
+		palm = -palm
+	var origin := knuckles + palm * GRIP_PALM - strike * GRIP_BACK
+	var tilt := deg_to_rad(GRIP_TILT)
+	var slanted := along * cos(tilt) + strike * sin(tilt)
+	strike = strike * cos(tilt) - along * sin(tilt)
+	along = slanted
+	var grip := Transform3D(Basis(along.cross(strike), along, strike), origin)
+	return skeleton.get_bone_global_rest(bones["hand"]).affine_inverse() * grip

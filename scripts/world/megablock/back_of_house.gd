@@ -453,7 +453,7 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 				GrimeKit.model(root, "can_rusted", c + Vector3(-1.8 + k * 0.4, 0.0, 2.4 + k * 0.2), k * 50.0, 1.0, false)
 			MegablockKit.wall_decal(root, "graffiti_1", c + Vector3(2.5, 1.6, -half.y + 0.01), Vector2(2.6, 1.4), 0.0)
 			MegablockKit.wall_decal(root, "graffiti_3", c + Vector3(half.x - 0.01, 1.5, 0.0), Vector2(2.4, 1.3), -90.0)
-			_stash(root, "gang stash", {"scrap": 2, "medkit": 1}, c + Vector3(-4.7, 0.0, 2.6))
+			_stash(root, "gang stash", {"scrap": 2, "medkit": 1, "nail_bat": 1}, c + Vector3(-4.7, 0.0, 2.6))
 			light_energy = 0.0
 		"workshop":
 			batch.box(steel, Vector3(0.9, 0.9, 3.2), Transform3D(Basis.IDENTITY, c + Vector3(-5.0, 0.45, -1.2)))

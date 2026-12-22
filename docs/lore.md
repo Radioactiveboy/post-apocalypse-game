@@ -1,4 +1,4 @@
-# Lore: Ichirio Prime
+# Lore: Ichiro Prime
 
 The game is a sci-fi, open-world RPG set in a grim dark future. This file is
 the reference for the setting, so names, tone and details stay consistent as
@@ -14,7 +14,7 @@ corporate advertising, rarely from the sky. Violence is ordinary.
 
 ## The planet
 
-**Ichirio Prime** is a *Hive World*: almost the whole habitable surface is
+**Ichiro Prime** is a *Hive World*: almost the whole habitable surface is
 one continuous city, a mega complex of stacked structures, warrens and
 industry that houses billions.
 
@@ -28,7 +28,7 @@ industry that houses billions.
 
 ## The Emperor
 
-Ichirio Prime is ruled, in name and in law, by **Emperor Hirohito Takahashi**
+Ichiro Prime is ruled, in name and in law, by **Emperor Hirohito Takahashi**
 of **House Takahashi**. His son and heir, **Crown Prince Ichiro**, is the
 crown prince of the Takahashi empire, and the planet is named for him.
 
@@ -59,7 +59,7 @@ announcements, curfews and warnings every minute or two.
 
 ### The Justicar
 
-The **Justicar** are the legal arm of the Crown Prince on Ichirio Prime:
+The **Justicar** are the legal arm of the Crown Prince on Ichiro Prime:
 superhuman soldiers, barely human any more and mostly machine, who enact his
 will. They rarely get involved in the outer hive unless they're needed, but
 they guard the **Mag-Rails**, the lines that run in and out of the inner
@@ -71,7 +71,7 @@ Imperial notices about law, order and obedience, not crystals.
 
 ## Krylaton Crystals
 
-The reason anyone cares about Ichirio Prime. Krylaton Crystals are mined and
+The reason anyone cares about Ichiro Prime. Krylaton Crystals are mined and
 refined here and nowhere else in such quantity. They hold extreme amounts of
 energy and are what make space travel easy and **faster-than-light (FTL)
 travel** possible. Whoever controls the crystal flow controls far more than
