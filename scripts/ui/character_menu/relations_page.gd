@@ -7,7 +7,10 @@ extends PanelContainer
 ## deeds against bad (see KarmaPage). Call bind() with the player's Relations
 ## and Karma.
 
+## Card artwork size: big while there are only a few factions, smaller to
+## fit five or more on one row.
 const CARD_ART := 236.0
+const CARD_ART_SMALL := 178.0
 const DOSSIER_ART := 340.0
 
 var _relations: Relations
@@ -180,7 +183,7 @@ func _build_wall() -> Control:
 
 	_cards = HBoxContainer.new()
 	_cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	_cards.add_theme_constant_override("separation", 26)
+	_cards.add_theme_constant_override("separation", 26 if Factions.ORDER.size() <= 3 else 16)
 	_cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var centre := CenterContainer.new()
 	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -218,11 +221,16 @@ func _card(id: String) -> Control:
 	column.add_theme_constant_override("separation", 8)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(column)
-	var art := _art_rect(Factions.art(id), CARD_ART)
+	var side := CARD_ART if Factions.ORDER.size() <= 3 else CARD_ART_SMALL
+	var art := _art_rect(Factions.art(id), side)
 	art.modulate = Color(0.86, 0.86, 0.86)
 	column.add_child(art)
-	var label := MenuStyle.label(String(def["name"]).to_upper(), 13, UiStyle.TEXT, 700, 1)
+	var label := MenuStyle.label(String(def["name"]).to_upper(), 13 if side == CARD_ART else 12, UiStyle.TEXT, 700, 1)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Long names wrap; every card keeps room for two lines so the chips line up.
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(side, 0.0 if side == CARD_ART else 36.0)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(label)
 	var chip_row := CenterContainer.new()
