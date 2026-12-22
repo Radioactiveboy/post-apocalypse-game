@@ -30,6 +30,7 @@ const POURS := {
 ## How far lettering stands off a chalkboard's middle plane (m).
 const CHALK_CLEAR := 0.05
 const WOOD_PIXELS := 192
+const TILE_PIXELS := 256
 
 static var _made := {}
 
@@ -84,6 +85,48 @@ static func wet_floor() -> StandardMaterial3D:
 		material.roughness = 0.38
 		_made["floor"] = material
 	return _made["floor"]
+
+
+## Glazed tiles, eight to 1.2 m, no two quite the same shade, in grout that
+## gave up years ago. `tint` is the glaze.
+static func tiles(tint: Color, roughness := 0.3) -> StandardMaterial3D:
+	var key := "tiles_%s_%.2f" % [tint.to_html(), roughness]
+	if not _made.has(key):
+		var material := StandardMaterial3D.new()
+		material.albedo_texture = _tile_texture()
+		material.albedo_color = tint
+		material.roughness = roughness
+		material.uv1_scale = Vector3.ONE / 1.2
+		_made[key] = material
+	return _made[key]
+
+
+static func _tile_texture() -> ImageTexture:
+	if not _made.has("tile_texture"):
+		var stains := FastNoiseLite.new()
+		stains.seed = 404
+		stains.frequency = 0.03
+		stains.fractal_octaves = 3
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 404
+		var shades := PackedFloat32Array()
+		for i in 64:
+			# One in nine has lost its glaze.
+			shades.append(rng.randf_range(0.8, 1.0) if rng.randf() > 0.11 else rng.randf_range(0.45, 0.65))
+		var image := Image.create(TILE_PIXELS, TILE_PIXELS, false, Image.FORMAT_RGB8)
+		var side := TILE_PIXELS / 8
+		for x in TILE_PIXELS:
+			for y in TILE_PIXELS:
+				var edge := mini(mini(x % side, side - 1 - x % side), mini(y % side, side - 1 - y % side))
+				var level := shades[(y / side) * 8 + x / side] * (0.94 + stains.get_noise_2d(x, y) * 0.3)
+				if edge < 1:
+					level = 0.16
+				elif edge < 3:
+					level *= 0.72
+				image.set_pixel(x, y, Color(level, level * 0.985, level * 0.93))
+		image.generate_mipmaps()
+		_made["tile_texture"] = ImageTexture.create_from_image(image)
+	return _made["tile_texture"]
 
 
 static func brass() -> StandardMaterial3D:

@@ -63,6 +63,8 @@ func _ready() -> void:
 
 func _greet() -> void:
 	await pub.wait(2.2)
+	if pub.from_toilets:
+		return
 	var late := HiveClock.is_curfew(get_tree())
 	pub.landlord.say((BoozerLines.CHAT["lock_in" if late else "greet"] as Array).pick_random())
 

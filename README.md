@@ -337,6 +337,14 @@ or Goda (`BoozerBrawler`), who squares up to you. Buy him a drink, talk him
 round or fight him; he gives up when he's had enough. To add an event, give it
 a weight in `EVENTS` and a branch in `run()`.
 
+Ask Goro what's wrong with the toilets and he'll pay you to clear them out:
+the quest "Out of order" (`OutOfOrderQuest`). He takes the bolts off the door
+at the back (`ToiletDoor`), which loads `BoozerToilets`, an area of its own
+with two Sub-Rats in it. Kill both and tell him for 35 Kin and a drink on the
+house every visit. Dead rats stay dead if you leave halfway, and there's a
+plate over their hole after he's paid. The working tap (`WashBasin`) sobers
+you up a little.
+
 What everyone says is in `BoozerLines`. The sounds are made by a script:
 
 ```sh
