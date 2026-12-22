@@ -44,7 +44,7 @@ func _physics_process(_delta: float) -> void:
 func _on_updated(quest_id: String, _started: bool) -> void:
 	if quest_id != QUEST:
 		return
-	_tracker.waypoint = waypoint_for(_quests.stage(QUEST))
+	_tracker.set_waypoint(QUEST, waypoint_for(_quests.stage(QUEST)))
 
 
 ## Where each stage's objective is, in world space, or null.
