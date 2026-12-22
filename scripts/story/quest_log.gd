@@ -15,6 +15,9 @@ extends RefCounted
 
 ## A quest started or moved on. `started` is true for a brand new quest.
 signal updated(quest_id: String, started: bool)
+## A save has been loaded and the world put back as it was: time to work
+## out waypoints again, quietly. Nothing has started or moved on.
+signal restored
 ## A quest was finished, just after updated.
 signal completed(quest_id: String)
 
@@ -197,6 +200,26 @@ func active() -> Array[String]:
 		if is_active(id):
 			ids.append(id)
 	return ids
+
+
+## For saves: [quest id, stage id] in the order they were started. By stage
+## id, so adding stages to a quest doesn't upset old saves.
+func save_state() -> Array:
+	var result: Array = []
+	for id: String in _stages:
+		result.append([id, stage(id)])
+	return result
+
+
+## Puts quests back where they were without announcing any of it (no
+## updated(), so no banners or experience).
+func load_state(state: Array) -> void:
+	_stages.clear()
+	for entry: Array in state:
+		var index := _stage_index(entry[0], entry[1])
+		if index >= 0:
+			_stages[entry[0]] = index
+			_write(entry[0])
 
 
 func _stage(quest_id: String) -> Dictionary:

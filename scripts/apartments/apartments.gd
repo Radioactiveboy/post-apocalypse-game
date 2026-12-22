@@ -165,6 +165,19 @@ static func state_of(id: String) -> Dictionary:
 	return state[id]
 
 
+## Puts back `state` from a save ({} for a new run). Flats and stashes that
+## have been added to the game since start fresh.
+static func load_state(saved: Dictionary) -> void:
+	state = {}
+	for id: String in saved:
+		var fresh := state_of(id)
+		var old: Dictionary = (saved[id] as Dictionary).duplicate(true)
+		var stashes: Dictionary = fresh["stashes"]
+		stashes.merge(old.get("stashes", {}), true)
+		fresh.merge(old, true)
+		fresh["stashes"] = stashes
+
+
 ## The name AreaLoader knows the unit's interior by.
 static func area_name(id: String) -> String:
 	return "apartment_" + id

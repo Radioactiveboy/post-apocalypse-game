@@ -19,6 +19,7 @@ func bind(quests: QuestLog, tracker: QuestTracker, level: Node3D) -> void:
 	_tracker = tracker
 	_level = level
 	quests.updated.connect(_on_updated)
+	quests.restored.connect(_on_updated.bind(QUEST, false))
 
 
 func _on_updated(quest_id: String, _started: bool) -> void:

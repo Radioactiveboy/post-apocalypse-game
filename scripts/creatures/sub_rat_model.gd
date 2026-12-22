@@ -133,6 +133,12 @@ func die() -> void:
 	_death_side = 1.0 if randf() < 0.5 else -1.0
 
 
+## Dead for some time: straight to how it ends up.
+func lie_dead() -> void:
+	die()
+	_pose(DEATH_TIME)
+
+
 ## Where its mouth is, in world space.
 func mouth_position() -> Vector3:
 	return _skeleton.global_transform * (_skeleton.get_bone_global_pose(_bones["head"]) * Vector3(0.0, -0.05, -0.22))

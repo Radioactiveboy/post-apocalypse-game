@@ -47,6 +47,17 @@ func record(text: String, weight: int) -> void:
 	changed.emit()
 
 
+func save_state() -> Dictionary:
+	return {"good": good, "bad": bad, "deeds": deeds.duplicate(true)}
+
+
+func load_state(state: Dictionary) -> void:
+	good = state.get("good", 0)
+	bad = state.get("bad", 0)
+	deeds.assign((state.get("deeds", []) as Array).duplicate(true))
+	changed.emit()
+
+
 ## Good minus bad.
 func balance() -> int:
 	return good - bad

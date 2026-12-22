@@ -27,6 +27,8 @@ const RATTLE_DB := -4.0
 @export var locked_message := "Locked tight. Bolted from the inside."
 
 var is_open := false
+## Whether it was locked when it was built.
+var _was_locked := false
 var _roll: Node3D
 var _body: AnimatableBody3D
 var _tween: Tween
@@ -34,6 +36,8 @@ var _sound: AudioStreamPlayer3D
 
 
 func _ready() -> void:
+	add_to_group(SaveGame.GROUP)
+	_was_locked = locked
 	monitoring = false
 	var zone := BoxShape3D.new()
 	zone.size = Vector3(width, 2.0, 3.0)
@@ -116,6 +120,22 @@ func set_open(open: bool, animate := true) -> void:
 			_apply(1.0 if open else 0.0)
 		return
 	_roll_to(open)
+
+
+## A shop's own shutters follow its hours, so they aren't saved.
+func save_key() -> String:
+	return "" if scripted else SaveGame.place_key("shutter", self)
+
+
+func save_state() -> Dictionary:
+	if is_open == start_open and locked == _was_locked:
+		return {}
+	return {"open": is_open, "locked": locked}
+
+
+func load_state(state: Dictionary) -> void:
+	locked = state["locked"]
+	set_open(state["open"], false)
 
 
 func _roll_to(open: bool) -> void:

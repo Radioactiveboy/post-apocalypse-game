@@ -120,6 +120,7 @@ var _chitter_in := 2.0
 func _ready() -> void:
 	_rng.randomize()
 	add_to_group(GROUP)
+	add_to_group(SaveGame.GROUP)
 	add_to_group(Nameplates.GROUP)
 	max_health = EnemyLevel.health(level, HEALTH_BUILD)
 	set_meta(LOW_TARGET, true)
@@ -172,6 +173,30 @@ func nameplate_info() -> Dictionary:
 		"title": DISPLAY_NAME, "faction": "vermin", "tag": false, "height": 0.55,
 		"fighting": _engaged, "down": state == State.DEAD, "health": stats.health / max_health, "level": level,
 	}
+
+
+func save_key() -> String:
+	return "rat:%s:%s" % [nest, name]
+
+
+func save_state() -> Dictionary:
+	if state != State.DEAD:
+		return {}
+	return {"position": global_position, "facing": _facing}
+
+
+## Dead already: laid out where it fell.
+func load_state(saved: Dictionary) -> void:
+	state = State.DEAD
+	stats.health = 0.0
+	stats.dead = true
+	collision_layer = 0
+	global_position = saved["position"]
+	_facing = saved["facing"]
+	_model.rotation.y = _yaw(_facing)
+	_model.lie_dead()
+	set_meta("xp_given", true)
+	remove_from_group(GameMusic.ENEMY_GROUP)
 
 
 func is_dead() -> bool:

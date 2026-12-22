@@ -1,0 +1,45 @@
+# Saving and loading
+
+`scripts/save/` holds all of it:
+
+| File | What it does |
+| --- | --- |
+| `save_game.gd` | Reads and writes slots, gathers the run, clears it for a new one |
+| `save_restorer.gd` | Puts the world back after a load, behind a black screen |
+| `auto_save.gd` | Autosaves at quiet moments, and counts time played |
+| `save_panel.gd` | The Save Game and Load Game window |
+
+A save is `user://saves/<slot>.sav`: a summary for the menus, then the run.
+Loading restarts `main.tscn`: `World` calls `SaveGame.begin_run()` before it
+builds anything, the player is restored next, and once the level is up
+`SaveRestorer` hands each saved thing its state back.
+
+## Making something new get saved
+
+- **A dialogue flag** (`DialogueState`) or a **quest stage** is saved already.
+- **A thing in the world that changes** (a door forced, a machine emptied):
+  add it to `SaveGame.GROUP` in `_ready()` and give it `save_key()` (the same
+  every run; `SaveGame.place_key()` suits anything that stays put),
+  `save_state()` (`{}` for nothing changed) and `load_state(state)`.
+  `load_state()` runs on a freshly built level and should be quiet: no sounds,
+  messages or rewards. `Stash` and `Thug` are examples.
+- **A `static var`**: add it to `_capture_statics()` and `_apply_statics()` in
+  `save_game.gd`. The second also clears it for a new run.
+- **Something about the survivor**: `save_state()` and `load_state()` in `player.gd`.
+- **A new interior** opened with `AreaLoader.travel()` works as it is: loading
+  goes back in through its door. Nodes in an interior aren't saved themselves
+  (it's rebuilt on each visit), so keep what lasts in static state.
+- **A quest's waypoint** should be worked out again on `QuestLog.restored`.
+
+Not saved: where townsfolk are, who else is asleep in the pods, the night
+crew (there's a fresh one each night) and half-finished recycler visits.
+
+Read saved values with a default (`state.get("thing", 0)`) so old saves keep
+loading. For a change that can't be handled that way, raise `SaveGame.VERSION`
+and convert in `_upgrade()`.
+
+## Checking it
+
+    godot --headless --path . --script res://tools/save/round_trip.gd
+
+plays a run forward in code, saves, starts a new run, loads and compares. CI runs it too.

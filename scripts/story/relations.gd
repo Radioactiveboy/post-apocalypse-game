@@ -38,3 +38,14 @@ func set_standing(id: String, value: int) -> void:
 		return
 	_standing[id] = value
 	changed.emit(id)
+
+
+## For saves: faction id -> standing.
+func save_state() -> Dictionary:
+	return _standing.duplicate()
+
+
+func load_state(state: Dictionary) -> void:
+	for id: String in state:
+		if Factions.DEFS.has(id):
+			set_standing(id, int(state[id]))
