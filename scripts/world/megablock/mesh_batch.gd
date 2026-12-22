@@ -22,6 +22,8 @@ const CYLINDER_SIDES := 12
 ## Material -> SurfaceTool.
 var _tools: Dictionary = {}
 var _shapes: Array[CollisionShape3D] = []
+## Flat art painted or stuck on a wall (see mark_art).
+var _art: Array[Dictionary] = []
 
 
 func is_empty() -> bool:
@@ -49,6 +51,13 @@ func box(material: Material, size: Vector3, xform: Transform3D, solid := true, c
 ## Shorthand for an axis-aligned box at a position.
 func box_at(material: Material, size: Vector3, pos: Vector3, solid := true) -> void:
 	box(material, size, Transform3D(Basis.IDENTITY, pos), solid)
+
+
+## Notes that `material` draws a tag or poster of `size` centred on `xform`,
+## facing its +Z, so tools/world/check_wall_art.gd can check there's a wall
+## behind it. Draws nothing.
+func mark_art(what: String, material: Material, size: Vector2, xform: Transform3D) -> void:
+	_art.append({"what": what, "material": material, "size": size, "xform": xform})
 
 
 ## A flat rectangle in the XY plane of `xform`, facing its +Z. UVs run in
@@ -244,6 +253,8 @@ func build(parent: Node3D, node_name: String, cast_shadows := true) -> MeshInsta
 		instance.mesh = mesh
 		if not cast_shadows:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not _art.is_empty():
+			instance.set_meta("wall_art", _art.duplicate())
 		parent.add_child(instance)
 	if not _shapes.is_empty():
 		var body := StaticBody3D.new()
@@ -253,6 +264,7 @@ func build(parent: Node3D, node_name: String, cast_shadows := true) -> MeshInsta
 		parent.add_child(body)
 	_tools.clear()
 	_shapes.clear()
+	_art.clear()
 	return instance
 
 

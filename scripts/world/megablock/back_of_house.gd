@@ -452,7 +452,7 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			for k in 3:
 				GrimeKit.model(root, "can_rusted", c + Vector3(-1.8 + k * 0.4, 0.0, 2.4 + k * 0.2), k * 50.0, 1.0, false)
 			MegablockKit.wall_decal(root, "graffiti_1", c + Vector3(2.5, 1.6, -half.y + 0.01), Vector2(2.6, 1.4), 0.0)
-			MegablockKit.wall_decal(root, "graffiti_3", c + Vector3(half.x - 0.01, 1.5, 0.0), Vector2(2.4, 1.3), -90.0)
+			MegablockKit.wall_decal(root, "graffiti_3", c + Vector3(half.x - 0.03, 1.5, 0.0), Vector2(2.4, 1.3), -90.0)
 			_stash(root, "gang stash", {"scrap": 2, "medkit": 1, "nail_bat": 1}, c + Vector3(-4.7, 0.0, 2.6))
 			light_energy = 0.0
 		"workshop":
@@ -753,13 +753,14 @@ func _gate_bulkheads(batch: MeshBatch, root: Node3D) -> void:
 		stencil.name = "BulkheadStencil"
 		stencil.text = "TRANSIT GATE 14-S\nOUTER LOCK HOUSING\n- NO ACCESS -"
 		stencil.font_size = 56
-		stencil.pixel_size = 0.006
+		stencil.pixel_size = 0.0045
 		stencil.modulate = Color(0.9, 0.85, 0.7)
 		stencil.outline_size = 0
-		stencil.position = Vector3(face + s * 0.2, 4.6, zc)
+		# On the plate, between two of its ribs.
+		stencil.position = Vector3(face + s * 0.15, 4.925, zc)
 		stencil.rotation.y = rot
 		root.add_child(stencil)
-		MegablockKit.wall_decal(root, "rust_streak", Vector3(face + s * 0.26, 5.0, zc + 1.2), Vector2(1.4, 3.0), s * 90.0)
+		MegablockKit.wall_decal(root, "rust_streak", Vector3(face + s * 0.145, 5.0, zc + 1.2), Vector2(1.4, 3.0), s * 90.0)
 		MegablockKit.rubbish_pile(root, Vector3(face + s * 1.2, 0.0, LANE_END - 1.0), 0.9, 640 + int(s))
 		level.add_hook("atmo_hum", Vector3(face + s * 0.3, 2.5, zc), {"strength": 0.8})
 
@@ -820,6 +821,7 @@ func _lane_lamp(root: Node3D, pos: Vector3, color: Color, kind: PracticalLight.K
 ## from the concourse.
 func mark_turf(root: Node3D, side: int, cx: float) -> void:
 	var front := Megablock.SHOP_FRONT
+	var a := ALLEY_HALF
 	var lamp_glow := MegablockKit.glow(Color(1.0, 0.12, 0.08), 4.0)
 	var fixture := MeshBatch.new()
 	fixture.box(lamp_glow, Vector3(0.9, 0.08, 0.1), Transform3D(Basis.IDENTITY, Vector3(cx, 3.6, front + 0.5)), false)
@@ -832,7 +834,7 @@ func mark_turf(root: Node3D, side: int, cx: float) -> void:
 	light.position = Vector3(cx, 3.3, front + 1.2)
 	root.add_child(PracticalLight.make(light, PracticalLight.Kind.NEON, lamp_glow))
 	light.set_meta("emissive_mesh", light.get_path_to(mesh))
-	MegablockKit.wall_decal(root, "graffiti_3", Vector3(cx - Shop.WIDTH / 2.0 + 2.0, 1.4, front - 0.01), Vector2(2.4, 1.3), 180.0)
+	MegablockKit.wall_decal(root, "graffiti_3", Vector3(cx - (a + Shop.WIDTH / 2.0) / 2.0, 1.4, front - 0.005), Vector2(2.2, 1.3), 180.0)
 	level.add_hook("atmo_crowd", Megablock.side_frame(side) * Vector3(cx, 1.6, front + 1.0), {"strength": 0.3})
 
 
