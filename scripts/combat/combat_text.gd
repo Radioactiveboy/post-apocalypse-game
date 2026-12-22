@@ -1,7 +1,8 @@
 class_name CombatText
 extends RefCounted
-## Floating text over a fighter's head: damage numbers, "KO", and the short
-## lines an enemy shouts. Billboarded and drawn over everything.
+## Floating text over a fighter's head: damage numbers and "KO".
+## Billboarded and drawn over everything. What they shout is captioned instead
+## (OverheardLines).
 
 
 ## Damage or status text that rises and fades. `height` is above `parent`'s origin.
@@ -19,22 +20,9 @@ static func popup(parent: Node3D, text: String, color: Color, size := 1.0, heigh
 	tween.chain().tween_callback(label.queue_free)
 
 
-## A spoken line that hangs over the head for a moment. Replaces the last one
-## said by the same speaker, so lines never stack.
-static func say(parent: Node3D, text: String, seconds := 2.2, height := 2.15) -> void:
-	var old := parent.get_node_or_null("Speech")
-	if old:
-		old.free()
-	var label := _label(text, Color(1.0, 0.93, 0.8), 0.0045)
-	label.name = "Speech"
-	label.font_size = 56
-	label.outline_size = 10
-	label.position.y = height
-	parent.add_child(label)
-	var tween := label.create_tween()
-	tween.tween_interval(seconds)
-	tween.tween_property(label, "modulate:a", 0.0, 0.4)
-	tween.tween_callback(label.queue_free)
+## A line shouted in a fight. Replaces the last one said by the same speaker.
+static func say(speaker: Node3D, text: String, seconds := 2.2) -> void:
+	OverheardLines.hear(speaker, text, seconds)
 
 
 static func _label(text: String, color: Color, pixel_size: float) -> Label3D:

@@ -23,6 +23,8 @@ const GROUP := "nameplates"
 ## Tags unfold inside this many metres, and fold again a little further out.
 const TAG_RANGE := 6.5
 const TAG_RANGE_OUT := 7.5
+## Further for someone speaking, so you can see who said that (OverheardLines).
+const SPEAKING_RANGE := 12.0
 ## At most this many tags at once, nearest first, so a crowd stays readable.
 const MAX_TAGS := 4
 ## How long a threat plate stays after a fight breaks off.
@@ -42,7 +44,7 @@ const CLOCK_SIZE := Vector2(140.0, 62.0)
 const STACK_GAP := 6.0
 
 var _player: Node3D
-## Node3D -> {"plate", "head" (bone index), "skeleton", "seen", "lift", "at", "linger", "alpha"}
+## Node3D -> {"plate", "head" (bone index), "skeleton", "seen", "at", "linger", "alpha"}
 var _entries := {}
 var _sight_in := 0.0
 
@@ -88,7 +90,8 @@ func _process(delta: float) -> void:
 		var info: Dictionary = target.call("nameplate_info")
 		if info.has("level"):
 			info["threat"] = EnemyLevel.skulls(info["level"], player_level)
-		var in_range := distance < (TAG_RANGE_OUT if known else TAG_RANGE)
+		var speaking := distance < SPEAKING_RANGE and OverheardLines.is_speaking(target)
+		var in_range := speaking or distance < (TAG_RANGE_OUT if known else TAG_RANGE)
 		var fighting: bool = info.get("fighting", false)
 		if not known and not fighting and (not in_range or info.get("down", false) or not info.get("tag", true)):
 			continue
@@ -105,6 +108,7 @@ func _process(delta: float) -> void:
 			info["fighting"] = true
 		var plate: Nameplate = entry["plate"]
 		plate.show_info(info, target == focus)
+		plate.speaking = speaking
 		entry["height"] = info.get("height", FALLBACK_HEAD)
 		var row := {"target": target, "entry": entry, "distance": distance}
 		if not target.is_visible_in_tree():
@@ -146,7 +150,7 @@ func _entry(target: Node3D) -> Dictionary:
 	var skeleton := model.get_skeleton() if model else null
 	_entries[target] = {
 		"plate": plate, "height": FALLBACK_HEAD, "skeleton": skeleton, "head": _head_bone(skeleton),
-		"seen": false, "lift": 0.0, "at": Vector3.INF, "linger": 0.0, "fought": false, "alpha": 1.0,
+		"seen": false, "at": Vector3.INF, "linger": 0.0, "fought": false, "alpha": 1.0,
 	}
 	return _entries[target]
 
@@ -229,15 +233,6 @@ func _place(camera: Camera3D, target: Node3D, entry: Dictionary, threat: bool, p
 		return
 	plate.off_screen = away
 
-	# Over whatever they're saying.
-	var lift := 0.0
-	var speech := target.get_node_or_null("Speech") as Label3D
-	if speech and speech.visible and away == Vector2.ZERO:
-		var top := speech.global_position + camera.global_basis.y * _speech_height(speech) / 2.0
-		lift = maxf(point.y - camera.unproject_position(top).y + 4.0, 0.0)
-	entry["lift"] = lerpf(entry["lift"], lift, 1.0 - exp(-12.0 * delta))
-	point.y -= entry["lift"]
-
 	if threat:
 		point.x = clampf(point.x, MARGIN - bounds.position.x, view.x - MARGIN - bounds.end.x)
 		point.y = clampf(point.y, bounds.size.y + MARGIN, view.y - MARGIN)
@@ -249,14 +244,6 @@ func _place(camera: Camera3D, target: Node3D, entry: Dictionary, threat: bool, p
 	var alpha := HIDDEN_ALPHA if threat and away == Vector2.ZERO and not entry["seen"] else 1.0
 	entry["alpha"] = move_toward(entry["alpha"], alpha, delta * 4.0)
 	plate.modulate.a = entry["alpha"]
-
-
-## How tall a line of speech is, in metres. (A billboard's AABB is as tall as
-## it is wide, so it's no use here.)
-static func _speech_height(label: Label3D) -> float:
-	var font := label.font if label.font else ThemeDB.fallback_font
-	var wrap := label.width if label.autowrap_mode != TextServer.AUTOWRAP_OFF else -1.0
-	return font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_CENTER, wrap, label.font_size).y * label.pixel_size
 
 
 ## The nearest free place above `rect`, or below it if the top's full.
