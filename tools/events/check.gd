@@ -118,9 +118,10 @@ func _check_shakedown() -> void:
 	var kin := _count("imperial_kin")
 	await _start("shakedown")
 	await _until(func() -> bool: return _person("Skiv") != null and _person("Skiv").dialogue_id != "", "Skiv and Mott corner somebody")
+	_stand_by(_person("Skiv"))
 	DialogueBox.open_for(_person("Skiv"), _player)
 	await _answer("event_fight")
-	await _until(func() -> bool: return _person("Skiv").is_engaged(), "standing up to them starts a fight")
+	await _until(func() -> bool: return _person("Skiv") != null and _person("Skiv").is_engaged(), "standing up to them starts a fight")
 	_check(SaveGame.blocked_reason(self) != "", "no saving during it")
 	await _beat(["Skiv", "Mott"])
 	await _over()
@@ -129,6 +130,7 @@ func _check_shakedown() -> void:
 	_kin(30)
 	await _start("shakedown")
 	await _until(func() -> bool: return _person("Skiv") != null and _person("Skiv").dialogue_id != "", "they're back")
+	_stand_by(_person("Skiv"))
 	DialogueBox.open_for(_person("Skiv"), _player)
 	await _answer("event_pay")
 	await _over()
@@ -136,6 +138,7 @@ func _check_shakedown() -> void:
 
 	await _start("shakedown")
 	await _until(func() -> bool: return _person("Skiv") != null and _person("Skiv").dialogue_id != "", "and again")
+	_stand_by(_person("Skiv"))
 	DialogueBox.open_for(_person("Skiv"), _player)
 	await _answer("event_join")
 	await _over()
@@ -148,6 +151,7 @@ func _check_brawl() -> void:
 	_kin(50)
 	await _start("brawl")
 	await _until(func() -> bool: return _events.current.crowd().size() >= 3, "a crowd gathers")
+	_stand_by(_person("Bookie"))
 	DialogueBox.open_for(_person("Bookie"), _player)
 	await _answer("event_bet_king_10")
 	_check(_count("imperial_kin") == 40, "a bet's taken")
@@ -159,6 +163,7 @@ func _check_brawl() -> void:
 	_kin(50)
 	await _start("brawl")
 	await _until(func() -> bool: return _person("Bookie") != null and _events.current.crowd().size() >= 3, "another brawl")
+	_stand_by(_person("Bookie"))
 	DialogueBox.open_for(_person("Bookie"), _player)
 	await _answer("event_bet_dock_5")
 	_person("Tusk").take_hit(5.0, _player, Vector3.FORWARD)
@@ -202,14 +207,13 @@ func _check_blackout() -> void:
 	var lamps := _lit()
 	var event := _events._make("blackout")
 	_events.add_child(event)
+	event.has_mugger = true
 	_adopt("blackout", event)
 	await _until(func() -> bool: return event.cut != null and event.cut.is_out and event.cut._lamps[0].visible, "the lights go out")
 	var dark := _lit()
 	_check(dark < lamps / 3, "most of the lamps are out (%d of %d still lit)" % [dark, lamps])
 	var atmosphere: Atmosphere = get_first_node_in_group("atmosphere")
 	_check(atmosphere.outage == 1.0, "and it's dark")
-	if event._creel == null:
-		event._mugger()
 	await _until(func() -> bool: return is_instance_valid(event._creel) and event._creel.is_engaged(), "somebody jumps you in the dark")
 	await _beat(["Mugger"])
 	await _over()
@@ -270,6 +274,7 @@ func _check_preacher() -> void:
 	_kin(20)
 	await _start("preacher")
 	await _until(func() -> bool: return _events.current.crowd().size() >= 3, "the preacher draws a crowd")
+	_stand_by(_person("Preacher"))
 	DialogueBox.open_for(_person("Preacher"), _player)
 	var good: int = _player.karma.good
 	await _answer("event_donate")
@@ -284,6 +289,7 @@ func _check_busker() -> void:
 	await _start("busker")
 	await _until(func() -> bool: return _person("Busker") != null and _person("Busker").get_node_or_null("MouthOrgan") != null, "the busker plays")
 	var good: int = _player.karma.good
+	_stand_by(_person("Busker"))
 	DialogueBox.open_for(_person("Busker"), _player)
 	await _answer("event_tip_5")
 	_check(_count("imperial_kin") == 15 and _player.karma.good == good + 3, "a tip helps your karma")
@@ -295,6 +301,7 @@ func _check_lost_child() -> void:
 	var kin := _count("imperial_kin")
 	await _start("lost_child")
 	await _until(func() -> bool: return _person("Child") != null and not _person("Child").is_walking(), "Wick stops near you")
+	_stand_by(_person("Child"))
 	DialogueBox.open_for(_person("Child"), _player)
 	await _answer("event_help")
 	await _until(func() -> bool: return _person("Parent") != null, "somebody's calling for Wick")
@@ -340,6 +347,7 @@ func _check_courier() -> void:
 			_check(_count("courier_parcel") == 0 and _player.karma.bad == bad + 2 and _heard("Inside"), "you can open it")
 			await _over()
 			continue
+		_stand_by(_person("Courier"))
 		DialogueBox.open_for(_person("Courier"), _player)
 		await _answer("event_return")
 		await _over()
@@ -507,6 +515,7 @@ func _shoot(camera: Camera3D, label: String) -> void:
 
 func _start(id: String) -> void:
 	_said.clear()
+	_toughen()
 	var ok := false
 	for attempt in 12:
 		ok = _events.start(id)
@@ -638,8 +647,12 @@ func _kin(amount: int) -> void:
 	_player.inventory.add("imperial_kin", amount)
 
 
+## Can't be killed, and isn't hungry: the checks run for hours of game time.
 func _toughen() -> void:
+	_player.stats.max_health = 100000.0
 	_player.stats.health = 100000.0
+	_player.stats.hunger = 100.0
+	_player.stats.thirst = 100.0
 
 
 func _stand(at: Vector3) -> void:

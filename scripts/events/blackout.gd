@@ -12,6 +12,8 @@ const BARRELS: Array[Vector3] = [Vector3(-11.0, 0.0, 9.5), Vector3(12.5, 0.0, -1
 const CHANGEOVERS: Array[float] = [5.9, 21.9]
 
 var cut: PowerCut
+## Whether somebody comes for you in the dark this time.
+var has_mugger := randf() < MUGGER_CHANCE
 
 var _creel: StreetFighter
 
@@ -38,7 +40,7 @@ func run() -> void:
 		tell("Press [F] for your flashlight")
 	_to_the_fires()
 	var left := _rng.randf_range(DARK.x, DARK.y)
-	if _rng.randf() < MUGGER_CHANCE:
+	if has_mugger:
 		_mugger()
 	await wait(3.5)
 	heckle(EventLines.LINES["blackout_first"])
