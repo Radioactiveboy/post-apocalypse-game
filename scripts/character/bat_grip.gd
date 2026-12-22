@@ -34,6 +34,8 @@ var direction := Vector3(0.12, 0.42, -0.9)
 var axis := Vector3.UP
 ## False lets go: the arm and hand are left to the animation.
 var holding := true
+## How far the finger bones curl; looser round something thicker than a bat.
+var curl: Array[float] = CURL
 
 var _bones := {}
 ## In the hand bone's own space, from the rest pose.
@@ -118,7 +120,7 @@ func _close_hand(skeleton: Skeleton3D) -> void:
 		for i in 3:
 			var bone: int = _bones["%s%d" % [finger, i]]
 			var pose := skeleton.get_bone_global_pose(bone)
-			pose.basis = Basis(hinge, CURL[i]) * (hand.basis * hand_rest * skeleton.get_bone_global_rest(bone).basis)
+			pose.basis = Basis(hinge, curl[i]) * (hand.basis * hand_rest * skeleton.get_bone_global_rest(bone).basis)
 			skeleton.set_bone_global_pose(bone, pose)
 	for i in 3:
 		var bone: int = _bones["thumb%d" % i]

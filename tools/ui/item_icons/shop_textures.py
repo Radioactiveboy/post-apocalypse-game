@@ -78,6 +78,41 @@ def kaff_label(path: str) -> None:
     Image.fromarray(arr.clip(0, 255).astype(np.uint8)).save(path)
 
 
+def bitter_label(path: str) -> None:
+    """1600x640 wrap: cream paper, a black band and the pub's zero line."""
+    w, h = 1600, 640
+    img = Image.new("RGBA", (w, h), (214, 194, 146, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 24, w, 44), fill=(120, 34, 20, 255))
+    d.rectangle((0, h - 44, w, h - 24), fill=(120, 34, 20, 255))
+    d.rectangle((0, 170, w, 390), fill=(34, 22, 16, 255))
+    for cx in (400, 1200):
+        for text, size, y, colour in (("BARLOW'S", 58, 78, (90, 30, 18, 255)), ("BASELINE", 118, 196, (236, 190, 92, 255)), ("BITTER", 62, 414, (60, 34, 20, 255))):
+            t = text_block(text, size, colour, 0.8, 900)
+            img.alpha_composite(t, (cx - t.width // 2, y))
+        # The survey mark the pub's named after: a line with a triangle on it.
+        d.rectangle((cx - 250, 356, cx + 250, 364), fill=(236, 190, 92, 255))
+        line = text_block("0.00 M  -  GROUND FLOOR", 32, (90, 60, 36, 255), 0.9, 700)
+        img.alpha_composite(line, (cx - line.width // 2, 520))
+    age(img, 61, 0.35, (96, 66, 36)).save(path)
+
+
+def rotgut_label(path: str) -> None:
+    """1200x420 strip: a torn hazard label somebody's written on."""
+    w, h = 1200, 420
+    img = Image.new("RGBA", (w, h), (196, 186, 160, 255))
+    d = ImageDraw.Draw(img)
+    for x in range(-h, w, 90):
+        d.polygon([(x, 0), (x + 45, 0), (x + 105, 60), (x + 60, 60)], fill=(26, 24, 22, 255))
+    d.rectangle((0, 60, w, 70), fill=(26, 24, 22, 255))
+    for cx in (300, 900):
+        t = text_block("ROTGUT", 128, (130, 26, 16, 255), 0.75, 900)
+        img.alpha_composite(t, (cx - t.width // 2, 110))
+        t = text_block("NOT FOR ENGINES", 38, (40, 34, 28, 255), 0.9, 700)
+        img.alpha_composite(t, (cx - t.width // 2, 300))
+    age(img, 67, 0.45, (80, 56, 34)).save(path)
+
+
 def chrono_dial(path: str) -> None:
     """Cream dial gone yellow: numerals, minute track, hands at ten to two."""
     s = 1024
@@ -216,6 +251,8 @@ def make_all(out_dir: str) -> dict:
     paths = {
         "ration_band": os.path.join(out_dir, "ration_band.png"),
         "kaff_label": os.path.join(out_dir, "kaff_label.png"),
+        "bitter_label": os.path.join(out_dir, "bitter_label.png"),
+        "rotgut_label": os.path.join(out_dir, "rotgut_label.png"),
         "chrono_dial": os.path.join(out_dir, "chrono_dial.png"),
         "slate_screen": os.path.join(out_dir, "slate_screen.png"),
         "slate_crack": os.path.join(out_dir, "slate_crack.png"),
@@ -224,6 +261,8 @@ def make_all(out_dir: str) -> dict:
     }
     ration_band(paths["ration_band"])
     kaff_label(paths["kaff_label"])
+    bitter_label(paths["bitter_label"])
+    rotgut_label(paths["rotgut_label"])
     chrono_dial(paths["chrono_dial"])
     slate_screen(paths["slate_screen"], paths["slate_crack"])
     kronos_label(paths["kronos_label"])

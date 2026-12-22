@@ -79,7 +79,7 @@ const OPEN_SHOPS := {
 ## How the locked units look from the concourse (see Shop.front_style);
 ## any not listed are plain shuttered fronts.
 const FRONT_STYLES := {
-	Vector2i(0, 0): "boarded", Vector2i(0, 7): "awning",
+	Vector2i(0, 0): "boarded",
 	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded", Vector2i(1, 6): "awning", Vector2i(1, 7): "caged",
 	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded", Vector2i(2, 7): "burnt",
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
@@ -259,6 +259,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			sleep_pods.position = Vector3(SleepPods.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(sleep_pods)
 			continue
+		if BoozerFront.takes_slot(side, slot):
+			var boozer := BoozerFront.new()
+			boozer.name = "BaselineBoozer"
+			boozer.position = Vector3(BoozerFront.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(boozer)
+			continue
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			if Vector2i(side, slot) == THUG_ALLEY:
@@ -403,6 +409,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor in front of the sleep pods, where their guard stands.
 		if side == SleepPods.SIDE and absf(spot.x - SleepPods.center_x()) < 4.6:
 			continue
+		# Nor on the Boozer's step.
+		if side == BoozerFront.SIDE and absf(spot.x - BoozerFront.center_x()) < 4.6:
+			continue
 		MegablockKit.rubbish_pile(root, spot, size, side * 100 + i)
 		_clear(side, spot, 1.5)
 	for px: float in [-16.0, 0.0, 16.0]:
@@ -437,6 +446,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 			continue
 		if side == SleepPods.SIDE and not tall and absf(px - SleepPods.center_x()) < SLOT_WIDTH / 2.0 + 1.0:
 			continue
+		if side == BoozerFront.SIDE and absf(px - BoozerFront.center_x()) < SLOT_WIDTH / 2.0 + 1.0:
+			continue
 		MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
 	for px: float in [-8.0, 8.0]:
 		MegablockKit.wall_decal(root, "leak", Vector3(px, 7.0, PILLAR_Z - 0.61), Vector2(1.0, 4.0), 180.0)
@@ -451,6 +462,9 @@ func _posters(root: Node3D, side: int) -> void:
 		if (side == 0 or side == 2) and absf(px) < 9.0:
 			continue
 		var size := Vector2(_rng.randf_range(0.6, 1.0), _rng.randf_range(0.8, 1.3))
+		# The Boozer's sign is up there.
+		if side == BoozerFront.SIDE and absf(px - BoozerFront.center_x()) < SLOT_WIDTH / 2.0 + 0.5:
+			continue
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		batch.quad(MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95), size, Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02)))
 	batch.build(root, "Posters", false)

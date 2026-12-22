@@ -125,10 +125,12 @@ func _on_descendant_added(node: Node) -> void:
 
 
 ## Puts a part of the character on RENDER_LAYER, and stops the tiny parts
-## casting shadows.
-func _setup_geometry(geometry: GeometryInstance3D) -> void:
-	if not is_instance_valid(geometry) or geometry is Label3D:
+## casting shadows. `node` is untyped as it may have been freed by now: a
+## default garment that NpcOutfit has already swapped out.
+func _setup_geometry(node: Variant) -> void:
+	if not is_instance_valid(node) or node is Label3D:
 		return
+	var geometry := node as GeometryInstance3D
 	geometry.layers = RENDER_LAYER
 	var part := String(geometry.name).to_lower()
 	for small in NO_SHADOW_PARTS:

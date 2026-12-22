@@ -8,8 +8,9 @@ extends Node
 ##
 ## Areas: "megablock" (the ground floor, see Megablock), "wesland" (the
 ## Wesland Working Terminus, see WeslandTerminus), "kings_gym" (the
-## Kronos Kings' gym on Floor 2, see KingsGym) and "laundrette" (Fenn's
-## Wash & Fold on Floor 1, see Laundrette). AreaDoor calls travel().
+## Kronos Kings' gym on Floor 2, see KingsGym), "laundrette" (Fenn's
+## Wash & Fold on Floor 1, see Laundrette) and "baseline_boozer" (the pub on
+## the south concourse, see BaselineBoozer). AreaDoor calls travel().
 ## Other interiors are handed to enter() ready-made, with where leaving puts
 ## the player (the first-floor flats, see ApartmentDoor).
 
@@ -60,6 +61,10 @@ func travel(area: String) -> void:
 			var laundrette := Laundrette.new()
 			laundrette.name = "Laundrette"
 			enter(area, laundrette, Laundrette.TITLE, Laundrette.SUBTITLE, Laundrette.outside(), "Back out onto the gallery")
+		BaselineBoozer.AREA:
+			var boozer := BaselineBoozer.new()
+			boozer.name = "BaselineBoozer"
+			enter(area, boozer, BaselineBoozer.TITLE, BaselineBoozer.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
 		"megablock":
 			leave()
 
