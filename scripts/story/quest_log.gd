@@ -126,6 +126,38 @@ const QUESTS := {
 			},
 		],
 	},
+	# Clearing out the Baseline Boozer's toilets (OutOfOrderQuest, BoozerToilets).
+	"out_of_order": {
+		"title": "Out of order",
+		"stages": [
+			{
+				"id": "go_in",
+				"objective": "Go into the toilets at the back of the Baseline Boozer",
+				"place": "The Baseline Boozer, south concourse",
+				"text": "Goro's toilets have been out of order for a while. The plumbing's the least of it. Something came up through the floor, two of them, and he's bolted the door and turned the jukebox up.\n\nThirty-five Kin to go in and clear them out. He's taken the bolt off. It's the door on the back wall, left of the bar.",
+			},
+			{
+				"id": "clear",
+				"objective": "Kill the two Sub-Rats in the toilets",
+				"place": "The Baseline Boozer's toilets",
+				"text": "Sub-Rats. They've torn the floor open in the far corner and pulled half the wall down for bedding.\n\nThey're low and they're fast. They hiss just before they jump.",
+			},
+			{
+				"id": "report",
+				"objective": "Tell Goro his toilets are clear",
+				"place": "The Baseline Boozer, south concourse",
+				"text": "Two dead Sub-Rats on Goro's tiles. The hole they came up goes down a long way, further than a drain ought to.\n\nThirty-five Kin, he said.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "The Baseline Boozer has toilets again",
+				"rewards": ["35 Kin", "A drink on the house every visit"],
+				"place": "The Baseline Boozer, south concourse",
+				"text": "Goro paid me, and the first one's on the house whenever I'm in. He's bolting a plate over the hole.\n\nOld Tamaki says there are floors under the ground floor, and doors down there with numbers on. I didn't believe him. I've seen the hole now.",
+			},
+		],
+	},
 }
 
 ## The journal the quests are written into, if any.

@@ -29,6 +29,7 @@ const DEPTH := 10.0
 const HEIGHT := 3.1
 const WALL := 0.25
 const DOOR_X := -3.6
+const TOILETS_X := -4.3
 const BAR_X := Vector2(-1.5, 4.7)
 const BAR_Z := -7.4
 const BAR_TOP := 1.1
@@ -53,6 +54,8 @@ const POUR_TIME := 2.2
 ## what's standing on the bar).
 const CUT_OFF := 5.0
 const FLAG_CUT_OFF := "boozer_cut_off"
+## You've had the drink Goro owes you this visit (OutOfOrderQuest).
+const FLAG_HOUSE_DRINK := "boozer_house_drink"
 const FLAG_KENTA := "kenta_suspect"
 const PRICES := {"draft": 2, "sake": 3, "shochu": 4, "water": 1}
 ## Losing this often to Kenta makes you wonder about his dice.
@@ -125,6 +128,8 @@ const REGULARS := [
 	},
 ]
 
+## Set before it's added when you're coming back in from the toilets.
+var from_toilets := false
 var landlord: BoozerPatron
 var patrons: Array[BoozerPatron] = []
 var jukebox: Jukebox
@@ -145,6 +150,8 @@ func _ready() -> void:
 	add_to_group(DialogueBox.ACTION_GROUP)
 	_rng.randomize()
 	_player = get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
+	if not from_toilets:
+		DialogueState.clear_flag(FLAG_HOUSE_DRINK)
 	_build_shell()
 	_build_front_wall()
 	_build_bar()
@@ -165,8 +172,11 @@ func _ready() -> void:
 	_check_cut_off()
 
 
-## Where the player appears: just inside the front door, facing in.
+## Where the player appears: just inside the front door, facing in, or back
+## out of the toilets.
 func arrival() -> Transform3D:
+	if from_toilets:
+		return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(TOILETS_X, 0.1, -DEPTH + 1.4))
 	return global_transform * Transform3D(Basis.IDENTITY, Vector3(DOOR_X, 0.1, -1.5))
 
 
@@ -194,6 +204,12 @@ func dialogue_action(action: String, customer: Node) -> String:
 		return _throw_dice(int(action.trim_prefix("dice_")), customer)
 	if action.begins_with("trouble_"):
 		return events.answer_trouble(action.trim_prefix("trouble_"))
+	if action == "house_draft":
+		if waiting() + _pouring.size() >= MAX_SERVED:
+			DialogueState.clear_flag(FLAG_HOUSE_DRINK)
+			return "house_full"
+		DialogueState.set_flag(FLAG_HOUSE_DRINK)
+		pour("draft")
 	if action == "treat_tamaki":
 		patron("boozer_tamaki").raise_glass()
 		BoozerKit.sound(self, "glass_clink_2", Vector3(3.3, 1.2, -7.0))
@@ -646,7 +662,7 @@ func _build_floor_tables() -> void:
 
 
 ## The dart machine, the jukebox, the datum line, the telly, posters, the
-## portrait and the toilets.
+## portrait and the way to the toilets.
 func _build_walls() -> void:
 	var left := -HALF_WIDTH
 	var iron := FurnitureKit.black_iron()
@@ -657,10 +673,11 @@ func _build_walls() -> void:
 	batch.box_at(BoozerKit.brass(), Vector3(0.012, 0.014, 2.6), Vector3(left + 0.055, 1.0, -8.5), false)
 	glow.box_at(MegablockKit.glow(BoozerKit.TEAL, 0.8), Vector3(0.008, 0.012, 2.6), Vector3(left + 0.054, 1.02, -8.5), false)
 	batch.bevel_box(BoozerKit.brass(), Vector3(0.015, 0.24, 0.42), Transform3D(Basis.IDENTITY, Vector3(left + 0.055, 1.62, -8.5)), 0.004, false)
-	# The toilets' door, welded up.
-	batch.bevel_box(MegablockKit.metal_panel(Color(0.26, 0.28, 0.3)), Vector3(1.05, 2.15, 0.08), Transform3D(Basis.IDENTITY, Vector3(-4.3, 1.075, -DEPTH + 0.07)), 0.015, false)
-	for k in 2:
-		batch.box_at(MegablockKit.hazard_stripes(), Vector3(1.35, 0.14, 0.03), Vector3(-4.3, 0.75 + k * 0.95, -DEPTH + 0.13), false)
+	var toilets := ToiletDoor.new()
+	toilets.name = "ToiletDoor"
+	toilets.position = Vector3(TOILETS_X, 0.0, -DEPTH)
+	add_child(toilets)
+	powered.append_array(toilets.glow)
 	# The barred list, on a sheet of steel.
 	batch.bevel_box(iron, Vector3(0.95, 0.95, 0.03), Transform3D(Basis.IDENTITY, Vector3(-2.6, 1.93, -DEPTH + 0.03)), 0.01, false)
 	# Posters down the right-hand wall, lit from behind, past the booths.
@@ -685,12 +702,9 @@ func _build_walls() -> void:
 	_light_up(glow, "WallGlow")
 	BoozerKit.lettering(self, "基準線", Vector3(left + 0.064, 1.67, -8.5), 90.0, 0.1, Color(0.14, 0.08, 0.03))
 	BoozerKit.text(self, "DATUM  0.00 M", Vector3(left + 0.064, 1.55, -8.5), 90.0, 34, Color(0.14, 0.08, 0.03), false, 0.0016)
-	BoozerKit.lettering(self, "故障中", Vector3(-4.3, 1.27, -DEPTH + 0.12), 0.0, 0.24, Color(0.95, 0.14, 0.1), true).shaded = true
-	BoozerKit.text(self, "OUT OF ORDER SINCE FLOOR 9", Vector3(-4.3, 1.05, -DEPTH + 0.12), 0.0, 34, Color(0.8, 0.76, 0.66))
 	BoozerKit.lettering(self, "出入禁止", Vector3(-2.6, 2.27, -DEPTH + 0.05), 0.0, 0.18, Color(1.0, 0.2, 0.12)).shaded = true
 	BoozerKit.text(self, "HARUO (DEAD)\nBOTH KURODAS\nWHOEVER BIT TAMAKI\nTHE MIDDLE KURODA\nKENTA  KENTA  KENTA", Vector3(-2.6, 1.8, -DEPTH + 0.05), 0.0, 40, Color(0.95, 0.94, 0.88), false, 0.0018)
 	_notice("Read the brass plate", "A survey plate, polished by eighty years of elbows: DATUM 0.00 M. ALL LEVELS TAKEN FROM THIS LINE. Under it somebody has scratched: AND IT'S STILL DOWNHILL FROM HERE.", Vector3(left + 0.5, 0.0, -8.5), Vector3(1.0, 2.0, 1.6))
-	_notice("Try the toilets", "Welded shut. There's a bucket somewhere. You decide you can wait.", Vector3(-4.3, 0.0, -DEPTH + 0.5), Vector3(1.0, 2.0, 0.9))
 	_notice("Read the barred list", "BARRED: Haruo (dead). Both Kurodas. Whoever bit Tamaki. The middle Kuroda. Kenta, crossed out and written back in three times.", Vector3(-2.6, 0.0, -DEPTH + 0.5), Vector3(1.0, 2.0, 0.9))
 	_notice("Look at the portrait", "Crown Prince Ichiro of House Takahashi, issued to every licensed premises. The dust on the glass is thicker than the glass. Somebody still fills the two little cups.", Vector3(left + 0.5, 0.0, -2.35), Vector3(1.0, 2.0, 0.8))
 	jukebox = Jukebox.new()

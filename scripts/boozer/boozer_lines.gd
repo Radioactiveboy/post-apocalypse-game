@@ -28,6 +28,9 @@ const CONVERSATIONS := {
 				{"text": "Why's it called the Baseline?", "next": "name"},
 				{"text": "What's the word in here?", "next": "gossip"},
 				{"text": "What about curfew?", "next": "curfew"},
+				{"text": "What's wrong with the toilets?", "next": "toilets", "unless": "toilets_job"},
+				{"text": "Your toilets are clear.", "next": "toilets_paid", "if": ["toilets_job", "toilets_clear"], "unless": "toilets_paid"},
+				{"text": "I'll have that one on the house.", "next": "house", "do": "house_draft", "if": "toilets_paid", "unless": ["boozer_cut_off", "boozer_house_drink"]},
 				{"text": "I should go.", "next": "bye"},
 			],
 		},
@@ -77,6 +80,47 @@ const CONVERSATIONS := {
 		},
 		"curfew": {
 			"text": "At curfew I bolt the door and this isn't a bar any more, it's friends eating dinner. The wardens know. The wardens drink. Knock, and I'll open.",
+			"choices_from": "menu",
+		},
+		"toilets": {
+			"text": "Officially, plumbing. Between us, something came up through the floor, and it's the size of a dog. Two of them. I shot the bolt and turned the jukebox up. That was nine days ago, and there's only so long a room full of drinkers can hold it.",
+			"choices": [
+				{"text": "I'll clear them out. What's it worth?", "next": "toilets_job"},
+				{"text": "Can't you call someone?", "next": "toilets_call"},
+				{"text": "That sounds like your problem.", "next": "toilets_no"},
+			],
+		},
+		"toilets_call": {
+			"text": "I did. Pest Control say they need a form from Water. Water say it isn't water. The Kings offered to burn it, and I think they meant the bar.",
+			"choices": [
+				{"text": "Fine. I'll do it. What's it worth?", "next": "toilets_job"},
+				{"text": "Good luck with that.", "next": "toilets_no"},
+			],
+		},
+		"toilets_no": {
+			"text": "Yes. It's been said. Bucket's by the crates.",
+			"choices_from": "menu",
+		},
+		"toilets_job": {
+			"text": "Thirty-five Kin, and the first drink's mine every time you walk in. Bolt's off. Back wall, left of the bar. Take this for afterwards. And shut the door behind you, people are eating.",
+			"set": "toilets_job",
+			"give": {"bandage_roll": 1},
+			"quest": ["out_of_order", "go_in"],
+			"choices_from": "menu",
+		},
+		"toilets_paid": {
+			"text": "Both? You're sure? I heard the noise. I told them it was the pipes singing. Here, thirty-five, counted twice. I'll have a plate bolted over that hole by the time you've finished your drink. Which is on me.",
+			"set": "toilets_paid",
+			"give": {"imperial_kin": 35},
+			"quest": ["out_of_order", "done"],
+			"choices_from": "menu",
+		},
+		"house": {
+			"text": ["For the hero of the plumbing. On the bar.", "On me. Don't tell the others, they'll all want rats."],
+			"choices_from": "menu",
+		},
+		"house_full": {
+			"text": "You've three on the bar already. It'll keep. I don't forget a debt.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Mind the step.", "Glass back on the bar.", "Walk safe. Up is that way."]},
