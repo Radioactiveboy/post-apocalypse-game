@@ -188,7 +188,8 @@ func _build_back_wall(batch: MeshBatch) -> void:
 	stencil.pixel_size = 0.004
 	stencil.modulate = Color(0.85, 0.82, 0.7)
 	stencil.outline_size = 0
-	stencil.position = Vector3(BACK_DOOR_X, 1.75, outside + 0.012)
+	# On the wall over the door frame.
+	stencil.position = Vector3(BACK_DOOR_X, BACK_DOOR_HEIGHT + 0.4, outside + 0.012)
 	add_child(stencil)
 	var door := CardLockDoor.new()
 	door.name = "BackDoor"
@@ -378,14 +379,16 @@ func _build_lobby() -> void:
 	for y: float in [0.77, 1.37, 1.97]:
 		_stock_shelf(batch, rack, y)
 	# Welded mesh across its front, padlocked.
-	var cage := rack * Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 1.15, -0.3))
+	var cage := rack * Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 1.15, 0.3))
 	batch.quad(MegablockKit.railing_mesh(), Vector2(2.2, 2.3), cage, Color.WHITE, true)
 	batch.add_solid(Vector3(2.2, 2.3, 0.05), cage)
 	for y: float in [0.0, 2.3]:
-		batch.box(_dark, Vector3(2.25, 0.05, 0.05), rack * Transform3D(Basis.IDENTITY, Vector3(0.0, y + 0.02, -0.3)), false)
+		batch.box(_dark, Vector3(2.25, 0.05, 0.05), rack * Transform3D(Basis.IDENTITY, Vector3(0.0, y + 0.02, 0.3)), false)
 	for x: float in [-1.1, 0.0, 1.1]:
-		batch.box(_dark, Vector3(0.05, 2.3, 0.05), rack * Transform3D(Basis.IDENTITY, Vector3(x, 1.15, -0.3)), false)
-	batch.box(MegablockKit.metal_panel(Color(0.7, 0.6, 0.3)), Vector3(0.08, 0.1, 0.04), rack * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.1, -0.34)), false)
+		batch.box(_dark, Vector3(0.05, 2.3, 0.05), rack * Transform3D(Basis.IDENTITY, Vector3(x, 1.15, 0.3)), false)
+	batch.box(MegablockKit.metal_panel(Color(0.7, 0.6, 0.3)), Vector3(0.08, 0.1, 0.04), rack * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.1, 0.34)), false)
+	# A plate standing on the cage for the lettering.
+	batch.box(_dark, Vector3(0.9, 0.24, 0.03), rack * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.45, 0.3)), false)
 	batch.build(self, "Lobby")
 	var ask := Label3D.new()
 	ask.text = "ASK TO SEE"
@@ -393,7 +396,7 @@ func _build_lobby() -> void:
 	ask.pixel_size = 0.004
 	ask.modulate = Color(0.95, 0.8, 0.5)
 	ask.outline_size = 0
-	ask.position = rack * Vector3(0.0, 2.45, -0.32)
+	ask.position = rack * Vector3(0.0, 2.45, 0.32)
 	ask.rotation.y = -PI / 2.0
 	add_child(ask)
 	MegablockKit.litter(self, Vector3(0.0, 0.0, 2.0), 1.6, 12, 515)
@@ -405,11 +408,13 @@ func _build_lobby() -> void:
 func _build_signs() -> void:
 	var sign_node := MegablockKit.neon_sign(self, Vector3(0.0, 4.6, 0.0), "PAWN BROKERS", Color(1.0, 0.75, 0.2), 180.0, 2.2, true)
 	sign_node.name = "ShopSign"
-	# A painted board over the door.
+	# A painted board over the door, on the front of the night shutter's roll
+	# box (see _build_night_shutter), which would hide it on the wall.
+	var front := -0.66
 	var batch := MeshBatch.new()
-	batch.box(MegablockKit.flat(Color(0.12, 0.05, 0.04), 0.8), Vector3(4.6, 0.5, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.1, -0.04)), false)
-	batch.box(MegablockKit.metal_panel(Color(0.75, 0.6, 0.3)), Vector3(4.7, 0.04, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.36, -0.05)), false)
-	batch.box(MegablockKit.metal_panel(Color(0.75, 0.6, 0.3)), Vector3(4.7, 0.04, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.84, -0.05)), false)
+	batch.box(MegablockKit.flat(Color(0.12, 0.05, 0.04), 0.8), Vector3(4.6, 0.5, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.1, front - 0.025)), false)
+	batch.box(MegablockKit.metal_panel(Color(0.75, 0.6, 0.3)), Vector3(4.7, 0.04, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.36, front - 0.03)), false)
+	batch.box(MegablockKit.metal_panel(Color(0.75, 0.6, 0.3)), Vector3(4.7, 0.04, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.84, front - 0.03)), false)
 	batch.build(self, "Board", false)
 	var board := Label3D.new()
 	board.text = "S. GRUE  -  LOANS  -  GOLD  -  KIN  -  WE BUY ANYTHING"
@@ -417,7 +422,7 @@ func _build_signs() -> void:
 	board.pixel_size = 0.0045
 	board.modulate = Color(0.95, 0.8, 0.45)
 	board.outline_size = 0
-	board.position = Vector3(0.0, 3.1, -0.075)
+	board.position = Vector3(0.0, 3.1, front - 0.055)
 	board.rotation.y = PI
 	add_child(board)
 

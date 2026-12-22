@@ -103,7 +103,7 @@ func _build_hall() -> void:
 	batch.build(self, "Hall")
 
 	# Over the arch: the Terminus sign and an aquila; a banner beside it.
-	MegablockKit.neon_sign(self, Vector3((A_X.x + A_X.y) / 2.0, 5.4, FRONT_Z - 0.1), "WESLAND WORKING TERMINUS", Color(1.0, 0.72, 0.3), 180.0, 0.55)
+	MegablockKit.neon_sign(self, Vector3((A_X.x + A_X.y) / 2.0, 5.4, FRONT_Z), "WESLAND WORKING TERMINUS", Color(1.0, 0.72, 0.3), 180.0, 0.55)
 	var deco := MeshBatch.new()
 	_aquila(deco, Transform3D(Basis(Vector3.UP, PI), Vector3((A_X.x + A_X.y) / 2.0, 7.2, FRONT_Z - 0.06)), 1.4)
 	var hang := Transform3D(Basis(Vector3.UP, PI), Vector3((B_X.x + B_X.y) / 2.0, 5.8, FRONT_Z - 0.04))
@@ -222,7 +222,7 @@ func _build_doors() -> void:
 	batch.box(MegablockKit.glow(Color(1.0, 0.75, 0.35), 2.5), Vector3(w + 0.2, 0.06, 0.06), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.7, 0.14)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(w + 0.5, 0.15, 0.25), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.075, 0.08)), false)
 	_aquila(batch, frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.4, 0.1)), 0.9)
-	MegablockKit.neon_sign(self, Vector3(WESLAND_DOOR_X, LANDING_Y + 4.1, face_z - 0.1), "WESLAND WORKING TERMINUS", Color(1.0, 0.72, 0.3), 180.0, 0.55)
+	MegablockKit.neon_sign(self, Vector3(WESLAND_DOOR_X, LANDING_Y + 4.1, face_z), "WESLAND WORKING TERMINUS", Color(1.0, 0.72, 0.3), 180.0, 0.55)
 	var entrance := AreaDoor.new()
 	entrance.name = "WeslandEntrance"
 	entrance.label = "Enter the Wesland Working Terminus"
@@ -246,7 +246,7 @@ func _build_doors() -> void:
 		plate.outline_size = 0
 		plate.width = 260.0
 		plate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		plate.position = Vector3(x, LANDING_Y + 2.4, face_z - 0.16)
+		plate.position = Vector3(x, LANDING_Y + 2.35, face_z - 0.06)
 		plate.rotation.y = PI
 		add_child(plate)
 		var locked := AreaDoor.new()
@@ -316,7 +316,7 @@ func _build_passage() -> void:
 	label.modulate = Color(0.95, 0.8, 0.5)
 	label.outline_size = 0
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.position = Vector3(cx, GALLERY_Y + 3.2, fz - 0.06)
+	label.position = Vector3(cx, GALLERY_Y + 3.2, FACADE_Z - 0.012)
 	label.rotation.y = PI
 	add_child(label)
 	MegablockKit.litter(self, Vector3(cx, GALLERY_Y, 25.0), 1.5, 14, 933)

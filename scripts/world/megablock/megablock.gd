@@ -85,6 +85,8 @@ const FRONT_STYLES := {
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
 const FOUNTAIN_RADIUS := 6.0
+## Widest a tag on the shop row can be and still fit where it's sprayed.
+const TAG_WIDTH := 2.0
 ## Who stands at each guard post (see _post_guards).
 const GUARD_SCENE := preload("res://scenes/npc/security_officer.tscn")
 
@@ -424,6 +426,7 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 ## Tags, stencils, leaks and rust streaks on the shop row and pillars.
 func _wall_grime(root: Node3D, side: int) -> void:
 	var kinds: Array[String] = ["graffiti_1", "graffiti_2", "graffiti_3", "leak", "rust_streak", "stencil_sector", "leak", "graffiti_2"]
+	var spots := _tag_spots(side)
 	for i in kinds.size():
 		var px := -30.0 + i * 8.0 + _rng.randf_range(-2.0, 2.0)
 		if (side == 0 or side == 2) and absf(px) < 9.0:
@@ -432,14 +435,44 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var tall := kind == "leak" or kind == "rust_streak"
 		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
-		# Nothing low over the Pawn Brokers' windows and door.
-		if side == PawnBrokers.SIDE and not tall and absf(px - (-SHOP_FRONT + SLOT_WIDTH * (PawnBrokers.SLOT + 0.5))) < SLOT_WIDTH / 2.0 + 1.0:
+		if tall:
+			MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
 			continue
-		if side == SleepPods.SIDE and not tall and absf(px - SleepPods.center_x()) < SLOT_WIDTH / 2.0 + 1.0:
+		# Tags go on the nearest bare surface, not across a doorway.
+		var best := -1
+		for k in spots.size():
+			if absf(spots[k].x - px) < (SLOT_WIDTH if best < 0 else absf(spots[best].x - px)):
+				best = k
+		if best < 0:
 			continue
-		MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
+		var spot: Vector3 = spots.pop_at(best)
+		MegablockKit.wall_decal(root, kind, spot, Vector2(minf(size.x, TAG_WIDTH), size.y), 180.0)
 	for px: float in [-8.0, 8.0]:
 		MegablockKit.wall_decal(root, "leak", Vector3(px, 7.0, PILLAR_Z - 0.61), Vector2(1.0, 4.0), 180.0)
+
+
+## Where a tag can go along a side's shop row, low enough to spray: the steel
+## plate over each shop's window, and the wall either side of an alley.
+## Doorways, shutters that roll up and the units with real windows are out.
+func _tag_spots(side: int) -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	for slot in SLOTS:
+		var key := Vector2i(side, slot)
+		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
+		if (side == 0 or side == 2) and slot in HALL_SLOTS:
+			continue
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot):
+			continue
+		if key in ALLEY_SLOTS:
+			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
+			# The thug's alley has its own tag on the left (BackOfHouse.mark_turf).
+			if key != THUG_ALLEY:
+				spots.append(Vector3(cx - out, 1.4, SHOP_FRONT - 0.005))
+			spots.append(Vector3(cx + out, 1.4, SHOP_FRONT - 0.005))
+		elif not FRONT_STYLES.get(key, "plain") in ["boarded", "caged", "burnt"]:
+			# Under the rusted strip across the middle of the plate.
+			spots.append(Vector3(cx + Shop.WINDOW.get_center().x, 1.4, SHOP_FRONT - Shop.PLATE_DEPTH - 0.002))
+	return spots
 
 
 func _posters(root: Node3D, side: int) -> void:
@@ -452,7 +485,10 @@ func _posters(root: Node3D, side: int) -> void:
 			continue
 		var size := Vector2(_rng.randf_range(0.6, 1.0), _rng.randf_range(0.8, 1.3))
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
-		batch.quad(MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95), size, Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02)))
+		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
+		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
+		batch.quad(sheet, size, place)
+		batch.mark_art("poster", sheet, size, place)
 	batch.build(root, "Posters", false)
 
 
@@ -499,7 +535,8 @@ func _build_gate_hall() -> void:
 		MegablockKit.barrel(root, Vector3(bx + side * 1.4, 0.0, 35.6), side * -70.0)
 		MegablockKit.crate(root, Vector3(bx, 0.0, 36.0), side * 12.0)
 	_build_gate_colonnade(root)
-	MegablockKit.neon_sign(root, Vector3(-7.7, 3.2, 39.5), "KINGS TURF", Color(0.9, 0.15, 0.1), 90.0, 2.0)
+	# Sized to fit the wall between two of the colonnade's pillars.
+	MegablockKit.neon_sign(root, Vector3(-7.7, 3.2, 39.5), "KINGS TURF", Color(0.9, 0.15, 0.1), 90.0, 1.25)
 	burn_barrel(root, Vector3(3.6, 0.0, 37.8))
 	MegablockKit.rubbish_pile(root, Vector3(6.4, 0.0, 41.5), 1.3, 7)
 	MegablockKit.rubbish_pile(root, Vector3(-6.2, 0.0, 42.0), 1.0, 8)
@@ -580,7 +617,7 @@ func _holo_advert(root: Node3D, xform: Transform3D, headline: String, strapline:
 	var node := Node3D.new()
 	node.name = "HoloAdvert"
 	node.transform = xform
-	root.add_child(node)
+	root.add_child(node, true)
 	var size := Vector2(3.2, 1.8)
 	var batch := MeshBatch.new()
 	var sheet := MegablockKit.holo_material(color, 0.35).duplicate() as ShaderMaterial
@@ -596,7 +633,9 @@ func _holo_advert(root: Node3D, xform: Transform3D, headline: String, strapline:
 		var label := Label3D.new()
 		label.text = line[0]
 		label.font_size = 96
-		label.pixel_size = line[2]
+		# Never wider than the sheet it's projected on.
+		var wide := ThemeDB.fallback_font.get_string_size(line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
+		label.pixel_size = minf(line[2], (size.x - 0.3) / wide)
 		label.outline_size = 0
 		label.modulate = Color(color.r * 1.8, color.g * 1.8, color.b * 1.8, 0.9)
 		label.position = Vector3(0.0, line[1], 0.02)
@@ -745,6 +784,10 @@ func _build_noodle_stall(pos: Vector3) -> void:
 	for side: float in [-1.0, 1.0]:
 		batch.bevel_box(frame, Vector3(0.1, 0.2, 2.5), Transform3D(Basis.IDENTITY, Vector3(side * 2.35, 3.0, -0.1)), 0.015, false)
 	batch.box(GrimeMaterials.container_metal(Color(0.45, 0.5, 0.45)), Vector3(5.3, 0.05, 2.9), Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(0.0, 3.2, -0.15)), false)
+	# A backboard standing on the fascia for the neon, propped from the roof.
+	batch.bevel_box(frame, Vector3(3.5, 1.06, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.61, 1.12)), 0.015, false)
+	for x: float in [-1.4, 1.4]:
+		batch.rod(FurnitureKit.black_iron(), 0.025, Vector3(x, 3.95, 1.1), Vector3(x, 3.2, 0.3))
 	# Paper lanterns strung along the fascia.
 	var lantern := MegablockKit.glow(Color(1.0, 0.42, 0.22), 1.8)
 	for i in 6:

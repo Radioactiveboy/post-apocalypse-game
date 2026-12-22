@@ -148,7 +148,7 @@ func _build_gallery() -> void:
 	for side: float in [-1.0, 1.0]:
 		batch.box(MegablockKit.metal_panel(Color(0.42, 0.3, 0.22)), Vector3(0.96, 2.5, 0.08), door * _at(Vector3(side * 0.5, 1.25, 0.06)), false)
 	batch.build(self, "Gallery")
-	MegablockKit.neon_sign(self, Vector3(0.0, 3.3, FRONT - 0.1), "WAY OUT", Color(0.4, 1.0, 0.5), 180.0, 0.45)
+	MegablockKit.neon_sign(self, Vector3(0.0, 3.3, FRONT), "WAY OUT", Color(0.4, 1.0, 0.5), 180.0, 0.45)
 
 
 ## Stairs down either end of the gallery, along the side walls.
@@ -347,6 +347,10 @@ func _build_weights() -> void:
 	for k in 3:
 		BrutalistKit.kronos_tank(batch, _at(Vector3(-2.2 + k * 0.7, 0.0, 6.0)), 1.0 + 0.15 * (k % 2))
 	batch.box(_dark, Vector3(2.4, 0.12, 0.9), _at(Vector3(-1.5, 0.06, 6.0)))
+	# A board on two posts behind the tanks for the pump station's sign.
+	batch.box(_dark, Vector3(1.9, 0.85, 0.04), _at(Vector3(-1.5, 2.2, 5.52)), false)
+	for x: float in [-2.3, -0.7]:
+		batch.box(_steel, Vector3(0.06, 2.6, 0.06), _at(Vector3(x, 1.3, 5.47)), false)
 	batch.build(self, "Weights")
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(-1.5, 1.2, 6.0)
@@ -406,7 +410,8 @@ func _build_walls_dressing() -> void:
 	var batch := MeshBatch.new()
 	# The old corporate mural down one long wall, faded, half painted over.
 	var mural := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-HALF + 0.46, 3.0, -8.0))
-	batch.quad(MegablockKit.flat(Color(0.35, 0.5, 0.55), 0.95), Vector2(14.0, 2.4), mural)
+	# (on panels fixed across the pilasters).
+	batch.box(MegablockKit.flat(Color(0.35, 0.5, 0.55), 0.95), Vector3(14.0, 2.4, 0.04), mural * _at(Vector3(0.0, 0.0, -0.02)), false)
 	batch.quad(MegablockKit.flat(Color(0.75, 0.68, 0.45), 0.95), Vector2(14.0, 0.5), mural * _at(Vector3(0.0, -0.95, 0.005)))
 	BrutalistKit.crown_tag(batch, mural * _at(Vector3(3.0, 0.1, 0.01)), 2.4)
 	# Clerestory windows, grimy, high on both long walls.
@@ -429,10 +434,11 @@ func _build_walls_dressing() -> void:
 	var tag := Label3D.new()
 	tag.text = "KINGS LIFT\nRATS PAY"
 	tag.font_size = 90
-	tag.pixel_size = 0.01
+	tag.pixel_size = 0.0068
 	tag.modulate = BrutalistKit.KINGS_RED
 	tag.outline_size = 0
-	tag.position = Vector3(HALF - 0.46, 3.4, -10.0)
+	# Sprayed on the wall between two pilasters.
+	tag.position = Vector3(HALF - 0.012, 3.4, -12.0)
 	tag.rotation.y = -PI / 2.0
 	add_child(tag)
 	GrimeKit.burn_barrel(self, Vector3(-9.0, COURT_Y, -22.0))

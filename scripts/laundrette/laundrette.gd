@@ -151,7 +151,12 @@ static func build_front(level: Node3D) -> Node3D:
 	for k in 3:
 		batch.box(dark, Vector3(0.05, 1.5, 0.05), Transform3D(Basis.IDENTITY, Vector3(win_x0 + win_w * (k + 1) / 4.0, win.y, wz - 0.03)), false)
 	# The Kings' crown sprayed on the pier beside the door: paid up, mostly.
-	BrutalistKit.crown_tag(batch, Transform3D(out, Vector3(x0 + 0.5, y + 1.5, z - 0.11)), 0.45)
+	var pier := Vector2(x0 + 0.16, FRONT_DOOR_X - 0.55)
+	var pier_x := (pier.x + pier.y) / 2.0
+	batch.box(frame_paint, Vector3(pier.y - pier.x, 2.4, 0.2), Transform3D(Basis.IDENTITY, Vector3(pier_x, y + 1.2, z + 0.02)), false)
+	BrutalistKit.crown_tag(batch, Transform3D(out, Vector3(pier_x, y + 1.5, z - 0.08)), 0.36)
+	# A steel box off the hab front for the neon to bolt to.
+	batch.box(dark, Vector3(2.95, 0.42, 0.26), Transform3D(Basis.IDENTITY, Vector3(FRONT_X + 0.2, y + 3.0, z - 0.01)), false)
 	batch.build(root, "Shopfront", false)
 	_front_label(root, "WASH 3 KIN  ·  DRY 2 KIN\nSERVICE WASH 6 KIN", Vector3(win.x, y + 1.95, wz - 0.04), 26, Color(1.0, 0.85, 0.5))
 	_front_label(root, "OPEN", Vector3(FRONT_DOOR_X, y + 1.75, z - 0.04), 34, Color(0.4, 1.0, 0.6))
