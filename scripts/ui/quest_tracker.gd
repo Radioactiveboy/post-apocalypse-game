@@ -6,8 +6,10 @@ extends CanvasLayer
 ## - the current quest and its objective in the top right, under the Kin;
 ## - a waypoint diamond over where the objective is, with the distance, held
 ##   to the screen edge (with an arrow) when it's off screen.
+## - Quest Complete when one is finished (QuestComplete); the tracker then
+##   goes back to the last quest still under way, or away.
 ## Call bind() with the player and their QuestLog; whoever drives a quest
-## sets `waypoint` (a world position) or clears it with null.
+## says where its objective is with set_waypoint().
 
 const STING := "res://assets/audio/ui/quest_update.ogg"
 const STING_DB := -4.0
@@ -19,12 +21,14 @@ const ARRIVE_DISTANCE := 3.0
 ## Margin from the screen edge for a waypoint that's off screen.
 const EDGE_MARGIN := 56.0
 
-## Where the current objective is, in world space, or null for nowhere.
-var waypoint: Variant = null
-
 var _player: Node3D
 var _quests: QuestLog
 var _quest_id := ""
+## Quests under way, the one last touched at the end.
+var _recent: Array[String] = []
+## Quest id -> where its objective is, in world space.
+var _waypoints := {}
+var _complete: QuestComplete
 var _tracker: PanelContainer
 var _tracker_title: Label
 var _tracker_objective: Label
@@ -57,11 +61,26 @@ func _ready() -> void:
 	_sound.volume_db = STING_DB
 	add_child(_sound)
 
+	_complete = QuestComplete.new()
+	_complete.name = "QuestComplete"
+	add_child(_complete)
+
+
+## Where `quest_id`'s objective is (a Vector3, world space), or null for
+## nowhere in particular. Shown while it's the quest on screen.
+func set_waypoint(quest_id: String, position: Variant) -> void:
+	if position == null:
+		_waypoints.erase(quest_id)
+	else:
+		_waypoints[quest_id] = position
+
 
 func bind(player: Node3D, quests: QuestLog) -> void:
 	_player = player
 	_quests = quests
+	_complete.bind(player)
 	quests.updated.connect(_on_updated)
+	quests.completed.connect(_on_completed)
 	for id in quests.active():
 		_show_quest(id)
 
@@ -88,6 +107,7 @@ func _update_marker() -> void:
 	var busy := _player_busy()
 	_tracker.visible = _quest_id != "" and not busy
 	var camera := get_viewport().get_camera_3d()
+	var waypoint: Variant = _waypoints.get(_quest_id)
 	if busy or waypoint == null or camera == null:
 		_marker.visible = false
 		return
@@ -120,11 +140,31 @@ func _update_marker() -> void:
 
 
 func _on_updated(quest_id: String, started: bool) -> void:
+	if _quests.is_complete(quest_id):
+		return
 	_show_quest(quest_id)
 	_show_banner("NEW QUEST" if started else "QUEST UPDATED", _quests.title(quest_id), _quests.objective(quest_id))
 
 
+func _on_completed(quest_id: String) -> void:
+	_recent.erase(quest_id)
+	_waypoints.erase(quest_id)
+	if _quest_id == quest_id:
+		if _recent.is_empty():
+			_quest_id = ""
+		else:
+			_show_quest(_recent[-1])
+	if _banner_tween:
+		_banner_tween.kill()
+	_banner.visible = false
+	var rewards := _quests.rewards(quest_id).duplicate()
+	rewards.append("+%d XP" % Progression.XP_REWARDS["quest_stage"])
+	_complete.announce(_quests.title(quest_id), _quests.objective(quest_id), rewards)
+
+
 func _show_quest(quest_id: String) -> void:
+	_recent.erase(quest_id)
+	_recent.append(quest_id)
 	_quest_id = quest_id
 	_tracker_title.text = _quests.title(quest_id).to_upper()
 	_tracker_objective.text = _quests.objective(quest_id)
@@ -134,6 +174,9 @@ func _show_quest(quest_id: String) -> void:
 
 
 func _show_banner(kind: String, title: String, objective: String) -> void:
+	# One piece of news at a time.
+	while _complete.is_busy():
+		await _complete.finished
 	_banner_kind.text = kind
 	_banner_title.text = title.to_upper()
 	_banner_objective.text = objective

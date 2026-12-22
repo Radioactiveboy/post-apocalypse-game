@@ -518,11 +518,12 @@ func get_skeleton() -> Skeleton3D:
 
 
 ## Like play_action(), with a slower blend for calm moves such as crouching
-## down or reaching for something.
-func play_action_smooth(key: String, blend := 0.35) -> void:
+## down or reaching for something. `at_end` goes straight to the clip's last
+## pose and holds it.
+func play_action_smooth(key: String, blend := 0.35, at_end := false) -> void:
 	if _tree == null or not _clips.has(key):
 		return
-	_start_action(key, 1.0, blend)
+	_start_action(key, 1.0, blend, _anim.get_animation(_clips[key]).length - 0.05 if at_end else 0.0)
 
 
 ## Swaps the clip behind a locomotion state ("idle", "walk", "run") for

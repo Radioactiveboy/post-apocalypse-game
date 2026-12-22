@@ -11,6 +11,11 @@ extends Node3D
 ## HOME_DOORS) and is gone for the night. When curfew lifts they come back
 ## out, one by one.
 ##
+## By day some of them keep a round of errands (NpcDay, NpcErrands): shops on
+## the concourse with an NpcInterior get navigation of their own, joined on
+## through the doorway, and a few people sleep at the pods instead of going
+## home.
+##
 ## Add it as the last child of a level, after the level has placed its
 ## spots. Everything happens a frame later, once the level is in the tree.
 
@@ -53,6 +58,7 @@ var _speakers := {}  # Node3D (a body) -> how many have spoken up about it
 var _said := {}  # Node3D (a body) -> lines already said about it
 ## The townsfolk who go home at night, and when each is next due to set off
 ## or come back (seconds; -1 when settled).
+var _routines: Array[NpcRoutine] = []
 var _homebodies: Array[NpcRoutine] = []
 var _due: Array[float] = []
 var _night := false
@@ -67,12 +73,45 @@ func _ready() -> void:
 
 func _setup() -> void:
 	player = get_tree().current_scene.get_node_or_null("Player") as Node3D
-	region = NpcNavigation.bake(self, get_parent(), bounds)
+	var source := NpcNavigation.parse(get_parent())
+	region = NavigationRegion3D.new()
+	region.name = "Navigation"
+	region.navigation_mesh = NpcNavigation.bake_from(source, bounds)
+	add_child(region)
+	for node in get_tree().get_nodes_in_group(NpcInterior.GROUP):
+		if node is NpcInterior and get_parent().is_ancestor_of(node):
+			_open_interior(node, source)
 	for node in get_tree().get_nodes_in_group(SPOT_GROUP):
 		if node is Marker3D and get_parent().is_ancestor_of(node):
 			_spots.append(node)
 	_spawn(NpcCast.atrium())
 	_doors_on_mesh.call_deferred()
+
+
+## Navigation for a room off the concourse, and the way in.
+func _open_interior(interior: NpcInterior, source: NavigationMeshSourceGeometryData3D) -> void:
+	var frame := (interior.get_parent() as Node3D).global_transform
+	var room := NavigationRegion3D.new()
+	room.name = "Interior"
+	room.navigation_mesh = NpcNavigation.bake_from(source, frame * interior.bounds, 0.5, 1.0)
+	add_child(room, true)
+	var doorway := NavigationLink3D.new()
+	doorway.name = "Doorway"
+	doorway.start_position = frame * interior.outside
+	doorway.end_position = frame * interior.inside
+	add_child(doorway, true)
+
+
+## Puts a spot in a shop as it builds: `pos` and `face` in the shop's space.
+static func add_spot(shop: Node3D, task: String, pos: Vector3, look: Vector3) -> Marker3D:
+	var spot := Marker3D.new()
+	spot.name = task.to_pascal_case()
+	spot.position = pos
+	spot.set_meta("task", task)
+	shop.add_child(spot, true)
+	spot.set_meta("face", shop.to_global(look))
+	spot.add_to_group(SPOT_GROUP)
+	return spot
 
 
 func _doors_on_mesh() -> void:
@@ -93,6 +132,11 @@ func _process(delta: float) -> void:
 			_night = night
 			for i in _due.size():
 				_due[i] = randf_range(0.0, LEAVE_SPREAD if night else RETURN_SPREAD)
+				if night and _homebodies[i].in_shop():
+					_due[i] = 0.0  # Before the shutter comes down.
+		if clock:
+			for routine in _routines:
+				routine.check_bed(clock.hour)
 	for i in _due.size():
 		if _due[i] < 0.0:
 			continue
@@ -105,11 +149,25 @@ func _process(delta: float) -> void:
 			continue
 		if not _night:
 			routine.come_back()
-		elif not routine.go_home(_nearest_door(routine.npc.global_position)):
+		elif not routine.go_home(nearest_door(routine.npc.global_position)):
 			_due[i] = 3.0  # Talking: try again in a bit.
 
 
-func _nearest_door(from: Vector3) -> Vector3:
+## True for someone who's up and about but should have gone home by now.
+func is_out_late(routine: NpcRoutine) -> bool:
+	var i := _homebodies.find(routine)
+	return _night and i != -1 and _due[i] < 0.0
+
+
+## The townsperson with this npc_id, or null.
+func person(id: String) -> Npc:
+	for routine in _routines:
+		if is_instance_valid(routine) and routine.npc.npc_id == id:
+			return routine.npc
+	return null
+
+
+func nearest_door(from: Vector3) -> Vector3:
 	var doors := _doors if not _doors.is_empty() else HOME_DOORS
 	var best := doors[0]
 	for door in doors:
@@ -149,6 +207,8 @@ func loiter_point(from: Vector3) -> Dictionary:
 	var map := get_world_3d().navigation_map
 	var picks: Array[Marker3D] = []
 	for spot in _spots:
+		if not bounds.has_point(spot.global_position):
+			continue  # Nobody stands about in a shop's lobby.
 		if Vector2(spot.global_position.x - from.x, spot.global_position.z - from.z).length() < LOITER_MIN_TRIP:
 			continue
 		picks.append(spot)
@@ -251,6 +311,9 @@ func _spawn(people: Array) -> void:
 		routine.town = self
 		routine.likes.assign(entry.get("likes", []))
 		routine.wander_chance = entry.get("wander", 0.25)
+		if entry.has("day"):
+			routine.day = NpcDay.new(entry["day"])
+		_routines.append(routine)
 		var spot: Marker3D = null
 		if entry.has("post"):
 			spot = _first_spot(entry["post"])

@@ -1,15 +1,16 @@
 class_name SecondFloor
 extends Node3D
 ## The Floor 2 gallery right round the atrium, made walkable like the first
-## floor's (FirstFloor): Tower only draws it, so this adds the collision on
-## all four sides (the apartment fronts, the railing, the Floor 3 gallery
-## overhead, the corner ducts and the riser pipes; the floor itself is the
-## slab FirstFloor puts over its gallery) and some lamps. The only way up is
-## the Kronos Kings' stair (KingsStair), which comes out through the west
-## fronts at KingsStair.F2_GAP; Tower leaves the same gap in what it draws.
-## This is the Kings' floor: their crown is sprayed round the door.
+## floor's (FirstFloor): the floor, the apartment fronts, the railing, the
+## Floor 3 gallery overhead, the corner ducts and the riser pipes, and some
+## lamps. Tower draws what you see. Floor 2 is its own area behind a
+## loading screen (FloorTwo builds this, in place over the block); the
+## only way up is the Kronos Kings' stair (KingsStair), whose doors are in
+## the west fronts at KingsStair.F2_GAP, and Tower leaves the same gap in
+## what it draws.
 ##
-## Works in the sides' frames (Megablock.side_frame), like FirstFloor.
+## Works in the sides' frames (Megablock.side_frame) at the block's own
+## heights, like FirstFloor.
 
 const FLOOR_Y := FirstFloor.FLOOR_Y + Megablock.FLOOR_HEIGHT
 const EDGE_Z := Megablock.ATRIUM_HALF
@@ -46,6 +47,9 @@ func _build_side(side: int) -> void:
 	var half := Megablock.ATRIUM_HALF
 	var far := FACADE_Z + FACADE_THICKNESS
 	var batch := MeshBatch.new()
+	# The floor, owning the corner, reaching just past the edge.
+	var lip := EDGE_Z - 0.1
+	batch.add_solid(Vector3(half + far, 0.5, far - lip), Transform3D(Basis.IDENTITY, Vector3((far - half) / 2.0, FLOOR_Y - 0.25, (lip + far) / 2.0)))
 	# The fronts, from the far face of the previous side's to the next
 	# corner, cut where a way leads back into the block.
 	var gaps := openings(side)
