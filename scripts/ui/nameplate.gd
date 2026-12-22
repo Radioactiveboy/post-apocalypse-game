@@ -52,6 +52,7 @@ const FACTIONS := {
 	"kronos_kings": {"color": Color(1.0, 0.64, 0.2), "name": "Kronos Kings"},
 	"local_thugs": {"color": Color(0.95, 0.34, 0.27), "name": "Local thugs"},
 	"wesland": {"color": Color(1.0, 0.45, 0.16), "name": "Wesland security"},
+	"dagbore": {"color": Color(0.90, 0.62, 0.32), "name": "Dagbore Industries"},
 	"vermin": {"color": Color(0.74, 0.72, 0.42), "name": "Vermin"},
 	"recyclers": {"color": Color(0.66, 0.82, 0.34), "name": "Recycler crew"},
 }
@@ -432,6 +433,9 @@ func _draw_emblem(faction: String, c: Vector2, r: float, color: Color) -> void:
 				c + Vector2(-0.8, -0.8) * r, c + Vector2(0.8, -0.8) * r, c + Vector2(0.8, 0.2) * r, c + Vector2(0.0, 1.0) * r, c + Vector2(-0.8, 0.2) * r,
 			]), color)
 			draw_rect(Rect2(c + Vector2(-0.52, -0.42) * r, Vector2(1.04, 0.26) * r), Color(0.05, 0.03, 0.02, color.a))
+		"dagbore":
+			# The bull on the cog, in one colour.
+			DagboreEmblem.draw_badge(self, c, r * 0.72, 0.0, color)
 		"vermin":
 			# Three claw marks.
 			for k in 3:

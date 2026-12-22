@@ -99,6 +99,48 @@ const ATRIUM := [
 		},
 		"voice": {"pitch": 100.0, "vowels": "aoe", "rasp": 0.45, "rate": 1.05},
 	},
+	{
+		# Behind window two in the Dagbore Employment Centre, west side.
+		"id": "thrale", "idle": "Idle_Hands_Behind", "name": "Corvin Thrale", "role": "Intake officer", "faction": "dagbore", "dialogue": "job_clerk", "post": "jobs",
+		"face": {"seed": 47, "race": "caucasian", "age": 0.58},
+		"look": {
+			"outfit": ["toigo_male_suit_3", "shoes03"],
+			"hair": Color(0.38, 0.35, 0.33), "top": Color(0.72, 0.62, 0.52),
+			"height": 1.04, "build": 0.9,
+		},
+		"voice": {"pitch": 104.0, "vowels": "eia", "rasp": 0.08, "rate": 0.9},
+	},
+	# Queueing at the other two windows, which don't open.
+	{
+		"id": "tull", "idle": "Idle_Arms_Crossed", "name": "Tull", "role": "Foundry hand", "dialogue": "job_docked", "post": "jobs_line",
+		"face": {"seed": 63, "race": "african", "age": 0.5},
+		"look": {
+			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "jujube_newsboy_cap"],
+			"hair": Color(0.3, 0.27, 0.25), "top": Color(0.85, 0.72, 0.58), "hat": Color(0.6, 0.5, 0.42),
+			"height": 1.02, "build": 1.1,
+		},
+		"voice": {"pitch": 90.0, "vowels": "aou", "rasp": 0.4, "rate": 0.9},
+	},
+	{
+		"id": "oster", "idle": "Idle", "name": "Bram Oster", "role": "Injured hauler", "dialogue": "job_hurt", "post": "jobs_line",
+		"face": {"seed": 82, "race": "caucasian", "age": 0.78},
+		"look": {
+			"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "toigo_ankle_boots_male", "wdg_scruffy_beard"],
+			"hair": Color(1.2, 1.15, 1.1), "top": Color(0.6, 0.5, 0.42), "legs": Color(0.6, 0.58, 0.52),
+			"height": 0.97, "build": 1.0,
+		},
+		"voice": {"pitch": 106.0, "vowels": "oea", "rasp": 0.35, "rate": 0.8},
+	},
+	{
+		"id": "wick", "idle": "Idle_Check_Watch", "name": "Wick", "role": "Day labourer", "dialogue": "job_hopeful", "post": "jobs_line",
+		"face": {"seed": 14, "race": "asian", "age": 0.12},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes02"],
+			"hair": Color(0.3, 0.27, 0.25), "top": Color(0.7, 0.42, 0.42), "legs": Color(0.55, 0.52, 0.48),
+			"height": 0.95, "build": 0.9,
+		},
+		"voice": {"pitch": 150.0, "vowels": "eia", "rasp": 0.05, "rate": 1.2},
+	},
 ]
 ## Drifters fill out the crowd: random looks and names, shared lines.
 const DRIFTERS := 4

@@ -259,6 +259,14 @@ func _build_shops(root: Node3D, side: int) -> void:
 			sleep_pods.position = Vector3(SleepPods.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(sleep_pods)
 			continue
+		if EmploymentCentre.takes_slot(side, slot):
+			# A double unit: built once, from the first of its slots.
+			if slot == EmploymentCentre.SLOTS[0]:
+				var centre := EmploymentCentre.new()
+				centre.name = "EmploymentCentre"
+				centre.position = Vector3(EmploymentCentre.center_x(), 0.0, SHOP_FRONT)
+				root.add_child(centre)
+			continue
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			if Vector2i(side, slot) == THUG_ALLEY:
@@ -403,6 +411,8 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor in front of the sleep pods, where their guard stands.
 		if side == SleepPods.SIDE and absf(spot.x - SleepPods.center_x()) < 4.6:
 			continue
+		if EmploymentCentre.covers(side, spot.x):
+			continue
 		MegablockKit.rubbish_pile(root, spot, size, side * 100 + i)
 		_clear(side, spot, 1.5)
 	for px: float in [-16.0, 0.0, 16.0]:
@@ -436,6 +446,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		if side == PawnBrokers.SIDE and not tall and absf(px - (-SHOP_FRONT + SLOT_WIDTH * (PawnBrokers.SLOT + 0.5))) < SLOT_WIDTH / 2.0 + 1.0:
 			continue
 		if side == SleepPods.SIDE and not tall and absf(px - SleepPods.center_x()) < SLOT_WIDTH / 2.0 + 1.0:
+			continue
+		if EmploymentCentre.covers(side, px):
 			continue
 		MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
 	for px: float in [-8.0, 8.0]:
