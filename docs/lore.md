@@ -190,6 +190,10 @@ month: right now, the Kronos Kings.
   The Kings collect from him like everyone else. Old Tamaki says the cellar
   stairs go down eleven floors, to doors with numbers that count up
   *(placeholder)*.
+- Round the corner from the sleep pods, on the east side, is Arata Denki
+  (Arata Electric). Jiro Arata is the fourth of his family to keep the
+  counter *(placeholder)*. He pays two of the Kronos Kings to come when his
+  alarm rings.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Something

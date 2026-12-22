@@ -1,7 +1,7 @@
 class_name DialogueLibrary
 extends RefCounted
 ## Every conversation in the game, by id (the Baseline Boozer's are in
-## BoozerLines). An NPC's `dialogue_id` picks one.
+## BoozerLines, Jiro Arata's in ArataLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1103,6 +1103,7 @@ const BARKS := {
 	"wesland_guard": ["Move along.", "Keep the stairway clear.", "Papers ready for the clerk."],
 	"wesland_clerk": ["Next.", "Form 7-Gamma is the blue one.", "Take a number."],
 	"pawnbroker": ["Hands where I can see them.", "We buy anything. Almost.", "Don't tap the glass."],
+	"electrician": ["Cells! Fuses! Dead radios raised!", "Don't touch the mat.", "It isn't broken. It's resting."],
 	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
 	"job_clerk": ["Window two is open.", "New hands this way.", "There is a place for you."],
 	"job_docked": ["One shift. That's all I want back.", "That blind's painted on, I swear."],
@@ -1114,7 +1115,10 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	return CONVERSATIONS.get(id, BoozerLines.CONVERSATIONS.get(id, {}))
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS]:
+		if lines.has(id):
+			return lines[id]
+	return {}
 
 
 static func random_bark(id: String) -> String:

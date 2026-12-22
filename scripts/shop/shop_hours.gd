@@ -9,6 +9,10 @@ extends Node
 ## Make the shop's shutters `scripted` RollerShutters, then add one of these
 ## as a child of the shop's Node3D with them in `shutters`.
 
+## The shop has opened (true) or shut (false), once its shutters are moving.
+## Also sent as the level starts.
+signal changed(open: bool)
+
 const GROUP := "shop_hours"
 ## How often a shutter waiting on the player looks again, in seconds.
 const RETRY := 0.5
@@ -97,6 +101,7 @@ func _set_open(open: bool, animate: bool) -> void:
 	if door:
 		door.locked_message = _door_message if open else door_shut_message
 		door.label = _door_label if open else "Try the door"
+	changed.emit(open)
 
 
 func _player_in_the_way() -> bool:

@@ -11,7 +11,8 @@ extends RefCounted
 ## "closed" is what the keeper says if asked to trade while the shop's shut
 ## for curfew (ShopHours).
 ## `buys` lists item kinds: "food", "drink", "medical", "scrap", "clothes",
-## "weapons", "goods" (anything else with a value), or "all".
+## "weapons", "goods" (anything else with a value), or "all"; or single items
+## by id.
 
 const KIN := "imperial_kin"
 
@@ -92,6 +93,22 @@ const DEFS := {
 		"broke": "Longevity is an investment. Do return when you have something to invest.",
 		"closed": "The dispensary is closed for curfew. Do try to survive until morning.",
 	},
+	# Batteries and bits, next to the sleep pods (ArataDenki).
+	"electrics": {
+		"title": "Arata Denki",
+		"kicker": "Parts, cells and repairs",
+		"keeper": "Jiro Arata",
+		"stock": {"batteries": 8, "fuse_pack": 6, "copper_coil": 5, "circuit_board": 3, "soldering_iron": 1, "pocket_vox": 2, "data_slate": 1, "wrist_chrono": 1},
+		"markup": 1.2,
+		"buys": ["scrap", "batteries", "fuse_pack", "copper_coil", "circuit_board", "soldering_iron", "pocket_vox", "data_slate", "wrist_chrono"],
+		"rate": 0.5,
+		"greeting": "Everything here works. If it doesn't work, it's parts. Parts always work.",
+		"bought": ["Tested this morning. Twice.", "Keep it dry. Keep yourself dry too, while you're holding it.", "Good. That one was starting to hum at me."],
+		"sold": ["Hm. There's a good capacitor in that.", "I'll have it singing by first shift.", "Somebody has been inside this with a spoon."],
+		"refuse": "Does it take a current? No? Then what would I do with it?",
+		"broke": "No Kin, no current. Even the Tree has to be plugged in.",
+		"closed": "Shut for curfew. Come back when the lights are up.",
+	},
 }
 
 ## Trader id -> {item id: count}, made from DEFS the first time it's asked for.
@@ -162,7 +179,7 @@ static func buys(trader: String, id: String) -> bool:
 	if Items.value(id) <= 0 or id == KIN:
 		return false
 	var kinds: Array = DEFS.get(trader, {}).get("buys", [])
-	return "all" in kinds or kind(id) in kinds
+	return "all" in kinds or kind(id) in kinds or id in kinds
 
 
 ## The broad kind of an item, for what traders will buy.

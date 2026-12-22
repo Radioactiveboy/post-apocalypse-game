@@ -18,6 +18,7 @@ RAW = "/tmp/item-icons-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "items")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
 ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "draft_bottle", "shochu", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter", "kronos", "kings_dues", "cable_loom", "flashlight", "batteries",
+         "fuse_pack", "copper_coil", "circuit_board", "soldering_iron", "pocket_vox",
          "hydrasol", "moramend", "vigoril", "numbrel", "renewal_serum",
          "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots",
          "shiv", "lead_pipe", "meat_cleaver", "pipe_wrench", "nail_bat", "scaffold_pole"]
@@ -46,6 +47,11 @@ NAMES = {
     "renewal_serum": "Renewal serum",
     "flashlight": "Flashlight",
     "batteries": "Batteries",
+    "fuse_pack": "Ceramic fuses",
+    "copper_coil": "Copper coil",
+    "circuit_board": "Circuit board",
+    "soldering_iron": "Soldering iron",
+    "pocket_vox": "Pocket vox",
     "kings_rag": "Blood-red rag",
     "stained_sweater": "Stained sweater",
     "knuckle_wraps": "Knuckle wraps",
