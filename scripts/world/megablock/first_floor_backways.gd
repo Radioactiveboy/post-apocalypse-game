@@ -398,7 +398,7 @@ func _dead_end(i: int) -> void:
 	batch.box(_dark, Vector3(0.1, 1.2, 1.4), Transform3D(Basis.IDENTITY, Vector3(x + 0.05, Y + 1.3, z)), false)
 	batch.box(_rust, Vector3(0.06, 0.9, 1.1), Transform3D(Basis(Vector3.FORWARD, 0.0), Vector3(x + 0.13, Y + 1.3, z)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(0.05, 0.12, 1.4), Transform3D(Basis.IDENTITY, Vector3(x + 0.12, Y + 1.95, z)), false)
-	var label := _plate("REFUSE CHUTE 1-E\nDO NOT FEED BODIES", Vector3(x + 0.12, Y + 2.25, z), 90.0)
+	var label := _plate("REFUSE CHUTE 1-E\nDO NOT FEED BODIES", Vector3(x, Y + 2.25, z), 90.0)
 	label.modulate = Color(0.9, 0.75, 0.5)
 	MegablockKit.rubbish_pile(_roots[i], Vector3(x + 1.2, Y, z + 0.5), 0.9, 77)
 

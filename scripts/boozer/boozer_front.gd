@@ -158,6 +158,7 @@ func _build_signs() -> void:
 	mark.rod(MegablockKit.glow(BoozerKit.TEAL, 0.9), 0.025, at + Vector3(-1.75, -0.62, -0.05), at + Vector3(1.75, -0.62, -0.05), true)
 	for x: float in [-0.7, 0.7]:
 		mark.box_at(_iron, Vector3(0.05, 2.3, 0.05), at + Vector3(x, 0.0, 0.08), false)
+	mark.cylinder(_iron, 0.84, 0.03, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at + Vector3(0.0, 0.0, 0.03)), true, false, 40)
 	# The tall box sign, square on to people coming along the concourse.
 	var box := Vector3(3.35, 5.75, -0.75)
 	mark.bevel_box(_iron, Vector3(0.24, 3.7, 0.94), Transform3D(Basis.IDENTITY, box), 0.02, false)

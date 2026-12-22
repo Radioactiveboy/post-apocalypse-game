@@ -6,8 +6,16 @@ extends Node3D
 ## shutting and the Kings' night crew coming out (NightProwlers).
 
 
+## The save being carried on, or {} for a new run (SaveGame).
+var _save := {}
+
+
 func _ready() -> void:
 	InputSetup.register()
+	_save = SaveGame.begin_run()
+	if not _save.is_empty():
+		# Before anything looks at the player or their quests.
+		$Player.load_state(_save["player"])
 	# First, so the shops find it as they're built.
 	_add_clock()
 	_add_level()
@@ -24,14 +32,28 @@ func _ready() -> void:
 	_add_area_loader()
 	_add_tipsy()
 	_add_pause_menu()
+	_add_auto_save()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
+	if not _save.is_empty():
+		var restorer := SaveRestorer.new(_save, $Player)
+		restorer.name = "SaveRestorer"
+		add_child(restorer)
+
+
+## Saves by itself now and then (AutoSave).
+func _add_auto_save() -> void:
+	var saver := AutoSave.new()
+	saver.name = "AutoSave"
+	add_child(saver)
+	saver.bind($Player, $AreaLoader)
 
 
 ## The time of day and the curfew (HiveClock).
 func _add_clock() -> void:
 	var clock := HiveClock.new()
 	clock.name = "HiveClock"
+	clock.start_hour = _save.get("hour", clock.start_hour)
 	add_child(clock)
 
 

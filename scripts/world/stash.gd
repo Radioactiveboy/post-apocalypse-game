@@ -25,6 +25,7 @@ var picked := false
 
 
 func _ready() -> void:
+	add_to_group(SaveGame.GROUP)
 	monitoring = false
 	var shape := SphereShape3D.new()
 	shape.radius = 0.6
@@ -32,6 +33,27 @@ func _ready() -> void:
 	collision.shape = shape
 	collision.position.y = 0.3
 	add_child(collision)
+
+
+func save_key() -> String:
+	return SaveGame.place_key("stash:" + label, self)
+
+
+## Only once it's been touched, so the rest follow the game as it changes.
+func save_state() -> Dictionary:
+	if not searched and not picked:
+		return {}
+	return {"contents": contents.duplicate(), "locked": locked, "searched": searched, "picked": picked}
+
+
+func load_state(state: Dictionary) -> void:
+	contents = (state["contents"] as Dictionary).duplicate()
+	for id: String in contents.keys():
+		if not Items.DEFS.has(id):
+			contents.erase(id)
+	locked = state["locked"]
+	searched = state["searched"]
+	picked = state["picked"]
 
 
 ## The name with a capital, for menu headings.

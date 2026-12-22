@@ -204,6 +204,14 @@ func play_action(key: String, speed := 1.0) -> void:
 	_start_action(key, speed, ACTION_BLEND)
 
 
+## Goes straight to the end of a one-shot action and holds it (a body that
+## fell some time ago).
+func hold_end(key: String) -> void:
+	if _tree == null or not _clips.has(key):
+		return
+	_start_action(key, 1.0, 0.0, maxf(_anim.get_animation(_clips[key]).length - 0.05, 0.0))
+
+
 ## Turns the body to face a world-space direction at once (to throw a punch
 ## where the camera looks).
 func snap_facing(direction: Vector3) -> void:

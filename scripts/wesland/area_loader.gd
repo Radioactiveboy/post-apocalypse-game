@@ -21,12 +21,16 @@ const GROUP := "area_loader"
 const INTERIOR_ORIGIN := Vector3(400.0, 0.0, 400.0)
 ## The shortest a loading card stays up, so it reads as a place change.
 const MIN_LOAD_TIME := 1.1
+## This far below an interior built in place (m) is out of it.
+const DROP := 2.0
 
 signal area_changed(area: String)
 
 var player: CharacterBody3D
 var megablock: Node3D
 var current := "megablock"
+## The name of the interior the player is in, as on its loading card.
+var current_title := ""
 
 var _screen: LoadingScreen
 var _interior: Node3D
@@ -76,6 +80,31 @@ func travel(area: String) -> void:
 			leave()
 
 
+## Moving between areas right now.
+func is_busy() -> bool:
+	return _busy
+
+
+## True if `node` is part of the interior the player is in.
+func is_inside(node: Node) -> bool:
+	return _interior != null and _interior.is_ancestor_of(node)
+
+
+## Where leaving the current interior puts the player (world space).
+func way_out() -> Transform3D:
+	return _outside
+
+
+## Into the area a save was made in, by its name in `current` (SaveRestorer).
+func go_back_to(area: String) -> void:
+	for node in megablock.find_children("*", "", true, false):
+		var door := node as ApartmentDoor
+		if door and Apartments.area_name(door.unit_id) == area:
+			door.enter()
+			return
+	travel(area)
+
+
 ## Takes the player into `interior` (not yet in the tree; it must have an
 ## arrival() -> Transform3D for where they appear), named `area`, behind a
 ## loading card reading `title` and `subtitle`. Leaving puts them at
@@ -88,6 +117,7 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	player.set("input_locked", true)
 	_outside = outside
 	_leaving = leaving
+	current_title = title
 	await _screen.show_card(title, subtitle)
 	var started := Time.get_ticks_msec()
 	_screen.progress(0.35, 0.3)
@@ -139,12 +169,20 @@ func _arrive(area: String) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# Died inside (respawning puts the player back at the gate): bring the
-	# megablock back without a loading card.
-	if current != "megablock" and not _busy and _interior and not _in_place and player.global_position.distance_to(_interior.global_position) > 200.0:
+	# Died inside (respawning puts the player back at the gate), or dropped
+	# off Floor 2: bring the megablock back without a loading card.
+	if current != "megablock" and not _busy and _interior and _is_outside():
 		_leave_interior()
 		current = "megablock"
 		area_changed.emit(current)
+
+
+## The player's got out of the interior without using its door.
+func _is_outside() -> bool:
+	if _in_place:
+		var arrival: Transform3D = _interior.call("arrival")
+		return player.global_position.y < arrival.origin.y - DROP
+	return player.global_position.distance_to(_interior.global_position) > 200.0
 
 
 func _leave_interior() -> void:

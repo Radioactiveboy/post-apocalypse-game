@@ -39,6 +39,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	add_to_group(SaveGame.GROUP)
 	monitoring = false
 	var shape := SphereShape3D.new()
 	shape.radius = 0.75
@@ -77,6 +78,23 @@ func interact(player: Node) -> void:
 		player.message.emit("You need a new length of cable. Crake might have some.")
 		return
 	_mend(player)
+
+
+func save_key() -> String:
+	return SaveGame.place_key("cable", self)
+
+
+func save_state() -> Dictionary:
+	return {"mended": true} if is_mended else {}
+
+
+func load_state(state: Dictionary) -> void:
+	if is_mended or not state.get("mended", false):
+		return
+	is_mended = true
+	_broken.queue_free()
+	_broken = null
+	_build_new()
 
 
 func _mend(player: Node) -> void:

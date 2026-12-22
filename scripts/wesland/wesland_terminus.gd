@@ -185,8 +185,8 @@ func _build_lobby() -> void:
 	GrimeKit.model(self, "WetFloorSign_01", Vector3(1.6, 0.0, 11.0), 30.0)
 	# Big lettering over the turnstile, and the queue display.
 	_sign("WESLAND WORKING TERMINUS", Vector3(0.0, 2.88, DIVIDE_Z + 1.46), 0.0, 44, Color(0.95, 0.78, 0.45))
-	_sign("LABOUR IS PRAYER", Vector3(0.0, 3.85, DIVIDE_Z + 1.37), 0.0, 30, Color(0.75, 0.68, 0.55))
-	FurnitureKit.wall_screen(self, Vector3(-4.2, 3.0, DIVIDE_Z + 0.15), 0.0, Vector2(1.2, 0.6), SCREEN_AMBER, "NOW SERVING\n0451", 0.0035)
+	_sign("LABOUR IS PRAYER", Vector3(0.0, 3.85, DIVIDE_Z + 1.32), 0.0, 30, Color(0.75, 0.68, 0.55))
+	FurnitureKit.wall_screen(self, Vector3(-4.2, 3.0, DIVIDE_Z + 0.15), 0.0, Vector2(1.2, 0.6), SCREEN_AMBER, "NOW SERVING\n0451", 0.0026)
 	# The gate's heavy frame, banners of the Terminus either side.
 	FurnitureKit.gate_arch(self, Vector3(0.0, 0.0, DIVIDE_Z + 0.75), GATE_HALF * 2.0, 2.6, 0.0, false)
 	for side: float in [-1.0, 1.0]:
@@ -395,8 +395,8 @@ func _build_back_wall() -> void:
 	batch.build(self, "Cogitators")
 	# A huge banner over the dais.
 	FurnitureKit.banner(self, Vector3(0.0, 4.6, HALL_BACK + 0.12), 0.0, Color(0.42, 0.06, 0.05), Color(0.85, 0.65, 0.25), 3.6, 3.4)
-	_sign("QUOTA IS PIETY", Vector3(0.0, 3.4, HALL_BACK + 0.2), 0.0, 64, Color(0.95, 0.78, 0.45))
-	_sign("THE EMPEROR'S LEDGER MUST BALANCE", Vector3(0.0, 2.85, HALL_BACK + 0.2), 0.0, 28, Color(0.85, 0.75, 0.55))
+	_sign("QUOTA IS PIETY", Vector3(0.0, 3.4, HALL_BACK + 0.16), 0.0, 64, Color(0.95, 0.78, 0.45))
+	_sign("THE EMPEROR'S LEDGER MUST BALANCE", Vector3(0.0, 2.85, HALL_BACK + 0.16), 0.0, 28, Color(0.85, 0.75, 0.55))
 	_sign("ERRORS ARE NOTED ON YOUR RECORD", Vector3(HALL_HALF - 0.03, 3.4, -8.0), -90.0, 44, Color(0.85, 0.3, 0.2))
 	_sign("A FULL QUOTA IS A FULL HEART", Vector3(-HALL_HALF + 0.03, 3.4, -8.0), 90.0, 44, Color(0.85, 0.8, 0.65))
 
@@ -467,7 +467,7 @@ func _dress_walls() -> void:
 		GrimeKit.decal(self, "leak", Vector3(side * (LOBBY_HALF - 0.01), 2.8, 6.0), Vector2(1.4, 2.4), rot, true)
 	GrimeKit.junction_box(self, Vector3(HALL_HALF - 0.1, 0.0, -20.0), -90.0, 1)
 	GrimeKit.cable_run(self, Vector3(-HALL_HALF + 0.3, HALL_HEIGHT - 0.3, -19.5), Vector3(HALL_HALF - 0.3, HALL_HEIGHT - 0.3, -19.5), 0.6, 3)
-	GrimeKit.decal(self, "stencil_sector", Vector3(0.0, 1.5, LOBBY_FRONT - 0.01), Vector2(1.6, 1.6), 180.0, true)
+	GrimeKit.decal(self, "stencil_sector", Vector3(0.0, 1.5, LOBBY_FRONT - 0.03), Vector2(1.6, 1.6), 180.0, true)
 	for z: float in [-3.0, -12.0, -20.0]:
 		MegablockKit.decal(self, "dirt", Vector3(0.0, 0.0, z), Vector3(2.6, 0.0, 3.5), z * 10.0)
 	MegablockKit.decal(self, "oil", Vector3(-0.4, 0.0, 6.5), Vector3(1.6, 0.0, 1.2), 25.0)

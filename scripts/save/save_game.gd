@@ -1,0 +1,329 @@
+class_name SaveGame
+extends RefCounted
+## Saving and loading a run (see docs/saving.md). A save is one file in
+## user://saves: a short summary for the menus (place, level, picture), then
+## everything the run needs to carry on.
+##
+## What's in it comes from three places:
+## - the player: Player.save_state(), which asks the inventory, quests and so on;
+## - run-wide state kept in static variables (_capture_statics());
+## - things in the world that change: any node in GROUP, which has
+##       save_key() -> String        a name that's the same every run, or ""
+##       save_state() -> Dictionary  what's changed, or {} for nothing
+##       load_state(state)           puts it back, on a freshly built level
+##   plus items lying about (Pickup).
+##
+## Loading rebuilds the game scene from scratch: prepare() reads the file,
+## World calls begin_run() before it builds anything, and SaveRestorer puts
+## the world's own changes back once it's standing.
+
+const GAME_SCENE := "res://scenes/main.tscn"
+const DIR := "user://saves"
+const MAGIC := "HIVESAVE"
+## Raise this when old saves need converting, and convert them in _upgrade().
+const VERSION := 1
+const GROUP := "saved"
+const AUTO_SLOT := "auto"
+## Where the last run's autosave goes when a new run makes its first.
+const OLD_AUTO_SLOT := "auto_previous"
+const SLOTS: Array[String] = ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5"]
+const THUMBNAIL := Vector2i(256, 144)
+
+## Seconds played in this run, over every sitting (AutoSave counts it).
+static var playtime := 0.0
+## Tells one run's autosaves from another's.
+static var run_id := 0
+## When this run was last saved (Time.get_ticks_msec()), or -1 for not yet.
+static var saved_at := -1
+## A save that's been read and is waiting for the game scene.
+static var _pending := {}
+
+
+# --- Slots ------------------------------------------------------------------------
+
+static func path_of(slot: String) -> String:
+	return "%s/%s.sav" % [DIR, slot]
+
+
+static func title_of(slot: String) -> String:
+	match slot:
+		AUTO_SLOT:
+			return "Autosave"
+		OLD_AUTO_SLOT:
+			return "Autosave, previous run"
+	return slot.capitalize()
+
+
+## A slot's summary, or {} if it's empty. One that can't be read comes back
+## as {"broken": why}.
+static func summary(slot: String) -> Dictionary:
+	if not FileAccess.file_exists(path_of(slot)):
+		return {}
+	return _read(slot, false)
+
+
+static func has_saves() -> bool:
+	return latest_slot() != ""
+
+
+## The slot saved most recently that can be loaded, or "".
+static func latest_slot() -> String:
+	var best := ""
+	var best_time := -1.0
+	for slot: String in [AUTO_SLOT, OLD_AUTO_SLOT] + SLOTS:
+		var info := summary(slot)
+		if info.is_empty() or info.has("broken"):
+			continue
+		if float(info.get("time", 0.0)) > best_time:
+			best_time = float(info.get("time", 0.0))
+			best = slot
+	return best
+
+
+static func delete(slot: String) -> void:
+	if FileAccess.file_exists(path_of(slot)):
+		DirAccess.remove_absolute(path_of(slot))
+
+
+# --- Saving ------------------------------------------------------------------------
+
+## Why the game can't be saved right now, or "" if it can.
+static func blocked_reason(tree: SceneTree) -> String:
+	var player := _player(tree)
+	if player == null:
+		return "There's nothing to save"
+	if (player.get("stats") as SurvivalStats).dead:
+		return "You can't save while you're dead"
+	if PodSleep.asleep:
+		return "You can't save in your sleep"
+	var loader := _loader(tree)
+	if loader and loader.is_busy():
+		return "You can't save on the way somewhere"
+	for enemy in tree.get_nodes_in_group(GameMusic.ENEMY_GROUP):
+		if enemy.has_method("is_engaged") and enemy.call("is_engaged"):
+			return "You can't save in the middle of a fight"
+	for person in tree.get_nodes_in_group(Nameplates.GROUP):
+		if person.has_method("is_engaged"):
+			continue  # Asked above; is_fighting() is also true of one who's down.
+		if person.has_method("is_fighting") and person.call("is_fighting"):
+			return "You can't save in the middle of a fight"
+	return ""
+
+
+## Writes the run to `slot`. Returns "" or what went wrong.
+static func save(tree: SceneTree, slot: String, picture: Image = null) -> String:
+	var reason := blocked_reason(tree)
+	if reason != "":
+		return reason
+	if slot == AUTO_SLOT:
+		_keep_previous_run()
+	var player := _player(tree)
+	var clock := HiveClock.find(tree)
+	var info := {
+		"version": VERSION,
+		"run": run_id,
+		"time": Time.get_unix_time_from_system(),
+		"place": _place(tree, player),
+		"level": (player.get("progression") as Progression).level,
+		"hour": clock.hour if clock else 12.0,
+		"playtime": playtime,
+		"picture": picture.save_jpg_to_buffer(0.8) if picture else PackedByteArray(),
+	}
+	var error := _write(slot, info, _capture(tree, player))
+	if error != OK:
+		push_warning("Couldn't save to %s: %s" % [slot, error_string(error)])
+		return "Couldn't write the save (%s)" % error_string(error).to_lower()
+	saved_at = Time.get_ticks_msec()
+	return ""
+
+
+## The screen as it was last drawn, small, for a save's picture. Null when
+## there's no screen.
+static func take_picture(viewport: Viewport) -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var image := viewport.get_texture().get_image()
+	if image == null or image.is_empty():
+		return null
+	image.convert(Image.FORMAT_RGB8)
+	# The middle of the screen, in the picture's shape.
+	var size := image.get_size()
+	var width := mini(size.x, size.y * THUMBNAIL.x / THUMBNAIL.y)
+	var height := mini(size.y, size.x * THUMBNAIL.y / THUMBNAIL.x)
+	image = image.get_region(Rect2i((size.x - width) / 2, (size.y - height) / 2, width, height))
+	image.resize(THUMBNAIL.x, THUMBNAIL.y, Image.INTERPOLATE_BILINEAR)
+	return image
+
+
+static func _capture(tree: SceneTree, player: Node3D) -> Dictionary:
+	# Interiors keep some things on their own nodes till you leave.
+	tree.call_group("saved_interior", "remember")
+	var loader := _loader(tree)
+	var world := {}
+	for node in tree.get_nodes_in_group(GROUP):
+		if loader and loader.is_inside(node):
+			continue  # Built afresh from the static state when you go in.
+		var key: String = node.call("save_key")
+		if key == "":
+			continue
+		var state: Dictionary = node.call("save_state")
+		if not state.is_empty():
+			world[key] = state
+	var pickups: Array = []
+	for node in tree.get_nodes_in_group(Pickup.GROUP):
+		var pickup := node as Pickup
+		if pickup and not pickup.is_queued_for_deletion():
+			pickups.append([pickup.item_id, pickup.amount, pickup.global_position])
+	var clock := HiveClock.find(tree)
+	return {
+		"playtime": playtime,
+		"run": run_id,
+		"hour": clock.hour if clock else 12.0,
+		"area": loader.current if loader else "megablock",
+		"player": player.call("save_state", loader.way_out() if loader and loader.current != "megablock" else null),
+		"statics": _capture_statics(),
+		"world": world,
+		"pickups": pickups,
+	}
+
+
+## Run-wide state that lives in static variables. Anything added here must
+## be put back in _apply_statics() too, which also clears it for a new run.
+static func _capture_statics() -> Dictionary:
+	return {
+		"flags": DialogueState.flags.duplicate(),
+		"words": DialogueState.words.duplicate(),
+		"apartments": Apartments.state.duplicate(true),
+		"laundrette": Laundrette.state.duplicate(true),
+		"trader_stock": Traders.save_state(),
+		"terminal": TerminalShift.save_state(),
+	}
+
+
+static func _apply_statics(state: Dictionary) -> void:
+	DialogueState.flags = (state.get("flags", {}) as Dictionary).duplicate()
+	DialogueState.words = (state.get("words", {}) as Dictionary).duplicate()
+	Apartments.load_state(state.get("apartments", {}))
+	Laundrette.state = (state.get("laundrette", {}) as Dictionary).duplicate(true)
+	Traders.load_state(state.get("trader_stock", {}))
+	TerminalShift.load_state(state.get("terminal", {}))
+
+
+# --- Loading ------------------------------------------------------------------------
+
+## Forgets any save waiting to load, so the game scene starts a new run.
+static func prepare_new() -> void:
+	_pending = {}
+
+
+## Reads a slot, ready for the game scene to be (re)started. Returns "" or
+## what went wrong, in which case nothing has changed.
+static func prepare(slot: String) -> String:
+	var data := _read(slot, true)
+	if data.is_empty():
+		return "That slot is empty"
+	if data.has("broken"):
+		return data["broken"]
+	_pending = data
+	return ""
+
+
+## The first thing World does: clears what the last run left in static
+## variables and, when loading, puts the save's in their place and hands back
+## the save ({} for a new run). Done here and not in prepare(), as the
+## old scene can still write to them on its way out.
+static func begin_run() -> Dictionary:
+	var data := _pending
+	_pending = {}
+	_apply_statics(data.get("statics", {}))
+	playtime = float(data.get("playtime", 0.0))
+	run_id = int(data.get("run", randi()))
+	saved_at = Time.get_ticks_msec() if not data.is_empty() else -1
+	return data
+
+
+# --- Files ----------------------------------------------------------------------------
+
+## The summary, or with `whole` the run itself; {"broken": why} if it can't
+## be read.
+static func _read(slot: String, whole: bool) -> Dictionary:
+	var file := FileAccess.open(path_of(slot), FileAccess.READ)
+	if file == null:
+		return {}
+	var broken := {"broken": "This save is damaged and can't be loaded"}
+	if file.get_length() < MAGIC.length() + 8 or file.get_buffer(MAGIC.length()).get_string_from_ascii() != MAGIC:
+		return broken
+	var info: Variant = file.get_var()
+	if not info is Dictionary:
+		return broken
+	if int(info.get("version", 0)) > VERSION:
+		return {"broken": "This save is from a newer version of the game"}
+	if not whole:
+		return info
+	var data: Variant = file.get_var()
+	if not data is Dictionary or not (data as Dictionary).has("player"):
+		return broken
+	return _upgrade(data, int(info.get("version", 0)))
+
+
+## Brings a save from an older VERSION up to date.
+static func _upgrade(data: Dictionary, _from: int) -> Dictionary:
+	return data
+
+
+## Written beside the old file and swapped in, so a crash part way leaves the
+## old save alone.
+static func _write(slot: String, info: Dictionary, data: Dictionary) -> Error:
+	var made := DirAccess.make_dir_recursive_absolute(DIR)
+	if made != OK:
+		return made
+	var temp := path_of(slot) + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_buffer(MAGIC.to_ascii_buffer())
+	file.store_var(info)
+	file.store_var(data)
+	var error := file.get_error()
+	file.close()
+	if error != OK:
+		DirAccess.remove_absolute(temp)
+		return error
+	return DirAccess.rename_absolute(temp, path_of(slot))
+
+
+## A new run's first autosave mustn't wipe out the last run's.
+static func _keep_previous_run() -> void:
+	var info := summary(AUTO_SLOT)
+	if info.is_empty() or info.has("broken") or int(info.get("run", run_id)) == run_id:
+		return
+	DirAccess.rename_absolute(path_of(AUTO_SLOT), path_of(OLD_AUTO_SLOT))
+
+
+# --- Helpers ----------------------------------------------------------------------------
+
+## A key for something that stays put: what it is and where, to 10 cm.
+static func place_key(kind: String, node: Node3D) -> String:
+	var at := node.global_position.snappedf(0.1)
+	return "%s@%.1f,%.1f,%.1f" % [kind, at.x + 0.0, at.y + 0.0, at.z + 0.0]
+
+
+static func _player(tree: SceneTree) -> Node3D:
+	return tree.get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
+
+
+static func _loader(tree: SceneTree) -> AreaLoader:
+	return tree.get_first_node_in_group(AreaLoader.GROUP) as AreaLoader
+
+
+## Where the player is, for the menus.
+static func _place(tree: SceneTree, player: Node3D) -> String:
+	var loader := _loader(tree)
+	if loader and loader.current != "megablock":
+		return loader.current_title
+	var y := player.global_position.y
+	if y > KingsStair.TOP_Y - 0.6:
+		return "Happy Heights, Floor 2"
+	if y > FirstFloor.FLOOR_Y - 0.6:
+		return "Happy Heights, Floor 1"
+	return "Happy Heights, ground floor"

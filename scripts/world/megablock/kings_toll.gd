@@ -25,6 +25,7 @@ var _fought := false
 
 
 func _ready() -> void:
+	add_to_group(SaveGame.GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
 	monitoring = false
 	var shape := BoxShape3D.new()
@@ -51,6 +52,18 @@ func marker_position() -> Vector3:
 
 func marker_radius() -> float:
 	return 0.8
+
+
+func save_key() -> String:
+	return "kings_toll"
+
+
+func save_state() -> Dictionary:
+	return {"fought": true} if _fought else {}
+
+
+func load_state(state: Dictionary) -> void:
+	_fought = state.get("fought", false)
 
 
 ## True once the toll's been paid (this visit or an earlier one).
