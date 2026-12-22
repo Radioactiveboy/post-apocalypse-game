@@ -8,7 +8,8 @@ extends Node
 ##
 ## Areas: "megablock" (the ground floor, see Megablock), "wesland" (the
 ## Wesland Working Terminus, see WeslandTerminus), "kings_gym" (the
-## Kronos Kings' gym on Floor 2, see KingsGym) and "laundrette" (Fenn's
+## Kronos Kings' gym on Floor 2, see KingsGym), "floor_two" (the Floor 2
+## gallery, up the Kings' stair, see FloorTwo) and "laundrette" (Fenn's
 ## Wash & Fold on Floor 1, see Laundrette). AreaDoor calls travel().
 ## Other interiors are handed to enter() ready-made, with where leaving puts
 ## the player (the first-floor flats, see ApartmentDoor).
@@ -32,6 +33,8 @@ var _busy := false
 ## Where leaving the current interior puts the player, and the card's line.
 var _outside := Transform3D.IDENTITY
 var _leaving := ""
+## The current interior is built in place, over the block (see enter()).
+var _in_place := false
 
 
 func _ready() -> void:
@@ -56,6 +59,10 @@ func travel(area: String) -> void:
 			var gym := KingsGym.new()
 			gym.name = "KingsGym"
 			enter(area, gym, KingsGym.TITLE, KingsGym.SUBTITLE, _outside_gym(), "Leaving the Kings' gym")
+		FloorTwo.AREA:
+			var floor_two := FloorTwo.new()
+			floor_two.name = "FloorTwo"
+			enter(area, floor_two, FloorTwo.TITLE, FloorTwo.SUBTITLE, _outside_floor_two(), "Back down the Kings' stair")
 		Laundrette.AREA:
 			var laundrette := Laundrette.new()
 			laundrette.name = "Laundrette"
@@ -79,12 +86,18 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	await _screen.show_card(title, subtitle)
 	var started := Time.get_ticks_msec()
 	_screen.progress(0.35, 0.3)
-	_set_megablock_active(false)
+	# Most interiors are built off at INTERIOR_ORIGIN with the block hidden;
+	# one with in_place() (FloorTwo) goes where it stands, the block drawn
+	# round it.
+	_in_place = interior.has_method("in_place") and interior.call("in_place")
+	if not _in_place:
+		_set_megablock_active(false)
 	await get_tree().process_frame
 	_interior = interior
-	_interior.position = INTERIOR_ORIGIN
+	_interior.position = Vector3.ZERO if _in_place else INTERIOR_ORIGIN
 	get_parent().add_child(_interior)
-	_set_indoor_atmosphere(true)
+	if not _in_place:
+		_set_indoor_atmosphere(true)
 	await _screen.progress(0.8, 0.35)
 	var arrival: Transform3D = _interior.call("arrival")
 	_place_player(arrival)
@@ -123,7 +136,7 @@ func _arrive(area: String) -> void:
 func _physics_process(_delta: float) -> void:
 	# Died inside (respawning puts the player back at the gate): bring the
 	# megablock back without a loading card.
-	if current != "megablock" and not _busy and _interior and player.global_position.distance_to(_interior.global_position) > 200.0:
+	if current != "megablock" and not _busy and _interior and not _in_place and player.global_position.distance_to(_interior.global_position) > 200.0:
 		_leave_interior()
 		current = "megablock"
 		area_changed.emit(current)
@@ -133,6 +146,7 @@ func _leave_interior() -> void:
 	if _interior:
 		_interior.queue_free()
 		_interior = null
+	_in_place = false
 	_set_indoor_atmosphere(false)
 	_set_megablock_active(true)
 	# Anyone left open from the interior (a terminal) shouldn't outlive it.
@@ -169,6 +183,12 @@ func _outside_wesland() -> Transform3D:
 func _outside_gym() -> Transform3D:
 	var stair := megablock.get_node_or_null("KingsStair") as KingsStair if megablock else null
 	return stair.gym_exit() if stair else Transform3D.IDENTITY
+
+
+## On the Floor 2 landing of the Kings' stair, inside the Floor 2 doors.
+func _outside_floor_two() -> Transform3D:
+	var stair := megablock.get_node_or_null("KingsStair") as KingsStair if megablock else null
+	return stair.f2_exit() if stair else Transform3D.IDENTITY
 
 
 ## Puts the player at `xform`'s origin with the camera looking along its -Z.
