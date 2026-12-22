@@ -6,6 +6,10 @@ extends Area3D
 ## concourse). The curtain rolls up into its housing, and its collision
 ## slides up with it. It clatters as it rolls, knocks into the housing at the
 ## top and slams onto the floor at the bottom (WorldSounds).
+##
+## A `scripted` shutter belongs to a trading shop (ShopHours): the player
+## can't touch it, it goes up and down with the shop's hours (set_open()),
+## and while it's down it's locked, with `locked_message` when tried.
 
 const ROLL_TIME := 1.6
 ## How much of the curtain stays showing under the housing when open.
@@ -17,6 +21,10 @@ const RATTLE_DB := -4.0
 @export var height := 3.6
 @export var locked := false
 @export var start_open := false
+## Worked by the shop (set_open()), not the player.
+@export var scripted := false
+## Said when the player tries it while it's locked.
+@export var locked_message := "Locked tight. Bolted from the inside."
 
 var is_open := false
 var _roll: Node3D
@@ -57,12 +65,14 @@ func _ready() -> void:
 	MegablockKit.shutter_housing(self, Vector3(0.0, height, 0.0), width, 0.0, height)
 	_sound = WorldSounds.emitter(self, ROLL_DB, height * 0.7, 35.0)
 	_sound.position.z = 0.2
-	if start_open:
+	if start_open or is_open:
 		is_open = true
 		_apply(1.0)
 
 
 func prompt() -> String:
+	if scripted and is_open:
+		return ""
 	if locked:
 		return "[E] Try shutter"
 	return "[E] Lower shutter" if is_open else "[E] Raise shutter"
@@ -79,14 +89,37 @@ func marker_position() -> Vector3:
 func interact(player: Node) -> void:
 	if locked:
 		if player.has_signal("message"):
-			player.message.emit("Locked tight. Bolted from the inside.")
+			player.message.emit(locked_message)
 		var rattle := create_tween()
 		for i in 3:
 			rattle.tween_property(_roll, "position:z", 0.03, 0.04)
 			rattle.tween_property(_roll, "position:z", 0.0, 0.04)
 		_play(WorldSounds.one("shutter_rattle"), RATTLE_DB)
 		return
-	is_open = not is_open
+	if scripted:
+		return
+	_roll_to(not is_open)
+
+
+## Raises or lowers it, rolling (with its sound) or, with `animate` off,
+## straight away. Locked while it's down if `scripted`.
+func set_open(open: bool, animate := true) -> void:
+	if scripted:
+		locked = not open
+	if open == is_open:
+		return
+	if not animate or not is_inside_tree():
+		is_open = open
+		if _tween:
+			_tween.kill()
+		if _roll:
+			_apply(1.0 if open else 0.0)
+		return
+	_roll_to(open)
+
+
+func _roll_to(open: bool) -> void:
+	is_open = open
 	if _tween:
 		_tween.kill()
 	_tween = create_tween()

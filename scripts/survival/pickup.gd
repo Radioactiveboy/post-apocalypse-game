@@ -42,6 +42,8 @@ func prompt() -> String:
 static func build_visual(item_id: String) -> Node3D:
 	if item_id == "straw_hat":
 		return GearVisuals.make_straw_hat()
+	if Weapons.is_weapon(item_id) and Weapons.mesh(item_id):
+		return _weapon_visual(item_id)
 	var def: Dictionary = Items.DEFS.get(item_id, {})
 	var material := StandardMaterial3D.new()
 	material.albedo_color = def.get("color", Color.WHITE)
@@ -160,3 +162,16 @@ static func _kin_visual(material: StandardMaterial3D) -> Node3D:
 	loose.rotation = Vector3(0.0, 0.3, 1.2)
 	root.add_child(loose)
 	return root
+
+
+## A weapon lying on its side, centred so it spins about its middle.
+static func _weapon_visual(item_id: String) -> Node3D:
+	var model := Weapons.make_model(item_id)
+	var centre := model.mesh.get_aabb().get_center()
+	model.position = -centre
+	var flat := Node3D.new()
+	flat.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	flat.add_child(model)
+	var holder := Node3D.new()
+	holder.add_child(flat)
+	return holder

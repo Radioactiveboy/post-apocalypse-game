@@ -35,6 +35,13 @@ var environment: Environment
 var sun: DirectionalLight3D
 var screen: ScreenEffects
 var current: AtmospherePreset
+## How far into the night it is outdoors, 0 by day to 1 at dead of night
+## (HiveClock sets it through set_night). Blends the mood towards
+## AtmospherePreset.nightfall(); lamps and neon keep their own light.
+var night := 0.0
+## Inside an interior (AreaLoader): no sun or sky light through the walls,
+## thinner fog, and the night outside doesn't reach in.
+var indoors := false
 
 var _audio: AmbientAudio
 var _camera_dust: DustMotes
@@ -78,9 +85,11 @@ func _process(_delta: float) -> void:
 			_camera_dust.global_position = camera.global_position
 
 
-## Applies a preset straight away.
+## Applies a preset straight away (darkened for the time of night).
 func apply(preset: AtmospherePreset) -> void:
 	current = preset
+	if night > 0.0 and not indoors:
+		preset = AtmospherePreset.mix(preset, AtmospherePreset.nightfall(preset), night)
 	var sky_material := environment.sky.sky_material as ProceduralSkyMaterial
 	sky_material.sky_top_color = preset.sky_top
 	sky_material.sky_horizon_color = preset.sky_horizon
@@ -113,6 +122,33 @@ func apply(preset: AtmospherePreset) -> void:
 	environment.glow_intensity = preset.glow_intensity
 	environment.glow_bloom = preset.glow_bloom
 	screen.apply(preset)
+
+	sun.visible = not indoors
+	if indoors:
+		environment.fog_density *= 0.35
+		environment.fog_height_density = 0.0
+		environment.ambient_light_sky_contribution = 0.0
+		environment.ambient_light_energy = 0.5
+		environment.volumetric_fog_density *= 0.4
+
+
+## Sets how dark it is outdoors (0 day .. 1 night), see `night`.
+func set_night(amount: float) -> void:
+	amount = clampf(amount, 0.0, 1.0)
+	if is_equal_approx(amount, night):
+		return
+	night = amount
+	if _tween and _tween.is_running():
+		return  # The blend picks it up on its next step.
+	apply(current)
+
+
+## Going into an interior or back out (AreaLoader), see `indoors`.
+func set_indoors(on: bool) -> void:
+	if on == indoors:
+		return
+	indoors = on
+	apply(current)
 
 
 ## Sets the graphics preset: "high" is the full look, "medium" drops the

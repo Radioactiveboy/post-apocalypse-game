@@ -1,6 +1,6 @@
 # Hive City - The Thirteenth Son
 
-A 3D survival game set in the hive cities of Ichirio Prime, built in [Godot 4.8](https://godotengine.org/) with GDScript.
+A 3D survival game set in the hive cities of Ichiro Prime, built in [Godot 4.8](https://godotengine.org/) with GDScript.
 
 ## Play the current build
 
@@ -23,6 +23,28 @@ opens the search menu on containers and bodies,
 switch tabs). Left click punches: a jab, then a cross if you click again
 quickly. Each punch costs stamina. A training dummy stands just inside the
 gate hall barricade to practise on.
+
+## Melee weapons
+
+Six scavenged weapons fight alongside your fists, each with its own model,
+backpack icon and pair of moves that chain into a combo like the jab and
+cross. Wield one from the backpack (it goes in the Weapon slot on the
+Equipment tab) and left click swings it instead of punching; put it away to
+go back to bare hands. They hit harder and reach further than a fist, but
+cost more stamina, the heavy ones most of all.
+
+| Weapon | Moves | Damage | Where to find one |
+| --- | --- | --- | --- |
+| Shiv | quick stab, ripping slash | 14-18 | Grue's Pawn Brokers; the stash crate in apartment 1-08 |
+| Lead pipe | forehand swing, backhand | 18-20 | Grue's; the boiler crew's tool locker on Floor 1 |
+| Meat cleaver | overhead chop, diagonal hack | 20-24 | Grue's; Korven's locker in the apartments |
+| Pipe wrench | overhead slam, hooking swing | 28-34 | The open workshop on the south concourse |
+| Nail bat | two-handed swing, overhead smash | 30-34 | The gang stash in the service corridors behind the shops |
+| Scaffold pole | two-handed thrust, wide sweep | 22-26, longest reach | The open workshop on the north concourse; the Kings' enforcers carry them |
+
+How each weapon fights is in `scripts/combat/weapons.gd`; the models,
+animations and icons are made by scripts in `tools/weapons/` (see
+`docs/weapons.md`).
 
 ## The back-alley thug
 
@@ -261,6 +283,36 @@ Item icons for the shop goods are rendered like the others:
 /tmp/bpyvenv/bin/python tools/ui/item_icons/finish.py
 ```
 
+## Day and night shifts
+
+The hive keeps time (`scripts/world/hive_clock.gd`), shown at the top centre
+of the screen. A game hour is 90 seconds, so a whole day takes 36 minutes, and
+you start at 17:00. From 18:00 the light down the atrium drains away, and by
+22:00 it's black apart from the lamps, neon and fires (`Atmosphere.night`,
+`AtmospherePreset.nightfall()`). At 21:30 the PA warns that curfew is coming,
+and at 22:00 a klaxon sounds and curfew starts: Ozzo pulls shutters down
+over his noodle stall, Grue rolls one down across the Pawn Brokers and Fenn
+shuts the laundrette (`scripts/shop/shop_hours.gd`). Nobody trades until
+curfew lifts at 06:00, and a shutter won't come down while you're stood in
+the shop or under it: the keeper tells you to get out first.
+
+The townsfolk listen to the PA too. From the 21:30 warning they drop what
+they're doing one by one and walk off home through the hab lift lobby or
+the service alleys, so the atrium is empty by curfew, apart from Ozzo and
+Grue behind their shutters and Rook, who's a King and owns the night
+(`Townsfolk`, `NpcRoutine.go_home()`). They come back out over the first
+minute or so after curfew lifts.
+
+During curfew the Kronos Kings' night crew come out one by one and walk
+beats on the west, north and east concourses (`scripts/combat/night_thug.gd`,
+`night_prowlers.gd`). They fight like the back-alley thug, but they walk
+about, and jump you if they see you in front of them or get close. The
+south side, by the gate where you start and come round, is left alone. In
+the morning they go once you're not watching. One you kill stays dead, and
+a new one walks his beat the next night.
+
+Running from the editor (a debug build), F8 skips an hour.
+
 ## Survival basics
 
 Food and water run down over time (water faster). At zero they drain health;
@@ -286,7 +338,8 @@ recorded announcements (`scripts/audio/pa_system.gd`), with the music and
 background dipping under it so the words carry. When the Recycler Crew turn
 up for a body it warns everyone not to interfere, or risk a Justicar
 incursion, and now and then a picked lock sets it off about tampering
-(`PaSystem.announce_event`). It waits while you're in
+(`PaSystem.announce_event`). The curfew has its own warning,
+klaxon and morning all clear (see Day and night shifts). It waits while you're in
 a conversation. The 20 lines in `assets/audio/pa/` are spoken by an offline
 neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
 LibriTTS model), then lightly vocoded, put through a tinny tannoy and the shaft's

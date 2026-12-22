@@ -35,6 +35,8 @@ const HIDDEN_ALPHA := 0.45
 const MARGIN := 16.0
 ## The bio-monitor card's corner, which plates keep out of.
 const CARD_CORNER := Vector2(376.0, 172.0)
+## The time at the top centre (HiveClockDisplay), likewise.
+const CLOCK_SIZE := Vector2(140.0, 62.0)
 const STACK_GAP := 6.0
 
 var _player: Node3D
@@ -120,7 +122,8 @@ func _process(delta: float) -> void:
 		row["entry"]["plate"].set_wanted(wanted)
 		if wanted:
 			shown += 1
-	var placed: Array[Rect2] = [Rect2(Vector2.ZERO, CARD_CORNER)]
+	var clock_left := (get_viewport().get_visible_rect().size.x - CLOCK_SIZE.x) / 2.0
+	var placed: Array[Rect2] = [Rect2(Vector2.ZERO, CARD_CORNER), Rect2(Vector2(clock_left, 0.0), CLOCK_SIZE)]
 	for row: Dictionary in fights + tags:
 		_place(camera, row["target"], row["entry"], fights.has(row), placed, delta)
 

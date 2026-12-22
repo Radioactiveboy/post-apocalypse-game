@@ -29,8 +29,6 @@ var current := "megablock"
 var _screen: LoadingScreen
 var _interior: Node3D
 var _busy := false
-## Atmosphere settings swapped for the interior, to put back on leaving.
-var _outdoor := {}
 ## Where leaving the current interior puts the player, and the card's line.
 var _outside := Transform3D.IDENTITY
 var _leaving := ""
@@ -151,34 +149,12 @@ func _set_megablock_active(active: bool) -> void:
 	megablock.visible = active
 
 
-## Indoors: no sun or sky light coming through the walls, thinner fog.
+## Indoors: no sun or sky light coming through the walls, thinner fog
+## (Atmosphere.set_indoors).
 func _set_indoor_atmosphere(indoor: bool) -> void:
 	var atmosphere := get_tree().get_first_node_in_group("atmosphere") as Atmosphere
-	if atmosphere == null:
-		return
-	if indoor:
-		_outdoor = {
-			"sun": atmosphere.sun.visible,
-			"fog": atmosphere.environment.fog_density,
-			"height_fog": atmosphere.environment.fog_height_density,
-			"sky": atmosphere.environment.ambient_light_sky_contribution,
-			"ambient": atmosphere.environment.ambient_light_energy,
-			"volumetric": atmosphere.environment.volumetric_fog_density,
-		}
-		atmosphere.sun.visible = false
-		atmosphere.environment.fog_density = _outdoor["fog"] * 0.35
-		atmosphere.environment.fog_height_density = 0.0
-		atmosphere.environment.ambient_light_sky_contribution = 0.0
-		atmosphere.environment.ambient_light_energy = 0.5
-		atmosphere.environment.volumetric_fog_density = _outdoor["volumetric"] * 0.4
-	elif not _outdoor.is_empty():
-		atmosphere.sun.visible = _outdoor["sun"]
-		atmosphere.environment.fog_density = _outdoor["fog"]
-		atmosphere.environment.fog_height_density = _outdoor["height_fog"]
-		atmosphere.environment.ambient_light_sky_contribution = _outdoor["sky"]
-		atmosphere.environment.ambient_light_energy = _outdoor["ambient"]
-		atmosphere.environment.volumetric_fog_density = _outdoor["volumetric"]
-		_outdoor = {}
+	if atmosphere:
+		atmosphere.set_indoors(indoor)
 
 
 ## On the landing outside the Wesland door, facing the stairs.

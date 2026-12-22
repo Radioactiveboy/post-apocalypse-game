@@ -13,6 +13,10 @@ extends Node
 ## should get a Recycler Crew to take it away. The first to spot it from close
 ## enough walks over for a look.
 ##
+## At curfew Townsfolk sends them home (go_home()): they drop what they're
+## doing, walk to a doorway off the concourse and are gone for the night;
+## in the morning they come back out of it (come_back()).
+##
 ## Add it as a child of an Npc. With `post` set, the NPC stays at that spot
 ## for good (a stall keeper) instead of wandering.
 
@@ -72,6 +76,15 @@ const BODY_STALE_AFTER := 120.0
 ## Only this many witnesses speak up; the rest just stare.
 const BODY_SPEAKERS := 4
 
+## Longest they'll spend walking home before they're simply gone.
+const HOME_TIMEOUT := 45.0
+const HOME_LINES: Array[String] = [
+	"Curfew. I'm off.",
+	"Not getting caught out after dark.",
+	"Shutters are coming down. Home.",
+	"Kings come out at night. Not hanging about.",
+]
+
 ## Spot tasks this person likes; repeat a task to make it likelier.
 @export var likes: Array[String] = []
 ## Chance of wandering somewhere at random instead of going to a spot.
@@ -108,6 +121,8 @@ var _follow_in := -1.0
 ## What they were doing before the body: "task" (carry on) or anything else
 ## (find something new).
 var _was := ""
+## The doorway they head home through.
+var _door := Vector3.INF
 
 
 func _ready() -> void:
@@ -126,7 +141,17 @@ func begin_at(spot: Marker3D) -> void:
 
 
 func _process(delta: float) -> void:
-	if npc == null or npc.in_conversation:
+	if npc == null or npc.in_conversation or _state == "away":
+		return
+	if _state == "home":
+		_timer -= delta
+		if _timer <= 0.0:
+			# Not getting there: slip off once the player isn't looking.
+			if _out_of_sight():
+				_vanish()
+			else:
+				_timer = 5.0
+				npc.walk_to(_door)
 		return
 	_next_bark -= delta
 	_next_body_check -= delta
@@ -152,6 +177,67 @@ func _process(delta: float) -> void:
 			_run_task(delta)
 
 
+# --- Curfew (Townsfolk) ------------------------------------------------------
+
+## Drops whatever they're doing and walks home through `door`, then is gone
+## for the night. False (try again later) if they're in a conversation.
+func go_home(door: Vector3) -> bool:
+	if npc == null or npc.in_conversation:
+		return false
+	if _state in ["home", "away"]:
+		return true
+	npc.stop_action()
+	_leave_spot()
+	_body = null
+	_reacting = 0.0
+	_speak_in = -1.0
+	_follow_in = -1.0
+	_door = door
+	_state = "home"
+	_timer = HOME_TIMEOUT
+	npc.walk_to(door)
+	if randf() < 0.35 and town and town.can_bark():
+		npc.say(HOME_LINES.pick_random())
+	return true
+
+
+## Out for the day again, from the doorway they went home through.
+func come_back() -> void:
+	if _state != "away":
+		if _state == "home":
+			_wait(randf_range(0.2, 1.0))
+		return
+	if _door != Vector3.INF:
+		npc.global_position = _door
+	npc.velocity = Vector3.ZERO
+	npc.show()
+	npc.process_mode = Node.PROCESS_MODE_INHERIT
+	_wait(randf_range(0.2, 1.5))
+
+
+func is_home() -> bool:
+	return _state in ["home", "away"]
+
+
+func _out_of_sight() -> bool:
+	var player := town.player if town else null
+	if player == null or npc.global_position.distance_to(player.global_position) > 20.0:
+		return true
+	var query := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP * 1.6, npc.global_position + Vector3.UP * 1.2, 1, [npc.get_rid()])
+	if player is CollisionObject3D:
+		query.exclude = [npc.get_rid(), (player as CollisionObject3D).get_rid()]
+	return not npc.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Indoors: hidden, and out of the physics world and the player's way
+## (disabling the Npc also stops this routine) till come_back().
+func _vanish() -> void:
+	_state = "away"
+	npc.stop()
+	npc.hide()
+	npc.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 func _choose_next() -> void:
 	if post:
 		_spot = post
@@ -173,6 +259,9 @@ func _choose_next() -> void:
 
 
 func _on_arrived() -> void:
+	if _state == "home":
+		_vanish()
+		return
 	if _state == "inspect":
 		_stand_over_body()
 		return
@@ -185,6 +274,11 @@ func _on_arrived() -> void:
 
 
 func _on_blocked() -> void:
+	if _state == "home":
+		# Stuck on the way: try again, and give it up soon.
+		_timer = minf(_timer, 4.0)
+		npc.walk_to(_door)
+		return
 	if _state == "inspect":
 		_stand_over_body()
 		return
@@ -194,7 +288,9 @@ func _on_blocked() -> void:
 
 func _on_talk_ended() -> void:
 	# Pick up where we left off, or set off again.
-	if _state == "task":
+	if _state == "home":
+		npc.walk_to(_door)
+	elif _state == "task":
 		if _task_face() != Vector3.INF:
 			npc.face(_task_face())
 		if _task.has("hold"):

@@ -1,7 +1,7 @@
 class_name Megablock
 extends Node3D
 ## The starting area: the ground floor of Happy Heights, a megablock in
-## Zone I-22 on Ichirio Prime (see docs/lore.md). A square block with a central atrium open all
+## Zone I-22 on Ichiro Prime (see docs/lore.md). A square block with a central atrium open all
 ## the way up to the sky, a roofed concourse round it, and shop units behind
 ## thick roller shutters along the four sides. The south side has the sealed
 ## transit gate (where the player starts), the north side the hab lift lobby.
@@ -69,11 +69,11 @@ const SHOP_SIGNS: Array = [
 ## Units that can be opened, by side and slot, with what's left inside.
 const OPEN_SHOPS := {
 	Vector2i(0, 1): {"interior": "counter", "stash": {"canned_food": 1, "water": 1}},
-	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3}},
+	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3, "pipe_wrench": 1}},
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
 	Vector2i(1, 5): {"interior": "counter", "stash": {}},
 	Vector2i(2, 0): {"interior": "shelves", "stash": {"medkit": 1}},
-	Vector2i(2, 6): {"interior": "workshop", "stash": {}},
+	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
 	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
 	Vector2i(3, 6): {"interior": "shelves", "stash": {"scrap": 2, "medkit": 1}},
 }
@@ -780,6 +780,31 @@ func _build_noodle_stall(pos: Vector3) -> void:
 	MegablockKit.decal(root, "dirt", Vector3(0.0, 0.0, -0.4), Vector3(4.6, 0.0, 1.6), 0.0)
 	GrimeKit.model(root, "street_rat", Vector3(-2.9, 0.0, -0.2), 120.0, 1.0, false)
 	_clear_world(pos + Vector3(0.0, 0.0, 1.5), 4.5)
+	_noodle_shutters(root)
+
+
+## Ozzo pulls shutters down over the counter and both open ends of the
+## stall at curfew (ShopHours), and stops serving.
+func _noodle_shutters(root: Node3D) -> void:
+	var hours := ShopHours.new()
+	hours.name = "ShopHours"
+	hours.trader = "ozzo"
+	hours.hurry_message = "Ozzo: \"Curfew! Out from under there, shutter's coming down.\""
+	# [position, rotation, width, height]: across the counter, then the ends.
+	for spec: Array in [[Vector3(0.0, 0.0, 0.9), 0.0, 4.5, 2.75], [Vector3(2.45, 0.0, 0.33), 90.0, 1.15, 2.6], [Vector3(-2.45, 0.0, 0.33), -90.0, 1.15, 2.6]]:
+		var shutter := RollerShutter.new()
+		shutter.name = "NightShutter"
+		shutter.scripted = true
+		shutter.start_open = true
+		shutter.locked_message = "Ozzo's shutter is down and padlocked. Someone's chalked BACK AT 1ST SHIFT on it."
+		shutter.position = spec[0]
+		shutter.rotation_degrees.y = spec[1]
+		shutter.width = spec[2]
+		shutter.height = spec[3]
+		root.add_child(shutter, true)
+		hours.shutters.append(shutter)
+	hours.keep_clear = AABB(Vector3(-2.8, -1.0, -1.5), Vector3(5.6, 4.0, 3.2))
+	root.add_child(hours)
 
 
 ## A pedestal café table with mismatched chairs: plastic garden chairs and a

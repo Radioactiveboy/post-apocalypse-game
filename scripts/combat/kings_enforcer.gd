@@ -21,9 +21,10 @@ const ENFORCER_DAMAGE := 2.0
 const POLE_REACH := 1.15
 const POLE_RADIUS := 0.6
 const POLE_COLOR := Color(0.42, 0.4, 0.38)
-## The pole, either side of the grip: the lump end in front, the butt behind.
-const POLE_FRONT := 1.25
-const POLE_BACK := 0.45
+## The pole, either side of the grip: the coupler end in front, the butt
+## behind (the scaffold_pole weapon's model).
+const POLE_FRONT := 1.16
+const POLE_BACK := 0.55
 const NPC_CLIPS := "res://assets/characters/npc_clips.glb"
 
 ## Group shared by every enforcer on the same post.
@@ -49,7 +50,7 @@ func _init() -> void:
 	damage_scale = ENFORCER_DAMAGE
 	display_name = "Kronos Kings enforcer"
 	body_description = "A Kronos King, the size of a door, face down beside the toll gate. The pole's still in his fist. Amber stains crust round the port in his shoulder."
-	loot = {"imperial_kin": 25, "scrap": 1}
+	loot = {"imperial_kin": 25, "scrap": 1, "scaffold_pole": 1}
 	voice_pitch = 0.68
 	threat = 5
 	faction = "kronos_kings"
@@ -151,6 +152,10 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 	_pole.name = "Pole"
 	_pole.top_level = true
 	add_child(_pole)
+	if Weapons.mesh("scaffold_pole"):
+		# The same pole the player can carry off him.
+		_pole.add_child(Weapons.make_model("scaffold_pole"))
+		return
 	var mid := (POLE_FRONT - POLE_BACK) / 2.0
 	_pole.add_child(_rod(steel, 0.022, POLE_FRONT + POLE_BACK, Transform3D(Basis.IDENTITY, Vector3(0.0, mid, 0.0))))
 	_pole.add_child(_rod(tape, 0.026, 0.22, Transform3D.IDENTITY))

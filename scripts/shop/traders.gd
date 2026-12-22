@@ -8,8 +8,10 @@ extends RefCounted
 ## Stock lasts for the session, shared by every window onto that trader.
 ##
 ## A stock count of -1 never runs out (Ozzo's pot of noodles).
+## "closed" is what the keeper says if asked to trade while the shop's shut
+## for curfew (ShopHours).
 ## `buys` lists item kinds: "food", "drink", "medical", "scrap", "clothes",
-## "goods" (anything else with a value), or "all".
+## "weapons", "goods" (anything else with a value), or "all".
 
 const KIN := "imperial_kin"
 
@@ -27,12 +29,13 @@ const DEFS := {
 		"sold": ["Into the broth it goes.", "Good, good. Waste nothing.", "Hm. I'll find a use."],
 		"refuse": "What am I, a pawn shop? Food, drink or scrap.",
 		"broke": "No Kin, no noodles. Ozzo has a family. Somewhere.",
+		"closed": "Pot's off, shutter's down. Curfew. Come back at first shift.",
 	},
 	"pawnbroker": {
 		"title": "Grue's Pawn Brokers",
 		"kicker": "Through the glass",
 		"keeper": "Silas Grue",
-		"stock": {"wrist_chrono": 1, "data_slate": 1, "brass_lighter": 2, "lockpick": 6, "medkit": 1, "bandage_roll": 3, "canned_food": 2},
+		"stock": {"wrist_chrono": 1, "data_slate": 1, "brass_lighter": 2, "lockpick": 6, "medkit": 1, "bandage_roll": 3, "canned_food": 2, "shiv": 2, "lead_pipe": 1, "meat_cleaver": 1},
 		"markup": 1.4,
 		"buys": ["all"],
 		"rate": 0.4,
@@ -41,6 +44,7 @@ const DEFS := {
 		"sold": ["I'll take it. Don't ask me what it's worth, I just told you.", "Into the back with that.", "Fair price. Fair for me."],
 		"refuse": "I don't deal in that.",
 		"broke": "Kin first. Then we talk.",
+		"closed": "We're shut. Curfew. Come back when the lights are up.",
 	},
 }
 
@@ -107,6 +111,8 @@ static func kind(id: String) -> String:
 		return "drink"
 	if def.has("heal"):
 		return "medical"
+	if Weapons.is_weapon(id):
+		return "weapons"
 	if def.has("equip"):
 		return "clothes"
 	if id == "scrap":

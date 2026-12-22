@@ -65,7 +65,7 @@ const UNITS: Array[Dictionary] = [
 		"occupant": "docker",
 		"room": {"blanket": Color(0.25, 0.27, 0.32), "weights": true, "tv": true, "bottles": 6, "rug": Color(0.2, 0.2, 0.22)},
 		"stashes": {
-			"locker": {"label": "wall locker", "description": "A big union-issue locker, KORVEN stencilled over someone else's name. Work gloves, a hook, a bottle of something clear.", "contents": {"scrap": 3, "canned_food": 2, "imperial_kin": 30}, "locked": true, "lock": 2},
+			"locker": {"label": "wall locker", "description": "A big union-issue locker, KORVEN stencilled over someone else's name. Work gloves, a hook, a bottle of something clear.", "contents": {"scrap": 3, "canned_food": 2, "imperial_kin": 30, "meat_cleaver": 1}, "locked": true, "lock": 2},
 			"crate": {"label": "cargo crate", "description": "A cargo crate with DOCK 7 on the side. It certainly didn't leave the docks on the manifest.", "contents": {"water": 3, "scrap": 2, "medkit": 1}, "locked": false, "lock": 1},
 		},
 	},
@@ -86,7 +86,7 @@ const UNITS: Array[Dictionary] = [
 		"occupant": "addict",
 		"room": {"mattress": true, "rack": true, "bottles": 9, "squalor": true, "blanket": Color(0.35, 0.3, 0.22)},
 		"stashes": {
-			"crate": {"label": "stash crate", "description": "A cargo crate kicked into the corner, a filthy blanket over it. Under the blanket, someone's whole economy.", "contents": {"lockpick": 3, "imperial_kin": 16, "scrap": 2}, "locked": false, "lock": 1},
+			"crate": {"label": "stash crate", "description": "A cargo crate kicked into the corner, a filthy blanket over it. Under the blanket, someone's whole economy.", "contents": {"lockpick": 3, "imperial_kin": 16, "scrap": 2, "shiv": 1}, "locked": false, "lock": 1},
 			"footlocker": {"label": "footlocker", "description": "A dented footlocker with the hasp torn off. Whatever was in it, most of it's been sold.", "contents": {"canned_food": 1, "water": 1}, "locked": false, "lock": 1},
 		},
 	},

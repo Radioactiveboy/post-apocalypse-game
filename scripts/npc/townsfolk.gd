@@ -5,6 +5,12 @@ extends Node3D
 ## "npc_spot" group, with a "task" meta and a "face" meta for where to look),
 ## one person per spot.
 ##
+## Curfew (HiveClock): from the PA's warning half an hour before, everyone
+## but the stall keepers (and Rook, a King) drifts off home, one by one, through the nearest of
+## the doorways off the concourse (the hab lift lobby and the service alleys,
+## HOME_DOORS) and is gone for the night. When curfew lifts they come back
+## out, one by one.
+##
 ## Add it as the last child of a level, after the level has placed its
 ## spots. Everything happens a frame later, once the level is in the tree.
 
@@ -15,6 +21,20 @@ const BARK_GAP_MS := 6000
 const LOITER_DISTANCE := Vector2(2.2, 3.5)
 ## A loiterer walks at least this far, so they don't shuffle a step at a time.
 const LOITER_MIN_TRIP := 6.0
+
+## Doorways people go home through at curfew (world space, on the floor): the
+## mouth of the hab lift lobby, and the service alleys off the east, north
+## and west concourses (not the Kings' alley, nor the sealed gate).
+const HOME_DOORS: Array[Vector3] = [
+	Vector3(0.0, 0.0, -31.0),
+	Vector3(31.0, 0.0, -4.0),
+	Vector3(-12.0, 0.0, -31.0),
+	Vector3(-31.0, 0.0, -20.0),
+]
+## Spread of real seconds over which people set off home, and come back.
+const LEAVE_SPREAD := 50.0
+const RETURN_SPREAD := 70.0
+const CLOCK_CHECK := 1.0
 
 ## Where NPCs can walk: the navigation mesh is only baked inside this box.
 @export var bounds := AABB(Vector3(-31.5, -0.5, -31.5), Vector3(63.0, 3.5, 63.0))
@@ -31,6 +51,14 @@ var _witnesses := {}  # Node3D (a body) -> how many have seen it
 var _recyclers_called := {}  # Node3D (a body) -> true
 var _speakers := {}  # Node3D (a body) -> how many have spoken up about it
 var _said := {}  # Node3D (a body) -> lines already said about it
+## The townsfolk who go home at night, and when each is next due to set off
+## or come back (seconds; -1 when settled).
+var _homebodies: Array[NpcRoutine] = []
+var _due: Array[float] = []
+var _night := false
+var _clock_check := 0.0
+## HOME_DOORS moved onto the navigation mesh, once it's ready.
+var _doors: Array[Vector3] = []
 
 
 func _ready() -> void:
@@ -44,6 +72,50 @@ func _setup() -> void:
 		if node is Marker3D and get_parent().is_ancestor_of(node):
 			_spots.append(node)
 	_spawn(NpcCast.atrium())
+	_doors_on_mesh.call_deferred()
+
+
+func _doors_on_mesh() -> void:
+	var map := get_world_3d().navigation_map
+	for door in HOME_DOORS:
+		_doors.append(NavigationServer3D.map_get_closest_point(map, door) if NavigationServer3D.map_get_iteration_id(map) > 0 else door)
+
+
+func _process(delta: float) -> void:
+	if _homebodies.is_empty():
+		return
+	_clock_check -= delta
+	if _clock_check <= 0.0:
+		_clock_check = CLOCK_CHECK
+		var clock := HiveClock.find(get_tree())
+		var night := clock != null and (clock.curfew or clock.hour >= HiveClock.CURFEW_START - HiveClock.WARNING_LEAD)
+		if night != _night:
+			_night = night
+			for i in _due.size():
+				_due[i] = randf_range(0.0, LEAVE_SPREAD if night else RETURN_SPREAD)
+	for i in _due.size():
+		if _due[i] < 0.0:
+			continue
+		_due[i] -= delta
+		if _due[i] > 0.0:
+			continue
+		var routine := _homebodies[i]
+		_due[i] = -1.0
+		if not is_instance_valid(routine):
+			continue
+		if not _night:
+			routine.come_back()
+		elif not routine.go_home(_nearest_door(routine.npc.global_position)):
+			_due[i] = 3.0  # Talking: try again in a bit.
+
+
+func _nearest_door(from: Vector3) -> Vector3:
+	var doors := _doors if not _doors.is_empty() else HOME_DOORS
+	var best := doors[0]
+	for door in doors:
+		if door.distance_squared_to(from) < best.distance_squared_to(from):
+			best = door
+	return best
 
 
 ## Claims a free spot whose task is one of `tasks` (repeats weigh more).
@@ -188,6 +260,9 @@ func _spawn(people: Array) -> void:
 				_claims[spot] = npc
 		else:
 			spot = claim_spot(routine.likes, npc)
+			if not entry.get("night_owl", false):
+				_homebodies.append(routine)
+				_due.append(-1.0)
 		if spot:
 			npc.position = to_local(spot.global_position)
 		else:

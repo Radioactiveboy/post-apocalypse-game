@@ -103,7 +103,8 @@ static func front_position() -> Vector3:
 ## The shopfront over the hab unit at FRONT_X on the south gallery: a
 ## glazed steel door, a wide window glowing with the strip lights and
 ## portholes inside, a fascia with the shop's neon, and the Kings' crown
-## sprayed on the pier to show who it pays. Its door takes you inside.
+## sprayed on the pier to show who it pays. Its door takes you inside,
+## except at curfew, when a shutter comes down over the lot.
 static func build_front(level: Node3D) -> Node3D:
 	var root := Node3D.new()
 	root.name = "LaundretteFront"
@@ -154,7 +155,8 @@ static func build_front(level: Node3D) -> Node3D:
 	batch.build(root, "Shopfront", false)
 	_front_label(root, "WASH 3 KIN  ·  DRY 2 KIN\nSERVICE WASH 6 KIN", Vector3(win.x, y + 1.95, wz - 0.04), 26, Color(1.0, 0.85, 0.5))
 	_front_label(root, "OPEN", Vector3(FRONT_DOOR_X, y + 1.75, z - 0.04), 34, Color(0.4, 1.0, 0.6))
-	MegablockKit.neon_sign(root, Vector3(FRONT_X + 0.2, y + 2.65, z - 0.14), "FENN'S WASH & FOLD", Color(0.3, 0.85, 1.0), 180.0, 0.7)
+	# Up above the shutter's roll box.
+	MegablockKit.neon_sign(root, Vector3(FRONT_X + 0.2, y + 3.0, z - 0.14), "FENN'S WASH & FOLD", Color(0.3, 0.85, 1.0), 180.0, 0.7)
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.75, 0.9, 0.85)
 	light.light_energy = 0.8
@@ -168,7 +170,31 @@ static func build_front(level: Node3D) -> Node3D:
 	entrance.position = Vector3(FRONT_DOOR_X, y, z - 0.45)
 	entrance.size = Vector3(1.2, 2.4, 1.0)
 	root.add_child(entrance)
+	_build_night_shutter(root, entrance, y, z)
 	return root
+
+
+## Fenn rolls a shutter down over the whole front at curfew and the door
+## stays locked till first shift (ShopHours, HiveClock).
+static func _build_night_shutter(root: Node3D, entrance: AreaDoor, y: float, z: float) -> void:
+	var shutter := RollerShutter.new()
+	shutter.name = "NightShutter"
+	shutter.scripted = true
+	shutter.start_open = true
+	shutter.locked_message = "Fenn's shutter is down. A card taped to it: SHUT FOR CURFEW. NO SERVICE WASHES AFTER DARK."
+	shutter.width = 4.0
+	shutter.height = 2.3
+	shutter.position = Vector3(FRONT_X, y, z - 0.35)
+	shutter.rotation_degrees.y = 180.0
+	root.add_child(shutter)
+	var hours := ShopHours.new()
+	hours.name = "ShopHours"
+	hours.door = entrance
+	hours.door_shut_message = "The shutter's down over Fenn's door. Shut for curfew."
+	hours.hurry_message = "Someone inside Fenn's bangs on the glass: curfew, the shutter's coming down."
+	hours.shutters.append(shutter)
+	hours.keep_clear = AABB(Vector3(FRONT_X - 2.2, y - 1.0, z - 1.1), Vector3(4.4, 4.0, 1.2))
+	root.add_child(hours)
 
 
 static func _front_label(root: Node3D, text: String, pos: Vector3, font_size: int, color: Color) -> void:

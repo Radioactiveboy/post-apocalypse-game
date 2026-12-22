@@ -38,6 +38,13 @@ const DEFS := {
 	# Collected for the Kings from the laundrette on Floor 1 (BraskJob).
 	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
 	"brass_lighter": {"name": "Brass lighter", "color": Color(0.8, 0.62, 0.3), "weight": 0.08, "value": 8, "stack": 1, "short": "Light", "description": "A heavy flip-top lighter, the aquila worn off the lid by somebody's thumb."},
+	# Melee weapons, held in the hand (see Weapons for how each one fights).
+	"shiv": {"name": "Shiv", "color": Color(0.55, 0.52, 0.48), "weight": 0.2, "value": 6, "stack": 1, "equip": "weapon", "short": "Shiv", "description": "A sliver of sheet steel ground to a point, the tang bound in rag and wire. Quick in, quick out. Somebody's blood is still in the wrapping."},
+	"lead_pipe": {"name": "Lead pipe", "color": Color(0.42, 0.42, 0.44), "weight": 1.6, "value": 8, "stack": 1, "equip": "weapon", "short": "Pipe", "description": "Half a metre of hab water pipe with the elbow still screwed on the end. Black tape round the grip. Swings forehand and back."},
+	"meat_cleaver": {"name": "Meat cleaver", "color": Color(0.5, 0.48, 0.45), "weight": 0.9, "value": 12, "stack": 1, "equip": "weapon", "short": "Cleave", "description": "A noodle-bar cleaver, the edge honed bright and the handle black with grease. Chops through vat-meat gristle. And other gristle."},
+	"pipe_wrench": {"name": "Pipe wrench", "color": Color(0.5, 0.12, 0.08), "weight": 2.4, "value": 15, "stack": 1, "equip": "weapon", "short": "Wrench", "description": "A plumber's pipe wrench as long as your forearm, union red paint mostly worn off. Slow to get going. Hits like a falling hab."},
+	"nail_bat": {"name": "Nail bat", "color": Color(0.42, 0.33, 0.22), "weight": 1.8, "value": 10, "stack": 1, "equip": "weapon", "short": "Bat", "description": "Packing-crate timber whittled to a handle and shot through with nails. Takes both hands. Leaves a mark."},
+	"scaffold_pole": {"name": "Scaffold pole", "color": Color(0.46, 0.46, 0.45), "weight": 3.2, "value": 9, "stack": 1, "equip": "weapon", "short": "Pole", "description": "A snapped length of scaffold tube, a coupler still bolted on the end, taped where the hands go. What the Kronos Kings carry. Keeps trouble at arm's length, and then some."},
 }
 
 ## The order items show in the HUD and the action that uses each.
@@ -98,7 +105,10 @@ static func describe(id: String) -> String:
 	if def.has("stim"):
 		var stim: Dictionary = def["stim"]
 		lines.append("Punches +%d%%, stamina costs -%d%% for %d s" % [roundi((float(stim["strength"]) - 1.0) * 100.0), roundi((1.0 - float(stim["endurance"])) * 100.0), int(stim["seconds"])])
-	if def.has("equip"):
+	if Weapons.is_weapon(id):
+		var damage := Weapons.damage_range(id)
+		lines.append("Damage %d-%d, reach %.1f m%s" % [int(damage.x), int(damage.y), Weapons.reach(id), ", two hands" if Weapons.DEFS[id].get("two_handed", false) else ""])
+	elif def.has("equip"):
 		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
 	if value(id) > 0:
 		lines.append("Worth about %d Kin" % value(id))

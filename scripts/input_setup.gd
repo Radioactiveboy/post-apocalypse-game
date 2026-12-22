@@ -24,6 +24,8 @@ const KEY_ACTIONS := {
 	"release_mouse": [KEY_ESCAPE],
 	"pause_menu": [KEY_ESCAPE],
 	"free_mouse": [KEY_ALT],
+	# Debug builds only (running from the editor): jumps the HiveClock an hour.
+	"debug_skip_hour": [KEY_F8],
 }
 const MOUSE_ACTIONS := {
 	"attack": [MOUSE_BUTTON_LEFT],
