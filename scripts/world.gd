@@ -97,6 +97,10 @@ func _add_first_quest() -> void:
 	kings_cut.name = "KingsCutQuest"
 	add_child(kings_cut)
 	kings_cut.bind(player.quests, tracker, get_node_or_null("Megablock") as Node3D)
+	var bad_wiring := BadWiringQuest.new()
+	bad_wiring.name = "BadWiringQuest"
+	add_child(bad_wiring)
+	bad_wiring.bind(player, player.quests, tracker)
 
 
 func _add_level() -> void:

@@ -5,6 +5,8 @@ extends RefCounted
 ## whole run; saving will store `flags` once save games exist.
 
 static var flags := {}
+## Words lines can use in {braces} besides {name}: {pod}, the one you rented.
+static var words := {}
 
 
 static func has_flag(flag: String) -> bool:

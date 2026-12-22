@@ -34,7 +34,7 @@ const DOOR_HEIGHT := 2.6
 const ROOM_CEILING := 4.6
 ## The back rooms that can be walked into, by side: [west, east]. The west
 ## one is x -33..-21.5, the east one 33..44.6 (behind the corner room).
-const BACK_ROOMS: Array = [["den", "workshop"], ["water", "clinic"], ["collapsed", "dorm"], ["chapel", "cold_store"]]
+const BACK_ROOMS: Array = [["den", "workshop"], ["water", "clinic"], ["cable_bay", "dorm"], ["chapel", "cold_store"]]
 ## Doors of those rooms, along X from the room's middle: in from the
 ## corridor (or corner room), and out to the back lane.
 const ROOM_DOOR_IN := 0.5
@@ -429,11 +429,8 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 	var dark := MegablockKit.metal_panel(Color(0.22, 0.22, 0.22))
 	var rust := MegablockKit.rusted_metal()
 	var concrete := MegablockKit.concrete()
-	# A lower ceiling, as in the shops (the collapsed room's has come down).
-	if kind == "collapsed":
-		batch.box(concrete, Vector3(half.x, 0.3, half.y * 2.0), Transform3D(Basis.IDENTITY, c + Vector3(half.x / 2.0, ROOM_CEILING + 0.15, 0.0)), false)
-	else:
-		batch.box(concrete, Vector3(half.x * 2.0, 0.3, half.y * 2.0), Transform3D(Basis.IDENTITY, c + Vector3(0.0, ROOM_CEILING + 0.15, 0.0)), false)
+	# A lower ceiling, as in the shops.
+	batch.box(concrete, Vector3(half.x * 2.0, 0.3, half.y * 2.0), Transform3D(Basis.IDENTITY, c + Vector3(0.0, ROOM_CEILING + 0.15, 0.0)), false)
 	var light_color := Color(0.8, 0.9, 0.85)
 	var light_kind := PracticalLight.Kind.FLUORESCENT
 	var light_energy := 1.2
@@ -515,24 +512,16 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 			batch.box(cross, Vector3(0.12, 0.4, 0.02), Transform3D(Basis.IDENTITY, c + Vector3(-2.0, 1.4, -half.y + 0.51)), false)
 			MegablockKit.decal(root, "dirt", c + Vector3(-3.0, 0.0, 0.0), Vector3(3.0, 0.0, 5.0))
 			_stash(root, "medicae cabinet", {"medkit": 1}, c + Vector3(-2.0, 0.0, -half.y + 0.8))
-		"collapsed":
-			# The floor above came through: a slab across the west half and
-			# rubble under it.
-			light_energy = 0.8
-			light_x = 2.5
-			var slope := atan2(2.6, half.x)
-			batch.box(concrete, Vector3(half.x / cos(slope) + 0.4, 0.35, half.y * 2.0 - 0.6), Transform3D(Basis(Vector3.BACK, slope), c + Vector3(-half.x / 2.0, 1.4, 0.0)))
-			batch.box(concrete, Vector3(2.0, 0.3, 3.0), Transform3D(Basis(Vector3.BACK, 0.4).rotated(Vector3.UP, 0.3), c + Vector3(1.0, ROOM_CEILING - 0.6, -3.0)), false)
-			for i in 7:
-				var chunk := c + Vector3(_rng.randf_range(-5.0, -0.8), 0.0, _rng.randf_range(-3.5, 3.5))
-				var size := Vector3.ONE * _rng.randf_range(0.3, 0.8)
-				batch.box(concrete, size, Transform3D(Basis.from_euler(Vector3(_rng.randf() * 0.6, _rng.randf() * TAU, _rng.randf() * 0.6)), chunk + Vector3(0.0, size.y * 0.35, 0.0)))
-			MegablockKit.rubbish_pile(root, c + Vector3(-1.4, 0.0, 3.0), 1.1, 77 + side)
-			MegablockKit.rubbish_pile(root, c + Vector3(-4.5, 0.0, -3.0), 1.0, 78 + side)
-			batch.rod(rust, 0.12, c + Vector3(-0.4, Megablock.CEILING, -1.0), c + Vector3(-2.2, 1.0, 0.4))
-			MegablockKit.cable_run(root, c + Vector3(-1.0, ROOM_CEILING + 0.4, -2.0), c + Vector3(-0.6, 1.8, -1.4), 0.2, 2)
-			level.add_hook("atmo_falling_debris", frame * (c + Vector3(-2.0, Megablock.CEILING - 0.5, 0.0)))
-			level.add_hook("atmo_dust", frame * (c + Vector3(-2.0, 3.0, 0.0)), {"extents": Vector3(3.0, 3.0, 3.5), "strength": 1.0})
+		"cable_bay":
+			# Behind the sleep pods: their wiring, and what's eating it.
+			light_energy = 1.5
+			light_x = -0.6
+			light_color = Color(0.84, 0.92, 0.95)
+			var bay := PodMaintenance.new()
+			bay.name = "PodMaintenance"
+			bay.position = c
+			root.add_child(bay)
+			level.add_hook("atmo_drip", frame * (c + Vector3(-4.0, ROOM_CEILING - 0.1, 2.2)))
 		"dorm":
 			light_color = Color(1.0, 0.8, 0.6)
 			light_kind = PracticalLight.Kind.STEADY

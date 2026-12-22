@@ -16,6 +16,9 @@ extends CanvasLayer
 signal closed
 
 const GROUP := "dialogue_box"
+## Nodes in this group are asked to carry out a choice's "do", with
+## dialogue_action(action, player) -> String: the node to go to next, or "".
+const ACTION_GROUP := "dialogue_actions"
 const OPEN_SOUND := "res://assets/audio/ui/dialogue_open.ogg"
 const CLOSE_SOUND := "res://assets/audio/ui/dialogue_close.ogg"
 const MOVE_SOUND := "res://assets/audio/ui/dialogue_move.ogg"
@@ -197,7 +200,7 @@ func _go(node_id: String) -> void:
 	var text: Variant = _node.get("text", "...")
 	if text is Array:
 		text = (text as Array).pick_random()
-	_line.text = String(text).format({"name": _npc.display_name})
+	_line.text = String(text).format({"name": _npc.display_name}).format(DialogueState.words)
 	_line.visible_characters = 0
 	_reveal = 0.0
 	_speech = DialogueVoice.plan(_line.text, _npc.voice)
@@ -227,12 +230,18 @@ func _available_choices() -> Array:
 	if not _node.has("choices") and _node.has("choices_from"):
 		source = _conversation.get(_node["choices_from"], {})
 	for choice: Dictionary in source.get("choices", []):
-		if choice.has("if") and not DialogueState.has_flag(choice["if"]):
+		if not _flags_of(choice, "if").all(DialogueState.has_flag):
 			continue
-		if choice.has("unless") and DialogueState.has_flag(choice["unless"]):
+		if _flags_of(choice, "unless").any(DialogueState.has_flag):
 			continue
 		result.append([choice, _can_pay(choice.get("cost", {}))])
 	return result
+
+
+## A choice's "if" or "unless": one flag or several.
+static func _flags_of(choice: Dictionary, key: String) -> Array:
+	var flags: Variant = choice.get(key, [])
+	return flags if flags is Array else [flags]
 
 
 func _process(delta: float) -> void:
@@ -333,7 +342,12 @@ func _pick(index: int) -> void:
 		close()
 		ShopWindow.open_for(choice["shop"], player, npc)
 		return
-	_go(choice.get("next", ""))
+	var next: String = choice.get("next", "")
+	if choice.has("do"):
+		for node in get_tree().get_nodes_in_group(ACTION_GROUP):
+			var instead: String = node.call("dialogue_action", choice["do"], _player)
+			next = instead if instead != "" else next
+	_go(next)
 
 
 func _input(event: InputEvent) -> void:
