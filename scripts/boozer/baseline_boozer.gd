@@ -53,9 +53,9 @@ const POUR_TIME := 2.2
 ## what's standing on the bar).
 const CUT_OFF := 5.0
 const FLAG_CUT_OFF := "boozer_cut_off"
-const FLAG_RENJI := "renji_suspect"
+const FLAG_KENTA := "kenta_suspect"
 const PRICES := {"draft": 2, "sake": 3, "shochu": 4, "water": 1}
-## Losing this often to Renji makes you wonder about his dice.
+## Losing this often to Kenta makes you wonder about his dice.
 const SUSPICIOUS_AFTER := 2
 
 ## The regulars. "seat" is [kind, position]; "look_at" is where they face.
@@ -70,7 +70,7 @@ const REGULARS := [
 		"voice": {"pitch": 128.0, "vowels": "oae", "rasp": 0.5, "rate": 0.75, "wobble": 0.8},
 	},
 	{
-		"id": "boozer_renji", "name": "Renji", "role": "Dice man", "dialogue": "boozer_renji",
+		"id": "boozer_kenta", "name": "Kenta", "role": "Dice man", "dialogue": "boozer_kenta",
 		"at": ROUND_TABLE + Vector3(0.0, 0.0, -0.78), "sit": "stool", "look_at": ROUND_TABLE + Vector3(0.0, 0.8, 2.0), "drink": "shochu",
 		"examine": "Thin, tidy and pleased to see you. His cuffs are cleaner than anything else in the room. The dice in front of him roll about a bit, then always seem to settle.",
 		"lines": ["Two dice each, high throw takes it.", "Friendly game! Friendly!", "Somebody's luck is about to turn."],
@@ -138,7 +138,7 @@ var _player: Node3D
 var _served: Array[ServedDrink] = []
 ## Drinks paid for and still being poured.
 var _pouring: Array[String] = []
-var _renji_wins := 0
+var _kenta_wins := 0
 
 
 func _ready() -> void:
@@ -274,7 +274,7 @@ func _exit_tree() -> void:
 	DialogueState.clear_flag(FLAG_CUT_OFF)
 
 
-## Two dice each, the stake already taken. Renji picks his low one up again
+## Two dice each, the stake already taken. Kenta picks his low one up again
 ## when he thinks he can.
 func _throw_dice(stake: int, customer: Node) -> String:
 	BoozerKit.sound(self, "dice_roll", ROUND_TABLE + Vector3.UP * TABLE_TOP)
@@ -291,9 +291,9 @@ func _throw_dice(stake: int, customer: Node) -> String:
 	if yours == his:
 		_pay(customer, stake)
 		return "draw"
-	_renji_wins += 1
-	if _renji_wins >= SUSPICIOUS_AFTER:
-		DialogueState.set_flag(FLAG_RENJI)
+	_kenta_wins += 1
+	if _kenta_wins >= SUSPICIOUS_AFTER:
+		DialogueState.set_flag(FLAG_KENTA)
 	return "lose"
 
 
@@ -625,7 +625,7 @@ func _build_booth(index: int) -> void:
 		add_child(empty)
 
 
-## Renji's table with his dice, and a barrel for standing at.
+## Kenta's table with his dice, and a barrel for standing at.
 func _build_floor_tables() -> void:
 	FurnitureKit.round_table(self, ROUND_TABLE, Color(0.1, 0.1, 0.12), 0.46)
 	_add_stool("metal_stool_02", ROUND_TABLE + Vector3(0.72, 0.0, 0.35), 40.0)
@@ -688,10 +688,10 @@ func _build_walls() -> void:
 	BoozerKit.lettering(self, "故障中", Vector3(-4.3, 1.27, -DEPTH + 0.12), 0.0, 0.24, Color(0.95, 0.14, 0.1), true).shaded = true
 	BoozerKit.text(self, "OUT OF ORDER SINCE FLOOR 9", Vector3(-4.3, 1.05, -DEPTH + 0.12), 0.0, 34, Color(0.8, 0.76, 0.66))
 	BoozerKit.lettering(self, "出入禁止", Vector3(-2.6, 2.27, -DEPTH + 0.05), 0.0, 0.18, Color(1.0, 0.2, 0.12)).shaded = true
-	BoozerKit.text(self, "HARUO (DEAD)\nBOTH KURODAS\nWHOEVER BIT TAMAKI\nTHE MIDDLE KURODA\nRENJI  RENJI  RENJI", Vector3(-2.6, 1.8, -DEPTH + 0.05), 0.0, 40, Color(0.95, 0.94, 0.88), false, 0.0018)
+	BoozerKit.text(self, "HARUO (DEAD)\nBOTH KURODAS\nWHOEVER BIT TAMAKI\nTHE MIDDLE KURODA\nKENTA  KENTA  KENTA", Vector3(-2.6, 1.8, -DEPTH + 0.05), 0.0, 40, Color(0.95, 0.94, 0.88), false, 0.0018)
 	_notice("Read the brass plate", "A survey plate, polished by eighty years of elbows: DATUM 0.00 M. ALL LEVELS TAKEN FROM THIS LINE. Under it somebody has scratched: AND IT'S STILL DOWNHILL FROM HERE.", Vector3(left + 0.5, 0.0, -8.5), Vector3(1.0, 2.0, 1.6))
 	_notice("Try the toilets", "Welded shut. There's a bucket somewhere. You decide you can wait.", Vector3(-4.3, 0.0, -DEPTH + 0.5), Vector3(1.0, 2.0, 0.9))
-	_notice("Read the barred list", "BARRED: Haruo (dead). Both Kurodas. Whoever bit Tamaki. The middle Kuroda. Renji, crossed out and written back in three times.", Vector3(-2.6, 0.0, -DEPTH + 0.5), Vector3(1.0, 2.0, 0.9))
+	_notice("Read the barred list", "BARRED: Haruo (dead). Both Kurodas. Whoever bit Tamaki. The middle Kuroda. Kenta, crossed out and written back in three times.", Vector3(-2.6, 0.0, -DEPTH + 0.5), Vector3(1.0, 2.0, 0.9))
 	_notice("Look at the portrait", "Crown Prince Ichiro of House Takahashi, issued to every licensed premises. The dust on the glass is thicker than the glass. Somebody still fills the two little cups.", Vector3(left + 0.5, 0.0, -2.35), Vector3(1.0, 2.0, 0.8))
 	jukebox = Jukebox.new()
 	jukebox.name = "Jukebox"

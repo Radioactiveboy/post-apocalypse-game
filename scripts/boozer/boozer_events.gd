@@ -187,7 +187,7 @@ func _power(on: bool) -> void:
 
 
 func _song() -> void:
-	var singers: Array[BoozerPatron] = [pub.patron("boozer_tamaki"), pub.patron("boozer_dorn"), pub.patron("boozer_odd"), pub.patron("boozer_renji")]
+	var singers: Array[BoozerPatron] = [pub.patron("boozer_tamaki"), pub.patron("boozer_dorn"), pub.patron("boozer_odd"), pub.patron("boozer_kenta")]
 	for i in SONG.size():
 		singers[i].say(SONG[i], 3.2)
 		if i == SONG.size() - 1:

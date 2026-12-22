@@ -70,7 +70,7 @@ const CONVERSATIONS := {
 				"Kings come in at the end of the week with their hand out. I put money in it and they go away. That's what's called a business relationship.",
 				"That portrait by the door? Law says every licence hangs the Prince. Law doesn't say I have to dust him.",
 				"The Employment Centre took on forty for the foundries. Thirty-one came back. The nine are doing better, the poster says.",
-				"Renji, over there with the dice. Charming. Count your fingers after.",
+				"Kenta, over there with the dice. Charming. Count your fingers after.",
 				"Tamaki swears he's seen the sky. Ask him about it when you've got an hour you don't want.",
 			],
 			"choices_from": "menu",
@@ -128,8 +128,8 @@ const CONVERSATIONS := {
 		},
 		"bye": {"text": ["Leave the stool. That's Haruo's.", "Going up? Tell them the grease wants doing."]},
 	},
-	# Renji and his dice.
-	"boozer_renji": {
+	# Kenta and his dice.
+	"boozer_kenta": {
 		"start": {
 			"text": "You look like somebody whose luck's about to turn. Two dice each, high throw takes it. Friendly game. Everyone's friendly here.",
 			"choices_from": "menu",
@@ -141,10 +141,10 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "Another throw?",
 			"choices": [
-				{"text": "I'll throw for two.", "do": "dice_2", "next": "win", "cost": {"imperial_kin": 2}, "unless": "renji_done"},
-				{"text": "I'll throw for five.", "do": "dice_5", "next": "win", "cost": {"imperial_kin": 5}, "unless": "renji_done"},
-				{"text": "I'll throw for ten.", "do": "dice_10", "next": "win", "cost": {"imperial_kin": 10}, "unless": "renji_done"},
-				{"text": "Let me see those dice.", "next": "caught", "if": "renji_suspect", "unless": "renji_done"},
+				{"text": "I'll throw for two.", "do": "dice_2", "next": "win", "cost": {"imperial_kin": 2}, "unless": "kenta_done"},
+				{"text": "I'll throw for five.", "do": "dice_5", "next": "win", "cost": {"imperial_kin": 5}, "unless": "kenta_done"},
+				{"text": "I'll throw for ten.", "do": "dice_10", "next": "win", "cost": {"imperial_kin": 10}, "unless": "kenta_done"},
+				{"text": "Let me see those dice.", "next": "caught", "if": "kenta_suspect", "unless": "kenta_done"},
 				{"text": "Who are you, then?", "next": "who"},
 				{"text": "What do you do when you're not losing?", "next": "trade"},
 				{"text": "Not today.", "next": "bye"},
@@ -164,7 +164,7 @@ const CONVERSATIONS := {
 		},
 		"caught": {
 			"text": "These? They're just... worn. On one side. Look, keep your voice down, Goro keeps an iron bar back there. Five Kin and we never played. Yes? Yes.",
-			"set": "renji_done",
+			"set": "kenta_done",
 			"give": {"imperial_kin": 5},
 			"choices_from": "menu",
 		},

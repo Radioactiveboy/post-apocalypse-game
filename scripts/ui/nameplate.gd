@@ -52,6 +52,7 @@ const FACTIONS := {
 	"kronos_kings": {"color": Color(1.0, 0.64, 0.2), "name": "Kronos Kings"},
 	"local_thugs": {"color": Color(0.95, 0.34, 0.27), "name": "Local thugs"},
 	"wesland": {"color": Color(1.0, 0.45, 0.16), "name": "Wesland security"},
+	"dagbore": {"color": Color(0.90, 0.62, 0.32), "name": "Dagbore Industries"},
 	"vermin": {"color": Color(0.74, 0.72, 0.42), "name": "Vermin"},
 	"recyclers": {"color": Color(0.66, 0.82, 0.34), "name": "Recycler crew"},
 }
@@ -60,6 +61,8 @@ const FACTIONS := {
 var bounds := Rect2()
 ## Pointing off screen: the direction to them, or ZERO when they're in view.
 var off_screen := Vector2.ZERO
+## Saying something (OverheardLines): a little voice meter runs on the plate.
+var speaking := false
 
 var _title := ""
 var _detail := ""
@@ -83,6 +86,7 @@ var _ghost := 1.0
 var _ghost_hold := 0.0
 var _down_time := 0.0
 var _focus := 0.0
+var _voice := 0.0
 var _tag_width := TAG_MIN_WIDTH
 var _threat_width := THREAT_MIN_WIDTH
 
@@ -141,6 +145,7 @@ func _process(delta: float) -> void:
 	_open = move_toward(_open, 1.0 if _wanted else 0.0, delta / OPEN_TIME)
 	_form = move_toward(_form, 1.0 if _fighting or _down else 0.0, delta * 5.0)
 	_focus = move_toward(_focus, 1.0 if _focused else 0.0, delta * 6.0)
+	_voice = move_toward(_voice, 1.0 if speaking and not _down else 0.0, delta * 6.0)
 	_decode = minf(_decode + delta / DECODE_TIME, 1.0)
 	_hit = maxf(_hit - delta / HIT_TIME, 0.0)
 	if _ghost_hold > 0.0:
@@ -203,6 +208,8 @@ func _draw() -> void:
 	if open > 0.5:
 		var fade := (open - 0.5) * 2.0
 		_draw_words(rect, fade)
+		if _voice > 0.0:
+			_draw_voice(rect, fade * _voice)
 		if _form > 0.6:
 			_draw_bar(rect, fade * (_form - 0.6) / 0.4)
 	if collapse > 0.0:
@@ -312,6 +319,16 @@ func _draw_words(rect: Rect2, fade: float) -> void:
 		var at := Vector2(rect.end.x - 10.0 - (MAX_THREAT - 1 - i) * 11.0, small_y - 3.0)
 		var lit := i < _threat
 		_draw_skull(at, 4.0, Color(HEALTH.lightened(0.2), fade) if lit else Color(0.4, 0.4, 0.42, 0.4 * fade))
+
+
+## Four bars bouncing like a voice on a meter, standing on the plate's top
+## right corner, clear of the name.
+func _draw_voice(rect: Rect2, fade: float) -> void:
+	var color := Color(_accent().lightened(0.35), fade)
+	for i in 4:
+		var beat := absf(sin(_time * (7.0 + i * 2.3) + i * 1.7)) * absf(sin(_time * 3.1 + i))
+		var height := (3.0 + 8.0 * beat) * _voice
+		draw_rect(Rect2(rect.end.x - 34.0 + i * 5.0, rect.position.y - 3.0 - height, 3.0, height), color)
 
 
 ## The name so far: decoded letters, then garble, resolving left to right.
@@ -432,6 +449,9 @@ func _draw_emblem(faction: String, c: Vector2, r: float, color: Color) -> void:
 				c + Vector2(-0.8, -0.8) * r, c + Vector2(0.8, -0.8) * r, c + Vector2(0.8, 0.2) * r, c + Vector2(0.0, 1.0) * r, c + Vector2(-0.8, 0.2) * r,
 			]), color)
 			draw_rect(Rect2(c + Vector2(-0.52, -0.42) * r, Vector2(1.04, 0.26) * r), Color(0.05, 0.03, 0.02, color.a))
+		"dagbore":
+			# The bull on the cog, in one colour.
+			DagboreEmblem.draw_badge(self, c, r * 0.72, 0.0, color)
 		"vermin":
 			# Three claw marks.
 			for k in 3:

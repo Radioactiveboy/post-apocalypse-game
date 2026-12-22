@@ -228,6 +228,11 @@ func _add_hud() -> void:
 	add_child(clock_display)
 	clock_display.bind($HiveClock)
 
+	var gauge := FlashlightGauge.new()
+	gauge.name = "FlashlightGauge"
+	add_child(gauge)
+	gauge.bind(player.flashlight)
+
 	var menu := CharacterMenu.new()
 	menu.name = "CharacterMenu"
 	add_child(menu)

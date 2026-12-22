@@ -116,8 +116,6 @@ var _detours := 0
 var _action := ""
 var _idle := ""
 var _chatter: AudioStreamPlayer3D
-var _bubble: Label3D
-var _bubble_time := 0.0
 var _player: Node3D
 
 
@@ -267,27 +265,10 @@ func _look_at_player() -> void:
 		model.look_ahead()
 
 
-## Says a short line out loud: a speech bubble over the head for a few
-## seconds, with the voice muttering along.
+## Says a short line out loud: captioned if the player's near enough to
+## overhear (OverheardLines), with the voice muttering along.
 func say(text: String, seconds := 3.5) -> void:
-	if _bubble == null:
-		_bubble = Label3D.new()
-		_bubble.name = "Speech"
-		_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_bubble.font_size = 36
-		_bubble.pixel_size = 0.004
-		_bubble.outline_size = 10
-		_bubble.outline_modulate = Color(0.0, 0.0, 0.0, 0.85)
-		_bubble.modulate = Color(1.0, 0.93, 0.78)
-		_bubble.width = 420.0
-		_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_bubble.position.y = 2.15
-		add_child(_bubble)
-	_bubble.text = text
-	_bubble.visible = true
-	_bubble.modulate.a = 1.0
-	_bubble.outline_modulate.a = 0.85
-	_bubble_time = seconds
+	OverheardLines.hear(self, text, seconds)
 	mutter(clampi(text.length() / 3, 3, 14))
 
 
@@ -298,14 +279,9 @@ func mutter(syllables: int) -> void:
 	DialogueVoice.babble(_chatter, voice, syllables)
 
 
-func _process(delta: float) -> void:
-	if _bubble_time > 0.0:
-		_bubble_time -= delta
-		var fade := clampf(_bubble_time / 0.5, 0.0, 1.0)
-		_bubble.modulate.a = fade
-		_bubble.outline_modulate.a = fade * 0.85
-		if _bubble_time <= 0.0:
-			_bubble.visible = false
+## Nothing to do each frame here, but subclasses call it with super().
+func _process(_delta: float) -> void:
+	pass
 
 
 func _physics_process(delta: float) -> void:

@@ -88,7 +88,6 @@ const FOUNTAIN_RADIUS := 6.0
 ## Widest a tag on the shop row can be and still fit where it's sprayed.
 const TAG_WIDTH := 2.0
 ## Who stands at each guard post (see _post_guards).
-const GUARD_SCENE := preload("res://scenes/npc/security_officer.tscn")
 
 var _rng := RandomNumberGenerator.new()
 var _hooks: Node3D
@@ -264,6 +263,14 @@ func _build_shops(root: Node3D, side: int) -> void:
 			boozer.position = Vector3(BoozerFront.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(boozer)
 			continue
+		if EmploymentCentre.takes_slot(side, slot):
+			# A double unit: built once, from the first of its slots.
+			if slot == EmploymentCentre.SLOTS[0]:
+				var centre := EmploymentCentre.new()
+				centre.name = "EmploymentCentre"
+				centre.position = Vector3(EmploymentCentre.center_x(), 0.0, SHOP_FRONT)
+				root.add_child(centre)
+			continue
 		if Vector2i(side, slot) in ALLEY_SLOTS:
 			_back.build_alley(root, side, -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5))
 			if Vector2i(side, slot) == THUG_ALLEY:
@@ -411,6 +418,8 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor on the Boozer's step.
 		if side == BoozerFront.SIDE and absf(spot.x - BoozerFront.center_x()) < 4.6:
 			continue
+		if EmploymentCentre.covers(side, spot.x):
+			continue
 		MegablockKit.rubbish_pile(root, spot, size, side * 100 + i)
 		_clear(side, spot, 1.5)
 	for px: float in [-16.0, 0.0, 16.0]:
@@ -469,7 +478,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -1157,7 +1166,8 @@ func _add_townsfolk() -> void:
 	add_child(town)
 
 
-## A Wesland security officer at every Marker3D in the guard post group
+## A security guard (Wesland's, or Dagbore's where the "company" meta says so)
+## at every Marker3D in the guard post group
 ## (SecurityOfficer.GUARD_POST_GROUP): stood on the marker, turned towards its
 ## "face" meta (a world point) or along the marker's own forward. Deferred, so
 ## posts added anywhere in the level while it builds are all found.
@@ -1166,7 +1176,7 @@ func _post_guards() -> void:
 		var post := node as Node3D
 		if post == null or not is_ancestor_of(post):
 			continue
-		var guard := GUARD_SCENE.instantiate() as SecurityOfficer
+		var guard: SecurityOfficer = DagboreGuard.new() if post.get_meta("company", "") == "dagbore" else SecurityOfficer.new()
 		guard.name = "Guard" + str(post.name).to_pascal_case()
 		add_child(guard, true)
 		guard.global_position = post.global_position
