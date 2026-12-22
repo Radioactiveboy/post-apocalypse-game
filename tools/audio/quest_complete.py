@@ -1,10 +1,11 @@
 """Renders the Quest Complete sound (QuestComplete), a grim little rite for a
-job done in the underhive, as its machines would play it: a charging whine
-cut dead by a glitching iron slam as the seal lands, a great cracked bell
-tolling over it, and a snarling synth bass and a choir chopped up by a gate,
-leaning on a sour E flat until the bell's second toll drops them on to D
-minor and a neon arpeggio takes off into the echoes. Each reward chirps like
-a terminal taking a payment.
+job done in the underhive, as its machines would play it: a turbine winding
+up, cut dead by a glitching iron slam as the seal lands, a great cracked bell
+tolling over it, and a distorted bass pounding like a press under a choir
+chopped up by a gate, all leaning on a sour E flat. The bell's second toll
+drops them on to D minor, where slow synth brass slides down and hangs in
+the smog over a muffled sequencer. Each reward is a low burst from a dying
+terminal.
 
     python3 tools/audio/quest_complete.py assets/audio/ui/quest_complete.ogg
 """
@@ -106,43 +107,47 @@ def crush(x: np.ndarray, hold: int, levels: int) -> np.ndarray:
 
 
 def bass(freq: float, start: float, end: float, release: float) -> np.ndarray:
-	"""Detuned saws fighting each other, the filter yapping in time."""
-	x = sum(saw(freq * d, 0.0004) for d in (0.991, 1.0, 1.008)) + 0.6 * saw(freq * 2.0 * 1.004, 0.0004)
-	beat = 0.5 + 0.5 * np.cos(2 * np.pi * (t - start) / (STEP * 2.0))
-	x = np.tanh(1.6 * sweep(x, 160.0 + 3200.0 * beat ** 2 * np.exp(-np.clip(t - start, 0.0, None) / 2.0)))
-	return (0.35 * x + band(x, 250.0, 5000.0)) * (0.3 + 0.7 * beat) * held(start, end, 0.02, release)
+	"""Detuned saws driven until they break, thumped out in eighths."""
+	x = sum(saw(freq * d, 0.0004) for d in (0.991, 1.0, 1.008)) + 0.5 * saw(freq * 2.0 * 1.004, 0.0004)
+	since = np.clip(t - start, 0.0, None) % (STEP * 2.0)
+	thump = np.exp(-since / 0.13) * np.clip(since / 0.006, 0.0, 1.0)
+	x = np.tanh(3.5 * sweep(x, 110.0 + 1100.0 * thump ** 2))
+	return (0.45 * x + band(x, 200.0, 1600.0)) * (0.2 + 0.8 * thump) * held(start, end, 0.02, release)
 
 
-def pad(notes: list, start: float, end: float, release: float) -> np.ndarray:
-	"""Wide brassy synth chords, opening like a neon sign warming up."""
-	x = sum(saw(f * d, 0.0008) for f in notes for d in (0.994, 1.0, 1.006))
-	return sweep(band(x, 220.0, 8000.0), 250.0 + 4200.0 * np.clip((t - start) / 0.9, 0.0, 1.0) ** 2 * np.exp(-np.clip(t - end, 0.0, None) / 0.6)) * held(start, end, 0.12, release)
+def brass(notes: list, start: float, end: float, release: float, bend: float = 0.0) -> np.ndarray:
+	"""An old analogue poly-synth playing brass: a slow swell, the filter
+	rising and closing with it, a late vibrato, and `bend` semitones to
+	slide down from on the way in."""
+	tt = np.clip(t - start, 0.0, None)
+	pitch = 2.0 ** (bend * np.exp(-tt / 0.16) / 12.0) * (1.0 + 0.0045 * np.sin(2 * np.pi * 5.1 * t) * np.clip((tt - 0.7) / 0.8, 0.0, 1.0))
+	x = np.zeros_like(t)
+	for freq in notes:
+		for detune in (0.9945, 1.0, 1.0058):
+			phase = 2 * np.pi * np.cumsum(freq * detune * pitch) / SR + rng.uniform(0, 6)
+			x += sum(np.sin(k * phase) / k for k in range(1, int(min(30, 4000 / freq)) + 1))
+	opening = np.clip(tt / 0.75, 0.0, 1.0) ** 1.4 * np.exp(-np.clip(t - start - 0.9, 0.0, None) / 1.3)
+	return sweep(x, 170.0 + 1500.0 * opening) * held(start, end, 0.35, release)
 
 
-def arpeggio(notes: list, start: float, count: int) -> np.ndarray:
-	"""Plucked pulses in sixteenths, dying away as they climb."""
+def sequencer(notes: list, start: float, count: int) -> np.ndarray:
+	"""Low plucks with the filter nearly shut, ticking away behind a wall."""
 	x = np.zeros_like(t)
 	for i in range(count):
 		tt = np.clip(t - start - i * STEP, 0.0, None)
-		freq = notes[i % len(notes)]
-		pulse = np.sign(np.sin(2 * np.pi * freq * tt) - 0.4) + 0.5 * np.sin(2 * np.pi * freq * 1.005 * tt)
-		x += (tt > 0.0) * pulse * np.exp(-tt / 0.09) * 0.88 ** i
-	x = lowpass(x, 5000.0)
-	for repeat in range(1, 5):
-		n = int(SR * STEP * 3 * repeat)
-		x[n:] += 0.45 ** repeat * lowpass(x[:-n], 2600.0 / repeat)
-	return x
+		phase = 2 * np.pi * notes[i % len(notes)] * tt
+		pluck = sum(np.sin(k * phase) / k * np.exp(-tt * k / 0.22) for k in range(1, 10))
+		x += (tt > 0.0) * pluck * np.exp(-tt / 0.12) * 0.94 ** i
+	return lowpass(np.tanh(1.5 * x), 900.0)
 
 
-def chirp(start: float, freqs: list) -> np.ndarray:
-	"""A terminal's blip: a quick run of hard-edged tones."""
-	x = np.zeros_like(t)
-	for i, freq in enumerate(freqs):
-		on = (t >= start + i * 0.032) & (t < start + (i + 1) * 0.032)
-		x += on * np.sign(np.sin(2 * np.pi * freq * t))
-	tt = np.clip(t - start - 0.032 * len(freqs), 0.0, None)
-	x += 0.7 * (tt > 0.0) * np.sin(2 * np.pi * freqs[-1] * tt + 2.0 * np.sin(2 * np.pi * freqs[-1] * 1.41 * tt) * np.exp(-tt / 0.08)) * np.exp(-tt / 0.16)
-	return lowpass(x, 5200.0)
+def burst(start: float, freq: float) -> np.ndarray:
+	"""A dying terminal's receipt: a rasp of low data and a sagging tone."""
+	tt = np.clip(t - start, 0.0, None)
+	bits = np.repeat(rng.integers(1, 5, t.size // 900 + 1), 900)[:t.size]
+	data = np.sign(np.sin(2 * np.pi * np.cumsum(freq * bits) / SR)) * (tt < 0.09)
+	sag = np.sin(2 * np.pi * freq * (tt - 0.12 * tt * tt) + 2.5 * np.sin(2 * np.pi * freq * 0.503 * tt)) * np.exp(-tt / 0.2)
+	return lowpass(crush(data + 0.9 * sag, 6, 8), 1700.0) * (t >= start)
 
 
 def stutter(x: np.ndarray, start: float, slice_time: float, repeats: int) -> np.ndarray:
@@ -160,29 +165,31 @@ def cathedral(x: np.ndarray, seed: int) -> np.ndarray:
 	"""Four seconds of dark hall."""
 	noise = np.random.default_rng(seed).standard_normal(int(SR * 4.0))
 	tt = np.arange(noise.size) / SR
-	hall = band(noise, 140.0, 1800.0) * np.exp(-tt / 0.95) * np.clip(tt / 0.02, 0.0, 1.0)
+	hall = band(noise, 140.0, 1300.0) * np.exp(-tt / 1.3) * np.clip(tt / 0.02, 0.0, 1.0)
 	return fftconvolve(x, hall / np.sqrt(np.sum(hall ** 2)))[:x.size]
 
 
 def main() -> None:
-	# Something charging up: a whine and grit, cut dead as the seal lands.
+	# A turbine winding up, all growl and grit, cut dead as the seal lands.
 	rise = np.clip(t / STAMP, 0.0, 1.0)
-	whine = np.sign(np.sin(2 * np.pi * np.cumsum(70.0 * 14.0 ** rise) / SR))
-	grit = crush(band(rng.standard_normal(t.size), 400.0, 5000.0), 9, 6)
-	x = peak((lowpass(whine, 2400.0) + 0.7 * grit) * rise ** 2 * (t < STAMP - 0.015), 0.3)
+	whine = np.sign(np.sin(2 * np.pi * np.cumsum(38.0 * 7.0 ** rise) / SR))
+	grit = crush(band(rng.standard_normal(t.size), 200.0, 2200.0), 9, 6)
+	x = peak((lowpass(whine, 1100.0) + 0.7 * grit) * rise ** 2 * (t < STAMP - 0.015), 0.3)
 	# The two tolls stand well clear of everything else.
 	hit = slam(STAMP)
 	x += peak(hit, 0.95) + peak(stutter(hit, STAMP, STEP / 2.0, 5), 0.3)
 	x += peak(bell(STAMP, 146.8), 0.45)
 	x += peak(slam(FALL), 0.6) + peak(bell(FALL, 146.8), 0.42)
 	for i, at in enumerate(REWARDS):
-		x += peak(chirp(at, [[587.3, 880.0, 1174.7], [698.5, 1046.5, 1396.9], [880.0, 1318.5, 1760.0]][i]), 0.15)
+		x += peak(burst(at, [233.1, 207.7, 146.8][i]), 0.2)
 	# E flat against a D that never lets go, then down on to D minor.
 	d1, d2, a2, d3 = 36.7, 73.4, 110.0, 146.8
-	under = peak(bass(77.8, STAMP + 0.02, FALL - 0.12, 0.05), 0.22)
-	under += peak(bass(d2, FALL, FALL + 1.3, 0.5), 0.26)
-	under += peak(pad([155.6, 233.1, 293.7], STAMP + 0.1, FALL - 0.1, 0.12), 0.14)
-	under += peak(pad([d3, 220.0, 293.7, 349.2], FALL, FALL + 1.6, 0.8), 0.2)
+	under = peak(bass(77.8, STAMP + 0.02, FALL - 0.12, 0.05), 0.3)
+	under += peak(bass(d2, FALL, FALL + 1.3, 0.5), 0.3)
+	under += peak(brass([77.8, 155.6, 233.1], STAMP + 0.1, FALL - 0.1, 0.12), 0.2)
+	under += peak(brass([d2, d3, 220.0], FALL, FALL + 2.4, 0.9, 1.0), 0.26)
+	# The one high voice, answering late: F, sliding down to D.
+	under += peak(brass([349.2], FALL + 0.35, FALL + 1.15, 0.25, 2.0) + brass([293.7], FALL + 1.2, FALL + 2.5, 0.6, 3.0), 0.2)
 	# The choir, chopped into sixteenths until the fall sets it free.
 	gate = 0.15 + 0.85 * np.clip(np.sin(2 * np.pi * (t - STAMP) / (STEP * 2.0)) * 4.0 + 0.5, 0.0, 1.0)
 	chant = choir([(116.5, 0.5), (155.6, 0.9), (196.0, 0.9), (233.1, 0.7)], STAMP + 0.1, FALL - 0.1, 0.12)
@@ -192,12 +199,12 @@ def main() -> None:
 	# It all shrinks back from each toll.
 	for at in (STAMP, FALL):
 		under *= 1.0 - 0.7 * np.exp(-np.clip(t - at, 0.0, None) / 0.3) * (t >= at)
-	x += 1.25 * under
-	x += peak(arpeggio([293.7, 440.0, 587.3, 698.5, 880.0, 698.5, 587.3, 440.0], FALL + STEP * 2.0, 18), 0.3)
+	x += 1.05 * under
+	x += peak(sequencer([d2, d2, d3, d2, 87.3, d2, a2, 77.8], FALL + STEP * 2.0, 22), 0.13)
 
 	sides = []
 	for seed in (7, 8):
-		side = np.tanh(0.9 * (x + 0.22 * cathedral(x, seed)))
+		side = np.tanh(0.9 * (x + 0.27 * cathedral(x, seed)))
 		sides.append(side)
 	stereo = np.stack(sides, 1)
 	tail = int(SR * 2.0)
