@@ -27,6 +27,7 @@ from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import flashlight  # noqa: E402
 import shop_textures  # noqa: E402
 import textures  # noqa: E402
 
@@ -1903,6 +1904,7 @@ BUILDERS = {
     "kings_dues": build_kings_dues,
     "cable_loom": build_cable_loom,
 }
+BUILDERS.update(flashlight.builders(sys.modules[__name__]))
 
 
 def add_weapons() -> None:

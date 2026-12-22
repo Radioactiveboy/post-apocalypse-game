@@ -47,6 +47,8 @@ static func build_visual(item_id: String) -> Node3D:
 		return GearVisuals.make_straw_hat()
 	if Weapons.is_weapon(item_id) and Weapons.mesh(item_id):
 		return _weapon_visual(item_id)
+	if FlashlightModel.mesh(item_id):
+		return _flashlight_visual(item_id)
 	var def: Dictionary = Items.DEFS.get(item_id, {})
 	var material := StandardMaterial3D.new()
 	material.albedo_color = def.get("color", Color.WHITE)
@@ -165,6 +167,18 @@ static func _kin_visual(material: StandardMaterial3D) -> Node3D:
 	loose.rotation = Vector3(0.0, 0.3, 1.2)
 	root.add_child(loose)
 	return root
+
+
+## The flashlight or batteries, twice life size so they can be spotted on the
+## floor, centred so they spin about their middle.
+static func _flashlight_visual(item_id: String) -> Node3D:
+	var model := MeshInstance3D.new()
+	model.mesh = FlashlightModel.mesh(item_id)
+	model.scale = Vector3.ONE * 2.0
+	model.position = -model.mesh.get_aabb().get_center() * 2.0
+	var holder := Node3D.new()
+	holder.add_child(model)
+	return holder
 
 
 ## A weapon lying on its side, centred so it spins about its middle.

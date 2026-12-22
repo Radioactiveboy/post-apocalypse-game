@@ -7,7 +7,9 @@ extends RefCounted
 ## what it's worth in Imperial Kin (see Traders for buying and selling); an
 ## item with no value can't be sold. "stim" makes a usable combat stim:
 ## {seconds, strength (punch damage scale), endurance (stamina cost scale),
-## thirst (water it costs you)}, see SurvivalStats.take_stim().
+## thirst (water it costs you)}, see SurvivalStats.take_stim(). "tool" marks
+## something that's used without being used up, and "fits" something that goes
+## into another item (its id); Player.use_slot() handles both.
 
 const DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
@@ -42,6 +44,9 @@ const DEFS := {
 	# Printed by the sign-up terminals in the Dagbore Employment Centre.
 	"dagbore_card": {"name": "Dagbore labour card", "color": Color(0.74, 0.50, 0.26), "weight": 0.02, "stack": 1, "short": "Card", "description": "A stamped card with your face on it, a number, and a bronze bull that seems pleased about something. Property of Dagbore Industries. So, it turns out, are you."},
 	"brass_lighter": {"name": "Brass lighter", "color": Color(0.8, 0.62, 0.3), "weight": 0.08, "value": 8, "stack": 1, "short": "Light", "description": "A heavy flip-top lighter, the aquila worn off the lid by somebody's thumb."},
+	# F switches the flashlight on; it runs off the batteries (see Flashlight).
+	"flashlight": {"name": "Flashlight", "tool": true, "color": Color(0.36, 0.4, 0.22), "key": "F", "weight": 0.4, "stack": 1, "short": "Torch", "description": "A militia angle-head lamp, olive paint worn down to the steel. Clips to your chest and leaves both hands free."},
+	"batteries": {"name": "Batteries", "fits": "flashlight", "color": Color(0.85, 0.5, 0.12), "weight": 0.2, "value": 5, "stack": 10, "short": "Cells", "description": "Two fat Voltex heavy cells, taped together so nobody sells you one good one and one dud. A full charge for a flashlight."},
 	# Melee weapons, held in the hand (see Weapons for how each one fights).
 	"shiv": {"name": "Shiv", "color": Color(0.55, 0.52, 0.48), "weight": 0.2, "value": 6, "stack": 1, "equip": "weapon", "short": "Shiv", "description": "A sliver of sheet steel ground to a point, the tang bound in rag and wire. Quick in, quick out. Somebody's blood is still in the wrapping."},
 	"lead_pipe": {"name": "Lead pipe", "color": Color(0.42, 0.42, 0.44), "weight": 1.6, "value": 8, "stack": 1, "equip": "weapon", "short": "Pipe", "description": "Half a metre of hab water pipe with the elbow still screwed on the end. Black tape round the grip. Swings forehand and back."},
@@ -65,7 +70,7 @@ static func display_name(id: String) -> String:
 
 static func is_usable(id: String) -> bool:
 	var def: Dictionary = DEFS.get(id, {})
-	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim")
+	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim") or def.has("tool") or def.has("fits")
 
 
 static func weight(id: String) -> float:

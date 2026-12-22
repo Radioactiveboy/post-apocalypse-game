@@ -18,11 +18,32 @@ Controls: WASD to move, Shift to sprint, Space to jump, mouse to look
 (click to capture the mouse, Alt to free it so you can click prompts).
 Esc pauses the game: Resume, Options, Quit to Title or Quit. E opens doors, talks, and
 opens the search menu on containers and bodies,
-1 eats, 2 drinks, 3 uses a first aid kit. U opens the character menu
+1 eats, 2 drinks, 3 uses a first aid kit. F switches the flashlight on and off
+(or changes its batteries when they're flat). U opens the character menu
 (Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
 switch tabs). Left click punches: a jab, then a cross if you click again
 quickly. Each punch costs stamina. A training dummy stands just inside the
 gate hall barricade to practise on.
+
+## Flashlight
+
+You start with a flashlight and two spare sets of batteries. F switches it on;
+it hangs on your chest and shines where you look, so it works with any weapon.
+A set of batteries gives eight minutes of light, shown bottom left while it's
+on and on its slot in the backpack. Below 25% the beam dims, below 12% it
+flickers, and at 0% it cuts out: press F to fit a spare set, or use the
+batteries from the backpack at any time (whatever was left in the old ones is
+lost). The charge is kept in saves. Batteries are worth 5 Kin; no shop stocks
+them yet. To sell them, add `"batteries"` to a trader's `stock` in
+`scripts/shop/traders.gd`. The numbers are at the top of
+`scripts/flashlight/flashlight.gd`. How it's made and checked:
+
+```sh
+/tmp/bpyvenv/bin/python tools/ui/item_icons/render.py flashlight batteries  # icons, then finish.py
+/tmp/bpyvenv/bin/python tools/flashlight/export_model.py                    # in-game models
+python3 tools/audio/flashlight_sounds.py assets/audio/sfx
+godot --headless --path . --script res://tools/flashlight/check.gd          # or with shots=, see the script
+```
 
 ## Melee weapons
 
