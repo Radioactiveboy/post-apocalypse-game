@@ -1450,6 +1450,66 @@ def build_kaff_can(paths):
     return parts, dict(azimuth=0, elevation=22)
 
 
+def glass_bottle(name: str, prof, fill: float, glass, liquid, label_path: str, label_z, stopper, lean: float):
+    """A full bottle: `prof` lathed in tinted `glass`, `liquid` inside up to
+    `fill`, a paper label between `label_z`, and a `stopper` (profile,
+    material)."""
+    bottle = lathe(name, prof, 128)
+    wall = bottle.modifiers.new("Wall", "SOLIDIFY")
+    wall.thickness = 0.0016
+    g = Mat(name + "Glass")
+    g.set(Base_Color=(*glass, 1), IOR=1.5)
+    g.bsdf.inputs["Transmission Weight"].default_value = 1.0
+    g.feed("Roughness", g.math("ADD", 0.04, g.math("MULTIPLY", g.mask(g.noise(50, 4), 0.5, 0.85), 0.25)))
+    assign(bottle, g.mat)
+    inside = [(0.0, 0.006)] + [(max(r - 0.0024, 0.001), max(z, 0.006)) for r, z in prof if 0.004 < z < fill]
+    inside += [(inside[-1][0], fill), (0.0, fill)]
+    drink = lathe(name + "Drink", inside, 96)
+    d = Mat(name + "Drink")
+    d.set(Base_Color=(*liquid, 1), IOR=1.34, Roughness=0.02)
+    d.bsdf.inputs["Transmission Weight"].default_value = 1.0
+    assign(drink, d.mat)
+    lo, hi = label_z
+    r = max(r for r, _z in prof) * 1.012
+    label = lathe(name + "Label", [(r, lo + (hi - lo) * i / 12) for i in range(13)], 128, v_scale=1 / (hi - lo))
+    p = Mat(name + "Paper")
+    p.feed("Base Color", p.image(label_path, p.coord("UV"), extension="EXTEND").outputs["Color"])
+    p.feed("Normal", p.bump(p.noise(500, 4), 0.15, 0.0003))
+    p.set(Roughness=0.7)
+    assign(label, p.mat)
+    top = lathe(name + "Stopper", stopper[0], 96)
+    assign(top, stopper[1])
+    objs = [bottle, drink, label, top]
+    pivot = bpy.data.objects.new(name + "Pivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+    for o in objs:
+        o.rotation_euler.z = math.radians(180)
+        o.parent = pivot
+    pivot.rotation_euler = (0, math.radians(lean), 0)
+    return objs
+
+
+def build_draft_bottle(paths):
+    r, h = 0.034, 0.2
+    prof = [(0.0, 0.003), (0.024, 0.0), (0.031, 0.002), (r, 0.009)]
+    prof += [(r, 0.009 + 0.101 * i / 20) for i in range(1, 21)]
+    prof += [(r - (r - 0.0135) * (0.5 - 0.5 * math.cos(math.pi * i / 16)), 0.11 + 0.042 * i / 16) for i in range(1, 17)]
+    prof += [(0.0128, 0.17), (0.0124, h - 0.014), (0.0145, h - 0.012), (0.0145, h - 0.006), (0.0128, h - 0.003)]
+    crimp = [(0.0, h + 0.003), (0.0125, h + 0.002), (0.0148, h - 0.001), (0.0158, h - 0.007)]
+    cap = (crimp, painted_metal("Crown", (0.42, 0.06, 0.03), 0.25, 0.3, 160.0))
+    return glass_bottle("Draft", prof, 0.162, (0.42, 0.17, 0.04), (0.5, 0.2, 0.05), paths["draft_label"], (0.026, 0.1), cap, 10), dict(azimuth=0, elevation=12)
+
+
+def build_shochu(paths):
+    r, h = 0.042, 0.155
+    prof = [(0.0, 0.004), (0.03, 0.0), (0.039, 0.003), (r, 0.012)]
+    prof += [(r, 0.012 + 0.078 * i / 16) for i in range(1, 17)]
+    prof += [(r - (r - 0.0145) * math.sin(math.pi / 2 * i / 14) ** 1.6, 0.09 + 0.026 * i / 14) for i in range(1, 15)]
+    prof += [(0.014, 0.125), (0.014, h - 0.014), (0.0175, h - 0.012), (0.0175, h - 0.004), (0.0145, h - 0.002)]
+    rag = ([(0.0, h + 0.018), (0.0105, h + 0.017), (0.0132, h + 0.012), (0.0125, h - 0.002), (0.0118, h - 0.012)], leather("Cork", (0.36, 0.22, 0.12), (0.55, 0.4, 0.25), 0.85, 0.6))
+    return glass_bottle("Shochu", prof, 0.1, (0.86, 0.93, 0.84), (0.85, 0.42, 0.08), paths["shochu_label"], (0.03, 0.074), rag, -9), dict(azimuth=0, elevation=14)
+
+
 def build_bandage_roll(paths):
     r_out, r_in, w = 0.032, 0.011, 0.05
     prof = [(r_in, -w / 2), (r_out - 0.002, -w / 2), (r_out, -w / 2 + 0.002), (r_out, w / 2 - 0.002), (r_out - 0.002, w / 2), (r_in, w / 2), (r_in, -w / 2)]
@@ -1896,6 +1956,8 @@ BUILDERS = {
     "noodle_bowl": build_noodle_bowl,
     "ration_bar": build_ration_bar,
     "kaff_can": build_kaff_can,
+    "draft_bottle": build_draft_bottle,
+    "shochu": build_shochu,
     "bandage_roll": build_bandage_roll,
     "wrist_chrono": build_wrist_chrono,
     "data_slate": build_data_slate,

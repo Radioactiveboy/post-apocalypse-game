@@ -1,6 +1,7 @@
 class_name DialogueLibrary
 extends RefCounted
-## Every conversation in the game, by id. An NPC's `dialogue_id` picks one.
+## Every conversation in the game, by id (the Baseline Boozer's are in
+## BoozerLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1015,7 +1016,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	return CONVERSATIONS.get(id, {})
+	return CONVERSATIONS.get(id, BoozerLines.CONVERSATIONS.get(id, {}))
 
 
 static func random_bark(id: String) -> String:

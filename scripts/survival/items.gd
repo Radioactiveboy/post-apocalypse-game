@@ -7,9 +7,10 @@ extends RefCounted
 ## what it's worth in Imperial Kin (see Traders for buying and selling); an
 ## item with no value can't be sold. "stim" makes a usable combat stim:
 ## {seconds, strength (punch damage scale), endurance (stamina cost scale),
-## thirst (water it costs you)}, see SurvivalStats.take_stim(). "tool" marks
-## something that's used without being used up, and "fits" something that goes
-## into another item (its id); Player.use_slot() handles both.
+## thirst (water it costs you)}, see SurvivalStats.take_stim(). "booze" is how
+## many drinks it counts as (SurvivalStats.drunk). "tool" marks something
+## that's used without being used up, and "fits" something that goes into
+## another item (its id); Player.use_slot() handles both.
 
 const DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
@@ -32,6 +33,9 @@ const DEFS := {
 	"noodle_bowl": {"name": "Synth noodles", "eat": 45.0, "color": Color(0.85, 0.7, 0.45), "weight": 0.5, "value": 3, "stack": 4, "short": "Noodle", "description": "Ozzo's finest: grey noodles in a tin bowl of broth nobody asks about."},
 	"ration_bar": {"name": "Ration bar", "eat": 20.0, "color": Color(0.6, 0.55, 0.35), "weight": 0.15, "value": 2, "stack": 10, "short": "Bar", "description": "Compressed synth-starch in a foil wrap. Tastes of the wrapper."},
 	"kaff_can": {"name": "Can of kaff", "drink": 25.0, "color": Color(0.35, 0.22, 0.15), "weight": 0.35, "value": 2, "stack": 6, "short": "Kaff", "description": "Bitter black kaff, cold from the machine. Keeps a hab worker upright through a fourteen-hour shift."},
+	# Taken away from the Baseline Boozer.
+	"draft_bottle": {"name": "Bottled Baseline", "drink": 20.0, "booze": 1.0, "color": Color(0.5, 0.28, 0.1), "weight": 0.6, "value": 3, "stack": 6, "short": "Draft", "description": "Baseline Draft in brown glass with a crimped cap, bottled by Goro in the back. The label gives the altitude instead of the strength."},
+	"shochu": {"name": "Foundry shochu", "heal": 12.0, "drink": -10.0, "booze": 2.5, "color": Color(0.8, 0.5, 0.15), "weight": 0.5, "value": 6, "stack": 4, "short": "Shochu", "description": "Still-run spirit in a reagent flask, stoppered with a rag. The label is hand-brushed. Takes the edge off a cracked rib, and the enamel off a sink."},
 	"bandage_roll": {"name": "Bandage roll", "heal": 15.0, "color": Color(0.85, 0.82, 0.72), "weight": 0.1, "value": 5, "stack": 5, "short": "Band", "description": "A roll of grey gauze, sealed in waxed paper. Probably clean."},
 	"wrist_chrono": {"name": "Wrist chrono", "color": Color(0.75, 0.62, 0.35), "weight": 0.1, "value": 28, "stack": 1, "short": "Chrono", "description": "A wind-up chrono on a cracked leather strap, brass gone green at the edges. Still keeps shift time."},
 	"data_slate": {"name": "Cracked data-slate", "color": Color(0.3, 0.45, 0.4), "weight": 0.6, "value": 12, "stack": 1, "short": "Slate", "description": "A hand-held slate with a spidered screen. It still boots, to a lock screen in someone else's name."},
@@ -108,9 +112,11 @@ static func describe(id: String) -> String:
 	if def.has("eat"):
 		lines.append("Food +%d" % int(def["eat"]))
 	if def.has("drink"):
-		lines.append("Water +%d" % int(def["drink"]))
+		lines.append("Water %+d" % int(def["drink"]))
 	if def.has("heal"):
 		lines.append("Health +%d" % int(def["heal"]))
+	if def.has("booze"):
+		lines.append("Strong stuff" if float(def["booze"]) >= 2.0 else "Alcoholic")
 	if def.has("stim"):
 		var stim: Dictionary = def["stim"]
 		lines.append("Punches +%d%%, stamina costs -%d%% for %d s" % [roundi((float(stim["strength"]) - 1.0) * 100.0), roundi((1.0 - float(stim["endurance"])) * 100.0), int(stim["seconds"])])
@@ -136,3 +142,5 @@ static func apply(id: String, stats: SurvivalStats) -> void:
 		stats.heal(def["heal"])
 	if def.has("stim"):
 		stats.take_stim(def["stim"])
+	if def.has("booze"):
+		stats.booze(def["booze"])
