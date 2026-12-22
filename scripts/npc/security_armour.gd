@@ -1,6 +1,10 @@
 class_name SecurityArmour
 extends RefCounted
-## Heavy corporate security plate for the Wesland guards: thick orange plate
+## Heavy corporate security plate. Each company has its own LIVERY: Wesland's
+## guards wear orange; Dagbore's (DagboreGuard) wear blackened iron, half as
+## thick again, edged in bronze, with the bull's horns on the helmet.
+##
+## Wesland's was first, and the rest are cut the same way: thick orange plate
 ## over a dark undersuit, chipped and grimy at the edges, with the company's
 ## markings sprayed on, and a full helmet with a mirrored visor behind which
 ## a sight sweeps from side to side.
@@ -40,6 +44,26 @@ const DECALS := [
 	["decal_pauldron_emblem.png", Vector3(0.27, 1.45, 0.02), Vector3(1.0, 0.4, 0.0), Vector2(0.11, 0.11)],
 	["decal_pauldron_number.png", Vector3(-0.27, 1.45, 0.02), Vector3(-1.0, 0.4, 0.0), Vector2(0.12, 0.12)],
 ]
+## What each company changes. "plate": the paint; "edge": the plates' worn
+## edges; "sight": the visor's glow; "bulk": plate thickness against PLATES;
+## "chips": how much paint is knocked off; "decals": as DECALS; "horns": the
+## bull's horns.
+const LIVERIES := {
+	"wesland": {"plate": PLATE, "edge": Color(0.2, 0.19, 0.18), "sight": SIGHT, "bulk": 1.0, "chipped": CHIPPED, "decals": DECALS, "plates": PLATES, "horns": false},
+	"dagbore": {
+		"plate": Color(0.62, 0.55, 0.49), "edge": Color(0.34, 0.22, 0.12), "sight": Color(1.0, 0.5, 0.1), "bulk": 1.6, "chipped": Color(1.5, 1.0, 0.55),
+		"decals": [
+			["decal_dagbore_chest.png", Vector3(0.0, 1.39, 0.2), Vector3(0.0, 0.0, 1.0), Vector2(0.32, 0.16)],
+			["decal_dagbore_pauldron.png", Vector3(0.27, 1.45, 0.02), Vector3(1.0, 0.4, 0.0), Vector2(0.15, 0.15)],
+			["decal_dagbore_pauldron.png", Vector3(-0.27, 1.45, 0.02), Vector3(-1.0, 0.4, 0.0), Vector2(0.15, 0.15)],
+		],
+		"plates": HEAVY_PLATES, "horns": true,
+	},
+}
+## The horns (DagboreEmblem's) on the helmet: metres to an emblem unit, and
+## where the emblem's middle goes from SKULL.
+const HORN_SIZE := 0.25
+const HORNS_AT := Vector3(0.0, -0.035, 0.0)
 ## The node holding the baton on his hip.
 const HOLSTER := "HolsteredBaton"
 ## The wardrobe item the plates are cut from, and the body the helmet fits
@@ -72,6 +96,24 @@ const PLATES := [
 	["spine_01", 0.96, 1.045, 0.016, "trim"],
 	["pelvis", 0.96, 1.045, 0.016, "trim"],
 	# A rubber neck seal up into the helmet.
+	["neck", 0.0, 9.0, 0.014, "trim"],
+]
+## Dagbore's cut: the same limbs with narrower gaps, and one deep plate over
+## the belly in place of the bands.
+const HEAVY_PLATES := [
+	["upperarm", -0.2, 0.5, 0.036, "plate"],
+	["upperarm", 0.54, 0.97, 0.012, "dark"],
+	["lowerarm", 0.02, 0.97, 0.016, "plate"],
+	["thigh", 0.02, 0.6, 0.017, "plate"],
+	["thigh", 0.63, 0.93, 0.012, "dark"],
+	["calf", -0.12, 0.12, 0.026, "plate"],
+	["calf", 0.15, 0.84, 0.017, "plate"],
+	["chest", 1.225, 9.0, 0.022, "plate"],
+	["chest", 1.0, 1.215, 0.014, "dark"],
+	["spine_01", 1.04, 1.215, 0.014, "dark"],
+	["spine_01", 0.9, 1.035, 0.02, "trim"],
+	["pelvis", 1.04, 1.215, 0.014, "dark"],
+	["pelvis", 0.93, 1.035, 0.02, "trim"],
 	["neck", 0.0, 9.0, 0.014, "trim"],
 ]
 ## How thick the plates' edges are, and how far in from an edge the paint
@@ -164,10 +206,20 @@ static var _plates_cache := {}
 static var _helmet_cache := {}
 static var _materials := {}
 static var _noise: FastNoiseLite
+## The livery being made: a key of LIVERIES. Only apply() changes it, and
+## puts it back.
+static var _livery := "wesland"
 
 
-## Armours a dressed CharacterModel (its outfit must include the suit).
-static func apply(model: CharacterModel) -> void:
+## Armours a dressed CharacterModel (its outfit must include the suit) in a
+## company's livery (LIVERIES).
+static func apply(model: CharacterModel, livery := "wesland") -> void:
+	_livery = livery
+	_apply(model)
+	_livery = "wesland"
+
+
+static func _apply(model: CharacterModel) -> void:
 	var skeleton := model.get_skeleton()
 	if skeleton == null:
 		return
@@ -192,10 +244,16 @@ static func apply(model: CharacterModel) -> void:
 	for ear: String in ["ear_l", "ear_r"]:
 		fittings.append(_on_helmet(_cylinder(trim, 0.04, 0.046, 0.03, Vector3.ZERO, Vector3.ZERO), anchors[ear], 0.006))
 		fittings.append(_on_helmet(_cylinder(steel, 0.028, 0.03, 0.012, Vector3.ZERO, Vector3.ZERO), anchors[ear], 0.024))
-	fittings.append(_on_helmet(_box(_glow(SIGHT, 4.0), Vector3(0.012, 0.006, 0.012), Vector3(0.0, 0.0, -0.028), Vector3.ZERO), anchors["ear_l"], 0.022))
+	fittings.append(_on_helmet(_box(_glow(LIVERIES[_livery]["sight"], 4.0), Vector3(0.012, 0.006, 0.012), Vector3(0.0, 0.0, -0.028), Vector3.ZERO), anchors["ear_l"], 0.022))
 	# A lamp on the brow.
 	fittings.append(_on_helmet(_box(trim, Vector3(0.05, 0.016, 0.026), Vector3.ZERO, Vector3.ZERO), anchors["lamp"], 0.004))
 	fittings.append(_on_helmet(_box(_glow(Color(1.0, 0.88, 0.7), 2.5), Vector3(0.036, 0.004, 0.014), Vector3(0.0, 0.0, 0.004), Vector3.ZERO), anchors["lamp"], 0.012))
+	if _livery == "dagbore":
+		# A deep collar, up over the gap under the helmet.
+		_fix(skeleton, "spine_03", [_cylinder(_material("dark"), 0.112, 0.152, 0.12, Vector3(0.0, 1.565, 0.0), Vector3(6.0, 0.0, 0.0)), _cylinder(DagboreEmblem.bronze(), 0.115, 0.115, 0.014, Vector3(0.0, 1.622, 0.006), Vector3(6.0, 0.0, 0.0))])
+		_fix(skeleton, "pelvis", _belt())
+	if LIVERIES[_livery]["horns"]:
+		fittings.append(_horns())
 	# A short antenna off the left side.
 	fittings.append(_cylinder(steel, 0.003, 0.004, 0.15, Vector3(0.13, 1.83, -0.04), Vector3(-12.0, 0.0, -8.0)))
 	_fix(skeleton, "head", fittings)
@@ -226,14 +284,14 @@ static func apply(model: CharacterModel) -> void:
 # --- Plates ------------------------------------------------------------------
 
 static func _plates_for(suit: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
-	var key := suit.mesh.get_instance_id()
+	var key := "%s:%d" % [_livery, suit.mesh.get_instance_id()]
 	if not _plates_cache.has(key):
 		# The whole body, before NpcOutfit cut away the skin under the clothes.
 		var body: ArrayMesh = NpcOutfit._meshes.get(NpcOutfit.BODY)
 		if body == null:
 			return ArrayMesh.new()
 		var by_material := {}
-		_cut_plates(by_material, body, NpcOutfit._skins[NpcOutfit.BODY], skeleton, PLATES, _cloth_grid(skeleton))
+		_cut_plates(by_material, body, NpcOutfit._skins[NpcOutfit.BODY], skeleton, LIVERIES[_livery]["plates"], _cloth_grid(skeleton))
 		var flags: int = body.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		_plates_cache[key] = _plates_mesh(by_material, flags)
 	return _plates_cache[key]
@@ -320,7 +378,7 @@ static func _cut_plates(by_material: Dictionary, source: ArrayMesh, skin: Skin, 
 		for v: int in plate_maps[p]:
 			order[plate_maps[p][v]] = v
 		plate_tris[p] = _main_pieces(order, plate_tris[p], point_of)
-		var offset: float = plates[p][3]
+		var offset: float = plates[p][3] * LIVERIES[_livery]["bulk"]
 		# Lift each point clear of the clothes, then smooth the lot.
 		var clear := {}
 		var lifted := {}
@@ -419,7 +477,7 @@ static func _wear(placed: PackedVector3Array, order: PackedInt32Array, tris: Pac
 		var grime := _noise.get_noise_3dv(at * 0.15 + Vector3(7.0, 0.0, 0.0)) * 0.5 + 0.5
 		var colour := Color.WHITE.lerp(Color(0.86, 0.84, 0.8), grime)
 		if chips < rim * 0.75 + 0.06:
-			colour = CHIPPED
+			colour = LIVERIES[_livery]["chipped"]
 		colours[i] = colour
 	return colours
 
@@ -472,8 +530,8 @@ static func _plates_mesh(by_material: Dictionary, flags: int) -> ArrayMesh:
 			# Shade the relaxed shape, not the cloth it came from.
 			by_material[material][1] = _smooth_normals(by_material[material][0], by_material[material][4], _weld(by_material[material][0]))
 	if by_material.has("plate"):
-		for decal: Array in DECALS:
-			by_material["decal:" + str(decal[0])] = _decal(by_material["plate"], decal)
+		for decal: Array in LIVERIES[_livery]["decals"]:
+			by_material["decal:%s:%d" % [decal[0], signi(int(decal[1].x * 100.0))]] = _decal(by_material["plate"], decal)
 	for material: String in by_material:
 		var out: Array = by_material[material]
 		if (out[4] as PackedInt32Array).is_empty():
@@ -707,7 +765,7 @@ static func _smooth_normals(verts: PackedVector3Array, indices: PackedInt32Array
 ## Fitted to the wardrobe's shared body, so every guard shares one helmet.
 static func _helmet_for(body: MeshInstance3D, skeleton: Skeleton3D) -> Dictionary:
 	var source: ArrayMesh = NpcOutfit._meshes.get(NpcOutfit.BODY, body.mesh)
-	var key := source.get_instance_id()
+	var key := "%s:%d" % [_livery, source.get_instance_id()]
 	if not _helmet_cache.has(key):
 		_helmet_cache[key] = _build_helmet(source, body.skin, skeleton)
 	return _helmet_cache[key]
@@ -853,17 +911,18 @@ static func _visor_part(theta: float, phi: float) -> bool:
 ## behind it and a bright point sweeping slowly side to side along it, faint
 ## display lines in the glass, and a rim of reflected light at a glance.
 static func _visor_material() -> Material:
-	if _materials.has("visor_shader"):
-		return _materials["visor_shader"]
+	var key := _livery + ":visor_shader"
+	if _materials.has(key):
+		return _materials[key]
 	var shader := Shader.new()
 	shader.code = VISOR_SHADER
 	var material := ShaderMaterial.new()
 	material.shader = shader
-	material.set_shader_parameter("sight", SIGHT)
+	material.set_shader_parameter("sight", LIVERIES[_livery]["sight"])
 	material.set_shader_parameter("slit_top", SLIT_TOP / 180.0)
 	material.set_shader_parameter("slit_bottom", SLIT_BOTTOM / 180.0)
 	material.set_shader_parameter("slit_half_width", SLIT_WIDTH / 360.0)
-	_materials["visor_shader"] = material
+	_materials[key] = material
 	return material
 
 
@@ -887,15 +946,56 @@ static func _neighbours(cell: int, rings: int, segments: int, reach: int) -> Pac
 	return out
 
 
+## A heavy buckle with the badge on it, and an iron apron hung below.
+static func _belt() -> Array:
+	var root := Node3D.new()
+	root.name = "Belt"
+	root.position = Vector3(0.0, 0.975, 0.165)
+	root.rotation_degrees.x = 4.0
+	var batch := MeshBatch.new()
+	var iron := _material("plate")
+	for i in 3:
+		var drop := -0.075 - i * 0.082
+		batch.bevel_box(iron, Vector3(0.215 - i * 0.03, 0.094, 0.022), Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0.0, drop, 0.004 - i * 0.004)), 0.008, false)
+		batch.box(DagboreEmblem.dark_bronze(), Vector3(0.205 - i * 0.03, 0.007, 0.026), Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0.0, drop - 0.042, 0.0 - i * 0.004)), false)
+	batch.bevel_box(DagboreEmblem.dark_bronze(), Vector3(0.15, 0.1, 0.03), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.01)), 0.01, false)
+	batch.build(root, "Plates")
+	DagboreEmblem.relief(root, Vector3(0.0, 0.0, 0.03), 0.048)
+	return [root]
+
+
+## The bull's horns, sprouting from the sides of the helmet.
+static func _horns() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Horns"
+	var batch := MeshBatch.new()
+	var place := Transform3D(Basis.from_scale(Vector3.ONE * HORN_SIZE), SKULL + HORNS_AT)
+	for facet: Array in DagboreEmblem.facets():
+		if facet[3] == "horn":
+			batch.triangle(DagboreEmblem.horn_bronze(), facet[0], facet[1], facet[2], place)
+	batch.build(root, "Horn")
+	return root
+
+
 # --- Materials and parts -----------------------------------------------------
+
+## A material of a company's armour, for something that goes with it (a shield).
+static func part(kind: String, livery: String) -> StandardMaterial3D:
+	_livery = livery
+	var material := _material(kind)
+	_livery = "wesland"
+	return material
+
 
 ## Shared materials by name: plate, dark, trim, visor, slit.
 static func _material(kind: String) -> StandardMaterial3D:
-	if _materials.has(kind):
-		return _materials[kind]
+	var key := _livery + ":" + kind
+	if _materials.has(key):
+		return _materials[key]
+	var paint: Color = LIVERIES[_livery]["plate"]
 	var material := StandardMaterial3D.new()
 	if kind.begins_with("decal:"):
-		material.albedo_texture = load(DECAL_DIR + kind.trim_prefix("decal:"))
+		material.albedo_texture = load(DECAL_DIR + kind.get_slice(":", 1))
 		material.texture_repeat = false
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		material.roughness = 0.8
@@ -903,7 +1003,7 @@ static func _material(kind: String) -> StandardMaterial3D:
 	match kind:
 		"plate", "dark":
 			# Painted plate, grimy: a stained concrete scan tinted orange.
-			material.albedo_color = PLATE if kind == "plate" else PLATE.darkened(0.3)
+			material.albedo_color = paint if kind == "plate" else paint.darkened(0.3)
 			material.albedo_texture = load(GRIME)
 			material.uv1_triplanar = true
 			material.uv1_scale = Vector3.ONE * 1.5
@@ -917,7 +1017,7 @@ static func _material(kind: String) -> StandardMaterial3D:
 			material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"edge":
 			# The plate's thickness: paint worn off the edge to dark steel.
-			material.albedo_color = Color(0.2, 0.19, 0.18)
+			material.albedo_color = LIVERIES[_livery]["edge"]
 			material.metallic = 0.7
 			material.roughness = 0.45
 			material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -925,7 +1025,7 @@ static func _material(kind: String) -> StandardMaterial3D:
 			material.albedo_color = TRIM
 			material.roughness = 0.8
 			material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_materials[kind] = material
+	_materials[key] = material
 	return material
 
 

@@ -150,6 +150,9 @@ var state := State.LURK
 
 var _player: Node3D
 var _player_stats: SurvivalStats
+## The player, while he's busy with somebody else who hit him (_turn_on()).
+var _quarry: Node3D
+var _quarry_stats: SurvivalStats
 var _model: CharacterModel
 var _vocals: Vocals
 var _fists: Fists
@@ -321,9 +324,7 @@ func _outfit() -> Dictionary:
 func bind(player: Node3D, player_stats: SurvivalStats) -> void:
 	_player = player
 	_player_stats = player_stats
-	_ray_exclude = [get_rid()]
-	if player is CollisionObject3D:
-		_ray_exclude.append((player as CollisionObject3D).get_rid())
+	_set_ray_exclude()
 	var player_fists := player.get_node_or_null("Fists") as Fists
 	if player_fists:
 		player_fists.swung.connect(_on_player_swung)
@@ -349,7 +350,7 @@ func provoke() -> void:
 
 
 ## Called by Fists when the player's punch lands.
-func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
+func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if state == State.DOWN:
 		return
 	stats.damage(damage)
@@ -358,6 +359,7 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	if stats.dead:
 		return  # _on_died takes it from here.
 	_vocals.hurt()
+	_turn_on(attacker)
 	if state in [State.LURK, State.RETURN]:
 		_engage()
 	_recent_hits = _recent_hits + 1 if _since_hit < HIT_MEMORY else 1
@@ -382,6 +384,43 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 		_set_plan(Plan.BACK_OFF if _rng.randf() < 0.5 else Plan.CIRCLE)
 		if _rng.randf() < 0.25:
 			_say(hurt_lines)
+
+
+## Fights back against whoever hit him: a guard (anyone with `stats` who isn't
+## one of his own) takes the player's place until the fight's over, or until
+## the player hits him too.
+func _turn_on(attacker: Node3D) -> void:
+	if attacker == null or attacker == _player or attacker is Thug:
+		return
+	if attacker == _quarry:
+		_drop_rival()
+		return
+	var their_stats := attacker.get("stats") as SurvivalStats
+	if their_stats == null:
+		return
+	if _quarry == null:
+		_quarry = _player
+		_quarry_stats = _player_stats
+	_player = attacker
+	_player_stats = their_stats
+	_set_ray_exclude()
+
+
+## Back to minding the player.
+func _drop_rival() -> void:
+	if _quarry == null:
+		return
+	_player = _quarry
+	_player_stats = _quarry_stats
+	_quarry = null
+	_quarry_stats = null
+	_set_ray_exclude()
+
+
+func _set_ray_exclude() -> void:
+	_ray_exclude = [get_rid()]
+	if _player is CollisionObject3D:
+		_ray_exclude.append((_player as CollisionObject3D).get_rid())
 
 
 func _physics_process(delta: float) -> void:
@@ -604,7 +643,7 @@ func _set_plan(plan: Plan) -> void:
 ## The player's started a swing (each punch of a combo). If he's close enough
 ## to be hit and isn't committed to a punch of his own, he may slip it.
 func _on_player_swung(move: String) -> void:
-	if state != State.FIGHT or _fists.is_swinging() or _player == null:
+	if state != State.FIGHT or _fists.is_swinging() or _player == null or _quarry != null:
 		return
 	var to_player := _flat(_player.global_position - global_position)
 	if to_player.length() > PUNCH_RANGE + 0.9:
@@ -700,6 +739,7 @@ func _engage() -> void:
 func _disengage() -> void:
 	state = State.RETURN
 	_stop_attack()
+	_drop_rival()
 	_counter = false
 	if _engaged:
 		_engaged = false
@@ -720,6 +760,7 @@ func _stop_attack() -> void:
 
 func _on_died() -> void:
 	state = State.DOWN
+	_drop_rival()
 	_stop_attack()
 	$Collision.set_deferred("disabled", true)
 	_model.play_action("death")

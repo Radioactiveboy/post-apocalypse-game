@@ -786,6 +786,212 @@ const CONVERSATIONS := {
 		},
 		"bye": {"text": ["Next.", "Next!", "The Emperor protects. Next."]},
 	},
+
+	# The Dagbore Employment Centre: the clerk at window two, and the three in
+	# the other queues. Enrolling is done at the terminals (EnrolmentTerminal),
+	# which sets "dagbore_enrolled".
+	"job_clerk": {
+		"start": {
+			"text": "Welcome to Dagbore Industries. You're in the correct queue. That already puts you ahead of most of our applicants.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Ah. Still with us. Splendid.", "Window two. New hands only. You have a new look about you.", "Good to see you upright."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Was there anything else? Do say no.",
+			"choices": [
+				{"text": "I want to sign on.", "next": "sign", "unless": "dagbore_enrolled"},
+				{"text": "I've enrolled. Now what?", "next": "enrolled", "if": "dagbore_enrolled"},
+				{"text": "I already work the foundry. Day chits.", "next": "chits", "unless": "dagbore_enrolled"},
+				{"text": "I've lost my card.", "next": "lost", "if": "dagbore_enrolled"},
+				{"text": "What work is there?", "next": "lines"},
+				{"text": "I thought Dagbore had left the Heights.", "next": "left"},
+				{"text": "Why is nobody at the other windows?", "next": "windows"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "No. That's all.", "next": "bye"},
+			],
+		},
+		"sign": {
+			"text": "Wonderful. Use one of the terminals along the wall there. It takes your likeness, asks you three questions and finds you a line. Then you put your thumb to the glass and we do the rest. We do all of the rest.",
+			"choices_from": "menu",
+		},
+		"enrolled": {
+			"text": "Now you wait to be called. You'll know it when it comes. Until then, eat something, sleep somewhere, and try not to lose any fingers on your own time.",
+			"choices_from": "menu",
+		},
+		"chits": {
+			"text": "Worked. Past tense, I'm afraid. Day chits are withdrawn. It turned out people were using them to come in for a day. Everybody carries a card now, and the card is for always.",
+			"choices_from": "menu",
+		},
+		"lost": {
+			"text": "The terminals will print you another. No charge. Well. There's a charge, but you won't see it.",
+			"choices_from": "menu",
+		},
+		"lines": {
+			"text": "Foundry, deep shaft, haulage, slag and site watch. Shaft 7 has the most openings. It always has the most openings. The board on the left keeps count, and I'd ask you not to watch it for too long.",
+			"choices_from": "menu",
+		},
+		"left": {
+			"text": "We built this block. We poured the floor you're standing on. One doesn't leave a thing like that, one steps out of the room for thirty years. And now there's a new shaft, and we find ourselves in need of company.",
+			"choices_from": "menu",
+		},
+		"windows": {
+			"text": "Pay and Dockage is awaiting a clerk. Injury and Loss had one. He's in the queue.",
+			"set": "heard_oster_clerk",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "Corvin Thrale, Intake. I've put eleven thousand people to work from this chair. I couldn't tell you a single name, but I'm told the numbers are very good.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Mind the cutter head. It isn't plugged in, but it's never needed to be.", "Next. Oh. There's nobody. Lovely.", "The fire of industry waits for no man. Nor do I. Off you go."]},
+	},
+	# The guard on its door (DagboreGuard).
+	"dagbore_guard": {
+		"start": {
+			"text": "Job lines are inside. Trouble's out here, with me.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still walking. Good.", "Hands where the shield can see them.", "In or out. Don't lean on the glass."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Well?",
+			"choices": [
+				{"text": "What are you guarding?", "next": "what"},
+				{"text": "What about the Kings?", "next": "kings"},
+				{"text": "I've signed on.", "next": "signed", "if": "dagbore_enrolled"},
+				{"text": "Does that shield get much use?", "next": "shield"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Moving along.", "next": "bye"},
+			],
+		},
+		"what": {
+			"text": "The door, the glass and the queue. People in the queue are company property once they've signed. Before that they're just in the way.",
+			"choices_from": "menu",
+		},
+		"kings": {
+			"text": "They run the floor. They don't run this bit of it. Any thug comes past my window looking for a fight, he gets one. If one's chasing you, run this way. I like the exercise.",
+			"choices_from": "menu",
+		},
+		"signed": {
+			"text": "Then I'm your guard as well. Don't let it go to your head. I'm the furnace's guard too, and I like the furnace.",
+			"choices_from": "menu",
+		},
+		"shield": {
+			"text": "Every night, after curfew. I wash it in the morning.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "Site Warden Harrow. Nine years at the ore gate at Shaft 7, counting them in and counting them out. This is the quiet posting. They said I'd earned it.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Fire's waiting.", "Go on, then.", "Mind how you go."]},
+	},
+	"job_docked": {
+		"start": {
+			"text": "Back of the line's behind me. Not that it moves.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still here. Blind's still down.", "Number hasn't changed. I've been watching it."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "I'm not going anywhere.",
+			"choices": [
+				{"text": "What are you queueing for?", "next": "what"},
+				{"text": "Is the work any good?", "next": "work"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Good luck.", "next": "bye"},
+			],
+		},
+		"what": {
+			"text": "They docked me a shift for standing about. I was standing about because the furnace had a man in it. I'd like the shift back.",
+			"choices_from": "menu",
+		},
+		"work": {
+			"text": "Foundry's hot and it's loud and the pay's nine Kin. But you know where you are with a furnace. Don't let them send you down Seven.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "Tull. Furnace line, twenty-two years. You're on days, aren't you? I've seen the back of your head.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Luck's not the bit that's missing."},
+	},
+	"job_hurt": {
+		"start": {
+			"text": "If you're bleeding you're supposed to do it outside. There's a sign.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Thought you were the clerk. You'd have made a poor clerk.", "Any day now."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Go on.",
+			"choices": [
+				{"text": "What happened to you?", "next": "happened"},
+				{"text": "The man at window two says you used to work here.", "next": "clerk", "if": "heard_oster_clerk"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "I'll leave you to it.", "next": "bye"},
+			],
+		},
+		"happened": {
+			"text": "Night haulage. A crate shifted. Crushed my hand against the wagon wall, and it wasn't the wagon that moved, and it wasn't the road either. The crate shifted. I've written that on the form three times.",
+			"choices_from": "menu",
+		},
+		"clerk": {
+			"text": "Thrale says that, does he? I sat behind that blind for a year. Stamped every claim that came through it. They moved me to haulage the week I started reading them.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "Bram Oster. Hand number four-one-one-eight. They'll be calling it any minute.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Mind your hands."},
+	},
+	"job_hopeful": {
+		"start": {
+			"text": "Is this the queue for jobs? I've been in it since first bell and I don't like to ask.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["It's moving, I think. I think he moved.", "Did they call me? Did you hear a Wick?"],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "I shouldn't lose my place.",
+			"choices": [
+				{"text": "This is Injury and Loss. You want the terminals.", "next": "wrong"},
+				{"text": "Why Dagbore?", "next": "why"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "See you.", "next": "bye"},
+			],
+		},
+		"wrong": {
+			"text": "Oh. No, I'll stay. I reckon I'll need this one after, so I'll be ahead.",
+			"choices_from": "menu",
+		},
+		"why": {
+			"text": "My brother signed on. Shaft 7. He said he'd send word where to find him, and he hasn't, so I thought I'd go and work where he works. That'll find him.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "Wick. Fifteen, but I put twenty. The machine said that was fine.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "If you see a Dagbore man, tell him I'm very keen."},
+	},
 }
 
 ## Short lines an NPC calls out when the player walks past, by dialogue id.
@@ -799,6 +1005,10 @@ const BARKS := {
 	"wesland_clerk": ["Next.", "Form 7-Gamma is the blue one.", "Take a number."],
 	"pawnbroker": ["Hands where I can see them.", "We buy anything. Almost.", "Don't tap the glass."],
 	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
+	"job_clerk": ["Window two is open.", "New hands this way.", "There is a place for you."],
+	"job_docked": ["One shift. That's all I want back.", "That blind's painted on, I swear."],
+	"job_hurt": ["Four-one-one-eight. Any minute.", "The crate shifted."],
+	"job_hopeful": ["Is it moving? I think it's moving.", "Did they call a Wick?"],
 	"launderer": ["Three Kin a wash.", "Number two eats socks.", "Mind the wet floor."],
 	"drifter": ["Spare a can?", "Cold today. Always cold.", "Don't drink from the drains.", "Seen anything fall lately?"],
 }

@@ -22,7 +22,6 @@ extends Npc
 enum Fight { NONE, DRAW, CLOSE_IN, WINDUP, SWING, RECOVER, RETURN }
 
 const GUARD_POST_GROUP := "guard_post"
-const COMBAT_CLIPS := "res://assets/characters/player_combat.glb"
 const EXAMINE := "A slab of a man sealed in thick orange plate, WESLAND and his badge number sprayed across it. Behind the mirrored visor a sight sweeps slowly back and forth. A shock baton hangs at his hip, humming faintly. You'd need a lot more than your fists."
 
 ## Health he has, and the share of each punch that gets through his plate.
@@ -42,11 +41,13 @@ const STRIKE_RANGE := 1.7
 ## How far the blow reaches when it lands (centre to centre).
 const HIT_REACH := 2.2
 const WINDUP_TIME := 0.35
-## The swing clip (the cross), played a little slower for a heavier arm; the
-## blow lands this far into it (real seconds).
-const SWING_SPEED := 0.85
-const SWING_IMPACT := 0.32
-const SWING_TIME := 0.9
+## His swings, by turns: the cleaver's one-handed cuts (see Weapons), across
+## and then down. "impact" and "length" are seconds into the clip.
+const SWINGS := {
+	"swing": {"clip": "cleaver_hack", "impact": 0.34, "length": 0.85},
+	"chop": {"clip": "cleaver_chop", "impact": 0.46, "length": 0.95},
+}
+const SWING_SPEED := 1.1
 const RECOVER_TIME := 0.7
 const DRAW_TIME := 0.9
 ## He gives up once you're this far from his post.
@@ -62,7 +63,23 @@ const STRIKE_LINES: Array[String] = ["Down.", "Compliance.", "Stay down."]
 const KO_LINES: Array[String] = ["Stay down, citizen.", "Next time, the cells.", "Wesland thanks you for your cooperation."]
 const GIVE_UP_LINES: Array[String] = ["And stay out.", "Run along."]
 
+## What a different company's guard changes (DagboreGuard), before he's added.
+var livery := "wesland"
+var examine := EXAMINE
+var level := LEVEL
+var leash := LEASH
+var baton_color := Color(0.45, 0.72, 1.0)
+## How bright its coils are.
+var baton_glow := 3.0
+var draw_lines := DRAW_LINES
+var shrug_lines := SHRUG_LINES
+var strike_lines := STRIKE_LINES
+var ko_lines := KO_LINES
+var give_up_lines := GIVE_UP_LINES
+
 var _fight := Fight.NONE
+## The baton is out and live.
+var _drawn := false
 var _timer := 0.0
 var _hit_done := false
 var _foe: Node3D
@@ -70,6 +87,10 @@ var _post := Vector3.ZERO
 var _post_face := Vector3.INF
 var _health := MAX_HEALTH
 var _baton: Node3D
+## Closes his fist round it while it's drawn.
+var _grip: GripModifier
+## The swing he's on (a key of SWINGS); the first goes across.
+var _swing := "chop"
 var _baton_light: OmniLight3D
 var _sparks: CPUParticles3D
 var _hum: AudioStreamPlayer3D
@@ -101,20 +122,21 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	_rng.randomize()
-	SecurityArmour.apply(model)
-	model.add_clip_library(COMBAT_CLIPS, "combat")
-	model.add_action("swing", ["punch_cross", "cross"])
+	SecurityArmour.apply(model, livery)
+	model.add_clip_library(Weapons.CLIPS_PATH, "weapons")
+	for key: String in SWINGS:
+		model.add_action(key, [SWINGS[key]["clip"]])
 	_build_baton()
 
 
 func examine_text() -> String:
-	return EXAMINE
+	return examine
 
 
 ## For Nameplates.
 func nameplate_info() -> Dictionary:
 	var info := super.nameplate_info()
-	info.merge({"fighting": _fight != Fight.NONE and _fight != Fight.RETURN, "health": _health / MAX_HEALTH, "level": LEVEL}, true)
+	info.merge({"fighting": _fight != Fight.NONE and _fight != Fight.RETURN, "health": _health / MAX_HEALTH, "level": level}, true)
 	return info
 
 
@@ -136,7 +158,7 @@ func start_fight(foe: Node3D) -> void:
 	_fight = Fight.DRAW
 	_timer = DRAW_TIME
 	play_action("interact")
-	_say(DRAW_LINES)
+	_say(draw_lines)
 
 
 ## A punch (or anything else) landing on him. Barely scratches the plate,
@@ -149,7 +171,7 @@ func take_hit(damage: float, attacker: Node3D, _direction: Vector3) -> void:
 		if attacker:
 			start_fight(attacker)
 	elif _rng.randf() < 0.3:
-		_say(SHRUG_LINES)
+		_say(shrug_lines)
 
 
 func _physics_process(delta: float) -> void:
@@ -169,7 +191,7 @@ func _physics_process(delta: float) -> void:
 	match _fight:
 		Fight.DRAW:
 			_face_toward(to_foe, delta)
-			if _timer <= DRAW_TIME - 0.45 and not _baton.visible:
+			if _timer <= DRAW_TIME - 0.45 and not _drawn:
 				_draw_baton(true)
 			if _timer <= 0.0:
 				_fight = Fight.CLOSE_IN
@@ -182,18 +204,23 @@ func _physics_process(delta: float) -> void:
 				_crack.stream = ShockSounds.ignite()
 				_crack.play()
 			else:
-				wanted = to_foe.normalized() * CLOSE_SPEED
-				_face_toward(to_foe, delta)
+				var heading := _heading(_foe.global_position)
+				wanted = heading * _close_speed(to_foe.length())
+				_face_toward(heading, delta)
 		Fight.WINDUP:
 			_face_toward(to_foe, delta)
+			wanted = to_foe.normalized() * _step_in(to_foe.length())
 			if _timer <= 0.0:
 				_fight = Fight.SWING
-				_timer = SWING_TIME
+				_swing = "chop" if _swing == "swing" else "swing"
+				_timer = SWINGS[_swing]["length"] / SWING_SPEED
 				_hit_done = false
-				_action = "swing"
-				model.play_action("swing", SWING_SPEED)
+				_action = _swing
+				model.play_action(_action, SWING_SPEED)
 		Fight.SWING:
-			if not _hit_done and _timer <= SWING_TIME - SWING_IMPACT:
+			if not _hit_done:
+				wanted = to_foe.normalized() * _step_in(to_foe.length())
+			if not _hit_done and _timer <= (SWINGS[_swing]["length"] - SWINGS[_swing]["impact"]) / SWING_SPEED:
 				_hit_done = true
 				_strike(to_foe)
 			if _timer <= 0.0:
@@ -210,8 +237,9 @@ func _physics_process(delta: float) -> void:
 			if home.length() < 0.15:
 				_stand_post()
 			else:
-				wanted = home.normalized() * minf(WALK_SPEED, home.length() * 4.0)
-				_face_toward(home, delta)
+				var heading := _heading(_post)
+				wanted = heading * minf(WALK_SPEED, home.length() * 4.0)
+				_face_toward(heading, delta)
 	velocity.x = move_toward(velocity.x, wanted.x, ACCELERATION * 2.0 * delta)
 	velocity.z = move_toward(velocity.z, wanted.z, ACCELERATION * 2.0 * delta)
 	move_and_slide()
@@ -224,11 +252,29 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if _baton != null and _baton.visible:
+	if _baton != null and _drawn:
 		# The charge flickers and spits.
 		_baton_light.light_energy = _rng.randf_range(0.6, 2.4) if _rng.randf() < 0.35 else _baton_light.light_energy
 		if _rng.randf() < delta * 3.0:
 			_sparks.restart()
+
+
+## Which way to walk (flat, unit) to get to `point`: straight at it.
+func _heading(point: Vector3) -> Vector3:
+	var to := point - global_position
+	to.y = 0.0
+	return to.normalized()
+
+
+## How fast he follows a foe who's `distance` off and moving away as he swings.
+## He stands and swings: a step back is how you get out of it.
+func _step_in(_distance: float) -> float:
+	return 0.0
+
+
+## How fast he comes at someone `_distance` metres off.
+func _close_speed(_distance: float) -> float:
+	return CLOSE_SPEED
 
 
 func _face_toward(direction: Vector3, delta: float) -> void:
@@ -242,7 +288,7 @@ func _foe_gone() -> bool:
 	var stats: SurvivalStats = _foe.get("stats")
 	if stats and stats.dead:
 		return true
-	return _foe.global_position.distance_to(_post) > LEASH
+	return _foe.global_position.distance_to(_post) > leash
 
 
 ## The baton comes down: if they're still in front of him and in reach, it
@@ -267,11 +313,11 @@ func _strike(to_foe: Vector3) -> void:
 	if _foe.has_method("take_hit"):
 		_foe.take_hit(blow, self, to_foe.normalized())
 	stats.damage(damage - blow)
-	CombatText.popup(_foe, "STUNNED", Color(0.55, 0.8, 1.0), 1.2)
+	ShockJolt.play(_foe, baton_color, STUN_TIME)
 	if knockout:
 		_knock_out()
 	else:
-		_say(STRIKE_LINES)
+		_say(strike_lines)
 		_stun(STUN_TIME)
 
 
@@ -290,7 +336,7 @@ func _stun(seconds: float) -> void:
 ## little health and he's back on his post.
 func _knock_out() -> void:
 	var foe := _foe
-	_say(KO_LINES)
+	_say(ko_lines)
 	_knocked_out = true
 	foe.set("input_locked", true)
 	var layer := CanvasLayer.new()
@@ -333,7 +379,7 @@ func _knock_out() -> void:
 
 
 func _give_up() -> void:
-	_say(GIVE_UP_LINES)
+	_say(give_up_lines)
 	_holster()
 	_foe = null
 	_fight = Fight.RETURN
@@ -365,7 +411,9 @@ func _say(lines: Array[String]) -> void:
 func _draw_baton(out: bool) -> void:
 	if _baton == null:
 		return
+	_drawn = out
 	_baton.visible = out
+	_grip.active = out
 	var holstered := model.find_child(SecurityArmour.HOLSTER, true, false) as Node3D
 	if holstered:
 		holstered.visible = not out
@@ -379,8 +427,8 @@ func _draw_baton(out: bool) -> void:
 
 
 ## A stun baton in his right fist: grip, steel shaft, glowing coils and tip,
-## a flickering blue light and a spit of sparks. Laid along the forearm in
-## the rest pose so it carries on past the fist.
+## a flickering blue light and a spit of sparks. Held as
+## Weapons are, the shaft out of the fist past the forefinger.
 func _build_baton() -> void:
 	var skeleton := model.get_skeleton()
 	if skeleton == null:
@@ -393,19 +441,21 @@ func _build_baton() -> void:
 	attachment.bone_name = "hand_r"
 	skeleton.add_child(attachment)
 	_baton = Node3D.new()
-	_baton.transform = skeleton.get_bone_global_rest(bone).affine_inverse()
+	_baton.transform = Weapons.grip_in_hand(skeleton)
 	attachment.add_child(_baton)
-	var wrist := skeleton.get_bone_global_rest(bone).origin
-	var elbow := skeleton.get_bone_global_rest(skeleton.find_bone("lowerarm_r")).origin
-	var along := (wrist - elbow).normalized()
-	var arc := Color(0.45, 0.72, 1.0)
+	_grip = GripModifier.new()
+	_grip.name = "GripR"
+	skeleton.add_child(_grip)
+	_grip.setup(skeleton, "r")
+	_grip.active = false
+	var arc := baton_color
 	var parts := [
-		[0.03, 0.17, 0.02, SecurityArmour._material("trim")],
-		[0.17, 0.52, 0.013, SecurityArmour._metal(SecurityArmour.STEEL)],
-		[0.36, 0.38, 0.017, SecurityArmour._glow(arc, 3.0)],
-		[0.42, 0.44, 0.017, SecurityArmour._glow(arc, 3.0)],
-		[0.48, 0.5, 0.017, SecurityArmour._glow(arc, 3.0)],
-		[0.52, 0.55, 0.02, SecurityArmour._glow(Color(0.8, 0.92, 1.0), 5.0)],
+		[-0.07, 0.07, 0.02, SecurityArmour._material("trim")],
+		[0.07, 0.42, 0.013, SecurityArmour._metal(SecurityArmour.STEEL)],
+		[0.26, 0.28, 0.017, SecurityArmour._glow(arc, baton_glow)],
+		[0.32, 0.34, 0.017, SecurityArmour._glow(arc, baton_glow)],
+		[0.38, 0.4, 0.017, SecurityArmour._glow(arc, baton_glow)],
+		[0.42, 0.45, 0.02, SecurityArmour._glow(arc.lerp(Color.WHITE, 0.4), baton_glow * 1.35)],
 	]
 	for part: Array in parts:
 		var tube := CylinderMesh.new()
@@ -417,9 +467,9 @@ func _build_baton() -> void:
 		var piece := MeshInstance3D.new()
 		piece.mesh = tube
 		piece.material_override = part[3]
-		piece.transform = _along(wrist + along * (part[0] + part[1]) * 0.5, along)
+		piece.transform = Transform3D(Basis.IDENTITY, Vector3.UP * (part[0] + part[1]) * 0.5)
 		_baton.add_child(piece)
-	var tip := wrist + along * 0.53
+	var tip := Vector3.UP * 0.43
 	_baton_light = OmniLight3D.new()
 	_baton_light.light_color = arc
 	_baton_light.omni_range = 2.2
@@ -442,7 +492,7 @@ func _build_baton() -> void:
 	_sparks.scale_amount_max = 1.0
 	var spark := BoxMesh.new()
 	spark.size = Vector3(0.006, 0.006, 0.025)
-	spark.material = SecurityArmour._glow(Color(0.75, 0.9, 1.0), 6.0)
+	spark.material = SecurityArmour._glow(arc.lerp(Color.WHITE, 0.5), 6.0)
 	_sparks.mesh = spark
 	_sparks.local_coords = false
 	_baton.add_child(_sparks)
@@ -462,10 +512,3 @@ func _build_baton() -> void:
 	_crack.position.y = 1.4
 	add_child(_crack)
 	_baton.visible = false
-
-
-## A transform whose Y axis lies along `direction`, at `at`.
-static func _along(at: Vector3, direction: Vector3) -> Transform3D:
-	var up := direction.normalized()
-	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
-	return Transform3D(Basis(side, up, side.cross(up)), at)

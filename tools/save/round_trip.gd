@@ -114,6 +114,7 @@ func _play(main: Node) -> void:
 	DialogueState.set_flag("pods_job")
 	DialogueState.set_flag("pods_rats_dead")
 	DialogueState.set_flag(KingsToll.PAID_FLAG)
+	DagboreLabour.enrol("foundry", "shaft")
 	main.get_node("HiveClock").advance(7.25)
 	Traders.stock("pawnbroker")["shiv"] = 0
 	# Bodies: one lying there half stripped, one carted off, both rats.
