@@ -468,7 +468,7 @@ func _add_people() -> void:
 		var cx: float = POD_COLUMNS[absi(pod.x) - 1] * signf(pod.x)
 		var cz: float = POD_ROWS[pod.y]
 		var worker := _person({
-			"id": "wesland_worker_%d" % i, "name": "Labourer", "role": "Pod labourer", "dialogue": "",
+			"id": "wesland_worker_%d" % i, "name": "Labourer", "role": "Pod labourer", "faction": "heights_dwellers", "dialogue": "",
 			"face": {"seed": 300 + i * 7}, "idle": "Idle",
 			"look": {
 				"outfit": [suits[i % suits.size()], "shoes02" if i % 2 == 0 else "toigo_ankle_boots_male"],
@@ -488,6 +488,7 @@ func _person(spec: Dictionary, pos: Vector3, face: Vector3) -> Npc:
 	npc.npc_id = spec["id"]
 	npc.display_name = spec["name"]
 	npc.role = spec["role"]
+	npc.faction = spec.get("faction", "wesland")
 	npc.dialogue_id = spec.get("dialogue", "")
 	npc.idle = spec.get("idle", "")
 	npc.voice = spec.get("voice", {})

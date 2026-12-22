@@ -18,6 +18,7 @@ extra download, and every NPC can use any clip the player has.
 | `scripts/npc/recycler_crew.gd` (`RecyclerCrew`) | The Recycler Crew: two workers and a cart who come for bodies (`Thug.BODY_GROUP`) once a townsperson has called for them, bag the body and wheel it away. Walks on the body's own navigation map when it lies outside the townsfolk's. |
 | `scripts/npc/npc_cast.gd` (`NpcCast`) | Who lives in the atrium: named characters plus seeded random drifters. |
 | `scripts/npc/npc_navigation.gd` (`NpcNavigation`) | The run-time navmesh bake (synchronous, so it works on the single-threaded web build). |
+| `scripts/ui/nameplates.gd` (`Nameplates`), `scripts/ui/nameplate.gd` (`Nameplate`) | The holographic tags over people's heads, and the threat plates with health bars over whoever you're fighting. Anything in the `nameplates` group with a `nameplate_info()` gets one. `Npc.faction` picks the colour and emblem from `Nameplate.FACTIONS`. |
 | `scripts/dialogue/dialogue_box.gd` (`DialogueBox`) | The conversation window and camera. |
 | `scripts/dialogue/dialogue_library.gd` (`DialogueLibrary`) | Every conversation and every call-out line. |
 | `scripts/dialogue/dialogue_voice.gd` (`DialogueVoice`) | Synthesised made-up speech, a bank of syllables per voice, spoken with intonation from the line's words and punctuation, on the Voices bus. |

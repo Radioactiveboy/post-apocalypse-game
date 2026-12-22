@@ -255,8 +255,17 @@ func _ready() -> void:
 	add_to_group(GameMusic.ENEMY_GROUP)
 
 
-func bar_name() -> String:
-	return shown_name()
+## For Nameplates.
+func nameplate_info() -> Dictionary:
+	var info := super.nameplate_info()
+	var full: float = _spec["health"]
+	info.merge({"fighting": _engaged, "down": mood == Mood.DOWN, "health": stats.health / full, "threat": _threat()}, true)
+	return info
+
+
+## Danger rating, 1 to 5, from how much they take and how hard they hit.
+func _threat() -> int:
+	return clampi(roundi(float(_spec["health"]) * float(_spec["damage"]) / 35.0), 1, 5)
 
 
 func examine_text() -> String:

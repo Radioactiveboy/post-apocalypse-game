@@ -427,10 +427,6 @@ func _add_tenant() -> void:
 		occupant.cower_spot = to_global(spots[2])
 	add_child(occupant)
 	occupant.face(to_global(spots[1]))
-	var bar := EnemyHealthBar.new()
-	bar.name = "TenantHealthBar"
-	add_child(bar)
-	bar.bind(occupant)
 	# Once the loading card has faded: they see you.
 	get_tree().create_timer(AreaLoader.MIN_LOAD_TIME + 0.4).timeout.connect(func() -> void:
 		if is_instance_valid(occupant) and occupant.is_inside_tree():

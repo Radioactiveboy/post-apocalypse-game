@@ -51,6 +51,9 @@ func _init() -> void:
 	body_description = "A Kronos King, the size of a door, face down beside the toll gate. The pole's still in his fist. Amber stains crust round the port in his shoulder."
 	loot = {"imperial_kin": 25, "scrap": 1}
 	voice_pitch = 0.68
+	threat = 5
+	shows_tag = true
+	nameplate_detail = "Kings' toll"
 	ambush_lines = ["Toll's twenty. Pay or bleed.", "Kings' stair, rat.", "Wrong answer.", "Get him!"]
 	hurt_lines = ["Heh.", "Tickles.", "That it?"]
 	armor_lines = ["My turn.", "Kronos, baby!", "ENOUGH."]

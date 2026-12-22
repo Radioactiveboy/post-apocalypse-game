@@ -128,6 +128,11 @@ var display_name := DISPLAY_NAME
 var body_description := BODY_DESCRIPTION
 var loot: Dictionary = LOOT
 var voice_pitch := VOICE_PITCH
+## Nameplate: how dangerous he is (1 to 5), and whether he's named before a
+## fight starts, with this line under it.
+var threat := 2
+var shows_tag := false
+var nameplate_detail := ""
 var ambush_lines: Array[String] = AMBUSH_LINES
 var hurt_lines: Array[String] = HURT_LINES
 var armor_lines: Array[String] = ARMOR_LINES
@@ -185,6 +190,7 @@ var _unstick_dir := Vector3.ZERO
 
 func _ready() -> void:
 	_rng.randomize()
+	add_to_group(Nameplates.GROUP)
 	# Enemy layer (see player.gd ENEMY_LAYER): the camera's spring arm ignores it.
 	collision_layer = 2
 	collision_mask = 1
@@ -318,9 +324,12 @@ func is_engaged() -> bool:
 	return _engaged
 
 
-## For EnemyHealthBar.
-func bar_name() -> String:
-	return display_name
+## For Nameplates. He's unmarked until he jumps you.
+func nameplate_info() -> Dictionary:
+	return {
+		"title": display_name, "detail": nameplate_detail, "faction": "kronos_kings", "tag": shows_tag,
+		"fighting": _engaged, "down": state == State.DOWN, "health": stats.health / max_health, "threat": threat,
+	}
 
 
 ## Sets him on the player now, wherever they are (a fight picked from a

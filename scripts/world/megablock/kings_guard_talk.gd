@@ -31,13 +31,13 @@ func prompt() -> String:
 
 func prompt_info() -> Dictionary:
 	if toll and toll.is_paid():
-		return {"verb": "Talk", "name": "Kronos Kings enforcer", "tag": "KINGS", "tag_color": BrutalistKit.KINGS_RED}
-	return {"verb": "Talk", "name": "Kronos Kings enforcer", "tag": "TOLL %d KIN" % KingsToll.TOLL, "tag_color": Color(0.95, 0.32, 0.22)}
+		return {"verb": "Talk", "name": "", "tag": "KINGS", "tag_color": BrutalistKit.KINGS_RED}
+	return {"verb": "Talk", "name": "", "tag": "TOLL %d KIN" % KingsToll.TOLL, "tag_color": Color(0.95, 0.32, 0.22)}
 
 
-## The marker hangs over his head, and walks with him.
+## The marker sits on his chest, clear of his nameplate, and walks with him.
 func marker_position() -> Vector3:
-	return (guard.global_position if guard else global_position) + Vector3(0.0, 2.3, 0.0)
+	return (guard.global_position if guard else global_position) + Vector3(0.0, 1.35, 0.0)
 
 
 func marker_radius() -> float:

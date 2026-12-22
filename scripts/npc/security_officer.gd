@@ -83,6 +83,7 @@ func _init() -> void:
 	display_name = "Officer Vosk"
 	role = "Wesland security officer"
 	dialogue_id = "wesland_guard"
+	faction = "wesland"
 	idle = "Idle_Hands_Behind"
 	anchored = true
 	# A deep, gravelly voice, slow and clipped through the helmet.
@@ -107,6 +108,13 @@ func _ready() -> void:
 
 func examine_text() -> String:
 	return EXAMINE
+
+
+## For Nameplates.
+func nameplate_info() -> Dictionary:
+	var info := super.nameplate_info()
+	info.merge({"fighting": _fight != Fight.NONE and _fight != Fight.RETURN, "health": _health / MAX_HEALTH, "threat": 5}, true)
+	return info
 
 
 func is_fighting() -> bool:

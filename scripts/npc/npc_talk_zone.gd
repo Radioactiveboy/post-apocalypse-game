@@ -28,9 +28,15 @@ func prompt() -> String:
 	return "[E] Talk to the %s" % npc.role.to_lower()
 
 
-## The interact marker hangs by their head and walks with them.
+## Only the verb: their nameplate has the name (Nameplates).
+func prompt_info() -> Dictionary:
+	return {"verb": "Talk" if npc.dialogue_id != "" else "Approach", "name": "", "tag": "", "tag_color": Color.WHITE}
+
+
+## The interact marker sits on their chest, clear of the nameplate, and walks
+## with them.
 func marker_position() -> Vector3:
-	return (npc.global_position if npc else global_position) + Vector3(0.0, 1.85, 0.0)
+	return (npc.global_position if npc else global_position) + Vector3(0.0, 1.2, 0.0)
 
 
 func interact(player: Node) -> void:

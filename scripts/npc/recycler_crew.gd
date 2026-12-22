@@ -199,6 +199,7 @@ func _dispatch(body: Node3D) -> void:
 		npc.npc_id = entry["id"]
 		npc.display_name = entry["name"]
 		npc.role = "Recycler"
+		npc.faction = "recyclers"
 		var look: Dictionary = (entry["look"] as Dictionary).duplicate(true)
 		look["face"] = NpcCast.face_for(entry["face"])
 		npc.look = look

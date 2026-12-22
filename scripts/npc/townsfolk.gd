@@ -170,6 +170,7 @@ func _spawn(people: Array) -> void:
 		npc.display_name = entry["name"]
 		npc.role = entry["role"]
 		npc.dialogue_id = entry.get("dialogue", "")
+		npc.faction = entry.get("faction", npc.faction)
 		npc.look = entry.get("look", {})
 		npc.idle = entry.get("idle", "")
 		npc.voice = entry.get("voice", {})
