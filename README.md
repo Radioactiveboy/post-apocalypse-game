@@ -91,12 +91,13 @@ Straight across the atrium from where the east stair comes out, on the
 west side of the first-floor gallery, the Kronos Kings have walled off their
 stair up to Floor 2: a gatehouse of cast concrete buttresses, a spiked
 I-beam lintel, sandbags, razor wire and a steel gate, with two enforcers on
-it (`scripts/world/megablock/kings_stair.gd`, pieces in
-`brutalist_kit.gd`). Walk up to either enforcer and press E to talk to them
-(`kings_guard_talk.gd`, `kings_toll.gd`): pay the toll of 20 Kin and the gate
+it, Slab and Hod (`scripts/world/megablock/kings_stair.gd`, pieces in
+`brutalist_kit.gd`). Walk up to either and press E for the same menu as on the
+Wesland officer: Talk, Examine, Fight (`toll_enforcer.gd`, `kings_toll.gd`).
+Talk to them to pay the toll of 20 Kin, and the gate
 slides open and stays open (the Kings like you a little better for it, and
-tell you to go and see Brask in the gym), ask what's up there, try to
-haggle, or push past them. That starts a fight you can't
+tell you to go and see Brask in the gym), ask what's up there or try to
+haggle. Fight, and it's one you can't
 win yet: the enforcers (`scripts/combat/kings_enforcer.gd`) fight with the
 thug's brain but are half again your size, are level 15 with 420 health each and swing
 metal poles that reach further and hit two to three times as hard as a
@@ -227,8 +228,8 @@ hours mends you completely, the clock runs on (`HiveClock.sleep()`), and you
 wake hungrier and thirstier. You can't sleep with someone after you, and
 climbing out without sleeping keeps the pod yours.
 
-Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Talk to
-him, or swing at him if you must: he's the toll gate's fighter in a leaner
+Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Press E
+to talk to him, look him over or start a fight if you must: he's the toll gate's fighter in a leaner
 body, and the Kings will think less of you.
 
 **Bad wiring** (`scripts/sleep_pods/bad_wiring_quest.gd`): the pod lights
@@ -375,6 +376,14 @@ the service alleys, so the atrium is empty by curfew, apart from Ozzo and
 Grue behind their shutters and Rook, who's a King and owns the night
 (`Townsfolk`, `NpcRoutine.go_home()`). They come back out over the first
 minute or so after curfew lifts.
+
+By day they keep a round of errands by the same clock (`NpcDay`,
+`NpcErrands`): noodles at Ozzo's, scrap and finds carried in to sell, odds and
+ends bought from Grue through the glass, something from the Ration-Mat in his
+lobby. What they sell turns up in the shop's stock and what they buy leaves
+it, though never the last one. The drifters, with no hab to go to, pay Crake
+and climb into a drawer at the sleep pods for the night, and Rook sleeps his
+mornings off in one.
 
 During curfew the Kronos Kings' night crew come out one by one and walk
 beats on the west, north and east concourses (`scripts/combat/night_thug.gd`,

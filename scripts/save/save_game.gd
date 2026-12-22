@@ -103,6 +103,8 @@ static func blocked_reason(tree: SceneTree) -> String:
 		if enemy.has_method("is_engaged") and enemy.call("is_engaged"):
 			return "You can't save in the middle of a fight"
 	for person in tree.get_nodes_in_group(Nameplates.GROUP):
+		if person.has_method("is_engaged"):
+			continue  # Asked above; is_fighting() is also true of one who's down.
 		if person.has_method("is_fighting") and person.call("is_fighting"):
 			return "You can't save in the middle of a fight"
 	return ""

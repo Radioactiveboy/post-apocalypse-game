@@ -70,6 +70,9 @@ var lights_fixed := false
 var back_shutter: RollerShutter
 var guard: PodGuard
 
+## Pods with one of the townsfolk in them (NpcRoutine), who keep them till
+## they get up.
+var _guests: Array[SleepPod] = []
 var _rng := RandomNumberGenerator.new()
 var _concrete: Material
 var _dark: Material
@@ -184,6 +187,30 @@ func load_state(state: Dictionary) -> void:
 		set_lights_fixed()
 
 
+## A drawer for one of the townsfolk, near the floor, or null if there isn't
+## one. It never costs you a bed: with only a couple free, they get one
+## somebody has just left instead.
+func check_in_guest() -> SleepPod:
+	var wanted := SleepPod.Status.VACANT if free_count() > FREE_AT_NIGHT.x else SleepPod.Status.OCCUPIED
+	for row in ROWS - 1:  # Nobody climbs to the top one if they can help it.
+		var picks: Array[SleepPod] = []
+		for pod in pods:
+			if (pod.number - 1) % ROWS == row and pod.status == wanted and pod not in _guests:
+				picks.append(pod)
+		if not picks.is_empty():
+			var pod: SleepPod = picks[_rng.randi_range(0, picks.size() - 1)]
+			pod.status = SleepPod.Status.OCCUPIED
+			_guests.append(pod)
+			return pod
+	return null
+
+
+func check_out_guest(pod: SleepPod) -> void:
+	if pod in _guests:
+		_guests.erase(pod)
+		pod.status = SleepPod.Status.VACANT
+
+
 func free_count() -> int:
 	var count := 0
 	for pod in pods:
@@ -213,6 +240,8 @@ func _on_time_changed(hour: float) -> void:
 	var wanted := FREE_AT_NIGHT if HiveClock.curfew_at(hour) else FREE_BY_DAY
 	for _i in 3:
 		var pod := pods[_rng.randi_range(0, pods.size() - 1)]
+		if pod in _guests:
+			continue
 		if pod.status == SleepPod.Status.VACANT and free_count() > wanted.x:
 			pod.status = SleepPod.Status.OCCUPIED
 		elif pod.status == SleepPod.Status.OCCUPIED and free_count() < wanted.y:
@@ -503,6 +532,10 @@ func _place_clerk() -> void:
 	spot.set_meta("face", to_global(Vector3(-2.0, 1.6, 2.0)))
 	spot.set_meta("customers", to_global(Vector3(-2.2, 1.6, 3.4)))
 	spot.add_to_group(Townsfolk.SPOT_GROUP)
+	# Townsfolk come in for a bed (NpcErrands), standing at the aisle end of
+	# the counter.
+	NpcInterior.add(self, AABB(Vector3(-WIDTH / 2.0, -0.5, FRONT_WALL), Vector3(WIDTH, 3.0, DEPTH - FRONT_WALL)), Vector3((DOOR.x + DOOR.y) / 2.0, 0.0, -1.4), Vector3((DOOR.x + DOOR.y) / 2.0, 0.0, FRONT_WALL + 1.0))
+	Townsfolk.add_spot(self, "pod_desk", Vector3(-1.35, 0.0, COUNTER_Z - 0.8), Vector3(-2.2, 1.5, COUNTER_Z + 0.75))
 
 
 ## The King on the door goes in the level, so his navigation covers the

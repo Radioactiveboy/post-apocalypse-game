@@ -830,6 +830,7 @@ func _cafe_table(parent: Node3D, pos: Vector3, index: int) -> void:
 				fallen.rotation_degrees.x = -90.0 + _rng.randf_range(-6.0, 6.0)
 		elif c == 2:
 			GrimeKit.model(parent, "metal_stool_02", at, facing)
+			NpcNavigation.block(parent, at, 0.3)
 		else:
 			GrimeKit.model(parent, "plastic_monobloc_chair_01", at, facing)
 	MegablockKit.litter(parent, pos, 1.3, 10, 820 + index)
