@@ -152,6 +152,14 @@ class MapView:
 					_dashed_rect(rect.grow(-1.5), Color(line, 0.5))
 					_label(rect.get_center(), "ALLEY", 8, Color(line, 0.8))
 					continue
+				if MoramiPharmacy.takes_slot(side, slot):
+					# Drawn once, across both its slots.
+					if slot == MoramiPharmacy.SLOTS[0]:
+						var wide := _side_rect(basis, x0, x0 + MoramiPharmacy.WIDTH, Megablock.SHOP_FRONT, Megablock.OUTER).grow(-1.5)
+						draw_rect(wide, Color(OPEN_COLOR, 0.22))
+						draw_rect(wide, Color(OPEN_COLOR, 0.9), false, 1.2)
+						_label_box(wide.grow(-1.5), "MORAMI PHARMACY", 8, OPEN_COLOR)
+					continue
 				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot)
 				var index := Megablock.shop_index(side, slot)
 				var title: String = "PAWN BROKERS" if PawnBrokers.takes_slot(side, slot) else Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]

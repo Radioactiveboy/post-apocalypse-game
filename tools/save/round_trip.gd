@@ -108,6 +108,7 @@ func _play(main: Node) -> void:
 	player.flashlight.charge = 40.0
 	player.flashlight.toggle()
 	player.stats.rest(61.0, 42.0, 33.0)
+	player.stats.add_boost("numbrel", Items.DEFS["numbrel"]["boost"])
 	player.relations.change("kronos_kings", -20)
 	player.karma.record("Test deed", 5)
 	player.quests.start("get_home")
@@ -169,6 +170,8 @@ func _check_world(main: Node) -> void:
 	_check(player.quests.is_complete("kings_cut") and player.quests.is_active("bad_wiring"), "quests are where they were")
 	_check(not (main.find_children("QuestComplete", "", true, false)[0] as QuestComplete).is_busy(), "Quest Complete doesn't show again")
 	_check(HiveClock.is_curfew(self), "it's curfew")
+	_check(player.stats.boosts.has("numbrel"), "the Numbrel's still working")
+	_check(not ShopHours.is_trading(self, "morami"), "Morami's shut for curfew")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 

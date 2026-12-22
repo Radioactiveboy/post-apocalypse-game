@@ -77,6 +77,21 @@ const DEFS := {
 		"broke": "Kin first. Then we talk.",
 		"closed": "We're shut. Curfew. Come back when the lights are up.",
 	},
+	"morami": {
+		"title": "Morami Dispensary",
+		"kicker": "Morami Corporation",
+		"keeper": "Renji Seto",
+		"stock": {"hydrasol": -1, "bandage_roll": 6, "moramend": 8, "vigoril": 5, "numbrel": 4, "medkit": 3, "renewal_serum": 2},
+		"markup": 1.5,
+		"buys": ["medical"],
+		"rate": 0.25,
+		"greeting": "Everything on the shelf is genuine. The price reflects that.",
+		"bought": ["Good health to you.", "Do read the leaflet. Nobody reads the leaflet.", "An excellent choice. The Emperor's own physicians would nod."],
+		"sold": ["Hm. We shall incinerate it, with thanks.", "Unopened? Remarkable. Very well.", "Charitable of us, I think."],
+		"refuse": "Morami accepts sealed medicines only. Not... that.",
+		"broke": "Longevity is an investment. Do return when you have something to invest.",
+		"closed": "The dispensary is closed for curfew. Do try to survive until morning.",
+	},
 }
 
 ## Trader id -> {item id: count}, made from DEFS the first time it's asked for.
@@ -157,7 +172,7 @@ static func kind(id: String) -> String:
 		return "food"
 	if def.has("drink"):
 		return "drink"
-	if def.has("heal"):
+	if def.has("boost") or def.has("heal"):
 		return "medical"
 	if Weapons.is_weapon(id):
 		return "weapons"

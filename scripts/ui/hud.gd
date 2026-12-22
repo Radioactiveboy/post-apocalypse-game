@@ -14,6 +14,8 @@ var _message_time := 0.0
 ## round the screen edge.
 var _stim_label: Label
 var _stim_glow: ColorRect
+## Medicines still working (SurvivalStats.boosts), listed under the stim's timer.
+var _boost_label: RichTextLabel
 
 
 func _ready() -> void:
@@ -54,6 +56,18 @@ func _ready() -> void:
 	_stim_label.visible = false
 	root.add_child(_stim_label)
 
+	_boost_label = RichTextLabel.new()
+	_boost_label.bbcode_enabled = true
+	_boost_label.fit_content = true
+	_boost_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_boost_label.scroll_active = false
+	_boost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boost_label.add_theme_font_size_override("normal_font_size", 15)
+	_boost_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_boost_label.add_theme_constant_override("outline_size", 4)
+	_boost_label.visible = false
+	root.add_child(_boost_label)
+
 	_hurt_flash = ColorRect.new()
 	_hurt_flash.color = Color(0.6, 0.02, 0.0, 0.0)
 	_hurt_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -72,10 +86,24 @@ func _process(delta: float) -> void:
 		var beat := pow(absf(sin(Time.get_ticks_msec() / 1000.0 * PI * 1.6)), 6.0)
 		var fade := clampf(_stats.stim_left / 10.0, 0.0, 1.0)
 		(_stim_glow.material as ShaderMaterial).set_shader_parameter("strength", (0.12 + beat * 0.16) * fade)
+	_show_boosts(stim)
 	if _message_time > 0.0:
 		_message_time -= delta
 		if _message_time <= 0.0:
 			_message_label.text = ""
+
+
+## "NUMBREL  2:14", a line each, in the medicine's own colour.
+func _show_boosts(below_stim: bool) -> void:
+	_boost_label.visible = _stats != null and not _stats.boosts.is_empty()
+	if not _boost_label.visible:
+		return
+	_boost_label.position = Vector2(24, 16 + CharacterCard.CARD_SIZE.y + (28 if below_stim else 6))
+	var lines: PackedStringArray = []
+	for id: String in _stats.boosts:
+		var left := ceili(_stats.boosts[id]["left"])
+		lines.append("[color=#%s]%s  %d:%02d[/color]" % [Items.color(id).lightened(0.15).to_html(false), Items.display_name(id).to_upper(), left / 60, left % 60])
+	_boost_label.text = "\n".join(lines)
 
 
 func bind(stats: SurvivalStats) -> void:

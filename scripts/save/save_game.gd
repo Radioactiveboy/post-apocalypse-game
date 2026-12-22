@@ -96,6 +96,8 @@ static func blocked_reason(tree: SceneTree) -> String:
 		return "You can't save while you're dead"
 	if PodSleep.asleep:
 		return "You can't save in your sleep"
+	if MoraDocSession.busy:
+		return "You can't save in the Mora-Doc's chair"
 	var loader := _loader(tree)
 	if loader and loader.is_busy():
 		return "You can't save on the way somewhere"

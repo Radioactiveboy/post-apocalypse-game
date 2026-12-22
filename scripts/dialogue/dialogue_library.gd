@@ -736,6 +736,104 @@ const CONVERSATIONS := {
 		"bye": {"text": ["Move along.", "Keep your hands where I can see them.", "Wesland is watching."]},
 	},
 
+	# Renji Seto at the Morami pharmacy (MoramiKeeper).
+	"pharmacist": {
+		"start": {
+			"text": "Welcome to Morami. You have been scanned, logged and lightly disinfected. How may we prolong you today?",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Ah. Still alive. Our products do work.", "Welcome back. Your file has grown.", "Good health to you. Or shall we sell you some?"],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Will there be anything else?",
+			"choices": [
+				{"text": "Show me what you sell.", "shop": "morami"},
+				{"text": "Can you patch me up?", "next": "moradoc", "unless": "moradoc_paid"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What is Morami?", "next": "morami"},
+				{"text": "What's in the gold case?", "next": "reserve"},
+				{"text": "Why open a shop down here?", "next": "why"},
+				{"text": "Good health.", "next": "bye"},
+			],
+		},
+		"moradoc": {
+			"text": "The Mora-Doc can give you a quick once-over. Twenty-five Kin. It is a machine, it is very good, and it does not make conversation. Well. It does. Ignore it.",
+			"choices": [
+				{"text": "Go on, then.", "next": "moradoc_paid", "cost": {"imperial_kin": 25}, "set": "moradoc_paid"},
+				{"text": "Is it safe?", "next": "safe"},
+				{"text": "I'll walk it off.", "next": "menu"},
+			],
+		},
+		"safe": {
+			"text": "Nobody has complained. There is a form for complaints. One needs both hands to fill it in.",
+			"next": "moradoc",
+		},
+		"moradoc_paid": {
+			"text": "Splendid. The black chair, across the room. Lie back, breathe out, and do not try to help.",
+		},
+		"who": {
+			"text": "Renji Seto, senior dispenser. Forty years with the company, and I have not aged a day of it. Staff discount.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"morami": {
+			"text": "The Morami Corporation. Physicians to House Takahashi. Our founders gave the Emperor a second lifetime, their children gave him a third, and we have rather lost count since. He endures. We send the invoice.",
+			"set": "heard_morami_emperor",
+			"choices_from": "menu",
+		},
+		"reserve": {
+			"text": "Takahashi Reserve. One vial, for display. What is in it adds a generation, and what it costs would buy this block, the block beside it and everyone asleep in both. Please do not breathe on the case.",
+			"choices_from": "menu",
+		},
+		"why": {
+			"text": "Compassion. Also data. People down here survive the most extraordinary things, and we do like to know how.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Live long. Spend well.", "Good health to you.", "Mind the doors. They mind you."]},
+	},
+
+	# Warden Ito, outside the Morami pharmacy (MoramiGuard).
+	"morami_guard": {
+		"start": {
+			"text": "Morami premises. Hands visible, weapons away. Do that and we'll get on.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Hands. Good. Go on.", "You're on the list. The polite one, for now."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Something else?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What do I need to get in?", "next": "entry"},
+				{"text": "What are you guarding, exactly?", "next": "guarding"},
+				{"text": "The Kings don't mind you here?", "next": "kings"},
+				{"text": "Moving along.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Warden Ito, Morami Security. I was inner city till last spring. I asked a question about a patient.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"entry": {
+			"text": "Step in the box, let the first doors shut, stand still. Weapon in your hand and the second pair stays closed. Draw one inside and you'll meet the ceiling.",
+			"choices_from": "menu",
+		},
+		"guarding": {
+			"text": "Pills. A machine. One vial I'm told is worth more than my family line, both directions. I don't look at it.",
+			"choices_from": "menu",
+		},
+		"kings": {
+			"text": "They sent four lads the first week, to talk about rent. We gave them back.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Good health.", "Walk, don't run.", "Morami is watching over you. Literally."]},
+	},
+
 	# The reception clerk at the Wesland Working Terminus. Checking in sets
 	# "wesland_checked_in", which opens the turnstile and the pod terminals
 	# (see WeslandTerminus).

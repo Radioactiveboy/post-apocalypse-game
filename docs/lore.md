@@ -99,6 +99,27 @@ chits, the old way of turning up for a single shift, have just been
 withdrawn: every hand now carries a **labour card**. Shaft 7 always has the
 most vacancies, and nobody in the office will say where the last crews went.
 
+## The Morami Corporation
+
+Physicians to House Takahashi. Morami's medicine has stretched the Emperor's
+life many generations past anyone else's, and that work has made it one of
+the wealthiest houses in the inner city and the closest to the throne. What
+it sells to the outer hive is what falls off that table: tablets, serums and
+ten minutes under a **Mora-Doc**, the robot physician that does in seconds
+what the block's back rooms do in an afternoon, or don't.
+
+Its shop fronts look like nothing else down here: white porcelain, black
+lacquer, hairlines of gold and a jade glow, wiped clean every morning. The
+House's taste is all over it: upswept eaves, shoji screens, paper lanterns
+marked 薬局 (pharmacy) and tablets reading 不老長寿 (never ageing, long life). The
+crest is a five-petalled camellia in a ring with a drop at its heart. Staff
+are courteous, immaculate and hard to put an age to, and they leave the
+unpleasantness to the ceiling. Their line: *the Emperor endures; so can you.*
+
+In the starting area: the pharmacy on the north concourse, run by **Renji
+Seto** with **Warden Ito** on the door, and the **Takahashi Reserve**, one
+vial of the Emperor's own, on show in a cage of light and not for sale.
+
 ## Power
 
 - **Mega corporations and industry** run the planet in practice. Mining,

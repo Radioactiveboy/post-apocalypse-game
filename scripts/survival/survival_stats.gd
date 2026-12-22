@@ -51,6 +51,9 @@ var _since_stamina_use := 0.0
 var stim_left := 0.0
 var _stim_strength := 1.0
 var _stim_endurance := 1.0
+## Medicines still working (Items "boost"), by item id: the boost's own keys
+## plus "left", the seconds it has to run. They stack with each other and a stim.
+var boosts := {}
 
 
 func _process(delta: float) -> void:
@@ -71,13 +74,14 @@ func _process(delta: float) -> void:
 			health_change = HEALTH_REGEN
 		health = clampf(health + health_change * delta, 0.0, max_health)
 
+	_run_boosts(delta)
 	if stim_left > 0.0:
 		stim_left = maxf(stim_left - delta, 0.0)
 		if stim_left <= 0.0:
 			stim_changed.emit(false)
 	_since_stamina_use += delta
 	if _since_stamina_use > STAMINA_REGEN_DELAY:
-		var regen := STAMINA_REGEN * stamina_regen_scale * (1.0 / _stim_endurance if stim_left > 0.0 else 1.0)
+		var regen := STAMINA_REGEN * stamina_regen_scale * boost_scale("wind") * (1.0 / _stim_endurance if stim_left > 0.0 else 1.0)
 		stamina = minf(stamina + regen * delta, MAX_VALUE)
 	if exhausted and stamina >= EXHAUSTED_RECOVER:
 		exhausted = false
@@ -128,6 +132,35 @@ func take_stim(stim: Dictionary) -> void:
 	changed.emit()
 	if not was_on:
 		stim_changed.emit(true)
+
+
+## Starts a medicine working (see Items "boost"). Another dose of the same
+## one restarts its clock rather than stacking.
+func add_boost(id: String, boost: Dictionary) -> void:
+	if dead:
+		return
+	var running := boost.duplicate()
+	running["left"] = float(boost.get("seconds", 60.0))
+	boosts[id] = running
+	changed.emit()
+
+
+## The medicines' effects on `key` multiplied together; 1 with none running.
+func boost_scale(key: String) -> float:
+	var scale := 1.0
+	for id: String in boosts:
+		scale *= float(boosts[id].get(key, 1.0))
+	return scale
+
+
+func _run_boosts(delta: float) -> void:
+	for id: String in boosts.keys():
+		var boost: Dictionary = boosts[id]
+		if boost.has("mend"):
+			health = minf(health + float(boost["mend"]) * minf(delta, boost["left"]), max_health)
+		boost["left"] = float(boost["left"]) - delta
+		if boost["left"] <= 0.0:
+			boosts.erase(id)
 
 
 func eat(amount: float) -> void:
@@ -196,6 +229,7 @@ func reset() -> void:
 	exhausted = false
 	dead = false
 	stim_left = 0.0
+	boosts.clear()
 	time_alive = 0.0
 	time_dead = 0.0
 	cause_of_death = ""
@@ -207,6 +241,7 @@ func save_state() -> Dictionary:
 	return {
 		"health": health, "stamina": stamina, "hunger": hunger, "thirst": thirst, "exhausted": exhausted, "time_alive": time_alive,
 		"stim_left": stim_left, "stim_strength": _stim_strength, "stim_endurance": _stim_endurance,
+		"boosts": boosts.duplicate(true),
 		"drunk": drunk,
 	}
 
@@ -221,6 +256,7 @@ func load_state(state: Dictionary) -> void:
 	stim_left = state.get("stim_left", 0.0)
 	_stim_strength = state.get("stim_strength", 1.0)
 	_stim_endurance = state.get("stim_endurance", 1.0)
+	boosts = (state.get("boosts", {}) as Dictionary).duplicate(true)
 	drunk = state.get("drunk", 0.0)
 	changed.emit()
 

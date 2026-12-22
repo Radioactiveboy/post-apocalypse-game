@@ -353,7 +353,7 @@ func is_punching() -> bool:
 func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	if stats.dead:
 		return
-	damage *= 1.0 - progression.bonus("toughness")
+	damage *= (1.0 - progression.bonus("toughness")) * stats.boost_scale("hurt")
 	stats.damage(damage)
 	direction.y = 0.0
 	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0

@@ -257,6 +257,14 @@ func _build_shops(root: Node3D, side: int) -> void:
 			sleep_pods.position = Vector3(SleepPods.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(sleep_pods)
 			continue
+		if MoramiPharmacy.takes_slot(side, slot):
+			# One unit across both its slots.
+			if slot == MoramiPharmacy.SLOTS[0]:
+				var pharmacy := MoramiPharmacy.new()
+				pharmacy.name = "MoramiPharmacy"
+				pharmacy.position = Vector3(MoramiPharmacy.center_x(), 0.0, SHOP_FRONT)
+				root.add_child(pharmacy)
+			continue
 		if BoozerFront.takes_slot(side, slot):
 			var boozer := BoozerFront.new()
 			boozer.name = "BaselineBoozer"
@@ -396,7 +404,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 	MegablockKit.cable_run(root, Vector3(-CONCOURSE_INNER, CEILING - 0.2, 27.5), Vector3(4.0, CEILING - 0.3, 28.0), 0.8, 3)
 	MegablockKit.cable_run(root, Vector3(4.0, CEILING - 0.3, 28.0), Vector3(30.0, CEILING - 0.2, 27.0), 1.1, 2)
 	# Vents over the shop row, one blowing steam.
-	MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT), 180.0, true, 1.4)
+	# (Not through the Morami crest.)
+	if not MoramiPharmacy.keeps_clear(side, -16.0):
+		MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT), 180.0, true, 1.4)
 	MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT), 180.0, false, 1.2)
 	_hook("atmo_hum", side_frame(side) * Vector3(-16.0, 7.5, SHOP_FRONT - 0.5))
 	_hook("atmo_steam_vent", side_frame(side) * Vector3(20.0, 7.5, SHOP_FRONT - 0.4), {"direction": side_frame(side).basis * Vector3.BACK * -1.0, "strength": 0.5})
@@ -414,6 +424,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 			continue
 		# Nor in front of the sleep pods, where their guard stands.
 		if side == SleepPods.SIDE and absf(spot.x - SleepPods.center_x()) < 4.6:
+			continue
+		# Morami has its front swept.
+		if MoramiPharmacy.keeps_clear(side, spot.x, 1.2):
 			continue
 		# Nor on the Boozer's step.
 		if side == BoozerFront.SIDE and absf(spot.x - BoozerFront.center_x()) < 4.6:
@@ -450,6 +463,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var tall := kind == "leak" or kind == "rust_streak"
 		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
+		if MoramiPharmacy.keeps_clear(side, px, 1.4):
+			continue
 		if tall:
 			# The Boozer's sign is up there.
 			if side != BoozerFront.SIDE or absf(px - BoozerFront.center_x()) >= SLOT_WIDTH / 2.0 + 1.0:
@@ -478,7 +493,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -507,6 +522,8 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
+		if MoramiPharmacy.keeps_clear(side, px):
+			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)
 	batch.build(root, "Posters", false)
