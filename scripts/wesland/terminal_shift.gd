@@ -199,6 +199,16 @@ var _hover_box: StyleBoxFlat
 var _struck_box: StyleBoxFlat
 
 
+## For saves. load_state({}) starts afresh.
+static func save_state() -> Dictionary:
+	return {"shifts": _shifts_worked, "last_task": _last_task}
+
+
+static func load_state(state: Dictionary) -> void:
+	_shifts_worked = state.get("shifts", 0)
+	_last_task = state.get("last_task", -1)
+
+
 ## Starts a shift at a terminal for the player, making the terminal screen
 ## the first time it's needed. `pod` is the pod number shown in the header
 ## (0 picks one from the seed).

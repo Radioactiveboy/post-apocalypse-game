@@ -11,6 +11,7 @@ extends Occupant
 
 ## Gives up at this much health or less.
 const YIELD_AT := 22.0
+const HAND_OVER_TIME := 1.4
 
 var booth_door: BoothDoor
 
@@ -74,7 +75,12 @@ func _give_up(winner: Node3D) -> void:
 	_chatter_in = 4.0
 	dialogue_id = "launderer_beaten"
 	_say("yield", 3.5)
-	get_tree().create_timer(1.4).timeout.connect(_hand_over.bind(winner))
+	pay_up(winner)
+
+
+## Hands over the Kings' money, in a moment.
+func pay_up(winner: Node3D) -> void:
+	get_tree().create_timer(HAND_OVER_TIME).timeout.connect(_hand_over.bind(winner))
 
 
 func _hand_over(winner: Node3D) -> void:

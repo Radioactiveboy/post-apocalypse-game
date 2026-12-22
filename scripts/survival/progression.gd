@@ -142,3 +142,19 @@ func add_xp(amount: int) -> void:
 	changed.emit()
 	if gained > 0:
 		levelled_up.emit(level)
+
+
+func save_state() -> Dictionary:
+	return {"level": level, "xp": xp, "points": points, "ranks": _ranks.duplicate()}
+
+
+func load_state(state: Dictionary) -> void:
+	level = clampi(int(state.get("level", 1)), 1, MAX_LEVEL)
+	xp = int(state.get("xp", 0))
+	points = int(state.get("points", 0))
+	_ranks.clear()
+	var ranks: Dictionary = state.get("ranks", {})
+	for skill: String in ranks:
+		if SKILLS.has(skill):
+			_ranks[skill] = clampi(int(ranks[skill]), 0, MAX_RANK)
+	changed.emit()

@@ -120,10 +120,20 @@ of the floor, watches from a throne of weight plates under the scoreboard
 and will talk to you. Iron and a glowing Kronos pump station fill the
 entrance gallery.
 
+## Saving and loading
+
+Esc, then Save Game or Load Game: five slots, each showing a picture, where
+you were, your level and when. You can't save dead or in the middle of a
+fight. The game also autosaves to a slot of its own when a quest moves on, on
+going into or out of a building, after a sleep in the pods and every five
+minutes. Saves are in `user://saves` (in the browser, its own storage for the
+page). How it works, and how to make something new get saved, is in
+[docs/saving.md](docs/saving.md).
+
 ## Main menu and options
 
-The game opens on the title screen (`scenes/main_menu.tscn`): New Game, Load
-Game (a placeholder until saving exists), Options and Quit (desktop only).
+The game opens on the title screen (`scenes/main_menu.tscn`): Continue (the
+latest save, once there is one), New Game, Load Game, Options and Quit (desktop only).
 Options has volume sliders for Master, Music, Effects and Ambience, full
 screen, a screen effects strength slider and mouse sensitivity. Changes apply
 at once and are saved to `user://settings.cfg` by the `GameSettings` autoload

@@ -136,6 +136,7 @@ static func crown_tag(batch: MeshBatch, xform: Transform3D, size := 1.0, color :
 	var paint := MegablockKit.flat(color, 0.95)
 	var s := size
 	var t := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.01))
+	batch.mark_art("crown tag", paint, Vector2(s, s), xform * t)
 	# Barbell: bar and two plates.
 	batch.quad(paint, Vector2(s, 0.07 * s), xform * t * _at(Vector3(0.0, -0.32 * s, 0.0)))
 	for side: float in [-1.0, 1.0]:

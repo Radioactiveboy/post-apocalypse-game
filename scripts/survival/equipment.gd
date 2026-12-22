@@ -83,3 +83,16 @@ func wear(slot: String, id: String) -> void:
 func clear() -> void:
 	_worn.clear()
 	changed.emit()
+
+
+## For saves: body slot -> item id.
+func save_state() -> Dictionary:
+	return _worn.duplicate()
+
+
+func load_state(state: Dictionary) -> void:
+	_worn.clear()
+	for slot: String in state:
+		if SLOTS.has(slot) and Items.DEFS.has(state[slot]):
+			_worn[slot] = state[slot]
+	changed.emit()

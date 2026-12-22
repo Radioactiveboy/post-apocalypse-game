@@ -181,6 +181,8 @@ var _engaged := false
 var _unseen := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _body: Corpse
+## The Recycler Crew have been.
+var _carted := false
 ## Rays look through the player (they're not a wall).
 var _ray_exclude: Array[RID] = []
 # Navigation: his own map, so the townsfolk's mesh and his don't overlap.
@@ -198,6 +200,7 @@ var _unstick_dir := Vector3.ZERO
 func _ready() -> void:
 	_rng.randomize()
 	add_to_group(Nameplates.GROUP)
+	add_to_group(SaveGame.GROUP)
 	max_health = EnemyLevel.health(level, health_build)
 	damage_scale = EnemyLevel.damage(level, damage_build)
 	# Enemy layer (see player.gd ENEMY_LAYER): the camera's spring arm ignores it.
@@ -792,10 +795,54 @@ func navigation_map() -> RID:
 ## good, with whatever was still on him.
 func cart_away() -> void:
 	remove_from_group(BODY_GROUP)
+	_carted = true
 	_body.active = false
 	hide()
 	process_mode = Node.PROCESS_MODE_DISABLED
 	carted_away.emit()
+
+
+# --- Saves (SaveGame) -----------------------------------------------------------
+
+## Whoever this is, by the name whoever posted him gave him.
+func save_key() -> String:
+	return "enemy:" + name
+
+
+## Only once he's dead: until then he's at home and in one piece, as you
+## can't save in the middle of a fight.
+func save_state() -> Dictionary:
+	if state != State.DOWN:
+		return {}
+	if _carted:
+		return {"carted": true}
+	return {
+		"carted": false, "position": global_position, "facing": _model.rotation.y,
+		"contents": _body.contents.duplicate(), "worn": _body.equipment.save_state(), "searched": _body.searched,
+	}
+
+
+## Dead already: lying where he fell with whatever's left on him, or gone.
+## The recyclers start their wait again.
+func load_state(saved: Dictionary) -> void:
+	state = State.DOWN
+	stats.health = 0.0
+	stats.dead = true
+	$Collision.set_deferred("disabled", true)
+	set_meta("xp_given", true)
+	remove_from_group(GameMusic.ENEMY_GROUP)
+	if saved.get("carted", false):
+		cart_away()
+		return
+	global_position = saved["position"]
+	_model.rotation.y = saved["facing"]
+	_model.hold_end("death")
+	_body.contents = (saved["contents"] as Dictionary).duplicate()
+	_body.equipment.load_state(saved["worn"])
+	_body.searched = saved["searched"]
+	_body.active = true
+	set_meta("died_at", Time.get_ticks_msec())
+	add_to_group(BODY_GROUP)
 
 
 # --- Getting about ----------------------------------------------------------

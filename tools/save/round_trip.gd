@@ -1,0 +1,198 @@
+extends SceneTree
+## Checks saving and loading: plays a run forward in code (quests, deaths,
+## looted stashes, a flat broken into...), saves it, starts a new run to be
+## sure nothing leaks into it, loads the save and compares. Exits with 1 if
+## anything's different. Uses a slot of its own.
+##
+##     godot --headless --path . --script res://tools/save/round_trip.gd
+
+const SLOT := "round_trip_test"
+
+var _failed := 0
+
+
+func _initialize() -> void:
+	# Headless windows are tiny; lay the HUD out at a real size.
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_size = Vector2i(1280, 720)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	SaveGame.prepare_new()
+	var main := await _start()
+	_play(main)
+	for i in 5:
+		await physics_frame
+	var before := SaveGame._capture(self, main.get_node("Player"))
+	_check(SaveGame.save(self, SLOT) == "", "saves")
+	_check(int(SaveGame.summary(SLOT).get("level", 0)) == 3, "summary has the level")
+
+	SaveGame.prepare_new()
+	main = await _start()
+	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
+	_check(Apartments.state.is_empty() and Laundrette.state.is_empty(), "a new run starts with untouched flats")
+	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
+
+	_check(SaveGame.prepare(SLOT) == "", "reads the save")
+	main = await _start()
+	_compare(before, SaveGame._capture(self, main.get_node("Player")), "save")
+	_check_world(main)
+
+	# Saved indoors: back inside, with the way out where it was.
+	var loader := main.get_node("AreaLoader") as AreaLoader
+	for area: String in ["laundrette", "apartment_1-01", FloorTwo.AREA]:
+		loader.go_back_to(area)
+		while loader.is_busy():
+			await process_frame
+		_check(loader.current == area, "gets into %s" % area)
+		_check(SaveGame.save(self, SLOT) == "", "saves in %s" % area)
+		_check(SaveGame.prepare(SLOT) == "", "reads the save made in %s" % area)
+		var way_out := loader.way_out()
+		main = await _start()
+		loader = main.get_node("AreaLoader") as AreaLoader
+		while loader.is_busy():
+			await process_frame
+		_check(loader.current == area, "loads back into %s (in %s)" % [area, loader.current])
+		_check(loader.way_out().is_equal_approx(way_out), "same way out of %s" % area)
+		var player: Node3D = main.get_node("Player")
+		if area == FloorTwo.AREA:
+			_check(absf(player.global_position.y - KingsStair.TOP_Y) < 0.5, "player is up on %s" % area)
+			# Off the edge, or dead and back at the gate: no longer up there.
+			player.global_position = Vector3(6.0, 0.1, 20.0)
+			for i in 3:
+				await physics_frame
+			_check(loader.current == "megablock", "dropping off %s leaves it" % area)
+			continue
+		_check(player.global_position.distance_to(AreaLoader.INTERIOR_ORIGIN) < 30.0, "player is inside %s" % area)
+		loader.leave()
+		while loader.is_busy():
+			await process_frame
+
+	# Files that aren't saves are turned away.
+	for bytes: PackedByteArray in [PackedByteArray(), "HIVESAVE".to_ascii_buffer(), "not a save at all, just some text".to_ascii_buffer()]:
+		var file := FileAccess.open(SaveGame.path_of(SLOT), FileAccess.WRITE)
+		file.store_buffer(bytes)
+		file.close()
+		_check(SaveGame.summary(SLOT).has("broken") and SaveGame.prepare(SLOT) != "", "turns away a damaged save")
+	SaveGame.delete(SLOT)
+	_check(SaveGame.summary(SLOT).is_empty(), "deletes")
+	print("Save round trip: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
+	quit(0 if _failed == 0 else 1)
+
+
+## The game scene, up and settled, with autosaving off.
+func _start() -> Node:
+	change_scene_to_file(SaveGame.GAME_SCENE)
+	await scene_changed
+	var main := current_scene
+	main.get_node("AutoSave").set_process(false)
+	for i in 10:
+		await process_frame
+	while main.has_node("SaveRestorer"):
+		await process_frame
+	return main
+
+
+func _play(main: Node) -> void:
+	var player: Node3D = main.get_node("Player")
+	player.progression.add_xp(300)
+	player.progression.raise("lockpicking")
+	player.inventory.add("medkit", 2)
+	player.inventory.add("cable_loom", 1)
+	player.inventory.add("lead_pipe", 1)
+	for i in Inventory.SLOT_COUNT:
+		if player.inventory.get_slot(i).get("id", "") == "lead_pipe":
+			player.equipment.equip_from(player.inventory, i)
+			break
+	player.stats.rest(61.0, 42.0, 33.0)
+	player.relations.change("kronos_kings", -20)
+	player.karma.record("Test deed", 5)
+	player.quests.start("get_home")
+	player.quests.set_stage("kings_cut", "done")
+	player.quests.set_stage("bad_wiring", "rewire")
+	DialogueState.set_flag("pods_job")
+	DialogueState.set_flag("pods_rats_dead")
+	DialogueState.set_flag(KingsToll.PAID_FLAG)
+	DagboreLabour.enrol("foundry", "shaft")
+	main.get_node("HiveClock").advance(7.25)
+	Traders.stock("pawnbroker")["shiv"] = 0
+	# Bodies: one lying there half stripped, one carted off, both rats.
+	var thug := main.get_node("Thug") as Thug
+	thug.stats.damage(1000.0)
+	thug._body.contents.erase("scrap")
+	thug._body.searched = true
+	thug._body.equipment.clear_slot("feet")
+	var guard := get_nodes_in_group("sleep_pod_guard")[0] as Thug
+	guard.stats.damage(1000.0)
+	guard.cart_away()
+	for rat: SubRat in PodMaintenance.find(self).rats:
+		rat.stats.damage(1000.0)
+	var cable := PodMaintenance.find(self).cables[0]
+	cable._broken.queue_free()
+	cable._build_new()
+	cable.is_mended = true
+	var pods := SleepPods.find(self)
+	pods.assign()
+	pods.unlock_back()
+	# A stash emptied, a flat's lock picked, a vending machine's last bar.
+	var stash := main.get_node("StartingLocker") as Stash
+	stash.locked = false
+	stash.picked = true
+	stash.searched = true
+	stash.take("medkit", 1, player.inventory)
+	Apartments.state_of("1-01")["unlocked"] = true
+	Apartments.state_of("1-01")["stashes"]["locker"]["contents"].erase("canned_food")
+	Laundrette.state["beaten"] = true
+	Laundrette.state["paid"] = true
+	for node in get_nodes_in_group(SaveGame.GROUP):
+		if node is VendingMachine:
+			node.coils[0]["count"] = 1
+			node.jammed = "B2"
+	player.global_position = Vector3(6.0, 0.1, 20.0)
+	player.drop("inventory", 0)
+
+
+func _check_world(main: Node) -> void:
+	var thug := main.get_node("Thug") as Thug
+	_check(thug.state == Thug.State.DOWN and thug.visible and thug._body.active, "the thug's body is there to search")
+	_check(thug.is_in_group(Thug.BODY_GROUP), "the recyclers will come for him")
+	var guard := get_nodes_in_group("sleep_pod_guard")[0] as Thug
+	_check(not guard.visible, "the pod guard's been carted off")
+	_check(PodMaintenance.find(self).rats_alive() == 0, "the rats are dead")
+	_check(main.get_node("Megablock/KingsStair").is_open(), "the toll gate's open")
+	_check(SleepPods.find(self).rented.status == SleepPod.Status.YOURS, "the pod's still yours")
+	var player := main.get_node("Player")
+	_check(player.quests.is_complete("kings_cut") and player.quests.is_active("bad_wiring"), "quests are where they were")
+	_check(not (main.find_children("QuestComplete", "", true, false)[0] as QuestComplete).is_busy(), "Quest Complete doesn't show again")
+	_check(HiveClock.is_curfew(self), "it's curfew")
+	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
+	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
+
+
+## Everything in `a` and `b` the same, but for what moves on by itself.
+func _compare(a: Variant, b: Variant, where: String) -> void:
+	if a is Dictionary and b is Dictionary:
+		for key: Variant in (a as Dictionary).keys() + (b as Dictionary).keys():
+			if not (a as Dictionary).has(key) or not (b as Dictionary).has(key):
+				_check(false, "%s/%s is only in one of them" % [where, key])
+			elif a.has(key):
+				_compare(a[key], b[key], "%s/%s" % [where, key])
+	elif a is Array and b is Array:
+		_check(a.size() == b.size(), "%s sizes %d and %d" % [where, a.size(), b.size()], false)
+		for i in mini(a.size(), b.size()):
+			_compare(a[i], b[i], "%s/%d" % [where, i])
+	elif a is float and b is float:
+		_check(absf(a - b) < 1.5, "%s: %s became %s" % [where, a, b], false)
+	elif a is Vector3 and b is Vector3:
+		_check(a.distance_to(b) < 0.25, "%s: %s became %s" % [where, a, b], false)
+	else:
+		_check(typeof(a) == typeof(b) and a == b, "%s: %s became %s" % [where, a, b], false)
+
+
+func _check(ok: bool, what: String, say := true) -> void:
+	if not ok:
+		_failed += 1
+		printerr("FAILED: " + what)
+	elif say:
+		print("ok: " + what)

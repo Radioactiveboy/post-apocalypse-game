@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Esc in game: freezes the world (SceneTree.paused) and shows Resume /
-## Options / Quit to Title / Quit, in the title screen's look (MenuStyle).
+## Save Game / Load Game / Options / Quit to Title / Quit, in the title screen's look (MenuStyle).
 ## Esc or Resume carries on. Only opens when no other menu has the player
 ## (they use Esc to close themselves first).
 ##
@@ -24,8 +24,13 @@ var _menu: VBoxContainer
 var _buttons: Array[Button] = []
 var _resume: Button
 var _options_button: Button
+var _save_button: Button
+var _load_button: Button
 var _quit_title: Button
 var _options: OptionsPanel
+var _saves: SavePanel
+## The game as it looked when the menu opened, for a save's picture.
+var _picture: Image
 var _hover: AudioStreamPlayer
 var _confirm: AudioStreamPlayer
 var _fade: ColorRect
@@ -57,7 +62,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _leaving:
 		return
 	if _open:
-		if event.is_action_pressed("pause_menu") and not _options.visible:
+		if event.is_action_pressed("pause_menu") and not _options.visible and not _saves.visible:
 			get_viewport().set_input_as_handled()
 			resume()
 		return
@@ -96,6 +101,7 @@ func open() -> void:
 	if _open:
 		return
 	_open = true
+	_picture = SaveGame.take_picture(get_viewport())
 	player.set("input_locked", true)
 	get_tree().paused = true
 	GameMusic.duck(get_tree(), true)
@@ -104,6 +110,7 @@ func open() -> void:
 	_quit_title.text = "QUIT TO TITLE"
 	_confirm_left = 0.0
 	_set_menu_enabled(true)
+	_refresh_saves()
 	_menu.modulate.a = 1.0
 	_root.modulate.a = 0.0
 	_root.show()
@@ -119,6 +126,8 @@ func resume() -> void:
 	if _options.visible:
 		_options.hide()
 		GameSettings.save()
+	_saves.hide()
+	_picture = null
 	get_tree().paused = false
 	GameMusic.duck(get_tree(), false)
 	player.set("input_locked", false)
@@ -137,7 +146,7 @@ func _hide_hud() -> void:
 	_hidden_layers.clear()
 	for node: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		var hud := node as CanvasLayer
-		if hud.visible and (hud is Hud or hud is QuestTracker or hud is KinCounter or hud is Nameplates):
+		if hud.visible and (hud is Hud or hud is QuestTracker or hud is KinCounter or hud is Nameplates or hud is AutoSave):
 			hud.hide()
 			_hidden_layers.append(hud)
 
@@ -236,9 +245,10 @@ func _build() -> void:
 	column.add_child(_menu)
 
 	_resume = _add_button("RESUME", resume)
+	_save_button = _add_button("SAVE GAME", _on_saves.bind(true))
+	_load_button = _add_button("LOAD GAME", _on_saves.bind(false))
 	_options_button = _add_button("OPTIONS", _on_options)
 	_quit_title = _add_button("QUIT TO TITLE", _on_quit_title)
-	_quit_title.tooltip_text = "There's no saving yet, so this run is lost."
 	if not OS.has_feature("web"):
 		_add_button("QUIT TO DESKTOP", _on_quit)
 
@@ -256,6 +266,17 @@ func _build() -> void:
 	_options.offset_right = -90
 	_options.closed.connect(_on_options_closed)
 	_root.add_child(_options)
+
+	_saves = SavePanel.new()
+	_saves.in_game = true
+	_saves.hide()
+	_saves.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_saves.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_saves.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_saves.offset_right = -90
+	_saves.closed.connect(_on_saves_closed)
+	_saves.chosen.connect(_on_slot_chosen)
+	_root.add_child(_saves)
 
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
@@ -304,27 +325,82 @@ func _on_options_closed() -> void:
 	_options_button.grab_focus()
 
 
-## Asks once ("SURE? NO SAVES YET"), then a second press within a few
+## Save needs somewhere quiet (SaveGame.blocked_reason()); Load needs a save.
+func _refresh_saves() -> void:
+	var reason := SaveGame.blocked_reason(get_tree())
+	_set_enabled(_save_button, reason == "")
+	_save_button.tooltip_text = reason
+	_set_enabled(_load_button, SaveGame.has_saves())
+
+
+func _on_saves(to_save: bool) -> void:
+	_confirm.play()
+	_set_menu_enabled(false)
+	create_tween().tween_property(_menu, "modulate:a", 0.35, 0.15)
+	_saves.modulate.a = 0.0
+	_saves.open(to_save)
+	create_tween().tween_property(_saves, "modulate:a", 1.0, 0.2)
+
+
+func _on_saves_closed() -> void:
+	if not _open or _leaving:
+		return
+	_set_menu_enabled(true)
+	_refresh_saves()
+	create_tween().tween_property(_menu, "modulate:a", 1.0, 0.15)
+	var button := _save_button if _saves.saving else _load_button
+	(_resume if button.disabled else button).grab_focus()
+
+
+func _on_slot_chosen(slot: String) -> void:
+	if _leaving:
+		return
+	_confirm.play()
+	if _saves.saving:
+		var problem := SaveGame.save(get_tree(), slot, _picture)
+		_saves.refresh(slot)
+		_saves.say(problem if problem != "" else "Saved to %s." % SaveGame.title_of(slot).to_lower(), problem != "")
+		return
+	var trouble := SaveGame.prepare(slot)
+	if trouble != "":
+		_saves.say(trouble, true)
+		return
+	_leave_for(SaveGame.GAME_SCENE)
+
+
+## Asks once, saying when the run was last saved, then a second press within a few
 ## seconds goes back to the title screen.
 func _on_quit_title() -> void:
 	if _leaving:
 		return
 	_confirm.play()
 	if _confirm_left <= 0.0:
-		_quit_title.text = "SURE? NO SAVES YET"
+		_quit_title.text = _quit_warning()
 		_confirm_left = CONFIRM_TIMEOUT
 		return
+	_leave_for(TITLE_SCENE)
+
+
+func _quit_warning() -> String:
+	if SaveGame.saved_at < 0:
+		return "SURE? NOT SAVED"
+	var minutes := int((Time.get_ticks_msec() - SaveGame.saved_at) / 60000.0)
+	return "SURE? SAVED JUST NOW" if minutes < 1 else "SURE? SAVED %d MIN AGO" % minutes
+
+
+## Fades to black, then changes scene.
+func _leave_for(scene: String) -> void:
 	_leaving = true
 	_set_menu_enabled(false)
 	GameSettings.save()
 	var tween := create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(_go_to_title)
+	tween.tween_callback(_change_scene.bind(scene))
 
 
-func _go_to_title() -> void:
+func _change_scene(scene: String) -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_file(TITLE_SCENE)
+	get_tree().change_scene_to_file(scene)
 
 
 func _on_quit() -> void:
@@ -334,5 +410,9 @@ func _on_quit() -> void:
 
 func _set_menu_enabled(enabled: bool) -> void:
 	for button: Button in _buttons:
-		button.disabled = not enabled
-		button.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
+		_set_enabled(button, enabled)
+
+
+func _set_enabled(button: Button, enabled: bool) -> void:
+	button.disabled = not enabled
+	button.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE

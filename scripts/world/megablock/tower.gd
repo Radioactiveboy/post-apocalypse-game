@@ -299,7 +299,7 @@ func _advert(xform: Transform3D, size: Vector2, headline: String, strapline: Str
 	var root := Node3D.new()
 	root.name = "Advert"
 	root.transform = xform
-	add_child(root)
+	add_child(root, true)
 	var batch := MeshBatch.new()
 	batch.box(MegablockKit.flat(Color(0.04, 0.04, 0.05), 0.4, 0.5), Vector3(size.x + 0.6, size.y + 0.6, 0.4), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.2)), false)
 	batch.quad(MegablockKit.window_glow(), size, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.01)), color * 0.18)
@@ -308,9 +308,9 @@ func _advert(xform: Transform3D, size: Vector2, headline: String, strapline: Str
 		var label := Label3D.new()
 		label.text = line[0]
 		label.font_size = 128
-		# As big as asked, or as fits the screen.
-		var width := ThemeDB.fallback_font.get_string_size(line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 128).x
-		label.pixel_size = minf(line[2], size.x * 0.94 / width)
+		# Never wider than the screen it's on.
+		var wide := ThemeDB.fallback_font.get_string_size(line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
+		label.pixel_size = minf(line[2], (size.x - 1.0) / wide)
 		label.outline_size = 0
 		label.modulate = Color(color.r * 2.0, color.g * 2.0, color.b * 2.0)
 		label.position = Vector3(0.0, line[1], 0.05)

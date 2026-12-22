@@ -53,6 +53,12 @@ jobs:
           ~/godot/godot --headless --quit 2>&1 | tee /tmp/godot.log
           ! grep -E "SCRIPT ERROR|Parse Error" /tmp/godot.log
 
+      - name: Check saving and loading
+        run: |
+          set -o pipefail
+          timeout 300 ~/godot/godot --headless --path . --script res://tools/save/round_trip.gd 2>&1 | tee /tmp/save.log
+          ! grep -E "SCRIPT ERROR|Parse Error" /tmp/save.log
+
       - name: Export builds
         run: |
           mkdir -p build/web build/windows build/linux

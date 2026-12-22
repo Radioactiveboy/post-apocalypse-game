@@ -270,7 +270,7 @@ func _build_gym_doors() -> void:
 	sign.position = frame * Vector3(0.0, 3.25, 0.09)
 	sign.rotation.y = PI / 2.0
 	add_child(sign)
-	MegablockKit.neon_sign(self, frame * Vector3(0.0, 2.75, 0.2), "KINGS GYM", Color(1.0, 0.15, 0.1), 90.0, 0.7)
+	MegablockKit.neon_sign(self, frame * Vector3(0.0, 2.75, 0.1), "KINGS GYM", Color(1.0, 0.15, 0.1), 90.0, 0.7)
 	var door := AreaDoor.new()
 	door.name = "GymEntrance"
 	door.label = "Enter the Kings' gym"
@@ -327,9 +327,9 @@ static func build_f2_door(root: Node3D, inside: bool) -> void:
 		batch.box(MegablockKit.hazard_stripes(), Vector3(width + 0.4, 0.2, 0.14), _at(Vector3(mid, TOP_Y + LINTEL + 0.1, face_z)), false)
 	BrutalistKit.crown_tag(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(F2_DOOR.y + 1.4, TOP_Y + 1.9, FACADE_Z - 0.02)), 1.3)
 	batch.build(root, "Floor2Doors")
-	var signs: Array = [["KINGS' STAIR  ·  GYM", FACADE_Z - 0.14, PI]]
+	var signs: Array = [["KINGS' STAIR  ·  GYM", FACADE_Z - 0.012, PI]]
 	if inside:
-		signs.append(["FLOOR 2", INNER_Z + 0.14, 0.0])
+		signs.append(["FLOOR 2", INNER_Z + 0.012, 0.0])
 	for entry: Array in signs:
 		var label := Label3D.new()
 		label.text = entry[0]

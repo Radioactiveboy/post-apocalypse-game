@@ -2,7 +2,7 @@ class_name DialogueState
 extends RefCounted
 ## What the player has learned and done in conversations: whose names they
 ## know, and flags set by dialogue choices ("asked_about_lifts"). Kept for the
-## whole run; saving will store `flags` once save games exist.
+## whole run, and saved with it (SaveGame).
 
 static var flags := {}
 ## Words lines can use in {braces} besides {name}: {pod}, the one you rented.
