@@ -19,7 +19,7 @@ extends Control
 const TAG_HEIGHT := 30.0
 const THREAT_HEIGHT := 40.0
 const TAG_MIN_WIDTH := 100.0
-const THREAT_MIN_WIDTH := 160.0
+const THREAT_MIN_WIDTH := 184.0
 ## From the bottom of the plate down to the tip of the pointer.
 const POINTER := 10.0
 const SEGMENTS := 15
@@ -52,6 +52,7 @@ const FACTIONS := {
 	"kronos_kings": {"color": Color(1.0, 0.64, 0.2), "name": "Kronos Kings"},
 	"local_thugs": {"color": Color(0.95, 0.34, 0.27), "name": "Local thugs"},
 	"wesland": {"color": Color(1.0, 0.45, 0.16), "name": "Wesland security"},
+	"vermin": {"color": Color(0.74, 0.72, 0.42), "name": "Vermin"},
 	"recyclers": {"color": Color(0.66, 0.82, 0.34), "name": "Recycler crew"},
 }
 
@@ -431,6 +432,11 @@ func _draw_emblem(faction: String, c: Vector2, r: float, color: Color) -> void:
 				c + Vector2(-0.8, -0.8) * r, c + Vector2(0.8, -0.8) * r, c + Vector2(0.8, 0.2) * r, c + Vector2(0.0, 1.0) * r, c + Vector2(-0.8, 0.2) * r,
 			]), color)
 			draw_rect(Rect2(c + Vector2(-0.52, -0.42) * r, Vector2(1.04, 0.26) * r), Color(0.05, 0.03, 0.02, color.a))
+		"vermin":
+			# Three claw marks.
+			for k in 3:
+				var top := c + Vector2(-0.35 + k * 0.55, -0.9 + absf(k - 1.0) * 0.2) * r
+				draw_colored_polygon(PackedVector2Array([top, top + Vector2(0.12, 0.8) * r, top + Vector2(-0.5, 1.7) * r, top + Vector2(-0.2, 0.75) * r]), color)
 		"recyclers":
 			# Three arrows chasing each other round.
 			for k in 3:

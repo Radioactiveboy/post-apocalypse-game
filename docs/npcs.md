@@ -57,10 +57,13 @@ the comment at the top of that file lists every key. In short: a node has
 `text` (a line, or an Array to pick from), then either `choices`, a shared
 `choices_from` menu, or nothing (the conversation ends, or goes to `next`).
 A choice has `text` and `next`, and can be shown only `if` a flag is set,
-`unless` it's set; it can `cost` items and `set` flags (replies already said are greyed, not hidden); nodes can
+`unless` it's set (a list means all of them, or none of them); it can `do` something
+in the world (`dialogue_action()` on nodes in `DialogueBox.ACTION_GROUP`, as the sleep
+pods rent you a pod), `cost` items and `set` flags (replies already said are greyed, not hidden); nodes can
 `give` items and `intro` the speaker, after which their name shows instead of
 their role. `{name}` in a line becomes the speaker's name, so one
-conversation can serve many drifters. Add short call-outs to `BARKS`.
+conversation can serve many drifters; other `{words}` come from
+`DialogueState.words`. Add short call-outs to `BARKS`.
 
 ## Voices
 

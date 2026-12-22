@@ -149,6 +149,19 @@ func damage(amount: float) -> void:
 		_die("BLUNT TRAUMA")
 
 
+## A sleep's over (PodSleep): leaves health, hunger and thirst where it says,
+## with your breath back.
+func rest(new_health: float, new_hunger: float, new_thirst: float) -> void:
+	if dead:
+		return
+	health = clampf(new_health, 0.0, max_health)
+	hunger = clampf(new_hunger, 0.0, MAX_VALUE)
+	thirst = clampf(new_thirst, 0.0, MAX_VALUE)
+	stamina = MAX_VALUE
+	exhausted = false
+	changed.emit()
+
+
 ## Raises (or lowers) max health. Health rises by the same amount, so a
 ## level-up shows straight away on the bars.
 func set_max_health(value: float) -> void:

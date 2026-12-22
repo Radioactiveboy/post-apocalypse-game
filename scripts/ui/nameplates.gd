@@ -10,6 +10,7 @@ extends CanvasLayer
 ##   "detail"    a small line under it.
 ##   "faction"   a key of Nameplate.FACTIONS.
 ##   "tag"       false to stay unmarked until there's a fight (an ambusher).
+##   "height"    where its head is (m), for a creature with no CharacterModel.
 ##   "fighting", "down", "health" (0 to 1), "level" (see EnemyLevel;
 ##   the skulls are how far it is above the player's).
 ## and a child called "Model" (CharacterModel), whose head the plate follows.
@@ -104,6 +105,7 @@ func _process(delta: float) -> void:
 			info["fighting"] = true
 		var plate: Nameplate = entry["plate"]
 		plate.show_info(info, target == focus)
+		entry["height"] = info.get("height", FALLBACK_HEAD)
 		var row := {"target": target, "entry": entry, "distance": distance}
 		if not target.is_visible_in_tree():
 			plate.set_wanted(false)
@@ -143,7 +145,7 @@ func _entry(target: Node3D) -> Dictionary:
 	var model := target.get_node_or_null("Model") as CharacterModel
 	var skeleton := model.get_skeleton() if model else null
 	_entries[target] = {
-		"plate": plate, "skeleton": skeleton, "head": _head_bone(skeleton),
+		"plate": plate, "height": FALLBACK_HEAD, "skeleton": skeleton, "head": _head_bone(skeleton),
 		"seen": false, "lift": 0.0, "at": Vector3.INF, "linger": 0.0, "fought": false, "alpha": 1.0,
 	}
 	return _entries[target]
@@ -196,7 +198,7 @@ func _head_position(target: Node3D, entry: Dictionary) -> Vector3:
 	var skeleton: Variant = entry["skeleton"]
 	if is_instance_valid(skeleton) and entry["head"] >= 0:
 		return (skeleton as Skeleton3D).global_transform * (skeleton as Skeleton3D).get_bone_global_pose(entry["head"]).origin
-	return target.global_position + Vector3.UP * FALLBACK_HEAD
+	return target.global_position + Vector3.UP * entry["height"]
 
 
 func _place(camera: Camera3D, target: Node3D, entry: Dictionary, threat: bool, placed: Array[Rect2], delta: float) -> void:

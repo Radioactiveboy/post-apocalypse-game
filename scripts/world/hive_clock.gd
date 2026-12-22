@@ -41,6 +41,8 @@ var curfew := false
 
 var _last_minute := -1
 var _warned := false
+## Someone's asleep: what the clock passes isn't announced.
+var _hushed := false
 
 
 ## The clock in this tree, or null.
@@ -103,13 +105,13 @@ func advance(hours: float) -> void:
 	var warn_at := CURFEW_START - WARNING_LEAD
 	if not _warned and _crossed(before, hours, warn_at):
 		_warned = true
-		PaSystem.announce_event(get_tree(), "curfew_warning")
+		_announce("curfew_warning")
 	var now_curfew := curfew_at(hour)
 	if now_curfew != curfew:
 		curfew = now_curfew
 		if not curfew:
 			_warned = false
-		PaSystem.announce_event(get_tree(), "curfew" if curfew else "curfew_end")
+		_announce("curfew" if curfew else "curfew_end")
 		curfew_changed.emit(curfew)
 	var minute := int(hour * 60.0)
 	if minute != _last_minute:
@@ -118,6 +120,19 @@ func advance(hours: float) -> void:
 		if atmosphere:
 			atmosphere.set_night(darkness())
 		time_changed.emit(hour)
+
+
+## Moves the clock on through somebody's sleep: shops shut and prowlers come
+## out as usual, but they don't hear the PA.
+func sleep(hours: float) -> void:
+	_hushed = true
+	advance(hours)
+	_hushed = false
+
+
+func _announce(event: String) -> void:
+	if not _hushed:
+		PaSystem.announce_event(get_tree(), event)
 
 
 ## True if going from `from` on by `step` hours passed `mark` (wrapping at 24).

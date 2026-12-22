@@ -39,7 +39,7 @@ cost more stamina, the heavy ones most of all.
 | Lead pipe | forehand swing, backhand | 18-20 | Grue's; the boiler crew's tool locker on Floor 1 |
 | Meat cleaver | overhead chop, diagonal hack | 20-24 | Grue's; Korven's locker in the apartments |
 | Pipe wrench | overhead slam, hooking swing | 28-34 | The open workshop on the south concourse |
-| Nail bat | two-handed swing, overhead smash | 30-34 | The gang stash in the service corridors behind the shops |
+| Nail bat | two-handed swing, overhead smash | 30-34 | The gang stash in the service corridors behind the shops; Dozer, at the sleep pods |
 | Scaffold pole | two-handed thrust, wide sweep | 22-26, longest reach | The open workshop on the north concourse; the Kings' enforcers carry them |
 
 How each weapon fights is in `scripts/combat/weapons.gd`; the models,
@@ -79,8 +79,8 @@ same scale as yours. It sets their health (70 + 10 a level), how hard they hit
 (65% of your bare-handed base + 5 points a level) and what knocking them out is worth
 (15 XP + 10 a level); each kind of enemy has a build on top that makes them
 frailer or tougher. Levels are fixed per enemy and don't follow yours: the
-alley thug is 2, people in the flats 1 to 4, the Kings' night crew 3 to 6, the
-toll gate enforcers 15 and the Wesland officer 25 (his health and baton are
+alley thug is 2, people in the flats 1 to 4, the Kings' night crew 3 to 6,
+Dozer at the sleep pods 8, Sub-Rats 1, the toll gate enforcers 15 and the Wesland officer 25 (his health and baton are
 his own). The skulls on a nameplate compare their level with yours: one for
 your level or below, two from 1 above, three from 3, four from 5 and all five
 from 9.
@@ -193,6 +193,45 @@ bio-monitor while it lasts, with an amber pulse round the screen
 Dialogue nodes and replies can move quests on and change standing with
 `"quest": [quest, stage]` and `"relation": {faction: amount}` (see
 `DialogueLibrary`).
+
+## Crake's Sleep Pods
+
+A small shop on the north concourse (`scripts/sleep_pods/sleep_pods.gd`,
+`SleepPods`) in one of the empty units, open through curfew: fifteen beds in
+drawers down one wall and Wendel Crake behind the counter. Pay him 10 Kin and
+he gives you one of the pods that's free at the time (more by day, fewer at
+night); its lamp turns blue. Get into it (`PodSleep`) and choose how long to
+sleep, 1 to 12 hours. The panel shows when you'd wake and what it does: eight
+hours mends you completely, the clock runs on (`HiveClock.sleep()`), and you
+wake hungrier and thirstier. You can't sleep with someone after you, and
+climbing out without sleeping keeps the pod yours.
+
+Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Talk to
+him, or swing at him if you must: he's the toll gate's fighter in a leaner
+body, and the Kings will think less of you.
+
+**Bad wiring** (`scripts/sleep_pods/bad_wiring_quest.gd`): the pod lights
+stutter. Ask Crake about it and he opens the back shutter onto the service
+corridor; in the maintenance bay opposite (`PodMaintenance`) two Sub-Rats are
+eating the cables. Kill them, tell Crake, take the cable he gives you, replace
+both chewed lengths (`ChewedCable`) and the lights hold steady. He pays 40 Kin
+and pods are half price from then on. Killing the rats before you're asked
+counts, and he'll replace lost cable.
+
+### Sub-Rats
+
+`SubRat` (`scripts/creatures/`) is a dog-sized rat from under the sumps:
+thick blue-grey fur, a ridge of bristles, two pairs of deep grey eyes and a
+tail like twisted wire. It's quick. It circles you, hisses as it hunches,
+springs, and darts off again, and two of them take turns. Your punches and
+weapon swings bend down to meet them (`Stoop`, and `LOW_TARGET` in `Fists`). The fur is shells
+drawn by a shader, fewer of them on the web. The model and sounds are made by
+scripts:
+
+```sh
+python3 tools/creatures/sub_rat.py
+python3 tools/audio/sub_rat_sounds.py
+```
 
 ## Character menu
 

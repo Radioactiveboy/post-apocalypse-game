@@ -33,6 +33,17 @@ const BUFFER_TIME := 0.25
 const REACH := 0.75
 const HIT_RADIUS := 0.45
 const HIT_HEIGHT := 1.35
+## A blow that meets nothing up there comes down on anything small and close
+## to the floor (marked with SubRat.LOW_TARGET): the sphere's height, its
+## reach and its size.
+const LOW_HEIGHT := 0.45
+const LOW_REACH := 0.9
+const LOW_RADIUS := 0.55
+## A punch thrown with one of those this close (m) and roughly ahead (radians)
+## turns to it, and bends down to it (Stoop).
+const LOW_NOTICE := 1.9
+const LOW_AIM := 0.75
+const LONG_STOOP := 0.55
 
 ## Multiplies every move's damage (enemies hit a little softer than MOVES).
 var damage_scale := 1.0
@@ -61,6 +72,7 @@ var _combo: Array[String] = COMBO
 var _playback := PLAYBACK
 ## Per move: the player for its whoosh, and for its blow landing.
 var _swing_sounds := {}
+var _stoop: Stoop
 var _hit_sounds := {}
 
 
@@ -146,6 +158,8 @@ func _physics_process(delta: float) -> void:
 		_buffered -= delta
 	if _move == "":
 		_idle_time += delta
+		if _stoop:
+			_stoop.goal = 0.0
 		return
 	var move: Dictionary = _moves[_move]
 	_time += delta * _playback
@@ -174,6 +188,7 @@ func _start(opener := "") -> bool:
 	_move = next
 	_time = 0.0
 	_impact_done = false
+	_aim_low()
 	_model.snap_facing(_forward)
 	_model.play_action(next, _playback)
 	(_swing_sounds[next] as AudioStreamPlayer3D).play()
@@ -181,22 +196,64 @@ func _start(opener := "") -> bool:
 	return true
 
 
+## Something low in front: turns the punch to it and bends down to it.
+func _aim_low() -> void:
+	var nearest := Vector3.ZERO
+	var nearest_distance := LOW_NOTICE
+	for node in get_tree().get_nodes_in_group(SubRat.GROUP):
+		var rat := node as SubRat
+		if rat == null or rat == _body or rat.is_dead():
+			continue
+		var to_rat := rat.global_position - _body.global_position
+		if absf(to_rat.y) > 1.0:
+			continue
+		to_rat.y = 0.0
+		if to_rat.length() < nearest_distance and _forward.angle_to(to_rat) < LOW_AIM:
+			nearest = to_rat
+			nearest_distance = to_rat.length()
+	if nearest == Vector3.ZERO:
+		if _stoop:
+			_stoop.goal = 0.0
+		return
+	_forward = nearest.normalized()
+	if _stoop == null:
+		var skeleton := _model.get_skeleton()
+		if skeleton == null:
+			return
+		_stoop = Stoop.new()
+		_stoop.name = "Stoop"
+		_stoop.character = _model
+		skeleton.add_child(_stoop)
+	# A long weapon gets there without bending so far.
+	var move_reach: float = _moves[_move].get("reach", reach)
+	_stoop.goal = clampf(remap(move_reach, 1.0, 1.15, 1.0, LONG_STOOP), LONG_STOOP, 1.0)
+
+
 func _land_hit(damage: float, move_reach: float, radius: float) -> void:
+	var struck := _strike(damage, HIT_HEIGHT, move_reach, radius, false)
+	if not struck:
+		struck = _strike(damage, LOW_HEIGHT, maxf(move_reach, LOW_REACH), maxf(radius, LOW_RADIUS), true)
+	if struck:
+		(_hit_sounds[_move] as AudioStreamPlayer3D).play()
+
+
+## Hits everything in a sphere `out` in front at `height`; only the small
+## things down there if `low`. True if it met anything.
+func _strike(damage: float, height: float, out: float, radius: float, low: bool) -> bool:
 	var space := _body.get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
 	_hit_shape.radius = radius
 	params.shape = _hit_shape
-	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * HIT_HEIGHT + _forward * move_reach)
+	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * height + _forward * out)
 	params.exclude = [_body.get_rid()]
 	var struck := false
 	for result in space.intersect_shape(params, 8):
 		var target := result["collider"] as Node3D
-		if target and target.has_method("take_hit"):
+		if target and target.has_method("take_hit") and (not low or target.has_meta(SubRat.LOW_TARGET)):
 			target.take_hit(damage, _body, _forward)
 			landed.emit(target, damage)
 			struck = true
-	if struck:
-		(_hit_sounds[_move] as AudioStreamPlayer3D).play()
+	return struck
 
 
 func _make_player(stream: AudioStream, volume_db: float) -> AudioStreamPlayer3D:

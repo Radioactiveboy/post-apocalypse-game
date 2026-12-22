@@ -69,6 +69,48 @@ const QUESTS := {
 			},
 		],
 	},
+	# Mending the lights in Crake's sleep pods (BadWiringQuest, SleepPods).
+	"bad_wiring": {
+		"title": "Bad wiring",
+		"stages": [
+			{
+				"id": "investigate",
+				"objective": "Find out what's wrong with the wiring behind the sleep pods",
+				"place": "Maintenance bay, behind the sleep pods, north side",
+				"text": "Crake rents beds in drawers on the north concourse, and the lights in them won't stay on. He says it's the wiring in the maintenance bay behind the shop. He went to look, heard something scratching and came straight back in.\n\nForty Kin to sort it out. He's opened the back shutter: across the service corridor, first door.",
+			},
+			{
+				"id": "kill_rats",
+				"objective": "Kill the Sub-Rats chewing the cables",
+				"place": "Maintenance bay, behind the sleep pods, north side",
+				"text": "Rats. Except rats are the size of a boot, and these are the size of a dog. Blue-grey, spines all down the back, a tail like a bundle of wire. Sub-Rats, up out of the sumps and eating Crake's cables.\n\nThey're fast. They hiss just before they jump.",
+			},
+			{
+				"id": "report",
+				"objective": "Tell Crake about the Sub-Rats",
+				"place": "Sleep pods, north concourse",
+				"text": "Both Sub-Rats are dead. The cable run's a mess: chewed clean through in two places. Killing them hasn't put the lights back on.\n\nCrake ought to know, and he might have something to mend it with.",
+			},
+			{
+				"id": "rewire",
+				"objective": "Replace the chewed cables in the maintenance bay",
+				"place": "Maintenance bay, behind the sleep pods, north side",
+				"text": "Crake dug out two lengths of armoured cable from the old cold plant. There are two places where the rats went right through. Pull the chewed bit, clip in the new one.",
+			},
+			{
+				"id": "collect",
+				"objective": "Tell Crake his lights are fixed",
+				"place": "Sleep pods, north concourse",
+				"text": "New cable in both places, and the junction box has stopped spitting. The pod lights should be steady.\n\nForty Kin, he said.",
+			},
+			{
+				"id": "done",
+				"objective": "Sleep at the pods for the friend's rate",
+				"place": "Sleep pods, north concourse",
+				"text": "Crake paid up, forty Kin, and he'll let me have a pod for half price from now on.\n\nSub-Rats don't come this far up, he says. Something must have moved them.",
+			},
+		],
+	},
 }
 
 ## The journal the quests are written into, if any.
