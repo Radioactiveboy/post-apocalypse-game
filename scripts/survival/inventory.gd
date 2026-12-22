@@ -199,6 +199,19 @@ func clear() -> void:
 	changed.emit()
 
 
+## For saves: what's in each slot.
+func save_state() -> Array:
+	return _slots.duplicate(true)
+
+
+func load_state(state: Array) -> void:
+	for i in SLOT_COUNT:
+		var slot: Dictionary = state[i] if i < state.size() else {}
+		# An item that's gone from the game since is left out.
+		_slots[i] = slot.duplicate() if Items.DEFS.has(slot.get("id", "")) else {}
+	changed.emit()
+
+
 func _swap(a: int, b: int) -> void:
 	var temp := _slots[a]
 	_slots[a] = _slots[b]

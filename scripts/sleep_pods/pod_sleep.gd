@@ -213,6 +213,8 @@ func _finish(slept: bool) -> void:
 		_player.call("refresh_prompt")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _had_mouse_captured else Input.MOUSE_MODE_VISIBLE
 	finished.emit(slept)
+	if slept:
+		AutoSave.request(get_tree())
 	queue_free()
 
 

@@ -26,6 +26,8 @@ const DOOR_X := -1.2
 const DOOR_WIDTH := 4.0
 const DOOR_HEIGHT := 3.6
 const WINDOW := Rect2(1.4, 1.0, 2.0, 1.8)
+## How far the steel plate over the window stands off the wall.
+const PLATE_DEPTH := 0.1
 
 @export var title := "SHOP"
 @export var sign_color := Color(0.2, 0.9, 1.0)
@@ -99,8 +101,8 @@ func _build_frontage(batch: MeshBatch) -> void:
 
 	# Display window, plated over with bolts round the edge.
 	var plate := MegablockKit.metal_panel(Color(0.42, 0.4, 0.38))
-	var center := Vector3((win_l + win_r) / 2.0, (WINDOW.position.y + WINDOW.end.y) / 2.0, -0.05)
-	batch.box(plate, Vector3(WINDOW.size.x + 0.2, WINDOW.size.y + 0.2, 0.1), Transform3D(Basis.IDENTITY, center))
+	var center := Vector3((win_l + win_r) / 2.0, (WINDOW.position.y + WINDOW.end.y) / 2.0, -PLATE_DEPTH / 2.0)
+	batch.box(plate, Vector3(WINDOW.size.x + 0.2, WINDOW.size.y + 0.2, PLATE_DEPTH), Transform3D(Basis.IDENTITY, center))
 	batch.box(MegablockKit.rusted_metal(), Vector3(WINDOW.size.x - 0.2, 0.12, 0.04), Transform3D(Basis.IDENTITY, center + Vector3(0.0, 0.0, -0.07)), false)
 	var bolt := MegablockKit.flat(Color(0.25, 0.24, 0.22), 0.5, 0.8)
 	var face := Basis(Vector3.RIGHT, PI / 2.0)
@@ -210,7 +212,9 @@ func _board_up(batch: MeshBatch) -> void:
 
 ## Soot up the frontage, ash and charred junk out front.
 func _burn() -> void:
-	MegablockKit.wall_decal(self, "scorch", Vector3(DOOR_X, 3.2, -0.22), Vector2(DOOR_WIDTH + 1.5, 4.4), 180.0)
+	# On the shutter itself, on the roll box over it, and up the wall.
+	MegablockKit.wall_decal(self, "scorch", Vector3(DOOR_X, 2.0, -0.08), Vector2(DOOR_WIDTH, 3.2), 180.0)
+	MegablockKit.wall_decal(self, "scorch", Vector3(DOOR_X, DOOR_HEIGHT + 0.21, -0.365), Vector2(DOOR_WIDTH + 0.2, 0.4), 180.0)
 	MegablockKit.wall_decal(self, "scorch", Vector3(2.4, 3.6, -0.02), Vector2(3.0, 4.0), 180.0)
 	MegablockKit.wall_decal(self, "scorch", Vector3(0.0, 5.6, -0.02), Vector2(6.0, 2.5), 180.0)
 	MegablockKit.decal(self, "scorch", Vector3(DOOR_X + 0.3, 0.0, -1.4), Vector3(5.0, 0.0, 2.6), 10.0)

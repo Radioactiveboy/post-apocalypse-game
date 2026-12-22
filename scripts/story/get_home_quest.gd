@@ -24,6 +24,7 @@ func bind(player: Node3D, quests: QuestLog, tracker: QuestTracker) -> void:
 	_quests = quests
 	_tracker = tracker
 	quests.updated.connect(_on_updated)
+	quests.restored.connect(_on_updated.bind(QUEST, false))
 	get_tree().create_timer(START_DELAY).timeout.connect(quests.start.bind(QUEST))
 
 

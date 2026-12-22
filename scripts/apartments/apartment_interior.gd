@@ -66,10 +66,16 @@ func _ready() -> void:
 	_add_stashes()
 	_add_tenant()
 	Apartments.state_of(unit_id)["broken_in"] = true
+	add_to_group("saved_interior")
 
 
 func _exit_tree() -> void:
-	# Remember what was opened and searched (the contents are shared already).
+	remember()
+
+
+## Notes what's been opened and searched (the contents are shared already),
+## on the way out and when the game's saved.
+func remember() -> void:
 	var saved: Dictionary = Apartments.state_of(unit_id)["stashes"]
 	for key: String in _stashes:
 		var stash := _stashes[key] as Stash

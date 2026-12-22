@@ -3,6 +3,8 @@ extends Area3D
 ## A loot item lying in the world. The player picks it up with the interact key.
 ## Placeholder meshes for now; swap in .glb props by item later.
 
+## Everything lying about, for saves (SaveGame).
+const GROUP := "pickups"
 const SPIN_SPEED := 1.2
 const BOB_HEIGHT := 0.08
 
@@ -14,6 +16,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_time = randf() * TAU
 	var shape := SphereShape3D.new()
 	shape.radius = 0.5

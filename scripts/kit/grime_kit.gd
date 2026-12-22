@@ -57,6 +57,10 @@ const LAYER_OFFSET := 0.008
 ## draw calls when looking down a concourse.
 const LITTER_RANGE := 30.0
 const DECAL_RANGE := 45.0
+## Groups every decal() and neon_sign() joins, so tools can find them
+## (tools/world/check_wall_art.gd).
+const DECAL_GROUP := "kit_decals"
+const SIGN_GROUP := "kit_signs"
 const CLUTTER_RANGE := 65.0
 
 static var _scenes: Dictionary[String, PackedScene] = {}
@@ -205,6 +209,7 @@ static func decal(parent: Node3D, kind: String, pos: Vector3, size: Vector2, rot
 	quad.material = GrimeMaterials.decal(kind)
 	var instance := MeshInstance3D.new()
 	instance.name = "Decal_" + kind
+	instance.add_to_group(DECAL_GROUP)
 	instance.mesh = quad
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.visibility_range_end = DECAL_RANGE
@@ -481,6 +486,7 @@ static func junction_box(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, variant
 static func neon_sign(parent: Node3D, pos: Vector3, text: String, color: Color, rot_y_deg := 0.0, flicker := false) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Sign"
+	root.add_to_group(SIGN_GROUP)
 	root.position = pos
 	root.rotation_degrees.y = rot_y_deg
 	parent.add_child(root)

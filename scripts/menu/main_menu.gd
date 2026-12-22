@@ -1,9 +1,8 @@
 extends Control
 ## Title screen for "Hive City - The Thirteenth Son": animated hive-city
-## backdrop, the menu theme on the Music bus, and New Game / Load Game /
-## Options / Quit. Load Game is a placeholder until saving exists.
+## backdrop, the menu theme on the Music bus, and Continue (the latest save,
+## when there is one) / New Game / Load Game / Options / Quit.
 
-const GAME_SCENE := "res://scenes/main.tscn"
 const MUSIC_PATH := "res://assets/audio/music/hive_city_theme.ogg"
 const HOVER_PATH := "res://assets/audio/ui/hover.ogg"
 const CONFIRM_PATH := "res://assets/audio/ui/confirm.ogg"
@@ -17,6 +16,10 @@ var _confirm: AudioStreamPlayer
 var _menu: VBoxContainer
 var _buttons: Array[Button] = []
 var _options: OptionsPanel
+var _saves: SavePanel
+var _continue: Button
+var _load_button: Button
+var _options_button: Button
 var _fade: ColorRect
 var _loading: Label
 var _title_layers: Array[Label] = []
@@ -114,17 +117,13 @@ func _add_title_and_menu() -> void:
 	_menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(_menu)
 
+	_continue = _add_button("CONTINUE", _on_continue)
 	_add_button("NEW GAME", _on_new_game)
-	var load_button := _add_button("LOAD GAME", Callable())
-	load_button.disabled = true
-	load_button.focus_mode = Control.FOCUS_NONE
-	load_button.tooltip_text = "Saving and loading are coming in a later update."
-	var soon := MenuStyle.label("SOON", 10, MenuStyle.CYAN, 700, 2)
-	soon.position = Vector2(232, 14)
-	load_button.add_child(soon)
-	_add_button("OPTIONS", _on_options)
+	_load_button = _add_button("LOAD GAME", _on_load)
+	_options_button = _add_button("OPTIONS", _on_options)
 	if not OS.has_feature("web"):
 		_add_button("QUIT", _on_quit)
+	_set_menu_enabled(true)
 
 
 ## "HIVE CITY" in amber neon, with red and cyan copies behind it that split
@@ -168,8 +167,7 @@ func _add_button(text: String, action: Callable) -> Button:
 	MenuStyle.style_menu_button(button)
 	button.mouse_entered.connect(_on_hover.bind(button))
 	button.focus_entered.connect(_on_hover.bind(button))
-	if action.is_valid():
-		button.pressed.connect(action)
+	button.pressed.connect(action)
 	_menu.add_child(button)
 	_buttons.append(button)
 	return button
@@ -198,6 +196,15 @@ func _add_options() -> void:
 	_options.offset_right = -90
 	_options.closed.connect(_on_options_closed)
 	add_child(_options)
+	_saves = SavePanel.new()
+	_saves.hide()
+	_saves.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_saves.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_saves.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_saves.offset_right = -90
+	_saves.closed.connect(_on_saves_closed)
+	_saves.chosen.connect(_load_slot)
+	add_child(_saves)
 
 
 func _add_fade() -> void:
@@ -221,7 +228,7 @@ func _intro() -> void:
 	tween.tween_property(_fade, "color:a", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
 	_menu.modulate.a = 0.0
 	tween.tween_property(_menu, "modulate:a", 1.0, 0.6)
-	tween.tween_callback(_buttons[0].grab_focus)
+	tween.tween_callback(_focus_first)
 	_glitch_time = 0.5
 
 
@@ -258,9 +265,35 @@ func _on_hover(button: Button) -> void:
 	_hover.play()
 
 
+func _focus_first() -> void:
+	(_continue if _continue.visible else _buttons[1]).grab_focus()
+
+
 func _on_new_game() -> void:
 	if _starting:
 		return
+	SaveGame.prepare_new()
+	_start()
+
+
+func _on_continue() -> void:
+	_load_slot(SaveGame.latest_slot())
+
+
+func _load_slot(slot: String) -> void:
+	if _starting:
+		return
+	var problem := SaveGame.prepare(slot)
+	if problem != "":
+		if not _saves.visible:
+			_on_load()
+		_saves.say(problem, true)
+		return
+	_start()
+
+
+## Fades out and starts the game scene, on a new run or a loaded one.
+func _start() -> void:
 	_starting = true
 	_confirm.play()
 	_set_menu_enabled(false)
@@ -270,7 +303,27 @@ func _on_new_game() -> void:
 	tween.chain().tween_property(_loading, "modulate:a", 1.0, 0.3)
 	# Give the label a frame on screen before the level load stalls drawing.
 	tween.chain().tween_interval(0.1)
-	tween.chain().tween_callback(get_tree().change_scene_to_file.bind(GAME_SCENE))
+	tween.chain().tween_callback(get_tree().change_scene_to_file.bind(SaveGame.GAME_SCENE))
+
+
+func _on_load() -> void:
+	_confirm.play()
+	_set_menu_enabled(false)
+	create_tween().tween_property(_menu, "modulate:a", 0.35, 0.15)
+	_saves.modulate.a = 0.0
+	_saves.open(false)
+	create_tween().tween_property(_saves, "modulate:a", 1.0, 0.2)
+
+
+func _on_saves_closed() -> void:
+	if _starting:
+		return
+	_set_menu_enabled(true)
+	create_tween().tween_property(_menu, "modulate:a", 1.0, 0.15)
+	if _load_button.disabled:  # Deleted the last of them.
+		_focus_first()
+	else:
+		_load_button.grab_focus()
 
 
 func _on_options() -> void:
@@ -286,7 +339,7 @@ func _on_options() -> void:
 func _on_options_closed() -> void:
 	_set_menu_enabled(true)
 	create_tween().tween_property(_menu, "modulate:a", 1.0, 0.15)
-	_buttons[2].grab_focus()
+	_options_button.grab_focus()
 
 
 func _on_quit() -> void:
@@ -295,8 +348,8 @@ func _on_quit() -> void:
 
 
 func _set_menu_enabled(enabled: bool) -> void:
+	var saved := SaveGame.has_saves()
+	_continue.visible = saved
 	for button: Button in _buttons:
-		if button.text == "LOAD GAME":
-			continue
-		button.disabled = not enabled
-		button.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
+		button.disabled = not enabled or (button == _load_button and not saved)
+		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL

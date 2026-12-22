@@ -63,6 +63,16 @@ func _physics_process(delta: float) -> void:
 	_turn_and_animate(step.normalized() * MARCH_SPEED, delta)
 
 
+## Street thugs swinging at the player catch him now and then. He doesn't
+## leave his post, or a door standing open, over that.
+func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
+	if attacker and not attacker.is_in_group(PLAYER_GROUP):
+		if not is_fighting():
+			_say(SHRUG_LINES)
+		return
+	super.take_hit(damage, attacker, direction)
+
+
 func examine_text() -> String:
 	return MORAMI_EXAMINE
 

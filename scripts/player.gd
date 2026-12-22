@@ -474,6 +474,45 @@ func _on_quest_updated(_quest_id: String, started: bool) -> void:
 		progression.reward("quest_stage")
 
 
+# --- Saves (SaveGame) ------------------------------------------------------------
+
+## Everything about the survivor. `stand_at` (a Transform3D) is where to
+## start them from instead of here: outside the door, if they're indoors.
+func save_state(stand_at: Variant = null) -> Dictionary:
+	var yaw := _pivot.rotation.y
+	var at := global_position
+	if stand_at is Transform3D:
+		var forward := -(stand_at as Transform3D).basis.z
+		yaw = atan2(-forward.x, -forward.z)
+		at = (stand_at as Transform3D).origin
+	return {
+		"position": at, "yaw": yaw, "pitch": _boom.rotation.x, "facing": _model.rotation.y,
+		"stats": stats.save_state(), "inventory": inventory.save_state(), "equipment": equipment.save_state(),
+		"journal": journal.save_state(), "quests": quests.save_state(), "relations": relations.save_state(),
+		"progression": progression.save_state(), "karma": karma.save_state(),
+	}
+
+
+## Before the HUD and quests are bound (World), so none of it is announced.
+## Dying still puts them back at the gate, not here.
+func load_state(state: Dictionary) -> void:
+	inventory.load_state(state.get("inventory", []))
+	equipment.load_state(state.get("equipment", {}))
+	# The level sets max health, which the health goes under.
+	progression.load_state(state.get("progression", {}))
+	stats.load_state(state.get("stats", {}))
+	journal.load_state(state.get("journal", {}))
+	var last_written := journal.last_written
+	quests.load_state(state.get("quests", []))
+	journal.last_written = last_written
+	relations.load_state(state.get("relations", {}))
+	karma.load_state(state.get("karma", {}))
+	global_position = state.get("position", _spawn)
+	_pivot.rotation.y = state.get("yaw", 0.0)
+	_boom.rotation.x = clampf(state.get("pitch", 0.0), MIN_PITCH, MAX_PITCH)
+	_model.rotation.y = state.get("facing", 0.0)
+
+
 func _respawn() -> void:
 	inventory.clear()
 	equipment.clear()
