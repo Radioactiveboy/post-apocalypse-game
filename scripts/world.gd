@@ -2,10 +2,14 @@ extends Node3D
 ## Builds the world: the starting level (the ground floor of a megablock,
 ## see Megablock and docs/lore.md), the HUD, and the atmosphere (sky, sun,
 ## fog, mood and ambient sound, see Atmosphere) and the music (GameMusic).
+## The HiveClock runs the day and night shifts: dusk, the curfew, shops
+## shutting and the Kings' night crew coming out (NightProwlers).
 
 
 func _ready() -> void:
 	InputSetup.register()
+	# First, so the shops find it as they're built.
+	_add_clock()
 	_add_level()
 	_add_training_dummy()
 	_add_starting_locker()
@@ -13,12 +17,29 @@ func _ready() -> void:
 	_add_kin_counter()
 	_add_first_quest()
 	_add_thug()
+	_add_night_prowlers()
 	_add_recyclers()
 	_add_music()
 	_add_area_loader()
 	_add_pause_menu()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
+
+
+## The time of day and the curfew (HiveClock).
+func _add_clock() -> void:
+	var clock := HiveClock.new()
+	clock.name = "HiveClock"
+	add_child(clock)
+
+
+## The Kronos Kings' night crew, out on the concourses during curfew.
+func _add_night_prowlers() -> void:
+	var prowlers := NightProwlers.new()
+	prowlers.name = "NightProwlers"
+	add_child(prowlers)
+	var player := $Player
+	prowlers.bind(player, player.stats)
 
 
 func _add_atmosphere() -> void:
@@ -160,6 +181,11 @@ func _add_hud() -> void:
 	player.prompt_changed.connect(hud.set_prompt)
 	player.message.connect(hud.show_message)
 	player.hurt.connect(hud.flash_hurt)
+
+	var clock_display := HiveClockDisplay.new()
+	clock_display.name = "HiveClockDisplay"
+	add_child(clock_display)
+	clock_display.bind($HiveClock)
 
 	var menu := CharacterMenu.new()
 	menu.name = "CharacterMenu"

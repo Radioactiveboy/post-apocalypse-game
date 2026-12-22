@@ -15,6 +15,9 @@ extends Node3D
 ## Behind him, shelves of pawned junk, a safe, and the back door out to the
 ## service corridor: plate steel with a card reader (CardLockDoor), which
 ## you can look over but not open.
+##
+## At curfew Grue rolls a shutter down over the whole frontage and stops
+## dealing until morning (ShopHours, HiveClock).
 
 ## Which side and shop slot of the megablock it takes (Megablock skips the shop there).
 const SIDE := 0
@@ -70,6 +73,7 @@ func _ready() -> void:
 	_build_signs()
 	_build_lights()
 	_place_keeper()
+	_build_night_shutter()
 
 
 # --- Front -----------------------------------------------------------------------
@@ -469,3 +473,27 @@ func _wall(batch: MeshBatch, x0: float, x1: float, y0: float, y1: float, z: floa
 	if x1 - x0 < 0.001 or y1 - y0 < 0.001:
 		return
 	batch.box(_concrete, Vector3(x1 - x0, y1 - y0, FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3((x0 + x1) / 2.0, (y0 + y1) / 2.0, z)))
+
+
+# --- Curfew ----------------------------------------------------------------------
+
+## A full-width shutter in front of the bars, down from curfew to first shift.
+func _build_night_shutter() -> void:
+	var shutter := RollerShutter.new()
+	shutter.name = "NightShutter"
+	shutter.scripted = true
+	shutter.start_open = true
+	shutter.locked_message = "Grue's shutter is down. Stencilled on it: CLOSED FOR CURFEW. THIEVES WILL BE RECYCLED."
+	shutter.width = WIDTH - 0.8
+	shutter.height = 2.8
+	shutter.position = Vector3(0.0, 0.0, -0.35)
+	shutter.rotation_degrees.y = 180.0
+	add_child(shutter)
+	var hours := ShopHours.new()
+	hours.name = "ShopHours"
+	hours.trader = "pawnbroker"
+	hours.hurry_message = "Silas Grue: \"Curfew. Out, unless you want locking in with me.\""
+	hours.shutters.append(shutter)
+	# The lobby, and the strip of concourse the shutter comes down on.
+	hours.keep_clear = AABB(Vector3(-WIDTH / 2.0, -1.0, -1.2), Vector3(WIDTH, 5.0, DEPTH + 1.2))
+	add_child(hours)

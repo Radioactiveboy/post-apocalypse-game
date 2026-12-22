@@ -45,7 +45,8 @@ PERKY = {"speaker": 513, "carrier": 220.0}
 # (voice, text[, flags...]). Text can also be a list of segments, each
 # (text, semitones up, pause after, stretch, gain[, options]), for a delivery the TTS
 # won't give on its own. Flags: "cut" (pulled mid-word), "jingle" (a
-# cheery arpeggio instead of the chime). Happy Heights' PA still runs the corp's old recordings on a
+# cheery arpeggio instead of the chime), "siren" (the curfew klaxon instead
+# of the chime). Happy Heights' PA still runs the corp's old recordings on a
 # loop, long after Dagbore pulled its people out, so most of it is out of
 # date, a bit threatening, or both.
 LINES = [
@@ -88,6 +89,19 @@ EVENT_LINES = {
 	"lockpick": [
 		(MAN, "Tampering with Dagbore property is a recyclable offence."),
 		(WOMAN, "Reminder. Tampering with Dagbore property is a recyclable offence."),
+	],
+	# The day and night shifts (HiveClock): half an hour's warning, the
+	# curfew itself behind a klaxon, and the morning all clear.
+	"curfew_warning": [
+		(WOMAN, "Attention. Curfew begins in thirty minutes. Traders will close their shutters. Residents will return to their habs."),
+	],
+	"curfew": [
+		(MAN, "Curfew is now in effect. All trade is suspended. Residents found on the concourse after curfew will be detained.", "siren"),
+		(WOMAN, "Curfew. Curfew. Shutters down. Return to your hab. Dagbore security accepts no responsibility for residents outside after curfew.", "siren"),
+	],
+	"curfew_end": [
+		(WOMAN, "Good morning, Happy Heights. Curfew is lifted. Trade may resume. Report to your assigned shaft."),
+		(MAN, "Curfew has ended. Dagbore Industries wishes you a productive shift."),
 	],
 }
 
@@ -216,6 +230,21 @@ def jingle() -> np.ndarray:
 	return out
 
 
+def siren() -> np.ndarray:
+	"""The curfew klaxon: a rough two-tone wail, rising and falling twice,
+	from a buzzy horn rather than a clean tone."""
+	length = 3.2
+	t = np.arange(int(length * SR)) / SR
+	# Two slow sweeps between a low and a high pitch.
+	f = 380.0 + 240.0 * (0.5 - 0.5 * np.cos(2 * np.pi * t / 1.6))
+	phase = np.cumsum(f) / SR
+	saw = 2.0 * (phase % 1.0) - 1.0
+	square = np.sign(np.sin(2 * np.pi * phase * 1.005))
+	tone = 0.6 * saw + 0.4 * square
+	env = np.minimum(1.0, t / 0.15) * np.minimum(1.0, (length - t) / 0.4)
+	return lowpass(tone, 3500.0) * env
+
+
 def key_click() -> np.ndarray:
 	n = int(0.05 * SR)
 	return RNG.standard_normal(n) * np.exp(-np.arange(n) / (0.006 * SR))
@@ -260,10 +289,10 @@ def static_burst(length: float) -> np.ndarray:
 
 
 def announcement(tts: PiperVoice, voice: dict, text: str | list, flags: tuple = ()) -> np.ndarray:
-	return broadcast(speak(tts, voice, text), voice, "cut" in flags, "jingle" in flags)
+	return broadcast(speak(tts, voice, text), voice, "cut" in flags, "jingle" in flags, "siren" in flags)
 
 
-def broadcast(dry: np.ndarray, voice: dict, cut: bool = False, cheery: bool = False) -> np.ndarray:
+def broadcast(dry: np.ndarray, voice: dict, cut: bool = False, cheery: bool = False, klaxon: bool = False) -> np.ndarray:
 	"""The spoken line as it comes over the PA: chime, vocoder, tannoy, shaft.
 	`cut` chops the end of the last word and drowns it in static, with no
 	click to close the mic."""
@@ -274,10 +303,13 @@ def broadcast(dry: np.ndarray, voice: dict, cut: bool = False, cheery: bool = Fa
 	robot = normalise(vocode(dry, voice["carrier"]), 1.0)
 	speech = level(0.22 * robot + 0.9 * dry)
 
-	lead = 1.5
+	lead = 3.8 if klaxon else 1.5
 	n = int((lead + 0.15) * SR) + len(speech) + int(0.4 * SR)
 	mix = np.zeros(n)
-	place(mix, jingle() if cheery else chime(), 0.0, 0.6)
+	if klaxon:
+		place(mix, siren(), 0.0, 0.22)
+	else:
+		place(mix, jingle() if cheery else chime(), 0.0, 0.6)
 	place(mix, key_click(), lead - 0.1, 0.35)
 	place(mix, speech, lead, 1.0)
 	speech_end = lead + len(speech) / SR
