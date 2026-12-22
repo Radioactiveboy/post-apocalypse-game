@@ -29,6 +29,12 @@ const CHARGE_FROM := 3.0
 const SHIELD_COVER := 0.25
 const SHIELD_SIZE := 1.1
 const GIRTH := 0.55
+## The shield swings aside for a blow in this long, and stays there this long
+## after it, while his arm comes back.
+const OPEN_TIME := 0.25
+const OPEN_LINGER := 0.45
+## How far aside it is as he closes in, so the baton swings past it as he runs.
+const OPEN_RUNNING := 0.5
 const EXAMINE_HIM := "A wall with a man in it. Blackened iron plate as thick as your thumb, edged in bronze, and a pair of bull's horns bolted to the helmet. The shield comes up to his chin and has teeth marks in the rim. Whoever Dagbore are expecting, they aren't expecting them to be polite."
 
 const SPOT_LINES: Array[String] = ["You. Thug. Wrong window.", "Not on my doorstep.", "Company ground. Come here.", "Oh, good."]
@@ -42,6 +48,7 @@ var stats: SurvivalStats
 var _watch := 0.0
 var _shield: RiotShield
 var _arm: ShieldArm
+var _open_left := 0.0
 var _clang: AudioStreamPlayer3D
 
 
@@ -114,6 +121,11 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if _arm:
 		_arm.raise = move_toward(_arm.raise, 1.0 if _fight != Fight.NONE and _fight != Fight.RETURN else 0.0, delta * 4.0)
+		if _fight == Fight.WINDUP or _fight == Fight.SWING:
+			_open_left = OPEN_LINGER
+		else:
+			_open_left -= delta
+		_arm.open = move_toward(_arm.open, 1.0 if _open_left > 0.0 else (OPEN_RUNNING if _fight == Fight.CLOSE_IN else 0.0), delta / OPEN_TIME)
 
 
 func _physics_process(delta: float) -> void:

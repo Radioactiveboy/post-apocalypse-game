@@ -3,7 +3,8 @@ extends SkeletonModifier3D
 ## Holds a riot shield on a character's left arm, over whatever the animation
 ## is doing: bends the arm so the fist is behind the shield, and says each
 ## frame where the shield goes. At ease it's carried to his left; raised, it
-## comes round square in front of him.
+## comes round square in front of him; opened, it swings aside like a door to
+## let his right arm strike past it.
 ##
 ## As with BatGrip, a modifier's pose can only be read while it runs, so the
 ## shield has to be placed from `held`.
@@ -12,11 +13,13 @@ extends SkeletonModifier3D
 signal held(grip: Transform3D)
 
 ## Where the wrist goes (skeleton space, rest pose: +X his left, +Z ahead),
-## and how far the shield is turned out to his left, at ease and raised.
+## and how far the shield is turned out to his left, at ease, raised and opened.
 const EASE_AT := Vector3(0.27, 1.06, 0.27)
 const EASE_TURN := 0.42
 const RAISED_AT := Vector3(0.13, 1.20, 0.34)
 const RAISED_TURN := 0.06
+const OPEN_AT := Vector3(0.42, 1.14, 0.22)
+const OPEN_TURN := 1.0
 ## Which way the elbow points.
 const ELBOW := Vector3(0.75, -0.65, -0.1)
 ## The grip is this far in front of the wrist (m).
@@ -24,6 +27,8 @@ const REACH := 0.16
 
 ## 0 at ease, 1 raised.
 var raise := 0.0
+## 0 as `raise` has it, 1 swung clear of his right arm.
+var open := 0.0
 
 var _upper := -1
 var _lower := -1
@@ -35,11 +40,12 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if skeleton == null or (_hand == -1 and not _find_bones(skeleton)):
 		return
 	var t := smoothstep(0.0, 1.0, raise)
-	var turn := lerpf(EASE_TURN, RAISED_TURN, t)
+	var aside := smoothstep(0.0, 1.0, open)
+	var turn := lerpf(lerpf(EASE_TURN, RAISED_TURN, t), OPEN_TURN, aside)
 	var shoulder := skeleton.get_bone_global_pose(_upper).origin
 	# Rides with the shoulder as he breathes and walks, but only half as much.
 	var sway := (shoulder - skeleton.get_bone_global_rest(_upper).origin) * 0.5
-	var wrist := EASE_AT.lerp(RAISED_AT, t) + sway
+	var wrist := EASE_AT.lerp(RAISED_AT, t).lerp(OPEN_AT, aside) + sway
 	_bend_arm(skeleton, shoulder, wrist)
 	var face := Basis(Vector3.UP, turn)
 	var at := skeleton.get_bone_global_pose(_hand).origin + face * Vector3(0.0, 0.0, REACH)
