@@ -11,12 +11,15 @@
     cheer            the whole room at once
     dice_roll        two dice out of a tin cup onto the table
     dart_1..3        a dart going into the board
+    bolt             a stiff bolt drawn back and a steel door dragged open
+    tap              a tap coughing, then running
     power_down       the lights and the coolers dying
     power_up         and coming back
 
     pip install numpy scipy
     python3 tools/audio/boozer_sounds.py assets/audio/boozer
     python3 tools/audio/boozer_sounds.py assets/audio/boozer jukebox  # just that
+    python3 tools/audio/boozer_sounds.py assets/audio/boozer toilets  # bolt and tap
 """
 
 import sys
@@ -198,6 +201,38 @@ def dart() -> np.ndarray:
 	return room(out, 0.2, 0.04, 0.2)
 
 
+def bolt() -> np.ndarray:
+	out = np.zeros(int(1.9 * SR))
+	# The bolt grinds along its keep, sticking twice, and hits the stop.
+	for at, size in ((0.0, 0.13), (0.2, 0.09), (0.34, 0.16)):
+		grind = bandpass(noise(size), 500, 3200)
+		t = secs(len(grind))
+		teeth = 0.4 + 0.6 * (np.sin(2 * np.pi * 85 * t) > 0)
+		place(out, grind * teeth * np.minimum(t / 0.01, 1.0) * np.minimum((size - t) / 0.02, 1.0), at, 0.35)
+	place(out, ring([410, 965, 1730, 2890], [0.12, 0.09, 0.05, 0.03], [1.0, 0.7, 0.5, 0.3], 0.5), 0.5, 0.55)
+	place(out, thump(0.15, 120, 0.03), 0.5, 0.9)
+	# The door comes after it, hinges complaining.
+	t = secs(int(1.0 * SR))
+	f = 260 + 90 * np.sin(2 * np.pi * 0.9 * t) + 30 * np.sin(2 * np.pi * 7.0 * t)
+	phase = np.cumsum(f) / SR
+	creak = bandpass(1.0 - 2.0 * (phase % 1.0), 400, 3000) * (0.5 + 0.5 * lowpass(noise(1.0)[:len(t)], 14.0, 1) / 0.03).clip(0, 1)
+	place(out, creak * np.sin(np.pi * t) ** 0.7, 0.72, 0.3)
+	return room(out, 0.7, 0.16, 0.4)
+
+
+def tap() -> np.ndarray:
+	out = np.zeros(int(2.4 * SR))
+	for at in (0.0, 0.13, 0.31):  # Air in the pipe.
+		cough = bandpass(noise(0.09), 180, 1500)
+		place(out, cough * np.exp(-secs(len(cough)) / 0.025), at, 0.9)
+	water = bandpass(noise(1.6), 700, 6000)
+	t = secs(len(water))
+	place(out, water * np.minimum(t / 0.08, 1.0) * np.minimum((1.6 - t) / 0.35, 1.0), 0.45, 0.35)
+	for _ in range(90):
+		place(out, ring([RNG.uniform(500, 1600)], [0.014], [1.0], 0.06), RNG.uniform(0.5, 1.9), RNG.uniform(0.03, 0.14))
+	return room(out, 0.6, 0.14, 0.35)
+
+
 def power(up: bool) -> np.ndarray:
 	length = 1.5
 	t = secs(int(length * SR))
@@ -361,6 +396,11 @@ def main() -> None:
 	if sys.argv[2:] == ["jukebox"]:
 		write_loop(out / "jukebox.ogg", jukebox(), 0.8)
 		return
+	if not sys.argv[2:] or sys.argv[2:] == ["toilets"]:
+		write(out / "bolt.ogg", bolt(), 0.8)
+		write(out / "tap.ogg", tap(), 0.6)
+		if sys.argv[2:]:
+			return
 	write_loop(out / "pub_murmur.ogg", pub_murmur(), 0.7)
 	write_loop(out / "jukebox.ogg", jukebox(), 0.8)
 	for k in range(3):

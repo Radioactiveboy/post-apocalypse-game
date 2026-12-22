@@ -197,6 +197,7 @@ static func _capture_statics() -> Dictionary:
 		"words": DialogueState.words.duplicate(),
 		"apartments": Apartments.state.duplicate(true),
 		"laundrette": Laundrette.state.duplicate(true),
+		"boozer_toilets": BoozerToilets.state.duplicate(true),
 		"trader_stock": Traders.save_state(),
 		"terminal": TerminalShift.save_state(),
 	}
@@ -207,6 +208,7 @@ static func _apply_statics(state: Dictionary) -> void:
 	DialogueState.words = (state.get("words", {}) as Dictionary).duplicate()
 	Apartments.load_state(state.get("apartments", {}))
 	Laundrette.state = (state.get("laundrette", {}) as Dictionary).duplicate(true)
+	BoozerToilets.state = (state.get("boozer_toilets", {}) as Dictionary).duplicate(true)
 	Traders.load_state(state.get("trader_stock", {}))
 	TerminalShift.load_state(state.get("terminal", {}))
 

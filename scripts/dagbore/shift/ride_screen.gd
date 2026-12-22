@@ -77,12 +77,11 @@ func _ready() -> void:
 	_cog.visible = false
 
 
-func show_card(title: String, subtitle: String) -> void:
+func show_card(title: String, subtitle: String, line := "") -> void:
 	_hum.play()
 	create_tween().tween_property(_hum, "volume_db", -7.0, 0.8)
-	# super.show_card() picks a motto; a ride has its own things to say.
-	(func() -> void: _motto.text = lines.pick_random()).call_deferred()
-	await super.show_card(title, subtitle)
+	# A ride has its own things to say.
+	await super.show_card(title, subtitle, line if line != "" else String(lines.pick_random()))
 
 
 func progress(to: float, over: float) -> void:

@@ -142,6 +142,10 @@ func _add_first_quest() -> void:
 	bad_wiring.name = "BadWiringQuest"
 	add_child(bad_wiring)
 	bad_wiring.bind(player, player.quests, tracker)
+	var out_of_order := OutOfOrderQuest.new()
+	out_of_order.name = "OutOfOrderQuest"
+	add_child(out_of_order)
+	out_of_order.bind(player.quests, tracker)
 
 
 func _add_level() -> void:

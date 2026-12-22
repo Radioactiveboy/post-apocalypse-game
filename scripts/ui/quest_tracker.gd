@@ -28,6 +28,8 @@ var _quest_id := ""
 var _recent: Array[String] = []
 ## Quest id -> where its objective is, in world space.
 var _waypoints := {}
+## Quest id -> the area to show it in, if it isn't the megablock.
+var _areas := {}
 var _complete: QuestComplete
 var _tracker: PanelContainer
 var _tracker_title: Label
@@ -67,8 +69,10 @@ func _ready() -> void:
 
 
 ## Where `quest_id`'s objective is (a Vector3, world space), or null for
-## nowhere in particular. Shown while it's the quest on screen.
-func set_waypoint(quest_id: String, position: Variant) -> void:
+## nowhere in particular. Shown while it's the quest on screen. `area` is the
+## AreaLoader area the place is in: the quest and its marker only show there.
+func set_waypoint(quest_id: String, position: Variant, area := "megablock") -> void:
+	_areas[quest_id] = area
 	if position == null:
 		_waypoints.erase(quest_id)
 	else:
@@ -90,8 +94,7 @@ func _process(_delta: float) -> void:
 
 
 ## Hides the tracker and waypoint while a menu, a conversation or a loading
-## screen has the player, or they're dead. Indoors too, but for the quest
-## that's about where they are (DagboreShift).
+## screen has the player, they're dead, or the quest is in another area.
 func _player_busy() -> bool:
 	if _player == null:
 		return true
@@ -101,7 +104,7 @@ func _player_busy() -> bool:
 	if stats and stats.dead:
 		return true
 	var loader := get_tree().get_first_node_in_group(AreaLoader.GROUP) as AreaLoader
-	return loader != null and loader.current != "megablock" and not (_quest_id == DagboreShift.QUEST and loader.current in [DagboreDepot.AREA, DeepShaft.AREA])
+	return loader != null and loader.current != String(_areas.get(_quest_id, "megablock"))
 
 
 func _update_marker() -> void:

@@ -10,9 +10,11 @@ extends Node
 ## Wesland Working Terminus, see WeslandTerminus), "kings_gym" (the
 ## Kronos Kings' gym on Floor 2, see KingsGym), "floor_two" (the Floor 2
 ## gallery, up the Kings' stair, see FloorTwo), "laundrette" (Fenn's Wash &
-## Fold on Floor 1, see Laundrette) and "baseline_boozer" (the bar on the
-## south concourse, see BaselineBoozer), "dagbore_depot" and "shaft_7" (out
-## through the transit gate, see DagboreShift). AreaDoor calls travel().
+## Fold on Floor 1, see Laundrette), "baseline_boozer" (the bar on the south
+## concourse, see BaselineBoozer), "boozer_toilets" (out the back of it, see
+## BoozerToilets), "dagbore_depot" and "shaft_7" (out through the transit
+## gate, see DagboreShift). AreaDoor calls travel(). One interior can lead to
+## another.
 ## Other interiors are handed to enter() ready-made, with where leaving puts
 ## the player (the first-floor flats, see ApartmentDoor).
 
@@ -76,11 +78,16 @@ func travel(area: String) -> void:
 		BaselineBoozer.AREA:
 			var boozer := BaselineBoozer.new()
 			boozer.name = "BaselineBoozer"
+			boozer.from_toilets = current == BoozerToilets.AREA
 			enter(area, boozer, BaselineBoozer.TITLE, BaselineBoozer.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
 		DagboreDepot.AREA:
 			enter(area, DagboreDepot.new(), DagboreDepot.TITLE, DagboreDepot.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
 		DeepShaft.AREA:
 			enter(area, DeepShaft.new(), DeepShaft.TITLE, DeepShaft.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
+		BoozerToilets.AREA:
+			var toilets := BoozerToilets.new()
+			toilets.name = "BoozerToilets"
+			enter(area, toilets, BoozerToilets.TITLE, BoozerToilets.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
 		"megablock":
 			leave()
 
@@ -114,8 +121,8 @@ func go_back_to(area: String) -> void:
 ## arrival() -> Transform3D for where they appear), named `area`, behind a
 ## loading card reading `title` and `subtitle`. Leaving puts them at
 ## `outside` (world space, looking along its -Z) with `leaving` on the card.
-## Straight from one interior to another is fine: the old one is freed. A
-## `ride` shows in place of the card, and is freed after.
+## An interior with a loading_line() -> String has its own line on the card.
+## A `ride` shows in place of the card, and is freed after.
 func enter(area: String, interior: Node3D, title: String, subtitle: String, outside: Transform3D, leaving: String, ride: RideScreen = null) -> void:
 	if _busy or area == current or player == null:
 		interior.free()
@@ -128,19 +135,19 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	_outside = outside
 	_leaving = leaving
 	current_title = title
-	await card.show_card(title, subtitle)
+	await card.show_card(title, subtitle, interior.call("loading_line") if interior.has_method("loading_line") else "")
 	var started := Time.get_ticks_msec()
 	var least := ride.seconds if ride else MIN_LOAD_TIME
 	card.progress(0.35 if ride == null else 0.06, 0.3)
-	if _interior:
-		_interior.queue_free()
-		_interior = null
 	# Most interiors are built off at INTERIOR_ORIGIN with the block hidden;
 	# one with in_place() (FloorTwo) goes where it stands, the block drawn
 	# round it.
 	_in_place = interior.has_method("in_place") and interior.call("in_place")
 	if not _in_place:
 		_set_megablock_active(false)
+	if _interior:  # Straight from one interior into another.
+		_interior.queue_free()
+		_interior = null
 	await get_tree().process_frame
 	_interior = interior
 	_interior.position = Vector3.ZERO if _in_place else INTERIOR_ORIGIN

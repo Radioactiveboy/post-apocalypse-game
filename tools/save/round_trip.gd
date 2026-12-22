@@ -31,7 +31,7 @@ func _run() -> void:
 	SaveGame.prepare_new()
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
-	_check(Apartments.state.is_empty() and Laundrette.state.is_empty(), "a new run starts with untouched flats")
+	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty(), "a new run starts with untouched flats")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 
 	_check(SaveGame.prepare(SLOT) == "", "reads the save")
@@ -41,7 +41,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, DeepShaft.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, DeepShaft.AREA]:
 		loader.go_back_to(area)
 		while loader.is_busy():
 			await process_frame
@@ -68,6 +68,8 @@ func _run() -> void:
 		if area == DeepShaft.AREA:
 			var falls := DeepShaft.find(self).falls
 			_check(falls[0].is_clear and falls[1].is_clear and not falls[2].is_clear, "the rockfalls are as they were left")
+		if area == BoozerToilets.AREA:
+			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
 		loader.leave()
 		while loader.is_busy():
 			await process_frame
@@ -153,6 +155,7 @@ func _play(main: Node) -> void:
 	Apartments.state_of("1-01")["stashes"]["locker"]["contents"].erase("canned_food")
 	Laundrette.state["beaten"] = true
 	Laundrette.state["paid"] = true
+	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1

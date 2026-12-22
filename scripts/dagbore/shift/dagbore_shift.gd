@@ -110,7 +110,8 @@ func _process(delta: float) -> void:
 		_quests.start(QUEST)
 	if _boss == null:
 		_post_boss()
-	_tracker.set_waypoint(QUEST, _waypoint())
+	var here := _loader.current if _loader.current in [DagboreDepot.AREA, DeepShaft.AREA] else "megablock"
+	_tracker.set_waypoint(QUEST, _waypoint(), here)
 
 
 func _talking() -> bool:
