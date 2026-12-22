@@ -105,6 +105,8 @@ func _play(main: Node) -> void:
 		if player.inventory.get_slot(i).get("id", "") == "lead_pipe":
 			player.equipment.equip_from(player.inventory, i)
 			break
+	player.flashlight.charge = 40.0
+	player.flashlight.toggle()
 	player.stats.rest(61.0, 42.0, 33.0)
 	player.relations.change("kronos_kings", -20)
 	player.karma.record("Test deed", 5)
@@ -162,6 +164,7 @@ func _check_world(main: Node) -> void:
 	_check(main.get_node("Megablock/KingsStair").is_open(), "the toll gate's open")
 	_check(SleepPods.find(self).rented.status == SleepPod.Status.YOURS, "the pod's still yours")
 	var player := main.get_node("Player")
+	_check(player.flashlight.is_on and absf(player.flashlight.charge - 40.0) < 5.0, "the flashlight's on, its batteries part used")
 	_check(player.quests.is_complete("kings_cut") and player.quests.is_active("bad_wiring"), "quests are where they were")
 	_check(not (main.find_children("QuestComplete", "", true, false)[0] as QuestComplete).is_busy(), "Quest Complete doesn't show again")
 	_check(HiveClock.is_curfew(self), "it's curfew")

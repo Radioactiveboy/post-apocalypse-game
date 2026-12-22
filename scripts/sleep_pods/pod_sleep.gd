@@ -98,6 +98,7 @@ func _ready() -> void:
 	_stats = _player.get("stats")
 	_model = _player.get_node_or_null("Model") as Node3D
 	_player.set("input_locked", true)
+	(_player.get("flashlight") as Flashlight).switch_off()
 	_had_mouse_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	_build()
 	_run()
