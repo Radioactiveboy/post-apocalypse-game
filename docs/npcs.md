@@ -27,6 +27,7 @@ extra download, and every NPC can use any clip the player has.
 | `scripts/dialogue/dialogue_box.gd` (`DialogueBox`) | The conversation window and camera. |
 | `scripts/dialogue/dialogue_library.gd` (`DialogueLibrary`) | Every conversation and every call-out line. |
 | `scripts/dialogue/dialogue_voice.gd` (`DialogueVoice`) | Synthesised made-up speech, a bank of syllables per voice, spoken with intonation from the line's words and punctuation, on the Voices bus. |
+| `scripts/ui/overheard_lines.gd` (`OverheardLines`) | Captions, low in the middle of the screen, for anything said outside a conversation (`Npc.say()`, `CombatText.say()`). Nothing is drawn over the speaker's head; their nameplate shows a small voice meter instead. |
 | `scripts/dialogue/dialogue_state.gd` (`DialogueState`) | Names the player has learned and flags set by replies. |
 
 ## Adding someone
