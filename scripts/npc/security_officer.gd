@@ -62,6 +62,8 @@ const STRIKE_LINES: Array[String] = ["Down.", "Compliance.", "Stay down."]
 const KO_LINES: Array[String] = ["Stay down, citizen.", "Next time, the cells.", "Wesland thanks you for your cooperation."]
 const GIVE_UP_LINES: Array[String] = ["And stay out.", "Run along."]
 
+## What he says over you once you're down; his employer's name is in it.
+var ko_lines: Array[String] = KO_LINES
 var _fight := Fight.NONE
 var _timer := 0.0
 var _hit_done := false
@@ -290,7 +292,7 @@ func _stun(seconds: float) -> void:
 ## little health and he's back on his post.
 func _knock_out() -> void:
 	var foe := _foe
-	_say(KO_LINES)
+	_say(ko_lines)
 	_knocked_out = true
 	foe.set("input_locked", true)
 	var layer := CanvasLayer.new()

@@ -52,6 +52,7 @@ const FACTIONS := {
 	"kronos_kings": {"color": Color(1.0, 0.64, 0.2), "name": "Kronos Kings"},
 	"local_thugs": {"color": Color(0.95, 0.34, 0.27), "name": "Local thugs"},
 	"wesland": {"color": Color(1.0, 0.45, 0.16), "name": "Wesland security"},
+	"morami": {"color": Color(0.3, 1.0, 0.78), "name": "Morami Corporation"},
 	"vermin": {"color": Color(0.74, 0.72, 0.42), "name": "Vermin"},
 	"recyclers": {"color": Color(0.66, 0.82, 0.34), "name": "Recycler crew"},
 }
@@ -432,6 +433,11 @@ func _draw_emblem(faction: String, c: Vector2, r: float, color: Color) -> void:
 				c + Vector2(-0.8, -0.8) * r, c + Vector2(0.8, -0.8) * r, c + Vector2(0.8, 0.2) * r, c + Vector2(0.0, 1.0) * r, c + Vector2(-0.8, 0.2) * r,
 			]), color)
 			draw_rect(Rect2(c + Vector2(-0.52, -0.42) * r, Vector2(1.04, 0.26) * r), Color(0.05, 0.03, 0.02, color.a))
+		"morami":
+			# The camellia: five petals round a drop.
+			for k in 5:
+				draw_circle(c + Vector2.from_angle(-PI / 2.0 + TAU * k / 5.0) * r * 0.62, r * 0.34, color)
+			draw_circle(c, r * 0.24, color)
 		"vermin":
 			# Three claw marks.
 			for k in 3:

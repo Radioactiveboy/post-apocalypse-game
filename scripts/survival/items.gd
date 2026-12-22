@@ -7,7 +7,10 @@ extends RefCounted
 ## what it's worth in Imperial Kin (see Traders for buying and selling); an
 ## item with no value can't be sold. "stim" makes a usable combat stim:
 ## {seconds, strength (punch damage scale), endurance (stamina cost scale),
-## thirst (water it costs you)}, see SurvivalStats.take_stim().
+## thirst (water it costs you)}, see SurvivalStats.take_stim(). "boost" makes
+## a medicine that works for a while: {seconds, and any of mend (health a
+## second), hurt (scale on damage taken), wind (scale on stamina recovery)},
+## see SurvivalStats.add_boost(). "effect" says what that does in a tooltip.
 
 const DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
@@ -35,6 +38,12 @@ const DEFS := {
 	"data_slate": {"name": "Cracked data-slate", "color": Color(0.3, 0.45, 0.4), "weight": 0.6, "value": 12, "stack": 1, "short": "Slate", "description": "A hand-held slate with a spidered screen. It still boots, to a lock screen in someone else's name."},
 	# The Kronos Kings' combat stim (Brask pays you in it).
 	"kronos": {"name": "Kronos", "stim": {"seconds": 120.0, "strength": 1.5, "endurance": 0.5, "thirst": 15.0}, "color": Color(0.95, 0.62, 0.22), "weight": 0.1, "value": 45, "stack": 5, "short": "Kronos", "description": "A brass auto-injector of amber Kronos, CORP. MINING DIVISION still stamped on the barrel. Made to keep crystal miners swinging through three shifts. Hits like a hauler and leaves you parched."},
+	# Dispensed by the Morami Corporation (MoramiPharmacy).
+	"hydrasol": {"name": "Hydrasol sachet", "drink": 60.0, "eat": 10.0, "color": Color(0.4, 0.72, 1.0), "weight": 0.1, "value": 6, "stack": 10, "short": "Hydra", "description": "A foil sachet of blue salts and sugars that turns any cup of water into a better one. Tastes of nothing, expensively."},
+	"moramend": {"name": "Moramend tablets", "boost": {"seconds": 30.0, "mend": 2.0}, "effect": "Mends 60 health over 30 s", "color": Color(0.25, 0.9, 0.7), "weight": 0.05, "value": 16, "stack": 10, "short": "Mend", "description": "A blister of jade-green tablets, the camellia pressed into each one. Wounds close while you walk. Itches like sin."},
+	"vigoril": {"name": "Vigoril", "boost": {"seconds": 150.0, "wind": 1.7}, "effect": "Stamina comes back 70% faster for 150 s", "color": Color(1.0, 0.72, 0.25), "weight": 0.05, "value": 18, "stack": 10, "short": "Vigor", "description": "Gold capsules in a white bottle. Inner city clerks take one with breakfast. Your lungs feel two sizes bigger."},
+	"numbrel": {"name": "Numbrel", "boost": {"seconds": 150.0, "hurt": 0.65}, "effect": "Hits hurt 35% less for 150 s", "color": Color(0.62, 0.55, 0.95), "weight": 0.05, "value": 24, "stack": 5, "short": "Numb", "description": "A violet painkiller strip for under the tongue. Whatever hits you happens to somebody else, slightly to your left."},
+	"renewal_serum": {"name": "Renewal serum", "heal": 100.0, "color": Color(0.3, 1.0, 0.8), "weight": 0.15, "value": 42, "stack": 3, "short": "Renew", "description": "A glass ampoule in a white and gold injector, glowing faintly. The people's edition, says the card: a thousandth part of what keeps the Emperor breathing."},
 	# Collected for the Kings from the laundrette on Floor 1 (BraskJob).
 	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
 	# From Crake at the sleep pods, to mend his lights (BadWiringQuest).
@@ -63,7 +72,7 @@ static func display_name(id: String) -> String:
 
 static func is_usable(id: String) -> bool:
 	var def: Dictionary = DEFS.get(id, {})
-	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim")
+	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim") or def.has("boost")
 
 
 static func weight(id: String) -> float:
@@ -107,6 +116,8 @@ static func describe(id: String) -> String:
 	if def.has("stim"):
 		var stim: Dictionary = def["stim"]
 		lines.append("Punches +%d%%, stamina costs -%d%% for %d s" % [roundi((float(stim["strength"]) - 1.0) * 100.0), roundi((1.0 - float(stim["endurance"])) * 100.0), int(stim["seconds"])])
+	if def.has("effect"):
+		lines.append(def["effect"])
 	if Weapons.is_weapon(id):
 		var damage := Weapons.damage_range(id)
 		lines.append("Damage %d-%d, reach %.1f m%s" % [int(damage.x), int(damage.y), Weapons.reach(id), ", two hands" if Weapons.DEFS[id].get("two_handed", false) else ""])
@@ -129,3 +140,5 @@ static func apply(id: String, stats: SurvivalStats) -> void:
 		stats.heal(def["heal"])
 	if def.has("stim"):
 		stats.take_stim(def["stim"])
+	if def.has("boost"):
+		stats.add_boost(id, def["boost"])

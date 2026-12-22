@@ -418,7 +418,8 @@ func _update_kin() -> void:
 	if _shown_kin >= 0 and balance != _shown_kin:
 		var gained := balance > _shown_kin
 		var from := _shown_kin
-		var tween := create_tween().set_parallel()
+		# Bound to the label, so closing mid-count ends it.
+		var tween := _kin_label.create_tween().set_parallel()
 		tween.tween_method(func(value: float) -> void: _kin_label.text = str(roundi(value)), float(from), float(balance), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_kin_plate.modulate = Color(1.6, 1.35, 0.8) if gained else Color(1.3, 0.6, 0.55)
 		tween.tween_property(_kin_plate, "modulate", Color.WHITE, 0.8)

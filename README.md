@@ -328,6 +328,31 @@ Ration-Mat vending machine (`scripts/shop/vending_machine.gd` and
 `vending_screen.gd`: key in a code, VEND, and THUMP it if the coil jams) and a
 staff door with a card lock you can examine but can't open without a card.
 
+### The Morami Corporation Pharmacy
+
+`scripts/morami/` is a corporate pharmacy on the north concourse, a double
+unit next to the lifts (`morami_pharmacy.gd` builds it). A warden in white
+plate stands outside, and the way in is a scanner airlock
+(`morami_airlock.gd`): put your weapon away or the inner doors stay shut.
+Inside:
+
+- **Renji Seto** (`morami_keeper.gd`) sells from behind armoured glass:
+  Hydrasol (drink), Moramend (heals over time), Vigoril (stamina comes back
+  faster), Numbrel (hits hurt less) and renewal serum (full health), as well
+  as bandages and first aid kits. The timed ones are "boosts": see
+  `Items.DEFS` and `SurvivalStats.add_boost()`. Running boosts show on the
+  HUD.
+- **The Mora-Doc** (`mora_doc.gd`, `mora_doc_session.gd`) is a chair under a
+  ceiling robot. Lie back, seen first person, and pay 25 Kin for a quick
+  once-over (full health) or 60 for full service (fed, watered and a dose of
+  Numbrel too). You can also book it through Seto.
+- **The ceiling** (`morami_turret.gd`) objects if you draw a weapon, start on
+  Seto or touch the Takahashi Reserve. It never kills: anyone it would finish
+  wakes up outside.
+
+It shuts for curfew like the other shops. The sounds come from
+`tools/audio/morami_sounds.py`.
+
 Item icons for the shop goods are rendered like the others:
 
 ```sh
