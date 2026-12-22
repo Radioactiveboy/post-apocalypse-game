@@ -41,7 +41,7 @@ const RADIUS := 0.34
 ## Faster than your walk by far and nearly your sprint (6.5 m/s).
 const RUN_SPEED := 6.2
 const CIRCLE_SPEED := 4.4
-const DART_SPEED := 7.0
+const DART_SPEED := 6.0
 const WALK_SPEED := 1.6
 const ACCELERATION := 34.0
 const TURN_SPEED := 11.0
@@ -65,7 +65,7 @@ const STAGGER_TIME := 0.42
 const KNOCKBACK := 4.6
 const KNOCKBACK_DECAY := 14.0
 ## How often it skips aside as you swing.
-const DODGE_CHANCE := 0.32
+const DODGE_CHANCE := 0.2
 const LEASH := 17.0
 const LOST_TIME := 5.0
 const REPATH_TIME := 0.25

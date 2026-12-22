@@ -291,7 +291,9 @@ counts, and he'll replace lost cable.
 thick blue-grey fur, a ridge of bristles, two pairs of deep grey eyes and a
 tail like twisted wire. It's quick. It circles you, hisses as it hunches,
 springs, and darts off again, and two of them take turns. Your punches and
-weapon swings bend down to meet them (`Stoop`, and `LOW_TARGET` in `Fists`). The fur is shells
+weapon swings go after them: you bend down (`Stoop`), turn with the rat and
+step in on it until the blow lands (`LOW_TARGET` and the `LOW_` numbers in
+`Fists`), and their bites don't break off your swing. The fur is shells
 drawn by a shader, fewer of them on the web. The model and sounds are made by
 scripts:
 
