@@ -33,6 +33,9 @@ var facade_z := 21.2
 var base_y := 10.8
 var floor_height := 4.0
 var floors := 48
+## The roof, the screens and the cables across the shaft. FloorTwo builds a
+## few floors of the tower round its gallery without them.
+var extras := true
 
 var _rng := RandomNumberGenerator.new()
 ## Shadow stand-in for the chunk being built.
@@ -41,7 +44,8 @@ var _shadow: MeshBatch
 
 func _ready() -> void:
 	# The tower shades the whole ground floor from the sun (see Atmosphere).
-	add_to_group("atmo_sun_blocker")
+	if extras:
+		add_to_group("atmo_sun_blocker")
 	_rng.seed = 4096
 	var chunk := 0
 	while chunk * FLOORS_PER_CHUNK < floors:
@@ -56,15 +60,17 @@ func _ready() -> void:
 		batch.build(self, "Floors%02d" % first, false)
 		_build_shadow("Floors%02dShadow" % first)
 		chunk += 1
-	var extras := MeshBatch.new()
+	var risers := MeshBatch.new()
 	_shadow = MeshBatch.new()
 	for side in 4:
-		_build_risers(extras, side)
-	_build_roof(extras)
-	extras.build(self, "RisersAndRoof", false)
+		_build_risers(risers, side)
+	if extras:
+		_build_roof(risers)
+	risers.build(self, "RisersAndRoof", false)
 	_build_shadow("RisersAndRoofShadow")
-	_build_adverts()
-	_build_cables()
+	if extras:
+		_build_adverts()
+		_build_cables()
 
 
 ## Adds a box to the detailed batch and to the chunk's shadow stand-in.
