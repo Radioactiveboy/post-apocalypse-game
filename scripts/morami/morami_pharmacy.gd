@@ -53,10 +53,20 @@ const GUARD_ROUTE: Array[Vector3] = [Vector3(1.2, 0.0, -1.15), Vector3(0.0, 0.0,
 const TURRETS: Array[Vector3] = [Vector3(1.9, CEILING, 4.3), Vector3(-1.9, CEILING, 4.3)]
 ## Seconds you get to put a weapon away once you've drawn it inside.
 const GRACE := 5.0
-const SHOT_DAMAGE := 14.0
-const SHOTS := 3
-const SHOCK_COLOR := Color(0.6, 0.88, 1.0)
-const SHOT_GAP := 0.45
+## A burst from the turrets, once they've wound up. The damage of all those
+## rounds is dealt in a few lumps, evenly through it.
+const BURST_HITS := 5
+const HIT_DAMAGE := 11.0
+const HIT_GAP := 0.4
+## Curfew, and somebody's still in the shop: they're told twice, with this
+## many seconds to go after each, then the turrets see them out. If one burst
+## doesn't do it there's another after EVICT_GAP.
+const NOTICE_TIMES: Array[float] = [15.0, 10.0]
+const NOTICES: Array[String] = [
+	"Renji Seto: \"It's curfew, I'm afraid. Do take your symptoms outside.\"",
+	"Renji Seto: \"Final notice. The door is behind you. The ceiling has fewer manners than I do.\"",
+]
+const EVICT_GAP := 3.0
 ## Health you're left with when they throw you out.
 const EJECT_HEALTH := 10.0
 
@@ -67,6 +77,12 @@ var airlock: MoramiAirlock
 
 var _rng := RandomNumberGenerator.new()
 var _turrets: Array[MoramiTurret] = []
+## The rounds landing.
+var _strike: AudioStreamPlayer3D
+## How many of NOTICES they've had tonight, and seconds until the next step.
+var _notices := 0
+var _overstay := 0.0
+var _told_to_stand_clear := false
 var _hours: ShopHours
 var _shutters: Array[MoramiShutter] = []
 var _door_shutter: MoramiShutter
@@ -121,6 +137,8 @@ func _ready() -> void:
 		turret.position = spot
 		add_child(turret, true)
 		_turrets.append(turret)
+	_strike = WorldSounds.emitter(self, 0.0, 1.0, 24.0)
+	_strike.stream = WorldSounds.takes("morami_turret_hit", 3, 1.12)
 	_add_keeper()
 	_add_hours()
 	_add_guard.call_deferred()
@@ -151,6 +169,7 @@ func _process(delta: float) -> void:
 	for turret in _turrets:
 		turret.track(_player.global_position + Vector3.UP * 1.2 if inside else Vector3.INF, delta)
 	_police(delta, inside)
+	_clear_out(delta, inside)
 
 
 ## A weapon out in the shop: a warning, then the ceiling.
@@ -158,7 +177,7 @@ func _police(delta: float, inside: bool) -> void:
 	var armed := inside and to_local(_player.global_position).z > MoramiAirlock.INNER_Z and MoramiAirlock.armed(_player)
 	if not armed:
 		_warning = 0.0
-		if not _punishing:
+		if not _punishing and _notices < NOTICES.size():
 			_alert(false)
 		return
 	if _punishing or _ejecting or _player.get("input_locked"):
@@ -174,12 +193,52 @@ func _police(delta: float, inside: bool) -> void:
 		punish(_player)
 
 
+## At curfew, sees off anybody still in the shop: two notices, then the
+## ceiling. The front stays open for them till they're gone (ShopHours,
+## _close_up()).
+func _clear_out(delta: float, inside: bool) -> void:
+	if not HiveClock.is_curfew(get_tree()):
+		_notices = 0
+		_overstay = 0.0
+		_told_to_stand_clear = false
+		return
+	if not inside:
+		# Back in again tonight, and they only get the last one.
+		_notices = mini(_notices, NOTICES.size() - 1)
+		_overstay = 0.0
+		if not _told_to_stand_clear and _guard and _in_the_way():
+			_told_to_stand_clear = true
+			_guard.say("Curfew. Stand clear of the shutters.", 3.0)
+		return
+	# Their time doesn't run while they're in the chair, or can't move.
+	if _punishing or _ejecting or MoraDocSession.busy or _player.get("input_locked"):
+		return
+	_overstay -= delta
+	if _overstay > 0.0:
+		return
+	if _notices < NOTICES.size():
+		_player.emit_signal("message", NOTICES[_notices])
+		keeper.say("Curfew. Outside, please." if _notices == 0 else "Out. Now. Please.", 3.5)
+		_overstay = NOTICE_TIMES[_notices]
+		_notices += 1
+		if _notices == NOTICES.size():
+			_alert(true)
+	else:
+		_overstay = EVICT_GAP
+		punish(_player)
+
+
+## In the shop, or under where the shutters and field come down.
+func _in_the_way() -> bool:
+	return is_instance_valid(_player) and _hours.keep_clear.has_point(to_local(_player.global_position))
+
+
 func _alert(on: bool) -> void:
 	for turret in _turrets:
 		turret.set_alert(on)
 
 
-## The turrets shoot `foe` a few times. It isn't meant to kill, only to be
+## Both turrets hose `foe` down. It isn't meant to kill, only to be
 ## remembered: anyone it would finish wakes up outside.
 func punish(foe: Node) -> void:
 	if _punishing or _ejecting:
@@ -189,19 +248,23 @@ func punish(foe: Node) -> void:
 		return
 	_punishing = true
 	_alert(true)
-	await get_tree().create_timer(0.5).timeout
-	for shot in SHOTS:
+	for turret in _turrets:
+		turret.open_fire(foe as Node3D)
+	await get_tree().create_timer(MoramiTurret.SPIN_UP + 0.1).timeout
+	for hit in BURST_HITS:
 		if not is_instance_valid(foe) or stats.dead or not is_player_inside():
 			break
-		var target := (foe as Node3D).global_position + Vector3.UP * 1.2
-		var turret := _turrets[shot % _turrets.size()]
-		turret.fire(target)
-		ShockJolt.play(foe as Node3D, SHOCK_COLOR, SHOT_GAP + 0.3)
-		if stats.health <= SHOT_DAMAGE + 1.0:
+		ShockJolt.play(foe as Node3D, MoramiTurret.CHARGE, HIT_GAP + 0.3)
+		_strike.global_position = (foe as Node3D).global_position + Vector3.UP
+		_strike.play()
+		if stats.health <= HIT_DAMAGE + 1.0:
 			_eject(foe as Node3D, stats)
 			break
-		foe.call("take_hit", SHOT_DAMAGE, self, target - turret.global_position)
-		await get_tree().create_timer(SHOT_GAP).timeout
+		var turret := _turrets[hit % _turrets.size()]
+		foe.call("take_hit", HIT_DAMAGE, self, (foe as Node3D).global_position - turret.global_position)
+		await get_tree().create_timer(HIT_GAP).timeout
+	for turret in _turrets:
+		turret.cease()
 	_punishing = false
 	_warning = 0.0
 	_alert(false)
@@ -242,7 +305,6 @@ func _add_hours() -> void:
 	_hours = ShopHours.new()
 	_hours.name = "ShopHours"
 	_hours.trader = "morami"
-	_hours.hurry_message = "Renji Seto: \"Curfew, I'm afraid. Do take your symptoms outside.\""
 	# The shop, and the strip of concourse the shutters and field come down on.
 	_hours.keep_clear = AABB(Vector3(-HALF, -1.0, -1.1), Vector3(WIDTH, 5.0, DEPTH + 1.1))
 	add_child(_hours)
@@ -274,7 +336,10 @@ func _set_open(open: bool) -> void:
 	airlock.set_shop_open(open)
 	for i in _lights.size():
 		_lights[i].light_energy = _light_levels[i] * (1.0 if open else 0.3)
-	if not animate:
+	if not animate and not open and _in_the_way():
+		# Loaded a game saved in here after curfew: they can still get out.
+		_close_up(_shift)
+	elif not animate:
 		_shut_front(not open, false)
 		if _guard:
 			_place_guard(open)
@@ -306,11 +371,7 @@ func _close_up(shift: int) -> void:
 		if shift != _shift:
 			return
 	# Somebody may have slipped in behind him: don't shut them in.
-	var asked := false
-	while is_instance_valid(_player) and _hours.keep_clear.has_point(to_local(_player.global_position)):
-		if not asked and _player.has_signal("message"):
-			asked = true
-			_player.emit_signal("message", _hours.hurry_message)
+	while _in_the_way():
 		await get_tree().create_timer(0.5).timeout
 		if shift != _shift:
 			return

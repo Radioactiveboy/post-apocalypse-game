@@ -464,11 +464,13 @@ Inside:
   Numbrel too). You can also book it through Seto. The anatomical scan on
   its screen is rendered by `tools/morami/anatomy.py` from
   [MyoSim](https://github.com/MyoHub/myo_sim)'s full-body model (Apache 2.0).
-- **The ceiling** (`morami_turret.gd`) objects if you draw a weapon, start on
+- **The ceiling** (`morami_turret.gd`, two rotary shock turrets that wind up
+  and pour out 50 rounds a second each) objects if you draw a weapon, start on
   Seto or touch the Takahashi Reserve. It never kills: anyone it would finish
   wakes up outside.
 
-At curfew the warden walks inside, thick crested shutters
+At curfew anyone still inside gets two notices to leave, then the turrets.
+Once they're out, the warden walks inside, thick crested shutters
 (`morami_shutter.gd`) come down over the windows and door, and a force field
 (`morami_field.gd`) lights up in front of the door. In the morning it all goes
 back the other way. The coat and crest textures come from
