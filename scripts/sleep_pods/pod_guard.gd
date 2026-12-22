@@ -6,7 +6,8 @@ extends KingsEnforcer
 ## you're ready for him.
 ##
 ## The bat is brandished: held up in front of him, tapping, off guard; swung
-## round at you in a fight. Press the interact key to talk to him (PodGuardTalk).
+## round at you in a fight. Press the interact key to talk to him, look him over
+## or pick a fight (NpcActionMenu; his lines are "pod_guard" in DialogueLibrary).
 
 ## 230 health and 1.45 times Fists.MOVES' damage (EnemyLevel).
 const GUARD_LEVEL := 8
@@ -17,6 +18,7 @@ const BAT_RADIUS := 0.55
 ## What the Kings think of you for starting on him.
 const FIGHT_STANDING := -10
 const NAME := "Dozer"
+const EXAMINE := "Shoulders like a doorframe, Kings' red on one of them, eyes half shut. The bat never stops moving, and somebody's taken care over the nails. He might be bored. He's not asleep."
 
 var _slap := 0.0
 var _grip: BatGrip
@@ -27,8 +29,14 @@ func _init() -> void:
 	level = GUARD_LEVEL
 	health_build = GUARD_HEALTH_BUILD
 	damage_build = GUARD_DAMAGE_BUILD
-	nameplate_detail = "Sleep pod guard"
+	nameplate_detail = "Minding the pods"
 	display_name = NAME
+	npc_id = "dozer"
+	role = "Sleep pod guard"
+	dialogue_id = "pod_guard"
+	examine = EXAMINE
+	# Low and half asleep.
+	voice = {"pitch": 84.0, "vowels": "oua", "rasp": 0.4, "rate": 0.8}
 	crew = "sleep_pod_guard"
 	body_description = "Dozer, the Kronos King who minded the sleep pods, flat on his back outside them. First proper lie down he's had all week."
 	loot = {"imperial_kin": 14, "canned_food": 1, "nail_bat": 1}
@@ -68,10 +76,6 @@ static func post(shop: Node3D, at: Vector3, facing: Vector3) -> PodGuard:
 	var player := shop.get_tree().get_first_node_in_group("player") as Node3D
 	if player:
 		result.bind(player, player.get("stats"))
-	var talk := PodGuardTalk.new()
-	talk.name = "Talk"
-	talk.guard = result
-	result.add_child(talk)
 	return result
 
 
@@ -79,6 +83,10 @@ func _ready() -> void:
 	super._ready()
 	_fists.reach = BAT_REACH
 	_fists.hit_radius = BAT_RADIUS
+
+
+func prompt_tag() -> Array:
+	return ["KINGS", BrutalistKit.KINGS_RED]
 
 
 ## The first blow of a fight costs you with the Kings, whoever throws it.

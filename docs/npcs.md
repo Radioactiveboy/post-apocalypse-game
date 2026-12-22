@@ -63,7 +63,9 @@ pods rent you a pod), `cost` items and `set` flags (replies already said are gre
 `give` items and `intro` the speaker, after which their name shows instead of
 their role. `{name}` in a line becomes the speaker's name, so one
 conversation can serve many drifters; other `{words}` come from
-`DialogueState.words`. Add short call-outs to `BARKS`.
+`DialogueState.words`. Add short call-outs to `BARKS`. A conversation opens at `start`, or `again` once
+you know their name; `openings` can send it elsewhere by flag (the Kings on the
+toll gate greet you differently once you've paid).
 
 ## Voices
 
@@ -92,3 +94,9 @@ The conversation window has its own soft open, close, move and pick sounds
 call `walk_to(target, true)` to run, `face()`, and `play_action("hit")` /
 `play_action("death")`, and leave `dialogue_id` empty so it can't be
 talked to.
+
+A guard you can talk to and fight is a `KingsEnforcer` (a `Thug`, not an
+`Npc`) with a `dialogue_id`, `npc_id`, `role`, `voice` and `examine`: E opens
+the Talk / Examine / Fight menu (`NpcActionMenu`) and the conversation runs in
+the normal `DialogueBox`. Dozer (`PodGuard`) and the toll gate's two
+(`TollEnforcer`) work this way.

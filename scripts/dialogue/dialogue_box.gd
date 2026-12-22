@@ -42,7 +42,8 @@ const SHOT_BACK := 0.9
 const SHOT_HEIGHT := 1.7
 const SHOT_BLEND := 0.45
 
-var _npc: Npc
+## An Npc, or a fighter who talks like one (KingsEnforcer).
+var _npc: Node3D
 var _player: Node
 var _conversation := {}
 var _node := {}
@@ -74,7 +75,7 @@ var _ui_sound: AudioStreamPlayer
 
 ## Opens a conversation between the player and an NPC, making the box the
 ## first time it's needed.
-static func open_for(npc: Npc, player: Node) -> void:
+static func open_for(npc: Node3D, player: Node) -> void:
 	var box := player.get_tree().get_first_node_in_group(GROUP) as DialogueBox
 	if box == null:
 		box = DialogueBox.new()
@@ -104,7 +105,7 @@ func is_open() -> bool:
 	return _npc != null
 
 
-func start(npc: Npc, player: Node) -> void:
+func start(npc: Node3D, player: Node) -> void:
 	if is_open():
 		return
 	_conversation = DialogueLibrary.get_conversation(npc.dialogue_id)
@@ -126,8 +127,16 @@ func start(npc: Npc, player: Node) -> void:
 	_play_ui(OPEN_SOUND)
 	_frame_shot()
 	visible = true
-	var first := "again" if DialogueState.knows(npc.npc_id) and _conversation.has("again") else "start"
-	_go(first)
+	_go(_opening())
+
+
+## The node to open at: the first of the conversation's "openings" whose flags
+## fit, else "again" for someone you know, else "start".
+func _opening() -> String:
+	for opening: Dictionary in _conversation.get("openings", []):
+		if _is_offered(opening):
+			return opening["next"]
+	return "again" if DialogueState.knows(_npc.npc_id) and _conversation.has("again") else "start"
 
 
 func close() -> void:
@@ -172,7 +181,7 @@ func _frame_shot() -> void:
 	_previous_camera = get_viewport().get_camera_3d()
 	var right := to_npc.cross(Vector3.UP)
 	var eye := player_3d.global_position + Vector3.UP * SHOT_HEIGHT + right * SHOT_SHOULDER - to_npc * SHOT_BACK
-	var target := _npc.global_position + Vector3.UP * (1.05 * _npc.model.scale.y)
+	var target: Vector3 = _npc.global_position + Vector3.UP * (1.05 * _npc.model.scale.y)
 	_camera = Camera3D.new()
 	_camera.name = "ConversationCamera"
 	_camera.fov = 50.0
@@ -230,12 +239,15 @@ func _available_choices() -> Array:
 	if not _node.has("choices") and _node.has("choices_from"):
 		source = _conversation.get(_node["choices_from"], {})
 	for choice: Dictionary in source.get("choices", []):
-		if not _flags_of(choice, "if").all(DialogueState.has_flag):
-			continue
-		if _flags_of(choice, "unless").any(DialogueState.has_flag):
+		if not _is_offered(choice):
 			continue
 		result.append([choice, _can_pay(choice.get("cost", {}))])
 	return result
+
+
+## True if the flags allow a choice (or an opening): its "if" and "unless".
+static func _is_offered(choice: Dictionary) -> bool:
+	return _flags_of(choice, "if").all(DialogueState.has_flag) and not _flags_of(choice, "unless").any(DialogueState.has_flag)
 
 
 ## A choice's "if" or "unless": one flag or several.

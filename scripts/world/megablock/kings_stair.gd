@@ -5,8 +5,8 @@ extends Node3D
 ## east stair comes out. The Kings have walled it off. A gatehouse of cast
 ## concrete buttresses, a spiked I-beam lintel, sandbags and razor wire
 ## stands out on the gallery round a steel gate, and two enforcers with
-## metal poles (KingsEnforcer) mind it. Pay either of them twenty Kin
-## (KingsGuardTalk, KingsToll) and the gate slides open, and they send you
+## metal poles (TollEnforcer) mind it. Pay either of them twenty Kin
+## (KingsToll) and the gate slides open, and they send you
 ## up to see Brask; refuse and try to push through, and they'll put you on
 ## the floor.
 ##
@@ -69,10 +69,15 @@ const GATE_HEIGHT := LINTEL
 ## The gym doors, in the end wall at -X, on the Floor 2 landing.
 const GYM_DOOR_Z := 23.1
 const GYM_DOOR_WIDTH := 2.0
-## Where each enforcer stands (local, on the gallery), and who he is.
+## Where each enforcer stands (local, on the gallery), and who he is: face,
+## hair, height, build, name, voice (DialogueVoice) and what you see.
 const GUARDS: Array = [
-	[Vector3(-2.1, 0.0, 19.8), {"seed": 5101, "race": "caucasian", "age": 0.45, "skin": "face_tattoos"}, Color(0.3, 0.27, 0.25), 1.1, 1.3],
-	[Vector3(2.1, 0.0, 19.8), {"seed": 5133, "race": "african", "age": 0.35}, Color(0.1, 0.09, 0.08), 1.13, 1.34],
+	[Vector3(-2.1, 0.0, 19.8), {"seed": 5101, "race": "caucasian", "age": 0.45, "skin": "face_tattoos"}, Color(0.3, 0.27, 0.25), 1.1, 1.3,
+		"Slab", {"pitch": 78.0, "vowels": "aou", "rasp": 0.55, "rate": 0.9},
+		"The size of a door, in a mail tunic and a blood-red pauldron, with the face of a man nobody's finished an argument with. He leans on a length of scaffold pole with a lump welded on the end. Amber glows at the port in his shoulder. Behind him, sandbags, razor wire and a stair going up. You'd need friends for this. Big ones."],
+	[Vector3(2.1, 0.0, 19.8), {"seed": 5133, "race": "african", "age": 0.35}, Color(0.1, 0.09, 0.08), 1.13, 1.34,
+		"Hod", {"pitch": 88.0, "vowels": "aoe", "rasp": 0.4, "rate": 0.85},
+		"Bigger than the other one, and the other one's the size of a door. Red pauldron, knuckles like bolts, red tape round the grip of his pole where it's worn through twice already. He's chewing something. He hasn't blinked since you walked up. The sign over his head says TOLL 20 KIN and nobody's arguing with it."],
 ]
 
 var _concrete: Material
@@ -528,7 +533,12 @@ func _add_people() -> void:
 	var facing := global_basis * Vector3.FORWARD
 	for i in GUARDS.size():
 		var entry: Array = GUARDS[i]
-		var guard := KingsEnforcer.new()
+		var guard := TollEnforcer.new()
+		guard.toll = get_node_or_null("Toll") as KingsToll
+		guard.npc_id = "kings_enforcer_%d" % (i + 1)
+		guard.display_name = entry[5]
+		guard.voice = entry[6]
+		guard.examine = entry[7]
 		guard.name = "KingsEnforcer%d" % (i + 1)
 		guard.look = {
 			"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves"],
@@ -546,12 +556,6 @@ func _add_people() -> void:
 		if player:
 			guard.bind(player, player.get("stats"))
 		_guards.append(guard)
-		# You pay the men, not the gate.
-		var talk := KingsGuardTalk.new()
-		talk.name = "Talk"
-		talk.guard = guard
-		talk.toll = get_node_or_null("Toll") as KingsToll
-		guard.add_child(talk)
 
 
 ## However the fight started (the menu, or a punch), the Kings hear of it.
