@@ -40,6 +40,9 @@ const TASKS := {
 	"watch": {"time": Vector2(8.0, 18.0)},
 	"cook": {"time": Vector2(6.0, 12.0), "repeat": "interact", "every": Vector2(2.5, 5.0)},
 	"pawn": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(5.0, 9.0), "mutter": 0.1},
+	# At the Dagbore Employment Centre: the clerk, and the people queueing.
+	"jobs": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(4.0, 8.0), "mutter": 0.15},
+	"jobs_line": {"time": Vector2(20.0, 45.0), "mutter": 0.2},
 	# Errands (NpcErrands).
 	"pawn_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},
 	"vend": {"time": Vector2(7.0, 10.0), "repeat": "interact", "every": Vector2(2.5, 4.0)},

@@ -227,6 +227,7 @@ func save_state() -> Dictionary:
 	return {
 		"health": health, "stamina": stamina, "hunger": hunger, "thirst": thirst, "exhausted": exhausted, "time_alive": time_alive,
 		"stim_left": stim_left, "stim_strength": _stim_strength, "stim_endurance": _stim_endurance,
+		"boosts": boosts.duplicate(true),
 	}
 
 
@@ -240,6 +241,7 @@ func load_state(state: Dictionary) -> void:
 	stim_left = state.get("stim_left", 0.0)
 	_stim_strength = state.get("stim_strength", 1.0)
 	_stim_endurance = state.get("stim_endurance", 1.0)
+	boosts = (state.get("boosts", {}) as Dictionary).duplicate(true)
 	changed.emit()
 
 

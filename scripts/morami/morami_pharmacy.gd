@@ -55,8 +55,6 @@ const TURRETS: Array[Vector3] = [Vector3(1.9, CEILING, 4.3), Vector3(-1.9, CEILI
 const GRACE := 5.0
 const SHOT_DAMAGE := 14.0
 const SHOTS := 3
-## ShockJolt, looked up by path so the shop still loads without it.
-const SHOCK_JOLT := "res://scripts/combat/shock_jolt.gd"
 const SHOCK_COLOR := Color(0.6, 0.88, 1.0)
 const SHOT_GAP := 0.45
 ## Health you're left with when they throw you out.
@@ -198,7 +196,7 @@ func punish(foe: Node) -> void:
 		var target := (foe as Node3D).global_position + Vector3.UP * 1.2
 		var turret := _turrets[shot % _turrets.size()]
 		turret.fire(target)
-		_jolt(foe as Node3D)
+		ShockJolt.play(foe as Node3D, SHOCK_COLOR, SHOT_GAP + 0.3)
 		if stats.health <= SHOT_DAMAGE + 1.0:
 			_eject(foe as Node3D, stats)
 			break
@@ -207,12 +205,6 @@ func punish(foe: Node) -> void:
 	_punishing = false
 	_warning = 0.0
 	_alert(false)
-
-
-## The shock showing on whoever's hit, the same as in every other fight.
-static func _jolt(foe: Node3D) -> void:
-	if ResourceLoader.exists(SHOCK_JOLT):
-		(load(SHOCK_JOLT) as GDScript).call("play", foe, SHOCK_COLOR, SHOT_GAP + 0.3)
 
 
 ## Out cold, and out on the concourse.

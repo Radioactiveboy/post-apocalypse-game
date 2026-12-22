@@ -92,6 +92,13 @@ ground, and in this Sector it is the corporation people actually see: on the
 adverts, on the labour office screens, on the security seals and on the
 founders' plaques.
 
+Its badge is a **bronze bull's head on a cogged wheel**, and its motto is "The
+fire of industry waits for no man." Hands are hired onto one of five lines:
+the foundry, Deep Shaft 7, haulage, slag reclamation and site watch. Day
+chits, the old way of turning up for a single shift, have just been
+withdrawn: every hand now carries a **labour card**. Shaft 7 always has the
+most vacancies, and nobody in the office will say where the last crews went.
+
 ## The Morami Corporation
 
 Physicians to House Takahashi. Morami's medicine has stretched the Emperor's
@@ -145,7 +152,7 @@ The typical layout:
 The game starts on the ground floor of **Happy Heights** ("the Heights" to
 locals), a megablock in **Zone I-22**, **Sector 14** *(placeholder)* of the
 outer city. Any mention of a Zone in the game means Zone I-22. The block was built by Dagbore Industries to house its shaft workers and
-sits in Dagbore territory, but the corp's people left long ago and the ground floor now belongs to whichever gang holds it this
+sits in Dagbore territory, but the corp's people left long ago, only lately reopening an office, and the ground floor now belongs to whichever gang holds it this
 month: right now, the Kronos Kings.
 
 - The **main transit gate** on the south side is sealed with blast doors.
@@ -159,6 +166,11 @@ month: right now, the Kronos Kings.
   corporate founders, buried in rubbish and graffiti. The founders' statue
   is gone; a projector on its plinth throws up a **holographic tree**, the
   illusion of something living and nothing more.
+- On the west concourse, opposite the memorial, Dagbore has reopened its
+  **Employment Centre**: job lines, noticeboards and terminals that sign you
+  up. **Corvin Thrale** does the intake at the only window with a clerk.
+  **Warden Harrow**, in iron plate and a horned helmet, minds the door with a
+  riot shield and goes for any thug who comes near it.
 - A noodle stall still trades in the atrium, with a few battered tables,
   and worn benches ring the fountain.
 - Behind the shops is the **back of house**: service alleys off the

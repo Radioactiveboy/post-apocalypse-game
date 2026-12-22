@@ -191,6 +191,30 @@ lifts in the north lobby. Trying any of the three (`LiftCallPanel`) finds
 them dead and sends you to the east stair; reaching the first floor moves it
 on to "Keep climbing to Floor 15", where it waits for the floors above.
 
+## The Dagbore Employment Centre
+
+Dagbore Industries' labour office takes a double unit on the west concourse
+(`scripts/dagbore/employment_centre.gd`, `EmploymentCentre`). The clerk and
+the queue are in `NpcCast`. The terminals along the left wall open
+`EnrolmentTerminal`: a photograph, three aptitude questions, a choice of five
+lines, a contract signed by holding your thumb to the glass, and a labour
+card for the backpack. Use one again to change line or replace a lost card.
+The noticeboards on the right open `NoticeboardScreen`, where some cards can
+be copied into the journal.
+
+Outside stands Warden Harrow (`DagboreGuard`), a `SecurityOfficer` in Dagbore's
+own livery of `SecurityArmour`, with a `RiotShield` held up by `ShieldArm`. He
+attacks any `Thug` he can see within 11 m of his post, such as the Kings'
+night crew after curfew, and the thug fights back. Blows from in front stop on
+the shield. He's as bad an idea to fight as the Wesland officers.
+
+The lines, questions, clauses and notices are all tables in `DagboreLabour`
+(`scripts/dagbore/dagbore_labour.gd`), which is also what a quest should ask:
+`is_enrolled()`, `line()`, `number()`; the flag `dagbore_enrolled` works in
+dialogue. The badge (`DagboreEmblem`) is one faceted model for the 3D signs,
+the menus and the posters; `tools/dagbore/posters.py` paints the posters and
+the card's icon from it.
+
 ## Brask's job: the Kings' cut
 
 Talk to Brask in the Kings' gym and ask for work: Fenn, who runs the

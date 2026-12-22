@@ -25,6 +25,7 @@ func _init() -> void:
 	faction = "morami"
 	voice = {"pitch": 88.0, "vowels": "eoi", "rasp": 0.25, "rate": 0.9}
 	ko_lines = MORAMI_KO_LINES
+	examine = MORAMI_EXAMINE
 	look = look.duplicate()
 	look["top"] = Color(0.1, 0.12, 0.14)
 	look["boots"] = Color(0.2, 0.21, 0.23)
@@ -68,13 +69,9 @@ func _physics_process(delta: float) -> void:
 func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if attacker and not attacker.is_in_group(PLAYER_GROUP):
 		if not is_fighting():
-			_say(SHRUG_LINES)
+			_say(shrug_lines)
 		return
 	super.take_hit(damage, attacker, direction)
-
-
-func examine_text() -> String:
-	return MORAMI_EXAMINE
 
 
 ## Swaps Wesland's orange for white over the shared armour, without touching

@@ -48,6 +48,8 @@ const DEFS := {
 	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
 	# From Crake at the sleep pods, to mend his lights (BadWiringQuest).
 	"cable_loom": {"name": "Armoured cable", "color": Color(0.85, 0.4, 0.12), "weight": 0.6, "stack": 4, "short": "Cable", "description": "A metre of orange armoured cable with a brass clip crimped on each end, coiled and tied. Too tough for a rat. Probably."},
+	# Printed by the sign-up terminals in the Dagbore Employment Centre.
+	"dagbore_card": {"name": "Dagbore labour card", "color": Color(0.74, 0.50, 0.26), "weight": 0.02, "stack": 1, "short": "Card", "description": "A stamped card with your face on it, a number, and a bronze bull that seems pleased about something. Property of Dagbore Industries. So, it turns out, are you."},
 	"brass_lighter": {"name": "Brass lighter", "color": Color(0.8, 0.62, 0.3), "weight": 0.08, "value": 8, "stack": 1, "short": "Light", "description": "A heavy flip-top lighter, the aquila worn off the lid by somebody's thumb."},
 	# Melee weapons, held in the hand (see Weapons for how each one fights).
 	"shiv": {"name": "Shiv", "color": Color(0.55, 0.52, 0.48), "weight": 0.2, "value": 6, "stack": 1, "equip": "weapon", "short": "Shiv", "description": "A sliver of sheet steel ground to a point, the tang bound in rag and wire. Quick in, quick out. Somebody's blood is still in the wrapping."},
