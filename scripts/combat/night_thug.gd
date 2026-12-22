@@ -47,6 +47,11 @@ func _init() -> void:
 	win_lines = NIGHT_WIN_LINES
 
 
+## There's a fresh crew every night, so they aren't saved.
+func save_key() -> String:
+	return ""
+
+
 ## Back to the start of his beat, calm (NightProwlers, when he's sent out).
 func reset_to_home() -> void:
 	global_position = home

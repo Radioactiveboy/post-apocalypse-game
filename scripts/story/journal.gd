@@ -97,3 +97,13 @@ func in_category(category: String) -> Array[Dictionary]:
 		if entry["category"] == category:
 			found.append(entry)
 	return found
+
+
+func save_state() -> Dictionary:
+	return {"entries": entries.duplicate(true), "last_written": last_written}
+
+
+func load_state(state: Dictionary) -> void:
+	entries.assign((state.get("entries", []) as Array).duplicate(true))
+	last_written = state.get("last_written", "")
+	changed.emit()

@@ -25,6 +25,8 @@ signal area_changed(area: String)
 var player: CharacterBody3D
 var megablock: Node3D
 var current := "megablock"
+## The name of the interior the player is in, as on its loading card.
+var current_title := ""
 
 var _screen: LoadingScreen
 var _interior: Node3D
@@ -64,6 +66,31 @@ func travel(area: String) -> void:
 			leave()
 
 
+## Moving between areas right now.
+func is_busy() -> bool:
+	return _busy
+
+
+## True if `node` is part of the interior the player is in.
+func is_inside(node: Node) -> bool:
+	return _interior != null and _interior.is_ancestor_of(node)
+
+
+## Where leaving the current interior puts the player (world space).
+func way_out() -> Transform3D:
+	return _outside
+
+
+## Into the area a save was made in, by its name in `current` (SaveRestorer).
+func go_back_to(area: String) -> void:
+	for node in megablock.find_children("*", "", true, false):
+		var door := node as ApartmentDoor
+		if door and Apartments.area_name(door.unit_id) == area:
+			door.enter()
+			return
+	travel(area)
+
+
 ## Takes the player into `interior` (not yet in the tree; it must have an
 ## arrival() -> Transform3D for where they appear), named `area`, behind a
 ## loading card reading `title` and `subtitle`. Leaving puts them at
@@ -76,6 +103,7 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	player.set("input_locked", true)
 	_outside = outside
 	_leaving = leaving
+	current_title = title
 	await _screen.show_card(title, subtitle)
 	var started := Time.get_ticks_msec()
 	_screen.progress(0.35, 0.3)

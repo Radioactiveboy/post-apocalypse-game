@@ -98,6 +98,7 @@ static func find(tree: SceneTree) -> SleepPods:
 func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
+	add_to_group(SaveGame.GROUP)
 	_rng.randomize()
 	_concrete = MegablockKit.concrete()
 	_dark = MegablockKit.metal_panel(Color(0.2, 0.2, 0.22))
@@ -163,6 +164,24 @@ func check_out() -> void:
 		rented.status = SleepPod.Status.VACANT
 	rented = null
 	DialogueState.clear_flag(FLAG_RENTED)
+
+
+func save_key() -> String:
+	return "sleep_pods"
+
+
+func save_state() -> Dictionary:
+	return {"rented": rented.number if rented else 0, "lights_fixed": lights_fixed}
+
+
+## The other pods' sleepers come and go anyway; yours has to be yours.
+func load_state(state: Dictionary) -> void:
+	var number: int = state["rented"]
+	if number >= 1 and number <= pods.size():
+		rented = pods[number - 1]
+		rented.status = SleepPod.Status.YOURS
+	if state["lights_fixed"]:
+		set_lights_fixed()
 
 
 func free_count() -> int:

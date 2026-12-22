@@ -429,7 +429,9 @@ func _add_keeper() -> void:
 	keeper.face(to_global(Vector3(KEEPER_SPOT.x, 1.5, 0.0)))
 	if beaten:
 		keeper.already_beaten()
-		return
+		if not state.get("paid", false):
+			# You left before he'd handed it over.
+			keeper.pay_up(get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D)
 
 
 ## The deadlock's picked and the door swings in: Fenn comes for you.

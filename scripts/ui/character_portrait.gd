@@ -91,8 +91,10 @@ func refresh() -> void:
 		return
 	# Wait so the idle pose, bone attachments and swapped gear (freed at the
 	# end of a frame) are all in place first.
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for i in 2:
+		if not is_inside_tree():
+			return  # The scene's closing.
+		await get_tree().process_frame
 	if not is_instance_valid(_model):
 		return
 	var face := _face_position()

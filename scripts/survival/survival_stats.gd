@@ -188,6 +188,27 @@ func reset() -> void:
 	changed.emit()
 
 
+## For saves. Max health isn't in it: that comes from the level.
+func save_state() -> Dictionary:
+	return {
+		"health": health, "stamina": stamina, "hunger": hunger, "thirst": thirst, "exhausted": exhausted, "time_alive": time_alive,
+		"stim_left": stim_left, "stim_strength": _stim_strength, "stim_endurance": _stim_endurance,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	health = clampf(state.get("health", max_health), 1.0, max_health)
+	stamina = clampf(state.get("stamina", MAX_VALUE), 0.0, MAX_VALUE)
+	hunger = clampf(state.get("hunger", 80.0), 0.0, MAX_VALUE)
+	thirst = clampf(state.get("thirst", 80.0), 0.0, MAX_VALUE)
+	exhausted = state.get("exhausted", false)
+	time_alive = state.get("time_alive", 0.0)
+	stim_left = state.get("stim_left", 0.0)
+	_stim_strength = state.get("stim_strength", 1.0)
+	_stim_endurance = state.get("stim_endurance", 1.0)
+	changed.emit()
+
+
 func _die(cause: String) -> void:
 	if dead:
 		return

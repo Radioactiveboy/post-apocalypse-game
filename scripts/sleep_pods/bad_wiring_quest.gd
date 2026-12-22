@@ -29,6 +29,7 @@ func bind(player: Node3D, quests: QuestLog, tracker: QuestTracker) -> void:
 	_quests = quests
 	_tracker = tracker
 	quests.updated.connect(_on_updated)
+	quests.restored.connect(_on_updated.bind(QUEST, false))
 	_find_places.call_deferred()
 
 

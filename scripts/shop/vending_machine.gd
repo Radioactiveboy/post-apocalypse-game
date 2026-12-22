@@ -26,6 +26,7 @@ var tray := ""
 
 
 func _ready() -> void:
+	add_to_group(SaveGame.GROUP)
 	monitoring = false
 	for entry: Array in STOCK:
 		coils.append({"code": entry[0], "id": entry[1], "price": entry[2], "count": entry[3]})
@@ -61,6 +62,26 @@ func marker_radius() -> float:
 
 func interact(player: Node) -> void:
 	VendingScreen.open_for(self, player)
+
+
+func save_key() -> String:
+	return SaveGame.place_key("vending", self)
+
+
+func save_state() -> Dictionary:
+	var counts := {}
+	for entry in coils:
+		counts[entry["code"]] = [entry["id"], entry["count"]]
+	return {"coils": counts, "jammed": jammed, "tray": tray}
+
+
+func load_state(state: Dictionary) -> void:
+	for entry in coils:
+		var saved: Array = state["coils"].get(entry["code"], ["", 0])
+		if saved[0] == entry["id"]:
+			entry["count"] = saved[1]
+	jammed = state["jammed"] if not coil(state["jammed"]).is_empty() else ""
+	tray = state["tray"] if Items.DEFS.has(state["tray"]) else ""
 
 
 func coil(code: String) -> Dictionary:

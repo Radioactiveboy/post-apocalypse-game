@@ -52,6 +52,23 @@ const DEFS := {
 static var _stock := {}
 
 
+## For saves: what's changed hands so far. load_state({}) starts afresh.
+static func save_state() -> Dictionary:
+	return _stock.duplicate(true)
+
+
+static func load_state(state: Dictionary) -> void:
+	_stock = {}
+	for trader: String in state:
+		if not DEFS.has(trader):
+			continue
+		var items: Dictionary = state[trader]
+		_stock[trader] = {}
+		for id: String in items:
+			if Items.DEFS.has(id):
+				_stock[trader][id] = items[id]
+
+
 static func title(trader: String) -> String:
 	return DEFS.get(trader, {}).get("title", trader)
 
