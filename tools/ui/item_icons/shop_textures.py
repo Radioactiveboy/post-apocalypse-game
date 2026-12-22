@@ -10,9 +10,11 @@ import os
 import random
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from textures import fbm, stain, text_block
+
+FONTS = os.path.join(os.path.dirname(__file__), "..", "..", "..", "assets", "fonts")
 
 
 def age(img: Image.Image, seed: int, amount: float = 0.28, tint=(150, 120, 80)) -> Image.Image:
@@ -78,39 +80,49 @@ def kaff_label(path: str) -> None:
     Image.fromarray(arr.clip(0, 255).astype(np.uint8)).save(path)
 
 
-def bitter_label(path: str) -> None:
-    """1600x640 wrap: cream paper, a black band and the pub's zero line."""
+def brush_text(words: str, size: int, colour) -> Image.Image:
+    """Japanese in the Baseline Boozer's own fonts (tools/ui/boozer_fonts.py),
+    which only hold the characters its scripts use."""
+    font = ImageFont.truetype(os.path.join(FONTS, "YujiBoku-Boozer.ttf"), size)
+    left, top, right, bottom = font.getbbox(words)
+    img = Image.new("RGBA", (right - left + 8, bottom - top + 8), (0, 0, 0, 0))
+    ImageDraw.Draw(img).text((4 - left, 4 - top), words, font=font, fill=colour, stroke_width=2, stroke_fill=colour)
+    return img
+
+
+def draft_label(path: str) -> None:
+    """1600x640 wrap: black paper, a red sun and the bar's zero line."""
     w, h = 1600, 640
-    img = Image.new("RGBA", (w, h), (214, 194, 146, 255))
+    cream = (226, 212, 176, 255)
+    img = Image.new("RGBA", (w, h), (26, 22, 24, 255))
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 24, w, 44), fill=(120, 34, 20, 255))
-    d.rectangle((0, h - 44, w, h - 24), fill=(120, 34, 20, 255))
-    d.rectangle((0, 170, w, 390), fill=(34, 22, 16, 255))
+    for y in (22, h - 34):
+        d.rectangle((0, y, w, y + 12), fill=(176, 30, 20, 255))
     for cx in (400, 1200):
-        for text, size, y, colour in (("BARLOW'S", 58, 78, (90, 30, 18, 255)), ("BASELINE", 118, 196, (236, 190, 92, 255)), ("BITTER", 62, 414, (60, 34, 20, 255))):
-            t = text_block(text, size, colour, 0.8, 900)
-            img.alpha_composite(t, (cx - t.width // 2, y))
-        # The survey mark the pub's named after: a line with a triangle on it.
-        d.rectangle((cx - 250, 356, cx + 250, 364), fill=(236, 190, 92, 255))
-        line = text_block("0.00 M  -  GROUND FLOOR", 32, (90, 60, 36, 255), 0.9, 700)
-        img.alpha_composite(line, (cx - line.width // 2, 520))
-    age(img, 61, 0.35, (96, 66, 36)).save(path)
+        d.ellipse((cx - 190, 60, cx + 190, 440), fill=(176, 30, 20, 255))
+        t = brush_text("零", 300, cream)
+        img.alpha_composite(t, (cx - t.width // 2, 250 - t.height // 2))
+        # The survey mark the bar's named after.
+        d.rectangle((cx - 300, 452, cx + 300, 460), fill=cream)
+        t = text_block("BASELINE", 84, cream, 0.8, 900)
+        img.alpha_composite(t, (cx - t.width // 2, 474))
+    age(img, 61, 0.3, (96, 66, 36)).save(path)
 
 
-def rotgut_label(path: str) -> None:
-    """1200x420 strip: a torn hazard label somebody's written on."""
+def shochu_label(path: str) -> None:
+    """1200x420 strip: rough paper, brushed by hand, over a hazard edge."""
     w, h = 1200, 420
-    img = Image.new("RGBA", (w, h), (196, 186, 160, 255))
+    img = Image.new("RGBA", (w, h), (206, 194, 164, 255))
     d = ImageDraw.Draw(img)
     for x in range(-h, w, 90):
         d.polygon([(x, 0), (x + 45, 0), (x + 105, 60), (x + 60, 60)], fill=(26, 24, 22, 255))
     d.rectangle((0, 60, w, 70), fill=(26, 24, 22, 255))
     for cx in (300, 900):
-        t = text_block("ROTGUT", 128, (130, 26, 16, 255), 0.75, 900)
-        img.alpha_composite(t, (cx - t.width // 2, 110))
-        t = text_block("NOT FOR ENGINES", 38, (40, 34, 28, 255), 0.9, 700)
-        img.alpha_composite(t, (cx - t.width // 2, 300))
-    age(img, 67, 0.45, (80, 56, 34)).save(path)
+        t = brush_text("焼酎", 210, (30, 24, 22, 255))
+        img.alpha_composite(t, (cx - t.width // 2, 195 - t.height // 2))
+        t = text_block("NOT FOR ENGINES", 38, (150, 26, 16, 255), 0.9, 700)
+        img.alpha_composite(t, (cx - t.width // 2, 335))
+    age(img, 67, 0.4, (80, 56, 34)).save(path)
 
 
 def chrono_dial(path: str) -> None:
@@ -251,8 +263,8 @@ def make_all(out_dir: str) -> dict:
     paths = {
         "ration_band": os.path.join(out_dir, "ration_band.png"),
         "kaff_label": os.path.join(out_dir, "kaff_label.png"),
-        "bitter_label": os.path.join(out_dir, "bitter_label.png"),
-        "rotgut_label": os.path.join(out_dir, "rotgut_label.png"),
+        "draft_label": os.path.join(out_dir, "draft_label.png"),
+        "shochu_label": os.path.join(out_dir, "shochu_label.png"),
         "chrono_dial": os.path.join(out_dir, "chrono_dial.png"),
         "slate_screen": os.path.join(out_dir, "slate_screen.png"),
         "slate_crack": os.path.join(out_dir, "slate_crack.png"),
@@ -261,8 +273,8 @@ def make_all(out_dir: str) -> dict:
     }
     ration_band(paths["ration_band"])
     kaff_label(paths["kaff_label"])
-    bitter_label(paths["bitter_label"])
-    rotgut_label(paths["rotgut_label"])
+    draft_label(paths["draft_label"])
+    shochu_label(paths["shochu_label"])
     chrono_dial(paths["chrono_dial"])
     slate_screen(paths["slate_screen"], paths["slate_crack"])
     kronos_label(paths["kronos_label"])

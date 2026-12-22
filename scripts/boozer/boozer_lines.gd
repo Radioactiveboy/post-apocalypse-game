@@ -5,37 +5,41 @@ extends RefCounted
 ## The "do" actions are BaselineBoozer.dialogue_action()'s.
 
 const CONVERSATIONS := {
-	# Barlow, behind the bar.
+	# Goro, behind the bar.
 	"boozer_landlord": {
 		"start": {
-			"text": "Mind the step, there isn't one. That's the baseline: nought point nought metres. Everything in this hive's measured up from my floor. What're you having?",
+			"text": "Mind the step, there isn't one. That's the baseline: nought point nought metres. Everything in this hive is measured up from my floor. What are you drinking?",
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Usual? You've not been in long enough to have a usual. What'll it be?", "You're letting the smell out. In or out. What're you having?", "Still standing, are you? We can fix that."],
+			"text": ["Welcome back. You don't have a usual yet. Work on it.", "In or out, you're letting the smell escape. What are you drinking?", "Still on your feet? I can fix that."],
 			"choices_from": "menu",
 		},
 		"menu": {
 			"text": "Anything else?",
 			"choices": [
-				{"text": "Pint of Baseline Bitter.", "next": "poured", "do": "pour_bitter", "cost": {"imperial_kin": 2}, "unless": "boozer_cut_off"},
-				{"text": "Sump Stout.", "next": "poured", "do": "pour_stout", "cost": {"imperial_kin": 3}, "unless": "boozer_cut_off"},
-				{"text": "A Foundry Rotgut.", "next": "poured_rotgut", "do": "pour_rotgut", "cost": {"imperial_kin": 4}, "unless": "boozer_cut_off"},
-				{"text": "Same again, Barlow. Go on.", "next": "cut_off", "if": "boozer_cut_off"},
+				{"text": "Baseline Draft.", "next": "poured", "do": "pour_draft", "cost": {"imperial_kin": 2}, "unless": "boozer_cut_off"},
+				{"text": "Vat Sake, hot.", "next": "poured_sake", "do": "pour_sake", "cost": {"imperial_kin": 3}, "unless": "boozer_cut_off"},
+				{"text": "Foundry Shochu.", "next": "poured_shochu", "do": "pour_shochu", "cost": {"imperial_kin": 4}, "unless": "boozer_cut_off"},
+				{"text": "One more, Goro.", "next": "cut_off", "if": "boozer_cut_off"},
 				{"text": "Just water.", "next": "poured_water", "do": "pour_water", "cost": {"imperial_kin": 1}},
-				{"text": "Anything to take away?", "shop": "barlow"},
+				{"text": "Anything to take away?", "shop": "goro"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "Why's it called the Baseline?", "next": "name"},
 				{"text": "What's the word in here?", "next": "gossip"},
 				{"text": "What about curfew?", "next": "curfew"},
-				{"text": "I'm off.", "next": "bye"},
+				{"text": "I should go.", "next": "bye"},
 			],
 		},
 		"poured": {
-			"text": ["There. Settle it a minute. Or don't, they never do.", "One on the bar. That's a clean glass, so show some respect.", "Get that down you. It's not getting any warmer."],
+			"text": ["There. The foam's most of it. That's not a mistake, that's the price.", "One on the bar. That's a clean glass, so show some respect.", "Cold as the pipes it came down."],
 			"choices_from": "menu",
 		},
-		"poured_rotgut": {
+		"poured_sake": {
+			"text": ["Rice never saw a field. Grown in a vat on forty, brewed in a vat on nought. Drink it while it's hot.", "Two hands on the cup. We're not animals."],
+			"choices_from": "menu",
+		},
+		"poured_shochu": {
 			"text": ["Small glass, big mistake. On the bar.", "Don't breathe in while you're drinking it. Don't breathe out near the lamps."],
 			"choices_from": "menu",
 		},
@@ -52,34 +56,35 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "{name}. Twenty-six years on the docks till a pallet came down on my back. Loaders' Union paid out in kegs. So. I opened a pub.",
+			"text": "{name}. Twenty-six years on the freight docks, till a pallet came down on me. The Loaders' Union settled in barrels, not Kin. So I hung a lantern up and opened a bar.",
 			"intro": true,
 			"choices_from": "menu",
 		},
 		"name": {
-			"text": "See the brass line on the wall by the darts? Survey mark. When they built the hive they needed a nought to count from, and this is it. Go up, you're a number. Down here you're a nothing, same as everyone. That's worth drinking to.",
+			"text": "See the brass line on the wall past the dart machine? Survey mark. Zero. When they built the hive they needed somewhere to count from, and this is it. Go up, you're a number. Down here you're a nothing, same as everyone. That's worth drinking to.",
 			"choices_from": "menu",
 		},
 		"gossip": {
 			"text": [
-				"Water's up again, so the bitter's up again. No it isn't. I just like watching your face.",
+				"Water's gone up, so the draft's gone up. No it hasn't. I just like watching your face.",
 				"Kings come in at the end of the week with their hand out. I put money in it and they go away. That's what's called a business relationship.",
+				"That portrait by the door? Law says every licence hangs the Prince. Law doesn't say I have to dust him.",
 				"The Employment Centre took on forty for the foundries. Thirty-one came back. The nine are doing better, the poster says.",
-				"Lenk over there with the dice. Lovely lad. Count your fingers after.",
-				"Tam swears he's seen the sky. Ask him about it when you've got an hour you don't want.",
+				"Renji, over there with the dice. Charming. Count your fingers after.",
+				"Tamaki swears he's seen the sky. Ask him about it when you've got an hour you don't want.",
 			],
 			"choices_from": "menu",
 		},
 		"curfew": {
-			"text": "At curfew I bolt the door and it's not a public house any more, it's friends round. Wardens know. Wardens drink. You knock, I'll open.",
+			"text": "At curfew I bolt the door and this isn't a bar any more, it's friends eating dinner. The wardens know. The wardens drink. Knock, and I'll open.",
 			"choices_from": "menu",
 		},
-		"bye": {"text": ["Mind the step.", "Glass back on the bar.", "Go steady. Up's that way."]},
+		"bye": {"text": ["Mind the step.", "Glass back on the bar.", "Walk safe. Up is that way."]},
 	},
-	# Old Tam, at the bar since before the bar.
-	"boozer_tam": {
+	# Tamaki, at the bar since before the bar.
+	"boozer_tamaki": {
 		"start": {
-			"text": "Sit, sit. No, not there, that's Horace's. He's dead, but it's his.",
+			"text": "Sit, sit. No, not there, that's Haruo's. He's dead, but it's his.",
 			"choices_from": "menu",
 		},
 		"again": {
@@ -87,18 +92,18 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"menu": {
-			"text": "I've another one, if you've the time.",
+			"text": "I have another one, if you have the time.",
 			"choices": [
 				{"text": "Who are you?", "next": "who"},
 				{"text": "They say you've seen the sky.", "next": "sky"},
 				{"text": "What's under the ground floor?", "next": "under"},
-				{"text": "Who was Horace?", "next": "horace"},
-				{"text": "Let me get you a pint.", "next": "pint", "cost": {"imperial_kin": 2}, "do": "tam_pint", "unless": "tam_treated"},
+				{"text": "Who was Haruo?", "next": "haruo"},
+				{"text": "Let me fill your cup.", "next": "treat", "cost": {"imperial_kin": 2}, "do": "treat_tamaki", "unless": "tamaki_treated"},
 				{"text": "I'll leave you to it.", "next": "bye"},
 			],
 		},
 		"who": {
-			"text": "Tam. Old {name}, they say, but they said that when I was forty. I greased the lifts. All of them. When they went up they went up on my grease.",
+			"text": "Old {name}, they say, but they said that when I was forty. I greased the lifts. All of them. When they went up they went up on my grease.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -107,24 +112,24 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"under": {
-			"text": "Barlow says this is nought. Ha! There's stairs in the cellar going down. I went down eleven floors with a lamp. There's doors down there. With numbers on. Counting up.",
-			"set": "tam_told_cellar",
+			"text": "Goro says this is zero. Ha! There's stairs in the cellar going down. I went down eleven floors with a lamp. There's doors down there. With numbers on. Counting up.",
+			"set": "tamaki_told_cellar",
 			"choices_from": "menu",
 		},
-		"horace": {
-			"text": "Best darts player on the ground floor. Threw a perfect finish, turned round to take a bow, and died. Barlow left the darts in the board a month. Best funeral I ever went to.",
+		"haruo": {
+			"text": "Best arm on the ground floor. Threw a perfect game on that machine, turned round to bow, and died. Goro left it switched on a month, with his score up. Best funeral I ever went to.",
 			"choices_from": "menu",
 		},
-		"pint": {
+		"treat": {
 			"text": "You're a prince. Not the prince. A better one. Here, I found this in a lift shaft. Fits something, everything fits something.",
-			"set": "tam_treated",
+			"set": "tamaki_treated",
 			"give": {"lockpick": 1},
 			"choices_from": "menu",
 		},
-		"bye": {"text": ["Leave the stool. That's Horace's.", "Going up? Tell them the grease wants doing."]},
+		"bye": {"text": ["Leave the stool. That's Haruo's.", "Going up? Tell them the grease wants doing."]},
 	},
-	# Lenk and his dice.
-	"boozer_lenk": {
+	# Renji and his dice.
+	"boozer_renji": {
 		"start": {
 			"text": "You look like somebody whose luck's about to turn. Two dice each, high throw takes it. Friendly game. Everyone's friendly here.",
 			"choices_from": "menu",
@@ -136,10 +141,10 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "Another throw?",
 			"choices": [
-				{"text": "I'll throw for two.", "do": "dice_2", "next": "win", "cost": {"imperial_kin": 2}, "unless": "lenk_done"},
-				{"text": "I'll throw for five.", "do": "dice_5", "next": "win", "cost": {"imperial_kin": 5}, "unless": "lenk_done"},
-				{"text": "I'll throw for ten.", "do": "dice_10", "next": "win", "cost": {"imperial_kin": 10}, "unless": "lenk_done"},
-				{"text": "Let me see those dice.", "next": "caught", "if": "lenk_suspect", "unless": "lenk_done"},
+				{"text": "I'll throw for two.", "do": "dice_2", "next": "win", "cost": {"imperial_kin": 2}, "unless": "renji_done"},
+				{"text": "I'll throw for five.", "do": "dice_5", "next": "win", "cost": {"imperial_kin": 5}, "unless": "renji_done"},
+				{"text": "I'll throw for ten.", "do": "dice_10", "next": "win", "cost": {"imperial_kin": 10}, "unless": "renji_done"},
+				{"text": "Let me see those dice.", "next": "caught", "if": "renji_suspect", "unless": "renji_done"},
 				{"text": "Who are you, then?", "next": "who"},
 				{"text": "What do you do when you're not losing?", "next": "trade"},
 				{"text": "Not today.", "next": "bye"},
@@ -158,8 +163,8 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"caught": {
-			"text": "These? They're just... worn. On one side. Look, keep your voice down, Barlow's got a mallet back there. Five Kin and we never played. Alright? Alright.",
-			"set": "lenk_done",
+			"text": "These? They're just... worn. On one side. Look, keep your voice down, Goro keeps an iron bar back there. Five Kin and we never played. Yes? Yes.",
+			"set": "renji_done",
 			"give": {"imperial_kin": 5},
 			"choices_from": "menu",
 		},
@@ -169,7 +174,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"trade": {
-			"text": "I listen. Everybody down here's got one thing worth knowing and they'll tell it to a man who's just lost to them. Nix, now, he's got more than one. If he comes in with his coat on, buy something.",
+			"text": "I listen. Everybody down here's got one thing worth knowing, and they'll tell it to somebody who's just lost to them. Nix, now, he's got more than one. If he comes in with his coat on, buy something.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Luck keeps, you know. It doesn't. But it's nice to say.", "Table's always open."]},
@@ -192,7 +197,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {"text": "{name}. Ladle crew, number six furnace. This lump's Odd. He's on the hammers, so you'll have to shout.", "intro": true, "choices_from": "menu"},
-		"foundry": {"text": "Hot. You sweat it all out in the first hour and then you're just cooking. They've a big brass bull on the wall. You're meant to touch it for luck. Nobody touches it. It's forty degrees too hot to touch.", "choices_from": "menu"},
+		"foundry": {"text": "Hot. You sweat it all out in the first hour and then you're just cooking. There's a big brass bull on the wall. You're meant to touch it for luck. Nobody touches it. It's forty degrees too hot to touch.", "choices_from": "menu"},
 		"hiring": {"text": "Always. Ask yourself why it's always. The Employment Centre's round the west side: sign there, mind what you sign. Read the back of the form. Odd didn't read the back of the form.", "choices_from": "menu"},
 		"hand": {"text": "Splash. Three years back. They docked me for the metal. It was in my hand, see, so technically I'd removed it from the premises.", "choices_from": "menu"},
 		"bye": {"text": ["We are.", "One more and home. That's what I said three ago."]},
@@ -216,7 +221,7 @@ const CONVERSATIONS := {
 	},
 	# A Wesland clerk who isn't here.
 	"boozer_clerk": {
-		"start": {"text": "I'm not here. If anybody from the Terminus asks. I'm in bed with a stomach.", "choices_from": "menu"},
+		"start": {"text": "I'm not here. If anybody from the Terminus asks. I'm at home with a fever.", "choices_from": "menu"},
 		"again": {"text": ["Still not here.", "Did anyone ask? Nobody asked? Hm. Nobody asked."], "choices_from": "menu"},
 		"menu": {
 			"text": "Was there something?",
@@ -229,10 +234,10 @@ const CONVERSATIONS := {
 		},
 		"who": {"text": "{name}. Assistant Sub-Clerk, Discrepancies. Please don't write that down.", "intro": true, "choices_from": "menu"},
 		"work": {"text": "When two numbers don't match I decide which one was a person. Mostly it's the smaller one. Would you mind if we talked about something else? Anything.", "choices_from": "menu"},
-		"why": {"text": "On the mezzanine the drinks have a camera in the ceiling over them. Here, well, there's Tam. He sees everything. But he remembers it differently.", "choices_from": "menu"},
+		"why": {"text": "On the mezzanine the drinks have a camera in the ceiling over them. Here, well, there's Tamaki. He sees everything. But he remembers it differently.", "choices_from": "menu"},
 		"bye": {"text": "Thank you. Nor I you. Goodbye. Who said that?"},
 	},
-	# The two at the dartboard.
+	# The two at the dart machine.
 	"boozer_vosk": {
 		"start": {"text": "Shh. He's throwing. Not that it matters. Not that it's ever mattered.", "choices_from": "menu"},
 		"again": {"text": ["Winner stays on. That's me. I've been on nine days.", "Stand there. No, further. He pulls left."], "choices_from": "menu"},
@@ -245,20 +250,20 @@ const CONVERSATIONS := {
 				{"text": "Good luck.", "next": "bye"},
 			],
 		},
-		"who": {"text": "{name}. That's Teller. We drive the ration haulers, him by day and me by night. This is the only hour we're both awake.", "intro": true, "choices_from": "menu"},
+		"who": {"text": "{name}. That's Jun. We drive the ration haulers, him by day and me by night. This is the only hour we're both awake.", "intro": true, "choices_from": "menu"},
 		"score": {"text": "Me. Four hundred and six games to three hundred and ninety. He says he's counted different. He counts like he throws.", "choices_from": "menu"},
 		"fight": {"text": "Us? No. Couple of times a week. It's not a fight, it's a scoring dispute.", "choices_from": "menu"},
 		"bye": {"text": "Don't need it. HE needs it."},
 	},
-	"boozer_teller": {
-		"start": {"text": "Did you see that? That was in. Vosk'll say it was on the wire. You saw it, it was in.", "choices_from": "menu"},
+	"boozer_jun": {
+		"start": {"text": "Did you see that? That was in. Vosk'll say it was on the line. You saw it, it was in.", "choices_from": "menu"},
 		"again": {"text": ["You! You're a witness. Stand by the board.", "Four hundred to three-ninety-nine. To me. Don't ask him."], "choices_from": "menu"},
 		"menu": {
 			"text": "Make it quick, I'm in the zone.",
 			"choices": [
 				{"text": "What's your name?", "next": "who"},
 				{"text": "What's that brass line on the wall?", "next": "line"},
-				{"text": "It was on the wire.", "next": "wire"},
+				{"text": "It was on the line.", "next": "wire"},
 				{"text": "It was in.", "next": "in"},
 				{"text": "I'll let you throw.", "next": "bye"},
 			],
@@ -269,9 +274,9 @@ const CONVERSATIONS := {
 		"in": {"text": "THANK you. Vosk! VOSK! Independent witness!", "choices_from": "menu"},
 		"bye": {"text": "Watch and learn."},
 	},
-	# Gorrick, looking for a fight (BoozerBrawler).
+	# Goda, looking for a fight (BoozerBrawler).
 	"boozer_trouble": {
-		"start": {"text": "You. You're in my spot. You've been in my spot since... since I got 'ere. You laughing?", "choices_from": "menu"},
+		"start": {"text": "You. You're in my spot. You've been in my spot since... since I got here. You laughing?", "choices_from": "menu"},
 		"again": {"text": "You. AGAIN. Same face. I never forget... what was it?", "choices_from": "menu"},
 		"menu": {
 			"text": "Well?",
@@ -282,11 +287,11 @@ const CONVERSATIONS := {
 				{"text": "Come on, then.", "next": "fight", "do": "trouble_fight"},
 			],
 		},
-		"drink": {"text": "You'd... for me? Nobody... You're a good'un. I said that. Didn't I say that, when I came in? 'E's a good'un, I said."},
+		"drink": {"text": "You'd... for me? Nobody... You're all right. I said that. Didn't I say that, when I came in? That one's all right, I said."},
 		"sorry": {"text": "Right. Well. Good. It's a good spot, is all. It's a good spot."},
 		"sorry_bad": {"text": "Sorry? SORRY? I didn't come out for SORRY!"},
 		"home": {"text": "...I am, aren't I. I am drunk. I live upstairs. I live SO far upstairs."},
-		"home_bad": {"text": "Drunk? I'll show you drunk. 'Old still. All three of you."},
+		"home_bad": {"text": "Drunk? I'll show you drunk. Hold still. All three of you."},
 		"fight": {"text": "FINALLY!"},
 	},
 	# Nix, whose coat clinks.
@@ -316,18 +321,18 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "What?",
 			"choices": [
-				{"text": "What's Barlow paying you for?", "next": "what"},
+				{"text": "What's Goro paying you for?", "next": "what"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "Nothing.", "next": "bye"},
 			],
 		},
-		"what": {"text": "So nothing happens to his windows. Look at them. Lovely windows. Nothing's happened to them for years.", "choices_from": "menu"},
+		"what": {"text": "So nothing happens to his lanterns. Look at them. Paper. Paper burns so easily. Nothing's happened to them for years.", "choices_from": "menu"},
 		"who": {"text": "{name}. Crown Brask's right hand. His left hand's worse.", "intro": true, "choices_from": "menu"},
 		"bye": {"text": "Good answer."},
 	},
 }
 ## Lines said at large, by event or occasion.
 const CHAT := {
-	"greet": ["Shut the door, you're letting the hive in!", "Evening. Bar's here, trouble's outside.", "In you come. Wipe your feet. On the way out."],
-	"lock_in": ["Bolt's on. This is a private party now.", "Curfew's gone. Nobody's here, alright? Nobody's ever here."],
+	"greet": ["Shut the door, you're letting the hive in!", "Welcome! Bar's here, trouble's outside.", "Come in, come in. Wipe your feet on the way out."],
+	"lock_in": ["Door's bolted. This is a private dinner now.", "It's past curfew. Nobody's here. Nobody was ever here."],
 }

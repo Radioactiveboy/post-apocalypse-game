@@ -1,7 +1,7 @@
 class_name Jukebox
 extends Area3D
-## The Baseline Boozer's jukebox: a Kin in the slot plays its one record that
-## still works, a slow number older than the megablock. While it plays the
+## The Baseline Boozer's jukebox: a Kin in the slot plays the one song left in
+## it, a slow number older than the megablock. While it plays the
 ## game's own music stays down.
 
 const TUNE_DB := -5.0
@@ -24,45 +24,41 @@ func _ready() -> void:
 	_build()
 
 
-## Faces +Z, its back to the wall at the origin.
+## Faces +Z, its back to the wall at the origin: a scuffed black cabinet with
+## a screen, a speaker behind steel bars and light tubes up its corners.
 func _build() -> void:
 	var batch := MeshBatch.new()
-	var wood := BoozerKit.wood(Color(0.9, 0.55, 0.4), 0.35)
-	var chrome := FurnitureKit.bright_metal()
-	batch.bevel_box(wood, Vector3(0.86, 1.0, 0.52), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.5, 0.27)), 0.04)
-	# The arched top.
-	var arch := PackedVector2Array()
-	for i in 17:
-		var a := PI * i / 16.0
-		arch.append(Vector2(cos(a) * 0.43, sin(a) * 0.43))
-	batch.prism(wood, arch, 0.52, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.27)))
-	# Speaker cloth and its chrome slats.
-	batch.box(MegablockKit.flat(Color(0.16, 0.08, 0.05), 1.0), Vector3(0.6, 0.5, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.36, 0.535)), false)
-	for k in 5:
-		batch.box(chrome, Vector3(0.02, 0.5, 0.03), Transform3D(Basis.IDENTITY, Vector3(-0.24 + k * 0.12, 0.36, 0.55)), false)
-	batch.box(chrome, Vector3(0.7, 0.05, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.72, 0.55)), false)
-	batch.box(FurnitureKit.black_iron(), Vector3(0.1, 0.14, 0.03), Transform3D(Basis.IDENTITY, Vector3(0.3, 0.86, 0.54)), false)
+	var iron := FurnitureKit.black_iron()
+	var steel := FurnitureKit.steel()
+	batch.bevel_box(FurnitureKit.gunmetal(), Vector3(0.86, 1.62, 0.48), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.81, 0.25)), 0.03)
+	batch.bevel_box(iron, Vector3(0.74, 0.62, 0.04), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.16, 0.49)), 0.01, false)
+	batch.box(MegablockKit.flat(Color(0.03, 0.03, 0.035), 1.0), Vector3(0.7, 0.52, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.38, 0.49)), false)
+	for k in 9:
+		batch.box(steel, Vector3(0.7, 0.018, 0.03), Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0.0, 0.15 + k * 0.057, 0.505)), false)
+	# The shelf of buttons, and the coin slot.
+	batch.bevel_box(steel, Vector3(0.78, 0.05, 0.16), Transform3D(Basis(Vector3.RIGHT, 0.35), Vector3(0.0, 0.75, 0.53)), 0.01, false)
+	batch.box(steel, Vector3(0.08, 0.13, 0.03), Transform3D(Basis.IDENTITY, Vector3(0.31, 0.66, 0.5)), false)
 	batch.build(self, "Cabinet")
 	var lit := MeshBatch.new()
-	var inner := PackedVector2Array()
-	for i in 17:
-		var a := PI * i / 16.0
-		inner.append(Vector2(cos(a) * 0.29, sin(a) * 0.29))
-	lit.prism(MegablockKit.glow(Color(1.0, 0.72, 0.35), 0.55), inner, 0.01, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.02, 0.535)), false)
-	for i in 12:
-		var a := PI * (i + 0.5) / 12.0
-		var tint := Color(1.0, 0.25, 0.12) if i % 2 == 0 else Color(0.25, 0.85, 0.5)
-		lit.box(MegablockKit.glow(tint, 1.0), Vector3(0.09, 0.05, 0.03), Transform3D(Basis(Vector3.BACK, a + PI / 2.0), Vector3(cos(a) * 0.36, 1.0 + sin(a) * 0.36, 0.535)), false)
+	lit.quad(MegablockKit.window_glow(), Vector2(0.64, 0.5), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.17, 0.513)), Color(0.02, 0.1, 0.13))
+	# The song's levels, frozen since the display stuck.
+	for k in 12:
+		var h := 0.03 + 0.1 * absf(sin(k * 1.9) * cos(k * 0.7))
+		lit.box(MegablockKit.glow(BoozerKit.TEAL, 0.8), Vector3(0.03, h, 0.004), Transform3D(Basis.IDENTITY, Vector3(-0.253 + k * 0.046, 0.95 + h / 2.0, 0.516)), false)
+	for k in 8:
+		lit.box(MegablockKit.glow(BoozerKit.RED if k % 3 == 0 else BoozerKit.PAPER, 1.0), Vector3(0.05, 0.014, 0.05), Transform3D(Basis(Vector3.RIGHT, 0.35), Vector3(-0.3 + k * 0.075, 0.779, 0.54)), false)
 	for side: float in [-1.0, 1.0]:
-		lit.box(MegablockKit.glow(Color(1.0, 0.45, 0.14), 1.0), Vector3(0.05, 0.85, 0.03), Transform3D(Basis.IDENTITY, Vector3(side * 0.37, 0.52, 0.535)), false)
+		lit.box(MegablockKit.glow(BoozerKit.MAGENTA, 0.85), Vector3(0.022, 1.5, 0.022), Transform3D(Basis.IDENTITY, Vector3(side * 0.412, 0.81, 0.497)), false)
+	lit.box(MegablockKit.glow(BoozerKit.MAGENTA, 0.85), Vector3(0.82, 0.022, 0.022), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.57, 0.497)), false)
 	glow = Node3D.new()
 	glow.name = "Glow"
 	add_child(glow)
 	lit.build(glow, "Lamps", false)
-	BoozerKit.text(glow, "BASELINE\nSELECT-O-TONE", Vector3(0.0, 1.1, 0.546), 0.0, 34, Color(0.25, 0.08, 0.04), true, 0.0018)
+	BoozerKit.lettering(glow, "歌", Vector3(-0.17, 1.26, 0.52), 0.0, 0.22, BoozerKit.MAGENTA.lightened(0.35))
+	BoozerKit.text(glow, "ONE KIN\nONE SONG", Vector3(0.12, 1.26, 0.52), 0.0, 40, BoozerKit.TEAL.lightened(0.4), true, 0.0013)
 	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.45, 0.2)
-	light.light_energy = 1.0
+	light.light_color = Color(1.0, 0.3, 0.6)
+	light.light_energy = 1.1
 	light.omni_range = 3.2
 	light.position = Vector3(0.0, 1.1, 1.0)
 	glow.add_child(light)
@@ -87,7 +83,7 @@ func interact(player: Node) -> void:
 	if inventory == null or not inventory.remove("imperial_kin", 1):
 		player.emit_signal("message", "It wants a Kin. You haven't got one.")
 		return
-	player.emit_signal("message", "The needle finds the one record that still plays")
+	player.emit_signal("message", "It clicks through ninety-nine empty slots and finds a song")
 	play()
 
 

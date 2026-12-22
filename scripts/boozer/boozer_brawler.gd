@@ -1,10 +1,10 @@
 class_name BoozerBrawler
 extends Occupant
-## Gorrick, who comes into the Baseline Boozer already drunk and picks
+## Goda, who comes into the Baseline Boozer already drunk and picks
 ## someone to square up to (BoozerEvents, "trouble"). Talk him round, stand
 ## him a drink, or fight him: he hits like a docker and tires like a drunk.
 ## At YIELD_AT of his health he's had enough, gives up and staggers out, so
-## nobody gets killed over a spilt pint unless you really insist.
+## nobody gets killed over a spilt drink unless you really insist.
 
 ## The fight's gone out of him: he's leaving.
 signal yielded
@@ -13,27 +13,27 @@ const UNIT := "boozer_trouble"
 const YIELD_AT := 0.3
 const STAGGER_WALK := 1.15
 const SPEC := {
-	"name": "Gorrick", "role": "Belligerent drunk",
+	"name": "Goda", "role": "Belligerent drunk",
 	"look": {
 		"outfit": ["toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "toigo_ankle_boots_male", "wdg_scruffy_beard"],
 		"top": Color(0.5, 0.36, 0.3), "legs": Color(0.32, 0.3, 0.28), "hair": Color(0.4, 0.3, 0.24),
 		"height": 1.05, "build": 1.2,
 	},
-	"face": {"seed": 8126, "race": "caucasian", "age": 0.5},
+	"face": {"seed": 8126, "race": "asian", "age": 0.5},
 	"voice": {"pitch": 88.0, "vowels": "aou", "rasp": 0.5, "rate": 0.8, "wobble": 0.7},
 	"temper": "fight",
 	"level": 2, "health": 1.0, "damage": 0.85, "speed": 2.9, "cooldown": Vector2(0.9, 1.9), "combo": 0.35,
 	"examine": "Big, red and swaying slightly, like a crane in a crosswind. Loader's shoulders, a split lip that's a day old and knuckles that match it. He's having trouble deciding which of you to look at.",
-	"body": "Gorrick, flat on the boards of the Baseline Boozer. He came in looking for this and he found it.",
-	"loot": {"imperial_kin": 9, "bitter_bottle": 1},
+	"body": "Goda, flat on the floor of the Baseline Boozer. He came in looking for this and he found it.",
+	"loot": {"imperial_kin": 9, "draft_bottle": 1},
 	"wear": {"hands": "knuckle_wraps"},
 	"bribe": 0,
 	"lines": {
-		"break_in": ["Oi. You."], "back": ["You again."], "cower": [], "near": [], "bribe": [],
-		"fight": ["Come on then!", "I'll 'ave you!", "Both of you! I'll 'ave both of you!", "Hold still!"],
+		"break_in": ["You. Yes, you."], "back": ["You again."], "cower": [], "near": [], "bribe": [],
+		"fight": ["Come on! COME ON!", "I load freight! You're not even freight!", "Both of you! I'll take both of you!", "Hold still!"],
 		"hurt": ["Oof!", "That's my good lip!", "Hngh!"],
-		"win": ["An' that's... that's what you get.", "Anyone else? No?"],
-		"yield": ["Alright! Alright. You've 'ad your fun.", "Enough! I'm goin'. I'm goin'."],
+		"win": ["And that's... that's what you get.", "Anyone else? No?"],
+		"yield": ["All right! All right. You win. You always win.", "Enough! I'm going. I'm going."],
 	},
 }
 

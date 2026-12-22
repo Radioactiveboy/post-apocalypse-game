@@ -1,18 +1,30 @@
 class_name BoozerKit
 extends RefCounted
-## Parts for the Baseline Boozer that nothing else in the hive needs: dark
-## planked wood, glasses with drink in them, bottles, frosted pub windows,
-## and the painted and printed lettering.
+## Parts for the Baseline Boozer that nothing else in the hive needs: charred
+## planks, paper lanterns, door curtains, lit lattice screens, Japanese neon
+## and lettering, glasses with drink in them, and bottles.
+##
+## The two Japanese fonts (assets/fonts/) hold only the characters the pub
+## uses, so that they stay small. After writing new ones into scripts/boozer/,
+## run tools/ui/boozer_fonts.py to add them.
 
+const RED := Color(1.0, 0.13, 0.08)
+const MAGENTA := Color(1.0, 0.16, 0.5)
+const TEAL := Color(0.1, 0.85, 0.8)
+const LANTERN := Color(1.0, 0.24, 0.1)
+const PAPER := Color(1.0, 0.72, 0.42)
 const GOLD := Color(0.86, 0.66, 0.28)
 const AMBER := Color(1.0, 0.68, 0.32)
-const OXBLOOD := Color(0.3, 0.075, 0.06)
+const OXBLOOD := Color(0.3, 0.05, 0.06)
+## Heavy block lettering for signs, and a brush hand for cloth and paper.
+const SIGN_FONT := "res://assets/fonts/DelaGothicOne-Boozer.ttf"
+const BRUSH_FONT := "res://assets/fonts/YujiBoku-Boozer.ttf"
 ## What comes over the bar, by drink: the colour in the glass, its head, how
 ## tall the glass is (m).
 const POURS := {
-	"bitter": {"liquid": Color(0.42, 0.19, 0.05), "head": Color(0.86, 0.78, 0.6), "height": 0.15},
-	"stout": {"liquid": Color(0.045, 0.03, 0.025), "head": Color(0.74, 0.62, 0.45), "height": 0.15},
-	"rotgut": {"liquid": Color(0.72, 0.5, 0.14), "height": 0.085},
+	"draft": {"liquid": Color(0.62, 0.34, 0.05), "head": Color(0.86, 0.8, 0.66), "height": 0.15},
+	"sake": {"liquid": Color(0.6, 0.58, 0.46), "height": 0.11},
+	"shochu": {"liquid": Color(0.5, 0.42, 0.2), "height": 0.085},
 	"water": {"liquid": Color(0.45, 0.52, 0.46), "height": 0.15},
 }
 ## How far lettering stands off a chalkboard's middle plane (m).
@@ -63,6 +75,17 @@ static func _wood_texture() -> ImageTexture:
 	return _made["wood_texture"]
 
 
+## Bare concrete that's been mopped, spilt on and mopped again: dark enough
+## and slick enough to hold the lights.
+static func wet_floor() -> StandardMaterial3D:
+	if not _made.has("floor"):
+		var material := MegablockKit.concrete_floor().duplicate() as StandardMaterial3D
+		material.albedo_color = Color(0.4, 0.4, 0.44)
+		material.roughness = 0.38
+		_made["floor"] = material
+	return _made["floor"]
+
+
 static func brass() -> StandardMaterial3D:
 	if not _made.has("brass"):
 		var material := StandardMaterial3D.new()
@@ -73,7 +96,7 @@ static func brass() -> StandardMaterial3D:
 	return _made["brass"]
 
 
-## Clear glass with a bit of shine: pints and tumblers.
+## Clear glass with a bit of shine: tall glasses and tumblers.
 static func clear_glass() -> StandardMaterial3D:
 	if not _made.has("clear"):
 		var material := StandardMaterial3D.new()
@@ -104,7 +127,7 @@ static func _drink(color: Color) -> StandardMaterial3D:
 static func glass(drink: String) -> MeshInstance3D:
 	var key := "glass_" + drink
 	if not _made.has(key):
-		var pour: Dictionary = POURS.get(drink, POURS["bitter"])
+		var pour: Dictionary = POURS.get(drink, POURS["draft"])
 		var h: float = pour["height"]
 		var mesh := ArrayMesh.new()
 		if drink != "":
@@ -150,12 +173,12 @@ static func _lathe(mesh: ArrayMesh, material: Material, profile: PackedVector2Ar
 ## `width` metres.
 static func bottles(batch: MeshBatch, from: Vector3, width: float, count: int, rng: RandomNumberGenerator) -> void:
 	var colors: Array[Color] = [Color(0.2, 0.1, 0.04), Color(0.06, 0.16, 0.09), Color(0.45, 0.3, 0.1), Color(0.3, 0.36, 0.34), Color(0.28, 0.05, 0.05), Color(0.08, 0.14, 0.26)]
-	var labels: Array[Color] = [Color(0.72, 0.66, 0.5), Color(0.5, 0.12, 0.08), Color(0.75, 0.58, 0.2)]
+	var labels: Array[Color] = [Color(0.78, 0.74, 0.62), Color(0.6, 0.08, 0.06), Color(0.8, 0.77, 0.68), Color(0.06, 0.05, 0.06)]
 	for i in count:
 		if rng.randf() < 0.12:
 			continue  # Somebody's drunk it.
 		var at := from + Vector3(width * (i + 0.5) / count + rng.randf_range(-0.012, 0.012), 0.0, rng.randf_range(-0.03, 0.03))
-		var h := rng.randf_range(0.15, 0.21)
+		var h := rng.randf_range(0.17, 0.27)
 		var r := rng.randf_range(0.027, 0.038)
 		var tint := _bottle_glass(colors[rng.randi() % colors.size()])
 		batch.cylinder(tint, r, h, Transform3D(Basis.IDENTITY, at + Vector3.UP * h / 2.0), true, false, 10)
@@ -174,29 +197,132 @@ static func _bottle_glass(color: Color) -> StandardMaterial3D:
 	return _made[key]
 
 
-## A leaded pub window facing +Z of `xform`, lit from behind: small frosted
-## panes in a wooden frame, a few of them coloured.
-static func pub_window(batch: MeshBatch, xform: Transform3D, size: Vector2, light: Color, frame: Material, rng_seed: int) -> void:
+## A lattice screen facing +Z of `xform`, paper lit from behind: close upright
+## bars with a few rails across, and the odd patched or dead sheet of paper.
+static func lattice(batch: MeshBatch, xform: Transform3D, size: Vector2, light: Color, frame: Material, rng_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed
-	var columns := maxi(int(roundf(size.x / 0.3)), 2)
-	var rows := maxi(int(roundf(size.y / 0.34)), 2)
-	var pane := Vector2(size.x / columns, size.y / rows)
+	var columns := maxi(int(roundf(size.x / 0.42)), 1)
+	var rows := maxi(int(roundf(size.y / 0.5)), 2)
+	var sheet := Vector2(size.x / columns, size.y / rows)
 	for column in columns:
 		for row in rows:
-			var color := light * rng.randf_range(0.65, 1.0)
-			if row == rows - 1:
-				color = (Color(0.8, 0.16, 0.08) if column % 2 == 0 else Color(0.16, 0.42, 0.18)) * light.v * 0.8
-			elif rng.randf() < 0.05:
-				color = Color(0.03, 0.025, 0.02)  # Boarded from inside.
-			var at := Vector3((column + 0.5) * pane.x - size.x / 2.0, (row + 0.5) * pane.y - size.y / 2.0, 0.0)
-			batch.quad(MegablockKit.window_glow(), pane, xform * Transform3D(Basis.IDENTITY, at), color)
-	for column in columns + 1:
-		var thick := 0.07 if column in [0, columns] else 0.022
-		batch.box(frame, Vector3(thick, size.y + 0.07, 0.05), xform * Transform3D(Basis.IDENTITY, Vector3(column * pane.x - size.x / 2.0, 0.0, 0.02)), false)
+			var color := light * rng.randf_range(0.6, 1.0)
+			if rng.randf() < 0.07:
+				color = light * 0.12
+			var at := Vector3((column + 0.5) * sheet.x - size.x / 2.0, (row + 0.5) * sheet.y - size.y / 2.0, 0.0)
+			batch.quad(MegablockKit.window_glow(), sheet, xform * Transform3D(Basis.IDENTITY, at), color)
+	var bars := maxi(int(roundf(size.x / 0.105)), 2)
+	for bar in bars + 1:
+		var thick := 0.06 if bar in [0, bars] else 0.02
+		batch.box(frame, Vector3(thick, size.y + 0.06, 0.05), xform * Transform3D(Basis.IDENTITY, Vector3(bar * size.x / bars - size.x / 2.0, 0.0, 0.025)), false)
 	for row in rows + 1:
-		var thick := 0.07 if row in [0, rows] else 0.022
-		batch.box(frame, Vector3(size.x + 0.07, thick, 0.05), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, row * pane.y - size.y / 2.0, 0.02)), false)
+		var thick := 0.06 if row in [0, rows] else 0.025
+		batch.box(frame, Vector3(size.x + 0.06, thick, 0.04), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, row * sheet.y - size.y / 2.0, 0.025)), false)
+
+
+## Paper with a lamp behind it.
+static func lit_paper(color: Color, strength := 1.0) -> StandardMaterial3D:
+	var key := "paper_%s_%.2f" % [color.to_html(), strength]
+	if not _made.has(key):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color.darkened(0.3)
+		material.roughness = 0.9
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = strength
+		_made[key] = material
+	return _made[key]
+
+
+## A ribbed paper lantern hanging from `pos` (its top), `height` tall, with
+## `words` brushed down the front (+Z, turned by `rot_y_deg`) and back.
+static func lantern(parent: Node3D, pos: Vector3, height: float, color: Color, words := "", rot_y_deg := 0.0) -> Node3D:
+	var key := "lantern_" + color.to_html()
+	if not _made.has(key):
+		var mesh := ArrayMesh.new()
+		var paper := PackedVector2Array()
+		var ribs := 9
+		for i in ribs * 2 + 1:
+			# In at every hoop, out between them, over a barrel's curve.
+			var t := float(i) / (ribs * 2)
+			var belly := 0.21 + 0.13 * sin(PI * t)
+			paper.append(Vector2(belly * (1.0 if i % 2 == 1 else 0.955), -0.93 + 0.86 * t))
+		_lathe(mesh, lit_paper(color, 0.9), paper, 20)
+		var cap := FurnitureKit.black_iron()
+		_lathe(mesh, cap, PackedVector2Array([Vector2(0.0, -1.0), Vector2(0.21, -1.0), Vector2(0.21, -0.92), Vector2(0.0, -0.92)]), 20)
+		_lathe(mesh, cap, PackedVector2Array([Vector2(0.0, -0.08), Vector2(0.21, -0.08), Vector2(0.21, 0.0), Vector2(0.0, 0.0)]), 20)
+		_made[key] = mesh
+	var root := Node3D.new()
+	root.name = "Lantern"
+	root.position = pos
+	root.rotation_degrees.y = rot_y_deg
+	parent.add_child(root)
+	var shell := MeshInstance3D.new()
+	shell.mesh = _made[key]
+	shell.scale = Vector3.ONE * height
+	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(shell)
+	if words != "":
+		var size := 0.62 * height / words.length()
+		for side: float in [1.0, -1.0]:
+			lettering(root, words, Vector3(0.0, -height * 0.5, side * height * 0.352), 0.0 if side > 0.0 else 180.0, minf(size, 0.3 * height), Color(0.05, 0.015, 0.01), true, true)
+	return root
+
+
+## Japanese lettering, `size` metres to the character, centred on `pos` and
+## facing `rot_y_deg`; read downward when `upright`. `brush` picks the hand.
+static func lettering(parent: Node3D, words: String, pos: Vector3, rot_y_deg: float, size: float, color: Color, brush := false, upright := false) -> Label3D:
+	var lines := "\n".join(words.split("")) if upright else words
+	var label := text(parent, lines, pos, rot_y_deg, 128, color, true, size / 128.0)
+	label.font = load(BRUSH_FONT if brush else SIGN_FONT)
+	if upright:
+		# The fonts leave nearly half a character between lines.
+		label.line_spacing = 128.0 - label.font.get_height(128)
+	return label
+
+
+## Lettering in neon. The bloom gives it its halo, so it's only a little
+## paler than its colour.
+static func neon(parent: Node3D, words: String, pos: Vector3, rot_y_deg: float, size: float, color: Color, upright := false) -> Label3D:
+	return lettering(parent, words, pos, rot_y_deg, size, color.lerp(Color.WHITE, 0.18), false, upright)
+
+
+## A split door curtain hung from the middle of its rod at `xform`, facing
+## +Z: `words` go one character to a panel.
+static func noren(parent: Node3D, batch: MeshBatch, xform: Transform3D, size: Vector2, words: String, cloth: Color, ink: Color) -> void:
+	var panels := words.length()
+	var width := size.x / panels
+	var strips := 6
+	var material := FurnitureKit.cloth(cloth)
+	batch.rod(FurnitureKit.black_iron(), 0.018, xform * Vector3(-size.x / 2.0 - 0.1, 0.0, 0.0), xform * Vector3(size.x / 2.0 + 0.1, 0.0, 0.0), true)
+	for panel in panels:
+		var left := panel * width - size.x / 2.0 + 0.012
+		var step := (width - 0.024) / strips
+		for strip in strips:
+			# Hangs in soft folds, deeper toward the hem.
+			var a := _fold(panel, strip)
+			var b := _fold(panel, strip + 1)
+			var x0 := left + strip * step
+			var top_a := Vector3(x0, 0.0, 0.0)
+			var top_b := Vector3(x0 + step, 0.0, 0.0)
+			var low_a := Vector3(x0, -size.y, a)
+			var low_b := Vector3(x0 + step, -size.y, b)
+			batch.triangle(material, low_a, low_b, top_b, xform)
+			batch.triangle(material, low_a, top_b, top_a, xform)
+		var face := xform * Vector3(left + width / 2.0, -size.y * 0.5, 0.04)
+		lettering(parent, words[panel], face, rad_to_deg(xform.basis.get_euler().y), width * 0.62, ink, true)
+
+
+static func _fold(panel: int, strip: int) -> float:
+	return 0.028 * sin(strip * 1.35 + panel * 2.1)
+
+
+## A paper menu slip on a wall: its words downward, the price at the foot.
+static func slip(parent: Node3D, batch: MeshBatch, pos: Vector3, rot_y_deg: float, words: String, tone: Color) -> void:
+	var out := Basis(Vector3.UP, deg_to_rad(rot_y_deg))
+	batch.quad(MegablockKit.flat(tone, 0.95), Vector2(0.13, 0.5), Transform3D(out, pos))
+	lettering(parent, words, pos + out * Vector3(0.0, 0.0, 0.006), rot_y_deg, minf(0.095, 0.44 / words.length()), Color(0.06, 0.03, 0.02), true, true)
 
 
 ## Lettering at `pos`, facing `rot_y_deg`. `glow` false lets the lights fall on it.
@@ -216,8 +342,9 @@ static func text(parent: Node3D, words: String, pos: Vector3, rot_y_deg: float, 
 	return label
 
 
-## An A-board with `words` chalked on the side facing +Z of it.
-static func chalkboard(parent: Node3D, pos: Vector3, rot_y_deg: float, words: String) -> void:
+## An A-board with `words` chalked on the side facing +Z of it, under a
+## `heading` in Japanese.
+static func chalkboard(parent: Node3D, pos: Vector3, rot_y_deg: float, words: String, heading := "") -> void:
 	var board := GrimeKit.model(parent, "standing_chalkboard_01", Vector3.ZERO)
 	if board == null:
 		return
@@ -227,6 +354,10 @@ static func chalkboard(parent: Node3D, pos: Vector3, rot_y_deg: float, words: St
 	var chalk := text(board, words, Vector3(0.0, feet.y * 0.56, feet.z * 0.44 + CHALK_CLEAR), 0.0, 44, Color(0.86, 0.85, 0.8), true, 0.0024)
 	chalk.name = "Chalk"
 	chalk.rotation.x = -slope
+	if heading != "":
+		chalk.position += Vector3(0.0, -0.1, 0.1 * tan(slope))
+		var top := lettering(board, heading, Vector3(0.0, feet.y * 0.83, feet.z * 0.17 + CHALK_CLEAR), 0.0, 0.17, Color(0.95, 0.35, 0.28), true)
+		top.rotation.x = -slope
 	# Measured where it was made, then put in its place.
 	board.position = pos
 	board.rotation_degrees.y = rot_y_deg

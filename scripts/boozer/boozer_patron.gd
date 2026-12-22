@@ -2,7 +2,7 @@ class_name BoozerPatron
 extends Npc
 ## Somebody in the Baseline Boozer: an Npc who can sit down and drink
 ## (DrinkerPose), says things now and then, and can be examined as well as
-## talked to (NpcActionMenu). Barlow behind the bar and the people who come
+## talked to (NpcActionMenu). Goro behind the bar and the people who come
 ## in and out for BoozerEvents are patrons too, without a seat.
 ##
 ## Someone on a bar stool swivels to face whoever they're talking to, with

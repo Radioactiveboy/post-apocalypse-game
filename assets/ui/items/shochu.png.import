@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4gx3y43crvt"
-path="res://.godot/imported/rotgut.png-ea5e9a003eccfdaf9bb986ee1de1a9c7.ctex"
+uid="uid://c88vgu8aq0as1"
+path="res://.godot/imported/shochu.png-4b0f5da7054cbcaa5dd77a86ff925799.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/items/rotgut.png"
-dest_files=["res://.godot/imported/rotgut.png-ea5e9a003eccfdaf9bb986ee1de1a9c7.ctex"]
+source_file="res://assets/ui/items/shochu.png"
+dest_files=["res://.godot/imported/shochu.png-4b0f5da7054cbcaa5dd77a86ff925799.ctex"]
 
 [params]
 

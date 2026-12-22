@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wjes5rmsg2wc"
-path="res://.godot/imported/bitter_bottle.png-8cb23aaa123f33af84b09216cedb736a.ctex"
+uid="uid://c0c2whi026jb"
+path="res://.godot/imported/draft_bottle.png-5d4b589de0b86f7c864f4c8d6792582f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/items/bitter_bottle.png"
-dest_files=["res://.godot/imported/bitter_bottle.png-8cb23aaa123f33af84b09216cedb736a.ctex"]
+source_file="res://assets/ui/items/draft_bottle.png"
+dest_files=["res://.godot/imported/draft_bottle.png-5d4b589de0b86f7c864f4c8d6792582f.ctex"]
 
 [params]
 

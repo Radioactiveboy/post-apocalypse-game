@@ -1,6 +1,6 @@
 class_name Tipsy
 extends CanvasLayer
-## What drink does to the player: SurvivalStats.drunk (about one per pint)
+## What drink does to the player: SurvivalStats.drunk (about one per draft)
 ## makes the picture sway and double (shaders/tipsy.gdshader) and the camera
 ## roll, wearing off as they sober up. It follows the "screen effects"
 ## setting, so it can be turned down or off with the rest.

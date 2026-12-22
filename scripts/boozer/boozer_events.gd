@@ -3,13 +3,13 @@ extends Node
 ## What happens in the Baseline Boozer while you're in it. Every so often
 ## (GAP), when the player isn't in the middle of talking or trading, one of
 ## EVENTS happens, never the same one twice running:
-##   round      Barlow rings the bell: a pint on the house for everyone
+##   round      Goro rings the bell: a draft on the house for everyone
 ##   power      the lights go out for a bit
-##   darts      Vosk and Teller's scoring dispute comes to blows
-##   trouble    Gorrick comes in and squares up to you (BoozerBrawler)
+##   darts      Vosk and Jun's scoring dispute comes to blows
+##   trouble    Goda comes in and squares up to you (BoozerBrawler)
 ##   song       the room gets up a song
 ##   fence      Nix comes in with a coat full of things to sell
-##   collector  the Kings call for Barlow's protection money
+##   collector  the Kings call for Goro's protection money
 ##   rat        something runs across the floor
 ## In between, people mutter to themselves and play darts.
 
@@ -18,17 +18,17 @@ const FIRST := Vector2(18.0, 30.0)
 const GAP := Vector2(35.0, 65.0)
 const REMARK_GAP := Vector2(7.0, 15.0)
 const DART_GAP := Vector2(3.5, 6.5)
-## How long Nix hangs about, and Gorrick waits for an answer.
+## How long Nix hangs about, and Goda waits for an answer.
 const FENCE_STAY := 50.0
 const PATIENCE := 14.0
 const DOOR := Vector3(BaselineBoozer.DOOR_X, 0.05, -0.75)
-const SONG := ["Oh the lifts go up and the lifts go down,", "And the lifts have never been mended,", "So we'll drink our fill at the bottom of the hill,", "Where the building work was ended!"]
+const SONG := ["The Prince lives high where the air is clean,", "And the rain comes down to me, boys,", "It's been through the pipes and the cooling machines,", "So we drink it down as sake!"]
 
 const NIX := {
 	"id": "boozer_nix", "name": "Nix", "role": "Man in a coat", "dialogue": "boozer_fence", "idle": "Idle_Check_Watch",
 	"examine": "The coat clinks when he breathes. He's standing so as to be able to see both the door and your pockets.",
 	"face": {"seed": 7717, "race": "caucasian", "age": 0.32},
-	"look": {"outfit": ["male_casualsuit01", "shoes02", "fedora01"], "top": Color(0.4, 0.38, 0.3), "hat": Color(0.3, 0.28, 0.24), "hair": Color(0.4, 0.35, 0.3), "height": 0.97, "build": 0.94, "gear": [["scarf", Color(0.22, 0.3, 0.22)]]},
+	"look": {"outfit": ["male_casualsuit01", "shoes02"], "top": Color(0.4, 0.38, 0.3), "hat": Color(0.3, 0.28, 0.24), "hair": Color(0.4, 0.35, 0.3), "height": 0.97, "build": 0.94, "gear": [["scarf", Color(0.22, 0.3, 0.22)]]},
 	"voice": {"pitch": 140.0, "vowels": "eia", "rasp": 0.2, "rate": 1.4},
 }
 const COLLECTOR := {
@@ -51,7 +51,7 @@ var _dart_turn := 0
 var _stuck: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 var _trouble: BoozerBrawler
-## What the player said to Gorrick: "", or an answer_trouble() answer.
+## What the player said to Goda: "", or an answer_trouble() answer.
 var _answer := ""
 
 
@@ -144,14 +144,14 @@ func _raise_glasses(seconds := 2.0) -> void:
 
 func _round() -> void:
 	BoozerKit.sound(pub, "bar_bell", Vector3(-1.3, 2.0, -9.7), 2.0, false, 30.0)
-	pub.landlord.say(["Depot 7 lost! Drinks on the house!", "It's somebody's birthday! It's bound to be! On the house!", "The Union's paid up! One each, on me!"].pick_random(), 4.0)
+	pub.landlord.say(["Depot 7 lost! Drinks on the house!", "It must be somebody's birthday! On the house!", "The Union finally paid! One each, on me! Kanpai!"].pick_random(), 4.0)
 	await pub.wait(1.4)
 	BoozerKit.sound(pub, "cheer", Vector3(1.0, 1.6, -4.5), 0.0, false, 30.0)
 	_raise_glasses(2.4)
 	var stats: SurvivalStats = pub.player().get("stats")
 	if pub.waiting() < BaselineBoozer.MAX_SERVED and not DialogueState.has_flag(BaselineBoozer.FLAG_CUT_OFF) and stats and not stats.dead:
-		await pub.pour("bitter")
-		_tell("There's a pint on the bar with your name on it")
+		await pub.pour("draft")
+		_tell("There's a draft on the bar with your name on it")
 	await pub.wait(3.0)
 
 
@@ -176,7 +176,7 @@ func _power_cut() -> void:
 	if was_playing:
 		pub.jukebox.play()
 	await pub.wait(1.0)
-	pub.landlord.say(["And who's moved the till? Put it back.", "There. Paid the bill, didn't I. Eventually."].pick_random())
+	pub.landlord.say(["And who's moved the till? Put it back.", "There. I did pay that bill. Eventually."].pick_random())
 	await pub.wait(2.0)
 
 
@@ -187,7 +187,7 @@ func _power(on: bool) -> void:
 
 
 func _song() -> void:
-	var singers: Array[BoozerPatron] = [pub.patron("boozer_tam"), pub.patron("boozer_dorn"), pub.patron("boozer_odd"), pub.patron("boozer_lenk")]
+	var singers: Array[BoozerPatron] = [pub.patron("boozer_tamaki"), pub.patron("boozer_dorn"), pub.patron("boozer_odd"), pub.patron("boozer_renji")]
 	for i in SONG.size():
 		singers[i].say(SONG[i], 3.2)
 		if i == SONG.size() - 1:
@@ -219,16 +219,16 @@ func _rat() -> void:
 			run.tween_interval(0.7)
 	run.tween_callback(rat.queue_free)
 	await pub.wait(0.9)
-	pub.patron("boozer_teller").say("RAT!")
+	pub.patron("boozer_jun").say("RAT!")
 	await pub.wait(1.3)
-	pub.landlord.say(["That's not a rat, that's the cat.", "He's paid up till Friday. Leave him be.", "Kitchen's closed!"].pick_random())
+	pub.landlord.say(["That's not a rat, that's the special.", "Leave it. It drinks less than you do.", "Kitchen's closed!"].pick_random())
 	await pub.wait(2.2)
 
 
 # --- Darts ------------------------------------------------------------------------------
 
 func _players() -> Array[BoozerPatron]:
-	return [pub.patron("boozer_vosk"), pub.patron("boozer_teller")]
+	return [pub.patron("boozer_vosk"), pub.patron("boozer_jun")]
 
 
 func _throw_dart() -> void:
@@ -267,9 +267,9 @@ func _darts_brawl() -> void:
 	var pair := _players()
 	if pair[0].in_conversation or pair[1].in_conversation:
 		return
-	pair[0].say("That was on the wire and you KNOW it was on the wire.")
+	pair[0].say("That was on the line and you KNOW it was on the line.")
 	await pub.wait(2.6)
-	pair[1].say("I'll put YOU on the wire.")
+	pair[1].say("I'll put YOU on the line.")
 	await pub.wait(2.0)
 	pair[0].face(pair[1].global_position)
 	pair[1].face(pair[0].global_position)
@@ -283,9 +283,9 @@ func _darts_brawl() -> void:
 		other.mutter(2)
 		if blow == 2:
 			BoozerKit.sound(pub, "glass_smash", Vector3(-3.2, 0.2, -5.6), 0.0, false, 25.0)
-			pub.patron("boozer_dorn").say("Fiver on the little one!")
+			pub.patron("boozer_dorn").say("Five Kin on the little one!")
 		await pub.wait(0.65)
-	pub.landlord.say("OI! Outside or pack it in! I've got the MALLET!", 4.0)
+	pub.landlord.say("ENOUGH! Outside, or I fetch the iron bar!", 4.0)
 	await pub.wait(1.6)
 	pair[0].settle_gently()
 	pair[1].settle_gently()
@@ -332,7 +332,7 @@ func _fence() -> void:
 	await _walk(nix, Vector3(-4.4, 0.0, -2.4))
 	nix.home_look = Vector3(-1.0, 1.0, -2.5)
 	nix.face(pub.to_global(nix.home_look))
-	nix.say("Psst. Evening. Anyone after anything?")
+	nix.say("Psst. Anybody need anything? Anything at all?")
 	var left := FENCE_STAY
 	while left > 0.0 or _busy():
 		await pub.wait(1.0)
@@ -351,7 +351,7 @@ func _collector() -> void:
 		await pub.wait(0.5)
 	rusk.face(pub.landlord.global_position)
 	await pub.wait(0.6)
-	rusk.say("End of the week, Barlow.")
+	rusk.say("End of the week, Goro.")
 	await pub.wait(3.2)
 	pub.landlord.say("It's the middle of the week, Rusk.")
 	await pub.wait(3.2)
@@ -388,12 +388,12 @@ func answer_trouble(answer: String) -> String:
 func _trouble_comes() -> void:
 	_answer = ""
 	_trouble = BoozerBrawler.new()
-	_trouble.name = "Gorrick"
+	_trouble.name = "Goda"
 	_trouble.position = DOOR
 	pub.add_child(_trouble)
 	_trouble.dialogue_id = "boozer_trouble"
-	_trouble.say("Evenin' all! Who wants it?", 3.0)
-	pub.landlord.say("Oh, here we go.")
+	_trouble.say("Good EVENING! Who wants it?", 3.0)
+	pub.landlord.say("Not tonight, Goda. Please.")
 	var player := pub.player()
 	# Heads for wherever you are, and stops in front of you.
 	for tick in 48:
@@ -405,7 +405,7 @@ func _trouble_comes() -> void:
 	if _still_here() and not _trouble.is_fighting():
 		_trouble.stagger_to(_trouble.global_position)
 		_trouble.face(player.global_position)
-		_trouble.say("Oi. You. You're in my spot.")
+		_trouble.say("You. Yes, you. You're in my spot.")
 	var patience := PATIENCE
 	while _still_here() and patience > 0.0 and _answer == "" and not _trouble.is_fighting():
 		await pub.wait(0.25)
@@ -425,7 +425,7 @@ func _trouble_comes() -> void:
 		"bored":
 			_trouble.say("Not even worth it. Look at you. All of you.")
 		"drink":
-			_trouble.say("'E's a good'un, this one!")
+			_trouble.say("This one's all right! THIS one's all right!")
 			await pub.wait(2.0)
 	if _trouble.is_fighting():
 		await _fight_it_out(player)
@@ -445,7 +445,7 @@ func _fight_it_out(player: Node3D) -> void:
 	pub.patron("boozer_dorn").say("FIGHT!")
 	pub.patron("boozer_odd").say("WHERE?")
 	await pub.wait(1.5)
-	pub.landlord.say("Mind the glasses!")
+	pub.landlord.say("Mind the lanterns!")
 	var won := false
 	while _still_here() and _trouble.is_fighting():
 		await pub.wait(0.25)
@@ -458,10 +458,10 @@ func _fight_it_out(player: Node3D) -> void:
 	if _trouble.stats.dead:
 		pub.landlord.say("...You've killed him. On my FLOOR.")
 	else:
-		pub.landlord.say("Out, Gorrick! And you: one on the house. Don't make a habit of it.")
+		pub.landlord.say("Out, Goda! And you: one on the house. Don't make it a habit.")
 		var stats: SurvivalStats = player.get("stats")
 		if stats and not stats.dead and pub.waiting() < BaselineBoozer.MAX_SERVED:
-			pub.pour("bitter")
+			pub.pour("draft")
 
 
 ## In the room, on his feet.

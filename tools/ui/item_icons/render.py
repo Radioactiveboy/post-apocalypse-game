@@ -1488,7 +1488,7 @@ def glass_bottle(name: str, prof, fill: float, glass, liquid, label_path: str, l
     return objs
 
 
-def build_bitter_bottle(paths):
+def build_draft_bottle(paths):
     r, h = 0.034, 0.2
     prof = [(0.0, 0.003), (0.024, 0.0), (0.031, 0.002), (r, 0.009)]
     prof += [(r, 0.009 + 0.101 * i / 20) for i in range(1, 21)]
@@ -1496,17 +1496,17 @@ def build_bitter_bottle(paths):
     prof += [(0.0128, 0.17), (0.0124, h - 0.014), (0.0145, h - 0.012), (0.0145, h - 0.006), (0.0128, h - 0.003)]
     crimp = [(0.0, h + 0.003), (0.0125, h + 0.002), (0.0148, h - 0.001), (0.0158, h - 0.007)]
     cap = (crimp, painted_metal("Crown", (0.42, 0.06, 0.03), 0.25, 0.3, 160.0))
-    return glass_bottle("Bitter", prof, 0.162, (0.42, 0.17, 0.04), (0.5, 0.2, 0.05), paths["bitter_label"], (0.026, 0.1), cap, 10), dict(azimuth=0, elevation=12)
+    return glass_bottle("Draft", prof, 0.162, (0.42, 0.17, 0.04), (0.5, 0.2, 0.05), paths["draft_label"], (0.026, 0.1), cap, 10), dict(azimuth=0, elevation=12)
 
 
-def build_rotgut(paths):
+def build_shochu(paths):
     r, h = 0.042, 0.155
     prof = [(0.0, 0.004), (0.03, 0.0), (0.039, 0.003), (r, 0.012)]
     prof += [(r, 0.012 + 0.078 * i / 16) for i in range(1, 17)]
     prof += [(r - (r - 0.0145) * math.sin(math.pi / 2 * i / 14) ** 1.6, 0.09 + 0.026 * i / 14) for i in range(1, 15)]
     prof += [(0.014, 0.125), (0.014, h - 0.014), (0.0175, h - 0.012), (0.0175, h - 0.004), (0.0145, h - 0.002)]
     rag = ([(0.0, h + 0.018), (0.0105, h + 0.017), (0.0132, h + 0.012), (0.0125, h - 0.002), (0.0118, h - 0.012)], leather("Cork", (0.36, 0.22, 0.12), (0.55, 0.4, 0.25), 0.85, 0.6))
-    return glass_bottle("Rotgut", prof, 0.1, (0.86, 0.93, 0.84), (0.85, 0.42, 0.08), paths["rotgut_label"], (0.03, 0.074), rag, -9), dict(azimuth=0, elevation=14)
+    return glass_bottle("Shochu", prof, 0.1, (0.86, 0.93, 0.84), (0.85, 0.42, 0.08), paths["shochu_label"], (0.03, 0.074), rag, -9), dict(azimuth=0, elevation=14)
 
 
 def build_bandage_roll(paths):
@@ -1955,8 +1955,8 @@ BUILDERS = {
     "noodle_bowl": build_noodle_bowl,
     "ration_bar": build_ration_bar,
     "kaff_can": build_kaff_can,
-    "bitter_bottle": build_bitter_bottle,
-    "rotgut": build_rotgut,
+    "draft_bottle": build_draft_bottle,
+    "shochu": build_shochu,
     "bandage_roll": build_bandage_roll,
     "wrist_chrono": build_wrist_chrono,
     "data_slate": build_data_slate,

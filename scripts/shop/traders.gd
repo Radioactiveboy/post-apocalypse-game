@@ -32,19 +32,19 @@ const DEFS := {
 		"closed": "Pot's off, shutter's down. Curfew. Come back at first shift.",
 	},
 	# Over the bar at the Baseline Boozer, and the man who sidles in (BoozerEvents).
-	"barlow": {
+	"goro": {
 		"title": "The Baseline Boozer",
-		"kicker": "Off-sales",
-		"keeper": "Barlow",
-		"stock": {"bitter_bottle": -1, "rotgut": 5, "ration_bar": 6, "canned_food": 3, "water": 4},
+		"kicker": "Bottles and tins to go",
+		"keeper": "Goro",
+		"stock": {"draft_bottle": -1, "shochu": 5, "ration_bar": 6, "canned_food": 3, "water": 4},
 		"markup": 1.0,
 		"buys": ["food", "drink"],
 		"rate": 0.5,
-		"greeting": "Bottles to take out. Drink them on my step and I'll charge you rent.",
-		"bought": ["Bring the empty back. Half a Kin off.", "Mind how you go.", "Don't open it near a flame. Either of them."],
-		"sold": ["I can shift that.", "Goes behind the bar, that does.", "Fair enough."],
-		"refuse": "It's a pub. If I can't pour it or fry it, I don't want it.",
-		"broke": "No slate. The last slate's still on the wall, with his teeth.",
+		"greeting": "Bottles to carry out. Drink them on my step and I'll charge you rent.",
+		"bought": ["Bring the empty back. Half a Kin off.", "Walk safe.", "Don't open it near a flame. Either of them."],
+		"sold": ["I can use that.", "That goes on the shelf.", "Fair."],
+		"refuse": "This is a bar. If I can't pour it or grill it, I don't want it.",
+		"broke": "No credit. The last one who asked is still on the barred list.",
 		"closed": "Bar's shut.",
 	},
 	"boozer_fence": {

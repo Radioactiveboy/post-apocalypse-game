@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 RAW = "/tmp/item-icons-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "items")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
-ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "bitter_bottle", "rotgut", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter", "kronos", "kings_dues", "cable_loom",
+ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "draft_bottle", "shochu", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter", "kronos", "kings_dues", "cable_loom",
          "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots",
          "shiv", "lead_pipe", "meat_cleaver", "pipe_wrench", "nail_bat", "scaffold_pole"]
 NAMES = {
@@ -29,8 +29,8 @@ NAMES = {
     "noodle_bowl": "Synth noodles",
     "ration_bar": "Ration bar",
     "kaff_can": "Can of kaff",
-    "bitter_bottle": "Bottled bitter",
-    "rotgut": "Foundry rotgut",
+    "draft_bottle": "Bottled Baseline",
+    "shochu": "Foundry shochu",
     "bandage_roll": "Bandage roll",
     "wrist_chrono": "Wrist chrono",
     "data_slate": "Data-slate",

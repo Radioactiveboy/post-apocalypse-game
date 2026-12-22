@@ -235,35 +235,36 @@ python3 tools/audio/sub_rat_sounds.py
 
 ## The Baseline Boozer
 
-A pub at the end of the south concourse, past the Pawn Brokers. The front
+A neon-lit izakaya at the end of the south concourse, past the Pawn Brokers.
+The front
 (`scripts/boozer/boozer_front.gd`, `BoozerFront`) takes shop slot 7, and its
 door loads the inside as its own area (`BaselineBoozer`). It stays open
 through curfew as a lock-in.
 
-Barlow keeps the bar. Order in his conversation, and he pours it and stands
+Goro keeps the bar. Order in his conversation, and he pours it and stands
 it in front of you (`ServedDrink`); press E to drink it.
 
 | Drink | Kin | Does |
 |---|---|---|
-| Baseline Bitter | 2 | Water, a little food |
-| Sump Stout | 3 | Water and more food |
-| Foundry Rotgut | 4 | Heals, but dries you out, and it's strong |
+| Baseline Draft | 2 | Water, a little food |
+| Vat Sake | 3 | Water and more food |
+| Foundry Shochu | 4 | Heals, but dries you out, and it's strong |
 | Reclaimed water | 1 | Water, and sobers you up a little |
 
 Drink adds to `SurvivalStats.drunk`, which wears off at one drink every 80
 seconds. `Tipsy` sways and doubles the picture to match, scaled by the screen
-effects setting. After about five Barlow stops serving you. He also sells
-bottles and food to take away (`Traders`, "barlow").
+effects setting. After about five Goro stops serving you. He also sells
+bottles and food to take away (`Traders`, "goro").
 
 The regulars (`BoozerPatron`) can all be talked to and examined. They sit and
 drink with `DrinkerPose`, a skeleton modifier, as there are no sitting or
-drinking clips. Lenk will throw dice against you for 2, 5 or 10 Kin; his dice
+drinking clips. Renji will throw dice against you for 2, 5 or 10 Kin; his dice
 aren't quite straight. The jukebox (`Jukebox`) takes 1 Kin.
 
 `BoozerEvents` starts something every 35 to 65 seconds, unless you're in a
 conversation or a menu: a round on the house, a power cut, a fight over the
 darts, a sing-song, a rat, the Kings' collector, Nix selling out of his coat,
-or Gorrick (`BoozerBrawler`), who squares up to you. Buy him a drink, talk him
+or Goda (`BoozerBrawler`), who squares up to you. Buy him a drink, talk him
 round or fight him; he gives up when he's had enough. To add an event, give it
 a weight in `EVENTS` and a branch in `run()`.
 
@@ -272,6 +273,11 @@ What everyone says is in `BoozerLines`. The sounds are made by a script:
 ```sh
 python3 tools/audio/boozer_sounds.py assets/audio/boozer
 ```
+
+The Japanese on its signs and menus uses two fonts cut down to just the
+characters needed, because the engine's own font has none on the web. After
+writing new Japanese in `scripts/boozer/`, run `tools/ui/boozer_fonts.py` (its
+header says how) or the new characters won't show.
 
 ## Character menu
 

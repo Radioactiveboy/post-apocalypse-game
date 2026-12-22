@@ -1,14 +1,14 @@
 """Renders the Baseline Boozer's sounds to Ogg Vorbis files.
 
     pub_murmur       a room of people talking over each other (loops)
-    jukebox          the jukebox's one record: a slow shuffle on a worn-out
-                     electric piano, bass and brushes (loops)
+    jukebox          the jukebox's one song: a koto over slow synth chords,
+                     sub bass and a machine beat (loops)
     glass_clink_1..3 glasses knocked together or set down on the bar
     glass_smash      one that didn't make it
-    pour             a pint pulled, the note rising as the glass fills
+    pour             a drink poured, the note rising as the glass fills
     gulp             a long swallow and the breath after it
     bar_bell         the brass bell over the bar
-    cheer            the whole pub at once
+    cheer            the whole room at once
     dice_roll        two dice out of a tin cup onto the table
     dart_1..3        a dart going into the board
     power_down       the lights and the coolers dying
@@ -16,6 +16,7 @@
 
     pip install numpy scipy
     python3 tools/audio/boozer_sounds.py assets/audio/boozer
+    python3 tools/audio/boozer_sounds.py assets/audio/boozer jukebox  # just that
 """
 
 import sys
@@ -220,74 +221,121 @@ def key(midi: float) -> float:
 	return 440.0 * 2 ** ((midi - 69) / 12)
 
 
-def piano(midi: float, length: float, touch: float) -> np.ndarray:
-	"""A tine electric piano with a tired tremolo."""
-	t = secs(int((length + 0.35) * SR))
-	f = key(midi) * RNG.uniform(0.998, 1.002)
-	mod = np.sin(2 * np.pi * f * t) * np.exp(-t / 0.5) * (0.5 + touch)
-	bell = np.sin(2 * np.pi * f * 7.0 * t) * np.exp(-t / 0.06) * 0.12 * touch
-	out = np.sin(2 * np.pi * f * t + mod) + bell
-	env = np.minimum(t / 0.004, 1.0) * np.exp(-t / (0.9 + 30 / f * 6)) * np.clip((length + 0.35 - t) / 0.3, 0, 1)
-	return out * env * touch * (1.0 + 0.22 * np.sin(2 * np.pi * 4.6 * t))
+def koto(midi: float, length: float, touch: float, bend: float = 0.0) -> np.ndarray:
+	"""A plucked string (Karplus-Strong), with an optional press on the string
+	after the pluck that raises it by `bend` semitones."""
+	n = int(length * SR)
+	hold = 0.42
+	period = SR / key(midi) - hold  # The loop's filter adds the rest.
+	size = int(period)
+	pluck = RNG.uniform(-1, 1, size)
+	# A soft pluck is a duller one, and plucking near the end thins it.
+	pluck = lowpass(np.tile(pluck, 3), 1800 + 5200 * touch, 1)[size:size * 2]
+	pluck -= 0.7 * np.roll(pluck, max(size // 6, 1))
+	# The string as a comb filter with a gentle low-pass in its loop.
+	frac = period - size
+	loss = 0.996 if midi < 70 else 0.9935
+	x = np.zeros(n)
+	x[:size] = pluck
+	a = np.zeros(size + 3)
+	a[0] = 1.0
+	for k, g in enumerate(((1 - hold) * (1 - frac), (1 - hold) * frac + hold * (1 - frac), hold * frac)):
+		a[size + k] -= loss * g
+	out = signal.lfilter([1.0], a, x)
+	t = secs(n)
+	if bend:
+		press = bend * np.clip((t - 0.16) / 0.12, 0, 1) + 0.18 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.35) / 0.3, 0, 1)
+		at = np.cumsum(2 ** (press / 12)) - 1
+		out = np.interp(at, np.arange(n), out, right=0.0)
+	out += np.pad(thump(0.04, 320, 0.008), (0, max(n - int(0.04 * SR), 0)))[:n] * 0.2 * touch
+	return out * touch * np.clip((length - t) / 0.2, 0, 1) / (np.max(np.abs(out)) + 1e-9)
 
 
-def upright(midi: float, length: float) -> np.ndarray:
-	t = secs(int((length + 0.1) * SR))
+def pad(notes: list[int], length: float) -> np.ndarray:
+	"""A slow bank of detuned saws, opening and closing."""
+	t = secs(int((length + 1.4) * SR))
+	out = np.zeros(len(t))
+	for note in notes:
+		for cents in (-9, -3, 4, 10):
+			f = key(note + cents / 100.0)
+			out += 1.0 - 2.0 * ((f * t + RNG.uniform()) % 1.0)
+	dark = lowpass(out, 420, 2)
+	bright = lowpass(out, 1300, 2)
+	swell = np.sin(np.pi * np.clip(t / (length + 1.4), 0, 1)) ** 2
+	env = np.minimum(t / 1.1, 1.0) * np.clip((length + 1.4 - t) / 1.4, 0, 1)
+	return (dark * (1 - swell) + bright * swell) * env / len(notes)
+
+
+def sub(midi: float, length: float) -> np.ndarray:
+	t = secs(int(length * SR))
 	f = key(midi)
-	out = np.sin(2 * np.pi * f * t) + 0.45 * np.sin(4 * np.pi * f * t) * np.exp(-t / 0.25) + 0.2 * np.sin(6 * np.pi * f * t) * np.exp(-t / 0.1)
-	return out * np.minimum(t / 0.008, 1.0) * np.exp(-t / 0.7) * np.clip((length + 0.1 - t) / 0.1, 0, 1)
+	out = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(4 * np.pi * f * t) + 0.12 * np.sin(6 * np.pi * f * t)
+	return out * np.minimum(t / 0.02, 1.0) * np.clip((length - t) / 0.25, 0, 1)
 
 
-def brush(length: float, accent: float) -> np.ndarray:
-	x = bandpass(noise(length), 1800, 7500)
-	t = secs(len(x))
-	return x * np.minimum(t / 0.02, 1.0) * np.exp(-t / (length * 0.35)) * accent
+def kick() -> np.ndarray:
+	t = secs(int(0.4 * SR))
+	f = 46 + 90 * np.exp(-t / 0.03)
+	return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.13)
+
+
+def snare() -> np.ndarray:
+	t = secs(int(0.5 * SR))
+	return bandpass(noise(0.5), 700, 5200)[:len(t)] * np.exp(-t / 0.09) + np.sin(2 * np.pi * 185 * t) * np.exp(-t / 0.05) * 0.5
+
+
+def hat(open_: bool) -> np.ndarray:
+	x = highpass(noise(0.16), 6500)
+	return x * np.exp(-secs(len(x)) / (0.05 if open_ else 0.016))
 
 
 def jukebox() -> np.ndarray:
-	"""Twelve bars of slow shuffle in C minor, twice round."""
-	beat = 60.0 / 74.0
-	third = beat / 3.0
-	bars = ["Cm", "Cm", "Cm", "Cm", "Fm", "Fm", "Cm", "Cm", "Ab", "G", "Cm", "G"]
-	roots = {"Cm": 36, "Fm": 41, "Ab": 44, "G": 43}
-	chords = {"Cm": [58, 63, 67, 70], "Fm": [56, 60, 63, 67], "Ab": [56, 60, 63, 66], "G": [55, 59, 65, 68]}
-	total = beat * 4 * len(bars) * 2
-	out = np.zeros(int(round(total * SR)))
-	scale = [60, 63, 65, 66, 67, 70, 72, 75]
-	at_scale = 4
+	"""Sixteen slow bars in the In scale on D (D Eb G A Bb): a koto tune
+	twice, the second time an octave up with an echo."""
+	beat = 60.0 / 70.0
+	chords = [[50, 57, 62], [51, 58, 62], [43, 58, 62], [45, 57, 64], [50, 57, 62], [46, 58, 65], [51, 55, 62], [45, 55, 62]]
+	roots = [38, 39, 43, 33, 38, 34, 39, 33]
+	# (beat, note, length in beats, bend), two bars at a time.
+	tune = [
+		[(0, 74, 2, 0), (1.5, 70, 1, 0), (2, 69, 2, 0), (3.5, 67, 1, 0), (4, 69, 3, 1), (6.5, 63, 1, 0), (7, 62, 2, 0)],
+		[(0.5, 67, 1, 0), (1, 69, 1, 0), (1.5, 70, 2, 0), (3, 69, 2, 0), (4, 67, 1, 0), (4.5, 63, 1, 0), (5, 62, 3, 0)],
+		[(0, 74, 1, 0), (0.5, 75, 2, 0), (2, 74, 1, 0), (2.5, 70, 2, 0), (4, 69, 1, 0), (4.5, 70, 1, 0), (5, 69, 1, 0), (5.5, 67, 3, 0)],
+		[(0, 63, 2, 0), (1.5, 67, 1, 0), (2, 69, 3, 1), (4.5, 67, 1, 0), (5, 63, 1, 0), (6, 62, 3, 0)],
+	]
+	out = np.zeros(int(round(beat * 4 * 16 * SR)))
+	echo = np.zeros(len(out))
 	for lap in range(2):
-		for bar, name in enumerate(bars):
-			start = (lap * len(bars) + bar) * beat * 4
-			root = roots[name]
-			walk = [root, root + 7, root + 10, root + (7 if bar % 2 else 12)]
-			for b in range(4):
-				t = start + b * beat
-				add_wrapped(out, upright(walk[b], beat * 0.9), t, 0.55)
-				add_wrapped(out, brush(0.35 if b % 2 == 0 else 0.2, 0.5 if b % 2 == 0 else 1.1), t, 0.10)
-				add_wrapped(out, brush(0.1, 0.6), t + third * 2, 0.09)
-				if b % 2 == 1:
-					add_wrapped(out, thump(0.12, 170, 0.03), t, 0.18)
-			# Comping: a push on the off-beat, then a held one.
-			for when, size, touch in ((third * 2, 0.3, 0.45), (beat * 2, beat * 1.7, 0.4)):
-				for k, note in enumerate(chords[name]):
-					add_wrapped(out, piano(note, size, touch), start + when + k * 0.008, 0.16)
-			# The right hand wanders, and leaves gaps.
-			if bar % 4 == 3 and lap == 0:
-				continue
-			slots = [0, 2, 3, 5, 6, 8, 9, 11]
-			for s in slots:
-				if RNG.random() < 0.45:
-					continue
-				at_scale = int(np.clip(at_scale + RNG.integers(-2, 3), 0, len(scale) - 1))
-				add_wrapped(out, piano(scale[at_scale] + (12 if lap else 0), third * RNG.uniform(1.0, 2.6), RNG.uniform(0.5, 0.95)), start + s * third + RNG.uniform(-0.008, 0.012), 0.24)
-	# Out of a cabinet with a blown cone, across a room.
-	out = np.tanh(out * 1.3)
-	out = bandpass(out, 90, 4200, 1)
-	crackle = np.zeros(len(out))
-	hits = RNG.random(len(out)) < 5.0 / SR
-	crackle[hits] = RNG.uniform(-1, 1, hits.sum())
-	out += lowpass(crackle, 6000) * 0.12
-	return loop_room(out, 0.6, 0.13, 0.25, 200, 4000)
+		for bar in range(8):
+			start = (lap * 8 + bar) * beat * 4
+			add_wrapped(out, pad(chords[bar], beat * 4), start, 0.05)
+			for when, size in ((0.0, 1.4), (1.75, 0.6), (2.5, 1.3)):
+				add_wrapped(out, sub(roots[bar], size * beat), start + when * beat, 0.13)
+			for when in ((0.0, 2.5) if bar % 2 == 0 else (0.0, 1.75, 2.5)):
+				add_wrapped(out, kick(), start + when * beat, 0.4)
+			for when in (1.0, 3.0):
+				add_wrapped(out, snare(), start + when * beat, 0.24)
+				add_wrapped(echo, snare(), start + when * beat, 0.08)
+			for k in range(8):
+				late = 0.06 * beat if k % 2 else 0.0
+				add_wrapped(out, hat(k == 7), start + k * beat / 2 + late, 0.1 if k % 2 else 0.06)
+			# A low string answers each bar.
+			for k, step in enumerate((0, 12, 19)):
+				add_wrapped(out, koto(roots[bar] + 12 + step, 1.8, 0.5), start + (3.0 + k * 0.25) * beat, 0.14)
+		for phrase, notes in enumerate(tune):
+			for when, note, size, bend in notes:
+				start = (lap * 8 + phrase * 2) * beat * 4 + when * beat + RNG.uniform(-0.006, 0.014)
+				pluck = koto(note + 12 * lap, size * beat + 0.9, RNG.uniform(0.7, 1.0), bend)
+				add_wrapped(out, pluck, start, 0.5)
+				add_wrapped(echo, pluck, start, 0.2 + 0.1 * lap)
+	# Dotted-eighth echo, going darker each time round.
+	tail = echo
+	for k in range(4):
+		tail = lowpass(np.roll(tail, int(0.75 * beat * SR)), 3000 - k * 500, 1) * 0.62
+		out += tail
+	# Out of a scuffed cabinet, across a room.
+	out = np.tanh(out / np.max(np.abs(out)) * 1.7)
+	out = bandpass(out, 45, 7000, 1)
+	return loop_room(out, 0.7, 0.15, 0.25, 200, 4500)
 
 
 def write_loop(path: Path, x: np.ndarray, peak: float) -> None:
@@ -310,6 +358,9 @@ def write_loop(path: Path, x: np.ndarray, peak: float) -> None:
 def main() -> None:
 	out = Path(sys.argv[1])
 	out.mkdir(parents=True, exist_ok=True)
+	if sys.argv[2:] == ["jukebox"]:
+		write_loop(out / "jukebox.ogg", jukebox(), 0.8)
+		return
 	write_loop(out / "pub_murmur.ogg", pub_murmur(), 0.7)
 	write_loop(out / "jukebox.ogg", jukebox(), 0.8)
 	for k in range(3):
