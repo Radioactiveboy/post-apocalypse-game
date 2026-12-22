@@ -319,7 +319,9 @@ counts, and he'll replace lost cable.
 thick blue-grey fur, a ridge of bristles, two pairs of deep grey eyes and a
 tail like twisted wire. It's quick. It circles you, hisses as it hunches,
 springs, and darts off again, and two of them take turns. Your punches and
-weapon swings bend down to meet them (`Stoop`, and `LOW_TARGET` in `Fists`). The fur is shells
+weapon swings go after them: you bend down (`Stoop`), turn with the rat and
+step in on it until the blow lands (`LOW_TARGET` and the `LOW_` numbers in
+`Fists`), and their bites don't break off your swing. The fur is shells
 drawn by a shader, fewer of them on the web. The model and sounds are made by
 scripts:
 
@@ -362,6 +364,14 @@ darts, a sing-song, a rat, the Kings' collector, Nix selling out of his coat,
 or Goda (`BoozerBrawler`), who squares up to you. Buy him a drink, talk him
 round or fight him; he gives up when he's had enough. To add an event, give it
 a weight in `EVENTS` and a branch in `run()`.
+
+Ask Goro what's wrong with the toilets and he'll pay you to clear them out:
+the quest "Out of order" (`OutOfOrderQuest`). He takes the bolts off the door
+at the back (`ToiletDoor`), which loads `BoozerToilets`, an area of its own
+with two Sub-Rats in it. Kill both and tell him for 35 Kin and a drink on the
+house every visit. Dead rats stay dead if you leave halfway, and there's a
+plate over their hole after he's paid. The working tap (`WashBasin`) sobers
+you up a little.
 
 What everyone says is in `BoozerLines`. The sounds are made by a script:
 
@@ -490,11 +500,13 @@ Inside:
   Numbrel too). You can also book it through Seto. The anatomical scan on
   its screen is rendered by `tools/morami/anatomy.py` from
   [MyoSim](https://github.com/MyoHub/myo_sim)'s full-body model (Apache 2.0).
-- **The ceiling** (`morami_turret.gd`) objects if you draw a weapon, start on
+- **The ceiling** (`morami_turret.gd`, two rotary shock turrets that wind up
+  and pour out 50 rounds a second each) objects if you draw a weapon, start on
   Seto or touch the Takahashi Reserve. It never kills: anyone it would finish
   wakes up outside.
 
-At curfew the warden walks inside, thick crested shutters
+At curfew anyone still inside gets two notices to leave, then the turrets.
+Once they're out, the warden walks inside, thick crested shutters
 (`morami_shutter.gd`) come down over the windows and door, and a force field
 (`morami_field.gd`) lights up in front of the door. In the morning it all goes
 back the other way. The coat and crest textures come from

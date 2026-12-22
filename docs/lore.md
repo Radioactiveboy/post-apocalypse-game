@@ -189,7 +189,9 @@ month: right now, the Kronos Kings.
   the odd Wesland clerk who isn't there. Curfew just means the door's bolted.
   The Kings collect from him like everyone else. Old Tamaki says the cellar
   stairs go down eleven floors, to doors with numbers that count up
-  *(placeholder)*.
+  *(placeholder)*. Two Sub-Rats came up through the floor of his toilets, and
+  the hole they left has rungs in it, and a red light over a numbered door a
+  long way down *(placeholder)*.
 - Round the corner from the sleep pods, on the east side, is Arata Denki
   (Arata Electric). Jiro Arata is the fourth of his family to keep the
   counter *(placeholder)*. He pays two of the Kronos Kings to come when his
