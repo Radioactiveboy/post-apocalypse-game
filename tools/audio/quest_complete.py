@@ -1,9 +1,10 @@
 """Renders the Quest Complete sound (QuestComplete), a grim little rite for a
-job done in the underhive: iron dragged up to an iron slam as the seal lands,
-a great cracked bell tolling over it, and a low choir and grinding war-horns
+job done in the underhive, as its machines would play it: a charging whine
+cut dead by a glitching iron slam as the seal lands, a great cracked bell
+tolling over it, and a snarling synth bass and a choir chopped up by a gate,
 leaning on a sour E flat until the bell's second toll drops them on to D
-minor. A hammer falls for each reward, and it all dies away in a cathedral of
-rockcrete.
+minor and a neon arpeggio takes off into the echoes. Each reward chirps like
+a terminal taking a payment.
 
     python3 tools/audio/quest_complete.py assets/audio/ui/quest_complete.ogg
 """
@@ -24,6 +25,8 @@ STAMP = 0.42
 REWARDS = [1.3, 1.47, 1.64]
 # The second toll, where the harmony falls from E flat to D minor.
 FALL = 2.45
+# A sixteenth note, so that the fall comes on a beat after the seal.
+STEP = (FALL - STAMP) / 16.0
 
 rng = np.random.default_rng(40)
 t = np.arange(int(SR * LENGTH)) / SR
@@ -84,12 +87,73 @@ def choir(notes: list, start: float, end: float, release: float) -> np.ndarray:
 	return mouth * held(start, end, 0.55, release)
 
 
-def horns(notes: list, start: float, end: float, release: float) -> np.ndarray:
-	"""War-horns, overdriven until they growl, opening up as they're blown."""
-	x = sum(level * (saw(freq, 0.001) + saw(freq * 1.006, 0.001)) for freq, level in notes)
-	growl = np.tanh(1.8 * x * (1.0 + 0.25 * np.sin(2 * np.pi * 27.0 * t)))
-	env = held(start, end, 0.22, release)
-	return lowpass(growl, 420.0) * env + 0.55 * band(growl, 420.0, 1300.0) * env ** 2.5
+def sweep(x: np.ndarray, cutoff: np.ndarray) -> np.ndarray:
+	"""A low-pass whose cutoff moves: crossfades between fixed ones, which
+	is plenty for a synth filter and far quicker than running one."""
+	steps = np.geomspace(90.0, 7000.0, 14)
+	at = np.interp(np.log(np.clip(cutoff, steps[0], steps[-1])), np.log(steps), np.arange(steps.size))
+	out = np.zeros_like(x)
+	for i, freq in enumerate(steps):
+		weight = np.clip(1.0 - np.abs(at - i), 0.0, 1.0)
+		if weight.any():
+			out += weight * lowpass(x, freq)
+	return out
+
+
+def crush(x: np.ndarray, hold: int, levels: int) -> np.ndarray:
+	"""Cheap digital: fewer samples, fewer steps."""
+	return np.round(np.repeat(x[::hold], hold)[:x.size] * levels) / levels
+
+
+def bass(freq: float, start: float, end: float, release: float) -> np.ndarray:
+	"""Detuned saws fighting each other, the filter yapping in time."""
+	x = sum(saw(freq * d, 0.0004) for d in (0.991, 1.0, 1.008)) + 0.6 * saw(freq * 2.0 * 1.004, 0.0004)
+	beat = 0.5 + 0.5 * np.cos(2 * np.pi * (t - start) / (STEP * 2.0))
+	x = np.tanh(1.6 * sweep(x, 160.0 + 3200.0 * beat ** 2 * np.exp(-np.clip(t - start, 0.0, None) / 2.0)))
+	return (0.35 * x + band(x, 250.0, 5000.0)) * (0.3 + 0.7 * beat) * held(start, end, 0.02, release)
+
+
+def pad(notes: list, start: float, end: float, release: float) -> np.ndarray:
+	"""Wide brassy synth chords, opening like a neon sign warming up."""
+	x = sum(saw(f * d, 0.0008) for f in notes for d in (0.994, 1.0, 1.006))
+	return sweep(band(x, 220.0, 8000.0), 250.0 + 4200.0 * np.clip((t - start) / 0.9, 0.0, 1.0) ** 2 * np.exp(-np.clip(t - end, 0.0, None) / 0.6)) * held(start, end, 0.12, release)
+
+
+def arpeggio(notes: list, start: float, count: int) -> np.ndarray:
+	"""Plucked pulses in sixteenths, dying away as they climb."""
+	x = np.zeros_like(t)
+	for i in range(count):
+		tt = np.clip(t - start - i * STEP, 0.0, None)
+		freq = notes[i % len(notes)]
+		pulse = np.sign(np.sin(2 * np.pi * freq * tt) - 0.4) + 0.5 * np.sin(2 * np.pi * freq * 1.005 * tt)
+		x += (tt > 0.0) * pulse * np.exp(-tt / 0.09) * 0.88 ** i
+	x = lowpass(x, 5000.0)
+	for repeat in range(1, 5):
+		n = int(SR * STEP * 3 * repeat)
+		x[n:] += 0.45 ** repeat * lowpass(x[:-n], 2600.0 / repeat)
+	return x
+
+
+def chirp(start: float, freqs: list) -> np.ndarray:
+	"""A terminal's blip: a quick run of hard-edged tones."""
+	x = np.zeros_like(t)
+	for i, freq in enumerate(freqs):
+		on = (t >= start + i * 0.032) & (t < start + (i + 1) * 0.032)
+		x += on * np.sign(np.sin(2 * np.pi * freq * t))
+	tt = np.clip(t - start - 0.032 * len(freqs), 0.0, None)
+	x += 0.7 * (tt > 0.0) * np.sin(2 * np.pi * freqs[-1] * tt + 2.0 * np.sin(2 * np.pi * freqs[-1] * 1.41 * tt) * np.exp(-tt / 0.08)) * np.exp(-tt / 0.16)
+	return lowpass(x, 5200.0)
+
+
+def stutter(x: np.ndarray, start: float, slice_time: float, repeats: int) -> np.ndarray:
+	"""A slice of `x` caught and repeated, more broken each time."""
+	n = int(SR * slice_time)
+	at = int(SR * start)
+	out = np.zeros_like(x)
+	for i in range(repeats):
+		piece = crush(x[at:at + n], 4 + 5 * i, 10) * np.hanning(n) ** 0.2
+		out[at + (i + 1) * n:at + (i + 2) * n] = piece * 0.75 ** i
+	return out
 
 
 def cathedral(x: np.ndarray, seed: int) -> np.ndarray:
@@ -101,28 +165,35 @@ def cathedral(x: np.ndarray, seed: int) -> np.ndarray:
 
 
 def main() -> None:
-	# Iron dragged across rockcrete, faster and louder until it lands.
-	drag = band(rng.standard_normal(t.size), 220.0, 1600.0) * (0.55 + 0.45 * np.sin(2 * np.pi * (14.0 * t + 40.0 * t * t)))
-	x = peak(drag * np.clip(t / STAMP, 0.0, 1.0) ** 2.0 * (t < STAMP), 0.3)
+	# Something charging up: a whine and grit, cut dead as the seal lands.
+	rise = np.clip(t / STAMP, 0.0, 1.0)
+	whine = np.sign(np.sin(2 * np.pi * np.cumsum(70.0 * 14.0 ** rise) / SR))
+	grit = crush(band(rng.standard_normal(t.size), 400.0, 5000.0), 9, 6)
+	x = peak((lowpass(whine, 2400.0) + 0.7 * grit) * rise ** 2 * (t < STAMP - 0.015), 0.3)
 	# The two tolls stand well clear of everything else.
-	x += peak(slam(STAMP), 0.95) + peak(bell(STAMP, 146.8), 0.55)
-	x += peak(slam(FALL), 0.55) + peak(bell(FALL, 146.8), 0.5)
+	hit = slam(STAMP)
+	x += peak(hit, 0.95) + peak(stutter(hit, STAMP, STEP / 2.0, 5), 0.3)
+	x += peak(bell(STAMP, 146.8), 0.45)
+	x += peak(slam(FALL), 0.6) + peak(bell(FALL, 146.8), 0.42)
 	for i, at in enumerate(REWARDS):
-		tt = np.clip(t - at, 0.0, None)
-		iron = sum(np.sin(2 * np.pi * f * (1.0 - 0.04 * i) * tt) * np.exp(-tt / d) for f, d in [(233, 0.16), (587, 0.2), (931, 0.12), (1490, 0.05)])
-		x += peak((iron + 3.0 * band(rng.standard_normal(t.size), 200.0, 1800.0) * np.exp(-tt / 0.018)) * (t >= at), 0.26)
+		x += peak(chirp(at, [[587.3, 880.0, 1174.7], [698.5, 1046.5, 1396.9], [880.0, 1318.5, 1760.0]][i]), 0.15)
 	# E flat against a D that never lets go, then down on to D minor.
 	d1, d2, a2, d3 = 36.7, 73.4, 110.0, 146.8
-	under = peak(horns([(d2, 0.6), (77.8, 0.45), (116.5, 0.35)], STAMP + 0.08, FALL - 0.1, 0.16), 0.15)
-	under += peak(horns([(d1, 0.4), (d2, 0.7), (a2, 0.5)], FALL, FALL + 0.9, 0.7), 0.17)
-	under += peak(choir([(116.5, 0.5), (155.6, 0.9), (196.0, 0.9), (233.1, 0.7)], STAMP + 0.15, FALL - 0.1, 0.2), 0.26)
-	under += peak(choir([(d2, 0.3), (a2, 0.6), (d3, 0.9), (174.6, 1.0), (220.0, 0.7)], FALL - 0.12, FALL + 1.8, 0.8), 0.36)
-	# The hive's own hum underneath.
+	under = peak(bass(77.8, STAMP + 0.02, FALL - 0.12, 0.05), 0.22)
+	under += peak(bass(d2, FALL, FALL + 1.3, 0.5), 0.26)
+	under += peak(pad([155.6, 233.1, 293.7], STAMP + 0.1, FALL - 0.1, 0.12), 0.14)
+	under += peak(pad([d3, 220.0, 293.7, 349.2], FALL, FALL + 1.6, 0.8), 0.2)
+	# The choir, chopped into sixteenths until the fall sets it free.
+	gate = 0.15 + 0.85 * np.clip(np.sin(2 * np.pi * (t - STAMP) / (STEP * 2.0)) * 4.0 + 0.5, 0.0, 1.0)
+	chant = choir([(116.5, 0.5), (155.6, 0.9), (196.0, 0.9), (233.1, 0.7)], STAMP + 0.1, FALL - 0.1, 0.12)
+	under += peak(chant * lowpass(gate, 60.0), 0.2)
+	under += peak(choir([(d2, 0.3), (a2, 0.6), (d3, 0.9), (174.6, 1.0), (220.0, 0.7)], FALL - 0.12, FALL + 1.8, 0.8), 0.2)
 	under += peak(lowpass(np.tanh(3.0 * saw(d1, 0.002)), 170.0) * held(STAMP, 4.6, 0.5, 1.1), 0.05)
 	# It all shrinks back from each toll.
 	for at in (STAMP, FALL):
-		under *= 1.0 - 0.7 * np.exp(-np.clip(t - at, 0.0, None) / 0.4) * (t >= at)
-	x += under
+		under *= 1.0 - 0.7 * np.exp(-np.clip(t - at, 0.0, None) / 0.3) * (t >= at)
+	x += 1.25 * under
+	x += peak(arpeggio([293.7, 440.0, 587.3, 698.5, 880.0, 698.5, 587.3, 440.0], FALL + STEP * 2.0, 18), 0.3)
 
 	sides = []
 	for seed in (7, 8):
