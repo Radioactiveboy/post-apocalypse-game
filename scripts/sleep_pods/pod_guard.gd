@@ -17,7 +17,7 @@ const FIGHT_STANDING := -10
 const NAME := "Dozer"
 
 var _slap := 0.0
-var _arm: RaisedArm
+var _grip: BatGrip
 
 
 func _init() -> void:
@@ -97,10 +97,11 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 	if _pole == null:
 		return
 	_pole.name = "Bat"
-	_arm = RaisedArm.new()
-	_arm.name = "RaisedArm"
-	_arm.character = _model
-	skeleton.add_child(_arm)
+	_grip = BatGrip.new()
+	_grip.name = "BatGrip"
+	_grip.character = _model
+	skeleton.add_child(_grip)
+	_grip.gripped.connect(_hold_bat)
 	for child in _pole.get_children():
 		child.queue_free()
 	var wood := StandardMaterial3D.new()
@@ -117,7 +118,7 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 	iron.metallic = 0.8
 	iron.roughness = 0.4
 	# Along +Y from the grip: [material, from, to, radius there, radius here].
-	for part: Array in [[tape, -0.14, 0.2, 0.019, 0.018], [wood, -0.17, -0.14, 0.03, 0.026], [wood, 0.2, 0.46, 0.018, 0.031], [wood, 0.46, 0.66, 0.031, 0.04], [stained, 0.66, 0.84, 0.04, 0.041], [stained, 0.84, 0.865, 0.041, 0.028]]:
+	for part: Array in [[tape, -0.1, 0.2, 0.016, 0.017], [wood, -0.13, -0.1, 0.028, 0.023], [wood, 0.2, 0.46, 0.017, 0.031], [wood, 0.46, 0.66, 0.031, 0.04], [stained, 0.66, 0.84, 0.04, 0.041], [stained, 0.84, 0.865, 0.041, 0.028]]:
 		var mesh := CylinderMesh.new()
 		mesh.bottom_radius = part[3]
 		mesh.top_radius = part[4]
@@ -135,16 +136,18 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 		_pole.add_child(nail)
 
 
+## Says where the bat should point; BatGrip gets his arm and hand there, and
+## _hold_bat() puts the bat in them.
 func _aim_pole(delta: float) -> void:
-	if _pole == null or not is_instance_valid(_skeleton):
+	if _pole == null or _grip == null:
 		return
-	var grip := _skeleton.global_transform * (_skeleton.get_bone_global_pose(_hand_bone) * _grip_in_bone)
 	var facing := _pole_facing()
 	var right := facing.cross(Vector3.UP).normalized()
 	var fighting := _engaged and state != State.DOWN
 	_guard_blend = move_toward(_guard_blend, 1.0 if fighting else 0.0, delta * 5.0)
 	_slap += delta
-	_arm.weight = 1.0 - _guard_blend if state != State.DOWN else 0.0
+	_grip.holding = state != State.DOWN
+	_grip.raise = 1.0 - _guard_blend
 	# Off guard it's up in front of him where you can see it, bobbing as he
 	# weighs it in his hand.
 	var bob := maxf(sin(_slap * 2.6), 0.0) * (0.5 + 0.5 * sin(_slap * 0.7))
@@ -155,8 +158,14 @@ func _aim_pole(delta: float) -> void:
 		swing = smoothstep(0.02, 0.24, _fists._time)
 	var cocked := (Vector3.UP * 0.8 - facing * 0.45 + right * 0.35).normalized()
 	var through := (facing * 0.95 - right * 0.3 + Vector3.DOWN * 0.12).normalized()
-	var axis := ready.slerp(cocked.slerp(through, swing), smoothstep(0.0, 1.0, _guard_blend))
+	_grip.axis = ready.slerp(cocked.slerp(through, swing), smoothstep(0.0, 1.0, _guard_blend))
+
+
+func _hold_bat(handle: Transform3D) -> void:
+	if _pole == null:
+		return
 	if state == State.DOWN:
-		axis = (facing + Vector3.DOWN * 0.05).normalized()
-		grip.y = maxf(grip.y, global_position.y + 0.05)
-	_pole.global_transform = Transform3D(_basis_along(axis), grip)
+		# Out of his hand and flat on the floor beside it.
+		handle.basis = _basis_along(_pole_facing())
+		handle.origin.y = global_position.y + 0.045
+	_pole.global_transform = handle
