@@ -14,6 +14,7 @@ const SLOTS := {
 	"legs": "Legs",
 	"feet": "Feet",
 	"back": "Back",
+	"weapon": "Weapon",
 }
 
 var _worn := {}  # slot id -> item id

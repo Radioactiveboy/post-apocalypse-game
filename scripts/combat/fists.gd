@@ -2,6 +2,8 @@ class_name Fists
 extends Node3D
 ## Bare-handed fighting for a character: a jab and a cross that chain into a
 ## combo, each costing stamina, with the hit landing partway through the swing.
+## With a melee weapon in hand (arm(), see Weapons) the same combo swings the
+## weapon's own pair of moves instead.
 ##
 ## Add as a child of a CharacterBody3D and call bind() with its stats and
 ## model. Anything the punch reaches that has
@@ -34,6 +36,8 @@ const HIT_HEIGHT := 1.35
 
 ## Multiplies every move's damage (enemies hit a little softer than MOVES).
 var damage_scale := 1.0
+## The weapon in hand (a Weapons id), or "" for bare fists.
+var weapon := ""
 ## How far in front of the chest a blow lands, and how wide it sweeps: longer
 ## with something in the hand (a King's metal pole).
 var reach := REACH
@@ -51,6 +55,10 @@ var _combo_index := 0
 var _idle_time := INF
 var _buffered := -1.0
 var _forward := Vector3.FORWARD
+## The moves in use: MOVES and COMBO bare-handed, else the weapon's.
+var _moves: Dictionary = MOVES
+var _combo: Array[String] = COMBO
+var _playback := PLAYBACK
 ## Per move: the player for its whoosh, and for its blow landing.
 var _swing_sounds := {}
 var _hit_sounds := {}
@@ -60,11 +68,48 @@ func bind(body: CharacterBody3D, stats: SurvivalStats, model: CharacterModel) ->
 	_body = body
 	_stats = stats
 	_model = model
-	for move: String in MOVES:
-		# The whoosh peaks as the fist reaches full stretch.
-		var peak: float = MOVES[move]["impact"] / PLAYBACK
-		_swing_sounds[move] = _make_player(CombatSounds.swing(peak), -9.0)
-		_hit_sounds[move] = _make_player(CombatSounds.hit(move == "punch_cross"), -1.0)
+	_make_sounds("")
+
+
+## Takes up a melee weapon (a Weapons id), or goes back to bare fists with
+## "". Its clips are loaded onto the model the first time.
+func arm(weapon_id: String) -> void:
+	if not Weapons.is_weapon(weapon_id):
+		weapon_id = ""
+	if weapon_id == weapon:
+		return
+	cancel()
+	weapon = weapon_id
+	if weapon == "":
+		_moves = MOVES
+		_combo = COMBO
+		_playback = PLAYBACK
+	else:
+		var def: Dictionary = Weapons.DEFS[weapon]
+		_moves = def["moves"]
+		_combo = Weapons.combo(weapon)
+		_playback = def["playback"]
+		if _model and not _model.has_action(_combo[0]):
+			_model.add_clip_library(Weapons.CLIPS_PATH, Weapons.CLIP_LIBRARY)
+			for move in _combo:
+				_model.add_action(move, [move.to_lower()], false, true)
+	_make_sounds(weapon)
+
+
+## Builds the whoosh and blow players for the moves in use.
+func _make_sounds(weapon_id: String) -> void:
+	for players: Dictionary in [_swing_sounds, _hit_sounds]:
+		for player: Node in players.values():
+			player.queue_free()
+		players.clear()
+	var kind: String = Weapons.DEFS[weapon_id]["sound"] if weapon_id != "" else ""
+	for move: String in _moves:
+		# The whoosh peaks as the fist (or the weapon) reaches full stretch.
+		var peak: float = _moves[move]["impact"] / _playback
+		var swing := CombatSounds.swing(peak) if kind == "" else CombatSounds.weapon_swing(peak, kind)
+		_swing_sounds[move] = _make_player(swing, -9.0 if kind == "" else -7.0)
+		var hit := CombatSounds.hit(move == "punch_cross") if kind == "" else CombatSounds.weapon_hit(kind)
+		_hit_sounds[move] = _make_player(hit, -1.0)
 
 
 ## True while a punch is being thrown: movement slows and the body keeps facing
@@ -102,11 +147,11 @@ func _physics_process(delta: float) -> void:
 	if _move == "":
 		_idle_time += delta
 		return
-	var move: Dictionary = MOVES[_move]
-	_time += delta * PLAYBACK
+	var move: Dictionary = _moves[_move]
+	_time += delta * _playback
 	if not _impact_done and _time >= move["impact"]:
 		_impact_done = true
-		_land_hit(move["damage"] * damage_scale * _stats.strength_scale())
+		_land_hit(move["damage"] * damage_scale * _stats.strength_scale(), move.get("reach", reach), move.get("radius", hit_radius))
 	if _time >= move["chain"] and _buffered > 0.0:
 		_buffered = -1.0
 		_start()
@@ -121,27 +166,27 @@ func _start(opener := "") -> bool:
 	if _move == "" and _idle_time > COMBO_WINDOW:
 		_combo_index = 0
 	if opener != "" and _move == "":
-		_combo_index = maxi(COMBO.find(opener), 0)
-	var next: String = COMBO[_combo_index % COMBO.size()]
-	if not _stats.use_stamina(MOVES[next]["stamina"]):
+		_combo_index = maxi(_combo.find(opener), 0)
+	var next: String = _combo[_combo_index % _combo.size()]
+	if not _stats.use_stamina(_moves[next]["stamina"]):
 		return false
 	_combo_index += 1
 	_move = next
 	_time = 0.0
 	_impact_done = false
 	_model.snap_facing(_forward)
-	_model.play_action(next, PLAYBACK)
+	_model.play_action(next, _playback)
 	(_swing_sounds[next] as AudioStreamPlayer3D).play()
 	swung.emit(next)
 	return true
 
 
-func _land_hit(damage: float) -> void:
+func _land_hit(damage: float, move_reach: float, radius: float) -> void:
 	var space := _body.get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
-	_hit_shape.radius = hit_radius
+	_hit_shape.radius = radius
 	params.shape = _hit_shape
-	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * HIT_HEIGHT + _forward * reach)
+	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * HIT_HEIGHT + _forward * move_reach)
 	params.exclude = [_body.get_rid()]
 	var struck := false
 	for result in space.intersect_shape(params, 8):

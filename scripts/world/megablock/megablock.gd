@@ -69,11 +69,11 @@ const SHOP_SIGNS: Array = [
 ## Units that can be opened, by side and slot, with what's left inside.
 const OPEN_SHOPS := {
 	Vector2i(0, 1): {"interior": "counter", "stash": {"canned_food": 1, "water": 1}},
-	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3}},
+	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3, "pipe_wrench": 1}},
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
 	Vector2i(1, 5): {"interior": "counter", "stash": {}},
 	Vector2i(2, 0): {"interior": "shelves", "stash": {"medkit": 1}},
-	Vector2i(2, 6): {"interior": "workshop", "stash": {}},
+	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
 	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
 	Vector2i(3, 6): {"interior": "shelves", "stash": {"scrap": 2, "medkit": 1}},
 }
