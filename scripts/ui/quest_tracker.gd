@@ -90,7 +90,8 @@ func _process(_delta: float) -> void:
 
 
 ## Hides the tracker and waypoint while a menu, a conversation or a loading
-## screen has the player, or they're dead.
+## screen has the player, or they're dead. Indoors too, but for the quest
+## that's about where they are (DagboreShift).
 func _player_busy() -> bool:
 	if _player == null:
 		return true
@@ -100,7 +101,7 @@ func _player_busy() -> bool:
 	if stats and stats.dead:
 		return true
 	var loader := get_tree().get_first_node_in_group(AreaLoader.GROUP) as AreaLoader
-	return loader != null and loader.current != "megablock"
+	return loader != null and loader.current != "megablock" and not (_quest_id == DagboreShift.QUEST and loader.current in [DagboreDepot.AREA, DeepShaft.AREA])
 
 
 func _update_marker() -> void:

@@ -6,14 +6,15 @@ extends RefCounted
 ##
 ## The record is kept in DialogueState.flags, so conversations can test
 ## ENROLLED like any other flag and anything that saves the flags saves it.
-## Nothing hands out work yet: a quest can start from is_enrolled() and line().
+## The work itself is DagboreShift's: signing on starts it.
 
 const ENROLLED := "dagbore_enrolled"
 const CARD := "dagbore_card"
 const LEAD := "dagbore_signed"
 
 ## The lines you can sign on to. "pay" is Kin a shift, "hazard" is out of
-## five, "vacancies" is where the board's count starts.
+## five, "vacancies" is where the board's count starts. Only the ones in
+## OPEN_LINES are taking hands on; the rest are listed as PENDING.
 const LINES: Array[Dictionary] = [
 	{
 		"id": "foundry", "name": "FOUNDRY LINE", "place": "Foundry 9", "shift": "12 HOURS", "pay": 9, "hazard": 3, "vacancies": 212,
@@ -41,6 +42,11 @@ const LINES: Array[Dictionary] = [
 		"loss": "Friends.",
 	},
 ]
+
+## The lines there's work on so far. Add a line's id here once it has a site
+## to send people to.
+const OPEN_LINES: Array[String] = ["shaft"]
+const PENDING := "Pending open vacancies"
 
 ## The aptitude test. Each answer leans toward one of the LINES.
 const QUESTIONS: Array[Dictionary] = [
@@ -144,6 +150,10 @@ static func find_line(id: String) -> Dictionary:
 	return {}
 
 
+static func is_open(id: String) -> bool:
+	return id in OPEN_LINES
+
+
 # --- The player's record ---------------------------------------------------
 
 static func is_enrolled() -> bool:
@@ -171,6 +181,14 @@ static func enrol(line_id: String, suited_to: String) -> void:
 	DialogueState.flags["dagbore:aptitude"] = suited_to
 	if number() == "":
 		DialogueState.flags["dagbore:number"] = "DI-14-%04d" % randi_range(4100, 9899)
+
+
+## Hands signed to a line that isn't taking anyone go to one that is.
+static func place_on_open_line() -> bool:
+	if not is_enrolled() or is_open(line()):
+		return false
+	transfer(OPEN_LINES[0])
+	return true
 
 
 static func transfer(line_id: String) -> void:

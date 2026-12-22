@@ -538,16 +538,15 @@ func _build_gate_hall() -> void:
 	var batch := MeshBatch.new()
 	var steel := MegablockKit.metal_panel(Color(0.38, 0.38, 0.36))
 	var hazard := MegablockKit.hazard_stripes()
-	# Blast doors: two heavy leaves in a frame, fused shut.
+	# The frame round the blast doors, which are TransitGate's.
 	batch.box(steel, Vector3(14.0, 1.2, 1.0), Transform3D(Basis.IDENTITY, Vector3(0.0, 8.6, OUTER - 0.5)))
 	for side: float in [-1.0, 1.0]:
 		batch.box(steel, Vector3(1.0, 9.2, 1.0), Transform3D(Basis.IDENTITY, Vector3(side * 6.5, 4.6, OUTER - 0.5)))
-		batch.box(MegablockKit.metal_panel(Color(0.3, 0.32, 0.33)), Vector3(6.0, 8.0, 0.6), Transform3D(Basis.IDENTITY, Vector3(side * 3.0, 4.0, OUTER - 0.4)))
-		batch.box(hazard, Vector3(5.6, 0.6, 0.05), Transform3D(Basis.IDENTITY, Vector3(side * 3.0, 0.6, OUTER - 0.72)), false)
-		for k in 4:
-			batch.box(steel, Vector3(5.4, 0.12, 0.1), Transform3D(Basis.IDENTITY, Vector3(side * 3.0, 2.0 + k * 1.6, OUTER - 0.74)), false)
-	batch.box(MegablockKit.rusted_metal(), Vector3(0.3, 8.0, 0.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 4.0, OUTER - 0.75)), false)
-	batch.build(root, "BlastDoors")
+		batch.box(hazard, Vector3(0.5, 0.6, 0.05), Transform3D(Basis.IDENTITY, Vector3(side * 6.5, 1.4, OUTER - 1.02)), false)
+	batch.build(root, "BlastDoorFrame")
+	var gate := TransitGate.new()
+	gate.name = "TransitGate"
+	add_child(gate)
 	for side: float in [-1.0, 1.0]:
 		var beacon_pos := Vector3(side * 6.5, 9.4, OUTER - 1.1)
 		var batch_b := MeshBatch.new()

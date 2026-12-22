@@ -152,6 +152,8 @@ func _process(delta: float) -> void:
 		# Somebody signs on. More often, somebody stops turning up.
 		_next_count = randf_range(2.5, 7.0)
 		var i := randi_range(0, _vacancies.size() - 1)
+		if not DagboreLabour.is_open(DagboreLabour.LINES[i]["id"]):
+			return
 		_vacancies[i] = maxi(_vacancies[i] + (1 if randf() < 0.7 else -1), 1)
 		_show_counts()
 
@@ -477,8 +479,8 @@ func _show_serving() -> void:
 
 func _show_counts() -> void:
 	var lines: PackedStringArray = []
-	for count in _vacancies:
-		lines.append("%04d" % count)
+	for i in _vacancies.size():
+		lines.append("%04d" % _vacancies[i] if DagboreLabour.is_open(DagboreLabour.LINES[i]["id"]) else "PENDING")
 	_counts.text = "\n".join(lines)
 
 

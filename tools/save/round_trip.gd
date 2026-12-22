@@ -41,7 +41,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", "apartment_1-01", FloorTwo.AREA]:
+	for area: String in ["laundrette", "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, DeepShaft.AREA]:
 		loader.go_back_to(area)
 		while loader.is_busy():
 			await process_frame
@@ -64,7 +64,10 @@ func _run() -> void:
 				await physics_frame
 			_check(loader.current == "megablock", "dropping off %s leaves it" % area)
 			continue
-		_check(player.global_position.distance_to(AreaLoader.INTERIOR_ORIGIN) < 30.0, "player is inside %s" % area)
+		_check(player.global_position.distance_to(AreaLoader.INTERIOR_ORIGIN) < 40.0, "player is inside %s" % area)
+		if area == DeepShaft.AREA:
+			var falls := DeepShaft.find(self).falls
+			_check(falls[0].is_clear and falls[1].is_clear and not falls[2].is_clear, "the rockfalls are as they were left")
 		loader.leave()
 		while loader.is_busy():
 			await process_frame
@@ -118,6 +121,8 @@ func _play(main: Node) -> void:
 	DialogueState.set_flag("pods_rats_dead")
 	DialogueState.set_flag(KingsToll.PAID_FLAG)
 	DagboreLabour.enrol("foundry", "shaft")
+	DialogueState.set_flag("shaft_kit")
+	DialogueState.flags["shaft_cleared"] = 2
 	main.get_node("HiveClock").advance(7.25)
 	Traders.stock("pawnbroker")["shiv"] = 0
 	# Bodies: one lying there half stripped, one carted off, both rats.

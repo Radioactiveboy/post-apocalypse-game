@@ -155,7 +155,16 @@ outer city. Any mention of a Zone in the game means Zone I-22. The block was bui
 sits in Dagbore territory, but the corp's people left long ago, only lately reopening an office, and the ground floor now belongs to whichever gang holds it this
 month: right now, the Kronos Kings.
 
-- The **main transit gate** on the south side is sealed with blast doors.
+- The **main transit gate** on the south side is shut with blast doors
+  that everyone will tell you are welded. They aren't: Dagbore opens them for
+  its crew carrier. Beyond the outer lock the carriers run along the cargo
+  spine to **Dagbore Depot 9**, where hands are sorted and sent on.
+- **Deep Shaft 7** goes down eleven kilometres from Depot 9. Crews of forty go
+  down and fewer come up. **Rurik Vetch** runs them; **Ambrose Pike** keeps the
+  stores. **Crew 41**, under **Dov Brannick**, came back as nobody at all: they
+  brought the roof in behind them, left their lamps lit at the face and have
+  been going home a few at a time up an old air raise that comes out in the
+  sumps under the Heights. Three knocks on rock means men alive.
 - The **hab lift lobby** on the north side leads up into the tower; the lifts
   are down for now. The survivor's family lives up on **Floor 15**, and the
   first quest, *Get home*, starts with them back from a shift at the Dagbore

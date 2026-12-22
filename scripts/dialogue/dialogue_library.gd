@@ -917,7 +917,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"enrolled": {
-			"text": "Now you wait to be called. You'll know it when it comes. Until then, eat something, sleep somewhere, and try not to lose any fingers on your own time.",
+			"text": "Now you're called. Transit gate, south side, ask for Vetch. He'll have the doors open and a carrier behind them. Do take a lamp. People will keep forgetting the lamp.",
 			"choices_from": "menu",
 		},
 		"chits": {
@@ -929,7 +929,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"lines": {
-			"text": "Foundry, deep shaft, haulage, slag and site watch. Shaft 7 has the most openings. It always has the most openings. The board on the left keeps count, and I'd ask you not to watch it for too long.",
+			"text": "Deep Shaft 7. Foundry, haulage, slag and site watch are pending open vacancies, which is to say people keep turning up to them alive. Shaft 7 has openings. It always has openings. I'd ask you not to watch the board for too long.",
 			"choices_from": "menu",
 		},
 		"left": {
@@ -964,6 +964,7 @@ const CONVERSATIONS := {
 				{"text": "What are you guarding?", "next": "what"},
 				{"text": "What about the Kings?", "next": "kings"},
 				{"text": "I've signed on.", "next": "signed", "if": "dagbore_enrolled"},
+				{"text": "I've been down Shaft 7.", "next": "shaft", "if": "shaft_told"},
 				{"text": "Does that shield get much use?", "next": "shield"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "Moving along.", "next": "bye"},
@@ -981,6 +982,10 @@ const CONVERSATIONS := {
 			"text": "Then I'm your guard as well. Don't let it go to your head. I'm the furnace's guard too, and I like the furnace.",
 			"choices_from": "menu",
 		},
+		"shaft": {
+			"text": "And back up. That's the half people get wrong. I counted forty in, most mornings. I never liked the other number, so I stopped saying it out loud.",
+			"choices_from": "menu",
+		},
 		"shield": {
 			"text": "Every night, after curfew. I wash it in the morning.",
 			"choices_from": "menu",
@@ -991,6 +996,219 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Fire's waiting.", "Go on, then.", "Mind how you go."]},
+	},
+	# A shift down Deep Shaft 7 (DagboreShift, which keeps the shaft_ flags):
+	# Rurik Vetch at the transit gate, then in the depot; the depot's people;
+	# and what's behind the rock.
+	"crew_boss": {
+		"openings": [
+			{"if": ["shaft_found"], "unless": ["shaft_told"], "next": "unanswered"},
+			{"if": ["shaft_told"], "next": "regular"},
+		],
+		"start": {
+			"text": "You're the new hand. Shaft 7. You've got both arms, that's a start. I'm Vetch. I take crews down and I bring up whatever there is.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Carrier's warm. Are you coming or posing?", "Still thinking? It isn't that sort of job.", "Ready? Nobody is. Get in."],
+			"choices_from": "menu",
+		},
+		"regular": {
+			"text": ["Back for more. I'd worry about you if I was paid to.", "The roof's come in again. It does that. Fancy it?", "There you are. Same hole, new rock."],
+			"choices_from": "menu",
+		},
+		"unanswered": {
+			"text": "You came up without a word to me. I like a report. Get in, we'll talk at the depot.",
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Well?",
+			"choices": [
+				{"text": "I'm ready. Open it up.", "next": "board", "do": "shaft_board"},
+				{"text": "I thought this gate was welded.", "next": "welded"},
+				{"text": "What's the job?", "next": "job", "unless": "shaft_told"},
+				{"text": "What does it pay?", "next": "pay"},
+				{"text": "What happened to the last crew?", "next": "crew", "unless": "shaft_found"},
+				{"text": "Not yet.", "next": "bye"},
+			],
+		},
+		"board": {"text": ["Stand clear of the leaves. They don't stop for feet.", "Mind your toes. Horn first, then doors."]},
+		"welded": {
+			"text": "One bead down the middle, for show. If people knew it opened, they'd want to go somewhere. It opens for the carrier. You're carrier.",
+			"choices_from": "menu",
+		},
+		"job": {
+			"text": "Depot first, for a pick. Then the cage. There's three falls between the landing and the face and I want them gone. It's hitting rocks. You'll pick it up.",
+			"choices_from": "menu",
+		},
+		"pay": {
+			"text": "Fifteen a shift, in your hand, when I've seen you upright. More if we get to like you. We have, once or twice.",
+			"choices_from": "menu",
+		},
+		"crew": {
+			"text": "Forty went down. Lamps are still lit at the face, so they can't have gone far. You find anything, a hat, a hand, you tell me first.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["I'll be here. So will the hole.", "Don't be long. It's you or somebody worse."]},
+	},
+	"crew_boss_depot": {
+		"openings": [
+			{"if": ["shaft_found"], "unless": ["shaft_told"], "next": "report"},
+			{"if": ["shaft_paid"], "next": "over"},
+			{"if": ["shaft_done"], "next": "payday"},
+			{"if": ["shaft_kit"], "next": "kitted"},
+		],
+		"start": {"text": "Depot 9. Don't touch anything with a handle. Stores first, on the left, and ask Pike for a pick. Ask nicely, he counts them.", "intro": true, "choices_from": "menu"},
+		"again": {"text": ["Stores, on the left. You can't dig with your opinions.", "Pick first. Then the cage."], "choices_from": "menu"},
+		"kitted": {"text": ["That's the cage. Get in, hold on, swallow.", "Three falls. Don't bring any more down than you have to."], "choices_from": "menu"},
+		"over": {"text": ["Shift's done. Carrier's by the roll door. Go and wash.", "Paid and breathing. Don't spoil it, go home."], "choices_from": "menu"},
+		"menu": {
+			"text": "What?",
+			"choices": [
+				{"text": "What's behind the other doors?", "next": "doors"},
+				{"text": "What brings the roof down?", "next": "roof"},
+				{"text": "How deep does it go?", "next": "deep"},
+				{"text": "Nothing.", "next": "bye"},
+			],
+		},
+		"doors": {
+			"text": "Foundry, haulage, the tip, site watch. All pending open vacancies. When somebody leaves, one way or another, the lamp goes green.",
+			"choices_from": "menu",
+		},
+		"roof": {
+			"text": "Weight. That, and the cutter shaking everything loose. The last ones came down the same night, all at once. I've been at this thirty years and rock isn't usually that punctual.",
+			"choices_from": "menu",
+		},
+		"deep": {
+			"text": "Eleven thousand metres to the landing. Head office want it deeper. They've never said what they're digging for, and I've stopped asking, because they looked pleased that I'd asked.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Good.", "Then off you go."]},
+		"payday": {
+			"text": ["All three? And you walked out of the cage. Here, before somebody docks it.", "Drive's open. Good. Hold your hand out."],
+			"choices": [{"text": "Thanks.", "next": "paid", "do": "shaft_pay"}],
+		},
+		"paid": {"text": "Carrier's by the roll door. There'll be more rock tomorrow. There always is."},
+		"report": {
+			"text": "Drive's open, then. You were a long time at the face. Forty hands went down that hole. What did you find?",
+			"choices": [
+				{"text": "Lamps. Rats. Nobody alive.", "next": "covered", "do": "shaft_cover"},
+				{"text": "They're alive. They're hiding behind the far fall.", "next": "reported", "do": "shaft_report"},
+				{"text": "What happens to them, if they're alive?", "next": "happens"},
+				{"text": "Give me a minute.", "next": "wait"},
+			],
+		},
+		"happens": {
+			"text": "They finish their contract. Then they finish the bit we add on. There's twenty-five Kin on top of your fifteen for whoever tells me where to look. Did you find something?",
+			"choices_from": "report",
+		},
+		"wait": {"text": "Take two. I'll be stood here looking at you."},
+		"covered": {
+			"text": "Nobody. Forty hands and not a boot. Funny sort of rat, that. I'll write forty in the column, then. Nobody ever comes back from the column. Here's your fifteen.",
+			"next": "covered_after",
+		},
+		"covered_after": {"text": "If you should bump into any of them, being dead, tell them to stay it. Carrier's by the roll door."},
+		"reported": {
+			"text": "Behind the far fall. Well, well. That's forty, in your hand. The wardens will take a cutter down. You did the right thing. That's what we call it, anyway.",
+			"next": "reported_after",
+		},
+		"reported_after": {"text": "There'll be eighteen a shift for you from now on. Try not to look at the cage when it comes up. Carrier's by the roll door."},
+	},
+	"depot_stores": {
+		"start": {
+			"text": "Lamps, picks, rope. I issue them. What I'd like is for one to come back.",
+			"choices_from": "menu",
+		},
+		"again": {"text": ["What have you broken?", "It's on the hook or it's on your bill."], "choices_from": "menu"},
+		"menu": {
+			"text": "Anything else? It'll be on credit.",
+			"choices": [
+				{"text": "I need a pick.", "next": "pick", "unless": "shaft_kit"},
+				{"text": "There's one hook empty.", "next": "hook"},
+				{"text": "Did you know the last crew?", "next": "crew"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "That's all.", "next": "bye"},
+			],
+		},
+		"pick": {"text": "They're on the counter. Take one from the hatch and I'll write you down.", "choices_from": "menu"},
+		"hook": {"text": "Brannick's. Signed it out for Crew 41 and signed nothing back in. He always wiped it down first. I notice that sort of thing.", "choices_from": "menu"},
+		"crew": {
+			"text": "Forty lamps out. No lamps in. And the week before, they had every scrap of tinned food off my shelf and two jerrycans of water. For a sixteen-hour shift. I didn't put that in the book. I'm only telling you because you asked about the hook.",
+			"choices_from": "menu",
+		},
+		"who": {"text": "Ambrose Pike, Stores. I've been down there once. I came up and asked if there was anything with a counter.", "intro": true, "choices_from": "menu"},
+		"bye": {"text": ["Bring it back.", "Mind the edge on that."]},
+	},
+	"depot_hand": {
+		"start": {
+			"text": ["Waiting on the foundry. Lamp's been red since Tuesday.", "They said haulage. Then they said pending. So I'm pending.", "Shaft 7? I'll wait, thanks. I've got a bench."],
+			"choices": [
+				{"text": "Why not take Shaft 7?", "next": "why"},
+				{"text": "Good luck.", "next": "bye"},
+			],
+		},
+		"why": {"text": ["Because I can count. Forty down, and look at the board for how many up.", "My brother was on Crew 38. He's one of the thirty-six. He doesn't go near drains now."]},
+		"bye": {"text": ["You too. You more than me.", "Mm."]},
+	},
+	"depot_guard": {
+		"start": {
+			"text": ["Hands go down with a lamp and a pick. No lamp, no pick, no cage.", "Cage takes forty. You'll have room to stretch."],
+			"choices": [
+				{"text": "Do you count them back up?", "next": "count"},
+				{"text": "Right.", "next": "bye"},
+			],
+		},
+		"count": {"text": "I count the cage. If the cage comes back, that's one cage. That's all they ask for."},
+		"bye": {"text": ["Mind the gap.", "Fire waits for no man."]},
+	},
+	"shaft_crew": {
+		"openings": [{"if": ["shaft_found"], "next": "found"}],
+		"start": {
+			"text": "You're not a warden. Wardens don't dig, they shout. Put the pick down a minute. Please. I'm Dov Brannick, and this is what's left of Crew 41.",
+			"intro": true,
+			"set": "shaft_found",
+			"quest": ["shaft_seven", "answer"],
+			"choices_from": "menu",
+		},
+		"found": {"text": ["Still here. So are we, for now.", "Is he waiting up there? He'll be waiting."], "choices_from": "menu"},
+		"menu": {
+			"text": "Ask. We've had nobody new to talk to in eleven days.",
+			"choices": [
+				{"text": "Everyone thinks you're dead.", "next": "dead"},
+				{"text": "Where are the rest of you?", "next": "rest"},
+				{"text": "You brought the roof down yourselves.", "next": "roof"},
+				{"text": "Why were you knocking?", "next": "knock"},
+				{"text": "Here. Have my water.", "next": "water", "cost": {"water": 1}, "set": "shaft_water", "unless": "shaft_water", "relation": {"heights_dwellers": 3}},
+				{"text": "What do you want me to say to Vetch?", "next": "vetch"},
+				{"text": "I should go up.", "next": "bye"},
+			],
+		},
+		"dead": {
+			"text": "Good. That's the idea. You sign that glass and the only way off the books is a line through your name. So we drew it ourselves.",
+			"choices_from": "menu",
+		},
+		"rest": {
+			"text": "Home, most of them. There's an old air raise back there, from before Dagbore remembered they owned this. Goes up to the sumps under the Heights. Two days' climb. There's only a few of us left, and Ferris, whose leg won't have it yet.",
+			"choices_from": "menu",
+		},
+		"roof": {
+			"text": "Four of them, one after another. Tam set the wedges. Prettiest work we ever did for this company. We left the lamps lit so it'd look sudden.",
+			"choices_from": "menu",
+		},
+		"knock": {
+			"text": "Three knocks is men alive. You hear it, you answer it, that's older than Dagbore. Odo heard you fighting and couldn't help himself. I could have throttled him. I'm glad I didn't.",
+			"choices_from": "menu",
+		},
+		"water": {
+			"text": "That's. No, give it to Ferris first. All of it, Ferris, don't be polite. Thank you. I'll see that people know.",
+			"choices_from": "menu",
+		},
+		"vetch": {
+			"text": "Nothing. Rats and lamps. Two more days and Ferris can climb. But he'll offer you money, and I know what fifteen Kin buys up there, so I won't pretend it's nothing. You'll do what you do.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": "We'll drop this one behind you. Neatly. Go on, before he counts the minutes."},
 	},
 	"job_docked": {
 		"start": {

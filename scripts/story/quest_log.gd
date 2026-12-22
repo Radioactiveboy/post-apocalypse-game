@@ -126,6 +126,70 @@ const QUESTS := {
 			},
 		],
 	},
+	# The first shift for Dagbore (DagboreShift, DagboreDepot, DeepShaft).
+	"shaft_seven": {
+		"title": "Forty hands",
+		"stages": [
+			{
+				"id": "report",
+				"objective": "Report to Vetch at the transit gate",
+				"place": "Transit gate, south side",
+				"text": "I've put my thumb to Dagbore's glass. Deep Shaft 7, fifteen Kin a shift. The board wants forty hands to replace forty hands and doesn't say what became of the first lot.\n\nA crew boss called Vetch is waiting at the transit gate. The one that's welded shut.",
+			},
+			{
+				"id": "kit",
+				"objective": "Draw a pick from the depot stores",
+				"place": "Dagbore Depot 9",
+				"text": "The gate was never welded. Dagbore open it when they want somebody, and shut it after.\n\nThis is Depot 9, where they sort hands into carriers and carriers into holes. Vetch is walking me to the stores for a lamp and a pick.",
+			},
+			{
+				"id": "cage",
+				"objective": "Take the cage down Deep Shaft 7",
+				"place": "Dagbore Depot 9",
+				"text": "One pick, on credit. The cage is at the far end of the depot, under the big wheel. Eleven kilometres down.",
+			},
+			{
+				"id": "dig",
+				"objective": "Dig out the rockfalls in the main drive",
+				"place": "Deep Shaft 7",
+				"text": "Three falls between the cage and the face, Vetch says. Break them up, get the drive open, come back for my pay.\n\nNobody's said what brought the roof down.",
+			},
+			{
+				"id": "rats",
+				"objective": "Kill the Sub-Rats in the dark",
+				"place": "Deep Shaft 7, the face",
+				"text": "The last fall came down and the lights went with it. There's something at the face. Several somethings.\n\nThe crew's lamps are still on up there, standing in a row on the floor.",
+			},
+			{
+				"id": "tapping",
+				"objective": "Find out who's knocking behind the rock",
+				"place": "Deep Shaft 7, past the face",
+				"text": "The rats are dead, and now that it's quiet I can hear it. Three knocks, a gap, three knocks. From behind the fall at the far end.\n\nRats don't count to three.",
+			},
+			{
+				"id": "answer",
+				"objective": "Go back up and decide what to tell Vetch",
+				"place": "Dagbore Depot 9",
+				"text": "They're alive. Dov Brannick and the last of Crew 41. Nothing ate them. They put down their lamps, pulled the roof in behind them and stopped working for Dagbore, and most of them have already gone up an old air raise and home.\n\nVetch will want to know what I found. If I say nothing they get away. If I tell him, he pays a bounty.",
+			},
+			{
+				"id": "covered",
+				"complete": true,
+				"objective": "As far as Dagbore know, Crew 41 is dead",
+				"rewards": ["15 Kin", "Happy Heights Dwellers standing"],
+				"place": "Dagbore Depot 9",
+				"text": "I told Vetch there was nobody down there. He looked at me for a good while, wrote forty in a column and paid me.\n\nThey'll be up the raise and home by now. People in the Heights will hear who kept quiet. There's a shift for me at the gate whenever I want one.",
+			},
+			{
+				"id": "reported",
+				"complete": true,
+				"objective": "Dagbore have their crew back",
+				"rewards": ["40 Kin", "Better pay at Shaft 7", "The Heights won't forget"],
+				"place": "Dagbore Depot 9",
+				"text": "I told Vetch where they were. He sent wardens down with a cutter and paid me forty Kin, and he shook my hand.\n\nCrew 41 is reassigned. He says there'll be more in my packet from now on. Those people had families in the Heights.",
+			},
+		],
+	},
 }
 
 ## The journal the quests are written into, if any.
