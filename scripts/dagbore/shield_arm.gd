@@ -18,8 +18,8 @@ const EASE_AT := Vector3(0.27, 1.06, 0.27)
 const EASE_TURN := 0.42
 const RAISED_AT := Vector3(0.13, 1.20, 0.34)
 const RAISED_TURN := 0.06
-const OPEN_AT := Vector3(0.42, 1.14, 0.22)
-const OPEN_TURN := 1.0
+const OPEN_AT := Vector3(0.52, 1.1, 0.0)
+const OPEN_TURN := 1.6
 ## Which way the elbow points.
 const ELBOW := Vector3(0.75, -0.65, -0.1)
 ## The grip is this far in front of the wrist (m).

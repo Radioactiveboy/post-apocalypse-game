@@ -25,6 +25,7 @@ const THUG_SHOVE := 13.0
 ## He runs at a thug further off than CHARGE_FROM.
 const CHARGE_SPEED := 4.7
 const CHARGE_FROM := 3.0
+const STEP_IN_FROM := 1.4
 ## A blow from within this of straight ahead (cosine) meets the shield.
 const SHIELD_COVER := 0.25
 const SHIELD_SIZE := 1.1
@@ -93,11 +94,10 @@ func _ready() -> void:
 	var skeleton := model.get_skeleton()
 	if skeleton == null:
 		return
-	for side: String in ["r", "l"]:
-		var grip := GripModifier.new()
-		grip.name = "Grip" + side.to_upper()
-		skeleton.add_child(grip)
-		grip.setup(skeleton, side)
+	var grip := GripModifier.new()
+	grip.name = "GripL"
+	skeleton.add_child(grip)
+	grip.setup(skeleton, "l")
 	_shield = RiotShield.new()
 	_shield.name = "RiotShield"
 	_shield.top_level = true
@@ -225,6 +225,11 @@ func _close_speed(distance: float) -> float:
 	return CHARGE_SPEED if _foe is Thug and distance > CHARGE_FROM else super._close_speed(distance)
 
 
+## A thug walking past doesn't stop to be hit, so he keeps up with him.
+func _step_in(distance: float) -> float:
+	return clampf((distance - STEP_IN_FROM) * 6.0, 0.0, CHARGE_SPEED) if _foe is Thug else 0.0
+
+
 ## Round the pillars and barrows by the townsfolk's navigation mesh, or
 ## straight there when it's close.
 func _heading(point: Vector3) -> Vector3:
@@ -244,6 +249,7 @@ func _draw_baton(out: bool) -> void:
 	if _baton == null:
 		return
 	_baton.visible = true
+	_grip.active = true
 	_baton_light.visible = out
 	var holstered := model.find_child(SecurityArmour.HOLSTER, true, false) as Node3D
 	if holstered:
