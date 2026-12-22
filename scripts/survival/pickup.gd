@@ -82,6 +82,17 @@ static func build_visual(item_id: String) -> Node3D:
 			var carton := BoxMesh.new()
 			carton.size = Vector3(0.14, 0.05, 0.09)
 			mesh = carton
+		"courier_parcel":
+			var parcel := BoxMesh.new()
+			parcel.size = Vector3(0.3, 0.16, 0.22)
+			material.roughness = 0.9
+			mesh = parcel
+		"till_takings":
+			var bag := SphereMesh.new()
+			bag.radius = 0.13
+			bag.height = 0.2
+			material.roughness = 1.0
+			mesh = bag
 		"lockpick":
 			return _lockpick_visual(material)
 		"imperial_kin":

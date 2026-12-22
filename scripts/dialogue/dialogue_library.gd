@@ -48,6 +48,7 @@ const CONVERSATIONS := {
 				{"text": "Who are you?", "next": "who"},
 				{"text": "What's in the noodles?", "next": "noodles"},
 				{"text": "Let's trade. I've got Kin.", "shop": "ozzo"},
+				{"text": "Here. Your takings back.", "if": "takings_ozzo", "next": "takings", "do": "event_takings_ozzo", "cost": {"till_takings": 1}},
 				{"text": "I'll take a bowl.", "next": "bowl", "cost": {"scrap": 2}},
 				{"text": "Heard anything lately?", "next": "gossip"},
 				{"text": "Later.", "next": "bye"},
@@ -75,6 +76,10 @@ const CONVERSATIONS := {
 			"set": "heard_alley_rumour",
 			"choices_from": "menu",
 		},
+		"takings": {
+			"text": "You... brought it BACK? All of it? Nobody brings it back. Here. Ten for you, and I'll remember your face on purpose this time.",
+			"choices_from": "menu",
+		},
 		"bye": {"text": "Come back hungry."},
 	},
 
@@ -94,6 +99,7 @@ const CONVERSATIONS := {
 				{"text": "Who are you?", "next": "who"},
 				{"text": "Why all the bars?", "next": "bars"},
 				{"text": "What's through the back?", "next": "back"},
+				{"text": "Here. Your takings back.", "if": "takings_grue", "next": "takings", "do": "event_takings_grue", "cost": {"till_takings": 1}},
 				{"text": "What's the machine sell?", "next": "machine"},
 				{"text": "Never mind.", "next": "bye"},
 			],
@@ -114,6 +120,10 @@ const CONVERSATIONS := {
 		},
 		"machine": {
 			"text": "Bars, kaff, bandages, the odd can. Kin in the slot, press the buttons, pray. If it sticks, give it a thump. Not too hard. I'll hear.",
+			"choices_from": "menu",
+		},
+		"takings": {
+			"text": "Hm. Counted it. All there. I had you down as the lookout. Ten Kin finder's fee, and that is the most painful sentence I've said this year.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": "Don't lean on the glass on your way out."},
@@ -1114,7 +1124,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	return CONVERSATIONS.get(id, BoozerLines.CONVERSATIONS.get(id, {}))
+	return CONVERSATIONS.get(id, BoozerLines.CONVERSATIONS.get(id, EventLines.CONVERSATIONS.get(id, {})))
 
 
 static func random_bark(id: String) -> String:

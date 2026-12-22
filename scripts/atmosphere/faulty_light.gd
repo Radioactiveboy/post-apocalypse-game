@@ -64,6 +64,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not light.visible:
+		# The power's off (PowerCut).
+		if _emissive:
+			_emissive.emission_energy_multiplier = 0.0
+		if _hum:
+			_hum.volume_db = -80.0
+		return
 	_time += delta
 	if _pattern.is_empty():
 		_next_fault -= delta

@@ -80,6 +80,29 @@ To open a new shop to them, in the shop's own script:
 3. Add `my_counter` to `NpcRoutine.TASKS`, an errand to `NpcErrands.DEFS`, and
    the errand to people's days.
 
+## Atrium events
+
+An event is a script in `scripts/events/` that extends `AtriumEvent`, plus a
+line in `AtriumEvents.EVENTS` (`weight` for how often, `"night": true` if it
+can happen after curfew). Its people and what they say are in `event_lines.gd`.
+
+- `can_start()` finds somewhere for it, usually with `stage()`, and returns
+  false if it can't happen here and now.
+- `run()` is the event from start to finish, written as a coroutine: `spawn()`
+  somebody at an `entrance()`, `await walk()`, `line()`, `gather()` a crowd of
+  the townsfolk who are free, `leave()`. It's over when `run()` returns.
+- `on_action()` answers a dialogue choice with an `event_` action.
+- `deed()` records karma and faction standing.
+
+Everything the event adds goes with it, and dialogue flags and words that
+start with `event_` are cleared. It can be called off at any point (you go
+indoors), so check `alive()` after waiting.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/events/check.gd
+
+plays through all of them; `-- only=brawl,busker` picks some, and
+`-- shots=/some/folder` (with a display) takes a picture of each.
+
 ## Writing a conversation
 
 Conversations are dictionaries of nodes in `DialogueLibrary.CONVERSATIONS`;

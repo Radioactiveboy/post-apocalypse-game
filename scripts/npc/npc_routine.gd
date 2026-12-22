@@ -23,6 +23,9 @@ extends Node
 ## is an errand too: they pay Crake, climb into a drawer (NpcBed) and are out
 ## of sight till it's time to get up.
 ##
+## AtriumEvents borrows people for a crowd: attend() sends them to stand
+## somewhere and watch, dismiss() lets them get on.
+##
 ## Add it as a child of an Npc. With `post` set, the NPC stays at that spot
 ## for good (a stall keeper) instead of wandering.
 
@@ -100,6 +103,9 @@ const WHIRR := "res://assets/audio/ui/vend_whirr.ogg"
 ## How often they'll try again to reach their pod before giving it up.
 const POD_TRIES := 4
 
+## Someone called to watch something wanders off by themselves after this long.
+const ATTENTION := 150.0
+
 ## Longest they'll spend walking home before they're simply gone.
 const HOME_TIMEOUT := 45.0
 const HOME_LINES: Array[String] = [
@@ -159,6 +165,11 @@ var _pod_tries := 0
 var _shop_sound: AudioStreamPlayer3D
 ## The doorway they head home through.
 var _door := Vector3.INF
+## Where someone in a crowd stands, what they came to look at, and whether
+## they ran.
+var _attend_spot := Vector3.INF
+var _attend_look := Vector3.INF
+var _attend_run := false
 
 
 func _ready() -> void:
@@ -188,6 +199,11 @@ func _process(delta: float) -> void:
 			else:
 				_timer = 5.0
 				npc.walk_to(_door)
+		return
+	if is_attending():
+		_timer -= delta
+		if _timer <= 0.0:
+			dismiss()
 		return
 	_next_bark -= delta
 	_next_body_check -= delta
@@ -253,6 +269,50 @@ func come_back() -> void:
 
 func is_home() -> bool:
 	return _state in ["home", "away"]
+
+
+# --- Crowds (AtriumEvents) ----------------------------------------------------
+
+## Free to be called over: up and about, and not working, talking, on an
+## errand or on the way home.
+func is_free() -> bool:
+	return npc != null and post == null and not npc.anchored and not npc.in_conversation and _state in ["wait", "walk", "task"] \
+		and _errand == -1 and _pod == null and _reacting <= 0.0 and town != null and not town.is_out_late(self) and not in_shop()
+
+
+## Drops what they're doing and goes to stand at `spot`, looking at `look`,
+## till dismiss().
+func attend(spot: Vector3, look: Vector3, run := false) -> void:
+	npc.stop_action()
+	_leave_spot()
+	_attend_spot = spot
+	_attend_look = look
+	_attend_run = run
+	_state = "attend"
+	_timer = ATTENTION
+	npc.walk_to(spot, run)
+
+
+func is_attending() -> bool:
+	return _state in ["attend", "attending"]
+
+
+## In the crowd and stood still.
+func has_joined() -> bool:
+	return _state == "attending"
+
+
+func dismiss() -> void:
+	if not is_attending():
+		return
+	npc.stop()
+	npc.stop_action()
+	_wait(randf_range(0.2, 2.5))
+
+
+func _join() -> void:
+	_state = "attending"
+	npc.face(_attend_look)
 
 
 # --- Errands (NpcDay, NpcErrands) --------------------------------------------
@@ -459,6 +519,9 @@ func _on_arrived() -> void:
 	if _state == "to_pod":
 		_get_in()
 		return
+	if _state == "attend":
+		_join()
+		return
 	if _state != "walk":
 		return
 	if _spot:
@@ -476,6 +539,9 @@ func _on_blocked() -> void:
 	if _state == "inspect":
 		_stand_over_body()
 		return
+	if _state == "attend":
+		_join()  # Near enough to see.
+		return
 	if _state == "to_pod":
 		_pod_tries += 1
 		if _pod_tries < POD_TRIES:
@@ -492,6 +558,10 @@ func _on_talk_ended() -> void:
 		npc.walk_to(_door)
 	elif _state == "to_pod":
 		npc.walk_to(NpcBed.beside(_pod))
+	elif _state == "attend":
+		npc.walk_to(_attend_spot, _attend_run)
+	elif _state == "attending":
+		npc.face(_attend_look)
 	elif _state == "task":
 		if _task_face() != Vector3.INF:
 			npc.face(_task_face())
@@ -679,17 +749,34 @@ func _speak_now() -> void:
 	var stale := dead_for > BODY_STALE_AFTER
 	var line := ""
 	if spoken == 0:
-		line = town.pick_line(_body, BODY_STALE_LINES if stale else BODY_FIRST_LINES)
+		line = town.pick_line(_body, _witness_lines("stale" if stale else "first"))
 		if town.call_recyclers(_body):
-			_follow_up = town.pick_line(_body, BODY_RECYCLER_LINES)
+			_follow_up = town.pick_line(_body, _witness_lines("recyclers"))
 			_follow_in = 3.5
 			_reacting += 3.5
 	elif town.call_recyclers(_body):
-		line = town.pick_line(_body, BODY_RECYCLER_LINES)
+		line = town.pick_line(_body, _witness_lines("recyclers"))
 	else:
-		line = town.pick_line(_body, BODY_STALE_LINES if stale else BODY_OTHER_LINES)
+		line = town.pick_line(_body, _witness_lines("stale" if stale else "others"))
 	npc.say(line, 4.0)
 	town.hold_barks()
+
+
+## What there is to say about this body: its own lines (meta "witness_lines",
+## with any of these keys), else the ones for somebody killed in a fight.
+func _witness_lines(when: String) -> Array[String]:
+	var own: Dictionary = _body.get_meta("witness_lines", {})
+	var lines: Array[String] = []
+	match when:
+		"first":
+			lines.assign(own.get(when, BODY_FIRST_LINES))
+		"others":
+			lines.assign(own.get(when, BODY_OTHER_LINES))
+		"recyclers":
+			lines.assign(own.get(when, BODY_RECYCLER_LINES))
+		_:
+			lines.assign(own.get(when, BODY_STALE_LINES))
+	return lines
 
 
 func _react(delta: float) -> void:

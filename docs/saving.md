@@ -32,7 +32,8 @@ builds anything, the player is restored next, and once the level is up
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 
 Not saved: where townsfolk are, who else is asleep in the pods, the night
-crew (there's a fresh one each night) and half-finished recycler visits.
+crew (there's a fresh one each night), half-finished recycler visits, and an
+atrium event that's half way through. A body that's fallen down the shaft is.
 
 Read saved values with a default (`state.get("thing", 0)`) so old saves keep
 loading. For a change that can't be handled that way, raise `SaveGame.VERSION`

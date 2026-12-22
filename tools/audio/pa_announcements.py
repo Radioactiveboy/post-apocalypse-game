@@ -103,6 +103,19 @@ EVENT_LINES = {
 		(WOMAN, "Good morning, Happy Heights. Curfew is lifted. Trade may resume. Report to your assigned shaft."),
 		(MAN, "Curfew has ended. Dagbore Industries wishes you a productive shift."),
 	],
+	# Random events in the atrium (scripts/events): the lights about to go,
+	# the lights back, and a crowd that's got too big.
+	"blackout": [
+		(WOMAN, "Attention. Power to Happy Heights will be withdrawn in ten seconds. Remain where you are. Dagbore Industries accepts no liability for the dark."),
+		(MAN, "Warning. Grid demand exceeds your allocation. Lighting will now be suspended. Stay calm. Stay still."),
+	],
+	"blackout_end": [
+		(WOMAN, "Power has been restored. The cost will be deducted from your wages."),
+		(MAN, "Lighting has resumed. Residents still present may return to work."),
+	],
+	"gathering": [
+		(WOMAN, "Unlicensed gathering detected in the atrium. More than five residents constitute a riot. Disperse."),
+	],
 }
 
 # --- Helpers --------------------------------------------------------------

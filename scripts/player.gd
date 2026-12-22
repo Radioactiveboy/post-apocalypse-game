@@ -372,6 +372,11 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	hurt.emit(damage)
 
 
+## Something heavy landed nearby: the camera jolts, `times` as hard as a punch.
+func shake(times := 1.0) -> void:
+	_shake_left = maxf(_shake_left, SHAKE_TIME * times)
+
+
 func _update_shake(delta: float) -> void:
 	if _shake_left <= 0.0:
 		return
@@ -455,6 +460,10 @@ func use_slot(index: int) -> void:
 		return
 	if Items.DEFS[id].has("fits"):
 		flashlight.change_batteries()
+		return
+	if Items.DEFS[id].has("opens"):
+		inventory.take_from_slot(index, 1)
+		AtriumEvents.open_package(id, self)
 		return
 	inventory.take_from_slot(index, 1)
 	# Said first, so what the item does (a stim's rush) can have the last word.

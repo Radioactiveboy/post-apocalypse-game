@@ -17,7 +17,7 @@ const DIR := "res://assets/audio/pa/"
 ## folder, which doesn't work the same in exported builds).
 const CLIP_COUNT := 20
 ## Event announcements: name -> how many pa_<name>_N.ogg takes there are.
-const EVENTS := {"recyclers": 2, "lockpick": 2, "curfew_warning": 1, "curfew": 2, "curfew_end": 2}
+const EVENTS := {"recyclers": 2, "lockpick": 2, "curfew_warning": 1, "curfew": 2, "curfew_end": 2, "blackout": 2, "blackout_end": 2, "gathering": 1}
 const GROUP := "pa_system"
 ## Seconds from an event to its announcement (or from the one playing
 ## finishing, if the PA is busy).

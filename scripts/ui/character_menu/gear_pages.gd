@@ -432,6 +432,8 @@ func _use_verb(id: String) -> String:
 		return "Drink"
 	if def.has("fits"):
 		return "Fit"
+	if def.has("opens"):
+		return "Open"
 	if id == Flashlight.ITEM and _flashlight:
 		if _flashlight.is_flat():
 			return "Change batteries"

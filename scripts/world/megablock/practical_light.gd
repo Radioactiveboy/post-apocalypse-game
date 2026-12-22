@@ -54,6 +54,11 @@ func _process(delta: float) -> void:
 	if _light.get_meta("atmo_driven", false):
 		set_process(false)
 		return
+	if not _light.visible:
+		# The power's off (PowerCut).
+		if emissive:
+			emissive.emission_energy_multiplier = 0.0
+		return
 	_time += delta
 	var level := 1.0
 	match kind:
