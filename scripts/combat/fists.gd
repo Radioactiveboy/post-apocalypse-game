@@ -40,9 +40,17 @@ const LOW_HEIGHT := 0.45
 const LOW_REACH := 0.9
 const LOW_RADIUS := 0.55
 ## A punch thrown with one of those this close (m) and roughly ahead (radians)
-## turns to it, and bends down to it (Stoop).
-const LOW_NOTICE := 1.9
-const LOW_AIM := 0.75
+## goes after it: it bends down to it (Stoop), keeps turning with it (radians
+## a second) and steps in on it until the blow lands, since they never keep
+## still for as long as a swing takes.
+const LOW_NOTICE := 2.7
+const LOW_AIM := 0.9
+const LOW_TRACKING := 10.0
+## How far out of line (radians) a blow still catches the one it's after.
+const LOW_CATCH := 0.8
+## The step in, at most (m/s), and how far short of it to stop (m).
+const LUNGE_SPEED := 5.0
+const LUNGE_STOP := 0.85
 const LONG_STOOP := 0.55
 
 ## Multiplies every move's damage (enemies hit a little softer than MOVES).
@@ -53,6 +61,8 @@ var weapon := ""
 ## with something in the hand (a King's metal pole).
 var reach := REACH
 var hit_radius := HIT_RADIUS
+## Added to the body's velocity by its owner: the step in on something low.
+var lunge := Vector3.ZERO
 
 var _body: CharacterBody3D
 var _stats: SurvivalStats
@@ -73,6 +83,8 @@ var _playback := PLAYBACK
 ## Per move: the player for its whoosh, and for its blow landing.
 var _swing_sounds := {}
 var _stoop: Stoop
+## The low thing this swing is after, or null.
+var _quarry: SubRat
 var _hit_sounds := {}
 
 
@@ -149,6 +161,8 @@ func cancel() -> void:
 	_move = ""
 	_buffered = -1.0
 	_combo_index = 0
+	_quarry = null
+	lunge = Vector3.ZERO
 
 
 func _physics_process(delta: float) -> void:
@@ -163,6 +177,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var move: Dictionary = _moves[_move]
 	_time += delta * _playback
+	_track_low(delta)
 	if not _impact_done and _time >= move["impact"]:
 		_impact_done = true
 		_land_hit(move["damage"] * damage_scale * _stats.strength_scale(), move.get("reach", reach), move.get("radius", hit_radius))
@@ -198,6 +213,11 @@ func _start(opener := "") -> bool:
 
 ## Something low in front: turns the punch to it and bends down to it.
 func _aim_low() -> void:
+	_quarry = null
+	if _someone_ahead():
+		if _stoop:
+			_stoop.goal = 0.0
+		return
 	var nearest := Vector3.ZERO
 	var nearest_distance := LOW_NOTICE
 	for node in get_tree().get_nodes_in_group(SubRat.GROUP):
@@ -211,6 +231,7 @@ func _aim_low() -> void:
 		if to_rat.length() < nearest_distance and _forward.angle_to(to_rat) < LOW_AIM:
 			nearest = to_rat
 			nearest_distance = to_rat.length()
+			_quarry = rat
 	if nearest == Vector3.ZERO:
 		if _stoop:
 			_stoop.goal = 0.0
@@ -229,17 +250,78 @@ func _aim_low() -> void:
 	_stoop.goal = clampf(remap(move_reach, 1.0, 1.15, 1.0, LONG_STOOP), LONG_STOOP, 1.0)
 
 
+## Somebody upright already within the blow's reach: it's meant for them.
+func _someone_ahead() -> bool:
+	var params := PhysicsShapeQueryParameters3D.new()
+	_hit_shape.radius = _moves[_move].get("radius", hit_radius)
+	params.shape = _hit_shape
+	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * HIT_HEIGHT + _forward * float(_moves[_move].get("reach", reach)))
+	params.exclude = [_body.get_rid()]
+	for result in _body.get_world_3d().direct_space_state.intersect_shape(params, 32):
+		var target := result["collider"] as Node3D
+		if target and target.has_method("take_hit") and not target.has_meta(SubRat.LOW_TARGET):
+			return true
+	return false
+
+
+## Stays on the low thing it's after through the wind-up, and steps in on it.
+func _track_low(delta: float) -> void:
+	lunge = Vector3.ZERO
+	if _impact_done or not is_instance_valid(_quarry) or _quarry.is_dead():
+		return
+	var to_rat := _to_quarry()
+	if to_rat.length() < 0.05:
+		return
+	var off := _forward.signed_angle_to(to_rat, Vector3.UP)
+	_forward = _forward.rotated(Vector3.UP, clampf(off, -LOW_TRACKING * delta, LOW_TRACKING * delta)).normalized()
+	_model.snap_facing(_forward)
+	if to_rat.length() > LUNGE_STOP and to_rat.length() < LOW_NOTICE + 0.5:
+		lunge = to_rat.normalized() * minf(LUNGE_SPEED, (to_rat.length() - LUNGE_STOP) / delta)
+
+
+func _to_quarry() -> Vector3:
+	var to_rat := _quarry.global_position - _body.global_position
+	to_rat.y = 0.0
+	return to_rat
+
+
+## Hits the low thing it's after if it's within the blow's reach, wherever in
+## the swing's arc it has got to, unless there's a wall in the way.
+func _catch_quarry(damage: float, move_reach: float, radius: float) -> bool:
+	if not is_instance_valid(_quarry) or _quarry.is_dead():
+		return false
+	var to_rat := _to_quarry()
+	if to_rat.length() > maxf(move_reach, LOW_REACH) + maxf(radius, LOW_RADIUS) + SubRat.RADIUS:
+		return false
+	if absf(_quarry.global_position.y - _body.global_position.y) > 1.2 or (to_rat.length() > 0.5 and _forward.angle_to(to_rat) > LOW_CATCH):
+		return false
+	if not _clear_down_to(_quarry):
+		return false
+	_quarry.take_hit(damage, _body, _forward)
+	landed.emit(_quarry, damage)
+	return true
+
+
+## No wall between the shoulder and something low.
+func _clear_down_to(target: Node3D) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(_body.global_position + Vector3.UP * HIT_HEIGHT, target.global_position + Vector3.UP * SubRat.RADIUS, 1, [_body.get_rid()])
+	return _body.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
 func _land_hit(damage: float, move_reach: float, radius: float) -> void:
-	var struck := _strike(damage, HIT_HEIGHT, move_reach, radius, false)
-	if not struck:
-		struck = _strike(damage, LOW_HEIGHT, maxf(move_reach, LOW_REACH), maxf(radius, LOW_RADIUS), true)
+	var caught := _catch_quarry(damage, move_reach, radius)
+	var struck := caught or _strike(damage, HIT_HEIGHT, move_reach, radius, false)
+	if caught or not struck:
+		# A wide swing takes in any others down there with it.
+		struck = _strike(damage, LOW_HEIGHT, maxf(move_reach, LOW_REACH), maxf(radius, LOW_RADIUS), true, _quarry if caught else null) or struck
 	if struck:
 		(_hit_sounds[_move] as AudioStreamPlayer3D).play()
 
 
 ## Hits everything in a sphere `out` in front at `height`; only the small
-## things down there if `low`. True if it met anything.
-func _strike(damage: float, height: float, out: float, radius: float, low: bool) -> bool:
+## things down there if `low`, and not `already`, which has had its share.
+## True if it met anything.
+func _strike(damage: float, height: float, out: float, radius: float, low: bool, already: Node3D = null) -> bool:
 	var space := _body.get_world_3d().direct_space_state
 	var params := PhysicsShapeQueryParameters3D.new()
 	_hit_shape.radius = radius
@@ -247,9 +329,9 @@ func _strike(damage: float, height: float, out: float, radius: float, low: bool)
 	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * height + _forward * out)
 	params.exclude = [_body.get_rid()]
 	var struck := false
-	for result in space.intersect_shape(params, 8):
+	for result in space.intersect_shape(params, 32):
 		var target := result["collider"] as Node3D
-		if target and target.has_method("take_hit") and (not low or target.has_meta(SubRat.LOW_TARGET)):
+		if target and target != already and target.has_method("take_hit") and (not low or (target.has_meta(SubRat.LOW_TARGET) and _clear_down_to(target))):
 			target.take_hit(damage, _body, _forward)
 			landed.emit(target, damage)
 			struck = true

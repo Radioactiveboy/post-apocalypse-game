@@ -270,7 +270,10 @@ func _physics_process(delta: float) -> void:
 	var target := direction * speed
 	velocity.x = move_toward(velocity.x, target.x, ACCELERATION * speed * delta)
 	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * speed * delta)
-	velocity += _knockback
+	# The step in on something low is on top, like being shoved.
+	var push := _knockback + _fists.lunge
+	var own := velocity
+	velocity += push
 
 	if moving and not punching:
 		_model.face_direction(direction, delta)
@@ -278,7 +281,9 @@ func _physics_process(delta: float) -> void:
 		_face_beam(delta)
 
 	move_and_slide()
-	velocity -= _knockback
+	# Not `velocity -= push`: a wall may have stopped the push already.
+	if push != Vector3.ZERO:
+		velocity = Vector3(own.x, velocity.y, own.z)
 	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
 	_update_shake(delta)
 	_update_camera(delta)
@@ -349,8 +354,9 @@ func is_punching() -> bool:
 
 
 ## Called by Fists (and anything else that hurts): loses health, staggers back
-## along `direction` and breaks off any punch being thrown.
-func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
+## along `direction` and breaks off any punch being thrown, unless it's only
+## something small at your ankles.
+func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if stats.dead:
 		return
 	damage *= (1.0 - progression.bonus("toughness")) * stats.boost_scale("hurt")
@@ -358,8 +364,9 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	direction.y = 0.0
 	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
 	_shake_left = SHAKE_TIME
-	_fists.cancel()
-	_model.play_action("death" if stats.dead else "hit")
+	if stats.dead or not (attacker is SubRat and _fists.is_swinging()):
+		_fists.cancel()
+		_model.play_action("death" if stats.dead else "hit")
 	if not stats.dead:
 		_vocals.hurt()
 	hurt.emit(damage)
