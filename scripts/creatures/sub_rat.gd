@@ -15,8 +15,8 @@ extends CharacterBody3D
 ## It has little health, and a good punch knocks it flat.
 ##
 ## It fights like the other enemies as far as the rest of the game is
-## concerned: the same signals as Thug for EnemyHealthBar, is_engaged() for
-## GameMusic, and take_hit() for Fists, which reaches down for anything with
+## concerned: the same signals as Thug, nameplate_info() for Nameplates, is_engaged()
+## for GameMusic, and take_hit() for Fists, which reaches down for anything with
 ## a LOW_TARGET meta.
 
 signal health_changed(health: float, max_health: float)
@@ -29,8 +29,10 @@ const DISPLAY_NAME := "Sub-Rat"
 const GROUP := "sub_rats"
 ## Marks anything too low for a punch at chest height (see Fists).
 const LOW_TARGET := "low_target"
-## You land 8 or 13 a punch: three or four good ones.
-const MAX_HEALTH := 34.0
+## Small and frail (EnemyLevel): 34 health at level 1. You land 8 or 13 a
+## punch: three or four good ones.
+const HEALTH_BUILD := 0.43
+## At level 1; a higher level bites harder.
 const BITE_DAMAGE := 7.0
 const NIP_DAMAGE := 4.0
 ## Its collision ball, and so how close it can get (m).
@@ -82,6 +84,8 @@ const ASLEEP_DISTANCE := 34.0
 var nav_map := RID()
 
 var stats: SurvivalStats
+var level := 1
+var max_health := 0.0
 var state := State.GNAW
 
 var _player: Node3D
@@ -116,6 +120,8 @@ var _chitter_in := 2.0
 func _ready() -> void:
 	_rng.randomize()
 	add_to_group(GROUP)
+	add_to_group(Nameplates.GROUP)
+	max_health = EnemyLevel.health(level, HEALTH_BUILD)
 	set_meta(LOW_TARGET, true)
 	# The enemy layer, as Thug: the camera passes through it.
 	collision_layer = 2
@@ -124,8 +130,8 @@ func _ready() -> void:
 	stats.name = "Stats"
 	stats.has_needs = false
 	add_child(stats)
-	stats.health = MAX_HEALTH
-	stats.max_health = MAX_HEALTH
+	stats.health = max_health
+	stats.max_health = max_health
 	stats.died.connect(_on_died)
 	var ball := SphereShape3D.new()
 	ball.radius = RADIUS
@@ -160,9 +166,12 @@ func is_engaged() -> bool:
 	return _engaged
 
 
-## For EnemyHealthBar.
-func bar_name() -> String:
-	return DISPLAY_NAME
+## For Nameplates. Unmarked until it rounds on you.
+func nameplate_info() -> Dictionary:
+	return {
+		"title": DISPLAY_NAME, "faction": "vermin", "tag": false, "height": 0.55,
+		"fighting": _engaged, "down": state == State.DEAD, "health": stats.health / max_health, "level": level,
+	}
 
 
 func is_dead() -> bool:
@@ -180,7 +189,7 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 		return
 	stats.damage(damage)
 	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
-	health_changed.emit(stats.health, MAX_HEALTH)
+	health_changed.emit(stats.health, max_health)
 	direction.y = 0.0
 	_knockback = direction.normalized() * KNOCKBACK * clampf(damage / 10.0, 0.6, 1.6)
 	if stats.dead:
@@ -362,7 +371,8 @@ func _in_the_air(delta: float) -> void:
 			_model.bite()
 			_teeth.stream = WorldSounds.takes("sub_rat_bite", 3)
 			_teeth.play()
-			_player.call("take_hit", NIP_DAMAGE if _nip else BITE_DAMAGE, self, _facing)
+			var scale_by := EnemyLevel.damage(level) / EnemyLevel.damage(1)
+			_player.call("take_hit", (NIP_DAMAGE if _nip else BITE_DAMAGE) * scale_by, self, _facing)
 			_spring *= 0.25
 			_timer = minf(_timer, 0.12)
 	if _timer <= 0.0 and (is_on_floor() or _timer < -0.6):
@@ -427,7 +437,7 @@ func _my_turn() -> bool:
 
 
 func _angry() -> bool:
-	return stats.health < MAX_HEALTH * 0.5
+	return stats.health < max_health * 0.5
 
 
 ## Still a fight? Otherwise it slinks back to its cable.
@@ -440,8 +450,8 @@ func _still_on(delta: float) -> bool:
 	if _engaged:
 		_engaged = false
 		engaged_changed.emit(false)
-	stats.health = MAX_HEALTH
-	health_changed.emit(stats.health, MAX_HEALTH)
+	stats.health = max_health
+	health_changed.emit(stats.health, max_health)
 	return false
 
 
@@ -450,7 +460,7 @@ func _engage() -> void:
 	if not _engaged:
 		_engaged = true
 		engaged_changed.emit(true)
-		health_changed.emit(stats.health, MAX_HEALTH)
+		health_changed.emit(stats.health, max_health)
 
 
 func _rouse_nest() -> void:

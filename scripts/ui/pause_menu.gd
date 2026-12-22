@@ -137,7 +137,7 @@ func _hide_hud() -> void:
 	_hidden_layers.clear()
 	for node: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		var hud := node as CanvasLayer
-		if hud.visible and (hud is Hud or hud is QuestTracker or hud is KinCounter or hud is EnemyHealthBar):
+		if hud.visible and (hud is Hud or hud is QuestTracker or hud is KinCounter or hud is Nameplates):
 			hud.hide()
 			_hidden_layers.append(hud)
 

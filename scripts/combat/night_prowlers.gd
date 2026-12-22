@@ -34,9 +34,8 @@ const BEATS: Array[Dictionary] = [
 
 var _player: Node3D
 var _player_stats: SurvivalStats
-## One per beat: the thug walking it and his health bar.
+## One per beat: the thug walking it.
 var _thugs: Array[NightThug] = []
-var _bars: Array[EnemyHealthBar] = []
 ## Whether each is out on his beat, and whether he's due to change that
 ## (out at curfew, off in the morning) once `_wait` runs down.
 var _out: Array[bool] = []
@@ -50,7 +49,6 @@ func bind(player: Node3D, player_stats: SurvivalStats) -> void:
 	_player_stats = player_stats
 	for i in BEATS.size():
 		_thugs.append(null)
-		_bars.append(null)
 		_out.append(false)
 		_pending.append(false)
 		_wait.append(0.0)
@@ -118,13 +116,6 @@ func _spawn(i: int) -> void:
 	# baked from it.
 	get_parent().add_child(thug, true)
 	thug.bind(_player, _player_stats)
-	if _bars[i] and is_instance_valid(_bars[i]):
-		_bars[i].queue_free()
-	var bar := EnemyHealthBar.new()
-	bar.name = "NightThugBar%d" % (i + 1)
-	add_child(bar)
-	bar.bind(thug)
-	_bars[i] = bar
 	_thugs[i] = thug
 	_out[i] = true
 	_set_out(i, false)

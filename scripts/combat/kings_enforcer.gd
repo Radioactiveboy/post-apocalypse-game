@@ -13,11 +13,13 @@ extends Thug
 ## (provoke(), take_hit()) sets him off. Everyone in the same `crew` group
 ## joins in when one of them is set off.
 
-## Thug.MAX_HEALTH is 90; you land 8 or 13 a punch.
-const ENFORCER_HEALTH := 420.0
+## Far above anyone else on the ground floor. With his build that's 420 health
+## (EnemyLevel); you land 8 or 13 a punch.
+const ENFORCER_LEVEL := 15
+const ENFORCER_HEALTH_BUILD := 1.91
 ## Scales Fists.MOVES: a pole jab for 16, a full swing for 26, a shouted
 ## haymaker for over 40. The player has 100.
-const ENFORCER_DAMAGE := 2.0
+const ENFORCER_DAMAGE_BUILD := 1.43
 const POLE_REACH := 1.15
 const POLE_RADIUS := 0.6
 const POLE_COLOR := Color(0.42, 0.4, 0.38)
@@ -46,12 +48,16 @@ var _attend_left := 0.0
 
 
 func _init() -> void:
-	max_health = ENFORCER_HEALTH
-	damage_scale = ENFORCER_DAMAGE
+	level = ENFORCER_LEVEL
+	health_build = ENFORCER_HEALTH_BUILD
+	damage_build = ENFORCER_DAMAGE_BUILD
 	display_name = "Kronos Kings enforcer"
 	body_description = "A Kronos King, the size of a door, face down beside the toll gate. The pole's still in his fist. Amber stains crust round the port in his shoulder."
 	loot = {"imperial_kin": 25, "scrap": 1, "scaffold_pole": 1}
 	voice_pitch = 0.68
+	faction = "kronos_kings"
+	shows_tag = true
+	nameplate_detail = "Kings' toll"
 	ambush_lines = ["Toll's twenty. Pay or bleed.", "Kings' stair, rat.", "Wrong answer.", "Get him!"]
 	hurt_lines = ["Heh.", "Tickles.", "That it?"]
 	armor_lines = ["My turn.", "Kronos, baby!", "ENOUGH."]

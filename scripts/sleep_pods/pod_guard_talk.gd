@@ -29,11 +29,12 @@ func prompt() -> String:
 
 
 func prompt_info() -> Dictionary:
-	return {"verb": "Talk", "name": "Dozer, pod guard", "tag": "KINGS", "tag_color": BrutalistKit.KINGS_RED}
+	return {"verb": "Talk", "name": "", "tag": "KINGS", "tag_color": BrutalistKit.KINGS_RED}
 
 
+## On his chest, clear of his nameplate.
 func marker_position() -> Vector3:
-	return (guard.global_position if guard else global_position) + Vector3(0.0, 2.2, 0.0)
+	return (guard.global_position if guard else global_position) + Vector3(0.0, 1.35, 0.0)
 
 
 func marker_radius() -> float:

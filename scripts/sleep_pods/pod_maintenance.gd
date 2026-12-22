@@ -239,11 +239,6 @@ func _add_rats() -> void:
 		level.add_child(rat)
 		if player:
 			rat.bind(player, player.get("stats"))
-		var bar := EnemyHealthBar.new()
-		bar.name = "SubRatBar%d" % (i + 1)
-		bar.row = i
-		level.add_child(bar)
-		bar.bind(rat)
 		rats.append(rat)
 
 

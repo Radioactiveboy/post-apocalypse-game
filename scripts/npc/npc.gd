@@ -76,6 +76,8 @@ const ACTIONS := {
 ## Shown before the player knows their name ("Noodle cook").
 @export var role := "Stranger"
 @export var dialogue_id := ""
+## Who they answer to, for their nameplate: a key of Nameplate.FACTIONS.
+@export var faction := "heights_dwellers"
 ## See NpcLook.
 @export var look := {}
 ## How they stand about: one of IDLES, or "" for one picked from their id.
@@ -116,6 +118,7 @@ var _player: Node3D
 
 func _ready() -> void:
 	add_to_group("npcs")
+	add_to_group(Nameplates.GROUP)
 	collision_layer = 1
 	collision_mask = 1
 	var capsule := CapsuleShape3D.new()
@@ -183,6 +186,19 @@ func _ready() -> void:
 ## The name to show the player: their name once introduced, else their role.
 func shown_name() -> String:
 	return display_name if DialogueState.knows(npc_id) else role
+
+
+## For Nameplates: what the tag over their head says. Someone you could get
+## to know shows as "name unknown" until you've been introduced.
+func nameplate_info() -> Dictionary:
+	var detail := ""
+	if DialogueState.knows(npc_id):
+		detail = role
+	elif dialogue_id != "":
+		detail = "Name unknown"
+	else:
+		detail = Nameplate.FACTIONS[faction]["name"]
+	return {"title": shown_name(), "detail": detail, "faction": faction}
 
 
 ## Starts walking to a point on the navigation mesh.

@@ -505,11 +505,6 @@ func _add_people() -> void:
 		talk.guard = guard
 		talk.toll = get_node_or_null("Toll") as KingsToll
 		guard.add_child(talk)
-		var bar := EnemyHealthBar.new()
-		bar.name = "KingsEnforcerBar%d" % (i + 1)
-		bar.row = i
-		level.add_child(bar)
-		bar.bind(guard)
 
 
 ## However the fight started (the menu, or a punch), the Kings hear of it.

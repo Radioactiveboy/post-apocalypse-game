@@ -8,8 +8,10 @@ extends KingsEnforcer
 ## The bat is brandished: held up in front of him, tapping, off guard; swung
 ## round at you in a fight. Press the interact key to talk to him (PodGuardTalk).
 
-const GUARD_HEALTH := 230.0
-const GUARD_DAMAGE := 1.45
+## 230 health and 1.45 times Fists.MOVES' damage (EnemyLevel).
+const GUARD_LEVEL := 8
+const GUARD_HEALTH_BUILD := 1.53
+const GUARD_DAMAGE_BUILD := 1.38
 const BAT_REACH := 0.95
 const BAT_RADIUS := 0.55
 ## What the Kings think of you for starting on him.
@@ -22,8 +24,10 @@ var _grip: BatGrip
 
 func _init() -> void:
 	super._init()
-	max_health = GUARD_HEALTH
-	damage_scale = GUARD_DAMAGE
+	level = GUARD_LEVEL
+	health_build = GUARD_HEALTH_BUILD
+	damage_build = GUARD_DAMAGE_BUILD
+	nameplate_detail = "Sleep pod guard"
 	display_name = NAME
 	crew = "sleep_pod_guard"
 	body_description = "Dozer, the Kronos King who minded the sleep pods, flat on his back outside them. First proper lie down he's had all week."
@@ -68,10 +72,6 @@ static func post(shop: Node3D, at: Vector3, facing: Vector3) -> PodGuard:
 	talk.name = "Talk"
 	talk.guard = result
 	result.add_child(talk)
-	var bar := EnemyHealthBar.new()
-	bar.name = "PodGuardBar"
-	level.add_child(bar)
-	bar.bind(result)
 	return result
 
 

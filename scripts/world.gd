@@ -13,6 +13,7 @@ func _ready() -> void:
 	_add_level()
 	_add_training_dummy()
 	_add_starting_locker()
+	_add_nameplates()
 	_add_hud()
 	_add_kin_counter()
 	_add_first_quest()
@@ -137,8 +138,8 @@ func _add_starting_locker() -> void:
 	add_child(stash)
 
 
-## A Kronos Kings thug hanging about in the mouth of their alley off the
-## south concourse, just west of the gate hall, under the gang's red lamp
+## A local thug (no gang of his own) hanging about in the mouth of an alley off the
+## south concourse, just west of the gate hall, under a red lamp
 ## (see Megablock.THUG_ALLEY). He's in plain view from the concourse; walking
 ## up to the alley mouth, or into it, sets him off.
 func _add_thug() -> void:
@@ -158,10 +159,6 @@ func _add_thug() -> void:
 	add_child(thug)
 	var player := $Player
 	thug.bind(player, player.stats)
-	var bar := EnemyHealthBar.new()
-	bar.name = "EnemyHealthBar"
-	add_child(bar)
-	bar.bind(thug)
 
 
 ## The Recycler Crew, who come for the bodies (RecyclerCrew). They set out
@@ -172,6 +169,15 @@ func _add_recyclers() -> void:
 	crew.name = "RecyclerCrew"
 	crew.depot = Vector3(BackOfHouse.CROSS_X[0], 0.0, (BackOfHouse.ROW_END + BackOfHouse.LANE_END) / 2.0)
 	add_child(crew)
+
+
+## Names over people's heads, and the health of whoever you're fighting
+## (Nameplates).
+func _add_nameplates() -> void:
+	var plates := Nameplates.new()
+	plates.name = "Nameplates"
+	add_child(plates)
+	plates.bind($Player)
 
 
 func _add_hud() -> void:

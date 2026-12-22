@@ -570,6 +570,7 @@ func _person(spec: Dictionary, pos: Vector3, face: Vector3) -> Npc:
 	npc.npc_id = spec["id"]
 	npc.display_name = spec["name"]
 	npc.role = spec["role"]
+	npc.faction = "kronos_kings"
 	npc.dialogue_id = spec.get("dialogue", "")
 	npc.idle = spec.get("idle", "")
 	npc.voice = spec.get("voice", {})

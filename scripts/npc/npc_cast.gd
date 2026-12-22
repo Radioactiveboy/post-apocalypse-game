@@ -4,6 +4,7 @@ extends RefCounted
 ## an NpcRoutine; Townsfolk spawns them. To add someone, add an entry: a
 ## look (NpcLook), a voice (DialogueVoice), a conversation id
 ## (DialogueLibrary) and the spot tasks they like (NpcRoutine.TASKS).
+## "faction" is who they answer to (Nameplate.FACTIONS), a Heights dweller if left out.
 ## "post" pins them to the first spot with that task for good.
 ## "night_owl" keeps them out after curfew instead of going home (Townsfolk).
 ## "idle" is how they stand about (Npc.IDLES); drifters get one of the plainer ones.
@@ -85,7 +86,7 @@ const ATRIUM := [
 		"voice": {"pitch": 108.0, "vowels": "oua", "rasp": 0.1, "rate": 0.75, "wobble": 0.7},
 	},
 	{
-		"id": "rook", "idle": "Idle_Tough", "name": "Rook", "role": "Kronos King", "dialogue": "ganger",
+		"id": "rook", "idle": "Idle_Tough", "name": "Rook", "role": "Kronos King", "faction": "kronos_kings", "dialogue": "ganger",
 		# A King: the night's theirs, so he doesn't go home at curfew.
 		"likes": ["watch", "watch", "warm", "chat"], "wander": 0.3, "night_owl": true,
 		"face": {"seed": 5, "race": "caucasian", "age": 0.4, "skin": "face_tattoos"},

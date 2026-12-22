@@ -54,7 +54,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if mood != Mood.DOWN and stats.health - damage <= YIELD_AT:
 		stats.health = maxf(stats.health - damage, 1.0)
 		CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
-		health_changed.emit(stats.health, float(_spec["health"]))
+		health_changed.emit(stats.health, max_health)
 		_give_up(attacker)
 		return
 	super.take_hit(damage, attacker, direction)

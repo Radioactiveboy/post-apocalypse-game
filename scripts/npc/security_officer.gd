@@ -26,6 +26,7 @@ const COMBAT_CLIPS := "res://assets/characters/player_combat.glb"
 const EXAMINE := "A slab of a man sealed in thick orange plate, WESLAND and his badge number sprayed across it. Behind the mirrored visor a sight sweeps slowly back and forth. A shock baton hangs at his hip, humming faintly. You'd need a lot more than your fists."
 
 ## Health he has, and the share of each punch that gets through his plate.
+const LEVEL := 25
 const MAX_HEALTH := 1000.0
 const FIST_SHARE := 0.03
 ## His baton: damage of the first blow (which also stuns) and how long the
@@ -83,6 +84,7 @@ func _init() -> void:
 	display_name = "Officer Vosk"
 	role = "Wesland security officer"
 	dialogue_id = "wesland_guard"
+	faction = "wesland"
 	idle = "Idle_Hands_Behind"
 	anchored = true
 	# A deep, gravelly voice, slow and clipped through the helmet.
@@ -107,6 +109,13 @@ func _ready() -> void:
 
 func examine_text() -> String:
 	return EXAMINE
+
+
+## For Nameplates.
+func nameplate_info() -> Dictionary:
+	var info := super.nameplate_info()
+	info.merge({"fighting": _fight != Fight.NONE and _fight != Fight.RETURN, "health": _health / MAX_HEALTH, "level": LEVEL}, true)
+	return info
 
 
 func is_fighting() -> bool:

@@ -19,8 +19,8 @@ const DEFS := {
 	# work at the Wesland Working Terminus. Weightless, stacks without limit.
 	"imperial_kin": {"name": "Imperial Kin", "color": Color(0.85, 0.66, 0.28), "weight": 0.0, "stack": 99999, "short": "Kin", "description": "Stamped brass chits, the Emperor's aquila on one face and a tithe number on the other. Honest wages for honest toil."},
 	"lockpick": {"name": "Lockpick", "color": Color(0.7, 0.72, 0.76), "weight": 0.02, "value": 3, "stack": 20, "short": "Pick", "description": "A bent sliver of spring steel. Snaps if you force it."},
-	# What the Kronos Kings wear, and what you can strip off them.
-	"kings_rag": {"name": "Kings rag", "color": Color(0.45, 0.08, 0.07), "weight": 0.1, "value": 2, "stack": 1, "equip": "face", "short": "Rag", "description": "Blood-red cloth tied over the mouth. Kronos Kings colours. Smells of him."},
+	# What thugs and Kings wear, and what you can strip off them.
+	"kings_rag": {"name": "Blood-red rag", "color": Color(0.45, 0.08, 0.07), "weight": 0.1, "value": 2, "stack": 1, "equip": "face", "short": "Rag", "description": "Blood-red cloth tied over the mouth. Half the bruisers in the Heights wear one. Smells of him."},
 	"stained_sweater": {"name": "Stained knit sweater", "color": Color(0.42, 0.24, 0.2), "weight": 0.9, "value": 3, "stack": 1, "equip": "torso", "short": "Knit", "description": "Moth-eaten wool, stiff with old blood. Not all of it his."},
 	"knuckle_wraps": {"name": "Knuckle wraps", "color": Color(0.38, 0.33, 0.3), "weight": 0.2, "value": 2, "stack": 1, "equip": "hands", "short": "Wraps", "description": "Grimy wraps, split across the knuckles from use."},
 	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "value": 3, "stack": 1, "equip": "legs", "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},

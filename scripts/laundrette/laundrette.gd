@@ -430,10 +430,6 @@ func _add_keeper() -> void:
 	if beaten:
 		keeper.already_beaten()
 		return
-	var bar := EnemyHealthBar.new()
-	bar.name = "FennHealthBar"
-	add_child(bar)
-	bar.bind(keeper)
 
 
 ## The deadlock's picked and the door swings in: Fenn comes for you.

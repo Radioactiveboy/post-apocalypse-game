@@ -50,7 +50,7 @@ const SLOTS := 8
 const HALL_SLOTS: Array[int] = [3, 4]
 ## Slots, by side, that are alleys through to the service corridor.
 const ALLEY_SLOTS: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 4), Vector2i(2, 5), Vector2i(3, 1)]
-## The alley the Kronos Kings' lookout hangs about in (see World).
+## The alley the back-alley thug hangs about in (see World).
 const THUG_ALLEY := Vector2i(0, 2)
 const SIDE_NAMES: Array[String] = ["SOUTH", "EAST", "NORTH", "WEST"]
 ## [title, colour, lit]. Read in side order, skipping the hall slots.

@@ -7,8 +7,12 @@ extends RefCounted
 ## Damage or status text that rises and fades. `height` is above `parent`'s origin.
 static func popup(parent: Node3D, text: String, color: Color, size := 1.0, height := 1.8) -> void:
 	var label := _label(text, color, 0.004 * size)
-	label.position = Vector3(randf_range(-0.2, 0.2), height, randf_range(-0.2, 0.2))
+	label.position = Vector3(0.0, height + randf_range(-0.1, 0.1), 0.0)
 	parent.add_child(label)
+	# Off to one side as the camera sees it, clear of the nameplate overhead.
+	var camera := parent.get_viewport().get_camera_3d()
+	if camera:
+		label.global_position += camera.global_basis.x * randf_range(0.4, 0.6) * (1.0 if randf() < 0.5 else -1.0)
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label, "position:y", label.position.y + 0.6, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.3)

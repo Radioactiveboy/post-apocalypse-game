@@ -45,7 +45,7 @@ enum Plan { CIRCLE, RUSH, BACK_OFF, FEINT }
 const DISPLAY_NAME := "Back-alley thug"
 ## Dead bodies NPCs notice and remark on (NpcRoutine).
 const BODY_GROUP := "dead_bodies"
-const MAX_HEALTH := 90.0
+const LEVEL := 2
 const WALK_SPEED := 1.6
 ## Quicker than the player's walk; slower than a sprint, which costs stamina.
 const RUN_SPEED := 5.4
@@ -76,8 +76,6 @@ const COOLDOWN_MIN := 0.7
 const COOLDOWN_MAX := 1.5
 const COMBO_CHANCE := 0.65
 const COMBO_DELAY := 0.15
-## His punches are a bit softer than the player's (Fists.MOVES): 6 and 10.
-const DAMAGE_SCALE := 0.75
 const STAGGER_TIME := 0.45
 const KNOCKBACK := 2.4
 const KNOCKBACK_DECAY := 8.0
@@ -103,9 +101,9 @@ const UNSTICK_TIME := 0.45
 const REPATH_TIME := 0.3
 ## What's in his pockets.
 const LOOT := {"scrap": 2, "canned_food": 1}
-const BODY_DESCRIPTION := "A Kronos Kings enforcer, face down in his own alley. Knuckles split, teeth gone, already going cold. Nobody's coming for him, except maybe the recyclers."
+const BODY_DESCRIPTION := "A back-alley thug, face down in his own alley. Knuckles split, teeth gone, already going cold. Nobody's coming for him, except maybe the recyclers."
 
-const AMBUSH_LINES: Array[String] = ["Oi! Pockets. Now.", "Wrong alley, rat.", "Hand it over. All of it.", "Kings' turf. You pay the toll."]
+const AMBUSH_LINES: Array[String] = ["Oi! Pockets. Now.", "Wrong alley, rat.", "Hand it over. All of it.", "Nice boots. Take 'em off."]
 const HURT_LINES: Array[String] = ["Argh!", "Lucky...", "That all you got?"]
 const ARMOR_LINES: Array[String] = ["Enough!", "My turn."]
 const TAUNT_LINES: Array[String] = ["Come on then!", "Getting tired?", "I'll break you in half.", "Nowhere to run, rat.", "You're done.", "Keep your guard up... oh wait."]
@@ -122,12 +120,23 @@ const GIVE_UP_LINES: Array[String] = ["Yeah, run.", "Don't come back."]
 
 ## Tuning, from the constants above; a tougher kind of enemy (KingsEnforcer)
 ## changes these before it's added to the tree.
-var max_health := MAX_HEALTH
-var damage_scale := DAMAGE_SCALE
+## His level and build set his health, damage and worth (EnemyLevel). At level
+## 2 that's 90 health and punches of 6 and 10, softer than the player's.
+var level := LEVEL
+var health_build := 1.0
+var damage_build := 1.0
+## Worked out from those in _ready().
+var max_health := 0.0
+var damage_scale := 0.0
 var display_name := DISPLAY_NAME
 var body_description := BODY_DESCRIPTION
 var loot: Dictionary = LOOT
 var voice_pitch := VOICE_PITCH
+## Who he answers to: a key of Nameplate.FACTIONS.
+var faction := "local_thugs"
+## Nameplate: whether he's named before a fight starts, with this line under it.
+var shows_tag := false
+var nameplate_detail := ""
 var ambush_lines: Array[String] = AMBUSH_LINES
 var hurt_lines: Array[String] = HURT_LINES
 var armor_lines: Array[String] = ARMOR_LINES
@@ -185,6 +194,9 @@ var _unstick_dir := Vector3.ZERO
 
 func _ready() -> void:
 	_rng.randomize()
+	add_to_group(Nameplates.GROUP)
+	max_health = EnemyLevel.health(level, health_build)
+	damage_scale = EnemyLevel.damage(level, damage_build)
 	# Enemy layer (see player.gd ENEMY_LAYER): the camera's spring arm ignores it.
 	collision_layer = 2
 	collision_mask = 1
@@ -318,9 +330,12 @@ func is_engaged() -> bool:
 	return _engaged
 
 
-## For EnemyHealthBar.
-func bar_name() -> String:
-	return display_name
+## For Nameplates. He's unmarked until he jumps you.
+func nameplate_info() -> Dictionary:
+	return {
+		"title": display_name, "detail": nameplate_detail, "faction": faction, "tag": shows_tag,
+		"fighting": _engaged, "down": state == State.DOWN, "health": stats.health / max_health, "level": level,
+	}
 
 
 ## Sets him on the player now, wherever they are (a fight picked from a
