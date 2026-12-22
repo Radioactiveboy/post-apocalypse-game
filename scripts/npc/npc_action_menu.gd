@@ -5,7 +5,8 @@ extends CanvasLayer
 ## LootMenu's). What's on it comes from the NPC: talking if it has a
 ## conversation, examining if it has examine_text(), fighting if it has
 ## start_fight(player). NPCs with nothing but a conversation skip the menu
-## (see NpcTalkZone).
+## (see NpcTalkZone). The gang's guards are fighters rather than Npcs, but they
+## answer to the same calls (KingsEnforcer).
 ##
 ## Keys: W/S or arrows to move, E, Enter or Space to choose, 1 to 4 to choose
 ## directly, Esc to walk away.
@@ -21,7 +22,7 @@ const MENU_WIDTH := 350.0
 const MENU_OFFSET := 120.0
 const FIGHT_COLOR := Color(0.95, 0.42, 0.32)
 
-var _npc: Npc
+var _npc: Node3D
 var _player: Node
 var _opened_at := 0
 var _had_mouse_captured := false
@@ -40,7 +41,7 @@ var _sound: AudioStreamPlayer
 
 
 ## The options `npc` offers: [id, text, enabled] each.
-static func options_for(npc: Npc) -> Array:
+static func options_for(npc: Node3D) -> Array:
 	var options: Array = []
 	if npc.dialogue_id != "":
 		options.append(["talk", "Talk", true])
@@ -53,7 +54,7 @@ static func options_for(npc: Npc) -> Array:
 
 
 ## Opens the menu for `npc`, making it the first time it's needed.
-static func open_for(npc: Npc, player: Node) -> void:
+static func open_for(npc: Node3D, player: Node) -> void:
 	var menu := player.get_tree().get_first_node_in_group(GROUP) as NpcActionMenu
 	if menu == null:
 		menu = NpcActionMenu.new()
@@ -87,7 +88,7 @@ func _process(_delta: float) -> void:
 		close()
 
 
-func start(npc: Npc, player: Node) -> void:
+func start(npc: Node3D, player: Node) -> void:
 	if is_open():
 		return
 	_npc = npc

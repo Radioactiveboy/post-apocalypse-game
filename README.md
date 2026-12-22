@@ -91,12 +91,13 @@ Straight across the atrium from where the east stair comes out, on the
 west side of the first-floor gallery, the Kronos Kings have walled off their
 stair up to Floor 2: a gatehouse of cast concrete buttresses, a spiked
 I-beam lintel, sandbags, razor wire and a steel gate, with two enforcers on
-it (`scripts/world/megablock/kings_stair.gd`, pieces in
-`brutalist_kit.gd`). Walk up to either enforcer and press E to talk to them
-(`kings_guard_talk.gd`, `kings_toll.gd`): pay the toll of 20 Kin and the gate
+it, Slab and Hod (`scripts/world/megablock/kings_stair.gd`, pieces in
+`brutalist_kit.gd`). Walk up to either and press E for the same menu as on the
+Wesland officer: Talk, Examine, Fight (`toll_enforcer.gd`, `kings_toll.gd`).
+Talk to them to pay the toll of 20 Kin, and the gate
 slides open and stays open (the Kings like you a little better for it, and
-tell you to go and see Brask in the gym), ask what's up there, try to
-haggle, or push past them. That starts a fight you can't
+tell you to go and see Brask in the gym), ask what's up there or try to
+haggle. Fight, and it's one you can't
 win yet: the enforcers (`scripts/combat/kings_enforcer.gd`) fight with the
 thug's brain but are half again your size, are level 15 with 420 health each and swing
 metal poles that reach further and hit two to three times as hard as a
@@ -206,8 +207,8 @@ hours mends you completely, the clock runs on (`HiveClock.sleep()`), and you
 wake hungrier and thirstier. You can't sleep with someone after you, and
 climbing out without sleeping keeps the pod yours.
 
-Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Talk to
-him, or swing at him if you must: he's the toll gate's fighter in a leaner
+Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Press E
+to talk to him, look him over or start a fight if you must: he's the toll gate's fighter in a leaner
 body, and the Kings will think less of you.
 
 **Bad wiring** (`scripts/sleep_pods/bad_wiring_quest.gd`): the pod lights

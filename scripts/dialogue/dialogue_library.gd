@@ -3,7 +3,9 @@ extends RefCounted
 ## Every conversation in the game, by id. An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
-## "again" once the player knows the speaker's name. Each node can have:
+## "again" once the player knows the speaker's name. An "openings" Array of
+## {"if", "unless", "next"} can send it to another node first, by flags (the
+## first that fits wins). Each node can have:
 ##   "text": what the NPC says; an Array picks one line at random.
 ##           "{name}" becomes the speaker's name.
 ##   "choices": the player's replies (below). With none, the line ends the
@@ -494,6 +496,119 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"bye": {"text": "Mind the toll on the way back up."},
+	},
+
+	# The two enforcers on the Kings' stair (KingsStair). KingsToll does
+	# "kings_toll_pay" and sets the kings_toll_paid flag.
+	"kings_enforcer": {
+		"openings": [{"if": "kings_toll_paid", "next": "paid_again"}],
+		"start": {
+			"text": "Stop there, rat. Stair's the Kings'. Twenty Kin and you're a guest. Nothing, and you're a stain.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still twenty.", "Twenty Kin. Price hasn't moved. Neither have I.", "You find that twenty yet?"],
+			"choices_from": "menu",
+		},
+		"paid_again": {
+			"text": ["Brask wants a look at you. Gym, top of the stairs.", "You paid. Up you go. Hands to yourself.", "Gym doors, top of the stairs. Don't keep Brask waiting."],
+			"set": "kings_sent_to_brask",
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Well?",
+			"choices": [
+				{"text": "Here's your toll.", "next": "paid", "do": "kings_toll_pay", "cost": {"imperial_kin": 20}, "unless": "kings_toll_paid", "relation": {"kronos_kings": 3}},
+				{"text": "Ten's all I've got.", "next": "haggle", "unless": "kings_toll_paid"},
+				{"text": "Who's Brask?", "next": "brask", "if": "kings_toll_paid"},
+				{"text": "What's up there?", "next": "upstairs", "unless": "kings_toll_paid"},
+				{"text": "What's in the gym?", "next": "gym", "if": "kings_toll_paid"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What's in your shoulder?", "next": "port"},
+				{"text": "I'm going.", "next": "bye"},
+			],
+		},
+		"paid": {
+			"text": "Pleasure. Gate's open. Now, Brask wants a look at every new face that pays its way up. Gym, top of the stairs, the doors with the crown on. Go and see him.",
+			"set": "kings_sent_to_brask",
+			"choices_from": "menu",
+		},
+		"haggle": {
+			"text": "Ha! Ten gets you half way up, and then we throw you back down. Twenty. Come back with twenty.",
+			"choices_from": "menu",
+		},
+		"brask": {
+			"text": "Crown of Two. The King sits up on three. Down here, Brask's what passes for him. Anyone new comes up our stair, Brask wants to see them.",
+			"choices_from": "menu",
+		},
+		"upstairs": {
+			"text": "The gym. Kings' gym. Pits, iron, Kronos. You want to see it, it's twenty. You want to fight in it, that's a different conversation, and you'll lose it.",
+			"choices_from": "menu",
+		},
+		"gym": {
+			"text": "Pits. Iron. Kronos. And Brask, who you're going to see. Don't touch the tanks.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "{name}. Kronos Kings. I stand on the gate. You stand on that side of it. That's all of it.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"port": {
+			"text": "That's where the Kronos goes in. Two pins before a shift. Keeps you big. Keeps you awake. Stop looking at it.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Yeah. Go.", "Watch your step, rat.", "Mind the wire."]},
+	},
+
+	# Dozer, outside the sleep pods (PodGuard).
+	"pod_guard": {
+		"start": {
+			"text": "Keep it down. People are sleeping. You after a pod, or a problem?",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["You again. Quietly.", "Still standing. Both of us.", "Mm. What."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "That it?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What's a King doing here?", "next": "job"},
+				{"text": "Nice bat.", "next": "bat"},
+				{"text": "What's up with the lights?", "next": "lights", "unless": "pods_fixed"},
+				{"text": "I fixed the lights.", "next": "lights_done", "if": "pods_fixed"},
+				{"text": "Do you ever sleep?", "next": "sleep"},
+				{"text": "I'll leave you to it.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Dozer. Not because I sleep. Because of what's left of the wall after.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"job": {
+			"text": "Crake pays the Kings, the Kings send me. I stand here. Nobody goes through your pockets while you're snoring. That's the job.",
+			"choices_from": "menu",
+		},
+		"bat": {
+			"text": "This? This is Matron. Count the nails, if you like. She does the rounds.",
+			"choices_from": "menu",
+		},
+		"lights": {
+			"text": "Not my department. Something's scratching about in the maintenance bay behind the shop, and all. I'm not paid for behind the shop.",
+			"choices_from": "menu",
+		},
+		"lights_done": {
+			"text": "I heard. Rats that size, eh? Huh. Didn't think you had it in you.",
+			"choices_from": "menu",
+		},
+		"sleep": {
+			"text": "Fifteen beds in there and I've never been in one. Crake says I'd break the drawer. He's right.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Mind how you go. Quietly.", "Night. Or whatever it is.", "Shh."]},
 	},
 
 	"launderer": {
