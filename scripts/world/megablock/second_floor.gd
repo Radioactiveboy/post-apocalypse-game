@@ -4,9 +4,10 @@ extends Node3D
 ## floor's (FirstFloor): the floor, the apartment fronts, the railing, the
 ## Floor 3 gallery overhead, the corner ducts and the riser pipes, and some
 ## lamps. Tower draws what you see. Floor 2 is its own area behind a
-## loading screen (FloorTwo builds this there); the only way up is the
-## Kronos Kings' stair (KingsStair), whose doors are in the west fronts at
-## KingsStair.F2_GAP, and Tower leaves the same gap in what it draws.
+## loading screen (FloorTwo builds this, in place over the block); the
+## only way up is the Kronos Kings' stair (KingsStair), whose doors are in
+## the west fronts at KingsStair.F2_GAP, and Tower leaves the same gap in
+## what it draws.
 ##
 ## Works in the sides' frames (Megablock.side_frame) at the block's own
 ## heights, like FirstFloor.

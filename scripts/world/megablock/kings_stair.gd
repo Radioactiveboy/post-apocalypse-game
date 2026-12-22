@@ -294,7 +294,7 @@ func _build_f2_door() -> void:
 ## The Floor 2 doors, built under `root` in the stair's frame (local +Z into
 ## the hall): shut leaves filling F2_DOOR (solid), the threshold, a steel
 ## frame and sign on the gallery side, and with `inside` the hall side's
-## too. FloorTwo builds the gallery side of the same doors.
+## too.
 static func build_f2_door(root: Node3D, inside: bool) -> void:
 	var batch := MeshBatch.new()
 	var dark := MegablockKit.metal_panel(Color(0.2, 0.19, 0.18))

@@ -106,8 +106,9 @@ standing with the Kings.
 Up the stair, doors off the Floor 2 landing lead out onto the Floor 2
 gallery, its own area behind a loading screen so the block doesn't build it
 until you go up (`scripts/world/floor_two.gd`): walkable right round the
-atrium like the first floor's (`scripts/world/megablock/second_floor.gd`),
-with a few floors of the tower drawn round it. The landing also has the old
+atrium like the first floor's (`scripts/world/megablock/second_floor.gd`).
+It loads in place, so you still look down on the real atrium and ground
+floor. The landing also has the old
 wellness centre's doors, and
 through them (behind a loading screen, like the Wesland Terminus) is the
 Kings' gym (`scripts/world/kings_gym.gd`): a recessed sports hall whose
