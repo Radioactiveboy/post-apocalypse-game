@@ -103,9 +103,9 @@ const UNSTICK_TIME := 0.45
 const REPATH_TIME := 0.3
 ## What's in his pockets.
 const LOOT := {"scrap": 2, "canned_food": 1}
-const BODY_DESCRIPTION := "A Kronos Kings enforcer, face down in his own alley. Knuckles split, teeth gone, already going cold. Nobody's coming for him, except maybe the recyclers."
+const BODY_DESCRIPTION := "A back-alley thug, face down in his own alley. Knuckles split, teeth gone, already going cold. Nobody's coming for him, except maybe the recyclers."
 
-const AMBUSH_LINES: Array[String] = ["Oi! Pockets. Now.", "Wrong alley, rat.", "Hand it over. All of it.", "Kings' turf. You pay the toll."]
+const AMBUSH_LINES: Array[String] = ["Oi! Pockets. Now.", "Wrong alley, rat.", "Hand it over. All of it.", "Nice boots. Take 'em off."]
 const HURT_LINES: Array[String] = ["Argh!", "Lucky...", "That all you got?"]
 const ARMOR_LINES: Array[String] = ["Enough!", "My turn."]
 const TAUNT_LINES: Array[String] = ["Come on then!", "Getting tired?", "I'll break you in half.", "Nowhere to run, rat.", "You're done.", "Keep your guard up... oh wait."]
@@ -131,6 +131,8 @@ var voice_pitch := VOICE_PITCH
 ## Nameplate: how dangerous he is (1 to 5), and whether he's named before a
 ## fight starts, with this line under it.
 var threat := 2
+## Who he answers to: a key of Nameplate.FACTIONS.
+var faction := "local_thugs"
 var shows_tag := false
 var nameplate_detail := ""
 var ambush_lines: Array[String] = AMBUSH_LINES
@@ -327,7 +329,7 @@ func is_engaged() -> bool:
 ## For Nameplates. He's unmarked until he jumps you.
 func nameplate_info() -> Dictionary:
 	return {
-		"title": display_name, "detail": nameplate_detail, "faction": "kronos_kings", "tag": shows_tag,
+		"title": display_name, "detail": nameplate_detail, "faction": faction, "tag": shows_tag,
 		"fighting": _engaged, "down": state == State.DOWN, "health": stats.health / max_health, "threat": threat,
 	}
 

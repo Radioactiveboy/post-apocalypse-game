@@ -49,6 +49,7 @@ const FACTIONS := {
 	"": {"color": Color(0.72, 0.74, 0.78), "name": "Unaligned"},
 	"heights_dwellers": {"color": Color(0.36, 0.8, 0.76), "name": "Heights dweller"},
 	"kronos_kings": {"color": Color(1.0, 0.64, 0.2), "name": "Kronos Kings"},
+	"local_thugs": {"color": Color(0.95, 0.34, 0.27), "name": "Local thugs"},
 	"wesland": {"color": Color(1.0, 0.45, 0.16), "name": "Wesland security"},
 	"recyclers": {"color": Color(0.66, 0.82, 0.34), "name": "Recycler crew"},
 }
@@ -404,6 +405,18 @@ func _draw_emblem(faction: String, c: Vector2, r: float, color: Color) -> void:
 				c + Vector2(0.0, -0.8) * r, c + Vector2(0.45, -0.05) * r, c + Vector2(1.0, -0.5) * r, c + Vector2(0.8, 0.35) * r,
 			]), color)
 			draw_rect(Rect2(c + Vector2(-0.8, 0.5) * r, Vector2(1.6, 0.28) * r), color)
+		"local_thugs":
+			# A spiked knuckle duster.
+			var hole := Color(0.08, 0.03, 0.03, color.a)
+			draw_rect(Rect2(c + Vector2(-0.8, 0.5) * r, Vector2(1.6, 0.3) * r), color)
+			for k in 4:
+				var knuckle := c + Vector2(-0.75 + k * 0.5, 0.0) * r
+				draw_colored_polygon(PackedVector2Array([knuckle + Vector2(-0.16, -0.25) * r, knuckle + Vector2(0.0, -0.85) * r, knuckle + Vector2(0.16, -0.25) * r]), color)
+				draw_circle(knuckle, r * 0.33, color)
+			for k in 4:
+				draw_circle(c + Vector2(-0.75 + k * 0.5, 0.0) * r, r * 0.17, hole)
+			for side: float in [-0.65, 0.65]:
+				draw_line(c + Vector2(side, 0.2) * r, c + Vector2(side, 0.6) * r, color, r * 0.22)
 		"heights_dwellers":
 			# The megablock: a tall tower between two shorter ones, lit windows.
 			draw_rect(Rect2(c + Vector2(-0.35, -0.95) * r, Vector2(0.7, 1.75) * r), color)

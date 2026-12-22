@@ -47,7 +47,8 @@ up from the service corridor: two workers in orange coveralls and
 respirators, one pushing a flatbed cart. They bag the body, load it and wheel
 it off, along with anything you left on him; stand over it and they wait and
 tell you to move along (`scripts/npc/recycler_crew.gd`). His health shows
-along the top of the screen while you fight.
+on a plate over his head while you fight (`scripts/ui/nameplates.gd`). He
+counts as one of the Local Thugs, not the Kronos Kings.
 
 ## The Kings' stair and gym
 

@@ -52,6 +52,7 @@ func _init() -> void:
 	loot = {"imperial_kin": 25, "scrap": 1}
 	voice_pitch = 0.68
 	threat = 5
+	faction = "kronos_kings"
 	shows_tag = true
 	nameplate_detail = "Kings' toll"
 	ambush_lines = ["Toll's twenty. Pay or bleed.", "Kings' stair, rat.", "Wrong answer.", "Get him!"]

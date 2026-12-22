@@ -47,8 +47,8 @@ const BODY_REACT_TIME := 4.0
 ## same person, a moment later), anyone after; then for a body that's been
 ## lying there a while.
 const BODY_FIRST_LINES: Array[String] = [
-	"Throne's teeth... that's one of the Kronos Kings.",
-	"Somebody finally put that Kings thug down.",
+	"Throne's teeth... they've killed him.",
+	"Somebody finally put that thug down.",
 	"Is he... yeah. He's not getting up.",
 ]
 const BODY_RECYCLER_LINES: Array[String] = [
@@ -58,7 +58,7 @@ const BODY_RECYCLER_LINES: Array[String] = [
 ]
 const BODY_OTHER_LINES: Array[String] = [
 	"Another one. Don't look, just keep walking.",
-	"Kings won't like this. Not one bit.",
+	"His mates won't like this. Not one bit.",
 	"Had it coming, that one.",
 	"Emperor's mercy...",
 ]

@@ -113,8 +113,8 @@ func _add_starting_locker() -> void:
 	add_child(stash)
 
 
-## A Kronos Kings thug hanging about in the mouth of their alley off the
-## south concourse, just west of the gate hall, under the gang's red lamp
+## A local thug (no gang of his own) hanging about in the mouth of an alley off the
+## south concourse, just west of the gate hall, under a red lamp
 ## (see Megablock.THUG_ALLEY). He's in plain view from the concourse; walking
 ## up to the alley mouth, or into it, sets him off.
 func _add_thug() -> void:

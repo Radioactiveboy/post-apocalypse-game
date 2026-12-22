@@ -34,7 +34,7 @@ NAMES = {
     "brass_lighter": "Brass lighter",
     "kronos": "Kronos",
     "kings_dues": "Laundrette takings",
-    "kings_rag": "Kings rag",
+    "kings_rag": "Blood-red rag",
     "stained_sweater": "Stained sweater",
     "knuckle_wraps": "Knuckle wraps",
     "patched_trousers": "Patched trousers",
