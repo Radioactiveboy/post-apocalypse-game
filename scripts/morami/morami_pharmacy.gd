@@ -662,8 +662,9 @@ func _build_clinic() -> void:
 	# Its record of you, on the wall behind: screens either side of the crest.
 	batch.box(black, Vector3(4.6, 2.5, 0.05), _at(DOC_SPOT.x, 2.0, DEPTH - 0.06), false)
 	MoramiKit.crest(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(DOC_SPOT.x, 2.35, DEPTH - 0.1)), 0.5, MoramiKit.gold(), MoramiKit.jade(2.0), MoramiKit.jade(3.0))
-	var glow := FurnitureKit.screen(MoramiKit.JADE, 0.22)
 	for side: float in [-1.0, 1.0]:
+		# The scan's own screen is darker, so the figure stands out.
+		var glow := FurnitureKit.screen(MoramiKit.JADE, 0.22 if side > 0.0 else 0.045)
 		batch.quad(glow, Vector2(1.3, 2.1), Transform3D(Basis(Vector3.UP, PI), Vector3(DOC_SPOT.x + side * 1.5, 2.0, DEPTH - 0.09)))
 	# A heartbeat along the left-hand one, the anatomical scan on the right.
 	var ink := MoramiKit.jade(2.6)
@@ -698,7 +699,7 @@ func _build_scan(at: Vector3) -> void:
 	figure.texture = load("res://assets/signs/morami_anatomy.png")
 	figure.pixel_size = 1.96 / figure.texture.get_height()
 	figure.double_sided = false
-	figure.modulate = Color(1.35, 1.35, 1.35)
+	figure.modulate = Color(1.6, 1.6, 1.6)
 	figure.position = at
 	figure.rotation.y = PI
 	figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
