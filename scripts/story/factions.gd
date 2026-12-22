@@ -18,14 +18,20 @@ const TIERS: Array[Dictionary] = [
 	{"name": "Honoured", "from": 75, "color": Color(0.95, 0.78, 0.36), "view": "trusted"},
 ]
 
-## Display order on the Relations page.
+## The groups factions are sorted into, in the order the Reputation page's
+## filter shows them. Each faction's "group" is one of these.
+const GROUPS: Array[String] = ["Residents", "Gangers", "Corpos"]
+
+## Display order on the Reputation page.
 const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "local_thugs", "dagbore_industries", "morami_corporation"]
 
-## id -> what the page shows. "start" is the standing a new game begins at.
+## id -> what the page shows. "group" is one of GROUPS. "start" is the
+## standing a new game begins at.
 ## "views" holds how they see the survivor, keyed by each tier's "view": a
 ## line of what's said about you and a description of how they treat you.
 const DEFS := {
 	"heights_dwellers": {
+		"group": "Residents",
 		"name": "Happy Heights Dwellers",
 		"short": "The Dwellers",
 		"art": "res://assets/ui/factions/heights_dwellers.png",
@@ -58,6 +64,7 @@ const DEFS := {
 		},
 	},
 	"kronos_kings": {
+		"group": "Gangers",
 		"name": "Kronos Kings",
 		"short": "The Kings",
 		"art": "res://assets/ui/factions/kronos_kings.png",
@@ -90,6 +97,7 @@ const DEFS := {
 		},
 	},
 	"local_thugs": {
+		"group": "Gangers",
 		"name": "Local Thugs",
 		"short": "The alley crews",
 		"art": "res://assets/ui/factions/local_thugs.png",
@@ -122,6 +130,7 @@ const DEFS := {
 		},
 	},
 	"dagbore_industries": {
+		"group": "Corpos",
 		"name": "Dagbore Industries",
 		"short": "Dagbore",
 		"art": "res://assets/ui/factions/dagbore_industries.png",
@@ -154,6 +163,7 @@ const DEFS := {
 		},
 	},
 	"morami_corporation": {
+		"group": "Corpos",
 		"name": "Morami Corporation",
 		"short": "Morami",
 		"art": "res://assets/ui/factions/morami_corporation.png",
@@ -212,3 +222,12 @@ static func art(id: String) -> Texture2D:
 	if not _art.has(id):
 		_art[id] = load(DEFS[id]["art"]) as Texture2D
 	return _art[id]
+
+
+## Faction ids in `group`, in display order; every faction if `group` is "".
+static func in_group(group: String) -> Array[String]:
+	var ids: Array[String] = []
+	for id in ORDER:
+		if group == "" or DEFS[id]["group"] == group:
+			ids.append(id)
+	return ids

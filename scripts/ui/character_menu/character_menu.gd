@@ -21,7 +21,7 @@ const PAGES := [
 	["Skills", "skills", "", "Earn experience to level up  ·  Click + to spend a skill point"],
 	["Journal", "journal", "J", "Where you're headed, leads to follow up and notes on what you've seen"],
 	["Map", "map", "M", "Ground floor plan  ·  Open units are lit"],
-	["Reputation", "relations", "", "Factions: click a group's artwork to see how they see you  ·  Karma: the weight of your good and bad deeds"],
+	["Reputation", "relations", "", "Factions: click one to see how they see you  ·  Karma: the weight of your good and bad deeds"],
 ]
 ## Actions that open the menu straight onto a page, or close it if that page is showing.
 const PAGE_ACTIONS := {"inventory": Page.INVENTORY, "journal": Page.JOURNAL, "map": Page.MAP}

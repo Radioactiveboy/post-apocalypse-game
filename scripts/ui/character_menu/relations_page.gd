@@ -7,17 +7,20 @@ extends PanelContainer
 ## deeds against bad (see KarmaPage). Call bind() with the player's Relations
 ## and Karma.
 
-## Card artwork size: big while there are only a few factions, smaller to
-## fit five or more on one row.
-const CARD_ART := 236.0
-const CARD_ART_SMALL := 178.0
+const CARD_ART := 166.0
+## Cards per row; more rows scroll.
+const CARD_COLUMNS := 5
 const DOSSIER_ART := 340.0
 
 var _relations: Relations
 var _view_buttons: Array[Button] = []
 var _karma_page: KarmaPage
 var _wall: Control
-var _cards: HBoxContainer
+var _cards: GridContainer
+var _cards_scroll: ScrollContainer
+## The group the wall is filtered to ("" for all), and its filter buttons.
+var _group := ""
+var _filter_buttons := {}  # group ("" for all) -> Button
 var _dossier: Control
 var _dossier_id := ""
 
@@ -177,25 +180,91 @@ func _build_wall() -> Control:
 	title.add_child(MenuArt.icon_rect("relations", 24, UiStyle.ACCENT))
 	title.add_child(MenuStyle.label("WHO KNOWS YOUR FACE", 20, UiStyle.TEXT, 800, 2))
 	column.add_child(title)
-	var text := UiStyle.label("Happy Heights, Zone I-22. Who owes you, who wants you dead and who'll still serve you a bowl of noodles. Click a group to see how they see you.", 14, UiStyle.TEXT_DIM)
+	var text := UiStyle.label("Happy Heights, Zone I-22. Who owes you, who wants you dead and who'll still serve you a bowl of noodles. Click a faction to see how they see you.", 14, UiStyle.TEXT_DIM)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(text)
 
-	_cards = HBoxContainer.new()
-	_cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	_cards.add_theme_constant_override("separation", 26 if Factions.ORDER.size() <= 3 else 16)
-	_cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_build_filter())
+
+	# The cards, CARD_COLUMNS to a row; past two rows the grid scrolls.
+	_cards = GridContainer.new()
+	_cards.columns = CARD_COLUMNS
+	_cards.add_theme_constant_override("h_separation", 12)
+	_cards.add_theme_constant_override("v_separation", 16)
 	var centre := CenterContainer.new()
-	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	centre.use_top_left = false
 	centre.add_child(_cards)
-	column.add_child(centre)
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_top", 6)
+	pad.add_theme_constant_override("margin_bottom", 6)
+	pad.add_child(centre)
+	_cards_scroll = ScrollContainer.new()
+	_cards_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cards_scroll.add_child(pad)
+	column.add_child(_cards_scroll)
 	return inset
+
+
+## A row of buttons filtering the wall by group: All, then each of
+## Factions.GROUPS, each with how many factions it holds.
+func _build_filter() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for group: String in [""] + Factions.GROUPS:
+		var button := Button.new()
+		button.text = "%s  %d" % ["ALL" if group == "" else group.to_upper(), Factions.in_group(group).size()]
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_style_filter(button)
+		button.pressed.connect(_set_group.bind(group))
+		_filter_buttons[group] = button
+		row.add_child(button)
+	(_filter_buttons[""] as Button).set_pressed_no_signal(true)
+	return row
+
+
+func _style_filter(button: Button) -> void:
+	var normal := UiStyle.box(Color(0, 0, 0, 0.5), UiStyle.EDGE_DIM, 1, 10)
+	normal.content_margin_left = 14
+	normal.content_margin_right = 14
+	normal.content_margin_top = 3
+	normal.content_margin_bottom = 3
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.border_color = UiStyle.EDGE
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.27, 0.19, 0.1, 0.9)
+	pressed.border_color = UiStyle.ACCENT
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("hover_pressed", pressed)
+	button.add_theme_font_override("font", UiStyle.title_font())
+	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	button.add_theme_color_override("font_hover_color", UiStyle.TEXT)
+	button.add_theme_color_override("font_pressed_color", UiStyle.ACCENT)
+	button.add_theme_color_override("font_hover_pressed_color", UiStyle.ACCENT)
+
+
+func _set_group(group: String) -> void:
+	_group = group
+	for key: String in _filter_buttons:
+		(_filter_buttons[key] as Button).set_pressed_no_signal(key == group)
+	_rebuild_cards()
+	_cards_scroll.scroll_vertical = 0
 
 
 func _rebuild_cards() -> void:
 	for child in _cards.get_children():
 		child.queue_free()
-	for id: String in Factions.ORDER:
+	var ids := Factions.in_group(_group)
+	# A short row centres; a full grid keeps its columns.
+	_cards.columns = clampi(ids.size(), 1, CARD_COLUMNS)
+	for id: String in ids:
 		_cards.add_child(_card(id))
 
 
@@ -221,16 +290,15 @@ func _card(id: String) -> Control:
 	column.add_theme_constant_override("separation", 8)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(column)
-	var side := CARD_ART if Factions.ORDER.size() <= 3 else CARD_ART_SMALL
-	var art := _art_rect(Factions.art(id), side)
+	var art := _art_rect(Factions.art(id), CARD_ART)
 	art.modulate = Color(0.86, 0.86, 0.86)
 	column.add_child(art)
-	var label := MenuStyle.label(String(def["name"]).to_upper(), 13 if side == CARD_ART else 12, UiStyle.TEXT, 700, 1)
+	var label := MenuStyle.label(String(def["name"]).to_upper(), 12, UiStyle.TEXT, 700, 1)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Long names wrap; every card keeps room for two lines so the chips line up.
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(side, 0.0 if side == CARD_ART else 36.0)
+	label.custom_minimum_size = Vector2(CARD_ART, 36.0)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(label)
 	var chip_row := CenterContainer.new()
