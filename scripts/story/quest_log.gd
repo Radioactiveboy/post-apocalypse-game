@@ -7,14 +7,22 @@ extends RefCounted
 ##
 ## Stages only move forward: set_stage() ignores a stage that's already
 ## behind the current one, so the world can report what happened freely.
+##
+## A stage marked "complete" ends the quest: it's no longer active, its
+## journal entry moves to the Completed section, and completed fires, once,
+## as it happens (QuestComplete puts the news on screen). Its objective is
+## what came of it and its "rewards" are listed under that.
 
 ## A quest started or moved on. `started` is true for a brand new quest.
 signal updated(quest_id: String, started: bool)
 ## A save has been loaded and the world put back as it was: time to work
 ## out waypoints again, quietly. Nothing has started or moved on.
 signal restored
+## A quest was finished, just after updated.
+signal completed(quest_id: String)
 
 const CATEGORY := "Quests"
+const COMPLETED_CATEGORY := "Completed"
 
 ## Quests by id. Stages run in order; each has the on-screen objective, the
 ## place it's about and the journal text, in the survivor's own voice.
@@ -66,7 +74,9 @@ const QUESTS := {
 			},
 			{
 				"id": "done",
-				"objective": "Come back to Brask soon for another job",
+				"complete": true,
+				"objective": "Brask got his money, and the Kings know your face",
+				"rewards": ["2 Kronos", "Kronos Kings standing"],
 				"place": "Kronos Kings' gym, Floor 2",
 				"text": "Brask took the money without counting it and paid me in Kronos, the Kings' own stim. One pin before a fight and I'll hit like a King, he says. It'll leave me parched after.\n\nHe told me to come back soon. There's always more work for someone who gets it done.",
 			},
@@ -108,7 +118,9 @@ const QUESTS := {
 			},
 			{
 				"id": "done",
-				"objective": "Sleep at the pods for the friend's rate",
+				"complete": true,
+				"objective": "Crake's lights are steady, and nothing's chewing on them",
+				"rewards": ["40 Kin", "Half-price sleep pods"],
 				"place": "Sleep pods, north concourse",
 				"text": "Crake paid up, forty Kin, and he'll let me have a pod for half price from now on.\n\nSub-Rats don't come this far up, he says. Something must have moved them.",
 			},
@@ -144,11 +156,23 @@ func set_stage(quest_id: String, stage_id: String) -> bool:
 	_stages[quest_id] = index
 	_write(quest_id)
 	updated.emit(quest_id, started)
+	if is_complete(quest_id):
+		completed.emit(quest_id)
 	return true
 
 
+## Started and not finished.
 func is_active(quest_id: String) -> bool:
-	return _stages.has(quest_id)
+	return _stages.has(quest_id) and not is_complete(quest_id)
+
+
+func is_complete(quest_id: String) -> bool:
+	return _stages.has(quest_id) and bool(_stage(quest_id).get("complete", false))
+
+
+## What finishing it got you, for the screen. Empty until it's finished.
+func rewards(quest_id: String) -> Array:
+	return _stage(quest_id).get("rewards", []) if is_complete(quest_id) else []
 
 
 ## The id of the stage a quest is on, or "" if it hasn't started.
@@ -169,11 +193,12 @@ func objective(quest_id: String) -> String:
 	return _stage(quest_id)["objective"]
 
 
-## Quests that have started, oldest first.
+## Quests under way, oldest first.
 func active() -> Array[String]:
 	var ids: Array[String] = []
 	for id: String in _stages:
-		ids.append(id)
+		if is_active(id):
+			ids.append(id)
 	return ids
 
 
@@ -216,4 +241,4 @@ func _write(quest_id: String) -> void:
 	if journal == null:
 		return
 	var current := _stage(quest_id)
-	journal.write("quest_" + quest_id, CATEGORY, title(quest_id), current["text"], current["place"])
+	journal.write("quest_" + quest_id, COMPLETED_CATEGORY if is_complete(quest_id) else CATEGORY, title(quest_id), current["text"], current["place"])

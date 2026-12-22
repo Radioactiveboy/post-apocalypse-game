@@ -41,7 +41,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", "apartment_1-01"]:
+	for area: String in ["laundrette", "apartment_1-01", FloorTwo.AREA]:
 		loader.go_back_to(area)
 		while loader.is_busy():
 			await process_frame
@@ -55,7 +55,16 @@ func _run() -> void:
 			await process_frame
 		_check(loader.current == area, "loads back into %s (in %s)" % [area, loader.current])
 		_check(loader.way_out().is_equal_approx(way_out), "same way out of %s" % area)
-		_check(main.get_node("Player").global_position.distance_to(AreaLoader.INTERIOR_ORIGIN) < 30.0, "player is inside %s" % area)
+		var player: Node3D = main.get_node("Player")
+		if area == FloorTwo.AREA:
+			_check(absf(player.global_position.y - KingsStair.TOP_Y) < 0.5, "player is up on %s" % area)
+			# Off the edge, or dead and back at the gate: no longer up there.
+			player.global_position = Vector3(6.0, 0.1, 20.0)
+			for i in 3:
+				await physics_frame
+			_check(loader.current == "megablock", "dropping off %s leaves it" % area)
+			continue
+		_check(player.global_position.distance_to(AreaLoader.INTERIOR_ORIGIN) < 30.0, "player is inside %s" % area)
 		loader.leave()
 		while loader.is_busy():
 			await process_frame
@@ -100,7 +109,7 @@ func _play(main: Node) -> void:
 	player.relations.change("kronos_kings", -20)
 	player.karma.record("Test deed", 5)
 	player.quests.start("get_home")
-	player.quests.set_stage("kings_cut", "break_in")
+	player.quests.set_stage("kings_cut", "done")
 	player.quests.set_stage("bad_wiring", "rewire")
 	DialogueState.set_flag("pods_job")
 	DialogueState.set_flag("pods_rats_dead")
@@ -152,6 +161,9 @@ func _check_world(main: Node) -> void:
 	_check(PodMaintenance.find(self).rats_alive() == 0, "the rats are dead")
 	_check(main.get_node("Megablock/KingsStair").is_open(), "the toll gate's open")
 	_check(SleepPods.find(self).rented.status == SleepPod.Status.YOURS, "the pod's still yours")
+	var player := main.get_node("Player")
+	_check(player.quests.is_complete("kings_cut") and player.quests.is_active("bad_wiring"), "quests are where they were")
+	_check(not (main.find_children("QuestComplete", "", true, false)[0] as QuestComplete).is_busy(), "Quest Complete doesn't show again")
 	_check(HiveClock.is_curfew(self), "it's curfew")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")

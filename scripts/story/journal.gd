@@ -7,7 +7,7 @@ extends RefCounted
 signal changed
 
 ## Section order on the journal page.
-const CATEGORIES: Array[String] = ["Quests", "Leads", "Notes"]
+const CATEGORIES: Array[String] = ["Quests", "Leads", "Notes", "Completed"]
 
 ## What the survivor has already written down when the game starts.
 const STARTING := [

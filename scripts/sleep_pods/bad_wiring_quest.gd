@@ -82,7 +82,7 @@ func _on_mended() -> void:
 	var left := _left_to_mend()
 	if left > 0:
 		_player.message.emit("New cable clipped in. One more length to replace")
-		_tracker.waypoint = waypoint_for("rewire")
+		_tracker.set_waypoint(QUEST, waypoint_for("rewire"))
 		return
 	_player.message.emit("The junction box stops spitting. Somewhere through the wall, somebody cheers")
 	_pods.set_lights_fixed()
@@ -97,7 +97,7 @@ func _on_updated(quest_id: String, _started: bool) -> void:
 	if stage == "investigate" and _pods:
 		_pods.unlock_back()
 	_check_in = 0.0
-	_tracker.waypoint = waypoint_for(stage)
+	_tracker.set_waypoint(QUEST, waypoint_for(stage))
 
 
 ## Where each stage's objective is, in world space, or null.

@@ -103,9 +103,12 @@ metal poles that reach further and hit two to three times as hard as a
 fist; hit either one and both come for you. Starting on them costs you
 standing with the Kings.
 
-Up the stair, a doorway off the Floor 2 landing leads out onto the Floor 2
-gallery, walkable right round the atrium like the first floor's
-(`scripts/world/megablock/second_floor.gd`). The landing also has the old
+Up the stair, doors off the Floor 2 landing lead out onto the Floor 2
+gallery, its own area behind a loading screen so the block doesn't build it
+until you go up (`scripts/world/floor_two.gd`): walkable right round the
+atrium like the first floor's (`scripts/world/megablock/second_floor.gd`).
+It loads in place, so you still look down on the real atrium and ground
+floor. The landing also has the old
 wellness centre's doors, and
 through them (behind a loading screen, like the Wesland Terminus) is the
 Kings' gym (`scripts/world/kings_gym.gd`): a recessed sports hall whose
@@ -157,6 +160,7 @@ python3 tools/audio/ui_sounds.py assets/audio/ui
 python3 tools/audio/dialogue_sounds.py assets/audio/ui
 python3 tools/audio/shop_sounds.py assets/audio/ui
 python3 tools/audio/quest_sting.py assets/audio/ui/quest_update.ogg
+python3 tools/audio/quest_complete.py assets/audio/ui/quest_complete.ogg
 ```
 
 The title font is [Orbitron](https://github.com/theleagueof/orbitron) (SIL Open
@@ -171,6 +175,13 @@ the call to action on screen and its text is the quest's page in the journal.
 `QuestTracker` (`scripts/ui/quest_tracker.gd`) shows a banner and a brass
 sting when a quest starts or moves on, the objective in the top right, and a
 waypoint over where to go.
+
+A stage marked `"complete": true` finishes the quest: its `objective` says
+what came of it and `rewards` lists what you got. The quest leaves the
+tracker (which goes back to whatever else is under way), its journal page
+moves to Completed, and `QuestComplete` (`scripts/ui/quest_complete.gd`)
+stamps a brass seal on screen with the name, outcome and rewards, once any
+conversation or menu is closed. Every quest should end on such a stage.
 
 The first quest is **Get home** (`scripts/story/get_home_quest.gd`): back
 from a shift at the Dagbore foundry, the survivor heads for the family hab on
