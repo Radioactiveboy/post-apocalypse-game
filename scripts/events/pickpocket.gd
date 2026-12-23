@@ -16,6 +16,10 @@ func can_start() -> bool:
 	return kin() >= LEAST
 
 
+func owed() -> int:
+	return _took
+
+
 func run() -> void:
 	var thief := spawn(EventLines.PICKPOCKET, entrance(player.global_position), Runner.new()) as Runner
 	if not await _sidle_up(thief):
@@ -33,6 +37,7 @@ func run() -> void:
 		if alive(thief):
 			thief.say(EventLines.LINES["thief_away"].pick_random())
 			tell("He's away, and %d of your Kin with him" % _took)
+			_took = 0
 			thief.queue_free()
 		return
 	thief.say(EventLines.LINES["thief_caught"].pick_random())
@@ -45,6 +50,7 @@ func run() -> void:
 			deed("Robbed a pickpocket back, with interest", -2, {"local_thugs": -2})
 		_:
 			pay_player(_took)
+	_took = 0
 	leave(thief, true)
 
 

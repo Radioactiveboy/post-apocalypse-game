@@ -22,8 +22,36 @@ opens the search menu on containers and bodies,
 (or changes its batteries when they're flat). U opens the character menu
 (Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
 switch tabs). Left click punches: a jab, then a cross if you click again
-quickly. Each punch costs stamina. A training dummy stands just inside the
+quickly. Each punch costs stamina. Hold right click to block, Q rolls out of
+the way and C crouches (see [Blocking, dodging and
+crouching](#blocking-dodging-and-crouching)). A training dummy stands just inside the
 gate hall barricade to practise on.
+
+## Blocking, dodging and crouching
+
+- **Block (hold right click):** a blow from in front does 30% of its damage to
+  bare arms and 15% to a weapon, for stamina by how hard it was. Run out and
+  the guard breaks. Raise it just as the blow lands (within 0.22 s) for a
+  perfect block: no damage, no cost, and whoever threw it staggers. Thugs
+  answer a held guard with more haymakers.
+- **Dodge (Q):** a roll of about 3 m the way you're moving, or straight back
+  if you're not. Nothing thrown at you lands for most of it. Costs 16 stamina.
+  Security batons go through a guard, so roll out of those.
+- **Crouch (C, on and off):** slower, softer steps, lower than low cover. Night
+  thugs, Sub-Rats and lurking thugs notice you from about half as far (much
+  further with the flashlight on), Tetsu barely stirs, and a tenant with their
+  back to the door doesn't hear you come in. Sprinting, jumping or punching
+  stands you up. A blow out of a crouch from behind someone who hasn't noticed
+  you does double damage. The plate bottom left says whether anyone's seen you.
+
+Numbers are at the top of `scripts/combat/defence.gd` and
+`scripts/character/crouch.gd`. Anything new that watches for the player should
+multiply its ranges by `Crouch.visibility(player)`; anything new that strikes
+them should check `is_evading()` first, as `Fists` does. To check it all:
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/combat/check_defence.gd    # or with shots=, see the script
+```
 
 ## Flashlight
 
@@ -146,9 +174,11 @@ entrance gallery.
 Esc, then Save Game or Load Game: five slots, each showing a picture, where
 you were, your level and when. You can't save dead or in the middle of a
 fight. The game also autosaves to a slot of its own when a quest moves on, on
-going into or out of a building, after a sleep in the pods and every five
-minutes. Saves are in `user://saves` (in the browser, its own storage for the
-page). How it works, and how to make something new get saved, is in
+going into or out of a building, after a sleep in the pods, when you earn or
+spend Kin, when you close the game and every five minutes. Die, and
+you can start again with nothing or load this run's last save (L). Saves are in
+`user://saves` (in the browser, its own storage for the page). How it works,
+and how to make something new get saved, is in
 [docs/saving.md](docs/saving.md).
 
 ## Main menu and options
@@ -295,7 +325,29 @@ and armoured glass. Talk to him through the grille and he refuses to pay;
 pick the deadlock on his booth door (`BoothDoor`, using the flats'
 `DoorMenu`) and he comes out swinging (`LaundretteKeeper`). Beat him down
 and he gives up and hands over the takings. Bring them to Brask for two
-doses of Kronos, better standing with the Kings, and a "come back soon".
+doses of Kronos, better standing with the Kings, and an offer.
+
+## A place in the Kings
+
+With Fenn's money home, Brask asks if you want in. Say yes and **A place in
+the Kings** starts (`scripts/story/kings_trial_quest.gd`): a matched fight in
+the gym's end pit against Eleventy, a Rep on your own level
+(`scripts/combat/pit_fighter.gd`, the thug's fighting brain). Tell him you're
+ready and the gym gathers round, there's a count and a bell
+(`scripts/world/kings_bout.gd`). Both of you start fresh, fists only (a
+weapon's held for you till it's over), and there's no leaving. Below 45%
+health he goes for a pin of Kronos: hit him while it's out and he drops it,
+or he hits harder for twelve seconds and then crashes, too winded to punch.
+
+Nobody dies in the pit. Lose and you come round in front of Brask with
+everything you had, sore, and can go again (`SurvivalStats.knockout_only`).
+Win and see Brask: he makes you a Rep (the `kings_rep` flag), with 40 Kin, a
+red rag, better standing and the pits open to you, ready for what comes next.
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/kings/check.gd   # or with shots=, see the script
+/tmp/venv/bin/python tools/audio/event_sounds.py assets/audio/events crowd_cheer pit_bell
+```
 
 **Kronos** (`kronos` in `items.gd`) is the Kings' combat stim: for two
 minutes punches hit half again as hard and cost half the stamina, stamina

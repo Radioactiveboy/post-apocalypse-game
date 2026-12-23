@@ -6,6 +6,8 @@ extends CharacterBody3D
 ## U for the character menu (Tab or I opens it on the backpack, J on the
 ## journal, M on the map), left click to punch. Click the window to capture
 ## the mouse, Alt to free it again (PauseMenu), Esc to pause.
+## Hold right click to block, Q to roll out of the way (Defence), C to crouch
+## and creep about unnoticed (Crouch).
 
 signal prompt_changed(text: String)
 signal message(text: String)
@@ -33,6 +35,10 @@ const MODEL_PATH := "res://assets/characters/player.glb"
 const COMBAT_CLIPS_PATH := "res://assets/characters/player_combat.glb"
 ## Share of normal speed while throwing a punch.
 const PUNCH_MOVE_FACTOR := 0.3
+## And behind a raised guard.
+const GUARD_MOVE_FACTOR := 0.65
+## Share of a blow's shove that comes through a guard.
+const GUARD_KNOCKBACK := 0.6
 ## Shove from a 10-damage punch, in m/s, and how fast it dies away.
 const KNOCKBACK := 2.2
 const KNOCKBACK_DECAY := 9.0
@@ -116,6 +122,12 @@ var _shake_left := 0.0
 var _model: CharacterModel
 var _vocals: Vocals
 var _fists: Fists
+var _defence: Defence
+var _crouch: Crouch
+## The punch being thrown came out of a crouch (Thug.struck_unseen()).
+var _sneak_attack := false
+## They've been told how to block and dodge (saved).
+var _defence_hinted := false
 var _interact_area: Area3D
 var _turning_to_beam := false
 ## The door, container, body or dropped item the interact key acts on.
@@ -130,6 +142,10 @@ func _ready() -> void:
 	add_child(stats)
 	_build_body()
 	_build_camera()
+	_crouch = Crouch.new()
+	_crouch.name = "Crouch"
+	add_child(_crouch)
+	_crouch.bind(self, $Collision, _model, $Footsteps, _pivot)
 	_build_interact_area()
 	_build_flashlight()
 	_give_starting_items()
@@ -153,6 +169,7 @@ func _build_body() -> void:
 	capsule.radius = 0.4
 	capsule.height = 1.8
 	var collision := CollisionShape3D.new()
+	collision.name = "Collision"
 	collision.shape = capsule
 	collision.position.y = 0.9
 	add_child(collision)
@@ -161,12 +178,17 @@ func _build_body() -> void:
 	_model.name = "Model"
 	_model.model_path = MODEL_PATH
 	_model.extra_clips_path = COMBAT_CLIPS_PATH
+	_model.can_crouch = true
 	add_child(_model)
 
 	_fists = Fists.new()
 	_fists.name = "Fists"
 	add_child(_fists)
 	_fists.bind(self, stats, _model)
+	_defence = Defence.new()
+	_defence.name = "Defence"
+	add_child(_defence)
+	_defence.bind(stats, _model, _fists)
 
 	var footsteps := Footsteps.new()
 	footsteps.name = "Footsteps"
@@ -244,8 +266,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# The first click only grabs the mouse; it doesn't throw a punch.
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("attack"):
-		if not stats.dead:
-			_fists.punch(-_pivot.global_basis.z)
+		if not stats.dead and not _defence.is_dodging():
+			_attack()
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_pivot.rotation.y -= event.relative.x * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity
 		_boom.rotation.x = clampf(_boom.rotation.x - event.relative.y * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity, MIN_PITCH, MAX_PITCH)
@@ -257,6 +279,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_respawn()
 		else:
 			interact_focused()
+	elif stats.dead and event.is_action_pressed("load_last_save"):
+		if stats.time_dead >= DeathScreen.PROMPT_DELAY:
+			_load_last_save()
+	elif event.is_action_pressed("crouch"):
+		if not stats.dead and not _crouch.toggle():
+			message.emit("No room to stand up here")
+	elif event.is_action_pressed("dodge"):
+		_dodge()
 	elif event.is_action_pressed("flashlight"):
 		if not stats.dead:
 			flashlight.toggle()
@@ -269,34 +299,52 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed("jump") and not stats.dead and not input_locked and stats.use_stamina(JUMP_STAMINA):
-		velocity.y = JUMP_VELOCITY
+	elif Input.is_action_just_pressed("jump") and not stats.dead and not input_locked and not _defence.is_dodging():
+		if _crouch.is_down:
+			_crouch.stand()  # Up on their feet first.
+		elif stats.use_stamina(JUMP_STAMINA):
+			velocity.y = JUMP_VELOCITY
 
 	var input := Vector2.ZERO
 	if not stats.dead and not input_locked:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := (_pivot.global_basis * Vector3(input.x, 0.0, input.y))
-	direction.y = 0.0
-	direction = direction.normalized()
+	var direction := _heading(input)
 
+	if input_locked or stats.dead:
+		_defence.end_dodge()
+	_defence.update(delta, _can_block() and Input.is_action_pressed("block"))
+	var dodging := _defence.is_dodging()
+	var guarding := _defence.is_raised
 	var moving := direction.length_squared() > 0.0
 	var punching := _fists.is_swinging()
-	var sprinting := moving and not input_locked and not punching and Input.is_action_pressed("sprint") and stats.can_sprint()
+	if not punching:
+		_sneak_attack = false
+	var sprinting := moving and not input_locked and not punching and not dodging and not guarding and Input.is_action_pressed("sprint") and stats.can_sprint() and _crouch.stand()
 	if sprinting:
 		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * delta)
-	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
+	var speed := SPRINT_SPEED if sprinting else (Crouch.WALK_SPEED if _crouch.is_down else WALK_SPEED)
 	speed *= 1.0 + progression.bonus("agility")
 	if punching:
 		speed *= PUNCH_MOVE_FACTOR
+	elif guarding:
+		speed *= GUARD_MOVE_FACTOR
 	var target := direction * speed
 	velocity.x = move_toward(velocity.x, target.x, ACCELERATION * speed * delta)
 	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * speed * delta)
+	if dodging:
+		var roll := _defence.dodge_velocity()
+		velocity.x = roll.x
+		velocity.z = roll.z
 	# The step in on something low is on top, like being shoved.
 	var push := _knockback + _fists.lunge
 	var own := velocity
 	velocity += push
 
-	if moving and not punching:
+	if dodging:
+		pass  # Turned the way of the roll already.
+	elif guarding:
+		_model.face_direction(-_pivot.global_basis.z, delta * 1.6)
+	elif moving and not punching:
 		_model.face_direction(direction, delta)
 	elif not punching:
 		_face_beam(delta)
@@ -413,23 +461,117 @@ func is_punching() -> bool:
 	return _fists.is_swinging()
 
 
+## Which way (flat, unit) the movement keys point, from where the camera looks.
+func _heading(input: Vector2) -> Vector3:
+	var direction := _pivot.global_basis * Vector3(input.x, 0.0, input.y)
+	direction.y = 0.0
+	return direction.normalized()
+
+
+# --- Blocking, dodging and crouching (Defence, Crouch) ------------------------------
+
+func is_blocking() -> bool:
+	return _defence.is_raised
+
+
+func is_dodging() -> bool:
+	return _defence.is_dodging()
+
+
+## True for the part of a dodge that blows go over (whoever strikes checks it
+## first, then calls slip() instead of take_hit()).
+func is_evading() -> bool:
+	return _defence.is_evading()
+
+
+func slip(attacker: Node3D) -> void:
+	_defence.slip(attacker)
+
+
+func guards_against(attacker: Node3D, direction: Vector3) -> bool:
+	return _defence.guards_against(attacker, direction)
+
+
+## Rising out of a crouch into a punch still counts, till it lands.
+func is_crouching() -> bool:
+	return _crouch.is_down or is_sneak_attack()
+
+
+## The punch being thrown came out of a crouch.
+func is_sneak_attack() -> bool:
+	return _sneak_attack and _fists.is_swinging()
+
+
+## How far off they're noticed, against standing up (see Crouch).
+func visibility() -> float:
+	if not is_crouching():
+		return 1.0
+	if flashlight.is_on:
+		return Crouch.SEEN_LIT
+	return Crouch.SEEN_STILL if Vector2(velocity.x, velocity.z).length() < Crouch.STILL_SPEED else Crouch.SEEN_MOVING
+
+
+## Whether the block button raises a guard just now.
+func _can_block() -> bool:
+	return not stats.dead and not input_locked
+
+
+func _attack() -> void:
+	var crouched := _crouch.is_down
+	if _fists.punch(-_pivot.global_basis.z) and crouched:
+		_sneak_attack = true
+		_crouch.stand()
+
+
+func _dodge() -> void:
+	if stats.dead or not is_on_floor():
+		return
+	var ahead := -_pivot.global_basis.z
+	ahead.y = 0.0
+	_defence.dodge(_heading(Input.get_vector("move_left", "move_right", "move_forward", "move_back")), ahead.normalized())
+
+
 ## Called by Fists (and anything else that hurts): loses health, staggers back
 ## along `direction` and breaks off any punch being thrown, unless it's only
 ## something small at your ankles.
 func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if stats.dead:
 		return
+	if _defence.is_evading() and Defence.is_fighter(attacker):
+		_defence.slip(attacker)
+		return
+	var guarded := _defence.guards_against(attacker, direction)
+	if guarded:
+		damage = _defence.absorb(damage, attacker)
+		if damage <= 0.0:
+			return
+		guarded = _defence.is_raised  # Not if that broke it.
 	damage *= (1.0 - progression.bonus("toughness")) * stats.boost_scale("hurt")
 	stats.damage(damage)
 	direction.y = 0.0
 	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
+	if guarded and not stats.dead:
+		_knockback = direction.normalized() * KNOCKBACK * GUARD_KNOCKBACK
+		_shake_left = SHAKE_TIME * 0.4
+		return
 	_shake_left = SHAKE_TIME
+	_defence.end_dodge()
+	if not _defence_hinted and not stats.dead and Defence.is_fighter(attacker):
+		_defence_hinted = true
+		message.emit("Hold right click to block, press [Q] to dodge")
 	if stats.dead or not (attacker is SubRat and _fists.is_swinging()):
 		_fists.cancel()
 		_model.play_action("death" if stats.dead else "hit")
 	if not stats.dead:
 		_vocals.hurt()
 	hurt.emit(damage)
+
+
+## Knocked out cold, but not dead (KingsBout).
+func go_down() -> void:
+	_fists.cancel()
+	_model.play_action("death")
+	_vocals.death()
 
 
 ## Something heavy landed nearby: the camera jolts, `times` as hard as a punch.
@@ -612,7 +754,7 @@ func save_state(stand_at: Variant = null) -> Dictionary:
 		"stats": stats.save_state(), "inventory": inventory.save_state(), "equipment": equipment.save_state(),
 		"journal": journal.save_state(), "quests": quests.save_state(), "relations": relations.save_state(),
 		"progression": progression.save_state(), "karma": karma.save_state(),
-		"flashlight": flashlight.save_state(),
+		"flashlight": flashlight.save_state(), "defence_hinted": _defence_hinted,
 	}
 
 
@@ -635,10 +777,18 @@ func load_state(state: Dictionary) -> void:
 		for id: String in [Flashlight.ITEM, Flashlight.BATTERIES]:
 			inventory.add(id, STARTING_ITEMS[id])
 	flashlight.load_state(state.get("flashlight", {}))
+	_defence_hinted = state.get("defence_hinted", false)
 	global_position = state.get("position", _spawn)
 	_pivot.rotation.y = state.get("yaw", 0.0)
 	_boom.rotation.x = clampf(state.get("pitch", 0.0), MIN_PITCH, MAX_PITCH)
 	_model.rotation.y = state.get("facing", 0.0)
+
+
+## Dead: back to how things were when this run was last saved, if it was.
+func _load_last_save() -> void:
+	var slot := SaveGame.latest_of_run()
+	if slot != "" and SaveGame.prepare(slot) == "":
+		get_tree().change_scene_to_file(SaveGame.GAME_SCENE)
 
 
 func _respawn() -> void:
@@ -648,6 +798,8 @@ func _respawn() -> void:
 	flashlight.reset()
 	stats.reset()
 	_fists.cancel()
+	_defence.reset()
+	_crouch.reset()
 	global_position = _spawn
 	velocity = Vector3.ZERO
 	_knockback = Vector3.ZERO

@@ -28,6 +28,16 @@ const COMBAT_CLIPS := "res://assets/characters/player_combat.glb"
 const PUNCH_RANGE := 1.3
 const TOO_CLOSE := 0.8
 const STAGGER_TIME := 0.4
+## Longer, when their punch meets a perfect block (Defence).
+const PARRIED_TIME := 1.0
+## With their back to you as you creep in crouched: how close they'll hear
+## you, how far off they'd see you in front of them, and that field of view
+## (cosine). They look round now and then, for LOOK_ROUND seconds.
+const HEARS_CREEP := 1.05
+const SEES_CREEP := 5.0
+const CREEP_VIEW := 0.4
+const LOOK_EVERY := Vector2(7.0, 12.0)
+const LOOK_ROUND := 2.2
 const KNOCKBACK := 2.2
 const KNOCKBACK_DECAY := 8.0
 ## Comes in close enough that she shouts at you.
@@ -213,6 +223,11 @@ var _chatter_in := 0.0
 var _near_said := 0.0
 var _engaged := false
 var _crouched := false
+## Someone's crept in who they haven't noticed yet, and whether it's happened before.
+var _creeper: Node3D
+var _creeper_again := false
+var _look_in := 0.0
+var _back := Vector3.ZERO
 
 
 func setup(occupant_kind: String, unit: String) -> void:
@@ -294,6 +309,47 @@ func is_engaged() -> bool:
 	return _engaged
 
 
+## You've come through their door crouched, and they've their back to it.
+## They're none the wiser until they hear or see you, or you stand up.
+func creep_past(intruder: Node3D, again: bool, back_to: Vector3) -> void:
+	_creeper = intruder
+	_creeper_again = again
+	_back = back_to
+	_look_in = _rng.randf_range(LOOK_EVERY.x, LOOK_EVERY.y)
+	face(back_to)
+
+
+func _listen(delta: float) -> void:
+	if not is_instance_valid(_creeper) or mood != Mood.CALM:
+		_creeper = null
+		return
+	_look_in -= delta
+	if _look_in <= -LOOK_ROUND:
+		_look_in = _rng.randf_range(LOOK_EVERY.x, LOOK_EVERY.y)
+		face(_back)
+	elif _look_in <= 0.0 and _look_in + delta > 0.0:
+		# Over the shoulder, the way of the door.
+		face(global_position * 2.0 - _back)
+	if _notices(_creeper):
+		var found := _creeper
+		_creeper = null
+		alarm(found, _creeper_again)
+
+
+func _notices(who: Node3D) -> bool:
+	if not Crouch.is_crouching(who):
+		return true
+	var to_them := who.global_position - global_position
+	to_them.y = 0.0
+	var distance := to_them.length()
+	if distance < HEARS_CREEP:
+		return true
+	if distance > SEES_CREEP or (-model.global_basis.z).dot(to_them.normalized()) < CREEP_VIEW:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.6, who.global_position + Vector3.UP * Crouch.sight_height(who, 1.2), 1, [get_rid(), (who as CollisionObject3D).get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
 ## You've just come through their door (`again`: and not for the first time).
 func alarm(intruder: Node3D, again: bool) -> void:
 	_foe = intruder
@@ -326,6 +382,9 @@ func start_fight(foe: Node3D) -> void:
 func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if mood == Mood.DOWN:
 		return
+	if _creeper != null and Thug.struck_unseen(self, model, attacker):
+		damage *= Thug.SNEAK_DAMAGE
+	_creeper = null
 	stats.damage(damage)
 	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
 	health_changed.emit(stats.health, max_health)
@@ -344,9 +403,22 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	_timer = STAGGER_TIME
 
 
+## Their punch met a perfect block.
+func parried(_by: Node3D) -> void:
+	if mood != Mood.FIGHT:
+		return
+	_fists.cancel()
+	_combo_in = -1.0
+	model.play_action("hit")
+	mood = Mood.STAGGER
+	_timer = PARRIED_TIME
+
+
 func _physics_process(delta: float) -> void:
 	if mood == Mood.DOWN:
 		return  # Lies where they fell.
+	if _creeper != null:
+		_listen(delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	else:

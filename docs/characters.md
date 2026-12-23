@@ -46,9 +46,10 @@ itself. Its Idle, Walk and Run are still in there but no longer play:
 | Run | Jog_Fwd_Loop, calmed (smaller arm swing and stride, more upright, less bounce) | sprinting (about 5.4 m/s at 1x) |
 | Sprint | Sprint_Loop | not used yet |
 | Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | take-off, in the air, landing from a standstill |
-| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | not used yet |
+| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | the player crouched (`CharacterModel.can_crouch`), chest lifted by `crouch_pose.gd` |
 | Hit, Death | Hit_Chest, Death01 | taking a punch, being knocked out (player and thug) |
-| Pick_Up, Interact, Roll | PickUp_Table, Interact, Roll | not used yet |
+| Roll | Roll | dodging (`Defence`) |
+| Pick_Up, Interact | PickUp_Table, Interact | not used yet |
 | Punch_Jab, Punch_Cross | Punch_Jab, Punch_Cross | left-click punches (in `player_combat.glb`, see below) |
 
 Fighting clips live in their own small file, `assets/characters/player_combat.glb`

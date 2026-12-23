@@ -144,6 +144,12 @@ func is_fighting() -> bool:
 	return _fight != Fight.NONE
 
 
+## True while he's after you: not when it's somebody else he's fighting, nor
+## on the way back to his post. Saving waits for this (SaveGame).
+func is_engaged() -> bool:
+	return _fight != Fight.NONE and _fight != Fight.RETURN and is_instance_valid(_foe) and _foe.is_in_group(PLAYER_GROUP)
+
+
 ## Starts a fight with `foe` (the player): he draws his baton and comes for
 ## them.
 func start_fight(foe: Node3D) -> void:
@@ -299,6 +305,9 @@ func _strike(to_foe: Vector3) -> void:
 	var facing := -model.global_basis.z
 	facing.y = 0.0
 	if facing.normalized().dot(to_foe.normalized()) < 0.3:
+		return
+	if _foe.has_method("is_evading") and _foe.call("is_evading"):
+		_foe.call("slip", self)
 		return
 	var stats: SurvivalStats = _foe.get("stats")
 	if stats == null:

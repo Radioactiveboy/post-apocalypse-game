@@ -11,7 +11,9 @@ extends Node3D
 ## stairs either end go down past the bleachers to the court. Four pits sit
 ## in the court's boards, two of them with Kings sparring and a crowd round
 ## the rim; the Crown who runs the floor watches it all from a dais of
-## stacked plates under the scoreboard.
+## stacked plates under the scoreboard. In the end pit (BOUT_PIT) a Rep called
+## Eleventy waits for whoever Brask sends him (KingsBout): when that starts,
+## everyone stops and gathers round it.
 ##
 ## Local layout, in metres, +Z toward the way out:
 ##   gallery   x -16 .. 16, z 4 .. 12 at y 0 (the doors at z 12)
@@ -47,12 +49,27 @@ const PITS: Array = [
 	[-3.6, -6.0, 5.6, -1.0],
 	[3.6, -6.0, 5.6, 1.0],
 ]
+## The pit Brask tries people out in.
+const BOUT_PIT := 0
+const BRASK := Vector3(0.0, COURT_Y + 0.5, BACK + 2.4)
+## In front of his dais, where you're stood up after a bout.
+const BEFORE_BRASK := Vector3(0.0, COURT_Y + 0.05, -19.6)
+## Where the crowd stands for a bout: outside the fence, on the three sides
+## there's room.
+const RINGSIDE: Array[Vector3] = [
+	Vector3(-6.4, COURT_Y, -10.6), Vector3(-4.7, COURT_Y, -10.7), Vector3(-2.9, COURT_Y, -10.6), Vector3(-1.2, COURT_Y, -10.7),
+	Vector3(-6.3, COURT_Y, -19.3), Vector3(-4.6, COURT_Y, -19.4), Vector3(-2.9, COURT_Y, -19.3),
+	Vector3(-7.9, COURT_Y, -17.6), Vector3(-8.0, COURT_Y, -16.4), Vector3(-7.9, COURT_Y, -13.6), Vector3(-8.0, COURT_Y, -12.4),
+]
+## Things the camera looks straight past but nobody walks through.
+const FENCE_LAYER := 2
 const BLEACHER_X := Vector2(10.2, 14.0)
 const BLEACHER_Z := Vector2(-20.0, 1.0)
 const BLEACHER_TIERS := 4
 const WOOD := Color(0.62, 0.42, 0.24)
 const PAINT := Color(0.82, 0.78, 0.68)
 const MAT_COLORS: Array[Color] = [Color(0.12, 0.2, 0.42), Color(0.45, 0.08, 0.06), Color(0.15, 0.15, 0.16)]
+const BOUT_CHEERS: Array[String] = ["Drop him, Eleventy!", "HIT HIM!", "Go on, skinny!", "One! Two! Nine!", "Ten pins on the skinny!", "In the ribs!", "Get UP!", "KINGS! KINGS! KINGS!", "Ha! Felt that one."]
 const CHEERS: Array[String] = ["HIT HIM!", "Again! AGAIN!", "Guard up, Rep!", "Pin him!", "KINGS!", "Crown him!", "Lift, bro!", "Get UP!", "Ha! Felt that one."]
 
 var _concrete: Material
@@ -65,6 +82,14 @@ var _pairs: Array = []
 var _pair_timers: Array[float] = []
 var _crowd: Array[Npc] = []
 var _cheer_in := 2.0
+var brask: Npc
+var bout: KingsBout
+## The bout pit's tyres and fence, by side: +Z, then a quarter turn at a time.
+var bout_rim: Array[MeshInstance3D] = []
+## Everyone who comes to watch a bout: [person, where they were, their yaw, what
+## they were facing (world space)].
+var watchers: Array = []
+var _gathered := false
 
 
 func _ready() -> void:
@@ -95,13 +120,35 @@ func arrival() -> Transform3D:
 	return global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.1, FRONT - 1.6))
 
 
+## Middle of a pit's floor, in the gym's own space.
+static func pit_floor(index: int) -> Vector3:
+	return Vector3(PITS[index][0], COURT_Y - PIT_DEPTH, PITS[index][1])
+
+
+## Everyone off to ringside, or back to what they were doing. At once, so do it
+## with the lights out (KingsBout).
+func gather_round(gathered: bool) -> void:
+	_gathered = gathered
+	var ring := to_global(pit_floor(BOUT_PIT)) + Vector3.UP
+	for i in watchers.size():
+		var npc: Npc = watchers[i][0]
+		var spot: Vector3 = RINGSIDE[i] if gathered else watchers[i][1]
+		npc.position = spot
+		var at := ring if gathered else watchers[i][2] as Vector3
+		npc.model.snap_facing(Vector3(at.x - npc.global_position.x, 0.0, at.z - npc.global_position.z).normalized())
+		npc.face(at)
+	brask.face(ring if gathered else to_global(Vector3(0.0, COURT_Y + 1.6, -6.0)))
+
+
 func _process(delta: float) -> void:
-	_spar(delta)
+	if not _gathered:
+		_spar(delta)
 	_cheer_in -= delta
 	if _cheer_in <= 0.0 and not _crowd.is_empty():
 		_cheer_in = _rng.randf_range(1.6, 3.4)
 		var fan := _crowd[_rng.randi() % _crowd.size()]
-		fan.say(CHEERS[_rng.randi() % CHEERS.size()], 1.8)
+		var cheers := BOUT_CHEERS if _gathered else CHEERS
+		fan.say(cheers[_rng.randi() % cheers.size()], 1.8)
 
 
 # --- Shell ---------------------------------------------------------------------
@@ -242,6 +289,7 @@ func _build_pit(pit: Array) -> void:
 	var bottom := COURT_Y - PIT_DEPTH
 	# Stained floor, sawdust and blood.
 	batch.box(MegablockKit.flat(Color(0.28, 0.22, 0.17), 0.95), Vector3(size, 0.02, size), _at(Vector3(cx, bottom + 0.01, cz)), false)
+	batch.add_solid(Vector3(size, 0.4, size), _at(Vector3(cx, bottom - 0.2, cz)))
 	# Mats up the walls, in old corporate colours.
 	for i in 4:
 		var basis := Basis(Vector3.UP, i * PI / 2.0)
@@ -253,24 +301,39 @@ func _build_pit(pit: Array) -> void:
 		var top := COURT_Y - PIT_DEPTH * (k + 1) / (steps + 1.0)
 		var sx := cx + entry * (half - 0.25 - k * 0.4)
 		batch.box(_concrete, Vector3(0.4, top - bottom, 1.4), _at(Vector3(sx, (top + bottom) / 2.0, cz)))
+	# The bout pit's rim is a mesh a side, so KingsBout can hide the one the
+	# camera's behind.
+	var watched := pit == PITS[BOUT_PIT]
+	var sides: Array[MeshBatch] = [MeshBatch.new(), MeshBatch.new(), MeshBatch.new(), MeshBatch.new()]
 	# Tyres round the rim, with gaps at the corners and the steps.
 	for i in 4:
 		var basis := Basis(Vector3.UP, i * PI / 2.0)
 		var out := basis * Vector3(0.0, 0.0, 1.0)
+		var rim := sides[i] if watched else batch
 		for k in 5:
 			var along := -half + 0.7 + k * (size - 1.4) / 4.0
 			var p := Vector3(cx, COURT_Y + 0.13, cz) + out * (half + 0.35) + basis * Vector3(along, 0.0, 0.0)
 			if absf(out.x - entry) < 0.01 and absf(along) < 0.8:
 				continue
-			batch.cylinder(GrimeMaterials.rubber(), 0.32, 0.24, Transform3D(Basis.IDENTITY, p), false)
-			batch.cylinder(MegablockKit.flat(Color(0.03, 0.03, 0.03)), 0.16, 0.25, Transform3D(Basis.IDENTITY, p), true)
+			rim.cylinder(GrimeMaterials.rubber(), 0.32, 0.24, Transform3D(Basis.IDENTITY, p), false)
+			rim.cylinder(MegablockKit.flat(Color(0.03, 0.03, 0.03)), 0.16, 0.25, Transform3D(Basis.IDENTITY, p), true)
 	# Fence: posts, a top rail, chain-link; the gap at the steps.
+	# A ramp along the steps' edges, or nobody could walk back up them.
+	var run := Vector3(entry * 0.4 * (steps + 1), PIT_DEPTH, 0.0)
+	var slope := Basis(Vector3.BACK, atan2(run.y, run.x) if entry > 0.0 else atan2(-run.y, -run.x))
+	batch.add_solid(Vector3(run.length(), 0.1, 1.4), Transform3D(slope, Vector3(cx + entry * (half - 0.05), COURT_Y, cz) - run / 2.0 - slope.y * 0.05))
+	var fence := StaticBody3D.new()
+	fence.name = "Fence"
+	fence.collision_layer = FENCE_LAYER
+	fence.collision_mask = 0
+	add_child(fence)
 	var fence_h := 1.6
 	var r := half + 0.75
 	var link := Scenery.chain_link(Vector2(size * 1.5, fence_h * 1.5))
 	for i in 4:
 		var basis := Basis(Vector3.UP, i * PI / 2.0)
 		var out := basis * Vector3(0.0, 0.0, 1.0)
+		var rim := sides[i] if watched else batch
 		var gap := absf(out.x - entry) < 0.01
 		var spans: Array[Vector2] = [Vector2(-r, r)]
 		if gap:
@@ -280,12 +343,20 @@ func _build_pit(pit: Array) -> void:
 			var length := span.y - span.x
 			var base := Vector3(cx, COURT_Y, cz) + out * r
 			var at := base + basis * Vector3(mid, fence_h / 2.0, 0.0)
-			batch.quad(link, Vector2(length, fence_h), Transform3D(basis, at), Color.WHITE, true)
-			batch.add_solid(Vector3(length, fence_h, 0.08), Transform3D(basis, at))
-			batch.rod(_steel, 0.03, base + basis * Vector3(span.x, fence_h, 0.0), base + basis * Vector3(span.y, fence_h, 0.0))
+			rim.quad(link, Vector2(length, fence_h), Transform3D(basis, at), Color.WHITE, true)
+			var shape := BoxShape3D.new()
+			shape.size = Vector3(length, fence_h, 0.08)
+			var panel := CollisionShape3D.new()
+			panel.shape = shape
+			panel.transform = Transform3D(basis, at)
+			fence.add_child(panel)
+			rim.rod(_steel, 0.03, base + basis * Vector3(span.x, fence_h, 0.0), base + basis * Vector3(span.y, fence_h, 0.0))
 			for end: float in [span.x, span.y]:
-				batch.rod(_dark, 0.04, base + basis * Vector3(end, 0.0, 0.0), base + basis * Vector3(end, fence_h + 0.1, 0.0))
+				rim.rod(_dark, 0.04, base + basis * Vector3(end, 0.0, 0.0), base + basis * Vector3(end, fence_h + 0.1, 0.0))
 	batch.build(self, "Pit")
+	if watched:
+		for i in 4:
+			bout_rim.append(sides[i].build(self, "BoutRim%d" % i))
 	MegablockKit.decal(self, "scorch", Vector3(cx + 0.4, bottom + 0.025, cz - 0.3), Vector3(1.4, 0.1, 1.1))
 	MegablockKit.decal(self, "oil", Vector3(cx - 0.6, bottom + 0.025, cz + 0.5), Vector3(0.9, 0.1, 0.8), 40.0)
 
@@ -501,7 +572,7 @@ func _add_exit() -> void:
 # --- People ----------------------------------------------------------------------
 
 func _add_people() -> void:
-	var crown := _person({
+	brask = _person({
 		"id": "kings_crown_brask", "name": "Brask", "role": "Crown of the Kings", "dialogue": "kings_crown",
 		"idle": "Idle_Tough",
 		"face": {"seed": 5301, "race": "caucasian", "age": 0.55, "skin": "face_tattoos"},
@@ -511,9 +582,9 @@ func _add_people() -> void:
 			"gear": [["pauldron", BrutalistKit.KINGS_RED], ["headband", BrutalistKit.KRONOS_AMBER]],
 		},
 		"voice": {"pitch": 78.0, "vowels": "aou", "rasp": 0.55, "rate": 0.8},
-	}, Vector3(0.0, COURT_Y + 0.5, BACK + 2.4), Vector3(0.0, COURT_Y + 1.6, -6.0))
-	crown.anchored = true
-	# Two pairs sparring in the front pits; the back two stand empty.
+	}, BRASK, Vector3(0.0, COURT_Y + 1.6, -6.0))
+	# Two pairs sparring in the front pits; one at the back stands empty, and
+	# Eleventy has the other.
 	for i in 2:
 		var pit: Array = PITS[2 + i]
 		var cx: float = pit[0]
@@ -529,10 +600,29 @@ func _add_people() -> void:
 			var r: float = pit[2] / 2.0 + 1.3
 			var at := Vector3(cx + sin(angle) * r * 0.3, COURT_Y, cz + cos(angle) * r) if i == 0 else Vector3(cx + cos(angle) * r * 0.3, COURT_Y, cz - absf(cos(angle)) * r)
 			_crowd.append(_spectator("kings_fan_%d_%d" % [i, k], 5500 + i * 20 + k, at, Vector3(cx, COURT_Y - 0.5, cz)))
+	for npc: Npc in _crowd + _pairs[0] + _pairs[1]:
+		watchers.append([npc, npc.position, npc.global_position - npc.model.global_basis.z * 2.0 + Vector3.UP * 1.5])
 	# A lifter on the gallery and a couple more on the bleachers.
 	_crowd.append(_spectator("kings_fan_bench", 5601, Vector3(6.4, 0.0, 7.0), Vector3(6.0, 1.0, 8.0)))
 	_crowd.append(_spectator("kings_fan_stand_l", 5602, Vector3(-11.3, COURT_Y + 0.9, -6.5), Vector3(-3.6, COURT_Y, -6.0)))
 	_crowd.append(_spectator("kings_fan_stand_r", 5603, Vector3(11.3, COURT_Y + 0.9, -5.0), Vector3(3.6, COURT_Y, -6.0)))
+	_add_bout()
+
+
+func _add_bout() -> void:
+	var rep := PitFighter.new()
+	rep.name = "Eleventy"
+	rep.position = pit_floor(BOUT_PIT) + Vector3(0.4, 0.05, 0.0)
+	rep.home = to_global(rep.position)
+	# Toward the steps, and whoever comes down them.
+	rep.lurk_facing = Vector3.LEFT
+	rep.add_to_group(GameMusic.ENEMY_GROUP)
+	add_child(rep)
+	bout = KingsBout.new()
+	bout.name = "KingsBout"
+	bout.gym = self
+	bout.fighter = rep
+	add_child(bout)
 
 
 func _fighter(id: String, face_seed: int, pos: Vector3, face: Vector3) -> Npc:
