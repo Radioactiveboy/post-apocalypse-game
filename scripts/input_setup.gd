@@ -18,6 +18,8 @@ const KEY_ACTIONS := {
 	"use_water": [KEY_2],
 	"use_medkit": [KEY_3],
 	"flashlight": [KEY_F],
+	# On the death screen only.
+	"load_last_save": [KEY_L],
 	"character_menu": [KEY_U],
 	"inventory": [KEY_TAB, KEY_I],
 	"journal": [KEY_J],
