@@ -12,10 +12,8 @@ const PALE := Color(0.86, 0.92, 0.82)
 ## Strokes on a unit square, [from, to], y up. The same runes as on the goods
 ## (tools/weapons/runetech.py).
 const RUNES := {
-	"tiwaz": [[Vector2(0.5, 0.0), Vector2(0.5, 1.0)], [Vector2(0.5, 1.0), Vector2(0.12, 0.62)], [Vector2(0.5, 1.0), Vector2(0.88, 0.62)]],
 	"raido": [[Vector2(0.22, 0.0), Vector2(0.22, 1.0)], [Vector2(0.22, 1.0), Vector2(0.75, 0.76)], [Vector2(0.75, 0.76), Vector2(0.22, 0.5)], [Vector2(0.22, 0.5), Vector2(0.8, 0.0)]],
 	"thurs": [[Vector2(0.3, 0.0), Vector2(0.3, 1.0)], [Vector2(0.3, 0.8), Vector2(0.78, 0.5)], [Vector2(0.78, 0.5), Vector2(0.3, 0.2)]],
-	"algiz": [[Vector2(0.5, 0.0), Vector2(0.5, 1.0)], [Vector2(0.5, 0.45), Vector2(0.1, 0.95)], [Vector2(0.5, 0.45), Vector2(0.9, 0.95)]],
 }
 
 

@@ -26,7 +26,7 @@ func _ready() -> void:
 	for k in 12:
 		var out := Vector2.from_angle(TAU * k / 12.0) * (RADIUS + 0.07)
 		batch.cylinder(FurnitureKit.gunmetal(), 0.045, 0.06, Transform3D(flat, Vector3(out.x, HEIGHT + out.y, 0.22)))
-	RuneKit.rune(batch, "algiz", RuneKit.light(1.1), Transform3D(Basis.IDENTITY, Vector3(0.0, HEIGHT, 0.33)), 0.62, 0.09)
+	RuneKit.rune(batch, "raido", RuneKit.light(1.1), Transform3D(Basis.IDENTITY, Vector3(0.0, HEIGHT, 0.33)), 0.62, 0.09)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(2.7, 0.012, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.01, 0.35)), false)
 	batch.build(self, "Vault")
 	BoozerKit.text(self, "RUNETECH\nDELIVERIES: PLEASE USE FRONT", Vector3(0.0, 2.85, 0.02), 0.0, 48, RuneKit.PALE, false, 0.0022)

@@ -46,7 +46,7 @@ const COUNTER_HEIGHT := 1.05
 const GLASS_TOP := 2.75
 ## The hole in the glass he serves through.
 const HATCH := Vector2(-0.35, 0.75)
-const HATCH_TOP := 1.7
+const HATCH_TOP := 2.0
 const TURRETS: Array[Vector3] = [Vector3(-1.9, 3.55, 3.5), Vector3(1.9, 3.55, 3.5)]
 const BACK_DOOR_X := -0.6
 const GUARD_SPOT := Vector3(3.62, 0.0, -1.05)
@@ -435,14 +435,14 @@ func _build_fascia(batch: MeshBatch) -> void:
 	batch.box(RuneKit.dark(), Vector3(WIDTH - 0.4, 1.02, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.97, -0.565)), false)
 	for y: float in [3.36, 4.56]:
 		batch.box(RuneKit.light(2.4), Vector3(WIDTH - 0.3, 0.035, 0.03), Transform3D(Basis.IDENTITY, Vector3(0.0, y, -0.57)), false)
-	RuneKit.rune(batch, "algiz", RuneKit.light(2.6), RuneKit.facing_out(Vector3(3.15, 3.97, -0.59)), 0.72, 0.13)
+	RuneKit.rune(batch, "raido", RuneKit.light(2.6), RuneKit.facing_out(Vector3(3.15, 3.97, -0.59)), 0.72, 0.13)
 	# Over it, panels up to the ceiling pipes, and the rune again, bigger, in
 	# case anybody on the far side of the atrium feels unsafe.
 	for k in 4:
 		batch.bevel_box(RuneKit.plate(), Vector3(1.92, 3.1, 0.08), Transform3D(Basis.IDENTITY, Vector3(-2.94 + k * 1.96, 6.3, -0.05)), 0.03, false)
 	batch.bevel_box(RuneKit.shell(), Vector3(2.5, 2.9, 0.22), Transform3D(Basis.IDENTITY, Vector3(2.2, 6.3, -0.2)), 0.05, false)
 	batch.box(RuneKit.dark(), Vector3(2.24, 2.64, 0.02), Transform3D(Basis.IDENTITY, Vector3(2.2, 6.3, -0.32)), false)
-	RuneKit.rune(batch, "algiz", RuneKit.light(2.8), RuneKit.facing_out(Vector3(2.2, 6.3, -0.36)), 2.1, 0.11)
+	RuneKit.rune(batch, "raido", RuneKit.light(2.8), RuneKit.facing_out(Vector3(2.2, 6.3, -0.36)), 2.1, 0.11)
 	batch.box(RuneKit.dark(), Vector3(4.3, 1.5, 0.12), Transform3D(Basis.IDENTITY, Vector3(-1.55, 6.35, -0.15)), false)
 	batch.box(MegablockKit.glow(Color(0.8, 0.9, 0.72), 0.5), Vector3(4.16, 1.36, 0.012), Transform3D(Basis.IDENTITY, Vector3(-1.55, 6.35, -0.215)), false)
 	for x: float in [-3.5, 0.4]:

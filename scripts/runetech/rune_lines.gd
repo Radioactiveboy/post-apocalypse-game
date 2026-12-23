@@ -46,7 +46,7 @@ const CONVERSATIONS := {
 		},
 		"how": {
 			"text": [
-				"The end with the arrow goes away from you. Hold it up to your eye if you want to hit something in particular, keep an eye on what's left in it, and feed it before it's empty, not after.",
+				"The end with the green dot goes away from you. Hold it up to your eye if you want to hit something in particular, keep an eye on what's left in it, and feed it before it's empty, not after.",
 				"Ammunition's sold separately. Everything's sold separately. If you run dry, there's a baton. It never runs dry. That's the whole sales pitch for the baton.",
 			],
 			"choices_from": "menu",
@@ -56,7 +56,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"runes": {
-			"text": "Focus groups. People feel eleven per cent safer near an old alphabet. That one over the door means protection. The one on the pistol means victory, or possibly 'this way up'.",
+			"text": "Focus groups. People feel eleven per cent safer near an old alphabet. The one over the door's just an R. Head Office paid forty thousand Kin for it. The one on the shotgun means 'giant', or possibly 'thorn'. Either way you wouldn't want it in your foot.",
 			"choices_from": "menu",
 		},
 		"security": {

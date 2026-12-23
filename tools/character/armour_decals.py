@@ -115,13 +115,16 @@ def pauldron_emblem():
 
 LIME = (158, 226, 40)
 PALE = (206, 214, 200)
-ALGIZ = [((0.5, 1.0), (0.5, 0.0)), ((0.5, 0.55), (0.1, 0.05)), ((0.5, 0.55), (0.9, 0.05))]
+RAIDO = [((0.22, 1.0), (0.22, 0.0)), ((0.22, 0.0), (0.75, 0.24)), ((0.75, 0.24), (0.22, 0.5)), ((0.22, 0.5), (0.8, 1.0))]
 
 
 def rune(draw, cx, cy, size, fill, width):
     """RuneTech's mark, as on its goods (tools/weapons/runetech.py)."""
-    for a, b in ALGIZ:
+    for a, b in RAIDO:
         draw.line([(cx + (a[0] - 0.5) * size * 0.8, cy + (a[1] - 0.5) * size), (cx + (b[0] - 0.5) * size * 0.8, cy + (b[1] - 0.5) * size)], fill=fill, width=width)
+        for x, y in (a, b):
+            px, py = cx + (x - 0.5) * size * 0.8, cy + (y - 0.5) * size
+            draw.ellipse([px - width / 2, py - width / 2, px + width / 2, py + width / 2], fill=fill)
 
 
 def runetech_chest():

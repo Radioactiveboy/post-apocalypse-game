@@ -155,8 +155,9 @@ func _check_street() -> void:
 	_arm("rune_pistol", 10)
 	var guard := _shop._guard()
 	_put(Vector3(-2.0, 0.05, -5.0))
-	_aim(guard.global_position + Vector3.UP * 1.2)
-	await _physics(20)
+	await _physics(40)
+	await _aim(guard.global_position + Vector3.UP * 1.2)
+	await _physics(3)
 	_player.gun.pull()
 	await _seconds(0.5)
 	_check(guard.is_fighting() and DialogueState.has_flag("runetech_barred"), "shooting the guard starts a fight and gets you barred")
@@ -169,14 +170,17 @@ func _check_street() -> void:
 	await _seconds(0.5)
 	_check(_player.gun.rounds() == 9 and not DialogueState.has_flag("runetech_barred"), "a shot somewhere else is somebody else's problem")
 	# Nobody who can't fight back.
-	var ozzo: Npc = null
+	var bystander: Npc = null
 	for node in get_nodes_in_group("npcs"):
-		if node is Npc and (node as Npc).npc_id == "grue":
-			ozzo = node
-	_player.global_position = ozzo.global_position + (-ozzo.model.global_basis.z).slide(Vector3.UP).normalized() * 1.2
-	_aim(ozzo.global_position + Vector3.UP * 1.3)
-	await _physics(20)
-	print("        (aimed at %s)" % ozzo.npc_id)
+		if node is Npc and (node as Npc).npc_id == "tull":
+			bystander = node
+	_player.global_position = bystander.global_position + (-bystander.model.global_basis.z).slide(Vector3.UP).normalized() * 1.2
+	await _physics(40)
+	await _aim(bystander.global_position + Vector3.UP * 1.3)
+	await _physics(3)
+	_player.gun.pull()
+	await _seconds(0.3)
+	_check(_player.gun.rounds() == 9, "you can't bring yourself to shoot a bystander")
 
 
 ## The guns do what they're for.
@@ -195,14 +199,14 @@ func _check_thug() -> void:
 		_player.stats.reset()
 		var ahead := (-thug.global_basis.z).slide(Vector3.UP).normalized()
 		_player.global_position = thug.global_position + ahead * 3.0
-		_aim(thug.global_position + Vector3.UP * 1.2)
+		await _aim(thug.global_position + Vector3.UP * 1.2)
 		await _physics(25)
 		var health: float = thug.stats.health
 		for shot in 4:
 			if thug.stats.dead:
 				break
 			_player.stats.reset()
-			_aim(thug.global_position + Vector3.UP * 1.2)
+			await _aim(thug.global_position + Vector3.UP * 1.2)
 			_player.gun.pull()
 			await _seconds(1.0)
 		_check(thug.stats.health < health or thug.stats.dead, "%s: %d health to %d" % [id, health, thug.stats.health])
@@ -212,11 +216,14 @@ func _check_thug() -> void:
 	_check(_player.progression.xp > level or _player.progression.level > 1, "and it's worth experience")
 
 
+## Turns the camera till `point` is under the crosshair. It swings round the
+## head as it turns, so that takes a few goes.
 func _aim(point: Vector3) -> void:
-	for i in 3:
+	for i in 8:
 		var way: Vector3 = (point - _player._camera.global_position).normalized()
-		_player._pivot.rotation.y = atan2(-way.x, -way.z)
+		_player._pivot.global_rotation.y = atan2(-way.x, -way.z)
 		_player._boom.rotation.x = asin(way.y)
+		await physics_frame
 
 
 # --- Pictures -------------------------------------------------------------------------

@@ -43,10 +43,8 @@ ORDER = ["rune_pistol", "rune_smg", "rune_shotgun", "rune_baton", "ballistic_hel
 
 ## Strokes on a unit square, (x, y) with y up.
 RUNES = {
-    "tiwaz": [((0.5, 0), (0.5, 1)), ((0.5, 1), (0.12, 0.62)), ((0.5, 1), (0.88, 0.62))],
     "raido": [((0.22, 0), (0.22, 1)), ((0.22, 1), (0.75, 0.76)), ((0.75, 0.76), (0.22, 0.5)), ((0.22, 0.5), (0.8, 0))],
     "thurs": [((0.3, 0), (0.3, 1)), ((0.3, 0.8), (0.78, 0.5)), ((0.78, 0.5), (0.3, 0.2))],
-    "algiz": [((0.5, 0), (0.5, 1)), ((0.5, 0.45), (0.1, 0.95)), ((0.5, 0.45), (0.9, 0.95))],
 }
 
 
@@ -160,8 +158,8 @@ def build_pistol(paths):
     for s in stripe:
         assign(s, green)
     parts += [port, front, *rear, *stripe]
-    parts += rune("tiwaz", green, (0.0141, -0.032, 0.09), (0, 1, 0), (0, 0, 1), 0.02)
-    parts += rune("tiwaz", green, (-0.0141, -0.098, 0.092), (0, -1, 0), (0, 0, 1), 0.017)
+    parts += rune("raido", green, (0.0141, -0.032, 0.09), (0, 1, 0), (0, 0, 1), 0.02)
+    parts += rune("raido", green, (-0.0141, -0.098, 0.092), (0, -1, 0), (0, 0, 1), 0.017)
     return parts
 
 
@@ -511,7 +509,7 @@ def build_padded_vest(paths):
     assign(patch, webbing)
     face = Vector((math.sin(0.4), -math.cos(0.4), 0.0))
     parts.append(patch)
-    parts += rune("algiz", green, tab + face * 0.0026, (math.cos(0.4), math.sin(0.4), 0), (0, 0, 1), 0.036)
+    parts += rune("raido", green, tab + face * 0.0026, (math.cos(0.4), math.sin(0.4), 0), (0, 0, 1), 0.036)
     return parts
 
 
@@ -543,7 +541,7 @@ def build_plate_vest(paths):
         assign(head, metal)
         parts.append(head)
     middle = torso.at(0.0, 1.3, 0.0425)
-    parts += rune("algiz", green, middle, (1, 0, 0), (0, 0, 1), 0.072, 0.1, 0.0018)
+    parts += rune("raido", green, middle, (1, 0, 0), (0, 0, 1), 0.072, 0.1, 0.0018)
     band = torso.panel("Band", green, _band(-0.7, 0.7, 1.198, 1.206), 0.0405, 0.0012, 24, 1)
     return parts + [band]
 

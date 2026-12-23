@@ -254,6 +254,8 @@ func _build_flashlight() -> void:
 	flashlight.bind(inventory, _camera, _model)
 	flashlight.message.connect(message.emit)
 	stats.died.connect(flashlight.switch_off)
+	equipment.changed.connect(func() -> void:
+		flashlight.wear_over(BodyArmour.VEST_DEPTH if BodyArmour.is_vest(equipment.get_item("torso")) else 0.0))
 
 
 func _build_interact_area() -> void:
