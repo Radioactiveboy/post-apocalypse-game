@@ -98,7 +98,7 @@ def can_label(path: str) -> None:
         img.alpha_composite(line, (cx - line.width // 2, 20))
         line = text_block("IN RECLAIMED SAUCE", 26, (250, 236, 200, 255), 0.9, 600)
         img.alpha_composite(line, (cx - line.width // 2, 262))
-        line = text_block("DEPOT 7 / KESSAR-9", 26, (90, 34, 20, 255), 0.9, 700)
+        line = text_block("DEPOT 7 / ZONE I-22", 26, (90, 34, 20, 255), 0.9, 700)
         img.alpha_composite(line, (cx - line.width // 2, h - 56))
     # Barcode and a ration stamp on the seam side.
     rng = random.Random(3)

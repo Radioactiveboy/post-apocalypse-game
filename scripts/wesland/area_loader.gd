@@ -27,6 +27,9 @@ const INTERIOR_ORIGIN := Vector3(400.0, 0.0, 400.0)
 const MIN_LOAD_TIME := 1.1
 ## This far below an interior built in place (m) is out of it.
 const DROP := 2.0
+## The block itself, on the card for going back out to it.
+const BLOCK_TITLE := "Happy Heights Megablock 1"
+const BLOCK_ZONE := "Zone I-22"
 
 signal area_changed(area: String)
 
@@ -63,7 +66,7 @@ func travel(area: String) -> void:
 		"wesland":
 			var terminus := WeslandTerminus.new()
 			terminus.name = "WeslandTerminus"
-			enter(area, terminus, WeslandTerminus.TITLE, "Kessar-9 // East Mezzanine", _outside_wesland(), "Leaving the Wesland Working Terminus")
+			enter(area, terminus, WeslandTerminus.TITLE, "Happy Heights // East Mezzanine", _outside_wesland(), "Leaving the Wesland Working Terminus")
 		KingsGym.AREA:
 			var gym := KingsGym.new()
 			gym.name = "KingsGym"
@@ -187,7 +190,7 @@ func leave(ride: RideScreen = null) -> void:
 	_busy = true
 	player.set("input_locked", true)
 	var card := _card_for(ride)
-	await card.show_card("Kessar-9 Atrium", _leaving)
+	await card.show_card(BLOCK_TITLE, "%s  //  %s" % [BLOCK_ZONE, _leaving])
 	card.progress(0.6 if ride == null else 0.06, 0.4)
 	_set_megablock_active(true)
 	_place_player(_outside)

@@ -306,7 +306,7 @@ def lineup() -> None:
         if major:
             d.text((8, yy - 16), str(cm), font=f_small, fill=(210, 190, 150, 150))
             d.text((W - 38, yy - 16), str(cm), font=f_small, fill=(210, 190, 150, 150))
-    d.text((W / 2, 22), "KESSAR-9  HAB REGISTRY", font=font(16, 800), fill=(220, 200, 150, 110), anchor="mm")
+    d.text((W / 2, 22), "HAPPY HEIGHTS  HAB REGISTRY", font=font(16, 800), fill=(220, 200, 150, 110), anchor="mm")
     d.text((W / 2, 664), "STAND ON THE LINE  ·  FACE THE LENS", font=font(11, 600), fill=(220, 200, 150, 90), anchor="mm")
     # Floor marker under the feet.
     d.line([60, 640, W - 60, 640], fill=(255, 200, 60, 140), width=3)
@@ -437,7 +437,7 @@ def skills() -> None:
         yy += r * 1.5
         row += 1
     # Stencilled programme markings.
-    d.text((W * S - 40 * S, 52 * S), "KESSAR-9  CONDITIONING PROGRAMME", font=font(26 * S, 800), fill=(230, 215, 190, 40), anchor="rm")
+    d.text((W * S - 40 * S, 52 * S), "HAPPY HEIGHTS  CONDITIONING PROGRAMME", font=font(26 * S, 800), fill=(230, 215, 190, 40), anchor="rm")
     d.text((W * S - 40 * S, 88 * S), "FIT FOR THE LINE  ·  FIT FOR THE HIVE", font=font(14 * S, 600), fill=(230, 215, 190, 34), anchor="rm")
     # Hazard band along the foot.
     band = 26 * S

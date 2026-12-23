@@ -245,7 +245,7 @@ func _build_city() -> void:
 	# Words big enough to read from a moving bus.
 	_sign("LABOUR IS PRAYER", Vector3(-29.0, 17.0, -58.0), 90.0, 5.2, Color(1.0, 0.36, 0.12))
 	_sign("DAGBORE  9", Vector3(29.0, 24.0, -92.0), -90.0, 7.0, Color(1.0, 0.62, 0.22))
-	_sign("KESSAR-9", Vector3(29.0, 12.0, -20.0), -90.0, 4.2, Color(0.35, 0.95, 0.85))
+	_sign("ZONE I-22", Vector3(29.0, 12.0, -20.0), -90.0, 4.2, Color(0.35, 0.95, 0.85))
 	_sign("SLEEP IS RENTED", Vector3(-29.0, 28.0, -330.0), 90.0, 5.6, Color(0.35, 0.95, 0.85))
 	# Furnace light coming up from the bottom, and stacks burning off.
 	for i in 7:
