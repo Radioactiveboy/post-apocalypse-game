@@ -87,6 +87,7 @@ func _run() -> void:
 			await process_frame
 
 	await _check_blocking(main)
+	await _check_dying(main)
 	await _check_items()
 
 	# Files that aren't saves are turned away.
@@ -117,6 +118,34 @@ func _check_blocking(main: Node) -> void:
 		_check(SaveGame.blocked_reason(self) != "", "can't save while %s is after you" % officer.name)
 		officer._foe = null
 		officer._fight = SecurityOfficer.Fight.NONE
+
+
+## Dying with a save to go back to: the key on the death screen loads it.
+func _check_dying(main: Node) -> void:
+	var player := main.get_node("Player")
+	player.inventory.add(Traders.KIN, 321)
+	var kin: int = player.inventory.count(Traders.KIN)
+	SaveGame.delete("slot_5")
+	_check(SaveGame.save(self, "slot_5") == "", "saves before dying")
+	# A headless display can't name keys, which the prompts do.
+	(main.find_children("*", "Control", true, false).filter(func(node: Node) -> bool: return node is DeathScreen)[0] as DeathScreen)._prompt.hide()
+	player.stats.damage(1000.0)
+	while player.stats.time_dead < DeathScreen.PROMPT_DELAY:
+		await process_frame
+	_check(SaveGame.latest_of_run() == "slot_5", "finds the save to go back to")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_L
+	key.pressed = true
+	player._unhandled_input(key)
+	await scene_changed
+	for i in 10:
+		await process_frame
+	while current_scene.has_node("SaveRestorer"):
+		await process_frame
+	current_scene.get_node("AutoSave").set_process(false)
+	player = current_scene.get_node("Player")
+	_check(not player.stats.dead and player.inventory.count(Traders.KIN) == kin, "loading it brings your Kin back")
+	SaveGame.delete("slot_5")
 
 
 ## Every item there is, in the backpack and worn, and a different purse of Kin
