@@ -150,6 +150,7 @@ func _build_cabinet() -> void:
 	words.modulate = Color(0.25, 0.08, 0.04)
 	words.outline_size = 0
 	words.position = Vector3(0.0, HEIGHT - 0.08, front + 0.02)
+	FurnitureKit.fit_label(words, Vector2(WIDTH - 0.18, 0.2))
 	add_child(words)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(0.6, 0.9, 0.85)

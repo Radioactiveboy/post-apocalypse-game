@@ -158,7 +158,7 @@ static func build_front(level: Node3D) -> Node3D:
 	# A steel box off the hab front for the neon to bolt to.
 	batch.box(dark, Vector3(2.95, 0.42, 0.26), Transform3D(Basis.IDENTITY, Vector3(FRONT_X + 0.2, y + 3.0, z - 0.01)), false)
 	batch.build(root, "Shopfront", false)
-	_front_label(root, "WASH 3 KIN  ·  DRY 2 KIN\nSERVICE WASH 6 KIN", Vector3(win.x, y + 1.95, wz - 0.04), 26, Color(1.0, 0.85, 0.5))
+	_front_label(root, "WASH 3 KIN  ·  DRY 2 KIN\nSERVICE WASH 6 KIN", Vector3(win.x, y + 1.72, wz - 0.062), 26, Color(1.0, 0.85, 0.5))
 	_front_label(root, "OPEN", Vector3(FRONT_DOOR_X, y + 1.75, z - 0.04), 34, Color(0.4, 1.0, 0.6))
 	# Up above the shutter's roll box.
 	MegablockKit.neon_sign(root, Vector3(FRONT_X + 0.2, y + 3.0, z - 0.14), "FENN'S WASH & FOLD", Color(0.3, 0.85, 1.0), 180.0, 0.7)
@@ -378,7 +378,7 @@ func _build_booth() -> void:
 	# A crown and DUE scrawled on the glass partition, in the Kings' red.
 	BrutalistKit.crown_tag(batch, _at(Vector3(HALF_WIDTH - 0.4, 2.7, COUNTER_Z + 0.11)), 0.3)
 	batch.build(self, "Booth")
-	_sign("FENN'S WASH & FOLD\nCOLLECTIONS AT THE GLASS", Vector3(cx - 0.3, 2.72, COUNTER_Z + 0.12), 0.0, 22, Color(0.85, 0.8, 0.65), Color(0, 0, 0, 0))
+	_sign("FENN'S WASH & FOLD\nCOLLECTIONS AT THE GLASS", Vector3(cx - 0.3, 2.585, COUNTER_Z + 0.12), 0.0, 18, Color(0.85, 0.8, 0.65), Color(0, 0, 0, 0))
 	# Inside: desk and chair, the till on the counter, telly on a cabinet,
 	# shelves of detergent, a clock, and the cash box on the desk.
 	GrimeKit.model(self, "metal_office_desk", Vector3(4.35, 0.0, -7.4), -90.0)

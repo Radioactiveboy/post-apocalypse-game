@@ -351,7 +351,10 @@ func _ore_tub(pos: Vector3, rot_y_deg: float, full: bool) -> void:
 ## The shaft cage, standing open at the landing.
 func _build_cage() -> void:
 	DagboreDepot.build_cage(self, at(0.0, CAGE), true, 4.2)
-	_label("7", at(0.0, CAGE - 1.75, 2.9), 0.0, 260, Color(1.0, 0.62, 0.25))
+	var plate := MeshBatch.new()
+	plate.bevel_box(MegablockKit.metal_panel(Color(0.2, 0.19, 0.18)), Vector3(1.1, 1.1, 0.08), Transform3D(Basis.IDENTITY, at(0.0, CAGE - 1.5, 3.55)), 0.03, false)
+	plate.build(self, "NumberPlate", false)
+	_label("7", at(0.0, CAGE - 1.5, 3.55) + Vector3(0.0, 0.0, 0.05), 0.0, 150, Color(1.0, 0.62, 0.25))
 	cage = DagboreSpot.new()
 	cage.name = "CageUp"
 	cage.verb = "Ride"
@@ -403,7 +406,7 @@ func _build_face() -> void:
 		glow.omni_range = 5.5
 		glow.position = at(-2.7, 53.6, 0.7)
 		_dressing.add_child(glow)
-	_label("CREW 41  IN 40  OUT", at(-shape(46.0).y + 0.75, 46.2, 1.7), 62.0, 40, Color(0.85, 0.8, 0.68))
+	_label("CREW 41  IN 40  OUT", at(-shape(46.0).y + 1.17, 46.2, 1.7), 76.0, 40, Color(0.85, 0.8, 0.68))
 
 
 static func _lamp_on_floor(batch: MeshBatch, pos: Vector3) -> void:

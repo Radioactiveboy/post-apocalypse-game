@@ -138,7 +138,7 @@ func _build_visuals() -> void:
 		var resident: String = entry["name"]
 		if resident != "":
 			batch.box(MegablockKit.flat(Color(0.7, 0.66, 0.55)), Vector3(0.42, 0.1, 0.02), Transform3D(Basis.IDENTITY, Vector3(-0.92, 1.45, -0.02)), false)
-			_label(resident, Vector3(-0.92, 1.45, -0.035), 20, Color(0.12, 0.1, 0.08), 0.003)
+			_label(resident, Vector3(-0.92, 1.45, -0.035), 20, Color(0.12, 0.1, 0.08), 0.003, 0.38)
 	# A caged bulb over the door, on a short bracket.
 	var bulb_material := MegablockKit.glow(Color(1.0, 0.78, 0.45), 2.6) if not is_sealed() else MegablockKit.flat(Color(0.15, 0.14, 0.12))
 	batch.rod(dark, 0.015, Vector3(0.0, 2.75, 0.0), Vector3(0.0, 2.75, -0.25))
@@ -158,7 +158,7 @@ func _build_visuals() -> void:
 	add_child(PracticalLight.make(light, PracticalLight.Kind.FLUORESCENT if unit_id == "1-01" else PracticalLight.Kind.STEADY))
 
 
-func _label(text: String, pos: Vector3, font_size: int, color: Color, pixel: float) -> void:
+func _label(text: String, pos: Vector3, font_size: int, color: Color, pixel: float, fit_width := INF) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = font_size
@@ -169,4 +169,5 @@ func _label(text: String, pos: Vector3, font_size: int, color: Color, pixel: flo
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.position = pos
 	label.rotation.y = PI
+	FurnitureKit.fit_label(label, Vector2(fit_width, INF))
 	add_child(label)

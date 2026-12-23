@@ -85,7 +85,7 @@ static func build_visual(item_id: String) -> Node3D:
 			var box := BoxMesh.new()
 			box.size = Vector3(0.35, 0.18, 0.25)
 			mesh = box
-		"hydrasol", "moramend", "vigoril", "numbrel", "renewal_serum":
+		"hydrasol", "moramend", "vigoril", "numbrel", "renewal_serum", "glim":
 			# Pharmacy cartons: pocket-sized.
 			var carton := BoxMesh.new()
 			carton.size = Vector3(0.14, 0.05, 0.09)
