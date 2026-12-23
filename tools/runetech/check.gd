@@ -174,8 +174,10 @@ func _check_street() -> void:
 	for node in get_nodes_in_group("npcs"):
 		if node is Npc and (node as Npc).npc_id == "tull":
 			bystander = node
-	_player.global_position = bystander.global_position + (-bystander.model.global_basis.z).slide(Vector3.UP).normalized() * 1.2
-	await _physics(40)
+	bystander.global_position = _shop.to_global(Vector3(-2.0, 0.0, -12.0))
+	_put(Vector3(-2.0, 0.05, -14.0))
+	await _physics(20)
+	bystander.global_position = _shop.to_global(Vector3(-2.0, 0.0, -12.0))
 	await _aim(bystander.global_position + Vector3.UP * 1.3)
 	await _physics(3)
 	_player.gun.pull()
