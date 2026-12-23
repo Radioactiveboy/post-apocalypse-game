@@ -174,6 +174,14 @@ func _play(main: Node) -> void:
 	electrics.drawers.searched = true
 	electrics.drawers.take("batteries", 3, player.inventory)
 	electrics._count_stock()
+	# And Fuku-Man's kitchen, with Tetsu lying dead in it.
+	var buns := FukuBuns.find(self)
+	buns.hours._process(1.0)
+	buns.back_door.enter()
+	buns.cold_store.searched = true
+	buns.cold_store.take("rice_ball", 4, player.inventory)
+	buns._count_stock()
+	buns.guard.stats.damage(1000.0)
 	# The Midnight: Oren on his feet, Tetch beaten, the cabinet picked, the
 	# wall emptied, and a dose of Glim inside you.
 	for flag: String in ["den_saved", "den_beaten", "den_hollow", "den_picked"]:
@@ -215,6 +223,10 @@ func _check_world(main: Node) -> void:
 	var electrics := ArataDenki.find(self)
 	_check(not electrics.hours.is_open and electrics.back_door.is_open() and electrics.alarm.phase == ArataAlarm.Phase.WAITING, "Arata's back door is open and his alarm's pipping")
 	_check(int(electrics.drawers.contents["batteries"]) == 5 and int(Traders.stock("electrics")["batteries"]) == 5, "and he's three batteries short")
+	var buns := FukuBuns.find(self)
+	_check(not buns.hours.is_open and buns.back_door.is_open() and not buns.keeper.visible, "Fuku-Man's shut and its kitchen door's open")
+	_check(int(buns.cold_store.contents["rice_ball"]) == 6 and int(Traders.stock("buns")["rice_ball"]) == 6 and DialogueState.has_flag("food_tonight"), "and Fukuda's four rice balls short")
+	_check(buns.guard.state == Thug.State.DOWN and buns.guard.visible and DialogueState.has_flag("food_tetsu_dead"), "and Tetsu's still dead")
 	var den := DrugDen.find(self)
 	_check(den.patient.recovered and den.minder.is_beaten and not DialogueState.has_flag("den_hostile"), "in the Midnight Oren's up and Tetch has had enough")
 	_check(not den.cabinet.locked and den.hollow.contents.is_empty(), "the cabinet's still open and the wall's still empty")

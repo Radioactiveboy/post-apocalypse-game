@@ -212,6 +212,11 @@ month: right now, the Kronos Kings.
   (Arata Electric). Jiro Arata is the fourth of his family to keep the
   counter *(placeholder)*. He pays two of the Kronos Kings to come when his
   alarm rings.
+- Next to it is Fuku-Man, lucky steamed buns. It sold stims until the Kings
+  bought the man out; Haru Fukuda scrubbed it for nine days *(placeholder)*.
+  His nephew Tetsu washes the pots. He wrestled up on nine as the Dumpling,
+  until he hurt somebody, and he sleeps in the kitchen because he doesn't fit
+  in his uncle's flat *(placeholder)*.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Something

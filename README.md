@@ -316,6 +316,32 @@ switch, a steel mat and Dozer next door.
 
     godot --headless --path . --script res://tools/electrics/check.gd      # or with shots=, see the script
 
+## Fuku-Man
+
+福まん, a steamed bun shop under a torn awning next to Arata Denki, where
+STIMS was (`scripts/food/fuku_buns.gd`, `FukuBuns`). Haru Fukuda sells buns,
+rice balls, skewers and barley tea, a fresh batch every morning, and buys food
+and drink (`Traders`, "buns"). Townsfolk stop there to eat. What he and his
+nephew Tetsu say is in `fuku_lines.gd`, and the filth is in `fuku_grime.gd`.
+
+At curfew he goes home and the shutter comes down over the whole front. The
+kitchen door on the service corridor (`FukuBackDoor`) can then be picked.
+There's no alarm, only Tetsu, asleep on the floor (`KitchenHand`):
+
+- Move while he's snoring and he won't hear. Move while he's quiet and he
+  stirs; stand still and he settles. Running wakes him either way.
+- Awake, he fights, and tells his uncle about you in the morning.
+- The till, the cold store and the shrine's offering bowl can be emptied. The
+  cold store has what's really left in stock.
+
+The door gets a better lock after that, but it can be done again. By day you
+can hold Fukuda up over the counter; he has a ladle of boiling broth, and
+Tetsu. If he knows it was you, you're barred until you've paid him 60 Kin. If
+Tetsu's been killed the kitchen door is boarded up for good, and if Fukuda
+knows you did it he never serves you again.
+
+    godot --headless --path . --script res://tools/food/check.gd      # or with shots=, see the script
+
 ## The Midnight
 
 真夜中, a squat in the old free clinic behind Arata Denki, across the service
