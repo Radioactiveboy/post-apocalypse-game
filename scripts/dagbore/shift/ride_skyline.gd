@@ -6,86 +6,14 @@ extends Node3D
 ## finish()), so a skyline of thousands of parts is a single draw.
 
 ## What a part is made of, for the shader.
-enum Part { HAB, BARE, LIT, BEACON }
+enum Part { HAB, BARE, LIT, BEACON, SHOP }
 
 const FOOT := -110.0
 const AMBER := Color(1.0, 0.6, 0.25)
 const TEAL := Color(0.3, 0.9, 0.85)
 
-const WALLS := """
-shader_type spatial;
-render_mode shadows_disabled;
-uniform vec4 under : source_color = vec4(1.0, 0.5, 0.22, 1.0);
-varying vec3 at;
-varying vec3 facing;
-varying float high;
-varying flat vec4 part;
-
-float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
-void vertex() {
-	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
-	at = VERTEX * size;
-	facing = NORMAL;
-	high = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
-	part = INSTANCE_CUSTOM;
-}
-
-void fragment() {
-	float across = abs(facing.x) > 0.5 ? at.z : at.x;
-	vec2 wall = vec2(across, at.y) + part.x * 700.0;
-	float upright = step(abs(facing.y), 0.5);
-	float seed = floor(part.x * 97.0);
-	vec3 warm = vec3(1.0, 0.5, 0.17);
-	// Panels the size of houses, each its own shade of filthy.
-	vec2 slab = floor(wall / vec2(13.5, 16.5));
-	float stain = 0.62 + 0.5 * hash(slab + seed);
-	stain *= 0.8 + 0.2 * hash(vec2(floor(wall.x / 1.7), seed));
-	vec3 paint = mix(vec3(0.15, 0.115, 0.09), vec3(0.085, 0.09, 0.095), hash(vec2(seed, 4.0)));
-	vec3 shine = vec3(0.0);
-	if (part.y < 0.5) {
-		vec2 cell = wall / vec2(2.7, 3.3);
-		vec2 id = floor(cell);
-		vec2 inside = fract(cell);
-		float blur = clamp(max(fwidth(cell.x), fwidth(cell.y)) * 1.5, 0.0, 1.0);
-		float pane = step(0.26, inside.x) * step(inside.x, 0.72) * step(0.3, inside.y) * step(inside.y, 0.7);
-		// Lit by the neighbourhood: some of it's awake, most of it isn't.
-		vec2 patch_id = floor(cell / vec2(5.0, 3.0));
-		float awake = hash(patch_id + seed * 1.7);
-		float odds = 0.06 + 0.5 * awake * awake * awake;
-		float lit = step(1.0 - odds, hash(id + seed));
-		vec3 tone = mix(warm, vec3(1.0, 0.78, 0.5), hash(id.yx + 3.1));
-		tone = mix(tone, vec3(0.3, 0.8, 0.78), step(0.93, hash(patch_id + 7.7)));
-		vec2 patches = cell / vec2(5.0, 3.0);
-		float mush = clamp(max(fwidth(patches.x), fwidth(patches.y)) * 1.5, 0.0, 1.0);
-		// Too far off to see a window: the patch glows instead.
-		float glow = mix(pane * lit * 1.9, mix(odds * 0.42, 0.045, mush), blur);
-		shine = tone * glow * upright;
-		// Grooves between floors and between panels.
-		float seam = step(0.94, fract(wall.x / 13.5)) + step(0.95, fract(wall.y / 16.5));
-		paint *= 1.0 - 0.5 * pane * (1.0 - blur);
-		paint *= 1.0 - 0.55 * min(seam, 1.0);
-		shine *= 1.0 - min(seam, 1.0);
-	} else if (part.y < 1.5) {
-		paint *= 1.35 * (0.8 + 0.2 * step(0.12, fract(wall.y / 8.0)));
-	} else if (part.y < 2.5) {
-		// Strips of light, with the odd dead length.
-		float dead = step(0.12, hash(floor(wall / 6.0) + seed));
-		shine = mix(warm, vec3(0.32, 0.9, 0.84), part.z) * 1.5 * part.w * dead * upright;
-	} else {
-		shine = vec3(1.0, 0.07, 0.03) * (0.5 + 5.0 * smoothstep(0.75, 1.0, sin(TIME * 2.4 + part.x * 40.0)));
-	}
-	// The furnaces at the bottom light everything from below.
-	float rise = exp(-max(high + 70.0, 0.0) / 60.0);
-	ALBEDO = paint * stain;
-	ROUGHNESS = 0.92;
-	EMISSION = shine + under.rgb * paint * stain * rise * (1.1 - facing.y * 0.4);
-}
-"""
+const WALLS := preload("res://scripts/dagbore/shift/ride_walls.gdshader")
+const GRAIN := "res://assets/kit/textures/%s/%s_%s.jpg"
 
 const SKY := """
 shader_type spatial;
@@ -139,6 +67,14 @@ void fragment() {
 	ALBEDO = tint.rgb * edge * edge * pow(clamp(along, 0.0, 1.0), 2.2) * 0.32;
 }
 """
+
+## How much light comes off a street at y 0, if there is one.
+var street := 0.0
+## How bright the fires below burn, for the walls' sake.
+var furnace := 1.0
+
+## Bolt what you like to this before finish().
+var clutter := RideClutter.new()
 
 var _parts: Array[Transform3D] = []
 var _skins: Array[Color] = []
@@ -250,6 +186,21 @@ func low_city(x: float, x_far: float, z_from: float, z_to: float, tops: Vector2)
 		z -= deep + _rng.randf_range(3.0, 9.0)
 
 
+## Somewhere to live, `size` across and high with its foot at `foot`, its front
+## (+Z, turned by `turn_deg`) and roof covered in what people have
+## added to it since.
+func tenement(foot: Vector3, size: Vector3, turn_deg: float, full := 1.0) -> void:
+	var frame := Transform3D(Basis(Vector3.UP, deg_to_rad(turn_deg)), foot)
+	add(Part.HAB, size, Vector3.UP * size.y / 2.0, frame)
+	add(Part.BARE, Vector3(size.x + 0.4, 0.9, size.z + 1.2), Vector3.UP * size.y, frame)
+	clutter.dress(frame * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, size.z / 2.0)), size.x, size.y, full)
+	if full >= 1.0:
+		# The ends too, where they stand up past the neighbours.
+		for s: float in [-1.0, 1.0]:
+			clutter.dress(frame * Transform3D(Basis(Vector3.UP, s * PI / 2.0), Vector3(s * size.x / 2.0, 0.0, 0.0)), size.z, size.y, 0.5)
+	clutter.top_off(frame * Transform3D(Basis.IDENTITY, Vector3.UP * (size.y + 0.45)), Vector2(size.x, size.z), 2 + int(3.0 * full))
+
+
 ## A street in the air from one side of the canyon to the other.
 func bridge(from: Vector3, to: Vector3, tone := 0.0) -> void:
 	var length := from.distance_to(to)
@@ -268,10 +219,16 @@ func bridge(from: Vector3, to: Vector3, tone := 0.0) -> void:
 ## Everything add()ed so far, as one mesh.
 func finish() -> void:
 	var cube := BoxMesh.new()
-	var shader := Shader.new()
-	shader.code = WALLS
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = WALLS
+	material.set_shader_parameter("street", street)
+	material.set_shader_parameter("furnace", furnace)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# Comes out darker on the web.
+		material.set_shader_parameter("indoors", 2.4)
+	for of: Array in [["concrete", "concrete_wall_006"], ["metal", "green_metal_rust"]]:
+		material.set_shader_parameter(of[0], load(GRAIN % [of[1], of[1], "diff"]))
+		material.set_shader_parameter(of[0] + "_bumps", load(GRAIN % [of[1], of[1], "nor_gl"]))
 	cube.material = material
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
@@ -286,6 +243,8 @@ func finish() -> void:
 	city.multimesh = many
 	city.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(city)
+	add_child(clutter)
+	clutter.finish()
 
 
 ## The sky, in a ball round the whole set.

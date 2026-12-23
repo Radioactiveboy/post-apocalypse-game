@@ -278,7 +278,8 @@ loading cards `AreaLoader` shows in place of its own: a live film of the
 journey in a little world of its own, cut between three or four shots
 (`CarrierRide`, `CageRide`, both `RideStage`s). `RideStreet` is street level outside the carrier (shops,
 crowd, banners, brawl) and `RideTraffic` what flies over it. `RideSkyline` builds the
-megablocks outside and the works in the cavern, `CarrierCabin` the inside of
+megablocks outside (`ride_walls.gdshader` gives them their windows and dirt,
+`RideClutter` bolts on the balconies, pipes and tanks) and the works in the cavern, `CarrierCabin` the inside of
 the carrier. E hurries them along.
 
 The first shift is the quest *Forty hands* (`shaft_seven`), in `DeepShaft`:

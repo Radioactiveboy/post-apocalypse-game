@@ -8,6 +8,8 @@ extends Node3D
 const FROM := -760.0
 const LENGTH := 1060.0
 
+static var _paints: Dictionary = {}
+
 var patrol: Node3D
 
 ## What's flying: [node, velocity (m/s), its lane's middle, phase].
@@ -78,7 +80,18 @@ static func skimmer(color: Color, running := true) -> Mesh:
 	var side := Basis(Vector3.UP, PI / 2.0)
 	batch.prism(paint, PackedVector2Array([Vector2(-3.1, 0.1), Vector2(2.6, 0.0), Vector2(3.4, 0.4), Vector2(1.5, 0.85), Vector2(0.5, 1.45), Vector2(-1.7, 1.5), Vector2(-3.1, 0.95)]), 2.1, Transform3D(side, Vector3.ZERO), false)
 	batch.prism(dark, PackedVector2Array([Vector2(1.35, 0.92), Vector2(0.5, 1.4), Vector2(-1.5, 1.42), Vector2(-1.9, 0.98)]), 2.14, Transform3D(side, Vector3.ZERO), false)
+	# Vents, a roof rack, an aerial and what's strapped on top.
+	var worn := _paint(Color(0.2, 0.18, 0.16))
+	for k in 4:
+		batch.box(dark, Vector3(1.3, 0.05, 0.12), _put(0.0, 1.26 - k * 0.1, 2.1 + k * 0.24), false)
+	for z: float in [-0.2, 1.2]:
+		batch.box(worn, Vector3(1.9, 0.06, 0.08), _put(0.0, 1.6, z), false)
+	batch.bevel_box(_paint(Color(0.3, 0.2, 0.12)), Vector3(1.1, 0.4, 1.2), _put(0.15, 1.82, 0.5), 0.08, false)
+	batch.rod(dark, 0.02, Vector3(-0.8, 1.4, 1.4), Vector3(-0.9, 2.7, 1.9))
+	batch.bevel_box(worn, Vector3(2.2, 0.26, 0.35), _put(0.0, 0.2, -3.15), 0.06, false)
 	for s: float in [-1.0, 1.0]:
+		batch.box(dark, Vector3(0.03, 0.62, 0.05), _put(s * 1.06, 0.62, -0.2), false)
+		batch.box(worn, Vector3(0.05, 0.1, 4.2), _put(s * 1.07, 0.3, 0.0), false)
 		for z: float in [-1.9, 2.0]:
 			batch.bevel_box(dark, Vector3(0.7, 0.42, 1.5), _put(s * 1.35, 0.15, z), 0.12, false)
 			batch.box(MegablockKit.glow(Color(0.35, 0.85, 1.0), 5.0 if running else 0.1), Vector3(0.46, 0.05, 1.1), _put(s * 1.35, -0.09, z), false)
@@ -97,6 +110,13 @@ static func _hauler() -> Mesh:
 	batch.box(MegablockKit.glow(Color(1.0, 0.75, 0.42), 2.5), Vector3(2.6, 0.6, 0.1), _put(0.0, 2.3, -8.1), false)
 	for k in 3:
 		batch.bevel_box(_paint([Color(0.3, 0.33, 0.24), Color(0.4, 0.2, 0.12), Color(0.26, 0.3, 0.34)][k]), Vector3(3.5, 3.0, 3.7), _put(0.0, 2.2, -2.8 + k * 4.0), 0.12, false)
+	for k in 3:
+		for n in 8:
+			for s: float in [-1.0, 1.0]:
+				batch.box(dark, Vector3(0.08, 2.6, 0.12), _put(s * 1.78, 2.2, -4.4 + k * 4.0 + n * 0.45), false)
+		batch.box(dark, Vector3(3.6, 0.12, 0.2), _put(0.0, 3.72, -2.8 + k * 4.0), false)
+	batch.cylinder(dark, 0.28, 1.8, _put(1.2, 3.6, -5.6), true, false, 10)
+	batch.rod(dark, 0.03, Vector3(-1.2, 3.0, -6.0), Vector3(-1.3, 5.2, -5.6))
 	for s: float in [-1.0, 1.0]:
 		for z: float in [-5.0, 0.0, 5.5]:
 			batch.bevel_box(dark, Vector3(1.1, 0.9, 2.6), _put(s * 2.3, 0.3, z), 0.2, false)
@@ -117,6 +137,24 @@ func _build_patrol() -> Node3D:
 	var side := Basis(Vector3.UP, PI / 2.0)
 	batch.prism(black, PackedVector2Array([Vector2(-7.5, 0.6), Vector2(3.0, -0.6), Vector2(8.6, 0.5), Vector2(4.0, 1.9), Vector2(1.0, 2.9), Vector2(-6.5, 2.7)]), 3.2, Transform3D(side, Vector3.ZERO), false)
 	batch.prism(MegablockKit.flat(Color(0.05, 0.02, 0.02), 0.2, 0.4), PackedVector2Array([Vector2(3.9, 1.95), Vector2(1.1, 2.84), Vector2(0.4, 2.2)]), 3.24, Transform3D(side, Vector3.ZERO), false)
+	# Plates, belly guns, a sensor mast and the engine deck.
+	var plate := _paint(Color(0.17, 0.165, 0.17))
+	for k in 5:
+		batch.box(plate, Vector3(3.3, 0.1, 1.5), _put(0.0, 2.86 - 0.02 * k, -0.2 + k * 1.75), false)
+		batch.box(black, Vector3(2.4, 0.16, 0.22), _put(0.0, 2.94, 0.7 + k * 1.75), false)
+	for k in 6:
+		batch.box(plate, Vector3(2.6, 0.2, 0.9), _put(0.0, -0.36 + k * 0.17, -3.6 + k * 1.9), false)
+	batch.bevel_box(plate, Vector3(1.3, 0.8, 1.6), _put(0.0, -0.75, -2.6), 0.2, false)
+	for s: float in [-1.0, 1.0]:
+		batch.rod(black, 0.09, Vector3(s * 0.3, -0.85, -3.2), Vector3(s * 0.3, -0.9, -5.6), true)
+		batch.cylinder(black, 0.95, 0.5, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(s * 5.6, 1.0, -0.3)), true, false, 16)
+		batch.cylinder(plate, 0.6, 0.56, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(s * 5.6, 1.0, -0.3)), true, false, 16)
+		for k in 3:
+			batch.box(plate, Vector3(1.62, 1.62, 0.18), _put(s * 5.6, 1.0, 1.2 + k * 1.5), false)
+			batch.box(black, Vector3(0.12, 0.7, 0.8), _put(s * 1.66, 2.1, -1.4 + k * 1.9), false)
+		batch.rod(plate, 0.16, Vector3(s * 1.5, 0.6, 1.4), Vector3(s * 5.0, 0.7, 1.4))
+	batch.rod(black, 0.06, Vector3(0.0, 2.8, 1.0), Vector3(0.0, 5.0, 1.6))
+	batch.box(plate, Vector3(1.6, 0.1, 0.2), _put(0.0, 4.6, 1.5), false)
 	for s: float in [-1.0, 1.0]:
 		batch.box(red, Vector3(4.6, 0.3, 5.0), Transform3D(Basis(Vector3.BACK, s * -0.32), Vector3(s * 3.4, 1.7, 2.6)), false)
 		batch.box(gold, Vector3(0.06, 0.22, 11.0), _put(s * 1.64, 1.5, 0.2), false)
@@ -138,7 +176,12 @@ func _build_patrol() -> Node3D:
 
 ## Paint whose grain goes along with what it's on.
 static func _paint(color: Color) -> StandardMaterial3D:
-	return MegablockKit.flat(color, 0.5, 0.35)
+	var key := color.to_html()
+	if not _paints.has(key):
+		var paint := MegablockKit.metal_panel(color).duplicate() as StandardMaterial3D
+		paint.uv1_world_triplanar = false
+		_paints[key] = paint
+	return _paints[key]
 
 
 static func _mesh(batch: MeshBatch) -> Mesh:

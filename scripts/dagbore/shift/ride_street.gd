@@ -126,6 +126,7 @@ func _ready() -> void:
 	_build_sides()
 	_build_banners()
 	_build_crowd()
+	_build_steam()
 	_build_barricade()
 	_build_brawl()
 
@@ -205,17 +206,14 @@ func _build_terraces() -> void:
 			var tall := _rng.randf_range(11.0, 24.0)
 			var mid := z - wide / 2.0
 			var deep := 17.0
-			_city.add(RideSkyline.Part.HAB, Vector3(deep, tall, wide - 0.4), Vector3(s * (SHOPS + deep / 2.0), 4.2 + tall / 2.0, mid))
-			_city.add(RideSkyline.Part.BARE, Vector3(deep + 1.2, 0.8, wide), Vector3(s * (SHOPS + deep / 2.0), 4.2 + tall, mid))
-			for k in 2:
-				_city.add(RideSkyline.Part.BARE, Vector3(1.6, 0.3, wide * 0.8), Vector3(s * (SHOPS - 0.7), 8.0 + k * 3.6, mid))
-				_city.add(RideSkyline.Part.BARE, Vector3(_rng.randf_range(2.0, 5.0), _rng.randf_range(2.0, 6.0), 3.0), Vector3(s * (SHOPS + 4.0 + k * 6.0), 4.8 + tall + 1.6, mid + (k - 0.5) * 5.0))
+			# No two fronts quite in line.
+			var proud := _rng.randf_range(-0.5, 0.9)
+			_city.tenement(Vector3(s * (SHOPS + deep / 2.0 - proud), 4.2, mid), Vector3(wide - 0.4, tall, deep), -s * 90.0)
 			_build_shop(s, mid, wide - 0.4, TRADES[words % TRADES.size()], NEONS[(words * 3 + 1) % NEONS.size()], words % 4 == 3)
 			words += 1
 			# Taller, plainer ones behind, up to the megablocks' feet.
 			var back := _rng.randf_range(30.0, 58.0)
-			_city.add(RideSkyline.Part.HAB, Vector3(34.0, back, wide), Vector3(s * (SHOPS + deep + 17.0), back / 2.0, mid))
-			_city.add(RideSkyline.Part.BARE, Vector3(35.0, 1.2, wide + 1.0), Vector3(s * (SHOPS + deep + 17.0), back, mid))
+			_city.tenement(Vector3(s * (SHOPS + deep + 17.0), 0.0, mid), Vector3(wide, back, 34.0), -s * 90.0, 0.35)
 			z -= wide
 
 
@@ -229,12 +227,7 @@ func _build_shop(s: float, z: float, wide: float, trade: String, neon: Color, sh
 		for k in 9:
 			batch.box(MegablockKit.rusted_metal(), Vector3(0.1, 0.3, front), Transform3D(Basis(Vector3.BACK, 0.25), Vector3(x - s * 0.02, 0.5 + k * 0.31, z)), false)
 	else:
-		batch.box(MegablockKit.glow(neon.lerp(Color(1.0, 0.74, 0.45), 0.72), 1.7), Vector3(0.1, 2.0, front), _put(x, 1.95, z), false)
-		for k in int(front / 1.5) + 1:
-			batch.box(steel, Vector3(0.16, 2.2, 0.12), _put(x - s * 0.04, 1.95, z - front / 2.0 + k * front / int(front / 1.5)), false)
-		# Stock, stood in front of the light.
-		for k in 7:
-			batch.box(MegablockKit.flat(Color(0.05, 0.04, 0.035)), Vector3(0.1, _rng.randf_range(0.3, 1.1), _rng.randf_range(0.3, 0.9)), _put(x - s * 0.06, 1.25, z + _rng.randf_range(-0.45, 0.45) * front), false)
+		_city.add(RideSkyline.Part.SHOP, Vector3(0.2, 2.3, front), Vector3(x, 2.05, z), Transform3D.IDENTITY, float(neon.b > neon.r), 1.0)
 	batch.box(steel, Vector3(0.3, 0.9, front + 0.4), _put(x, 0.5, z), false)
 	# An awning, and the name over it.
 	batch.box(FurnitureKit.cloth(neon.darkened(0.62)), Vector3(2.3, 0.06, front + 0.8), Transform3D(Basis(Vector3.BACK, s * 0.3), Vector3(x - s * 1.1, 3.05, z)), false)
@@ -318,17 +311,15 @@ func _build_sides() -> void:
 			var wide := _rng.randf_range(13.0, 24.0)
 			var tall := _rng.randf_range(9.0, 26.0)
 			var at := Vector3(s * (CUT + 24.0), 0.0, z - wide / 2.0)
-			_city.add(RideSkyline.Part.HAB, Vector3(18.0, tall, wide - 1.0), at + Vector3.UP * (4.0 + tall / 2.0))
+			_city.tenement(at + Vector3.UP * 4.0, Vector3(wide - 1.0, tall, 18.0), -s * 90.0, 0.8)
 			_city.add(RideSkyline.Part.BARE, Vector3(19.0, 4.0, wide), at + Vector3.UP * 2.0)
-			_city.add(RideSkyline.Part.BARE, Vector3(19.4, 0.8, wide), at + Vector3.UP * (4.0 + tall))
-			_city.add(RideSkyline.Part.LIT, Vector3(0.3, 1.9, wide - 4.0), at + Vector3(-s * 9.6, 1.8, 0.0), Transform3D.IDENTITY, float(k % 3 == 1), 0.75)
-			for n in int(wide / 2.4):
-				_city.add(RideSkyline.Part.BARE, Vector3(0.5, 2.6, 0.35 if n % 3 else 1.3), at + Vector3(-s * 9.6, 1.7, -wide / 2.0 + 2.0 + n * 2.4))
+			_city.add(RideSkyline.Part.SHOP, Vector3(0.4, 2.4, wide - 3.0), at + Vector3(-s * 9.6, 1.7, 0.0), Transform3D.IDENTITY, float(k % 3 == 1), 1.2)
 			_city.add(RideSkyline.Part.BARE, Vector3(2.6, 0.2, wide - 2.0), at + Vector3(-s * 10.6, 3.3, 0.0))
 			if k % 2 == 0:
 				var neon := NEONS[k % NEONS.size()]
-				var label := _city.words(TRADES[(k + int(s) + 5) % TRADES.size()], at + Vector3(-s * 9.8, 5.4, 0.0), -s * 90.0, 2.2, neon * 1.9)
-				FurnitureKit.fit_label(label, Vector2(wide * 0.75, 2.2))
+				var label := _city.words(TRADES[(k + int(s) + 5) % TRADES.size()], at + Vector3(-s * 10.9, 5.0, 0.0), -s * 90.0, 2.0, neon * 1.9)
+				FurnitureKit.fit_label(label, Vector2(wide * 0.75, 2.0))
+				_city.add(RideSkyline.Part.BARE, Vector3(0.3, 2.6, wide * 0.8), at + Vector3(-s * 10.6, 5.0, 0.0))
 			z -= wide
 			k += 1
 		for n in 20:
@@ -445,6 +436,36 @@ func _build_crowd() -> void:
 	# They walk in the shader, further than their own box.
 	crowd.extra_cull_margin = 40.0
 	add_child(crowd)
+
+
+## Out of the drains and the kitchens, drifting up through the lamplight.
+func _build_steam() -> void:
+	for spot: Vector3 in [Vector3(-8.4, 0.0, 12.0), Vector3(8.4, 0.0, 34.0), Vector3(-19.4, 3.4, -4.0), Vector3(19.4, 3.4, 22.0), Vector3(-CUT - 3.0, 0.0, -112.0), Vector3(CUT + 3.0, 0.0, -170.0), Vector3(-CUT - 3.0, 0.0, -262.0), Vector3(CUT + 3.0, 0.0, -340.0)]:
+		var steam := CPUParticles3D.new()
+		steam.amount = 16
+		steam.lifetime = 5.0
+		steam.preprocess = 5.0
+		steam.direction = Vector3(0.2, 1.0, 0.1)
+		steam.spread = 12.0
+		steam.gravity = Vector3(0.25, 0.1, 0.0)
+		steam.initial_velocity_min = 0.9
+		steam.initial_velocity_max = 1.8
+		steam.angle_max = 360.0
+		steam.scale_amount_min = 1.6
+		steam.scale_amount_max = 3.4
+		var swell := Curve.new()
+		swell.add_point(Vector2(0.0, 0.25))
+		swell.add_point(Vector2(1.0, 1.0))
+		steam.scale_amount_curve = swell
+		var fade := Gradient.new()
+		fade.set_color(0, Color(0.85, 0.66, 0.5, 0.0))
+		fade.set_color(1, Color(0.6, 0.45, 0.36, 0.0))
+		fade.add_point(0.2, Color(0.8, 0.6, 0.45, 0.2))
+		steam.color_ramp = fade
+		steam.mesh = ShiftFx.puff_mesh()
+		steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		steam.position = spot
+		add_child(steam)
 
 
 ## One of the crowd, in thirteen boxes' worth of coat.

@@ -49,6 +49,14 @@ func _build() -> void:
 	moon.light_energy = 0.7
 	moon.rotation_degrees = Vector3(-46.0, 52.0, 0.0)
 	add_child(moon)
+	# What comes back up off the street, onto both sides of it.
+	for s: float in [-1.0, 1.0]:
+		var bounce := DirectionalLight3D.new()
+		bounce.light_color = Color(1.0, 0.62, 0.34)
+		bounce.light_energy = 0.55
+		bounce.light_specular = 0.2
+		bounce.rotation_degrees = Vector3(16.0, s * 62.0, 0.0)
+		add_child(bounce)
 	_build_road()
 	_build_city()
 	_build_end(START_Z, not from_home, false)
@@ -206,6 +214,7 @@ func _build_road() -> void:
 
 func _build_city() -> void:
 	_city = RideSkyline.new()
+	_city.street = 0.9
 	add_child(_city)
 	_city.sky(HAZE, 2400.0)
 	var rng := RandomNumberGenerator.new()
@@ -284,6 +293,20 @@ func _build_end(z: float, depot: bool, arriving: bool) -> void:
 			batch.box(concrete, Vector3(3.6, 128.0, 4.0), _put(s * (18.0 + k * 9.5), -20.0, 1.6), false)
 			for n in 6:
 				batch.box(lit, Vector3(2.6, 0.7, 0.2), _put(s * (22.6 + k * 9.5), 3.0 + n * 6.6, 0.12), false)
+	# Decades of plumbing, and the people who live in the wall.
+	for s: float in [-1.0, 1.0]:
+		for k in 4:
+			var bay := frame * _put(s * (22.75 + k * 9.5), 0.0, 0.05)
+			for n in 11:
+				_city.clutter.add(RideClutter.Kind.PIPES, bay * _put(-2.2 if k % 2 == 0 else 2.2, n * RideClutter.STOREY, 0.0))
+				if n > 0 and (n + k) % 3 == 0:
+					_city.clutter.add(RideClutter.Kind.BALCONY, bay * _put(0.0, n * RideClutter.STOREY, 0.0))
+				elif n > 0 and (n * 5 + k) % 4 == 1:
+					_city.clutter.add(RideClutter.Kind.AIRCON, bay * _put(0.6, n * RideClutter.STOREY, 0.0))
+		for n in 5:
+			_city.clutter.add(RideClutter.Kind.DUCT, frame * _put(s * 14.6, 17.0 + n * RideClutter.STOREY, 0.1))
+		batch.rod(steel, 0.9, Vector3(s * 14.0, 36.0, 1.2), Vector3(s * 62.0, 36.0, 4.4))
+		batch.rod(bronze, 0.6, Vector3(s * 14.0, 38.2, 1.0), Vector3(s * 62.0, 38.2, 4.2))
 	batch.box(concrete, Vector3(22.0, 32.0, 24.0), _put(0.0, 31.5, -12.0), false)
 	batch.box(steel, Vector3(26.0, 2.6, 5.0), _put(0.0, 16.6, 1.2), false)
 	batch.box(hot, Vector3(18.0, 0.35, 0.3), _put(0.0, 15.1, 1.4), false)

@@ -532,6 +532,7 @@ func _build_cavern() -> void:
 ## bridges out to the guide tower, cranes, and the company's face over it all.
 func _build_workings() -> void:
 	_workings = RideSkyline.new()
+	_workings.furnace = 3.2
 	_far.add_child(_workings)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
@@ -548,8 +549,7 @@ func _build_workings() -> void:
 		for n in 5:
 			var size := Vector3(rng.randf_range(5.0, 10.0), rng.randf_range(8.0, 30.0), rng.randf_range(8.0, 14.0))
 			var x := lerpf(-0.45, 0.45, n / 4.0) * wide
-			_workings.add(RideSkyline.Part.HAB, size, Vector3(x, y + size.y / 2.0, -68.0 + rng.randf_range(0.0, 5.0)), turn)
-			_workings.add(RideSkyline.Part.BARE, Vector3(size.x + 1.0, 0.8, size.z + 1.0), Vector3(x, y + size.y, -66.0), turn)
+			_workings.tenement(turn * Vector3(x, y + 1.2, -68.0 + rng.randf_range(0.0, 5.0)), size, rad_to_deg(a), 0.9)
 		if i % 2 == 0:
 			# A crane out over the drop.
 			var reach := rng.randf_range(16.0, 28.0)
@@ -568,7 +568,14 @@ func _build_workings() -> void:
 			_workings.add(RideSkyline.Part.BARE, Vector3(66.0, 0.3, 0.3), Vector3(37.0, 2.0, s * 2.1), frame)
 			_workings.add(RideSkyline.Part.LIT, Vector3(66.0, 0.25, 0.2), Vector3(37.0, -0.6, s * 2.25), frame, 0.0, 1.5)
 		for k in 6:
-			_workings.add(RideSkyline.Part.HAB, Vector3(5.0, 2.6, 2.6), Vector3(12.0 + k * 9.0, 1.9, 0.0), frame)
+			# Ore tubs, full, and the lamp on each.
+			_workings.add(RideSkyline.Part.BARE, Vector3(5.0, 1.5, 2.4), Vector3(12.0 + k * 9.0, 1.7, 0.0), frame)
+			_workings.add(RideSkyline.Part.BARE, Vector3(5.5, 0.3, 2.8), Vector3(12.0 + k * 9.0, 2.5, 0.0), frame)
+			_workings.add(RideSkyline.Part.BARE, Vector3(4.2, 1.1, 1.7), Vector3(12.0 + k * 9.0, 2.7, 0.0), frame)
+			_workings.add(RideSkyline.Part.BARE, Vector3(4.0, 0.6, 1.4), Vector3(12.0 + k * 9.0, 0.7, 0.0), frame)
+			_workings.add(RideSkyline.Part.LIT, Vector3(0.2, 0.3, 2.5), Vector3(14.6 + k * 9.0, 1.9, 0.0), frame, 0.0, 2.0)
+			for s: float in [-1.0, 1.0]:
+				_workings.clutter.add(RideClutter.Kind.RAIL, frame * _put(12.0 + k * 9.0, 0.5, s * 2.1) * Transform3D(Basis.from_scale(Vector3(1.5, 1.4, 1.0)), Vector3.ZERO))
 			_workings.add(RideSkyline.Part.BARE, Vector3(0.6, 9.0, 0.6), Vector3(8.0 + k * 11.0, -4.5, 0.0), frame)
 	# The company's face, thirty metres across, looking at everyone who goes down.
 	var set_in := Transform3D(Basis(Vector3.UP, deg_to_rad(42.0)), Vector3(-34.0, 16.0, -38.0))
