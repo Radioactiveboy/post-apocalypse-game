@@ -93,6 +93,23 @@ const DEFS := {
 		"broke": "Longevity is an investment. Do return when you have something to invest.",
 		"closed": "The dispensary is closed for curfew. Do try to survive until morning.",
 	},
+	# Steamed buns under the striped awning, next to Arata's (FukuBuns). There's
+	# a fresh batch every morning.
+	"buns": {
+		"title": "Fuku-Man",
+		"kicker": "Lucky steamed buns",
+		"keeper": "Haru Fukuda",
+		"stock": {"steamed_bun": 12, "rice_ball": 10, "grilled_skewer": 6, "barley_tea": 8},
+		"markup": 1.0,
+		"buys": ["food", "drink"],
+		"rate": 0.4,
+		"greeting": "All hot! The rice isn't hot. The rice was never meant to be hot.",
+		"bought": ["Two hands! It's hot!", "Eat, eat. Don't let it look at you.", "That's a lucky one. I can tell by the pleats.", "Good choice. They're all good choices."],
+		"sold": ["In the pot with it. Nobody will ever know. I'll know.", "Hm! I can wrap that.", "Waste not. My mother's words. My mother's pot, too."],
+		"refuse": "Can I steam it? No? Then what's it doing on my counter?",
+		"broke": "No Kin? Tch. Come back when you've got two to rub together. Drink some water.",
+		"closed": "Stoves are off. Curfew! Fresh batch at first shift.",
+	},
 	# Batteries and bits, next to the sleep pods (ArataDenki).
 	"electrics": {
 		"title": "Arata Denki",

@@ -173,6 +173,14 @@ func _play(main: Node) -> void:
 	electrics.drawers.searched = true
 	electrics.drawers.take("batteries", 3, player.inventory)
 	electrics._count_stock()
+	# And Fuku-Man's kitchen, with Tetsu lying dead in it.
+	var buns := FukuBuns.find(self)
+	buns.hours._process(1.0)
+	buns.back_door.enter()
+	buns.cold_store.searched = true
+	buns.cold_store.take("rice_ball", 4, player.inventory)
+	buns._count_stock()
+	buns.guard.stats.damage(1000.0)
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1
@@ -203,6 +211,10 @@ func _check_world(main: Node) -> void:
 	var electrics := ArataDenki.find(self)
 	_check(not electrics.hours.is_open and electrics.back_door.is_open() and electrics.alarm.phase == ArataAlarm.Phase.WAITING, "Arata's back door is open and his alarm's pipping")
 	_check(int(electrics.drawers.contents["batteries"]) == 5 and int(Traders.stock("electrics")["batteries"]) == 5, "and he's three batteries short")
+	var buns := FukuBuns.find(self)
+	_check(not buns.hours.is_open and buns.back_door.is_open() and not buns.keeper.visible, "Fuku-Man's shut and its kitchen door's open")
+	_check(int(buns.cold_store.contents["rice_ball"]) == 6 and int(Traders.stock("buns")["rice_ball"]) == 6 and DialogueState.has_flag("food_tonight"), "and Fukuda's four rice balls short")
+	_check(buns.guard.state == Thug.State.DOWN and buns.guard.visible and DialogueState.has_flag("food_tetsu_dead"), "and Tetsu's still dead")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 
