@@ -8,9 +8,13 @@ extends SceneTree
 ##     godot --headless --path . --script res://tools/dagbore/shift_play.gd
 ##
 ## After `--`: "report" to turn the crew in instead of covering for them;
-## "shots=<folder>" (with a display) to save a picture at each place.
+## "shots=<folder>" (with a display) to save a picture at each place;
+## "seed=<number>" to say which drives the first ordinary shift gets.
 
 var _failed := 0
+## Seams the pack had no room for, this shift.
+var _left := 0
+var _seed := 0
 var _main: Node
 var _player: Node3D
 var _loader: AreaLoader
@@ -25,6 +29,8 @@ func _initialize() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("shots="):
 			_shots = argument.trim_prefix("shots=")
+		if argument.begins_with("seed="):
+			_seed = int(argument.trim_prefix("seed="))
 		_report = _report or argument == "report"
 	_run.call_deferred()
 
@@ -157,6 +163,9 @@ func _run() -> void:
 ## An ordinary shift: out, down, the quota, up, paid, home. The rooms it had.
 func _ore_shift(hold: bool) -> Array:
 	var kin := _kin()
+	if _seed > 0:
+		DialogueState.flags["shaft_seed"] = _seed
+		_seed = 0
 	await _ride_out(false)
 	var depot := DagboreDepot.find(self)
 	depot.stores.interact(_player)
@@ -167,6 +176,7 @@ func _ore_shift(hold: bool) -> Array:
 	print("%s: %s, events %s" % [OreDrives.drive_name(), kinds, drives.events])
 	await _shot("drives_%d" % DagboreShift.shifts())
 	var strange := 0
+	_left = 0
 	for seam in drives.seams:
 		if drives.big_fall and not drives.big_fall.is_clear and -seam.position.z > -drives.big_fall.position.z:
 			await _blast_through(drives)
@@ -178,12 +188,12 @@ func _ore_shift(hold: bool) -> Array:
 		if drives.generator and not drives.generator.is_running and (drives._is_dark() or seam.position.z < drives.generator.position.z):
 			await _start(drives)
 		await _mine(seam)
-		strange += seam.pieces if Ores.is_alien(seam.ore) else 0
+		strange += seam.pieces if seam.is_mined and Ores.is_alien(seam.ore) else 0
 		for rat in drives.rats:
 			if not rat.is_dead():
 				rat.stats.damage(1000.0)
 		_player.stats.health = _player.stats.max_health
-	_check(drives.seams.size() >= 12 and drives.seams.all(func(seam: OreSeam) -> bool: return seam.is_mined), "every seam's mined out")
+	_check(drives.seams.size() >= 12 and _mined_in(drives) == drives.seams.size() - _left, "every seam's mined out")
 	_check(DagboreShift.flag("shaft_done"), "the quota's met")
 	var given := 0
 	if drives.hand:
@@ -211,7 +221,7 @@ func _ore_shift(hold: bool) -> Array:
 		depot.cage.interact(_player)
 		await _travelled(MineWorkings.AREA)
 		drives = MineWorkings.find(self) as OreDrives
-		_check(OreDrives.todays_seed() == number and drives.seams.all(func(seam: OreSeam) -> bool: return seam.is_mined), "it's as you left it")
+		_check(OreDrives.todays_seed() == number and _mined_in(drives) == drives.seams.size() - _left, "it's as you left it")
 		drives.cage.interact(_player)
 		await _travelled(DagboreDepot.AREA)
 		depot = DagboreDepot.find(self)
@@ -230,14 +240,22 @@ func _ore_shift(hold: bool) -> Array:
 	return kinds
 
 
+func _mined_in(drives: OreDrives) -> int:
+	return drives.seams.filter(func(seam: OreSeam) -> bool: return seam.is_mined).size()
+
+
 func _mine(seam: OreSeam) -> void:
-	# The pack only holds so much. Drop what isn't ore.
+	var room: int = _player.inventory.how_many_fit(seam.ore, seam.pieces)
 	_player.global_position = seam.to_global(Vector3(0.0, 0.0, 1.3)) * Vector3(1.0, 0.0, 1.0) + Vector3.UP * 0.1
 	for i in OreSeam.STRIKES:
 		_player.stats.stamina = 100.0
 		seam.interact(_player)
 		await _until(func() -> bool: return not seam._busy, 4.0)
-	if not seam.is_mined:
+	# A rich day's ore can weigh more than you can carry: then it stays put.
+	if room < seam.pieces:
+		_left += 1
+		_check(not seam.is_mined, "no room for %s: %.1f carried" % [seam.name, _player.inventory.total_weight()])
+	elif not seam.is_mined:
 		_check(false, "mined %s" % seam.name)
 
 
