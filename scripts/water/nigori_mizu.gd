@@ -80,8 +80,6 @@ const PALE := Color(0.82, 0.94, 0.92)
 const WARM := Color(1.0, 0.74, 0.45)
 const MURK := Color(0.5, 0.75, 0.35)
 
-static var _waves: StandardMaterial3D
-
 @export var frontage_height := Megablock.CEILING
 
 var hours: ShopHours
@@ -136,9 +134,9 @@ func _ready() -> void:
 	add_to_group(DialogueBox.ACTION_GROUP)
 	_rng.seed = 7310
 	_concrete = MegablockKit.concrete()
-	_planks = BoozerKit.wood(Color(0.62, 0.66, 0.68), 0.75)
+	_planks = BoozerKit.wood(Color(0.4, 0.42, 0.4), 0.85)
 	_bamboo = MegablockKit.flat(Color(0.42, 0.36, 0.16), 0.55)
-	_copper = MegablockKit.flat(Color(0.55, 0.29, 0.16), 0.38, 0.75)
+	_copper = MegablockKit.flat(Color(0.3, 0.19, 0.13), 0.6, 0.6)
 	for color in TANK_COLORS:
 		var water := StandardMaterial3D.new()
 		water.roughness = 0.15
@@ -157,6 +155,7 @@ func _ready() -> void:
 		(part[1] as Callable).call(batch)
 		batch.build(self, part[0])
 	_build_glass()
+	_build_filth()
 	_build_eel()
 	_build_spout()
 	_build_signs()
@@ -442,7 +441,7 @@ func _build_fascia(batch: MeshBatch) -> void:
 
 ## A point along the neon wave, 0 to 1.
 func _wave(t: float) -> Vector3:
-	return Vector3(lerpf(-3.7, 3.7, t), 3.62 + 0.055 * sin(t * TAU * 9.0) * (0.6 + 0.4 * sin(t * TAU * 2.0)), -0.5)
+	return Vector3(lerpf(-3.7, 3.7, t), 3.49 + 0.05 * sin(t * TAU * 9.0) * (0.6 + 0.4 * sin(t * TAU * 2.0)), -0.555)
 
 
 func _build_shell(batch: MeshBatch) -> void:
@@ -457,7 +456,7 @@ func _build_shell(batch: MeshBatch) -> void:
 		batch.box(FurnitureKit.gunmetal(), Vector3(0.36, 0.014, 0.035), Transform3D(Basis.IDENTITY, Vector3(0.3, 0.02, 0.32 + k * 0.081)), false)
 	batch.box(BoozerKit.wood(Color(0.5, 0.48, 0.46), 0.6), Vector3(WIDTH - SIDE_WALL, 0.02, DEPTH - COUNTER_Z), Transform3D(Basis.IDENTITY, Vector3(SIDE_WALL / 2.0, 0.005, (DEPTH + COUNTER_Z) / 2.0)), false)
 	# Tiled to shoulder height, in a bathhouse blue.
-	var tile := BoozerKit.tiles(Color(0.34, 0.5, 0.54))
+	var tile := BoozerKit.tiles(Color(0.2, 0.28, 0.25))
 	batch.quad(tile, Vector2(COUNTER_Z - FRONT_WALL, 1.9), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-WIDTH / 2.0 + SIDE_WALL + 0.006, 0.95, (COUNTER_Z + FRONT_WALL) / 2.0)))
 	batch.quad(tile, Vector2(COUNTER_Z, 1.9), Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(WIDTH / 2.0 - 0.006, 0.95, COUNTER_Z / 2.0)))
 
@@ -492,7 +491,7 @@ func _build_street(batch: MeshBatch) -> void:
 		batch.rod(_bamboo, 0.03, at + Vector3(x, 0.0, 0.55), at + Vector3(x, 1.12, 0.55), true)
 	batch.rod(_bamboo, 0.018, at + Vector3(-0.15, 0.98, 0.55), at + Vector3(0.15, 0.98, 0.55), true)
 	batch.cylinder(stone, 0.13, 0.62, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.31, 0.78)), true, false, 7)
-	# Blue drums by the other pier, chalked with whose they are.
+	# Blue drums by the other pier.
 	var drum := FurnitureKit.paint(Color(0.07, 0.17, 0.34))
 	for spot: Vector3 in [Vector3(-3.35, 0.45, -0.75), Vector3(-2.7, 0.45, -1.0), Vector3(-3.1, 1.36, -0.85)]:
 		batch.cylinder(drum, 0.29, 0.88, Transform3D(Basis.IDENTITY, spot), true, true, 18)
@@ -528,6 +527,148 @@ func _build_glass() -> void:
 	for z in TANK_ZS:
 		batch.cylinder(BoozerKit.clear_glass(), TANK_RADIUS, TANK_HEIGHT, Transform3D(Basis.IDENTITY, Vector3(TANK_X, TANK_BASE + TANK_HEIGHT / 2.0, z)), false, false, 24)
 	batch.build(self, "Glass", false)
+	# What's growing on the inside of it.
+	var slime := GrimeMaterials.decal("water_slime").duplicate() as StandardMaterial3D
+	slime.cull_mode = BaseMaterial3D.CULL_DISABLED
+	slime.uv1_scale = Vector3(1.0, 2.0, 1.0)
+	for i in 3:
+		var film := CylinderMesh.new()
+		film.top_radius = TANK_RADIUS - 0.012
+		film.bottom_radius = film.top_radius
+		film.height = TANK_HEIGHT - 0.1
+		film.cap_top = false
+		film.cap_bottom = false
+		film.radial_segments = 24
+		film.material = slime
+		var ring := MeshInstance3D.new()
+		ring.name = "Slime"
+		ring.mesh = film
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.position = Vector3(TANK_X, TANK_BASE + TANK_HEIGHT / 2.0, TANK_ZS[i])
+		ring.rotation.y = i * 2.1
+		add_child(ring)
+
+
+## Damp, and what comes of it: mould up the walls, rust down them, puddles,
+## pots under the drips, and everything he's been meaning to throw out.
+func _build_filth() -> void:
+	var left := -WIDTH / 2.0 + SIDE_WALL + 0.007
+	var right := WIDTH / 2.0 - 0.007
+	var out_back := DEPTH + BACK_WALL
+	# A tide line all the way round.
+	for z: float in [1.6, 3.0, 5.4, 7.2]:
+		GrimeKit.decal(self, "water_mould", Vector3(left, 0.6, z), Vector2(2.5, 1.2), 90.0, true)
+		GrimeKit.decal(self, "water_mould", Vector3(right, 0.6 if z > COUNTER_Z else 1.0, z), Vector2(2.5, 1.2), -90.0, true)
+	for x: float in [-0.3, 2.2]:
+		GrimeKit.decal(self, "water_mould", Vector3(x, 0.6, DEPTH), Vector2(2.5, 1.2), 180.0, true)
+	GrimeKit.decal(self, "water_mould", Vector3(-0.4, 0.55, out_back), Vector2(2.6, 1.1), 0.0, true)
+	# Down the walls: kind, where, size, and which way it faces.
+	for stain: Array in [
+		["leak", Vector3(left, 2.9, 1.7), Vector2(2.0, 1.9), 90.0],
+		["rust_streak", Vector3(left, 2.6, 3.4), Vector2(1.0, 2.2), 90.0],
+		["leak", Vector3(left, 2.9, 6.6), Vector2(2.4, 1.9), 90.0],
+		["rust_streak", Vector3(right, 3.0, 1.5), Vector2(1.4, 1.7), -90.0],
+		["leak", Vector3(right, 2.9, 2.9), Vector2(2.2, 1.9), -90.0],
+		["leak", Vector3(right, 3.2, 6.9), Vector2(2.4, 1.4), -90.0],
+		["leak", Vector3(1.9, 2.9, DEPTH), Vector2(2.4, 2.0), 180.0],
+		["rust_streak", Vector3(0.3, 2.9, DEPTH), Vector2(1.3, 2.0), 180.0],
+		["leak", Vector3(-1.2, 3.2, DEPTH), Vector2(1.8, 1.4), 180.0],
+		# Outside: under the header tank and round the back.
+		["rust_streak", Vector3(1.7, 5.45, 0.0), Vector2(1.8, 1.3), 180.0],
+		["leak", Vector3(-2.45, 5.2, 0.0), Vector2(1.8, 1.0), 180.0],
+		["leak", Vector3(0.2, 6.6, 0.0), Vector2(2.6, 3.0), 180.0],
+		["leak", Vector3(BACK_DOOR_X + 0.2, 3.9, out_back), Vector2(2.4, 1.6), 0.0],
+		# Somebody's keeping count of the customers, and somebody remembers.
+		["water_odds", Vector3(-0.75, 1.95, DEPTH), Vector2(1.15, 0.82), 180.0],
+		["water_free", Vector3(0.35, 1.55, out_back), Vector2(1.5, 2.05), 0.0],
+	]:
+		GrimeKit.decal(self, stain[0], stain[1], stain[2], stain[3], true)
+	# Underfoot.
+	for stain: Array in [
+		["puddle", Vector2(-1.6, 1.5), Vector2(2.6, 1.7), 20.0],
+		["puddle", Vector2(1.8, 2.7), Vector2(1.9, 1.3), 100.0],
+		["dirt", Vector2(0.2, 2.3), Vector2(4.2, 3.4), 65.0],
+		["dirt", Vector2(-2.4, 3.0), Vector2(2.6, 2.0), 10.0],
+		["oil", Vector2(2.2, 0.9), Vector2(1.2, 1.0), 0.0],
+		["puddle", Vector2(-2.0, 6.9), Vector2(2.0, 1.6), 40.0],
+		["dirt", Vector2(0.6, 5.4), Vector2(3.6, 1.6), 0.0],
+		["dirt", Vector2(1.9, 7.8), Vector2(2.6, 1.6), 30.0],
+		["puddle", Vector2(1.5, -1.2), Vector2(2.6, 1.6), 10.0],
+		["dirt", Vector2(-1.5, -0.9), Vector2(3.4, 1.6), 0.0],
+		["puddle", Vector2(-3.0, out_back + 0.8), Vector2(1.8, 1.2), 15.0],
+	]:
+		var spot: Vector2 = stain[1]
+		GrimeKit.decal(self, stain[0], Vector3(spot.x, 0.026, spot.y), stain[2], stain[3])
+	GrimeKit.litter(self, Vector3(-1.4, 0.03, 2.2), 1.9, 16, 6)
+	GrimeKit.litter(self, Vector3(1.0, 0.02, -1.4), 2.4, 18, 7)
+	GrimeKit.litter(self, Vector3(1.2, 0.03, 7.6), 1.4, 12, 8)
+	# Pots for the drips, bin bags, and a tyre for no reason he can remember.
+	for thing: Array in [
+		["pot_enamel_01", Vector3(-2.75, 0.02, 1.0), 40.0],
+		["pot_enamel_01", Vector3(2.3, 0.02, 3.55), 160.0],
+		["pot_enamel_01", Vector3(1.75, 0.02, 5.15), 260.0],
+		["trashbag", Vector3(-3.55, 0.0, -1.35), 20.0],
+		["trashbag", Vector3(-2.35, 0.0, -0.55), 130.0],
+		["cardboard_box_01", Vector3(-2.55, 0.0, -1.5), 35.0],
+		["trashbag", Vector3(3.55, 0.0, -0.5), 75.0],
+		["old_tyre", Vector3(3.5, 0.0, 5.3), 0.0],
+		["cardboard_box_01", Vector3(3.45, 0.0, 6.0), 15.0],
+		["trashbag", Vector3(-3.3, 0.0, 6.1), 200.0],
+		["russian_food_cans_01", Vector3(0.75, COUNTER_HEIGHT, COUNTER_Z + 0.12), 40.0],
+		["rusted_wheel_rim_01", Vector3(-0.9, 0.0, out_back + 0.35), 0.0],
+	]:
+		GrimeKit.model(self, thing[0], thing[1], thing[2], 1.0, false)
+	# Wiring, all of it live, some of it wet.
+	GrimeKit.cable_run(self, Vector3(-3.6, 3.6, 0.6), Vector3(3.8, 3.5, 3.9), 0.5, 4)
+	GrimeKit.cable_run(self, Vector3(-3.6, 3.5, 5.0), Vector3(3.8, 3.7, 8.2), 0.45, 3)
+	GrimeKit.cable_run(self, Vector3(-3.9, 5.3, -0.1), Vector3(3.8, 5.7, -0.12), 0.35, 3)
+	# Every joint's been mended, and not one of them properly.
+	var batch := MeshBatch.new()
+	var tape := MegablockKit.flat(Color(0.2, 0.2, 0.19), 0.7)
+	var rag := FurnitureKit.cloth(Color(0.26, 0.19, 0.13))
+	for k in 5:
+		var at := Vector3(-3.3 + k * 1.35, INSIDE_HEIGHT - 0.25 - (k % 2) * 0.16, 2.5 + (k * 7 % 5) * 0.9)
+		batch.cylinder(tape if k % 2 == 0 else rag, 0.085, 0.24, Transform3D(Basis(Vector3.RIGHT, PI / 2.0 + 0.08), at), true, false, 10)
+	for k in 4:
+		batch.cylinder(tape if k % 2 == 0 else rag, 0.063, 0.14, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(-2.75 + k * 0.62, 1.72, COUNTER_Z)), true, false, 10)
+	# Tiles that have come off.
+	var bare := MegablockKit.flat(Color(0.06, 0.055, 0.045), 1.0)
+	for k in 18:
+		var spot := Vector3(left if k % 2 == 0 else right, 0.375 + _rng.randi_range(0, 9) * 0.15, 0.525 + _rng.randi_range(0, 22) * 0.15)
+		batch.box(bare, Vector3(0.006, 0.145, 0.145), Transform3D(Basis.IDENTITY, spot), false)
+	# The hose, coiled behind the counter.
+	var rubber := MegablockKit.flat(Color(0.12, 0.05, 0.035), 0.7)
+	for turn in 4:
+		var hub := Vector3(-0.35 + turn * 0.02, 0.62, COUNTER_Z + 0.31 + turn * 0.03)
+		var reach := 0.24 + turn * 0.018
+		for i in 14:
+			var a := TAU * i / 14.0
+			var b := TAU * (i + 1) / 14.0
+			batch.rod(rubber, 0.021, hub + Vector3(cos(a), sin(a), 0.0) * reach, hub + Vector3(cos(b), sin(b), 0.0) * reach, true)
+	batch.build(self, "Mended", false)
+
+
+## One of the hand-painted boards (tools/water/grime.py), facing +Z turned by
+## `rot_y_deg`. `lit` is how much it glows by itself.
+func _painted(file: String, pos: Vector3, size: Vector2, rot_y_deg: float, lit := 0.0) -> MeshInstance3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_texture = load(GrimeMaterials.DECALS + file + ".jpg")
+	paint.roughness = 0.75
+	if lit > 0.0:
+		paint.emission_enabled = true
+		paint.emission_texture = paint.albedo_texture
+		paint.emission_energy_multiplier = lit
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.material = paint
+	var board := MeshInstance3D.new()
+	board.name = file.to_pascal_case()
+	board.mesh = quad
+	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	board.position = pos
+	board.rotation_degrees.y = rot_y_deg
+	add_child(board)
+	return board
 
 
 ## Unagi. He lives in number two. He's part of the process.
@@ -604,16 +745,16 @@ static func hand_wheel(batch: MeshBatch, paint: Material, xform: Transform3D, ra
 	batch.cylinder(BoozerKit.brass(), 0.028, 0.1, xform)
 
 
-## The counter, waves on the front, with a row of taps over it.
+## The counter, what's left of a wave paper on the front, with a row of taps over it.
 func _build_counter(batch: MeshBatch) -> void:
 	var left := -WIDTH / 2.0 + SIDE_WALL
 	var right := WIDTH / 2.0
 	var width := right - left
 	var cx := (left + right) / 2.0
 	batch.box(_planks, Vector3(width, COUNTER_HEIGHT - 0.06, 0.55), Transform3D(Basis.IDENTITY, Vector3(cx, (COUNTER_HEIGHT - 0.06) / 2.0, COUNTER_Z)))
-	batch.box(BoozerKit.wood(Color(0.85, 0.78, 0.7)), Vector3(width, 0.06, 0.74), Transform3D(Basis.IDENTITY, Vector3(cx, COUNTER_HEIGHT - 0.03, COUNTER_Z)), false)
-	var panel := Vector2(width - 1.5, 0.72)
-	batch.quad(waves(), panel, Transform3D(Basis(Vector3.UP, PI), Vector3(cx - 0.4, 0.5, COUNTER_Z - 0.283)))
+	batch.box(BoozerKit.wood(Color(0.55, 0.48, 0.4), 0.7), Vector3(width, 0.06, 0.74), Transform3D(Basis.IDENTITY, Vector3(cx, COUNTER_HEIGHT - 0.03, COUNTER_Z)), false)
+	var panel := Vector2(width - 1.5, 0.76)
+	_painted("water_panel", Vector3(cx - 0.4, 0.5, COUNTER_Z - 0.283), panel, 180.0)
 	# Nobody gets over it.
 	batch.add_solid(Vector3(width, INSIDE_HEIGHT - COUNTER_HEIGHT, 0.12), Transform3D(Basis.IDENTITY, Vector3(cx, (INSIDE_HEIGHT + COUNTER_HEIGHT) / 2.0, COUNTER_Z)))
 	# Taps along the left of it, each with its tin cup on a chain.
@@ -629,35 +770,7 @@ func _build_counter(batch: MeshBatch) -> void:
 		batch.cylinder(FurnitureKit.bright_metal(), 0.045, 0.09, Transform3D(Basis.IDENTITY, Vector3(x + 0.03, COUNTER_HEIGHT + 0.045, COUNTER_Z - 0.2)))
 	# A lit board across the top, over the slips with the prices on.
 	batch.box(FurnitureKit.black_iron(), Vector3(width, 0.52, 0.16), Transform3D(Basis.IDENTITY, Vector3(cx, 2.85, COUNTER_Z)), false)
-	batch.box(BoozerKit.lit_paper(Color(0.3, 0.72, 0.78), 0.55), Vector3(width - 0.5, 0.4, 0.02), Transform3D(Basis.IDENTITY, Vector3(cx, 2.85, COUNTER_Z - 0.09)), false)
-
-
-## Overlapping waves, white on indigo (seigaiha), a wave to 24 cm. Made once.
-static func waves() -> StandardMaterial3D:
-	if _waves == null:
-		const PIXELS := 128
-		var image := Image.create(PIXELS, PIXELS, false, Image.FORMAT_RGB8)
-		var radius := PIXELS / 2.0
-		for px in PIXELS:
-			for py in PIXELS:
-				var level := 0.0
-				# Rows lap over the ones above, each half a wave along.
-				for row in range(4, -2, -1):
-					var cy := (row + 1) * radius / 2.0
-					var shift := radius if posmod(row, 2) == 1 else 0.0
-					var dx := fposmod(px - shift + radius, float(PIXELS)) - radius
-					var d := Vector2(dx, py - cy).length() / radius
-					if d <= 1.0 and py <= cy:
-						var ring := fposmod(d * 4.0, 1.0)
-						level = 1.0 if ring > 0.62 else 0.0
-						break
-				image.set_pixel(px, py, INDIGO.lerp(Color(0.55, 0.68, 0.7), level * 0.85))
-		image.generate_mipmaps()
-		_waves = StandardMaterial3D.new()
-		_waves.albedo_texture = ImageTexture.create_from_image(image)
-		_waves.roughness = 0.45
-		_waves.uv1_scale = Vector3.ONE / 0.24
-	return _waves
+	_painted("water_board", Vector3(cx, 2.85, COUNTER_Z - 0.09), Vector2(width - 0.4, 0.44), 180.0, 0.85)
 
 
 # --- The back room ------------------------------------------------------------------------
@@ -704,7 +817,13 @@ func _build_back_room(batch: MeshBatch) -> void:
 
 func _build_stashes() -> void:
 	till = _stash("till", Vector3(2.35, 0.0, COUNTER_Z + 0.75), {Traders.KIN: TILL}, "A biscuit tin with a slot cut in the lid. 水代, water money, painted round it. It's damp inside, like everything else.", true, 1)
-	GrimeKit.model(self, "CashRegister_01", Vector3(2.35, COUNTER_HEIGHT, COUNTER_Z + 0.08), 0.0, 1.0, false)
+	# It was white once.
+	var register := GrimeKit.model(self, "CashRegister_01", Vector3(2.35, COUNTER_HEIGHT, COUNTER_Z + 0.08), 0.0, 1.0, false)
+	for part: MeshInstance3D in register.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var skin := part.get_active_material(i).duplicate() as BaseMaterial3D
+			skin.albedo_color = Color(0.4, 0.36, 0.26)
+			part.set_surface_override_material(i, skin)
 	shelves = _stash("water shelves", Vector3(3.2, 0.0, DEPTH - 0.8), {}, "Tomorrow's water, filled and corked. Every bottle has been at least two other bottles.")
 	toolbox = _stash("tool chest", Vector3(1.75, 0.0, DEPTH - 0.45), TOOLBOX.duplicate(), "Everything you'd need to get into a pipe that isn't yours, and to get out again quickly.", true, 1)
 	GrimeKit.model(self, "metal_tool_chest", Vector3(1.75, 0.0, DEPTH - 0.32), 180.0)
@@ -777,34 +896,34 @@ func _build_spout() -> void:
 
 
 func _build_signs() -> void:
-	var sign_node := BoozerKit.lettering(self, "濁り水", Vector3(1.55, 4.2, -0.49), 180.0, 1.02, PALE, true)
-	sign_node.name = "ShopSign"
-	BoozerKit.lettering(self, "NIGORI MIZU", Vector3(-2.05, 4.42, -0.49), 180.0, 0.36, AQUA)
-	BoozerKit.lettering(self, "再生水・直取り水・麦茶", Vector3(-2.05, 4.07, -0.49), 180.0, 0.22, PALE)
-	BoozerKit.lettering(self, "RECYCLED AND SIPHONED WATER", Vector3(-2.05, 3.83, -0.49), 180.0, 0.145, Color(0.72, 0.84, 0.8))
+	# Painted by hand over the old sign: 濁り水, NIGORI MIZU, 再生水 直取り水 麦茶.
+	_painted("water_sign", Vector3(0.0, 4.12, -0.486), Vector2(WIDTH - 0.42, 1.16), 180.0, 0.4).name = "ShopSign"
 	BoozerKit.lettering(self, "水", Vector3(-2.45, 6.35, -0.55), 180.0, 1.05, PALE, true)
 	BoozerKit.neon(self, "一杯一金", Vector3(-0.55, 5.95, -0.06), 180.0, 0.36, Color(0.25, 0.9, 1.0), true)
-	BoozerKit.lettering(self, "濁り水　裏口", Vector3(BACK_DOOR_X, 2.95, DEPTH + BACK_WALL + 0.085), 0.0, 0.2, PALE, true)
-	BoozerKit.text(self, "NIGORI", Vector3(-2.7, 0.5, -1.312), 180.0, 60, Color(0.7, 0.75, 0.7), false, 0.0016)
-	for x: float in [-2.2, 2.2]:
-		BoozerKit.lantern(self, Vector3(x, 3.36, -0.72), 0.62, Color(0.2, 0.55, 0.85), "水", 180.0)
-	# Inside: the tanks in order, the board, the prices.
+	# 裏口: back door.
+	_painted("water_back", Vector3(BACK_DOOR_X, 2.95, DEPTH + BACK_WALL + 0.085), Vector2(1.7, 0.4), 0.0, 0.15)
+	# One of the lanterns still works.
+	BoozerKit.lantern(self, Vector3(-2.2, 3.36, -0.72), 0.62, Color(0.05, 0.07, 0.08), "水", 180.0)
+	BoozerKit.lantern(self, Vector3(2.2, 3.36, -0.72), 0.62, Color(0.2, 0.55, 0.85), "水", 180.0)
+	# Inside: the tanks are 一番, 二番, 三番 (one, two, three), and the lit board
+	# says 飲めます。たぶん。 (you can drink it, probably).
 	for i in 3:
-		BoozerKit.lettering(self, ["一番", "二番", "三番"][i], Vector3(2.865, 0.24, TANK_ZS[i]), -90.0, 0.17, PALE, true)
-	BoozerKit.lettering(self, "飲めます。たぶん。", Vector3(1.6, 2.85, COUNTER_Z - 0.105), 180.0, 0.27, INDIGO, true)
-	BoozerKit.lettering(self, "YOU CAN DRINK IT.  PROBABLY.", Vector3(-1.8, 2.85, COUNTER_Z - 0.105), 180.0, 0.15, INDIGO)
+		GrimeKit.decal(self, "water_tank_%d" % (i + 1), Vector3(2.87, 0.24, TANK_ZS[i]), Vector2(0.46, 0.24), -90.0, true)
+	var notice := GrimeKit.decal(self, "water_notice", Vector3(1.45, COUNTER_HEIGHT + 0.13, COUNTER_Z - 0.22), Vector2(0.68, 0.28), 180.0, true)
+	notice.rotation_degrees.z = 4.0
 	var batch := MeshBatch.new()
-	batch.box(MegablockKit.flat(Color(0.72, 0.68, 0.52), 0.95), Vector3(0.62, 0.24, 0.015), Transform3D(Basis.IDENTITY, Vector3(1.45, COUNTER_HEIGHT + 0.12, COUNTER_Z - 0.2)), false)
-	BoozerKit.text(self, "NO SMELLING\nBEFORE BUYING", Vector3(1.45, COUNTER_HEIGHT + 0.12, COUNTER_Z - 0.21), 180.0, 64, Color(0.1, 0.08, 0.05), false, 0.0012)
-	var tones: Array[Color] = [Color(0.8, 0.82, 0.7), Color(0.62, 0.76, 0.8), Color(0.86, 0.78, 0.56)]
+	batch.box(MegablockKit.flat(Color(0.2, 0.14, 0.08), 0.95), Vector3(0.6, 0.21, 0.01), Transform3D(notice.basis, notice.position + Vector3(0.0, 0.0, 0.012)), false)
+	var tones: Array[Color] = [Color(0.5, 0.47, 0.32), Color(0.38, 0.44, 0.4), Color(0.52, 0.42, 0.24)]
 	for k in 4:
 		BoozerKit.slip(self, batch, Vector3(1.9 + k * 0.2, 2.3, COUNTER_Z - 0.03), 180.0, ["再生水", "直取り", "麦茶", "大瓶"][k], tones[k % 3])
 	batch.build(self, "Slips", false)
 
 
 func _build_lights() -> void:
-	_day_lights.append(_lamp("ShopLight", Vector3(-0.8, 3.0, 1.9), WARM, 3.6, 7.0))
-	_day_lights.append(_lamp("CounterLight", Vector3(0.9, 2.5, 3.3), Color(1.0, 0.85, 0.65), 1.1, 4.0))
+	_day_lights.append(_lamp("ShopLight", Vector3(-0.8, 3.0, 1.9), Color(0.92, 0.86, 0.5), 2.5, 7.0))
+	# It's wired up through the same wet wall as everything else.
+	PracticalLight.make(_day_lights[0], PracticalLight.Kind.FLUORESCENT)
+	_day_lights.append(_lamp("CounterLight", Vector3(0.9, 2.5, 3.3), Color(1.0, 0.85, 0.65), 0.8, 4.0))
 	_day_lights.append(_lamp("BackLight", Vector3(0.0, 3.0, 6.2), WARM, 2.0, 6.0))
 	# The tanks light themselves, night and day.
 	_lamp("TankGlow", Vector3(2.4, 1.6, 2.1), MURK, 1.6, 4.0)

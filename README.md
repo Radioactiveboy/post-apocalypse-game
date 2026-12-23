@@ -347,7 +347,9 @@ keeps the hose within reach.
 
     godot --headless --path . --script res://tools/water/check.gd      # or with only= or shots=, see the script
 
-Its sounds are rendered by `tools/audio/water_sounds.py`.
+Its sounds are rendered by `tools/audio/water_sounds.py`, and its signs, graffiti
+and mould are painted by `tools/water/grime.py`, stroke by stroke rather than in
+a font.
 
 ## Crake's Sleep Pods
 

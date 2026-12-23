@@ -356,7 +356,7 @@ func _take_shots() -> void:
 	_put(Vector3(-14.0, 0.05, -8.0))
 	_clock.advance(NIGHT)
 	await _seconds(3.0)
-	for shot: Array in [["10-shut", Vector3(-1.6, 2.0, -8.5), Vector3(0.1, 3.1, 0.0)], ["11-back-door", Vector3(-3.6, 1.7, 11.6), Vector3(-2.3, 1.6, 8.8)]]:
+	for shot: Array in [["10-shut", Vector3(-1.6, 2.0, -8.5), Vector3(0.1, 3.1, 0.0)], ["11-back-door", Vector3(-2.6, 1.7, 12.6), Vector3(-1.1, 1.7, 8.8)]]:
 		if _wanted(shot[0]):
 			await _look(shot[0], shot[1], shot[2])
 	_shop.back_door.enter()
