@@ -424,6 +424,7 @@ func _build_signs() -> void:
 	board.outline_size = 0
 	board.position = Vector3(0.0, 3.1, front - 0.055)
 	board.rotation.y = PI
+	FurnitureKit.fit_label(board, Vector2(4.35, 0.4))
 	add_child(board)
 
 

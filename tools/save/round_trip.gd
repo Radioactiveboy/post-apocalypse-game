@@ -139,6 +139,7 @@ func _play(main: Node) -> void:
 	guard.cart_away()
 	for rat: SubRat in PodMaintenance.find(self).rats:
 		rat.stats.damage(1000.0)
+	PodMaintenance.find(self).rats[0]._waste_away(SubRat.LIE_TIME + SubRat.FADE_TIME)
 	var cable := PodMaintenance.find(self).cables[0]
 	cable._broken.queue_free()
 	cable._build_new()
@@ -188,6 +189,7 @@ func _check_world(main: Node) -> void:
 	var guard := get_nodes_in_group("sleep_pod_guard")[0] as Thug
 	_check(not guard.visible, "the pod guard's been carted off")
 	_check(PodMaintenance.find(self).rats_alive() == 0, "the rats are dead")
+	_check(not PodMaintenance.find(self).rats[0].visible and PodMaintenance.find(self).rats[1].visible, "one's wasted away, the other's still lying there")
 	_check(main.get_node("Megablock/KingsStair").is_open(), "the toll gate's open")
 	_check(SleepPods.find(self).rented.status == SleepPod.Status.YOURS, "the pod's still yours")
 	var events := main.get_node("Megablock/AtriumEvents") as AtriumEvents
