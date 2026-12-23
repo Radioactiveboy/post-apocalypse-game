@@ -67,7 +67,7 @@ const ACTION_SLOTS := 3
 const RENDER_LAYER := 1 << 1
 ## Mesh parts too small to throw a shadow worth drawing (each of the eyes and
 ## teeth alone are thousands of triangles).
-const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard"]
+const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard", "goatee"]
 
 @export_file("*.glb", "*.gltf", "*.tscn") var model_path := ""
 ## Extra clips for the same skeleton, kept in their own file (such as the

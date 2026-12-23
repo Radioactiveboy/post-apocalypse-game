@@ -73,7 +73,7 @@ const ATRIUM := [
 		"id": "magnus", "idle": "Idle_Hands_Behind", "name": "Magnus Thole", "role": "RuneTech branch associate", "dialogue": "rune_clerk", "post": "runetech",
 		"face": {"seed": 68, "race": "caucasian", "age": 0.5},
 		"look": {
-			"outfit": ["toigo_male_suit_3", "shoes03"],
+			"outfit": ["toigo_male_suit_3", "shoes03", "rehmanpolanski_moustache_viking", "goatee"],
 			"hair": Color(0.5, 0.46, 0.4), "top": Color(0.42, 0.46, 0.47), "legs": Color(0.3, 0.32, 0.33),
 			"height": 1.02, "build": 0.9,
 		},

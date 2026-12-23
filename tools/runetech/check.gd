@@ -243,6 +243,7 @@ func _take_shots() -> void:
 		["02-window", Vector3(-1.2, 1.7, -2.6), Vector3(-1.2, 1.5, 0.6)],
 		["03-inside", Vector3(2.9, 1.9, 0.75), Vector3(-1.4, 1.4, 4.8)],
 		["04-counter", Vector3(0.6, 1.65, 2.7), Vector3(0.1, 1.45, 5.4)],
+		["04b-thole", Vector3(0.45, 1.68, 4.45), Vector3(0.2, 1.66, 5.15)],
 		["05-cases", Vector3(1.7, 1.9, 3.9), Vector3(-3.4, 1.0, 1.6)],
 		["06-guard", Vector3(2.6, 1.6, -3.6), Vector3(3.6, 1.25, -1.0)],
 		["07-vault", Vector3(1.4, 1.7, 11.2), Vector3(-0.6, 1.4, 8.8)],

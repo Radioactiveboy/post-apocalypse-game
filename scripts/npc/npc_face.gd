@@ -87,7 +87,7 @@ static func apply(model: Node3D, face: Dictionary) -> void:
 	var body_moves := PackedVector3Array()
 	for node in instances:
 		var mesh_instance := node as MeshInstance3D
-		var surfaces: Array = _shapes.meshes.get(str(mesh_instance.name), [])
+		var surfaces: Array = _shapes.meshes.get(mesh_instance.get_meta("shaped_as", str(mesh_instance.name)), [])
 		if surfaces.is_empty() or not mesh_instance.mesh is ArrayMesh:
 			continue
 		var moves := PackedVector3Array()

@@ -21,10 +21,16 @@ const ITEMS := {
 	"neck": ["donitz_monk_robe_hood_down"],
 	"face": ["joepal_medical_mouth_protection"],
 	"beard": ["wdg_scruffy_beard", "rehmanpolanski_beard_viking", "rehmanpolanski_moustache_viking"],
+	"chin": ["goatee"],
 	"hands": ["toigo_gloves_short", "learning_mma_fighting_gloves"],
 }
+## Items cut down from another one: [the item, the part of it that's kept, in
+## the rest pose].
+const TRIMMED := {
+	"goatee": ["rehmanpolanski_beard_viking", AABB(Vector3(-0.022, 1.602, 0.1), Vector3(0.044, 0.1, 0.1))],
+}
 ## Look key (NpcLook) that tints each slot.
-const SLOT_TINT := {"top": "top", "full": "top", "legs": "legs", "feet": "boots", "hands": "wraps", "head": "hat", "neck": "top", "face": "mask", "beard": "hair"}
+const SLOT_TINT := {"top": "top", "full": "top", "legs": "legs", "feet": "boots", "hands": "wraps", "head": "hat", "neck": "top", "face": "mask", "beard": "hair", "chin": "hair"}
 ## player.glb meshes the wardrobe body and clothes replace.
 const REPLACED: Array[String] = ["survivor_body", "sweater", "pants", "boots", "gloves"]
 
@@ -90,7 +96,30 @@ static func _load() -> bool:
 		_meshes[item] = mi.mesh
 		_skins[item] = mi.skin
 	root.free()
+	for item: String in TRIMMED:
+		var whole: String = TRIMMED[item][0]
+		_meshes[item] = _trim(_meshes[whole] as ArrayMesh, TRIMMED[item][1])
+		_skins[item] = _skins[whole]
 	return true
+
+
+## Only the triangles whose middles are in `kept`. The vertices all stay, so
+## the face shapes still fit.
+static func _trim(source: ArrayMesh, kept: AABB) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for s in source.get_surface_count():
+		var arrays := source.surface_get_arrays(s)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var indices := PackedInt32Array()
+		for t in range(0, all.size(), 3):
+			if kept.has_point((vertices[all[t]] + vertices[all[t + 1]] + vertices[all[t + 2]]) / 3.0):
+				indices.append_array(all.slice(t, t + 3))
+		arrays[Mesh.ARRAY_INDEX] = indices
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], {}, source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		mesh.surface_set_material(s, source.surface_get_material(s))
+		mesh.surface_set_name(s, source.surface_get_name(s))
+	return mesh
 
 
 static func _replaced(mesh_name: String) -> bool:
@@ -103,6 +132,8 @@ static func _replaced(mesh_name: String) -> bool:
 static func _add(skeleton: Skeleton3D, item: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = PREFIX + item
+	if TRIMMED.has(item):
+		mi.set_meta("shaped_as", PREFIX + str(TRIMMED[item][0]))
 	mi.mesh = _meshes[item]
 	mi.skin = _skins[item]
 	skeleton.add_child(mi)
