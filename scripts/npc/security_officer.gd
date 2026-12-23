@@ -144,6 +144,12 @@ func is_fighting() -> bool:
 	return _fight != Fight.NONE
 
 
+## True while he's after you: not when it's somebody else he's fighting, nor
+## on the way back to his post. Saving waits for this (SaveGame).
+func is_engaged() -> bool:
+	return _fight != Fight.NONE and _fight != Fight.RETURN and is_instance_valid(_foe) and _foe.is_in_group(PLAYER_GROUP)
+
+
 ## Starts a fight with `foe` (the player): he draws his baton and comes for
 ## them.
 func start_fight(foe: Node3D) -> void:

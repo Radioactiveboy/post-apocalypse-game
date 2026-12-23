@@ -94,6 +94,7 @@ func bind(inventory: Inventory, camera: Camera3D, body: CharacterModel) -> void:
 	_on_inventory_changed()
 
 
+## Moves it out to sit on armour `depth` metres thick.
 func wear_over(depth: float) -> void:
 	_model.stand_out(depth)
 
