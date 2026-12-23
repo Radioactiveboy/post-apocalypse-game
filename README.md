@@ -320,16 +320,22 @@ door. Hands can change line at a terminal, or by asking Vetch. `FoundryShift`
 
 A shift is two heats of metal, and each heat is four jobs. Each is a
 `StationGame`: the camera swings round to the station, and you work the props
-you see there with the left mouse button or Space (Esc steps away):
+you see there with the left mouse button or Space (Esc steps away). Each has an
+instrument of its own, drawn in code from `FoundryArt` (cast iron, brass,
+enamel, molten metal, stamped paper), and the verdict's stamped across the
+screen at the end:
 
 - **Blast** (`BlastGame`): hold the valve open and keep the furnace's needle
-  in the green until the charge melts. It answers slowly.
-- **Skim** (`SkimGame`): rake the slag off the ladle's lip before it cools.
+  in the green until the charge melts. It answers slowly, cold scrap goes in
+  part way, and holding it steady melts it faster. Redline it and the dial
+  cracks.
+- **Skim** (`SkimGame`): rake the slag off the ladle's lip before it cools. A
+  spring balance weighs what you've got off.
 - **Pour** (`PourGame`): tip the ladle to fill five moulds as they come past.
-  It keeps running after you let go. A bad melt or a dirty ladle makes the
+  A sight glass shows how full each is. It keeps running after you let go. A bad melt or a dirty ladle makes the
   good stretch narrower.
 - **Stack** (`StackGame`): drop the castings from a swinging crane, square on
-  the ones below.
+  the ones below. Watch the spirit level.
 
 Six castings stacked is a shift, at 9 Kin, with a Kin for each one over and
 three more for all ten. Fewer pays a Kin apiece. The furnace wall can go

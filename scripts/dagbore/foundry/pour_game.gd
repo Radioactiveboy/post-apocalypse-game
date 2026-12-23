@@ -23,6 +23,10 @@ const DWELL := 8.0
 const STILL := 0.6
 const FLASH := 1.04
 const TIP := 1.6
+## The ladle starts to run when it's tipped this far.
+const RUNS_AT := 0.32
+## Full to between here and the brim is as good as it gets.
+const BRIM := 0.97
 const RATE := 0.52
 ## Where the ladle hangs to pour.
 const HANG := Vector3(-1.12, 2.4, 0.0)
@@ -39,6 +43,9 @@ var current := 0
 
 var _moving := 0.0
 var _dwell := 0.0
+var _run := 0
+## What the sight glass is draining away while the belt moves.
+var _last_fill := 0.0
 var _still := 0.0
 var _belt: Node3D
 var _stream: MeshInstance3D
@@ -51,8 +58,10 @@ var _rollers: Array[Node3D] = []
 
 func _init() -> void:
 	name = "Pour"
-	title = "NUMBER TWO LADLE  //  POUR"
-	how = "Hold LEFT MOUSE or SPACE to tip the ladle. Let go early: it keeps running until it's upright."
+	job = 2
+	title = "NUMBER TWO LADLE"
+	how = "Fill it to the green, and let go early: it runs until the ladle's upright"
+	controls = [["LMB", ""], ["SPACE", "HOLD TO TIP THE LADLE"]]
 	stand = Vector3(1.9, 0.0, 1.35)
 	view_from = Vector3(0.5, 2.35, 3.9)
 	view_at = Vector3(-0.1, 1.2, 0.0)
@@ -73,6 +82,7 @@ func _ready() -> void:
 	_glow = OmniLight3D.new()
 	_glow.light_color = FoundryKit.HOT
 	_glow.light_energy = 0.0
+	_glow.visible = false
 	_glow.omni_range = 6.0
 	add_child(_glow)
 	_sound = FoundryKit.loop(self, "pour_loop", Vector3(0.0, 1.0, 0.0))
@@ -107,6 +117,8 @@ func _begin() -> void:
 	lay_moulds()
 	_dwell = 0.0
 	_still = 0.0
+	_run = 0
+	_last_fill = 0.0
 	ladle.level = 0.92
 
 
@@ -118,7 +130,7 @@ func _abandon() -> void:
 
 ## How hard it's running, 0 to 1.
 func _flow() -> float:
-	return smoothstep(0.32, 1.0, ladle.tilt)
+	return smoothstep(RUNS_AT, 1.0, ladle.tilt)
 
 
 func _play(delta: float) -> void:
@@ -148,6 +160,20 @@ func _judge(mould: Dictionary) -> void:
 	(mould["lamp"] as StandardMaterial3D).emission = GOOD if good else BAD
 	FoundryKit.play(self, "good" if good else "bad", Vector3(0.0, 1.0, 0.0), -3.0, 1.0 + 0.06 * current)
 	FoundryKit.play(self, "belt", Vector3(0.0, 0.5, 0.0), 0.0)
+	var fill: float = mould["fill"]
+	_last_fill = fill
+	var perfect := good and fill >= BRIM and fill <= 1.0
+	_run = _run + 1 if good else 0
+	var at := _glass(_panel.size)
+	var above := on_screen(Vector3(0.0, BELT_Y + 0.75, 0.0))
+	if good:
+		burst(above, 44 if perfect else 22)
+		call_out(("TO THE BRIM" if perfect else "SOUND") + ("  x%d" % _run if _run > 1 else ""), GOOD if not perfect else FoundryArt.PALE, above - Vector2(0.0, 30.0), 30 if perfect else 26)
+	else:
+		jolt(0.6)
+		call_out("RUN OVER" if fill > FLASH else "SHORT", BAD, above - Vector2(0.0, 30.0))
+		if fill > FLASH:
+			burst(Vector2(at.get_center().x, at.position.y), 40)
 	current += 1
 	_moving = 1.0
 	_dwell = 0.0
@@ -188,6 +214,7 @@ func _show_stream(flow: float) -> void:
 	_stream.visible = flow > 0.0
 	_splash.emitting = flow > 0.05
 	_glow.light_energy = flow * 4.0
+	_glow.visible = flow > 0.0
 	_sound.volume_db = lerpf(-24.0, 1.0, sqrt(flow)) if flow > 0.0 else -60.0
 	if flow <= 0.0:
 		return
@@ -262,21 +289,104 @@ func _build_belt() -> void:
 	lever.build(self, "Lever")
 
 
-func _draw_gauge(_canvas: Control, area: Rect2, unit: float) -> void:
-	var bar := Rect2(area.position + Vector2(96.0, 8.0) * unit, Vector2(area.size.x - 96.0 * unit, 24.0 * unit))
-	var ready := _moving <= 0.0 and current < moulds.size()
-	# The gauge runs on past full, to show it going over.
-	const LONG := 1.18
-	_caption(area.position + Vector2(0.0, 26.0) * unit, "MOULD", unit)
-	_draw_bar(bar, float(moulds[current]["fill"]) / LONG if ready else 0.0, band() / LONG, Color(1.0, 0.55, 0.16), unit)
-	_caption(area.position + Vector2(0.0, 60.0) * unit, "CASTINGS", unit)
+func _scorching() -> float:
+	return _flow() * 0.55
+
+
+func _glass(view: Vector2) -> Rect2:
+	return Rect2(74.0, 214.0, 78.0, view.y - 214.0 - 140.0)
+
+
+## A sight glass with the mould's metal standing in it, a quadrant for how far
+## over the ladle is, and the moulds going by on their chain.
+func _draw_gauge(canvas: Control, view: Vector2) -> void:
+	_draw_glass(canvas, _glass(view))
+	_draw_tilt(canvas, Vector2(_glass(view).end.x + 142.0, _glass(view).end.y - 40.0))
+	_draw_moulds(canvas, Vector2(view.x / 2.0 + 10.0, view.y - 132.0))
+
+
+func _draw_glass(canvas: Control, glass: Rect2) -> void:
+	var mark := band()
+	var filling := _moving <= 0.0 and current < moulds.size()
+	var fill: float = moulds[current]["fill"] if filling else _last_fill * smoothstep(0.35, 1.0, _moving)
+	# The brim's a little under the top, so there's somewhere to go over.
+	var brim := 0.88
+	var good := fill >= mark.x and fill <= FLASH
+	FoundryArt.plate(canvas, glass.grow_individual(26.0, 34.0, 46.0, 34.0), 16.0)
+	canvas.draw_rect(glass, Color(0.04, 0.032, 0.028))
+	FoundryArt.pool(canvas, glass.grow(-4.0), fill * brim, lerpf(0.72, 0.95, melt), time, 1.5 + 5.0 * _flow())
+	# The stretch that passes.
+	var top := glass.end.y - glass.size.y * brim * mark.y
+	var bottom := glass.end.y - glass.size.y * brim * mark.x
+	canvas.draw_rect(Rect2(glass.position.x, top, glass.size.x, bottom - top), Color(GOOD, 0.4 if good else 0.24))
+	for y: float in [top, bottom]:
+		canvas.draw_line(Vector2(glass.position.x - 8.0, y), Vector2(glass.end.x + 8.0, y), Color(0.0, 0.0, 0.0, 0.6), 6.0)
+		canvas.draw_line(Vector2(glass.position.x - 8.0, y), Vector2(glass.end.x + 8.0, y), GOOD, 3.0)
+	for k in 21:
+		var y := glass.end.y - glass.size.y * brim * k / 20.0
+		canvas.draw_line(Vector2(glass.end.x + 6.0, y), Vector2(glass.end.x + (22.0 if k % 5 == 0 else 14.0), y), FoundryArt.BRASS, 2.0)
+	var level := glass.end.y - glass.size.y * brim * clampf(fill, 0.0, 1.12)
+	var tip := Vector2(glass.end.x + 10.0, level)
+	canvas.draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(20.0, -10.0), tip + Vector2(20.0, 10.0)]), GOOD if good else (BAD if fill > FLASH else DagboreEmblem.EMBER))
+	# Light down the glass, and brass at each end.
+	canvas.draw_rect(Rect2(glass.position + Vector2(9.0, 6.0), Vector2(7.0, glass.size.y - 12.0)), Color(1.0, 1.0, 1.0, 0.16))
+	canvas.draw_rect(Rect2(Vector2(glass.end.x - 12.0, glass.position.y + 6.0), Vector2(3.0, glass.size.y - 12.0)), Color(1.0, 1.0, 1.0, 0.1))
+	for y: float in [glass.position.y - 14.0, glass.end.y - 6.0]:
+		FoundryArt.tube(canvas, Rect2(glass.position.x - 10.0, y, glass.size.x + 20.0, 20.0))
+	FoundryArt.centred(canvas, Vector2(glass.get_center().x + 8.0, glass.end.y + 29.0), "MOULD %d" % mini(current + 1, moulds.size()), 11, FoundryArt.PALE, 800, 1)
+
+
+## The ladle's silhouette tipping against a brass quadrant.
+func _draw_tilt(canvas: Control, at: Vector2) -> void:
+	const R := 84.0
+	var tilt: float = clampf(ladle.tilt, 0.0, 1.0)
+	var from := -PI / 2.0
+	var turn := func(part: float) -> float: return from + part * PI / 2.0
+	canvas.draw_circle(at, R + 16.0, Color(0.03, 0.025, 0.02, 0.72), true, -1.0, true)
+	canvas.draw_arc(at, R, turn.call(0.0), turn.call(1.0), 28, FoundryArt.BRASS_DARK, 16.0, true)
+	canvas.draw_arc(at, R, turn.call(RUNS_AT), turn.call(1.0), 24, FoundryArt.heat_color(0.45), 10.0, true)
+	if tilt > RUNS_AT:
+		canvas.draw_arc(at, R, turn.call(RUNS_AT), turn.call(tilt), 24, FoundryArt.heat_color(0.9), 10.0, true)
+	for k in 7:
+		var way := Vector2.from_angle(turn.call(k / 6.0))
+		canvas.draw_line(at + way * (R - 12.0), at + way * (R + 9.0), FoundryArt.BRASS, 2.0, true)
+	var runs := Vector2.from_angle(turn.call(RUNS_AT))
+	canvas.draw_line(at + runs * (R - 16.0), at + runs * (R + 14.0), Color.WHITE, 3.0, true)
+	canvas.draw_set_transform(at, tilt * PI / 2.0)
+	canvas.draw_colored_polygon(PackedVector2Array([Vector2(-34.0, -28.0), Vector2(34.0, -28.0), Vector2(46.0, -34.0), Vector2(28.0, 32.0), Vector2(-26.0, 32.0)]), FoundryArt.IRON_LIT.lightened(0.16))
+	canvas.draw_colored_polygon(PackedVector2Array([Vector2(-31.0, -28.0), Vector2(36.0, -28.0), Vector2(32.0, -16.0), Vector2(-29.0, -16.0)]), FoundryArt.heat_color(0.85))
+	for y: float in [-6.0, 14.0]:
+		canvas.draw_line(Vector2(-30.0, y), Vector2(34.0, y), FoundryArt.BRASS, 3.0)
+	canvas.draw_line(Vector2(0.0, -34.0), Vector2(0.0, -R + 6.0), Color.WHITE, 3.0, true)
+	canvas.draw_set_transform(Vector2.ZERO)
+	FoundryArt.bolt(canvas, at, 7.0)
+	var running := _flow() > 0.0
+	FoundryArt.centred(canvas, at + Vector2(0.0, 62.0), "RUNNING" if running else "UPRIGHT", 11, FoundryArt.heat_color(0.85) if running else Color(FoundryArt.ENAMEL, 0.7), 900, 1)
+
+
+## The five moulds on their chain, filled as they were left and stamped.
+func _draw_moulds(canvas: Control, at: Vector2) -> void:
+	const PITCH := 74.0
+	var wide := PITCH * MOULDS
+	var rail := Rect2(at.x - wide / 2.0 - 14.0, at.y + 18.0, wide + 28.0, 10.0)
+	canvas.draw_rect(rail, Color(0.05, 0.04, 0.035))
+	var gone := current - smoothstep(0.0, 1.0, _moving)
+	for k in int(rail.size.x / 14.0):
+		canvas.draw_circle(Vector2(rail.position.x + fposmod(k * 14.0 + gone * PITCH, rail.size.x), rail.get_center().y), 3.0, FoundryArt.BRASS.darkened(0.3), true, -1.0, true)
 	for i in moulds.size():
-		var spot := Rect2(area.position + Vector2(96.0 + i * 34.0, 42.0) * unit, Vector2(26.0, 22.0) * unit)
-		if moulds[i]["sound"] != null:
-			_panel.draw_rect(spot, GOOD if moulds[i]["sound"] else BAD)
-		_panel.draw_rect(spot, Color.WHITE if i == current else DagboreEmblem.BRONZE, false, 2.0 * unit)
-	if ready and _dwell > DWELL - 3.0 and int(_dwell * 5.0) % 2 == 0:
-		_caption(area.position + Vector2(96.0 + 34.0 * MOULDS + 12.0, 60.0) * unit, "BELT'S MOVING", unit, BAD, 14)
+		var mould := moulds[i]
+		var now := i == current and _moving <= 0.0
+		var box := Rect2(at.x - wide / 2.0 + i * PITCH + 8.0, at.y - 24.0 - (6.0 if now else 0.0), PITCH - 16.0, 40.0)
+		if now:
+			canvas.draw_rect(box.grow(6.0), Color(DagboreEmblem.EMBER, 0.3 + 0.2 * sin(time * 5.0)))
+		canvas.draw_rect(box, FoundryArt.IRON_LIT)
+		var hollow := box.grow(-6.0)
+		canvas.draw_rect(hollow, Color(0.04, 0.03, 0.028))
+		FoundryArt.pool(canvas, hollow, minf(mould["fill"], 1.0), 0.85 if mould["sound"] == null else 0.5, time, 1.0)
+		canvas.draw_rect(box, FoundryArt.PALE if now else FoundryArt.BRASS_DARK, false, 2.0)
+		if mould["sound"] != null:
+			FoundryArt.mark(canvas, box.get_center() + Vector2(1.5, 2.0), mould["sound"], 15.0, Color(0.0, 0.0, 0.0, 0.7), 8.0)
+			FoundryArt.mark(canvas, box.get_center(), mould["sound"], 15.0, GOOD if mould["sound"] else BAD, 5.0)
 
 
 static func _put(x: float, y: float, z: float) -> Transform3D:

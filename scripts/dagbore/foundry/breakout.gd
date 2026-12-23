@@ -34,6 +34,10 @@ var _jet: Node3D
 var _sparks: CPUParticles3D
 var _glow: OmniLight3D
 var _noise: AudioStreamPlayer3D
+var _hud: CanvasLayer
+var _warning: Control
+## Eases after _pushed, so the clay's seen going in.
+var _packed := 0.0
 
 
 func _init() -> void:
@@ -89,15 +93,27 @@ func _ready() -> void:
 	_glow = OmniLight3D.new()
 	_glow.light_color = FoundryKit.HOT
 	_glow.light_energy = 0.0
+	_glow.visible = false
 	_glow.omni_range = 8.0
 	_glow.position = HOLE + Vector3(0.0, 0.8, 1.6)
 	add_child(_glow)
 	_noise = FoundryKit.loop(self, "furnace_loop", HOLE)
+	_hud = CanvasLayer.new()
+	_hud.layer = 2
+	_hud.visible = false
+	add_child(_hud)
+	_warning = Control.new()
+	_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_warning.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_warning.draw.connect(_draw_warning)
+	_hud.add_child(_warning)
 
 
 ## It goes. `sudden` with the bang; without, it's been going a while.
 func start(sudden := true) -> void:
 	is_running = true
+	_hud.visible = true
+	_packed = 0.0
 	_pushed = 0
 	_left = PATIENCE
 	_pool.visible = true
@@ -105,6 +121,7 @@ func start(sudden := true) -> void:
 	_sparks.emitting = true
 	_noise.volume_db = 2.0
 	_glow.light_energy = 5.0
+	_glow.visible = true
 	_spread = 0.05 if sudden else 1.0
 	_pool.scale = Vector3(_spread, 1.0, _spread)
 	_pool_skin.set_shader_parameter("heat", 0.9)
@@ -128,6 +145,8 @@ func _physics_process(delta: float) -> void:
 	_spread = minf(_spread + delta / 3.5, 1.0)
 	_pool.scale = Vector3(lerpf(0.4, 1.0, _spread), 1.0, _spread)
 	_left -= delta
+	_packed = move_toward(_packed, _pushed, delta * 2.5)
+	_warning.queue_redraw()
 	if _left <= 0.0 and not _busy:
 		_stop(false)
 		return
@@ -177,10 +196,52 @@ func _ram(player: Node) -> void:
 
 func _stop(in_time: bool) -> void:
 	is_running = false
+	_hud.visible = false
 	_jet.visible = false
 	_sparks.emitting = false
 	_noise.volume_db = -60.0
 	var tween := create_tween().set_parallel()
 	tween.tween_method(func(heat: float) -> void: _pool_skin.set_shader_parameter("heat", heat), 0.9, 0.12, 6.0)
 	tween.tween_property(_glow, "light_energy", 0.0, 5.0)
+	tween.chain().tween_callback(func() -> void: _glow.visible = is_running)
 	stopped.emit(in_time)
+
+
+## A striped alarm across the top of the screen: how long there is before the
+## foreman's people do it, and the taphole in section with the clay going in.
+func _draw_warning() -> void:
+	FoundryArt.sharpness = 1.0
+	var view := _warning.size
+	var ms := Time.get_ticks_msec() / 1000.0
+	var alarm := 0.5 + 0.5 * sin(ms * 7.0)
+	FoundryArt.scorch(_warning, view, 0.35 + 0.3 * alarm)
+	var plate := Rect2(view.x / 2.0 - 250.0, 56.0, 500.0, 104.0)
+	FoundryArt.plate(_warning, plate, 14.0, false)
+	for y: float in [plate.position.y + 7.0, plate.end.y - 17.0]:
+		FoundryArt.hazard(_warning, Rect2(plate.position.x + 16.0, y, plate.size.x - 32.0, 10.0), ms * 40.0)
+	# The clock.
+	var at := plate.position + Vector2(56.0, 52.0)
+	var left := clampf(_left / PATIENCE, 0.0, 1.0)
+	_warning.draw_circle(at, 29.0, Color(0.04, 0.03, 0.03), true, -1.0, true)
+	_warning.draw_arc(at, 25.0, -PI / 2.0, -PI / 2.0 + TAU * left, 48, FoundryArt.BAD if left < 0.35 else DagboreEmblem.EMBER, 6.0, true)
+	FoundryArt.centred(_warning, at + Vector2(0.0, 7.0), str(ceili(maxf(_left, 0.0))), 19, FoundryArt.PALE, 900, 0)
+	FoundryArt.cast(_warning, plate.position + Vector2(200.0, 48.0), "BREAKOUT", 26, FoundryArt.BAD.lerp(FoundryArt.PALE, alarm * 0.6), 3)
+	FoundryArt.centred(_warning, plate.position + Vector2(200.0, 70.0), "RAM IT SHUT. MIND THE METAL", 9, FoundryArt.ENAMEL, 800, 1)
+	# The hole, in section: brick, and metal running until the clay's in.
+	var brick := Rect2(plate.end.x - 184.0, plate.position.y + 26.0, 160.0, 52.0)
+	_warning.draw_rect(brick, Color(0.34, 0.16, 0.1))
+	for row in 4:
+		for k in 6:
+			_warning.draw_rect(Rect2(brick.position.x + k * 28.0 - (14.0 if row % 2 else 0.0), brick.position.y + row * 13.0, 27.0, 12.0).intersection(brick), Color(0.5, 0.25, 0.15), false, 1.0)
+	var hole := Rect2(brick.position + Vector2(0.0, 15.0), Vector2(brick.size.x, 22.0))
+	_warning.draw_rect(hole, FoundryArt.heat_color(0.8))
+	for k in 9:
+		var x := hole.position.x + fposmod(k * 23.0 + ms * 130.0, hole.size.x - 14.0)
+		_warning.draw_rect(Rect2(x, hole.position.y + 4.0 + (k * 7) % 14, 14.0, 2.5), Color(1.0, 0.97, 0.8))
+	var clay := hole.size.x * _packed / PUSHES
+	if clay > 0.5:
+		_warning.draw_rect(Rect2(hole.end.x - clay, hole.position.y, clay, hole.size.y), Color(0.45, 0.38, 0.32))
+	for k in range(1, PUSHES):
+		var x := hole.end.x - hole.size.x * k / PUSHES
+		_warning.draw_line(Vector2(x, hole.position.y - 4.0), Vector2(x, hole.end.y + 4.0), Color(0.0, 0.0, 0.0, 0.5), 2.0)
+	_warning.draw_rect(brick, FoundryArt.BRASS_DARK, false, 2.0)

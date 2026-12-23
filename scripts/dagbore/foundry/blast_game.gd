@@ -22,16 +22,35 @@ const RISE := 0.46
 const FALL := -0.34
 const BAND := 0.115
 const TOO_HOT := 0.97
+## Held in the green this long without a break, it melts STEADY_PAYS faster.
+const STEADY_TIME := 5.0
+const STEADY_PAYS := 0.5
+## How far through the melt more scrap goes in, and how much it cools things.
+const CHARGES: Array[float] = [0.34, 0.68]
+const CHILL := 0.15
+## Seconds over TOO_HOT that finish the dial's glass.
+const GLASS := 3.0
+const DIAL := 118.0
+const SWEEP_FROM := 0.75 * PI
+const SWEEP := 1.5 * PI
 
 ## Later shifts are run a little harder: 0 to 1.
 var pace := 0.0
 ## 0 to 1, as the gauge has it.
 var temperature := 0.0
 var melted := 0.0
+## Seconds it's been in the green without a break.
+var steady := 0.0
+## How far gone the glass on the dial is, 0 to 1.
+var cracked := 0.0
 
 var _rate := 0.0
 var _missed := 0.0
 var _started := false
+var _charged := 0
+var _chill := 0.0
+var _needle := 0.0
+var _cracks: Array[PackedVector2Array] = []
 var _mouth: ShaderMaterial
 var _fire: CPUParticles3D
 var _glow: OmniLight3D
@@ -44,8 +63,10 @@ var _idle_heat := 0.35
 
 func _init() -> void:
 	name = "Blast"
-	title = "NUMBER TWO FURNACE  //  BLAST"
-	how = "Hold LEFT MOUSE or SPACE to open the blast. Keep the needle in the green until the charge has melted."
+	job = 0
+	title = "NUMBER TWO FURNACE"
+	how = "Keep the needle in the green until the charge has melted"
+	controls = [["LMB", ""], ["SPACE", "HOLD TO OPEN THE BLAST"]]
 	stand = Vector3(-1.55, 0.0, 4.0)
 	view_from = Vector3(1.7, 2.3, 7.0)
 	view_at = Vector3(-0.3, 1.75, 1.5)
@@ -71,6 +92,12 @@ func _begin() -> void:
 	_rate = 0.0
 	_missed = 0.0
 	_started = false
+	steady = 0.0
+	cracked = 0.0
+	_cracks.clear()
+	_charged = 0
+	_chill = 0.0
+	_needle = temperature
 
 
 func _abandon() -> void:
@@ -79,19 +106,62 @@ func _abandon() -> void:
 
 func _play(delta: float) -> void:
 	_rate = lerpf(_rate, RISE if holding else FALL, 1.0 - exp(-delta * 3.2))
-	temperature = clampf(temperature + _rate * delta, 0.0, 1.0)
+	var cooling := minf(_chill, delta * 0.4)
+	_chill -= cooling
+	temperature = clampf(temperature + _rate * delta - cooling, 0.0, 1.0)
 	if temperature <= 0.0 or temperature >= 1.0:
 		_rate = 0.0
 	_wheel.rotation.z = lerpf(_wheel.rotation.z, -2.4 if holding else 0.0, 1.0 - exp(-delta * 5.0))
 	var green := band()
 	if temperature >= green.x and temperature <= green.y:
 		_started = true
-		melted = minf(melted + delta / MELT_TIME, 1.0)
+		var before := steady
+		steady += delta
+		if before < STEADY_TIME and steady >= STEADY_TIME:
+			call_out("STEADY. MELTING FASTER", GOOD, _dial_at(_panel.size) - Vector2(40.0, DIAL + 62.0), 20)
+		melted = minf(melted + delta / MELT_TIME * (1.0 + STEADY_PAYS * minf(steady / STEADY_TIME, 1.0)), 1.0)
+		if _charged < CHARGES.size() and melted >= CHARGES[_charged]:
+			_charge()
 	elif _started:
+		steady = 0.0
 		_missed += delta * (2.0 if temperature > TOO_HOT else 1.0)
+	if temperature > TOO_HOT:
+		_strain_glass(delta)
 	if melted >= 1.0 or time >= LONGEST:
 		var grade := clampf(1.1 - _missed / MELT_TIME, 0.15, 1.0) * clampf(melted + 0.1, 0.0, 1.0)
 		_finish(grade, "RUNNING LIKE WATER" if grade > 0.85 else ("HOT ENOUGH" if grade >= 0.5 else "SLUGGISH. IT'LL POUR THICK"))
+
+
+## More scrap goes in on top, cold.
+func _charge() -> void:
+	_charged += 1
+	_chill = CHILL
+	jolt(0.8)
+	FoundryKit.play(self, "stack_%d" % randi_range(1, 2), MOUTH, 3.0, 0.7)
+	var mouth := on_screen(MOUTH)
+	burst(mouth, 40, 420.0)
+	call_out("COLD SCRAP GOING IN", Color(0.65, 0.85, 1.0), mouth - Vector2(0.0, 90.0), 24)
+
+
+## Run it red and the dial can't take it either.
+func _strain_glass(delta: float) -> void:
+	cracked = minf(cracked + delta / GLASS, 1.0)
+	jolt(0.35)
+	if _cracks.size() >= int(cracked * 7.0):
+		return
+	var at := Vector2.from_angle(randf() * TAU) * DIAL * randf_range(0.2, 0.9)
+	var way := randf() * TAU
+	var crack := PackedVector2Array([at])
+	for k in 6:
+		way += randf_range(-0.7, 0.7)
+		at += Vector2.from_angle(way) * randf_range(10.0, 26.0)
+		crack.append(at.limit_length(DIAL - 6.0))
+	_cracks.append(crack)
+	FoundryKit.play(self, "clay", MOUTH, -2.0, 2.2)
+
+
+func _scorching() -> float:
+	return smoothstep(0.55, 1.0, temperature)
 
 
 func _process(delta: float) -> void:
@@ -119,20 +189,94 @@ func tap(seconds := 3.4) -> void:
 func _show_runner(heat: float) -> void:
 	_runner.set_shader_parameter("heat", heat)
 	_runner_glow.light_energy = heat * 3.0
+	_runner_glow.visible = heat > 0.0
 
 
-func _draw_gauge(_canvas: Control, area: Rect2, unit: float) -> void:
+func _dial_at(view: Vector2) -> Vector2:
+	return Vector2(view.x - 196.0, view.y - 212.0)
+
+
+static func _turn(value: float) -> Vector2:
+	return Vector2.from_angle(SWEEP_FROM + SWEEP * value)
+
+
+## A pressure dial as big as a dinner plate, with the charge melting round its
+## rim.
+func _draw_gauge(canvas: Control, view: Vector2) -> void:
+	var at := _dial_at(view)
 	var green := band()
-	var bar := Rect2(area.position + Vector2(96.0, 8.0) * unit, Vector2(area.size.x - 96.0 * unit, 24.0 * unit))
-	_caption(area.position + Vector2(0.0, 26.0) * unit, "HEAT", unit)
-	_draw_bar(bar, temperature, green, Color(1.0, 0.2, 0.05).lerp(Color(1.0, 0.75, 0.3), temperature), unit)
-	bar.position.y += 38.0 * unit
-	bar.size.y = 12.0 * unit
-	_caption(area.position + Vector2(0.0, 57.0) * unit, "MELTED", unit)
-	_draw_bar(bar, melted, Vector2.ZERO, DagboreEmblem.EMBER, unit)
 	var in_green := temperature >= green.x and temperature <= green.y
-	if _started and not in_green and int(time * 4.0) % 2 == 0:
-		_caption(area.position + Vector2(0.0, 42.0) * unit, "TOO HOT" if temperature > green.y else "TOO COLD", unit, BAD, 11)
+	var tremble := sin(time * 61.0) * (0.003 + 0.014 * smoothstep(0.8, 1.0, temperature))
+	_needle = lerpf(_needle, temperature, 0.5)
+	# The pipe it's on.
+	FoundryArt.tube(canvas, Rect2(at.x - 17.0, at.y + DIAL + 20.0, 34.0, view.y - at.y), FoundryArt.BRASS.darkened(0.25))
+	FoundryArt.halo(canvas, at, DIAL + 32.0, GOOD if in_green else DagboreEmblem.EMBER, 1.1 if in_green else temperature)
+	FoundryArt.bezel(canvas, at, DIAL, DIAL + 34.0, FoundryArt.BRASS)
+	# Round the rim, a glass channel that fills as the charge melts.
+	canvas.draw_arc(at, DIAL + 17.0, SWEEP_FROM, SWEEP_FROM + SWEEP, 72, Color(0.05, 0.035, 0.03), 17.0, true)
+	if melted > 0.004:
+		var parts := maxi(int(melted * 60.0), 2)
+		for k in parts:
+			var a := SWEEP_FROM + SWEEP * melted * k / parts
+			var b := SWEEP_FROM + SWEEP * melted * (k + 1) / parts
+			canvas.draw_arc(at, DIAL + 17.0, a, b + 0.012, 3, FoundryArt.heat_color(0.62 + 0.28 * k / parts + 0.07 * sin(k * 0.9 - time * 6.0)), 12.0)
+		canvas.draw_circle(at + _turn(melted) * (DIAL + 17.0), 8.0, Color(1.0, 0.97, 0.8), true, -1.0, true)
+	for k in CHARGES.size():
+		var tick := _turn(CHARGES[k])
+		canvas.draw_line(at + tick * (DIAL + 7.0), at + tick * (DIAL + 28.0), Color(0.65, 0.85, 1.0, 0.35 if k < _charged else 1.0), 3.0, true)
+	# The enamel face, going brown with the heat.
+	canvas.draw_circle(at, DIAL, FoundryArt.ENAMEL.lerp(Color(0.62, 0.36, 0.18), temperature * 0.35), true, -1.0, true)
+	for k in 6:
+		canvas.draw_arc(at, DIAL - 3.0 - k * 4.0, 0.0, TAU, 56, Color(0.25, 0.12, 0.04, 0.15 - k * 0.022), 4.0, true)
+	canvas.draw_arc(at, DIAL - 17.0, SWEEP_FROM, SWEEP_FROM + SWEEP * 0.25, 20, Color(0.32, 0.45, 0.56, 0.7), 9.0, true)
+	canvas.draw_arc(at, DIAL - 17.0, SWEEP_FROM + SWEEP * 0.93, SWEEP_FROM + SWEEP, 10, FoundryArt.STAMP_RED, 13.0, true)
+	for k in 41:
+		var way := _turn(k / 40.0)
+		var long := 17.0 if k % 5 == 0 else 8.0
+		canvas.draw_line(at + way * (DIAL - 9.0), at + way * (DIAL - 9.0 - long), FoundryArt.INK, 2.6 if k % 5 == 0 else 1.2, true)
+		if k % 5 == 0:
+			FoundryArt.centred(canvas, at + way * (DIAL - 47.0) + Vector2(0.0, 4.0), str(k * 40), 10, FoundryArt.INK, 800, 0)
+	FoundryArt.centred(canvas, at + Vector2(0.0, -34.0), "HEAT", 12, FoundryArt.INK, 900, 3)
+	DagboreEmblem.draw_badge(canvas, at + Vector2(0.0, 48.0), 11.0, 0.0, Color(FoundryArt.INK, 0.55))
+	# The green: enamel lit from behind, between two brass fingers.
+	var from := SWEEP_FROM + SWEEP * green.x
+	var to := SWEEP_FROM + SWEEP * green.y
+	canvas.draw_arc(at, DIAL - 22.0, from, to, 20, Color(0.1, 0.5, 0.12, 0.85), 26.0, true)
+	canvas.draw_arc(at, DIAL - 22.0, from, to, 20, Color(GOOD, 0.5 + 0.4 * sin(time * 9.0) if in_green else 0.35), 20.0, true)
+	for edge: float in [green.x, green.y]:
+		canvas.draw_line(at + _turn(edge) * (DIAL - 38.0), at + _turn(edge) * (DIAL - 4.0), FoundryArt.BRASS_DARK, 5.0, true)
+		canvas.draw_line(at + _turn(edge) * (DIAL - 38.0), at + _turn(edge) * (DIAL - 4.0), FoundryArt.PALE, 2.0, true)
+	# The needle.
+	var point := _turn(_needle + tremble)
+	var across := point.orthogonal()
+	var needle := PackedVector2Array([at - point * 30.0 + across * 7.0, at + across * 4.5, at + point * (DIAL - 12.0), at - across * 4.5, at - point * 30.0 - across * 7.0])
+	var shadow := PackedVector2Array()
+	for corner in needle:
+		shadow.append(corner + Vector2(4.0, 6.0))
+	canvas.draw_colored_polygon(shadow, Color(0.0, 0.0, 0.0, 0.3))
+	canvas.draw_colored_polygon(needle, FoundryArt.STAMP_RED if temperature > green.y else FoundryArt.INK)
+	FoundryArt.bezel(canvas, at, 5.0, 13.0, FoundryArt.BRASS, 20)
+	canvas.draw_circle(at, 5.0, FoundryArt.BRASS_DARK, true, -1.0, true)
+	# Glass over it all.
+	for crack in _cracks:
+		var lines := PackedVector2Array()
+		for corner in crack:
+			lines.append(at + corner)
+		canvas.draw_polyline(lines, Color(0.1, 0.07, 0.05, 0.5), 3.0, true)
+		canvas.draw_polyline(lines, Color(1.0, 1.0, 1.0, 0.85), 1.3, true)
+	canvas.draw_arc(at, DIAL - 14.0, PI * 1.08, PI * 1.42, 20, Color(1.0, 1.0, 1.0, 0.3), 9.0, true)
+	# Five jewels for how steadily it's been held.
+	for k in 5:
+		var lit := clampf(steady / STEADY_TIME * 5.0 - k, 0.0, 1.0)
+		FoundryArt.lamp(canvas, at + Vector2.from_angle(PI * 1.5 + (k - 2) * 0.2) * (DIAL + 52.0), 7.0, GOOD, lit)
+	var plate := Rect2(at.x - 74.0, at.y + DIAL * 0.76, 148.0, 32.0)
+	FoundryArt.plate(canvas, plate, 7.0, false)
+	var words := "MELTED %d%%" % roundi(melted * 100.0)
+	var tone := FoundryArt.PALE
+	if _started and not in_green and state == State.PLAY and int(time * 5.0) % 2 == 0:
+		words = "TOO HOT" if temperature > green.y else "TOO COLD"
+		tone = BAD if temperature > green.y else Color(0.6, 0.82, 1.0)
+	FoundryArt.centred(canvas, plate.get_center() + Vector2(0.0, 5.5), words, 14, tone, 900)
 
 
 # --- The furnace --------------------------------------------------------------------
@@ -250,6 +394,8 @@ func _build_runner() -> void:
 	_runner_glow = OmniLight3D.new()
 	_runner_glow.light_color = FoundryKit.HOT
 	_runner_glow.light_energy = 0.0
+	# Dark lights are put out altogether: the web renderer only has so many a mesh.
+	_runner_glow.visible = false
 	_runner_glow.omni_range = 7.0
 	_runner_glow.position = frame.origin + Vector3(0.0, 1.0, 0.5)
 	add_child(_runner_glow)

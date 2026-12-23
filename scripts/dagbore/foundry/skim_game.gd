@@ -19,6 +19,10 @@ const COUNT := 8
 const COOLING := 26.0
 ## The rake can't be whipped about faster than this (m/s).
 const RAKE_SPEED := 3.2
+## What a whole ladle's slag weighs, and how soon after one piece the next
+## has to go for it to count as a run.
+const KILOS := 96.0
+const RUN_TIME := 3.0
 
 var ladle: FoundryLadle
 var pace := 0.0
@@ -32,6 +36,12 @@ var _wanted := Vector2(0.0, 0.5)
 var _last := Vector2.ZERO
 var _whole := 0.0
 var _gone := 0.0
+## Pieces over the lip one after another, and since the last.
+var _run := 0
+var _run_left := 0.0
+## The scale: what it shows, and how it's bouncing.
+var _weighed := 0.0
+var _bounce := 0.0
 var _shaft: Node3D
 var _head: Node3D
 var _sound_in := 0.0
@@ -41,8 +51,10 @@ static var _slag: StandardMaterial3D
 
 func _init() -> void:
 	name = "Skim"
-	title = "NUMBER TWO LADLE  //  SKIM"
-	how = "MOUSE or WASD moves the rake. Hold LEFT MOUSE or SPACE to put it in, and push the slag off the right-hand lip."
+	job = 1
+	title = "NUMBER TWO LADLE"
+	how = "Get behind the slag and push it over the lip, before the metal sets"
+	controls = [["MOUSE", ""], ["WASD", "MOVE THE RAKE"], ["LMB", ""], ["SPACE", "HOLD TO DIG IN"]]
 	stand = Vector3(0.0, 0.0, 1.95)
 	view_from = Vector3(0.2, 4.1, 1.75)
 	view_at = Vector3(0.3, 1.0, 0.42)
@@ -152,6 +164,10 @@ func _begin() -> void:
 	_last = rake
 	_head.visible = true
 	_player.get_node("Model").visible = false
+	_run = 0
+	_run_left = 0.0
+	_weighed = 0.0
+	_bounce = 0.0
 	ladle.hooked = false
 
 
@@ -177,6 +193,9 @@ func cleared() -> float:
 
 
 func _play(delta: float) -> void:
+	_run_left -= delta
+	_bounce += ((cleared() - _weighed) * 90.0 - _bounce * 5.0) * delta
+	_weighed += _bounce * delta
 	var left := RAKE_SPEED * delta
 	# In short steps, so the rake can't jump over anything.
 	while left > 0.0:
@@ -247,8 +266,15 @@ func _over_the_lip(i: int) -> void:
 	tween.tween_callback(FoundryKit.play.bind(self, "slag_%d" % randi_range(1, 2), Vector3(1.75, 0.6, 0.0), 0.0))
 	tween.tween_property(node, "scale", Vector3.ONE * 0.5, 0.4)
 	tween.tween_callback(node.queue_free)
+	_run = _run + 1 if _run_left > 0.0 else 1
+	_run_left = RUN_TIME
+	var lip := on_screen(Vector3(1.3, surface(), 0.0))
+	burst(lip, 18 + 8 * _run)
+	jolt(0.3 + 0.1 * _run)
+	call_out("%d KG" % roundi(float(crust["r"]) ** 2 / _whole * KILOS) + ("   x%d" % _run if _run > 1 else ""), FoundryArt.PALE if _run < 3 else GOOD, lip - Vector2(-30.0, 40.0), 22 + mini(_run, 5) * 2)
 	if crust["tally"]:
 		tally_found.emit()
+		call_out("THAT ISN'T SLAG", FoundryArt.BRASS, lip - Vector2(-30.0, 92.0), 24)
 
 
 func _show_rake(delta: float) -> void:
@@ -265,12 +291,101 @@ func _show_rake(delta: float) -> void:
 		FoundryKit.play(self, "scrape_%d" % randi_range(1, 3), _head.position, -7.0)
 
 
-func _draw_gauge(_canvas: Control, area: Rect2, unit: float) -> void:
-	var bar := Rect2(area.position + Vector2(96.0, 8.0) * unit, Vector2(area.size.x - 96.0 * unit, 24.0 * unit))
-	_caption(area.position + Vector2(0.0, 26.0) * unit, "CLEARED", unit)
-	_draw_bar(bar, cleared(), Vector2(0.5, 1.0), DagboreEmblem.EMBER, unit)
-	bar.position.y += 38.0 * unit
-	bar.size.y = 12.0 * unit
-	var left := 1.0 - time / COOLING
-	_caption(area.position + Vector2(0.0, 57.0) * unit, "COOLING", unit, PAPER if left > 0.25 else BAD)
-	_draw_bar(bar, left, Vector2.ZERO, Color(0.4, 0.55, 0.75).lerp(Color(1.0, 0.5, 0.15), left), unit)
+func _scorching() -> float:
+	return 0.35 * (1.0 - time / COOLING)
+
+
+## Marked out on the ladle itself: how long the metal's got round the rim,
+## the way out at the lip and what the rake will catch. The slag goes on a
+## spring balance.
+func _draw_gauge(canvas: Control, view: Vector2) -> void:
+	var left := clampf(1.0 - time / COOLING, 0.0, 1.0)
+	if state == State.PLAY:
+		_draw_rim(canvas, left)
+		_draw_way_out(canvas)
+		_draw_reach(canvas)
+	_draw_scale(canvas, Vector2(view.x - 150.0, 150.0), minf(view.y - 300.0, 420.0))
+
+
+func _around(angle: float, out: float) -> Vector2:
+	return on_screen(Vector3(cos(angle) * out, surface() + 0.22, sin(angle) * out))
+
+
+func _draw_rim(canvas: Control, left: float) -> void:
+	const TICKS := 48
+	var span := PI - GATE
+	for k in TICKS:
+		var part := (k + 0.5) / TICKS
+		# From the back of the ladle round both ways to the lip.
+		var angle := PI + (part - 0.5) * 2.0 * span
+		var far := absf(part - 0.5) * 2.0
+		var lit := far < left
+		var tone := FoundryArt.heat_color(0.45 + left * 0.45) if lit else Color(0.25, 0.32, 0.4, 0.75)
+		if lit and left < 0.3 and int(time * 6.0) % 2 == 0:
+			tone = BAD
+		canvas.draw_line(_around(angle, 1.05), _around(angle, 1.17 if k % 4 else 1.23), Color(0.0, 0.0, 0.0, 0.6), 9.0, true)
+		canvas.draw_line(_around(angle, 1.05), _around(angle, 1.17 if k % 4 else 1.23), tone, 5.0, true)
+	var at := _around(PI, 1.75)
+	FoundryArt.plate(canvas, Rect2(at.x - 78.0, at.y - 20.0, 156.0, 32.0), 7.0, false)
+	FoundryArt.centred(canvas, at + Vector2(0.0, 1.5), "SETS IN %d" % ceili(left * COOLING), 14, FoundryArt.PALE if left > 0.3 else BAD, 900)
+
+
+func _draw_way_out(canvas: Control) -> void:
+	for k in 4:
+		var x := 0.86 + k * 0.2
+		var glow := 0.25 + 0.75 * maxf(sin(time * 6.0 - k * 1.1), 0.0)
+		var arrow := PackedVector2Array([on_screen(Vector3(x, surface() + 0.14, -0.15)), on_screen(Vector3(x + 0.13, surface() + 0.14, 0.0)), on_screen(Vector3(x, surface() + 0.14, 0.15))])
+		canvas.draw_polyline(arrow, Color(0.0, 0.0, 0.0, 0.5 * glow), 10.0, true)
+		canvas.draw_polyline(arrow, Color(GOOD, glow), 5.0, true)
+
+
+func _draw_reach(canvas: Control) -> void:
+	const PARTS := 24
+	for k in PARTS:
+		if not holding and k % 2 == 0:
+			continue
+		var a := Vector2.from_angle(TAU * k / PARTS + time * 1.5) * RAKE
+		var b := Vector2.from_angle(TAU * (k + 1) / PARTS + time * 1.5) * RAKE
+		var from := on_screen(Vector3(rake.x + a.x, surface() + 0.04, rake.y + a.y))
+		var to := on_screen(Vector3(rake.x + b.x, surface() + 0.04, rake.y + b.y))
+		canvas.draw_line(from, to, Color(0.0, 0.0, 0.0, 0.6), 7.0, true)
+		canvas.draw_line(from, to, Color(1.0, 1.0, 1.0) if holding else Color(0.75, 0.9, 1.0, 0.8), 3.5 if holding else 2.0, true)
+
+
+## A spring balance with the slag pot on its hook. The further down it's
+## pulled, the cleaner the ladle.
+func _draw_scale(canvas: Control, at: Vector2, tall: float) -> void:
+	var drop := clampf(_weighed, -0.02, 1.05)
+	var body := Rect2(at.x - 46.0, at.y, 92.0, tall)
+	canvas.draw_line(Vector2(at.x, 0.0), at, Color(0.07, 0.06, 0.05), 6.0)
+	FoundryArt.plate(canvas, body, 14.0)
+	var slot := Rect2(at.x - 13.0, at.y + 78.0, 26.0, tall - 124.0)
+	canvas.draw_rect(slot.grow(3.0), FoundryArt.BRASS_DARK)
+	canvas.draw_rect(slot, Color(0.045, 0.035, 0.03))
+	var point := slot.position.y + 14.0 + (slot.size.y - 28.0) * drop
+	# The spring.
+	var coil := PackedVector2Array()
+	for k in 29:
+		coil.append(Vector2(at.x + (8.0 if k % 2 else -8.0), lerpf(slot.position.y, point, k / 28.0)))
+	canvas.draw_polyline(coil, Color(0.7, 0.7, 0.72), 2.0, true)
+	var hook := body.end.y + 8.0 + 26.0 * drop
+	canvas.draw_line(Vector2(at.x, point), Vector2(at.x, hook), Color(0.6, 0.58, 0.55), 4.0)
+	# Its marks: half is good enough.
+	for k in 11:
+		var y := slot.position.y + 14.0 + (slot.size.y - 28.0) * k / 10.0
+		var long := 14.0 if k % 5 == 0 else 8.0
+		for s: float in [-1.0, 1.0]:
+			canvas.draw_line(Vector2(at.x + s * 18.0, y), Vector2(at.x + s * (18.0 + long), y), GOOD if k >= 5 else FoundryArt.BRASS, 2.0)
+	for s: float in [-1.0, 1.0]:
+		var tip := Vector2(at.x + s * 15.0, point)
+		canvas.draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(s * 15.0, -8.0), tip + Vector2(s * 15.0, 8.0)]), GOOD if drop >= 0.5 else DagboreEmblem.EMBER)
+	canvas.draw_line(Vector2(at.x - 15.0, point), Vector2(at.x + 15.0, point), Color.WHITE, 3.0)
+	FoundryArt.drums(canvas, Vector2(at.x, at.y + 38.0), maxf(roundf(cleared() * KILOS), 0.0), 3, 20)
+	FoundryArt.centred(canvas, Vector2(at.x, at.y + 71.0), "KG OF SLAG", 9, FoundryArt.BRASS, 800, 1)
+	FoundryArt.centred(canvas, Vector2(at.x, body.end.y - 21.0), "SPOTLESS", 8, GOOD if cleared() > 0.97 else FoundryArt.BRASS, 800, 1)
+	# The pot, filling.
+	var pot := Rect2(at.x - 34.0, hook + 22.0, 68.0, 44.0)
+	canvas.draw_polyline(PackedVector2Array([Vector2(pot.position.x, pot.position.y), Vector2(at.x, hook), Vector2(pot.end.x, pot.position.y)]), Color(0.5, 0.48, 0.45), 3.0, true)
+	canvas.draw_colored_polygon(PackedVector2Array([pot.position, Vector2(pot.end.x, pot.position.y), Vector2(pot.end.x - 9.0, pot.end.y), Vector2(pot.position.x + 9.0, pot.end.y)]), FoundryArt.IRON_LIT)
+	FoundryArt.pool(canvas, Rect2(pot.position.x + 10.0, pot.position.y + 4.0, 48.0, 36.0), cleared(), 0.5, time, 1.5)
+	canvas.draw_line(pot.position + Vector2(-4.0, 0.0), Vector2(pot.end.x + 4.0, pot.position.y), FoundryArt.BRASS, 4.0, true)

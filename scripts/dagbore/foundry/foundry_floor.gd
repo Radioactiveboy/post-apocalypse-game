@@ -93,6 +93,7 @@ func refresh() -> void:
 	var size: Vector3 = FoundryShift.order()["size"]
 	pour.size = size
 	stack.size = size
+	stack.order = FoundryShift.order()
 	stack.set_finished(FoundryShift.number("foundry_stacked"))
 	ladle.transform = _hung_at(pour, PourGame.HANG) if step == FoundryShift.Step.POUR else _in_cradle()
 	ladle.tilt = 0.0
@@ -194,6 +195,7 @@ func _on_poured(_grade: float) -> void:
 
 
 func _on_stacked(_grade: float) -> void:
+	_put_down_docket(stack.kept)
 	_shift.stacked(stack.kept)
 	stack._clear()
 	stack.set_finished(FoundryShift.number("foundry_stacked"))
@@ -201,6 +203,19 @@ func _on_stacked(_grade: float) -> void:
 	_show_work()
 	_show_incident()
 	_start_breakout()
+
+
+## How this heat went, job by job. `stacked` is what the crane kept.
+func _put_down_docket(stacked: int) -> void:
+	var sound := FoundryShift.number("foundry_sound")
+	var melted := FoundryShift.grade("foundry_melt")
+	var skimmed := FoundryShift.grade("foundry_skim")
+	FoundryCounter.find(get_tree()).show_docket(FoundryShift.number("foundry_heat") + 1, [
+		[melted, "RAN LIKE WATER" if melted > 0.85 else ("RAN WELL ENOUGH" if melted >= 0.5 else "RAN THICK")],
+		[skimmed, "NOT A SPECK" if skimmed > 0.97 else ("SOME SLAG LEFT" if skimmed >= 0.5 else "MOSTLY SLAG")],
+		[float(sound) / PourGame.MOULDS, "%d OF %d SOUND" % [sound, PourGame.MOULDS]],
+		[float(stacked) / maxf(sound, 1.0), "%d OF %d UP" % [stacked, sound]],
+	])
 
 
 func _start_breakout() -> void:
@@ -477,7 +492,7 @@ func _build_clutter() -> void:
 
 func _build_lights() -> void:
 	for spot: Vector3 in [Vector3(-4.6, 0.0, -4.5), Vector3(5.0, 0.0, -4.5), Vector3(4.4, 0.0, -12.5), Vector3(-3.4, 0.0, -17.0), Vector3(4.6, 0.0, -20.5), Vector3(-4.6, 0.0, -25.0), Vector3(4.4, 0.0, -28.5)]:
-		FurnitureKit.pendant_lamp(self, Vector3(spot.x, 9.4, spot.z), 3.0, Color(1.0, 0.74, 0.46), 7.0, 13.0)
+		FurnitureKit.pendant_lamp(self, Vector3(spot.x, 9.4, spot.z), 3.0, Color(1.0, 0.74, 0.46), 7.0, 12.0)
 
 
 # --- People -----------------------------------------------------------------------------------------
