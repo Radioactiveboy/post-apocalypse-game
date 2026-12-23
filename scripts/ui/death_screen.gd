@@ -4,12 +4,15 @@ extends Control
 ## the world drains to a grey, red-vignetted, scanlined feed with a burst of
 ## static, then a gunmetal card flickers in with a glitching FLATLINE, the
 ## last heartbeat running out into a flat trace, what killed you and how long
-## you lasted. After PROMPT_DELAY the "start again" prompt fades in.
+## you lasted. After PROMPT_DELAY the prompts fade in: start again, or
+## load the last save if this run has one.
 ## Call bind() with the player's stats.
 
 ## Seconds after death before the player can start again.
 const PROMPT_DELAY := 1.8
 const FADE_TIME := 1.4
+## Between the choices under the card.
+const OPTION_GAP := 40.0
 const CARD_SIZE := Vector2(560.0, 262.0)
 const CHAMFER := 22.0
 const ECG_H := 44.0
@@ -57,6 +60,8 @@ var _card: Control
 var _prompt: Control
 var _beep: AudioStreamPlayer
 var _shown := false
+## This run has a save to go back to.
+var _can_load := false
 ## Seconds since death, and a free-running clock for flicker.
 var _t := 0.0
 var _clock := 0.0
@@ -114,6 +119,7 @@ func _refresh() -> void:
 		_t = 0.0
 		_cause = _stats.cause_of_death if _stats.cause_of_death != "" else "UNKNOWN"
 		_survived = _format_time(_stats.time_alive)
+		_can_load = SaveGame.latest_of_run() != ""
 		_beep.play()
 	else:
 		_beep.stop()
@@ -239,32 +245,49 @@ func _draw_trace(rect: Rect2) -> void:
 
 
 func _draw_prompt() -> void:
-	var w := _prompt.size.x
-	var key := _interact_key()
-	var key_font := MenuStyle.font(800)
-	var text_font := MenuStyle.font(700, 4)
-	var text := "START AGAIN"
-	var key_w := maxf(30.0, key_font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0)
-	var text_w := text_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var x := (w - key_w - 14.0 - text_w) * 0.5
 	var pulse := 0.5 + 0.5 * sin(_clock * 4.0)
+	var options: Array[PackedStringArray] = [PackedStringArray([_key_for("interact"), "START AGAIN"])]
+	if _can_load:
+		options.append(PackedStringArray([_key_for("load_last_save"), "LOAD LAST SAVE"]))
+	var widths: Array[float] = []
+	var total := OPTION_GAP * (options.size() - 1)
+	for option in options:
+		widths.append(_option_width(option))
+		total += widths[-1]
+	var x := (_prompt.size.x - total) * 0.5
+	for i in options.size():
+		_draw_option(options[i], x, pulse)
+		x += widths[i] + OPTION_GAP
+
+
+func _key_width(key: String) -> float:
+	return maxf(30.0, MenuStyle.font(800).get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0)
+
+
+func _option_width(option: PackedStringArray) -> float:
+	return _key_width(option[0]) + 14.0 + MenuStyle.font(700, 4).get_string_size(option[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+
+
+## A key in a box and what it does.
+func _draw_option(option: PackedStringArray, x: float, pulse: float) -> void:
+	var key_w := _key_width(option[0])
 	var key_rect := Rect2(x, 4, key_w, 30)
 	_prompt.draw_rect(key_rect, Color(MenuStyle.AMBER, 0.12 + 0.12 * pulse))
 	_prompt.draw_rect(key_rect, MenuStyle.AMBER, false, 1.5)
-	_prompt.draw_string(key_font, Vector2(x, 25), key, HORIZONTAL_ALIGNMENT_CENTER, key_w, 15, MenuStyle.AMBER)
-	_prompt.draw_string(text_font, Vector2(x + key_w + 14.0, 25), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+	_prompt.draw_string(MenuStyle.font(800), Vector2(x, 25), option[0], HORIZONTAL_ALIGNMENT_CENTER, key_w, 15, MenuStyle.AMBER)
+	_prompt.draw_string(MenuStyle.font(700, 4), Vector2(x + key_w + 14.0, 25), option[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
 			TEXT_COLOR.lerp(MenuStyle.AMBER, 0.35 * pulse))
 
 
-## The key bound to "interact", as the player would see it on the keyboard.
-static func _interact_key() -> String:
-	for event: InputEvent in InputMap.action_get_events("interact"):
+## The key bound to an action, as the player would see it on the keyboard.
+static func _key_for(action: String) -> String:
+	for event: InputEvent in InputMap.action_get_events(action):
 		if event is InputEventKey:
 			var key := event as InputEventKey
 			if key.physical_keycode != KEY_NONE:
 				return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode))
 			return OS.get_keycode_string(key.keycode)
-	return "E"
+	return "?"
 
 
 static func _format_time(seconds: float) -> String:

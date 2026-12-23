@@ -405,6 +405,7 @@ func _change_scene(scene: String) -> void:
 
 func _on_quit() -> void:
 	GameSettings.save()
+	AutoSave.save_now(get_tree())
 	get_tree().quit()
 
 
