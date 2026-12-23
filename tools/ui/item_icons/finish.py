@@ -24,6 +24,7 @@ ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", 
          "recycled_water", "siphoned_water", "water_jug",
          "hydrasol", "moramend", "vigoril", "numbrel", "renewal_serum", "glim",
          "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots",
+         "miners_helmet", "quilted_jacket", "work_gloves", "plated_trousers",
          "shiv", "lead_pipe", "meat_cleaver", "pipe_wrench", "nail_bat", "scaffold_pole"]
 NAMES = {
     "glim": "Glim",
@@ -77,6 +78,10 @@ NAMES = {
     "patched_trousers": "Patched trousers",
     "scrap_pauldron": "Shoulder plate",
     "hobnail_boots": "Hobnail boots",
+    "miners_helmet": "Miner's helmet",
+    "quilted_jacket": "Quilted jacket",
+    "work_gloves": "Rigger's gloves",
+    "plated_trousers": "Plated trousers",
     "shiv": "Shiv",
     "lead_pipe": "Lead pipe",
     "meat_cleaver": "Meat cleaver",

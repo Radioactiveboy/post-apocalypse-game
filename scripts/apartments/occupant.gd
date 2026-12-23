@@ -85,7 +85,7 @@ const KINDS := {
 		"examine": "Built like a cargo loader and about as friendly. Forearms like pistons, a union tattoo gone green with age, knuckles scarred white. He's between you and the door and he's not moving.",
 		"body": "Dagan Korven of the Dock 7 Loaders, laid out on his own floor. Took a lot to put him down.",
 		"loot": {"imperial_kin": 18, "scrap": 1, "lockpick": 1},
-		"wear": {"hands": "knuckle_wraps", "feet": "hobnail_boots"},
+		"wear": {"hands": "work_gloves", "feet": "hobnail_boots"},
 		"bribe": 0,
 		"lines": {
 			"break_in": ["You picked the wrong door.", "In MY home? You're dead."],
@@ -140,7 +140,7 @@ const KINDS := {
 		"examine": "Grey, heavy, and straight-backed as a rifle. A regimental tattoo on one forearm, a scar from ear to collar. He's taken a boxer's stance without thinking about it, chin tucked, eyes on your hands.",
 		"body": "Sergeant Hollan, retired, face down under his own regiment's banner. Thirty years in the Guard and it was a burglar in his own flat.",
 		"loot": {"imperial_kin": 12, "medkit": 1},
-		"wear": {"feet": "hobnail_boots"},
+		"wear": {"torso": "quilted_jacket", "feet": "hobnail_boots"},
 		"bribe": 0,
 		"lines": {
 			"break_in": ["Intruder. Right. Come on then.", "Wrong flat, citizen. Wrong man."],

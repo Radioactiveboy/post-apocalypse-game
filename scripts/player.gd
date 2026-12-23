@@ -252,7 +252,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed("jump") and not stats.dead and not input_locked and stats.use_stamina(JUMP_STAMINA):
+	elif Input.is_action_just_pressed("jump") and not stats.dead and not input_locked and stats.use_stamina(JUMP_STAMINA * Armour.stamina_scale(equipment)):
 		velocity.y = JUMP_VELOCITY
 
 	var input := Vector2.ZERO
@@ -266,7 +266,7 @@ func _physics_process(delta: float) -> void:
 	var punching := _fists.is_swinging()
 	var sprinting := moving and not input_locked and not punching and Input.is_action_pressed("sprint") and stats.can_sprint()
 	if sprinting:
-		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * delta)
+		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * Armour.stamina_scale(equipment) * delta)
 	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
 	speed *= 1.0 + progression.bonus("agility")
 	if punching:
@@ -364,6 +364,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if stats.dead:
 		return
 	damage *= (1.0 - progression.bonus("toughness")) * stats.boost_scale("hurt")
+	damage *= Armour.let_through(equipment, attacker)
 	stats.damage(damage)
 	direction.y = 0.0
 	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
