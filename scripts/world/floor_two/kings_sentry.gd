@@ -90,10 +90,12 @@ func sees_player() -> bool:
 		return false
 	var way := _flat(_player.global_position - global_position)
 	var distance := way.length()
-	if distance > SIGHT or absf(_player.global_position.y - global_position.y) > 2.5:
+	# Creeping about, you have to be that much nearer.
+	var noticed := Crouch.visibility(_player)
+	if distance > SIGHT * noticed or absf(_player.global_position.y - global_position.y) > 2.5:
 		return false
 	var facing := -_model.global_basis.z
-	if distance > EARSHOT and facing.dot(way / maxf(distance, 0.01)) < 0.1:
+	if distance > EARSHOT * noticed and facing.dot(way / maxf(distance, 0.01)) < 0.1:
 		return false
 	return _can_see_player()
 

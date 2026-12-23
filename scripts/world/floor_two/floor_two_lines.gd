@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## Flags: kings_still_pass lets you into the distillery (KingsCrew.PASS_FLAG)
 ## and is lost by fighting; kings_two_liked follows your standing with the
-## Kings; met_the_king is set by your first audience.
+## Kings; kings_rep is Brask's (KingsTrialQuest); met_the_king is set by your first audience.
 
 const CONVERSATIONS := {
 	# Slate, on the distillery's gate.
@@ -26,8 +26,9 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "Well?",
 			"choices": [
-				{"text": "The Kings know my face by now.", "next": "liked", "if": "kings_two_liked", "unless": "kings_still_pass"},
-				{"text": "Maybe this is on your list.", "next": "bribed", "cost": {"imperial_kin": 60}, "unless": ["kings_still_pass", "kings_two_liked"]},
+				{"text": "The Kings know my face by now.", "next": "liked", "if": "kings_two_liked", "unless": ["kings_still_pass", "kings_rep"]},
+				{"text": "I'm a Rep. Brask gave me the rag.", "next": "rep", "if": "kings_rep", "unless": "kings_still_pass"},
+				{"text": "Maybe this is on your list.", "next": "bribed", "cost": {"imperial_kin": 60}, "unless": ["kings_still_pass", "kings_two_liked", "kings_rep"]},
 				{"text": "What do I have to do to get in?", "next": "how", "unless": "kings_still_pass"},
 				{"text": "What's in there?", "next": "inside"},
 				{"text": "What's he like?", "next": "king"},
@@ -38,6 +39,11 @@ const CONVERSATIONS := {
 		},
 		"liked": {
 			"text": "Yeah. Yeah, Brask said. You go and get things and then you come BACK with them. Go on, then. King likes that. Hardly anybody does the second bit.",
+			"set": "kings_still_pass",
+			"choices_from": "menu",
+		},
+		"rep": {
+			"text": "Red rag! You're the one who put Eleventy down! He told me himself, he was dead proud. In you go, Rep. That's on the list. That's always on the list.",
 			"set": "kings_still_pass",
 			"choices_from": "menu",
 		},
@@ -90,7 +96,8 @@ const CONVERSATIONS := {
 				{"text": "Who are you?", "next": "who"},
 				{"text": "I thought the King sat up on three.", "next": "three"},
 				{"text": "What is all this?", "next": "still"},
-				{"text": "I want to work for the Kings.", "next": "work"},
+				{"text": "I want to work for the Kings.", "next": "work", "unless": "kings_rep"},
+				{"text": "Brask made me a Rep.", "next": "rep", "if": "kings_rep"},
 				{"text": "What does Kronos do to you?", "next": "kronos"},
 				{"text": "You've got half these people hooked and lying on the floor.", "next": "floor"},
 				{"text": "I'll leave you to it.", "next": "bye"},
@@ -115,6 +122,10 @@ const CONVERSATIONS := {
 		},
 		"work": {
 			"text": "Brask says who's in. I say who stays. Go down the gym, do what he tells you, bleed where he points. If I hear your name twice I'll try to keep hold of it.",
+			"choices_from": "menu",
+		},
+		"rep": {
+			"text": "I know. I heard your name twice, so I had it written on my hand. ...It's washed off. But it was there! Lift. Eat. Hit who Brask says. One day you'll have a floor, and you'll find out what it weighs.",
 			"choices_from": "menu",
 		},
 		"kronos": {

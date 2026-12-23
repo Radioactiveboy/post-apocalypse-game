@@ -18,6 +18,9 @@ const FACES: Array = [
 	[Vector3.FORWARD, Vector3.LEFT, Vector3.UP],
 ]
 const CYLINDER_SIDES := 12
+## Bodies in this group are solid to walk into but the camera passes through
+## them: things out in the open that are only just as tall as the camera.
+const CAMERA_IGNORES := "camera_ignores"
 
 ## Material -> SurfaceTool.
 var _tools: Dictionary = {}

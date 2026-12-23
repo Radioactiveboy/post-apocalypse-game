@@ -80,6 +80,20 @@ static func latest_slot() -> String:
 	return best
 
 
+## The slot this run was last saved to that can be loaded, or "".
+static func latest_of_run() -> String:
+	var best := ""
+	var best_time := -1.0
+	for slot: String in [AUTO_SLOT] + SLOTS:
+		var info := summary(slot)
+		if info.is_empty() or info.has("broken") or int(info.get("run", 0)) != run_id:
+			continue
+		if float(info.get("time", 0.0)) > best_time:
+			best_time = float(info.get("time", 0.0))
+			best = slot
+	return best
+
+
 static func delete(slot: String) -> void:
 	if FileAccess.file_exists(path_of(slot)):
 		DirAccess.remove_absolute(path_of(slot))
@@ -105,9 +119,10 @@ static func blocked_reason(tree: SceneTree) -> String:
 		if enemy.has_method("is_engaged") and enemy.call("is_engaged"):
 			return "You can't save in the middle of a fight"
 	for person in tree.get_nodes_in_group(Nameplates.GROUP):
-		if person.has_method("is_engaged"):
-			continue  # Asked above; is_fighting() is also true of one who's down.
-		if person.has_method("is_fighting") and person.call("is_fighting"):
+		# is_fighting() is also true of somebody who's down, asleep, walking back
+		# to his post or fighting someone else, so is_engaged() comes first.
+		var asked := "is_engaged" if person.has_method("is_engaged") else "is_fighting"
+		if person.has_method(asked) and person.call(asked):
 			return "You can't save in the middle of a fight"
 	return ""
 
