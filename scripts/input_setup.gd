@@ -10,6 +10,9 @@ const KEY_ACTIONS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE],
 	"sprint": [KEY_SHIFT],
+	# Not Ctrl: on the web, Ctrl+W while creeping forward shuts the tab.
+	"crouch": [KEY_C],
+	"dodge": [KEY_Q],
 	"interact": [KEY_E],
 	"use_food": [KEY_1],
 	"use_water": [KEY_2],
@@ -37,6 +40,8 @@ const MOUSE_ACTIONS := {
 	"attack": [MOUSE_BUTTON_LEFT],
 	# With a gun in hand (Gun).
 	"aim": [MOUSE_BUTTON_RIGHT],
+	# With anything else.
+	"block": [MOUSE_BUTTON_RIGHT],
 }
 
 

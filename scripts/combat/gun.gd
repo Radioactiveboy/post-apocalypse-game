@@ -33,6 +33,7 @@ const BUFFER_TIME := 0.3
 ## The world and people, and those who fight (Thug).
 const HIT_MASK := 3
 const SHOULDER := 1.45
+const CROUCHED_SHOULDER := 0.98
 const BLOOM_MAX := 4.0
 const BLOOM_SETTLE := 7.0
 
@@ -137,7 +138,7 @@ func spread() -> float:
 ## Where the end of the barrel is.
 func muzzle() -> Vector3:
 	var held := _find_model()
-	return held.global_transform * (_def["muzzle"] as Vector3) if held else _player.global_position + Vector3.UP * SHOULDER
+	return held.global_transform * (_def["muzzle"] as Vector3) if held else _shoulder()
 
 
 ## A click of the trigger. False if there's nothing to shoot with, in it or
@@ -217,7 +218,7 @@ func _physics_process(delta: float) -> void:
 	if _arms:
 		_arms.hold = move_toward(_arms.hold, 1.0 if ready_to_fire else 0.0, delta / 0.15)
 		_arms.raise = _raise if not is_reloading() else maxf(_raise, 0.55)
-		_arms.aim = _aim_point() - (_player.global_position + Vector3.UP * SHOULDER)
+		_arms.aim = _aim_point() - _shoulder()
 		_arms.reloading = reload_progress() if is_reloading() else -1.0
 		_left_hand.influence = _arms.hold * (1.0 if float(_def["stock"]) > 0.0 else _arms.raise)
 		_left_hand.active = _left_hand.influence > 0.0
@@ -278,7 +279,7 @@ func _work_pump() -> void:
 ## Where a shot starts and which way it goes, up to `off` degrees out: from
 ## the shoulder to whatever's under the middle of the screen.
 func _sight(off: float) -> Array[Vector3]:
-	var from := _player.global_position + Vector3.UP * SHOULDER
+	var from := _shoulder()
 	var way := (_aim_point() - from).normalized()
 	if off > 0.0:
 		var side := way.cross(Vector3.UP).normalized()
@@ -287,12 +288,16 @@ func _sight(off: float) -> Array[Vector3]:
 	return [from, way.normalized()]
 
 
+func _shoulder() -> Vector3:
+	return _player.global_position + Vector3.UP * (CROUCHED_SHOULDER if Crouch.is_crouching(_player) else SHOULDER)
+
+
 ## What the middle of the screen is on, ignoring anything between the camera
 ## and the survivor.
 func _aim_point() -> Vector3:
 	var look := -_camera.global_basis.z
 	var eye := _camera.global_position
-	var abreast := maxf((_player.global_position + Vector3.UP * SHOULDER - eye).dot(look), 0.0) + 0.3
+	var abreast := maxf((_shoulder() - eye).dot(look), 0.0) + 0.3
 	var hit := _trace(eye + look * abreast, look, 80.0)
 	return hit.get("position", eye + look * 80.0)
 
