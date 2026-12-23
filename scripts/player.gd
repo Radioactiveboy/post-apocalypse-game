@@ -167,6 +167,10 @@ func _build_body() -> void:
 	stats.stim_changed.connect(func(active: bool) -> void:
 		message.emit("Kronos floods your veins. Your fists feel like hammers." if active else "The Kronos wears off. Your mouth's dry and your hands won't stop shaking."))
 
+	stats.queasy.connect(func() -> void:
+		_vocals.hurt()
+		message.emit("Your stomach turns right over. That wasn't only water."))
+
 	var gear := GearVisuals.new()
 	gear.name = "Gear"
 	add_child(gear)

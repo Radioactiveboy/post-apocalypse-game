@@ -73,6 +73,14 @@ static func build_visual(item_id: String) -> Node3D:
 			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			material.albedo_color.a = 0.75
 			mesh = bottle
+		"recycled_water", "siphoned_water", "barley_tea", "water_jug":
+			var glass := CylinderMesh.new()
+			var jug := item_id == "water_jug"
+			glass.top_radius = 0.09 if jug else 0.03
+			glass.bottom_radius = 0.12 if jug else 0.06
+			glass.height = 0.34 if jug else 0.3
+			material.roughness = 0.15
+			mesh = glass
 		"medkit":
 			var box := BoxMesh.new()
 			box.size = Vector3(0.35, 0.18, 0.25)

@@ -11,6 +11,8 @@ extends RefCounted
 ## a medicine that works for a while: {seconds, and any of mend (health a
 ## second), hurt (scale on damage taken), wind (scale on stamina recovery)},
 ## see SurvivalStats.add_boost(). "effect" says what that does in a tooltip.
+## "foul" is the chance, 0 to 1, that it turns your stomach
+## (SurvivalStats.upset_stomach()).
 ## "booze" is how many drinks it counts as (SurvivalStats.drunk).
 ## "tool" marks something that's used without being used up, and "fits"
 ## something that goes into another item (its id); Player.use_slot() handles
@@ -41,6 +43,11 @@ const DEFS := {
 	# Taken away from the Baseline Boozer.
 	"draft_bottle": {"name": "Bottled Baseline", "drink": 20.0, "booze": 1.0, "color": Color(0.5, 0.28, 0.1), "weight": 0.6, "value": 3, "stack": 6, "short": "Draft", "description": "Baseline Draft in brown glass with a crimped cap, bottled by Goro in the back. The label gives the altitude instead of the strength."},
 	"shochu": {"name": "Foundry shochu", "heal": 12.0, "drink": -10.0, "booze": 2.5, "color": Color(0.8, 0.5, 0.15), "weight": 0.5, "value": 6, "stack": 4, "short": "Shochu", "description": "Still-run spirit in a reagent flask, stoppered with a rag. The label is hand-brushed. Takes the edge off a cracked rib, and the enamel off a sink."},
+	# From Nigori Mizu (NigoriMizu): cheaper than a clean bottle, and worse.
+	"recycled_water": {"name": "Cloudy water", "drink": 30.0, "foul": 0.25, "color": Color(0.42, 0.4, 0.2), "weight": 0.5, "value": 1, "stack": 5, "short": "Cloudy", "description": "Recycled water in a bottle that's been several other bottles. Things turn over in it, slowly. The label says 再生, reborn, which is one word for it."},
+	"siphoned_water": {"name": "Siphoned water", "drink": 40.0, "foul": 0.08, "color": Color(0.4, 0.62, 0.6), "weight": 0.5, "value": 2, "stack": 5, "short": "Siphon", "description": "Drawn off somebody else's main through a rubber hose, and it tastes of both. Nearly clear, if you're quick."},
+	"barley_tea": {"name": "Barley tea", "drink": 35.0, "eat": 5.0, "color": Color(0.6, 0.34, 0.1), "weight": 0.5, "value": 3, "stack": 5, "short": "Tea", "description": "Mugicha: burnt barley in water that's actually been boiled. Brown on purpose, for once."},
+	"water_jug": {"name": "Big water jug", "drink": 100.0, "foul": 0.08, "color": Color(0.3, 0.5, 0.6), "weight": 4.0, "value": 4, "stack": 2, "short": "Jug", "description": "Four litres off the siphon in a blue plastic jug with a rope handle. Drink it all at once or don't start."},
 	"bandage_roll": {"name": "Bandage roll", "heal": 15.0, "color": Color(0.85, 0.82, 0.72), "weight": 0.1, "value": 5, "stack": 5, "short": "Band", "description": "A roll of grey gauze, sealed in waxed paper. Probably clean."},
 	"wrist_chrono": {"name": "Wrist chrono", "color": Color(0.75, 0.62, 0.35), "weight": 0.1, "value": 28, "stack": 1, "short": "Chrono", "description": "A wind-up chrono on a cracked leather strap, brass gone green at the edges. Still keeps shift time."},
 	"data_slate": {"name": "Cracked data-slate", "color": Color(0.3, 0.45, 0.4), "weight": 0.6, "value": 12, "stack": 1, "short": "Slate", "description": "A hand-held slate with a spidered screen. It still boots, to a lock screen in someone else's name."},
@@ -135,6 +142,8 @@ static func describe(id: String) -> String:
 		lines.append("Water %+d" % int(def["drink"]))
 	if def.has("heal"):
 		lines.append("Health +%d" % int(def["heal"]))
+	if def.has("foul"):
+		lines.append("Might turn your stomach" if float(def["foul"]) >= 0.2 else "Probably won't turn your stomach")
 	if def.has("booze"):
 		lines.append("Strong stuff" if float(def["booze"]) >= 2.0 else "Alcoholic")
 	if def.has("stim"):
@@ -168,3 +177,5 @@ static func apply(id: String, stats: SurvivalStats) -> void:
 		stats.add_boost(id, def["boost"])
 	if def.has("booze"):
 		stats.booze(def["booze"])
+	if def.has("foul") and randf() < float(def["foul"]):
+		stats.upset_stomach()

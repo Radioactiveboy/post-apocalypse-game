@@ -8,6 +8,8 @@ signal changed
 signal died
 ## A stim (Kronos) kicked in, or wore off.
 signal stim_changed(active: bool)
+## Something you drank has turned on you.
+signal queasy
 
 const MAX_VALUE := 100.0
 const HUNGER_PER_SECOND := 100.0 / (20.0 * 60.0)  # Empty after 20 minutes.
@@ -20,6 +22,10 @@ const STAMINA_REGEN_DELAY := 1.0
 ## Drink wears off this fast (see `drunk`), and there's only so drunk you can get.
 const SOBER_PER_SECOND := 1.0 / 80.0
 const MAX_DRUNK := 8.0
+## What bad water takes out of you: health (never your last), food and breath.
+const QUEASY_HEALTH := 6.0
+const QUEASY_HUNGER := 6.0
+const QUEASY_STAMINA := 50.0
 const EXHAUSTED_RECOVER := 25.0  # Stamina needed to sprint again after running out.
 
 var health := MAX_VALUE
@@ -177,6 +183,17 @@ func drink(amount: float) -> void:
 func booze(amount: float) -> void:
 	drunk = clampf(drunk + amount, 0.0, MAX_DRUNK)
 	changed.emit()
+
+
+## Bad water (Items "foul"): cramps, and lunch wasted.
+func upset_stomach() -> void:
+	if dead:
+		return
+	health = minf(health, maxf(health - QUEASY_HEALTH, 1.0))
+	hunger = maxf(hunger - QUEASY_HUNGER, 0.0)
+	stamina = maxf(stamina - QUEASY_STAMINA, 0.0)
+	changed.emit()
+	queasy.emit()
 
 
 func heal(amount: float) -> void:

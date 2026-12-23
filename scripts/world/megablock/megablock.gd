@@ -56,7 +56,7 @@ const SIDE_NAMES: Array[String] = ["SOUTH", "EAST", "NORTH", "WEST"]
 ## [title, colour, lit]. Read in side order, skipping the hall slots.
 const SHOP_SIGNS: Array = [
 	["DAG-MART", Color(1.0, 0.65, 0.2), true], ["SYNTH NOODLE", Color(1.0, 0.3, 0.5), true], ["PAWN & CREDIT", Color(1.0, 0.75, 0.2), false],
-	["TATTOO", Color(0.8, 0.3, 1.0), false], ["WATER CREDITS", Color(0.3, 0.6, 1.0), true], ["SCRAP BUY", Color(1.0, 0.5, 0.15), false],
+	["TATTOO", Color(0.8, 0.3, 1.0), false], ["NIGORI MIZU", Color(0.3, 0.6, 1.0), true], ["SCRAP BUY", Color(1.0, 0.5, 0.15), false],
 	["AUGMETIC REPAIRS", Color(0.3, 1.0, 0.6), true], ["FILTER MASKS", Color(0.9, 0.9, 0.3), false], ["RATION DEPOT 7", Color(1.0, 0.6, 0.2), true],
 	["BONE SETTER", Color(1.0, 0.25, 0.2), false], ["LUCKY 9 BAR", Color(1.0, 0.2, 0.6), true], ["VOX & CABLE", Color(0.3, 0.8, 1.0), false],
 	["STIMS", Color(0.4, 1.0, 0.3), true], ["HAB SUPPLY", Color(1.0, 0.8, 0.5), false], ["SLEEP PODS", Color(0.5, 0.5, 1.0), true],
@@ -69,7 +69,6 @@ const SHOP_SIGNS: Array = [
 ## Units that can be opened, by side and slot, with what's left inside.
 const OPEN_SHOPS := {
 	Vector2i(0, 1): {"interior": "counter", "stash": {"canned_food": 1, "water": 1}},
-	Vector2i(0, 6): {"interior": "workshop", "stash": {"scrap": 3, "pipe_wrench": 1}},
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
 	Vector2i(1, 5): {"interior": "counter", "stash": {}},
 	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
@@ -271,6 +270,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 				pharmacy.position = Vector3(MoramiPharmacy.center_x(), 0.0, SHOP_FRONT)
 				root.add_child(pharmacy)
 			continue
+		if NigoriMizu.takes_slot(side, slot):
+			var water := NigoriMizu.new()
+			water.name = "NigoriMizu"
+			water.position = Vector3(NigoriMizu.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(water)
+			continue
 		if BoozerFront.takes_slot(side, slot):
 			var boozer := BoozerFront.new()
 			boozer.name = "BaselineBoozer"
@@ -434,6 +439,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor under Arata's shutter.
 		if side == ArataDenki.SIDE and absf(spot.x - ArataDenki.center_x()) < 4.6:
 			continue
+		# Nor where Shimizu keeps his drums and basin.
+		if side == NigoriMizu.SIDE and absf(spot.x - NigoriMizu.center_x()) < 4.6:
+			continue
 		# Morami has its front swept.
 		if MoramiPharmacy.keeps_clear(side, spot.x, 1.2):
 			continue
@@ -502,7 +510,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -516,10 +524,12 @@ func _tag_spots(side: int) -> Array[Vector3]:
 	return spots
 
 
-## True if a tall shop sign (the Boozer's, Arata Denki's) covers the wall at
+## True if a tall shop sign (the Boozer's, Nigori Mizu's, Arata Denki's) covers the wall at
 ## `px` along a side, or comes within `margin` metres of it.
 func _behind_sign(side: int, px: float, margin: float) -> bool:
 	if side == BoozerFront.SIDE and absf(px - BoozerFront.center_x()) < SLOT_WIDTH / 2.0 + margin:
+		return true
+	if side == NigoriMizu.SIDE and absf(px - NigoriMizu.center_x()) < SLOT_WIDTH / 2.0 + margin:
 		return true
 	return side == ArataDenki.SIDE and absf(px - ArataDenki.center_x()) < SLOT_WIDTH / 2.0 + margin
 
