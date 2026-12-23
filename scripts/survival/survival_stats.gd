@@ -12,6 +12,8 @@ signal died
 signal stim_changed(active: bool)
 ## Something you drank has turned on you.
 signal queasy
+## Beaten to the floor while knockout_only.
+signal knocked_out
 
 const MAX_VALUE := 100.0
 ## Per game hour (see HiveClock): from full, five days of food and three of water.
@@ -56,6 +58,9 @@ var dead := false
 ## False for characters that don't eat or drink (such as enemies): hunger and
 ## thirst stay put and health doesn't regenerate on its own.
 var has_needs := true
+## A fight with rules (KingsBout): blows stop at the last point of health and
+## knock you out instead of killing you.
+var knockout_only := false
 ## Seconds alive since the last spawn, and seconds since dying.
 var time_alive := 0.0
 var time_dead := 0.0
@@ -253,10 +258,19 @@ func heal(amount: float) -> void:
 func damage(amount: float) -> void:
 	if dead:
 		return
-	health = maxf(health - amount, 0.0)
+	health = maxf(health - amount, minf(health, 1.0) if knockout_only else 0.0)
 	changed.emit()
+	if knockout_only and health <= 1.0:
+		knocked_out.emit()
 	if health <= 0.0:
 		_die("BLUNT TRAUMA")
+
+
+## Stamina back to full.
+func catch_breath() -> void:
+	stamina = MAX_VALUE
+	exhausted = false
+	changed.emit()
 
 
 ## A sleep's over (PodSleep): leaves health, hunger and thirst where it says,
@@ -293,6 +307,7 @@ func reset() -> void:
 	drunk = 0.0
 	exhausted = false
 	dead = false
+	knockout_only = false
 	stim_left = 0.0
 	boosts.clear()
 	time_alive = 0.0

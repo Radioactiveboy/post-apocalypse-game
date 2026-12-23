@@ -295,7 +295,29 @@ and armoured glass. Talk to him through the grille and he refuses to pay;
 pick the deadlock on his booth door (`BoothDoor`, using the flats'
 `DoorMenu`) and he comes out swinging (`LaundretteKeeper`). Beat him down
 and he gives up and hands over the takings. Bring them to Brask for two
-doses of Kronos, better standing with the Kings, and a "come back soon".
+doses of Kronos, better standing with the Kings, and an offer.
+
+## A place in the Kings
+
+With Fenn's money home, Brask asks if you want in. Say yes and **A place in
+the Kings** starts (`scripts/story/kings_trial_quest.gd`): a matched fight in
+the gym's end pit against Eleventy, a Rep on your own level
+(`scripts/combat/pit_fighter.gd`, the thug's fighting brain). Tell him you're
+ready and the gym gathers round, there's a count and a bell
+(`scripts/world/kings_bout.gd`). Both of you start fresh, fists only (a
+weapon's held for you till it's over), and there's no leaving. Below 45%
+health he goes for a pin of Kronos: hit him while it's out and he drops it,
+or he hits harder for twelve seconds and then crashes, too winded to punch.
+
+Nobody dies in the pit. Lose and you come round in front of Brask with
+everything you had, sore, and can go again (`SurvivalStats.knockout_only`).
+Win and see Brask: he makes you a Rep (the `kings_rep` flag), with 40 Kin, a
+red rag, better standing and the pits open to you, ready for what comes next.
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/kings/check.gd   # or with shots=, see the script
+/tmp/venv/bin/python tools/audio/event_sounds.py assets/audio/events crowd_cheer pit_bell
+```
 
 **Kronos** (`kronos` in `items.gd`) is the Kings' combat stim: for two
 minutes punches hit half again as hard and cost half the stamina, stamina

@@ -45,7 +45,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES]:
+	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
@@ -80,6 +80,8 @@ func _run() -> void:
 		if drives:
 			_check(OreDrives.todays_seed() == 4321 and drives.seams[0].is_mined and not drives.seams[1].is_mined and drives.seams[2].is_mined, "the ore drives are as they were left")
 			_check(DagboreShift.mined() == 3, "the tally's kept")
+		if area == KingsGym.AREA:
+			_check(player.quests.stage("kings_trial") == "report" and DialogueState.has_flag("kings_trial_won"), "Eleventy's still beaten")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
 		loader.leave()
@@ -233,6 +235,8 @@ func _play(main: Node) -> void:
 	player.quests.start("get_home")
 	player.quests.set_stage("kings_cut", "done")
 	player.quests.set_stage("bad_wiring", "rewire")
+	player.quests.set_stage("kings_trial", "report")
+	DialogueState.set_flag("kings_trial_won")
 	DialogueState.set_flag("pods_job")
 	DialogueState.set_flag("pods_rats_dead")
 	DialogueState.set_flag(KingsToll.PAID_FLAG)

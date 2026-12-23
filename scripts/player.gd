@@ -435,6 +435,13 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	hurt.emit(damage)
 
 
+## Knocked out cold, but not dead (KingsBout).
+func go_down() -> void:
+	_fists.cancel()
+	_model.play_action("death")
+	_vocals.death()
+
+
 ## Something heavy landed nearby: the camera jolts, `times` as hard as a punch.
 func shake(times := 1.0) -> void:
 	_shake_left = maxf(_shake_left, SHAKE_TIME * times)
