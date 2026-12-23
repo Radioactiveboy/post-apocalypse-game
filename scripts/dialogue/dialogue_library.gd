@@ -1005,7 +1005,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"what": {
-			"text": "Records. Tithes, deaths, conscriptions, relocations, denunciations. Every soul in Kessar-9 is a line in a ledger, and every ledger must balance. When it doesn't, someone sits in a pod until it does.",
+			"text": "Records. Tithes, deaths, conscriptions, relocations, denunciations. Every soul in Happy Heights is a line in a ledger, and every ledger must balance. When it doesn't, someone sits in a pod until it does.",
 			"choices_from": "menu",
 		},
 		"kin": {

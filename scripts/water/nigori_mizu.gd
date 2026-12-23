@@ -154,6 +154,9 @@ func _ready() -> void:
 		var batch := MeshBatch.new()
 		(part[1] as Callable).call(batch)
 		batch.build(self, part[0])
+	# The stacked drums and the basin stand out on the concourse, and the top
+	# drum is right at the height the camera follows at.
+	get_node("StreetCollision").add_to_group(MeshBatch.CAMERA_IGNORES)
 	_build_glass()
 	_build_filth()
 	_build_eel()

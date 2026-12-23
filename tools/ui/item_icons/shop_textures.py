@@ -141,7 +141,7 @@ def chrono_dial(path: str) -> None:
         a = n / 12 * math.tau
         t = text_block(str(n), 80, (40, 32, 22, 255), 0.85, 800)
         img.alpha_composite(t, (int(c + math.sin(a) * 340 - t.width / 2), int(c - math.cos(a) * 340 - t.height / 2)))
-    brand = text_block("KESSAR", 40, (110, 30, 24, 255), 0.9, 800)
+    brand = text_block("DAGBORE", 40, (110, 30, 24, 255), 0.9, 800)
     img.alpha_composite(brand, (int(c - brand.width / 2), 300))
     sub = text_block("SHIFT-GRADE", 26, (70, 56, 36, 255), 0.9, 700)
     img.alpha_composite(sub, (int(c - sub.width / 2), 640))
