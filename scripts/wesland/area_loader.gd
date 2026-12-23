@@ -8,8 +8,8 @@ extends Node
 ##
 ## Areas: "megablock" (the ground floor, see Megablock), "wesland" (the
 ## Wesland Working Terminus, see WeslandTerminus), "kings_gym" (the
-## Kronos Kings' gym on Floor 2, see KingsGym), "floor_two" (the Floor 2
-## gallery, up the Kings' stair, see FloorTwo), "laundrette" (Fenn's Wash &
+## Kronos Kings' gym on Floor 2, see KingsGym), "floor_two" (Floor 2:
+## the gallery and the Kings' quarter, up their stair, see FloorTwo), "laundrette" (Fenn's Wash &
 ## Fold on Floor 1, see Laundrette), "baseline_boozer" (the bar on the south
 ## concourse, see BaselineBoozer), "boozer_toilets" (out the back of it, see
 ## BoozerToilets), "dagbore_depot" and "shaft_7" (out through the transit

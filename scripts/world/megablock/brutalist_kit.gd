@@ -87,7 +87,7 @@ static func sandbags(batch: MeshBatch, from: Vector3, to: Vector3, rows := 3, so
 			var x := offset + bag.x * (i + 0.5)
 			var pos := from + dir * x + Vector3.UP * (bag.y * (row + 0.5))
 			var squash := Basis(Vector3.UP, 0.08 * sin(float(i * 7 + row * 3)))
-			batch.box(cloth, Vector3(bag.x - 0.03, bag.y, bag.z - 0.04 * float((i + row) % 2)), Transform3D(basis * squash, pos), false)
+			batch.bevel_box(cloth, Vector3(bag.x - 0.01, bag.y + 0.02, bag.z - 0.04 * float((i + row) % 2)), Transform3D(basis * squash, pos), 0.065, false)
 	if solid:
 		batch.add_solid(Vector3(length, bag.y * rows, bag.z), Transform3D(basis, from + dir * length / 2.0 + Vector3.UP * bag.y * rows / 2.0))
 

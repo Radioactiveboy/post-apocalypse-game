@@ -28,7 +28,8 @@ builds anything, the player is restored next, and once the level is up
 - **Something about the survivor**: `save_state()` and `load_state()` in `player.gd`.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
-  (it's rebuilt on each visit), so keep what lasts in static state.
+  (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`
+  does it for all its boxes and guards at once, from their own `save_state()`.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 
 Not saved: where townsfolk are, who else is asleep in the pods, the night

@@ -247,6 +247,22 @@ month: right now, the Kronos Kings.
   Kings' turf: their crown is sprayed by the stair door. Up the stair is their gym, the block's old **Happy
   Heights Wellness Centre**: a recessed sports hall whose basketball court
   has been dug into fighting pits. **Brask**, the Crown of Floor 2, runs it.
+- Round the Floor 2 gallery, six flats on the north side have been knocked
+  into one **barrack**: Kings' bunks, a weights corner, a hole blown through
+  the ceiling, and the block's Kronos junkies on mattresses by the breach.
+  **Ounce** hands out pins there at six. Behind it, back corridors run past
+  seven flats the Kings keep an eye on: a room for sleeping it off (2-20), a pin
+  store, the counting room of **Tally**, the bookkeeper, a Crown's flat, the
+  mess, one burned out, and 2-21, where **Osk Tamm**, who made the
+  distillery's casks, has lived for forty-four years and won't leave.
+- On the east side is the old **Happy Heights Distilling Co.**, which made
+  whisky for the top floors. **Maximus Vell**, the King, holds court in it on
+  a throne of weight plates. **Doc Pell**, a chemist the corporation retired,
+  cooks Kronos there in the old copper and four small labs, for the
+  ground floor, 1 and 2.
+- The stair to **Floor 3**, on the south side, is barricaded with whatever
+  came to hand. Things go bang above it. Tannis, the Crown the King sent up
+  to hold three, went with nine Kings and has four left.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
@@ -257,10 +273,11 @@ Medicae, Chapel of the Shard.
 
 ### The Kronos Kings
 
-The gang running Happy Heights' lower floors, from the ground-floor concourses
-up to floor 3. Hulking, stim-pumped and not very bright, they operate out of
-a huge gymnasium they have taken over on **floor 2**, the block's old
-corporate wellness centre.
+The gang running Happy Heights' lower floors: the ground-floor concourses,
+floor 1 and floor 2. Hulking, stim-pumped and not very bright, they operate
+out of **floor 2**, where they have a huge gymnasium (the block's old
+corporate wellness centre), a barrack and the King's distillery. They say
+floor 3 is theirs too. Somebody up there disagrees.
 
 - **Kronos**, the drug they are named after, is a glowing amber endurance
   and strength stimulant, once a corporate formula for keeping crystal-mine

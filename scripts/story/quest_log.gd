@@ -46,7 +46,7 @@ const QUESTS := {
 				"id": "keep_climbing",
 				"objective": "Keep climbing to Floor 15",
 				"place": "First floor gallery",
-				"text": "Made it off the ground floor. Fourteen more to go, and everything up to floor three is Kings country.\n\nKeep moving, keep your head down and find the next stair. The family's waiting.",
+				"text": "Made it off the ground floor. Fourteen more to go, and everything up to floor two is Kings country. Nobody down here agrees whose floor three is.\n\nKeep moving, keep your head down and find the next stair. The family's waiting.",
 			},
 		],
 	},
