@@ -3,9 +3,8 @@ extends RefCounted
 ## What townsfolk go out and do on their daily rounds (NpcDay says who and
 ## when, NpcRoutine does the walking): a bowl of noodles at Ozzo's, selling
 ## what they've found or buying odds and ends at Grue's, something from the
-## Ration-Mat in his lobby, cells and fuses at Arata Denki, something
-## wet at Nigori Mizu, a drawer at
-## Crake's Sleep Pods.
+## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
+## at Fuku-Man, something wet at Nigori Mizu, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -52,6 +51,11 @@ const DEFS := {
 		"task": "water_counter", "place": "water", "keeper": "shimizu", "trader": "water",
 		"buy": ["recycled_water", "siphoned_water"], "take": "bag",
 		"ask": ["One cloudy. Not from the bottom.", "Two Kin for the siphoned? It was free when it was Morami's.", "Is that an eel?", "Same as yesterday. No, not that one."],
+	},
+	"buy_buns": {
+		"task": "buns_counter", "place": "buns", "keeper": "fukuda", "trader": "buns",
+		"buy": ["steamed_bun", "steamed_bun", "rice_ball", "grilled_skewer", "barley_tea"], "take": "bag",
+		"ask": ["Two buns. Lucky ones.", "What's the surprise today?", "One of those. No, the fat one.", "Rice ball, Haru. I'm late for shift."],
 	},
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",

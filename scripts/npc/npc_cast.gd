@@ -72,7 +72,7 @@ const ATRIUM := [
 		# Behind the taps at Nigori Mizu, south side by the Boozer. At curfew he
 		# goes up to his bunk in the back (NigoriMizu).
 		"id": "shimizu", "idle": "Idle_Hands_On_Hips", "name": "Genzo Shimizu", "role": "Water seller", "dialogue": "water_seller", "post": "water",
-		"face": {"seed": 88, "race": "asian", "age": 0.88},
+		"face": {"seed": 93, "race": "asian", "age": 0.88},
 		"look": {
 			"outfit": ["male_casualsuit01", "toigo_ankle_boots_male", "rehmanpolanski_beard_viking"],
 			"hair": Color(2.6, 2.7, 2.9), "top": Color(0.42, 0.5, 0.72),
@@ -82,10 +82,23 @@ const ATRIUM := [
 		"voice": {"pitch": 132.0, "vowels": "aio", "rasp": 0.4, "rate": 1.15},
 	},
 	{
+		# At the steamers in Fuku-Man, east side next to Arata's. He goes home
+		# at curfew (FukuBuns).
+		"id": "fukuda", "idle": "Idle_Hands_On_Hips", "name": "Haru Fukuda", "role": "Bun seller", "dialogue": "bun_seller", "post": "buns",
+		"face": {"seed": 88, "race": "asian", "age": 0.58},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03"],
+			"hair": Color(0.6, 0.6, 0.62), "top": Color(0.6, 0.55, 0.42), "legs": Color(0.32, 0.29, 0.27),
+			"height": 0.92, "build": 1.14,
+			"gear": [["headband", Color(0.45, 0.41, 0.32)], ["apron", Color(0.24, 0.07, 0.05)]],
+		},
+		"voice": {"pitch": 134.0, "vowels": "aeu", "rasp": 0.15, "rate": 1.25},
+	},
+	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		# Lives off what falls down the shaft.
-		"day": [{"at": 7.4, "do": "snack"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 13.0, "do": "noodles"}, {"at": 14.8, "do": "buy_water"}, {"at": 17.0, "do": "sell_finds"}, {"at": 19.6, "do": "noodles"}],
+		"day": [{"at": 7.4, "do": "snack"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 13.0, "do": "buy_buns"}, {"at": 14.8, "do": "buy_water"}, {"at": 17.0, "do": "sell_finds"}, {"at": 19.6, "do": "noodles"}],
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
 		"look": {
 			"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "aethelraed_unraed_cloche_hat"],
@@ -97,7 +110,7 @@ const ATRIUM := [
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"likes": ["fix", "fix", "fix", "warm", "eat"], "wander": 0.1,
-		"day": [{"at": 7.0, "do": "noodles"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "buy_parts"}],
+		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "buy_parts"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
@@ -182,8 +195,8 @@ const DRIFTERS := 4
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
 	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "noodles"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
-	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "snack"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
 	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray"]

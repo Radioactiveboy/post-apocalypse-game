@@ -1,5 +1,5 @@
-"""What Nigori Mizu sells: cloudy and siphoned water in old bottles, barley
-tea and a big plastic jug (see render.py).
+"""What Nigori Mizu sells: cloudy and siphoned water in old bottles, and
+a big plastic jug (see render.py). His barley tea is in food.py.
 
 builders(kit) takes the render module for its shapes and materials.
 """
@@ -89,12 +89,6 @@ def builders(kit) -> dict:
         parts.append(hose)
         return parts, dict(azimuth=0, elevation=12)
 
-    def build_tea(paths):
-        art = label_art("water_tea", "麦茶", (214, 184, 118), (92, 32, 12), (150, 30, 20), 9)
-        prof = bottle_profile(0.04, 0.165, 0.098, 0.015)
-        cap = ([(0.0, 0.169), (0.0172, 0.168), (0.0186, 0.165), (0.0186, 0.15)], kit.painted_metal("TeaCap", (0.5, 0.28, 0.05), 0.25, 0.3, 160.0))
-        return kit.glass_bottle("Tea", prof, 0.124, (0.95, 0.9, 0.8), (0.62, 0.22, 0.03), art, (0.03, 0.082), cap, 8), dict(azimuth=0, elevation=13)
-
     def build_jug(paths):
         r, h = 0.062, 0.2
         prof = [(0.0, 0.004), (0.05, 0.0), (0.059, 0.004), (r, 0.014)]
@@ -133,6 +127,5 @@ def builders(kit) -> dict:
     return {
         "recycled_water": build_cloudy,
         "siphoned_water": build_siphoned,
-        "barley_tea": build_tea,
         "water_jug": build_jug,
     }

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Cuts the Japanese fonts for the signs in the hive down to the characters
-the scripts actually use (a full one is 2 to 8 MB, too much for the web build). Run it again after writing new Japanese there.
+"""Cuts the Japanese fonts for the shop signs down to the characters the
+scripts actually use (a full one is 2 to 8 MB, too much for the web build).
+Run it again after writing new Japanese anywhere in scripts/, or if two
+branches have both changed the fonts.
 
 Dela Gothic One and Yuji Boku are under the SIL Open Font License; get the
 full .ttf files from https://github.com/google/fonts (ofl/delagothicone and

@@ -31,6 +31,7 @@ import den  # noqa: E402
 import electrics  # noqa: E402
 import water_shop  # noqa: E402
 import flashlight  # noqa: E402
+import food  # noqa: E402
 import events  # noqa: E402
 import morami  # noqa: E402
 import shop_textures  # noqa: E402
@@ -1979,6 +1980,8 @@ BUILDERS.update(events.builders(sys.modules[__name__]))
 # And what Arata Denki does.
 BUILDERS.update(electrics.builders(sys.modules[__name__]))
 BUILDERS.update(water_shop.builders(sys.modules[__name__]))
+# And Fuku-Man's food.
+BUILDERS.update(food.builders(sys.modules[__name__]))
 # And the squat out behind it.
 BUILDERS.update(den.builders(sys.modules[__name__]))
 
