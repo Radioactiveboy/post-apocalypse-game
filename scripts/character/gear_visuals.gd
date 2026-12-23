@@ -45,6 +45,11 @@ const SHIN_BONES: Array[String] = ["calf_l", "calf_r"]
 const FALLBACK_OFFSETS := {"head": Vector3(0.0, 1.8, 0.0), "weapon": Vector3(-0.35, 0.95, 0.0)}
 ## Offset from the head bone's origin (the top of the neck) to the hat's band.
 const HAT_OFFSET := Vector3(0.0, 0.1, 0.0)
+const HELMET_PATH := "res://assets/characters/helmet/miners_helmet.glb"
+## The middle of its rim from the head bone: down to the brow, over the hair.
+const HELMET_OFFSET := Vector3(0.0, 0.07, 0.016)
+## Tipped back a little, off the eyes.
+const HELMET_TILT := -5.0
 ## Marks a surface override material as one of our recolours.
 const TINT_META := &"gear_tint"
 
@@ -101,50 +106,10 @@ static func make_straw_hat() -> Node3D:
 	return hat
 
 
-## A miner's steel pit helmet, its rim at the origin, facing -Z (turn it round for a head).
+## A miner's steel pit helmet, life size: the middle of its rim at the origin,
+## facing +Z like the survivor (tools/character/helmet.py).
 static func make_miners_helmet() -> Node3D:
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Items.color("miners_helmet")
-	paint.roughness = 0.6
-	paint.metallic = 0.25
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.2, 0.18, 0.16)
-	iron.roughness = 0.6
-	iron.metallic = 0.7
-
-	var helmet := Node3D.new()
-	helmet.name = "MinersHelmet"
-	var shell := SphereMesh.new()
-	shell.radius = 0.112
-	shell.height = 0.125
-	shell.is_hemisphere = true
-	shell.radial_segments = 24
-	shell.rings = 8
-	shell.material = paint
-	var dome := _mesh(shell, Vector3.ZERO)
-	dome.scale = Vector3(1.0, 1.0, 1.18)
-	helmet.add_child(dome)
-	var brim := CylinderMesh.new()
-	brim.top_radius = 0.118
-	brim.bottom_radius = 0.134
-	brim.height = 0.012
-	brim.radial_segments = 24
-	brim.material = paint
-	var rim := _mesh(brim, Vector3(0.0, 0.002, -0.006))
-	rim.scale = Vector3(1.0, 1.0, 1.2)
-	helmet.add_child(rim)
-	var ridge := BoxMesh.new()
-	ridge.size = Vector3(0.022, 0.014, 0.15)
-	ridge.material = paint
-	helmet.add_child(_mesh(ridge, Vector3(0.0, 0.121, 0.0)))
-	# The bracket the lamp was on.
-	var bracket := BoxMesh.new()
-	bracket.size = Vector3(0.045, 0.04, 0.014)
-	bracket.material = iron
-	var plate := _mesh(bracket, Vector3(0.0, 0.055, -0.124))
-	plate.rotation.x = 0.35
-	helmet.add_child(plate)
-	return helmet
+	return (load(HELMET_PATH) as PackedScene).instantiate() as Node3D
 
 
 func _refresh() -> void:
@@ -250,8 +215,8 @@ func _make_visual(id: String) -> Node3D:
 			return holder
 		"miners_helmet":
 			var helmet := make_miners_helmet()
-			helmet.position = HAT_OFFSET + Vector3(0.0, 0.0, 0.02)
-			helmet.rotation_degrees = Vector3(-6.0, 180.0, 0.0)  # The model faces +Z.
+			helmet.position = HELMET_OFFSET
+			helmet.rotation_degrees.x = HELMET_TILT
 			var head_holder := Node3D.new()
 			head_holder.add_child(helmet)
 			return head_holder
@@ -314,7 +279,7 @@ static func _change_cloth(material: BaseMaterial3D, fabric: Array) -> void:
 	material.uv1_scale = Vector3.ONE * float(fabric[2])
 	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	material.grow = true
-	material.grow_amount = 0.007  # Hangs outside the trousers.
+	material.grow_amount = 0.003  # Hangs outside the trousers.
 	material.roughness_texture = null
 	material.roughness = 0.9
 	material.metallic = 0.0

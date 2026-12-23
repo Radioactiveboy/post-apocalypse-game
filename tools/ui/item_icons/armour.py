@@ -22,39 +22,102 @@ def _pivot(name: str, parts, degrees: float):
 
 
 def builders(kit):
-    def miners_helmet(paths):
+    def miners_helmet(paths, posed=True):
+        """Life size, sized to the survivor's head and hair: the middle of
+        the rim at the origin, facing -y (tools/character/helmet.py exports it)."""
         paint = kit.painted_metal("PitYellow", (0.4, 0.16, 0.008), 0.45, 0.5, 9.0)
-        iron = kit.rust_metal("Bracket", (0.4, 0.38, 0.35), 0.5, 60.0, 0.4)
-        # A domed shell rolling out into a brim that's longest at the front (-y).
-        prof = [(0.0, 0.118), (0.03, 0.116), (0.06, 0.107), (0.085, 0.09), (0.102, 0.065), (0.11, 0.035), (0.113, 0.01), (0.12, 0.002), (0.145, -0.006), (0.147, -0.009), (0.143, -0.01), (0.118, -0.003), (0.108, 0.005), (0.105, 0.035)]
-        dent = kit.Vector((0.05, -0.045, 0.095))
+        iron = kit.rust_metal("Bracket", (0.3, 0.28, 0.26), 0.5, 60.0, 0.4)
+        hide = kit.leather("Band", (0.035, 0.02, 0.011), (0.14, 0.085, 0.05), 0.6, 0.25)
+        wide, deep, tall = 0.109, 0.134, 0.13
+
+        def shell_at(theta, up, out=0.0):
+            """A point on the shell: round it, 0 to 1 up it, `out` off it."""
+            r = max(0.0, 1.0 - up ** 2.25) ** 0.5
+            return kit.Vector((math.cos(theta) * (wide * r + out), math.sin(theta) * (deep * r + out), tall * up))
+        # Up the outside from the rolled lip of the brim, over, and back down inside.
+        prof = [(1.0, "lip", 0.0)] + [(1.0, "brim", t) for t in (1.0, 0.85, 0.6, 0.35, 0.15, 0.0)]
+        prof += [(1.0, "out", (i / 26) ** 0.8) for i in range(1, 27)] + [(1.0, "in", 1.0 - (i / 14) ** 1.2) for i in range(1, 15)]
+        prof += [(1.0, "under", t) for t in (0.0, 0.4, 0.8, 1.0)] + [(1.0, "lip", 0.0)]
+        rows = [(1.0, float(i)) for i in range(len(prof))]
+        dents = [((0.062, -0.052, 0.098), 0.034, 0.011), ((-0.085, 0.05, 0.062), 0.026, 0.006), ((0.03, 0.105, 0.06), 0.02, 0.005)]
 
         def shape(co, theta, t):
-            if math.hypot(co.x, co.y) > 0.116 and co.y < 0:
-                co.y *= 1.16
-            co.y *= 1.14
-            away = (co - dent).length
-            co -= dent.normalized() * 0.016 * math.exp(-(away / 0.03) ** 2)
-            return co
-        shell = kit.lathe("Shell", prof, 128, deform=shape)
-        kit.soften(shell, 1, 1)
+            _, part, along = prof[round(t * (len(prof) - 1))]
+            front, back = max(0.0, -math.sin(theta)) ** 2.5, max(0.0, math.sin(theta)) ** 2.5
+            reach = 0.02 + 0.024 * front + 0.012 * back
+            if part in ("brim", "under", "lip"):
+                on = shell_at(theta, 0.0, 0.004 + (reach + (0.0022 if part == "lip" else 0.0)) * (1.0 if part == "lip" else along))
+                on.z = 0.003 - reach * (0.42 if part == "lip" else 0.42 * along ** 1.6)
+                on.z += {"brim": 0.0013, "under": -0.0013, "lip": 0.0}[part]
+                return on
+            on = shell_at(theta, along)
+            # Pressed ribs, front to back over the crown: a tall one between two low.
+            rise = min(1.0, max(0.0, (along - 0.42) / 0.25))
+            lift = 0.0075 * math.exp(-(on.x / 0.0085) ** 4) + 0.004 * (math.exp(-((on.x - 0.036) / 0.0055) ** 4) + math.exp(-((on.x + 0.036) / 0.0055) ** 4))
+            if part == "out":
+                on += kit.Vector((on.x / wide ** 2, on.y / deep ** 2, on.z / tall ** 2)).normalized() * lift * rise
+            for at, size, depth in dents:
+                off = kit.Vector(at)
+                on -= off.normalized() * depth * math.exp(-((on - off).length / size) ** 2)
+            if part == "in":  # The lining's dented along with it.
+                return kit.Vector((on.x * 0.965, on.y * 0.965, on.z - 0.004 * along))
+            return on
+        shell = kit.lathe("Shell", rows, 160, deform=shape)
         kit.assign(shell, paint)
         parts = [shell]
-        # Three pressed ribs over the crown.
-        for x in (-0.03, 0.0, 0.03):
-            points = []
-            for i in range(17):
-                a = math.radians(28 + 124 * i / 16)
-                points.append((x, -math.cos(a) * 0.121, math.sin(a) * (0.119 - abs(x) * 0.13) - 0.001))
-            parts.append(kit.tube("Rib", points, 0.0045, paint))
-        plate = kit.box("LampPlate", (0.05, 0.008, 0.046), 0.003, 3, (0.0, -0.128, 0.05))
-        plate.rotation_euler = (math.radians(-14), 0, 0)
+
+        def ring(name, low, high, off, thick, material):
+            """A band round the shell, inside it if `off` is negative."""
+            section = [(low, off), (low, off + thick), (high, off + thick), (high, off), (low, off)]
+            band = kit.lathe(name, [(1.0, float(i)) for i in range(5)], 128,
+                             deform=lambda co, theta, t: shell_at(theta, section[round(t * 4)][0], section[round(t * 4)][1]))
+            kit.assign(band, material)
+            return band
+        parts.append(ring("HatBand", 0.03, 0.17, 0.0004, 0.0024, hide))
+        parts.append(ring("SweatBand", 0.0, 0.26, -0.0085, 0.0028, hide))
+
+        def fix(obj, theta, up, off):
+            """Stands an object made facing -y on the shell."""
+            at = shell_at(theta, up)
+            out = kit.Vector((at.x / wide ** 2, at.y / deep ** 2, 1.1 * max(0.0, up) ** 1.25 / tall))
+            obj.rotation_mode = "QUATERNION"
+            obj.rotation_quaternion = out.to_track_quat("-Y", "Z")
+            obj.location = at + out.normalized() * off
+            bpy.context.view_layer.update()
+            return obj
+        front = -math.pi / 2
+        plate = kit.box("LampPlate", (0.044, 0.004, 0.042), 0.0014, 3)
         kit.assign(plate, iron)
+        fix(plate, front, 0.42, 0.003)
         parts.append(plate)
-        for x in (-0.016, 0.016):
-            hook = kit.tube("Hook", [(x, -0.131, 0.035), (x, -0.146, 0.034), (x, -0.148, 0.052)], 0.0028, iron)
+        turn, at = plate.rotation_quaternion, plate.location.copy()
+        for x in (-0.013, 0.013):
+            hook = kit.tube("Hook", [at + turn @ kit.Vector(p) for p in ((x, -0.001, -0.01), (x, -0.012, -0.0105), (x, -0.0125, 0.004))], 0.0021, iron)
             parts.append(hook)
-        return _pivot("HelmetPivot", parts, 28), dict(azimuth=0, elevation=24)
+        stud = [(0.0, 0.0), (0.0034, 0.0), (0.0031, 0.0011), (0.002, 0.0019), (0.0, 0.0022)]
+
+        def rivet(where, way):
+            head = kit.lathe("Rivet", stud, 16)
+            head.rotation_mode = "QUATERNION"
+            head.rotation_quaternion = way.to_track_quat("Z", "Y")
+            head.location = where
+            kit.assign(head, iron)
+            parts.append(head)
+        for x in (-0.017, 0.017):
+            for z in (-0.016, 0.016):
+                rivet(at + turn @ kit.Vector((x, -0.0019, z)), turn @ kit.Vector((0, -1, 0)))
+        for side in (0.0, math.pi):
+            for step in (-0.16, 0.16):
+                on = shell_at(side + step, 0.3)
+                way = kit.Vector((on.x / wide ** 2, on.y / deep ** 2, on.z / tall ** 2)).normalized()
+                rivet(on, way)
+        # The clip at the back that kept the lamp's cable tidy.
+        clip = kit.box("CableClip", (0.016, 0.005, 0.024), 0.0015, 3)
+        kit.assign(clip, iron)
+        parts.append(fix(clip, math.pi / 2, 0.32, 0.003))
+        if not posed:
+            return parts, None
+        return _pivot("HelmetPivot", parts, 32), dict(azimuth=0, elevation=22)
 
     def quilted_jacket(paths):
         quilt = kit.cloth("Quilt", paths["weave"], 16.0, (0.06, 0.075, 0.035), (0.014, 0.018, 0.008), grime=0.7, bump=0.6, seed=41.0)
