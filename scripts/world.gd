@@ -166,6 +166,10 @@ func _add_first_quest() -> void:
 	out_of_order.name = "OutOfOrderQuest"
 	add_child(out_of_order)
 	out_of_order.bind(player.quests, tracker)
+	var below_baseline := BelowBaselineQuest.new()
+	below_baseline.name = "BelowBaselineQuest"
+	add_child(below_baseline)
+	below_baseline.bind(player.quests, tracker)
 
 
 func _add_level() -> void:

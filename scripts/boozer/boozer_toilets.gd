@@ -4,7 +4,9 @@ extends Node3D
 ## that works, a row of squat stalls and, in the far corner, the hole two
 ## Sub-Rats came up through. An interior of its own (AreaLoader), reached
 ## through ToiletDoor and only leading back to the bar. OutOfOrderQuest runs
-## the job; once Goro's paid you there's a plate over the hole.
+## the job; once Goro's paid you there's a plate over the hole, and once
+## there's a reason to go down it (BelowBaselineQuest), a hatch in the plate. The
+## hole leads to the Sewers.
 ##
 ## Which rats are dead, and where they fell, is kept in `state` so they stay
 ## dead between visits and in saves.
@@ -48,6 +50,8 @@ const GLAZE := Color(0.42, 0.56, 0.52)
 static var state := {}
 
 var rats: Array[SubRat] = []
+## Set before adding it: the player's coming back up the hole (Sewers).
+var from_sewers := false
 
 var _paid := false
 var _nav_map := RID()
@@ -92,8 +96,11 @@ func _exit_tree() -> void:
 	_nav_map = RID()
 
 
-## Where the player appears: just inside the door, facing in.
+## Where the player appears: just inside the door, facing in, or beside the
+## hole with their back to it.
 func arrival() -> Transform3D:
+	if from_sewers:
+		return global_transform * Transform3D(Basis.looking_at(Vector3(-1.0, 0.0, 0.7)), HOLE + Vector3(-1.55, 0.1, 0.9))
 	return global_transform * Transform3D(Basis.IDENTITY, WAY_OUT + Vector3(0.0, 0.1, -1.1))
 
 
@@ -334,6 +341,9 @@ func _build_nest(batch: MeshBatch) -> void:
 
 ## Goro's plate over it, with more bolts than a plate needs.
 func _build_plate() -> void:
+	if Sewers.can_go_down():
+		_build_hatch()
+		return
 	var batch := MeshBatch.new()
 	batch.bevel_box(MegablockKit.metal_panel(Color(0.4, 0.4, 0.38)), Vector3(2.0, 0.05, 1.8), Transform3D(Basis.IDENTITY, HOLE + Vector3(0.05, 0.025, 0.0)), 0.015, false)
 	for side: float in [-1.0, 1.0]:
@@ -343,6 +353,36 @@ func _build_plate() -> void:
 	batch.build(self, "Plate", false)
 	var words := BoozerKit.text(self, "DO NOT", HOLE + Vector3(0.0, 0.056, 0.0), 0.0, 150, Color(0.75, 0.1, 0.06))
 	words.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+
+
+## The same plate with the middle cut out of it and hung on a hinge, open.
+func _build_hatch() -> void:
+	var batch := MeshBatch.new()
+	var steel := MegablockKit.metal_panel(Color(0.4, 0.4, 0.38))
+	var at := HOLE + Vector3(0.05, 0.025, 0.0)
+	batch.box_at(MegablockKit.flat(Color(0.006, 0.007, 0.008), 1.0), Vector3(1.1, 0.01, 1.1), at + Vector3(0.0, -0.015, 0.0), false)
+	for side: float in [-1.0, 1.0]:
+		batch.bevel_box(steel, Vector3(2.0, 0.05, 0.36), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.0, side * 0.72)), 0.015, false)
+		batch.bevel_box(steel, Vector3(0.46, 0.05, 1.08), Transform3D(Basis.IDENTITY, at + Vector3(side * 0.77, 0.0, 0.0)), 0.015, false)
+		batch.box_at(MegablockKit.hazard_stripes(), Vector3(1.9, 0.006, 0.14), at + Vector3(0.0, 0.028, side * 0.8), false)
+		for i in 5:
+			batch.cylinder(FurnitureKit.bright_metal(), 0.035, 0.03, Transform3D(Basis.IDENTITY, at + Vector3(-0.85 + i * 0.42, 0.04, side * 0.62)), true, false, 6)
+		batch.rod(FurnitureKit.steel(), 0.03, at + Vector3(0.56, 0.05, side * 0.35 - 0.09), at + Vector3(0.56, 0.05, side * 0.35 + 0.09), true)
+	# The lid, leaning back against the wall.
+	var lid := Transform3D(Basis(Vector3.BACK, 1.25), at + Vector3(0.56, 0.05, 0.0))
+	batch.bevel_box(steel, Vector3(1.08, 0.05, 1.08), lid * Transform3D(Basis.IDENTITY, Vector3(0.54, 0.0, 0.0)), 0.015, false)
+	batch.rod(FurnitureKit.steel(), 0.018, lid * Vector3(0.92, 0.09, -0.16), lid * Vector3(0.92, 0.09, 0.16), true)
+	SewerKit.rungs(batch, at + Vector3(-0.5, -0.32, 0.0), Vector3.RIGHT, 0.35, 0.4)
+	batch.build(self, "Hatch", false)
+	var words := BoozerKit.text(self, "KNOCK", lid * Vector3(0.5, 0.03, 0.0), 0.0, 130, Color(0.75, 0.1, 0.06))
+	words.basis = lid.basis * Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.RIGHT, -PI / 2.0)
+	var below := OmniLight3D.new()
+	below.name = "Below"
+	below.light_color = Color(1.0, 0.2, 0.08)
+	below.light_energy = 1.1
+	below.omni_range = 2.8
+	below.position = HOLE + Vector3(0.0, 0.35, 0.0)
+	add_child(PracticalLight.make(below, PracticalLight.Kind.STEADY))
 
 
 func _build_signs() -> void:
@@ -461,10 +501,17 @@ func _notice(label: String, words: String, pos: Vector3, size: Vector3) -> void:
 
 func _add_hole_notice() -> void:
 	var size := Vector3(2.4, 1.6, 2.4)
-	if _paid:
-		_notice("Look at the plate", "Ten bolts, each done up by a man with a pallet to forget. Put your hand flat on it and it's cold, and it hums.", HOLE, size)
-	else:
-		_notice("Look down the hole", "Cold air, and rungs. A long way down there's a red light over a door, with a number on it. It's too far to read, but it's got more digits than it should.", HOLE, size)
+	if not Sewers.can_go_down():
+		_notice("Look at the plate", "It was ten bolts. It's seven now, and the other three are on the floor. Put your hand flat on it and it's cold, and something underneath knocks back. Goro ought to hear about this.", HOLE, size)
+		return
+	# Cold air, rungs, and a red light over a numbered door.
+	var way := AreaDoor.new()
+	way.name = "WayDown"
+	way.label = "Climb down the hole"
+	way.target = Sewers.AREA
+	way.position = HOLE
+	way.size = size
+	add_child(way)
 
 
 # --- The rats ----------------------------------------------------------------------------

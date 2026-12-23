@@ -2,8 +2,8 @@ class_name DialogueLibrary
 extends RefCounted
 ## Every conversation in the game, by id (the Baseline Boozer's are in
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
-## squatters' in DenLines, Nigori Mizu's in WaterLines). An NPC's `dialogue_id`
-## picks one.
+## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
+## SewerLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1376,12 +1376,12 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, EventLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, EventLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}
 
 
 static func random_bark(id: String) -> String:
-	var lines: Array = BARKS.get(id, [])
+	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, []))
 	return lines.pick_random() if not lines.is_empty() else ""
