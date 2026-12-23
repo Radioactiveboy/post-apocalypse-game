@@ -29,6 +29,13 @@ const ITEMS := {
 const TRIMMED := {
 	"goatee": ["rehmanpolanski_beard_viking", AABB(Vector3(-0.022, 1.602, 0.1), Vector3(0.044, 0.1, 0.1))],
 }
+## The neck, in the rest pose: its middle, how far round that it goes and how
+## far down. Skin that a collar covers here stays on, drawn in by NECK_TUCK so it
+## doesn't poke through. Cut away, you could see down inside the collar.
+const NECK := Vector2(0.0, 0.035)
+const NECK_REACH := 0.11
+const NECK_FOOT := 1.5
+const NECK_TUCK := 0.007
 ## Look key (NpcLook) that tints each slot.
 const SLOT_TINT := {"top": "top", "full": "top", "legs": "legs", "feet": "boots", "hands": "wraps", "head": "hat", "neck": "top", "face": "mask", "beard": "hair", "chin": "hair"}
 ## player.glb meshes the wardrobe body and clothes replace.
@@ -58,6 +65,7 @@ static func dress(model: CharacterModel, outfit: Array) -> void:
 			skeleton.remove_child(node)
 			node.queue_free()
 	var hidden := {}
+	var collared := {}
 	var shapes := load(NpcFace.SHAPES_PATH) as FaceShapes
 	for item: String in outfit:
 		if not _meshes.has(item):
@@ -68,10 +76,12 @@ static func dress(model: CharacterModel, outfit: Array) -> void:
 		if shapes != null:
 			for v: int in shapes.hides.get(item, PackedInt32Array()):
 				hidden[v] = true
+				if slot_of(item) in ["top", "full"]:
+					collared[v] = true
 	var body := _add(skeleton, BODY)
 	body.set_meta("look_key", "skin")
 	if not hidden.is_empty():
-		body.mesh = _cut(body.mesh as ArrayMesh, hidden)
+		body.mesh = _cut(body.mesh as ArrayMesh, hidden, collared)
 
 
 ## True if the outfit covers the head (hair is hidden under it).
@@ -174,10 +184,18 @@ static func lods_of(mesh: ArrayMesh, surface: int) -> Dictionary:
 
 
 ## A copy of `source` without the triangles that touch a hidden vertex.
-static func _cut(source: ArrayMesh, hidden: Dictionary) -> ArrayMesh:
+static func _cut(source: ArrayMesh, hidden: Dictionary, collared: Dictionary) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for s in source.get_surface_count():
 		var arrays := source.surface_get_arrays(s)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v: int in collared:
+			var out := Vector2(vertices[v].x, vertices[v].z) - NECK
+			if vertices[v].y > NECK_FOOT and out.length() < NECK_REACH:
+				hidden.erase(v)
+				out = out.limit_length(maxf(out.length() - NECK_TUCK, 0.0))
+				vertices[v] = Vector3(NECK.x + out.x, vertices[v].y, NECK.y + out.y)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var kept := PackedInt32Array()
 		kept.resize(indices.size())
