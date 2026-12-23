@@ -40,7 +40,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: Array in [["trade", _check_trade], ["quiet", _check_quiet_night], ["loud", _check_loud_night], ["till", _check_stick_up], ["burst", _check_burst], ["thirsty", _check_thirsty], ["bad", _check_bad_water], ["inspector", _check_inspector], ["snitch", _check_snitch], ["cover", _check_cover]]:
+	for part: Array in [["trade", _check_trade], ["quiet", _check_quiet_night], ["loud", _check_loud_night], ["till", _check_stick_up], ["burst", _check_burst], ["thirsty", _check_thirsty], ["bad", _check_bad_water], ["inspector", _check_inspector], ["snitch", _check_snitch], ["cover", _check_cover], ["camera", _check_camera]]:
 		if _only == "" or _only == part[0]:
 			print("- ", part[0])
 			await _new_game()
@@ -102,6 +102,56 @@ func _check_trade() -> void:
 	_check(_shop.hours.is_open and _shop.keeper.visible and not _shop._sleeper.visible and _shop.watch.phase == WaterWatch.Phase.OFF, "open again in the morning")
 	_check(int(Traders.stock("water")["barley_tea"]) == 6, "with more tea brewed")
 	_check(not DialogueState.has_flag("water_forced") and not _shop.back_door.is_sealed(), "a quiet night leaves no mark")
+
+
+## Round the shop at a walk, and turning on the spot: the camera never lurches
+## and never ends up through a wall.
+func _check_camera() -> void:
+	# [what, from, to, which way they face (0 is into the shop), degrees a second]
+	for way: Array in [
+		["in past the drums", Vector3(-7.0, 0.05, -1.5), Vector3(7.0, 0.05, -1.5), 90.0, 0.0],
+		["along the counter", Vector3(-2.4, 0.05, 3.2), Vector3(2.2, 0.05, 3.2), 0.0, 0.0],
+		["between the shelves and the tanks", Vector3(-2.4, 0.05, 0.4), Vector3(2.2, 0.05, 3.2), -40.0, 0.0],
+		["turning round at the counter", Vector3(0.8, 0.05, 3.2), Vector3(0.8, 0.05, 3.2), 0.0, 60.0],
+		["turning round in the doorway", Vector3(0.0, 0.05, 0.1), Vector3(0.0, 0.05, 0.1), 0.0, 60.0],
+		["while someone walks by behind", Vector3(0.0, 0.05, 3.2), Vector3(0.0, 0.05, 3.2), 0.0, 0.0],
+	]:
+		await _camera_walk(way[0], way[1], way[2], way[3], way[4])
+
+
+func _camera_walk(what: String, from: Vector3, to: Vector3, facing: float, turn: float) -> void:
+	var passer_by: Node3D = null
+	if from == to and turn == 0.0:
+		passer_by = Npc.new()
+		current_scene.add_child(passer_by)
+		passer_by.set_physics_process(false)
+	_player._pivot.global_rotation.y = _shop.global_rotation.y + PI + deg_to_rad(facing)
+	for i in 60:
+		_put(from)
+		await physics_frame
+	var ticks := 360 if from == to else roundi(from.distance_to(to) / 4.5 * 60.0)
+	var lurch := 0.0
+	var through := 0
+	var last: float = _player._camera_length
+	for i in ticks:
+		_put(from.lerp(to, float(i) / ticks))
+		_player._pivot.rotation.y += deg_to_rad(turn) / 60.0
+		if passer_by != null:
+			passer_by.global_position = _shop.to_global(Vector3(-4.0 + i * 0.022, 0.05, 1.2))
+		await physics_frame
+		await process_frame
+		lurch = maxf(lurch, absf(_player._camera_length - last))
+		last = _player._camera_length
+		# From the head out to the shoulder, then back to the camera.
+		var eye: Vector3 = _player._camera.global_position
+		var shoulder: Vector3 = eye - _player._boom.global_basis.z * _player._camera_length
+		for leg: Array in [[_player._pivot.global_position, shoulder], [shoulder, eye]]:
+			var ray := PhysicsRayQueryParameters3D.create(leg[0], leg[1], 1, _player._camera_passes_through())
+			if not _player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+				through += 1
+	if passer_by != null:
+		passer_by.queue_free()
+	_check(lurch < 0.6 and through == 0, "camera steady %s (%.2f m at most in a tick, %d ticks through a wall)" % [what, lurch, through])
 
 
 ## In by the back, over the cords, everything taken, nobody the wiser.
