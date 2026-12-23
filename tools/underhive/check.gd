@@ -25,6 +25,7 @@ const SHOTS: Array = [
 	["13_nest", 2, Vector3(51.8, 0.1, -12.2), Vector3(61.0, -1.8, -10.4)],
 	["14_shaft", 2, Vector3(66.0, 0.2, -12.4), Vector3(74.0, -3.4, -10.6)],
 	["15_raise", 0, Vector3(-25.4, 1.7, -8.0), Vector3(-28.2, 1.6, -6.0)],
+	["17_filter_door", 0, Vector3(-7.0, 1.8, -10.6), Vector3(-10.4, 1.4, -16.0)],
 	["16_door_418", 0, Vector3(9.9, 1.7, -8.6), Vector3(7.3, 1.5, -6.0)],
 ]
 
@@ -222,6 +223,17 @@ func _take_shots() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 68.0
 	_main.add_child(camera)
+	if _only.is_empty() or "00" in _only:
+		DialogueState.set_flag("toilets_clear")
+		DialogueState.set_flag("toilets_paid")
+		DialogueState.set_flag("sewers_job")
+		await _travel(BoozerToilets.AREA)
+		_player.set_physics_process(false)
+		_player.visible = false
+		var hole := (_main.find_child("WayDown", true, false) as Node3D).get_parent_node_3d().to_global(BoozerToilets.HOLE)
+		camera.make_current()
+		camera.look_at_from_position(hole + Vector3(-1.5, 1.6, 1.5), hole)
+		await _picture("00_hatch")
 	for open: int in [0, 2]:
 		Sewers.state = {"wheels": {"filter": true, "pumps": true}} if open else {}
 		if _loader.current != "megablock":
@@ -239,13 +251,17 @@ func _take_shots() -> void:
 		for shot: Array in mine:
 			camera.look_at_from_position(sewers.to_global(shot[2]), sewers.to_global(shot[3]))
 			_player.global_position = sewers.to_global(shot[2]) + Vector3(0.0, -1.0, 0.0) + camera.global_basis.z * 9.0
-			root.disable_3d = false
-			for i in 6:
-				await process_frame
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_jpg("%s/%s.jpg" % [_shots, shot[0]], 0.9)
-			print(shot[0])
+			await _picture(shot[0])
 		root.disable_3d = true
+
+
+func _picture(title: String) -> void:
+	root.disable_3d = false
+	for i in 6:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [_shots, title], 0.9)
+	print(title)
 
 
 # --- Waiting --------------------------------------------------------------------------------

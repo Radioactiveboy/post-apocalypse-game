@@ -369,7 +369,8 @@ func _walkway(batch: MeshBatch, from: float, to: float, z0: float, z1: float) ->
 
 func _build_ribs(frame: Transform3D) -> void:
 	var profile := SewerKit.arch(HALF, SPRING, RISE, 0.0, 20)
-	var at := MAIN.x + 4.0
+	# Eight metres apart, and set so that none of them's across a doorway.
+	var at := MAIN.x + 0.5
 	while at < MAIN.y - 2.0:
 		var batch := MeshBatch.new()
 		SewerKit.rib(batch, frame, at - 0.3, at + 0.3, profile, 0.22)
@@ -497,10 +498,10 @@ func _dress_main() -> void:
 	# Lamps, where they still work. Red over doors is the numbers'.
 	for spec: Array in [
 		[Vector3(-3.0, 2.1, NEAR_WALL), 180.0, 2.6, PracticalLight.Kind.STEADY],
-		[Vector3(-13.2, 2.1, FAR_WALL), 0.0, 2.6, PracticalLight.Kind.STEADY],
+		[Vector3(-12.7, 2.1, FAR_WALL), 0.0, 2.6, PracticalLight.Kind.STEADY],
 		[Vector3(-23.5, 2.1, FAR_WALL), 0.0, 2.2, PracticalLight.Kind.FLUORESCENT],
-		[Vector3(10.4, 2.1, FAR_WALL), 0.0, 2.2, PracticalLight.Kind.FLUORESCENT],
-		[Vector3(18.2, 2.1, FAR_WALL), 0.0, 2.6, PracticalLight.Kind.STEADY],
+		[Vector3(9.4, 2.1, FAR_WALL), 0.0, 2.2, PracticalLight.Kind.FLUORESCENT],
+		[Vector3(19.3, 2.1, FAR_WALL), 0.0, 2.6, PracticalLight.Kind.STEADY],
 		[Vector3(23.4, 2.1, NEAR_WALL), 180.0, 2.6, PracticalLight.Kind.STEADY],
 		[Vector3(3.8, 2.1, NEAR_WALL), 180.0, 0.0, PracticalLight.Kind.STEADY],
 		[Vector3(-25.4, 2.1, NEAR_WALL), 180.0, 2.2, PracticalLight.Kind.STEADY],
@@ -534,12 +535,12 @@ func _dress_main() -> void:
 		SewerKit.glowcaps(self, spec[0], spec[1], rng)
 	for spec: Array in [["puddle", -9.0, -6.9, 1.6], ["puddle", 5.4, -6.9, 1.4], ["puddle", 17.5, -15.1, 1.7], ["puddle", -14.5, -15.0, 1.5], ["dirt", -2.0, -6.9, 1.7], ["dirt", 14.6, -6.9, 1.7], ["dirt", 27.0, -6.9, 1.7], ["dirt", -21.0, -6.9, 1.7], ["dirt", -8.0, -15.1, 1.7], ["oil", 20.0, -15.1, 1.5]]:
 		MegablockKit.decal(self, spec[0], Vector3(spec[1], 0.0, spec[2]), Vector3(spec[3], 0.0, spec[3]), spec[1] * 40.0)
-	for spec: Array in [["leak", 2.6, 1.0], ["leak", -11.0, 1.2], ["rust_streak", 15.0, 0.8], ["leak", 29.0, 1.2]]:
+	for spec: Array in [["leak", 3.5, 1.0], ["leak", -11.0, 1.2], ["rust_streak", 15.0, 0.8], ["leak", 29.0, 1.2]]:
 		MegablockKit.wall_decal(self, spec[0], Vector3(spec[1], 1.3, NEAR_WALL - 0.004), Vector2(spec[2], 2.1), 180.0)
-	for spec: Array in [["leak", -19.0, 1.2], ["rust_streak", -5.5, 0.8], ["leak", 21.8, 1.1]]:
+	for spec: Array in [["leak", -19.0, 1.2], ["rust_streak", -7.2, 0.8], ["leak", 21.8, 1.1]]:
 		MegablockKit.wall_decal(self, spec[0], Vector3(spec[1], 1.3, FAR_WALL + 0.004), Vector2(spec[2], 2.1), 0.0)
 	GrimeKit.model(self, "old_tyre", Vector3(-24.6, BED, -9.4), 20.0, 1.0, false)
-	GrimeKit.model(self, "trashbag", Vector3(10.4, 0.0, -6.3), 10.0, 1.0, false)
+	GrimeKit.model(self, "trashbag", Vector3(9.6, 0.0, -6.4), 10.0, 1.0, false)
 	for spec: Array in [[Vector3(-25.0, BED, -12.6), 1.0, 3], [Vector3(9.0, BED, -9.2), 0.9, 7], [Vector3(29.5, BED, -13.2), 0.8, 8]]:
 		MegablockKit.rubbish_pile(self, spec[0], spec[1], spec[2])
 	for x: float in [-20.0, 0.0, 20.0]:
@@ -689,7 +690,7 @@ func _build_filter_hall() -> void:
 		SewerKit.glowcaps(self, spec[0], spec[1], rng)
 	SewerKit.nest(self, Vector3(-6.0, 0.0, -27.4), 0.75, rng)
 	SewerKit.nest(self, Vector3(-12.9, 0.0, -24.6), 0.6, rng)
-	BoozerKit.text(self, "FILTER HALL", Vector3(-10.0, 2.36, FAR_WALL + 0.135), 0.0, 72, Color(0.16, 0.14, 0.11))
+	BoozerKit.text(self, "FILTER HALL", Vector3(-10.0, 2.36, FAR_WALL + 0.155), 0.0, 72, Color(0.16, 0.14, 0.11))
 	MegablockKit.decal(self, "dirt", Vector3(-10.2, 0.0, -21.0), Vector3(2.2, 0.0, 2.0), 25.0)
 	MegablockKit.decal(self, "dirt", Vector3(-10.0, 0.0, -26.4), Vector3(3.0, 0.0, 3.0), 80.0)
 	GrimeKit.model(self, "plastic_crate_03", Vector3(-3.7, 0.0, -21.4), 15.0)
@@ -799,7 +800,7 @@ func _build_nezu_room() -> void:
 	fire.position = Vector3(-19.3, 1.1, -3.8)
 	add_child(PracticalLight.make(fire, PracticalLight.Kind.FIRE))
 	SewerKit.lamp(self, Vector3(-17.4, 2.1, 0.0), 180.0, Color(1.0, 0.8, 0.52), 1.8, 7.5)
-	BoozerKit.text(self, "KNOCK. I'M SAT DOWN.", Vector3(-17.0, 2.35, NEAR_WALL - 0.135), 180.0, 44, Color(0.14, 0.1, 0.07))
+	BoozerKit.text(self, "KNOCK. I'M SAT DOWN.", Vector3(-17.0, 2.35, NEAR_WALL - 0.155), 180.0, 44, Color(0.14, 0.1, 0.07))
 	keeper = Npc.new()
 	keeper.name = "Nezu"
 	keeper.npc_id = "nezu"
