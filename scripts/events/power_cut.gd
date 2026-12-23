@@ -2,14 +2,14 @@ class_name PowerCut
 extends Node3D
 ## Takes the power out of the whole megablock (the blackout event): every
 ## lamp, sign, screen and hologram, till it's put back or this node goes. What
-## has its own supply stays lit: fires, warning beacons, Morami, the sleep
-## pods, and anything people carry. A red emergency lamp comes on at each side
-## of the atrium's pillars.
+## has its own supply stays lit: fires, warning beacons, Arata's alarm, Morami, the
+## sleep pods, and anything people carry. A red emergency lamp comes on at each
+## side of the atrium's pillars.
 ##
 ## Call prepare() a moment before, as it looks through the whole level.
 
 ## Nodes in these stay lit, whatever's under them.
-const OWN_SUPPLY: Array[String] = ["SleepPods", "MoramiPharmacy", "BurnBarrel", "BurnBarrels", "Townsfolk", "AtriumEvents"]
+const OWN_SUPPLY: Array[String] = ["Alarm", "SleepPods", "MoramiPharmacy", "BurnBarrel", "BurnBarrels", "Townsfolk", "AtriumEvents"]
 ## Shader parameters that say how bright an unlit shader is.
 const SHADER_LEVELS: Array[String] = ["strength", "energy"]
 ## Lit windows up the tower: a few people have candles.

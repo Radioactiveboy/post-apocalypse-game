@@ -207,6 +207,8 @@ func _show_menu() -> void:
 		_options.append(["lockpick", "Pick the lock  ·  no lock", false])
 	elif state["unlocked"]:
 		_options.append(["enter", "Go in", true])
+	elif _door.pick_blocked() != "":
+		_options.append(["lockpick", "Pick the lock  ·  " + _door.pick_blocked(), false])
 	else:
 		var picks: int = _player.inventory.count("lockpick")
 		_options.append(["lockpick", "Pick the lock  (%d)" % picks if picks > 0 else "Pick the lock  ·  no lockpicks", picks > 0])

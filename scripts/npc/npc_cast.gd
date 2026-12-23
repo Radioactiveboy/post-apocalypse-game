@@ -56,6 +56,19 @@ const ATRIUM := [
 		"voice": {"pitch": 112.0, "vowels": "eoa", "rasp": 0.25, "rate": 0.85},
 	},
 	{
+		# Behind the mesh at Arata Denki, east side by the sleep pods. He goes
+		# home at curfew (ArataDenki).
+		"id": "arata", "idle": "Idle_Arms_Crossed", "name": "Jiro Arata", "role": "Electrician", "dialogue": "electrician", "post": "electrics",
+		"face": {"seed": 47, "race": "asian", "age": 0.7},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03"],
+			"hair": Color(0.95, 1.1, 1.35), "top": Color(0.78, 0.74, 0.62), "legs": Color(0.42, 0.44, 0.5),
+			"height": 0.93, "build": 0.88,
+			"gear": [["goggles", Color(0.75, 0.55, 0.22)], ["apron", Color(0.16, 0.24, 0.36)]],
+		},
+		"voice": {"pitch": 116.0, "vowels": "aoi", "rasp": 0.3, "rate": 0.9},
+	},
+	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		# Lives off what falls down the shaft.
@@ -71,7 +84,7 @@ const ATRIUM := [
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"likes": ["fix", "fix", "fix", "warm", "eat"], "wander": 0.1,
-		"day": [{"at": 7.0, "do": "noodles"}, {"at": 12.4, "do": "noodles"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "snack"}],
+		"day": [{"at": 7.0, "do": "noodles"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "buy_parts"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
@@ -158,7 +171,7 @@ const DRIFTER_DAYS: Array[Array] = [
 	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
 	[{"at": 8.0, "do": "snack"}, {"at": 12.0, "do": "noodles"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "snack"}, {"at": 17.0, "do": "snack"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
-	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
+	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray"]
 

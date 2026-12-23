@@ -155,7 +155,16 @@ outer city. Any mention of a Zone in the game means Zone I-22. The block was bui
 sits in Dagbore territory, but the corp's people left long ago, only lately reopening an office, and the ground floor now belongs to whichever gang holds it this
 month: right now, the Kronos Kings.
 
-- The **main transit gate** on the south side is sealed with blast doors.
+- The **main transit gate** on the south side is shut with blast doors
+  that everyone will tell you are welded. They aren't: Dagbore opens them for
+  its crew carrier. Beyond the outer lock the carriers run along the cargo
+  spine to **Dagbore Depot 9**, where hands are sorted and sent on.
+- **Deep Shaft 7** goes down eleven kilometres from Depot 9. Crews of forty go
+  down and fewer come up. **Rurik Vetch** runs them; **Ambrose Pike** keeps the
+  stores. **Crew 41**, under **Dov Brannick**, came back as nobody at all: they
+  brought the roof in behind them, left their lamps lit at the face and have
+  been going home a few at a time up an old air raise that comes out in the
+  sumps under the Heights. Three knocks on rock means men alive.
 - The **hab lift lobby** on the north side leads up into the tower; the lifts
   are down for now. The survivor's family lives up on **Floor 15**, and the
   first quest, *Get home*, starts with them back from a shift at the Dagbore
@@ -192,6 +201,10 @@ month: right now, the Kronos Kings.
   *(placeholder)*. Two Sub-Rats came up through the floor of his toilets, and
   the hole they left has rungs in it, and a red light over a numbered door a
   long way down *(placeholder)*.
+- Round the corner from the sleep pods, on the east side, is Arata Denki
+  (Arata Electric). Jiro Arata is the fourth of his family to keep the
+  counter *(placeholder)*. He pays two of the Kronos Kings to come when his
+  alarm rings.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Something
@@ -242,7 +255,7 @@ seeds) is in the [Kronos Kings gang bible](https://claude.ai/artifact/WRJCLiFEQc
 
 ## Factions
 
-The Relations page of the character menu tracks the survivor's standing with
+The Reputation page of the character menu tracks the survivor's standing with
 each faction, from Despised through Neutral to Honoured. Names, artwork and
 what each faction thinks of you at every standing are in
 `scripts/story/factions.gd`; the standings themselves in
@@ -256,3 +269,9 @@ what each faction thinks of you at every standing are in
 - **Local Thugs** (start: Despised). Freelancers who don't pay the Kings and
   jump people in the back alleys, like the one behind the gate hall. Emblem:
   a welded knuckle duster on a blood-red rag.
+- **Dagbore Industries** (start: Neutral). See above. The survivor works the
+  foundry on day chits, one pair of hands among thousands. Emblem: the bronze
+  bull's head on its cogged wheel.
+- **Morami Corporation** (start: Neutral). See above. To Morami the survivor
+  is a customer, and now and then a source of data. Emblem: the gold camellia
+  crest on a porcelain medallion in black lacquer, a jade ampoule across it.

@@ -42,7 +42,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, DeepShaft.AREA]:
 		loader.go_back_to(area)
 		while loader.is_busy():
 			await process_frame
@@ -65,7 +65,10 @@ func _run() -> void:
 				await physics_frame
 			_check(loader.current == "megablock", "dropping off %s leaves it" % area)
 			continue
-		_check(player.global_position.distance_to(AreaLoader.INTERIOR_ORIGIN) < 30.0, "player is inside %s" % area)
+		_check(player.global_position.distance_to(AreaLoader.INTERIOR_ORIGIN) < 40.0, "player is inside %s" % area)
+		if area == DeepShaft.AREA:
+			var falls := DeepShaft.find(self).falls
+			_check(falls[0].is_clear and falls[1].is_clear and not falls[2].is_clear, "the rockfalls are as they were left")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
 		loader.leave()
@@ -121,6 +124,8 @@ func _play(main: Node) -> void:
 	DialogueState.set_flag("pods_rats_dead")
 	DialogueState.set_flag(KingsToll.PAID_FLAG)
 	DagboreLabour.enrol("foundry", "shaft")
+	DialogueState.set_flag("shaft_kit")
+	DialogueState.flags["shaft_cleared"] = 2
 	main.get_node("HiveClock").advance(7.25)
 	Traders.stock("pawnbroker")["shiv"] = 0
 	# Bodies: one lying there half stripped, one carted off, both rats.
@@ -161,6 +166,13 @@ func _play(main: Node) -> void:
 	Laundrette.state["beaten"] = true
 	Laundrette.state["paid"] = true
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
+	# Half way through robbing Arata Denki, the alarm pipping.
+	var electrics := ArataDenki.find(self)
+	electrics.hours._process(1.0)
+	electrics.back_door.enter()
+	electrics.drawers.searched = true
+	electrics.drawers.take("batteries", 3, player.inventory)
+	electrics._count_stock()
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1
@@ -188,6 +200,9 @@ func _check_world(main: Node) -> void:
 	_check(HiveClock.is_curfew(self), "it's curfew")
 	_check(player.stats.boosts.has("numbrel"), "the Numbrel's still working")
 	_check(not ShopHours.is_trading(self, "morami"), "Morami's shut for curfew")
+	var electrics := ArataDenki.find(self)
+	_check(not electrics.hours.is_open and electrics.back_door.is_open() and electrics.alarm.phase == ArataAlarm.Phase.WAITING, "Arata's back door is open and his alarm's pipping")
+	_check(int(electrics.drawers.contents["batteries"]) == 5 and int(Traders.stock("electrics")["batteries"]) == 5, "and he's three batteries short")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 

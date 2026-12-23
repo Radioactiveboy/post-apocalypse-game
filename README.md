@@ -217,8 +217,9 @@ on to "Keep climbing to Floor 15", where it waits for the floors above.
 Dagbore Industries' labour office takes a double unit on the west concourse
 (`scripts/dagbore/employment_centre.gd`, `EmploymentCentre`). The clerk and
 the queue are in `NpcCast`. The terminals along the left wall open
-`EnrolmentTerminal`: a photograph, three aptitude questions, a choice of five
-lines, a contract signed by holding your thumb to the glass, and a labour
+`EnrolmentTerminal`: a photograph, three aptitude questions, a choice of line
+(only Deep Shaft 7 is taking hands; the rest are "Pending open vacancies", see
+`DagboreLabour.OPEN_LINES`), a contract signed by holding your thumb to the glass, and a labour
 card for the backpack. Use one again to change line or replace a lost card.
 The noticeboards on the right open `NoticeboardScreen`, where some cards can
 be copied into the journal.
@@ -235,6 +236,32 @@ The lines, questions, clauses and notices are all tables in `DagboreLabour`
 dialogue. The badge (`DagboreEmblem`) is one faceted model for the 3D signs,
 the menus and the posters; `tools/dagbore/posters.py` paints the posters and
 the card's icon from it.
+
+## A shift down Deep Shaft 7
+
+Once you've enrolled, Rurik Vetch (`CrewBoss`) waits at the transit gate.
+`DagboreShift` (`scripts/dagbore/shift/`) runs the rest: the gate
+(`TransitGate`) slides open on a crew carrier, which takes you to the
+`DagboreDepot`. Vetch walks you to the stores for a pick and on to the cage,
+and the cage goes down to `DeepShaft`, where you dig through three rockfalls
+(`RockFall`: E to swing, five swings each) and come back up to be paid. The
+rides are `RideScreen`s, loading cards with a moving view that `AreaLoader`
+shows in place of its own; E hurries them along.
+
+The first shift is the quest *Forty hands* (`shaft_seven`): the lights go,
+Sub-Rats come, and behind a fourth fall is the last crew, alive and hiding.
+Covering for them or reporting them to Vetch changes your standing with the
+Heights, your karma and what later shifts pay (15 Kin, or 18). After that you
+can do a shift as often as you like. A shift takes sixteen hours of the day.
+
+To open another line, add its id to `DagboreLabour.OPEN_LINES` and give it
+somewhere to go from the depot.
+
+    godot --headless --path . --script res://tools/dagbore/shift_play.gd
+
+plays the first shift and an ordinary one from start to finish and checks
+them (`-- report` for the other ending). `tools/audio/dagbore_sounds.py` makes
+the sounds.
 
 ## Brask's job: the Kings' cut
 
@@ -260,6 +287,34 @@ bio-monitor while it lasts, with an amber pulse round the screen
 Dialogue nodes and replies can move quests on and change standing with
 `"quest": [quest, stage]` and `"relation": {faction: amount}` (see
 `DialogueLibrary`).
+
+## Arata Denki
+
+アラタ電気, a small electrical shop round the corner from the sleep pods
+(`scripts/electrics/arata_denki.gd`, `ArataDenki`). Jiro Arata sells
+batteries, fuses, coils, boards, a soldering iron and pocket voxes through the
+mesh over his counter, and buys anything with a wire in it (`Traders`,
+"electrics"). The parts don't do anything yet: they're for trading. Stock and
+prices are in `scripts/shop/traders.gd`, what he says in `arata_lines.gd`.
+
+At curfew he goes home and the shutter comes down over the whole front. The
+back door on the service corridor (`ArataBackDoor`) can then be picked:
+
+- Opening it starts the alarm pipping (`ArataAlarm`). Pick the alarm box just
+  inside within 30 seconds and the bell and the floor are both dead.
+- Until then the copper strips across the workshop floor go live in turn.
+  Cross one while it's dark, or jump it.
+- If the bell rings while you're in there a camera gets your face, and two
+  Kronos Kings (`AlarmThug`) come down the corridor five seconds later.
+- The till, the stock drawers and the parts cabinet hold what he really has in
+  stock, so what you take he can't sell.
+
+In the morning he welds the door, so it only works once. If he doesn't know
+who did it he'll tell you all about it. If he does you're barred until you've
+paid him 70 Kin. You can also hold him up over the counter by day; he has a
+switch, a steel mat and Dozer next door.
+
+    godot --headless --path . --script res://tools/electrics/check.gd      # or with shots=, see the script
 
 ## Crake's Sleep Pods
 
@@ -365,9 +420,12 @@ the survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
 plan drawn from the level's layout, with your position) and Reputation (your
 standing with each faction, and your karma). The code is in `scripts/ui/character_menu/`.
 
-Relations shows a card of artwork for each faction: the Happy Heights
-Dwellers and the Kronos Kings (both Neutral to start) and the Local Thugs
-(Despised). Click a card to see how that faction sees you at your current
+Reputation's Factions view shows a card of artwork for each faction: the
+Happy Heights Dwellers, the Kronos Kings, Dagbore Industries and the Morami
+Corporation (all Neutral to start) and the Local Thugs (Despised). Buttons
+above the cards filter them by group (Residents, Gangers, Corpos, from each
+faction's "group"); the cards sit five to a row and scroll once there are more
+than two rows. Click a card to see how that faction sees you at your current
 standing, who they are and what sways them. Factions and what they say are in
 `scripts/story/factions.gd`; standings (-100 to 100, Despised to Honoured) are
 in `scripts/story/relations.gd`, and `player.relations.change(id, amount)`

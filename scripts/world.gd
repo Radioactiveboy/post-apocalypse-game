@@ -31,6 +31,7 @@ func _ready() -> void:
 	_add_music()
 	_add_area_loader()
 	_add_atrium_events()
+	_add_dagbore_shift()
 	_add_tipsy()
 	_add_pause_menu()
 	_add_auto_save()
@@ -106,6 +107,14 @@ func _add_atrium_events() -> void:
 	events.name = "AtriumEvents"
 	$Megablock.add_child(events)
 	events.bind($Player, $AreaLoader)
+
+
+## Shifts for Dagbore, out through the transit gate (DagboreShift).
+func _add_dagbore_shift() -> void:
+	var shift := DagboreShift.new()
+	shift.name = "DagboreShift"
+	add_child(shift)
+	shift.bind($Player, $Player.quests, $QuestTracker, $AreaLoader)
 
 
 ## What drink does to the player's eyes and balance (Tipsy).
