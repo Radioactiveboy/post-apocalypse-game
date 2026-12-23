@@ -69,6 +69,17 @@ const ATRIUM := [
 		"voice": {"pitch": 116.0, "vowels": "aoi", "rasp": 0.3, "rate": 0.9},
 	},
 	{
+		# Behind the glass at RuneTech, west side. He goes home at curfew (RuneTech).
+		"id": "magnus", "idle": "Idle_Hands_Behind", "name": "Magnus Thole", "role": "RuneTech branch associate", "dialogue": "rune_clerk", "post": "runetech",
+		"face": {"seed": 68, "race": "caucasian", "age": 0.5},
+		"look": {
+			"outfit": ["toigo_male_suit_3", "shoes03"],
+			"hair": Color(0.5, 0.46, 0.4), "top": Color(0.42, 0.46, 0.47), "legs": Color(0.3, 0.32, 0.33),
+			"height": 1.02, "build": 0.9,
+		},
+		"voice": {"pitch": 124.0, "vowels": "eia", "rasp": 0.1, "rate": 1.0},
+	},
+	{
 		# Behind the taps at Nigori Mizu, south side by the Boozer. At curfew he
 		# goes up to his bunk in the back (NigoriMizu).
 		"id": "shimizu", "idle": "Idle_Hands_On_Hips", "name": "Genzo Shimizu", "role": "Water seller", "dialogue": "water_seller", "post": "water",
@@ -197,7 +208,7 @@ const DRIFTER_DAYS: Array[Array] = [
 	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
 	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
-	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
+	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray"]
 

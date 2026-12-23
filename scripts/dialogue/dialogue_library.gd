@@ -1,7 +1,7 @@
 class_name DialogueLibrary
 extends RefCounted
 ## Every conversation in the game, by id (the Baseline Boozer's are in
-## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
+## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, RuneTech's in RuneLines, the
 ## squatters' in DenLines, Nigori Mizu's in WaterLines). An NPC's `dialogue_id`
 ## picks one.
 ##
@@ -1364,6 +1364,8 @@ const BARKS := {
 	"pawnbroker": ["Hands where I can see them.", "We buy anything. Almost.", "Don't tap the glass."],
 	"electrician": ["Cells! Fuses! Dead radios raised!", "Don't touch the mat.", "It isn't broken. It's resting."],
 	"water_seller": ["Water! Wet water! One Kin!", "Cloudy, siphoned, boiled!", "It was good enough for the last person!"],
+	"rune_clerk": ["Adequate protection! Affordable price!", "No shooting in store, please.", "Ask me about helmets."],
+	"rune_guard": ["Mind the scanner.", "In or out.", "No incidents. Yet."],
 	"bun_seller": ["Hot buns! Lucky buns!", "Fresh out of the steamer!", "You! Yes, you! You look hungry!"],
 	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
 	"job_clerk": ["Window two is open.", "New hands this way.", "There is a place for you."],
@@ -1376,7 +1378,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, EventLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}

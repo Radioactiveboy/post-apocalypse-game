@@ -266,6 +266,11 @@ func _add_hud() -> void:
 	add_child(gauge)
 	gauge.bind(player.flashlight)
 
+	var sight := GunSight.new()
+	sight.name = "GunSight"
+	add_child(sight)
+	sight.bind(player, player.gun)
+
 	var menu := CharacterMenu.new()
 	menu.name = "CharacterMenu"
 	add_child(menu)

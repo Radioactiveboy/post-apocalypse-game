@@ -1,0 +1,378 @@
+class_name Gun
+extends Node3D
+## Shooting, for the player: the gun in the weapon slot (Guns), the rounds in
+## it, aiming, firing and reloading.
+##
+## Add as a child of the player and call bind(). pull() is a click of the
+## trigger; hold `trigger` for an automatic, and `aiming` to keep it raised.
+## A shot goes where the camera's looking, from the shoulder, so it never
+## goes through a wall the survivor's standing behind. Anything it reaches
+## with `take_hit(damage, attacker, direction)` gets hit, as with Fists.
+##
+## Rounds come out of the backpack when it's reloaded. What's in each gun
+## stays in it when it's put away, and is saved (save_state).
+##
+## Everybody in the HEARS_SHOTS group is told of each shot:
+## `heard_shot(at: Vector3, shooter: Node3D)`.
+
+signal fired(id: String)
+signal landed(target: Node3D, damage: float)
+## The gun, its rounds or the reload changed (GunSight).
+signal changed
+signal message(text: String)
+## It throws the view up by this much (radians).
+signal kicked(up: float, across: float)
+
+const HEARS_SHOTS := "hears_shots"
+const RAISE_TIME := 0.13
+const LOWER_TIME := 0.3
+## It stays up this long after a shot from the hip.
+const STAY_UP := 1.1
+## A click this long before it can fire is remembered.
+const BUFFER_TIME := 0.3
+## The world and people, and those who fight (Thug).
+const HIT_MASK := 3
+const SHOULDER := 1.45
+const BLOOM_MAX := 4.0
+const BLOOM_SETTLE := 7.0
+
+## The gun in hand (a Guns id), or "".
+var gun := ""
+var aiming := false
+## The trigger's held down.
+var trigger := false
+## Rounds in each gun: Guns id -> how many.
+var loaded := {}
+## Won't fire while this is false: dead, in a menu, mid-punch.
+var ready_to_fire := true
+
+var _player: CharacterBody3D
+var _inventory: Inventory
+var _camera: Camera3D
+var _model: CharacterModel
+var _arms: GunArms
+var _left_hand: GripModifier
+var _fx: GunFx
+var _def := {}
+var _raise := 0.0
+var _up_left := 0.0
+var _cooldown := 0.0
+var _buffer := 0.0
+var _bloom := 0.0
+var _reload_left := -1.0
+var _reload_time := 1.0
+var _shot_sound: AudioStreamPlayer3D
+var _clatter: AudioStreamPlayer3D
+
+
+func bind(player: CharacterBody3D, inventory: Inventory, camera: Camera3D, model: CharacterModel) -> void:
+	_player = player
+	_inventory = inventory
+	_camera = camera
+	_model = model
+	_inventory.changed.connect(changed.emit)
+	_fx = GunFx.new()
+	_fx.name = "GunFx"
+	add_child(_fx)
+	_shot_sound = _speaker(3.0, 60.0, 6)
+	_clatter = _speaker(-8.0, 16.0, 3)
+
+
+## Takes up a gun, or puts it away with anything that isn't one.
+func arm(id: String) -> void:
+	if not Guns.is_gun(id):
+		id = ""
+	if id == gun:
+		return
+	_stop_reload()
+	gun = id
+	_def = Guns.DEFS.get(id, {})
+	_raise = 0.0
+	_up_left = 0.0
+	_buffer = 0.0
+	_bloom = 0.0
+	_cooldown = 0.3
+	if gun != "":
+		_shot_sound.stream = GunSounds.shot(_def["sound"])
+		for kind: String in ["dry", "shell", "pump"] if _def.has("by_shell") else ["dry", "magazine_out", "magazine_in", "slide"]:
+			GunSounds.clatter(kind)
+		if _arms == null:
+			_add_arms()
+	if _arms:
+		_arms.take(_def)
+	changed.emit()
+
+
+## Rounds in the gun in hand, and spare for it in the backpack.
+func rounds() -> int:
+	return int(loaded.get(gun, 0))
+
+
+func spare() -> int:
+	return _inventory.count(_def["ammo"]) if gun != "" else 0
+
+
+func is_up() -> bool:
+	return gun != "" and (aiming or _up_left > 0.0)
+
+
+func is_reloading() -> bool:
+	return _reload_left >= 0.0
+
+
+## 0 to 1 through the reload.
+func reload_progress() -> float:
+	return clampf(1.0 - _reload_left / _reload_time, 0.0, 1.0) if is_reloading() else 0.0
+
+
+## How far off a shot can go now (degrees), for the sights.
+func spread() -> float:
+	if gun == "":
+		return 0.0
+	var range_of: Vector2 = _def["spread"]
+	var moving := clampf(Vector2(_player.velocity.x, _player.velocity.z).length() / 4.0, 0.0, 1.0)
+	return lerpf(range_of.y, range_of.x, _raise if aiming else 0.0) * (1.0 + 0.5 * moving) + _bloom
+
+
+## Where the end of the barrel is.
+func muzzle() -> Vector3:
+	var held := _find_model()
+	return held.global_transform * (_def["muzzle"] as Vector3) if held else _player.global_position + Vector3.UP * SHOULDER
+
+
+## A click of the trigger. False if there's nothing to shoot with, in it or
+## in the backpack: it clicks, and you'd better use your fists.
+func pull() -> bool:
+	if gun == "":
+		return false
+	if rounds() <= 0 and not is_reloading():
+		_play("dry")
+		if spare() <= 0:
+			message.emit("Click. No %s left." % Items.display_name(_def["ammo"]).to_lower())
+			return false
+		reload()
+		return true
+	_buffer = BUFFER_TIME
+	if rounds() > 0 and is_reloading() and _def.has("by_shell"):
+		# One in the pipe's enough.
+		_stop_reload()
+	return true
+
+
+func reload() -> void:
+	if gun == "" or is_reloading() or rounds() >= int(_def["magazine"]):
+		return
+	if spare() <= 0:
+		message.emit("No %s in your backpack" % Items.display_name(_def["ammo"]).to_lower())
+		return
+	_buffer = 0.0
+	_start_reload()
+
+
+func save_state() -> Dictionary:
+	return {"loaded": loaded.duplicate()}
+
+
+func load_state(state: Dictionary) -> void:
+	loaded.clear()
+	for id: String in state.get("loaded", {}):
+		if Guns.is_gun(id):
+			loaded[id] = clampi(int(state["loaded"][id]), 0, int(Guns.DEFS[id]["magazine"]))
+	changed.emit()
+
+
+## Dead, and everything they had is gone.
+func reset() -> void:
+	_stop_reload()
+	loaded.clear()
+	_buffer = 0.0
+	_up_left = 0.0
+	changed.emit()
+
+
+func _physics_process(delta: float) -> void:
+	if _player == null or gun == "":
+		return
+	_cooldown -= delta
+	_buffer -= delta
+	_up_left -= delta
+	_bloom = move_toward(_bloom, 0.0, BLOOM_SETTLE * delta)
+	if not ready_to_fire:
+		_buffer = 0.0
+		_up_left = 0.0
+	if is_reloading():
+		_reload_left -= delta
+		if _reload_left < 0.0:
+			_finish_reload()
+	var wanted: bool = _buffer > 0.0 or (trigger and _def["auto"])
+	if wanted and ready_to_fire and not is_reloading():
+		if rounds() > 0:
+			_up_left = STAY_UP
+			if _raise >= 0.95 and _cooldown <= 0.0:
+				_fire()
+		elif trigger and spare() > 0:
+			reload()
+	var up := is_up() and ready_to_fire
+	_raise = move_toward(_raise, 1.0 if up else 0.0, delta / (RAISE_TIME if up else LOWER_TIME))
+	if _arms:
+		_arms.hold = move_toward(_arms.hold, 1.0 if ready_to_fire else 0.0, delta / 0.15)
+		_arms.raise = _raise if not is_reloading() else maxf(_raise, 0.55)
+		_arms.aim = _aim_point() - (_player.global_position + Vector3.UP * SHOULDER)
+		_arms.reloading = reload_progress() if is_reloading() else -1.0
+		_left_hand.influence = _arms.hold * (1.0 if float(_def["stock"]) > 0.0 else _arms.raise)
+		_left_hand.active = _left_hand.influence > 0.0
+
+
+func _fire() -> void:
+	_buffer = 0.0
+	var ahead := _sight(0.0)
+	var in_front: Object = _trace(ahead[0], ahead[1]).get("collider")
+	if in_front is Npc and not in_front.has_method("take_hit"):
+		message.emit("Not %s. You've some standards left." % (in_front as Npc).shown_name())
+		_cooldown = 0.6
+		return
+	loaded[gun] = rounds() - 1
+	_cooldown = _def["interval"]
+	_shot_sound.play()
+	var from := muzzle()
+	_fx.flash(muzzle, ahead[1], 1.8 if int(_def["pellets"]) > 1 else 1.0)
+	# Added up, so a cloud of shot is one blow to each of whoever it hits.
+	var hurt := {}  # Node3D -> damage
+	for pellet in int(_def["pellets"]):
+		var line := _sight(spread())
+		var hit := _trace(line[0], line[1])
+		var to: Vector3 = hit.get("position", line[0] + line[1] * float(_def["range"]))
+		_fx.tracer(from, to)
+		if hit.is_empty():
+			continue
+		var target := hit["collider"] as Node3D
+		var person := target is CharacterBody3D
+		if pellet < 4:
+			_fx.impact(to, hit["normal"], not person)
+		if target and target.has_method("take_hit"):
+			var on_head := person and to.y - target.global_position.y > Guns.HEAD_HEIGHT
+			hurt[target] = float(hurt.get(target, 0.0)) + float(_def["damage"]) * (Guns.HEAD_DAMAGE if on_head else 1.0)
+	for target: Node3D in hurt:
+		target.take_hit(hurt[target], _player, ahead[1])
+		landed.emit(target, hurt[target])
+	_bloom = minf(_bloom + float(_def["bloom"]), BLOOM_MAX)
+	kicked.emit(deg_to_rad(float(_def["kick"])) * randf_range(0.8, 1.1), deg_to_rad(float(_def["kick"])) * randf_range(-0.35, 0.35))
+	if _arms:
+		_arms.kick(1.0 if float(_def["kick"]) > 1.0 else 0.6)
+	if _def.has("pump"):
+		_work_pump()
+	fired.emit(gun)
+	changed.emit()
+	get_tree().call_group(HEARS_SHOTS, "heard_shot", _player.global_position, _player)
+
+
+func _work_pump() -> void:
+	var id := gun
+	get_tree().create_timer(0.32, false).timeout.connect(func() -> void:
+		if gun == id:
+			_play("pump")
+			if _arms:
+				_arms.pump())
+
+
+## Where a shot starts and which way it goes, up to `off` degrees out: from
+## the shoulder to whatever's under the middle of the screen.
+func _sight(off: float) -> Array[Vector3]:
+	var from := _player.global_position + Vector3.UP * SHOULDER
+	var way := (_aim_point() - from).normalized()
+	if off > 0.0:
+		var side := way.cross(Vector3.UP).normalized()
+		var lean := deg_to_rad(off) * sqrt(randf())
+		way = way.rotated(side, lean).rotated(way, randf() * TAU)
+	return [from, way.normalized()]
+
+
+## What the middle of the screen is on, ignoring anything between the camera
+## and the survivor.
+func _aim_point() -> Vector3:
+	var look := -_camera.global_basis.z
+	var eye := _camera.global_position
+	var abreast := maxf((_player.global_position + Vector3.UP * SHOULDER - eye).dot(look), 0.0) + 0.3
+	var hit := _trace(eye + look * abreast, look, 80.0)
+	return hit.get("position", eye + look * 80.0)
+
+
+func _trace(from: Vector3, way: Vector3, reach := -1.0) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, from + way * (reach if reach > 0.0 else float(_def["range"])), HIT_MASK, [_player.get_rid()])
+	return _player.get_world_3d().direct_space_state.intersect_ray(query)
+
+
+# --- Reloading ------------------------------------------------------------------
+
+func _start_reload() -> void:
+	_reload_time = _def["reload"]
+	_reload_left = _reload_time
+	if not _def.has("by_shell"):
+		_play("magazine_out")
+	changed.emit()
+
+
+func _finish_reload() -> void:
+	_reload_left = -1.0
+	var room := int(_def["magazine"]) - rounds()
+	var taken := mini(1 if _def.has("by_shell") else room, spare())
+	if taken > 0 and _inventory.remove(_def["ammo"], taken):
+		loaded[gun] = rounds() + taken
+	if _def.has("by_shell"):
+		_play("shell")
+		if rounds() < int(_def["magazine"]) and spare() > 0:
+			_start_reload()
+			return
+		_work_pump()
+	else:
+		_play("slide")
+	changed.emit()
+
+
+func _stop_reload() -> void:
+	_reload_left = -1.0
+	changed.emit()
+
+
+# --- The body -------------------------------------------------------------------
+
+func _add_arms() -> void:
+	var skeleton := _model.get_skeleton()
+	if skeleton == null:
+		return
+	_arms = GunArms.new()
+	_arms.name = "GunArms"
+	if not _arms.setup(skeleton):
+		_arms.free()
+		_arms = null
+		return
+	skeleton.add_child(_arms)
+	skeleton.move_child(_arms, 0)
+	_left_hand = GripModifier.new()
+	_left_hand.name = "GunGripL"
+	skeleton.add_child(_left_hand)
+	_left_hand.setup(skeleton, "l")
+	_left_hand.active = false
+
+
+## The model in the hand (GearVisuals).
+func _find_model() -> Node3D:
+	var skeleton := _model.get_skeleton()
+	return skeleton.find_child("GunModel", true, false) as Node3D if skeleton else null
+
+
+func _speaker(volume_db: float, reach: float, voices: int) -> AudioStreamPlayer3D:
+	var speaker := AudioStreamPlayer3D.new()
+	speaker.bus = &"SFX"
+	speaker.volume_db = volume_db
+	speaker.unit_size = 6.0
+	speaker.max_distance = reach
+	speaker.max_polyphony = voices
+	speaker.position.y = SHOULDER
+	add_child(speaker)
+	return speaker
+
+
+func _play(kind: String) -> void:
+	_clatter.stream = GunSounds.clatter(kind)
+	_clatter.play()

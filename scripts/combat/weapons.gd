@@ -12,6 +12,8 @@ extends RefCounted
 ## +Z is the striking side.
 
 const MODELS_PATH := "res://assets/weapons/weapons.glb"
+## What RuneTech sells: guns, ammunition, armour and the baton (tools/weapons/export_runetech.py).
+const RUNETECH_PATH := "res://assets/weapons/runetech.glb"
 const CLIPS_PATH := "res://assets/characters/weapon_clips.glb"
 const CLIP_LIBRARY := "weapons"
 ## Where the grip sits in a closed fist, from the knuckles: into the palm and
@@ -82,6 +84,15 @@ const DEFS := {
 		"two_handed": true,
 		"second_grip": -0.38,
 	},
+	# RuneTech's telescopic baton: a pipe's moves, quicker and lighter.
+	"rune_baton": {
+		"moves": {
+			"Pipe_Swing": {"damage": 19.0, "stamina": 8.0, "impact": 0.42, "chain": 0.52, "length": 0.95, "reach": 1.05, "radius": 0.5},
+			"Pipe_Backhand": {"damage": 17.0, "stamina": 7.0, "impact": 0.4, "chain": 0.5, "length": 0.9, "reach": 1.05, "radius": 0.5},
+		},
+		"playback": 1.35,
+		"sound": "blunt",
+	},
 }
 
 static var _meshes := {}  # weapon id -> Mesh
@@ -116,11 +127,14 @@ static func reach(id: String) -> float:
 	return best
 
 
-## The weapon's mesh, from weapons.glb; null if it isn't there.
+## The mesh for a weapon, or anything else in runetech.glb; null if there
+## isn't one.
 static func mesh(id: String) -> Mesh:
-	if _meshes.is_empty() and ResourceLoader.exists(MODELS_PATH):
-		var scene := load(MODELS_PATH) as PackedScene
-		if scene:
+	if _meshes.is_empty():
+		for path: String in [MODELS_PATH, RUNETECH_PATH]:
+			var scene := load(path) as PackedScene if ResourceLoader.exists(path) else null
+			if scene == null:
+				continue
 			var root := scene.instantiate()
 			for node in root.find_children("*", "MeshInstance3D", true, false):
 				_meshes[String(node.name)] = (node as MeshInstance3D).mesh
@@ -139,8 +153,8 @@ static func make_model(id: String) -> MeshInstance3D:
 ## The weapon's grip frame in the `side` ("r" or "l") hand bone's space,
 ## worked out from the rest pose the same way animate.py does: the shaft
 ## runs out of the fist past the index finger, the striking side faces the
-## way the knuckles do. Identity if the skeleton lacks the hand bones.
-static func grip_in_hand(skeleton: Skeleton3D, side := "r") -> Transform3D:
+## way the knuckles do. A gun (GunArms) sits square: no tilt. Identity if the skeleton lacks the hand bones.
+static func grip_in_hand(skeleton: Skeleton3D, side := "r", tilt_degrees := GRIP_TILT) -> Transform3D:
 	var bones := {}
 	for part: String in ["hand", "index_01", "pinky_01", "middle_01", "thumb_01"]:
 		var bone := skeleton.find_bone("%s_%s" % [part, side])
@@ -160,7 +174,7 @@ static func grip_in_hand(skeleton: Skeleton3D, side := "r") -> Transform3D:
 	if palm.dot(thumb - knuckles) < 0.0:
 		palm = -palm
 	var origin := knuckles + palm * GRIP_PALM - strike * GRIP_BACK
-	var tilt := deg_to_rad(GRIP_TILT)
+	var tilt := deg_to_rad(tilt_degrees)
 	var slanted := along * cos(tilt) + strike * sin(tilt)
 	strike = strike * cos(tilt) - along * sin(tilt)
 	along = slanted

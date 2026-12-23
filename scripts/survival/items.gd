@@ -101,6 +101,16 @@ const DEFS := {
 	"pipe_wrench": {"name": "Pipe wrench", "color": Color(0.5, 0.12, 0.08), "weight": 2.4, "value": 15, "stack": 1, "equip": "weapon", "short": "Wrench", "description": "A plumber's pipe wrench as long as your forearm, union red paint mostly worn off. Slow to get going. Hits like a falling hab."},
 	"nail_bat": {"name": "Nail bat", "color": Color(0.42, 0.33, 0.22), "weight": 1.8, "value": 10, "stack": 1, "equip": "weapon", "short": "Bat", "description": "Packing-crate timber whittled to a handle and shot through with nails. Takes both hands. Leaves a mark."},
 	"scaffold_pole": {"name": "Scaffold pole", "color": Color(0.46, 0.46, 0.45), "weight": 3.2, "value": 9, "stack": 1, "equip": "weapon", "short": "Pole", "description": "A snapped length of scaffold tube, a coupler still bolted on the end, taped where the hands go. What the Kronos Kings carry. Keeps trouble at arm's length, and then some."},
+	# From RuneTech (scripts/runetech/). Guns takes it from here for the first three.
+	"rune_pistol": {"name": "T9 pistol", "color": Color(0.3, 0.33, 0.35), "weight": 0.9, "value": 60, "stack": 1, "equip": "weapon", "short": "T9", "description": "A square grey pistol with an arrow on the slide, in case you forget which end. RuneTech make forty thousand a week and test one of them."},
+	"rune_smg": {"name": "Raido machine pistol", "color": Color(0.2, 0.22, 0.24), "weight": 2.6, "value": 130, "stack": 1, "equip": "weapon", "short": "Raido", "description": "Pressed steel, a wire stock and no opinion about where any of it goes. The brochure calls it area reassurance."},
+	"rune_shotgun": {"name": "Thurs shotgun", "color": Color(0.26, 0.28, 0.3), "weight": 3.4, "value": 105, "stack": 1, "equip": "weapon", "short": "Thurs", "description": "A pump gun for corridors, stairwells and disagreements. The spare shells ride on the side. They're for show. Everything's for show until it isn't."},
+	"pistol_rounds": {"name": "9 mm rounds", "color": Color(0.72, 0.5, 0.25), "weight": 0.012, "value": 1, "stack": 60, "short": "9 mm", "description": "Copper noses in brass jackets, loose out of the box. MOST OF THEM GO OFF, says the lid, and it's hard to argue."},
+	"shotgun_shells": {"name": "Shotgun shells", "color": Color(0.7, 0.12, 0.08), "weight": 0.045, "value": 2, "stack": 25, "short": "Shells", "description": "Red card, brass ends, twelve bore. The safety advice is five words long and four of them are POINT AWAY FROM FACE."},
+	"rune_baton": {"name": "Telescopic baton", "color": Color(0.45, 0.47, 0.5), "weight": 0.6, "value": 18, "stack": 1, "equip": "weapon", "short": "Baton", "description": "Three lengths of steel tube that live inside a rubber handle until you flick your wrist. The noise does half the work."},
+	"padded_vest": {"name": "Padded vest", "color": Color(0.3, 0.33, 0.35), "weight": 2.2, "value": 35, "stack": 1, "equip": "torso", "protect": {"blunt": 0.15, "blade": 0.15, "bite": 0.1, "bullet": 0.2}, "short": "Vest", "description": "Quilted panels over something the label calls ballistic-adjacent fibre. Takes the sting out of most things and the edge off the rest."},
+	"plate_vest": {"name": "Plate vest", "color": Color(0.36, 0.4, 0.42), "weight": 7.5, "value": 95, "stack": 1, "equip": "torso", "protect": {"blunt": 0.2, "blade": 0.35, "bite": 0.15, "bullet": 0.45}, "bulk": 0.15, "short": "Plate", "description": "Two pressed plates in a webbing carrier, front and back. Whoever had the sample on the counter was shot twice in it, and only complained about the second."},
+	"ballistic_helmet": {"name": "Ballistic helmet", "color": Color(0.36, 0.4, 0.42), "weight": 1.5, "value": 45, "stack": 1, "equip": "head", "protect": {"blunt": 0.15, "blade": 0.12, "bullet": 0.2}, "bulk": 0.03, "short": "Helmet", "description": "A pot of pressed laminate with a green stripe down the middle. Rated for one good knock. It doesn't say whose."},
 }
 
 ## The order items show in the HUD and the action that uses each.
@@ -170,6 +180,10 @@ static func describe(id: String) -> String:
 	if Weapons.is_weapon(id):
 		var damage := Weapons.damage_range(id)
 		lines.append("Damage %d-%d, reach %.1f m%s" % [int(damage.x), int(damage.y), Weapons.reach(id), ", two hands" if Weapons.DEFS[id].get("two_handed", false) else ""])
+	elif Guns.is_gun(id):
+		lines.append(Guns.describe(id))
+	elif Guns.is_ammo(id):
+		lines.append(Guns.fits(id))
 	elif def.has("equip"):
 		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
 	if value(id) > 0:

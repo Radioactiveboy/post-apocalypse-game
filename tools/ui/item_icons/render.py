@@ -1997,6 +1997,10 @@ def add_weapons() -> None:
     import models as weapon_models
     for weapon in weapon_models.ORDER:
         BUILDERS.setdefault(weapon, weapon_models.icon_builder(weapon))
+    # And what RuneTech sells.
+    import runetech
+    for item in runetech.ORDER:
+        BUILDERS.setdefault(item, runetech.icon_builder(item))
 
 
 def render(item_id: str, paths) -> str:

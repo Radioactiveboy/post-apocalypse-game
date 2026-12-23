@@ -45,8 +45,10 @@ func prompt() -> String:
 static func build_visual(item_id: String) -> Node3D:
 	if item_id == "straw_hat":
 		return GearVisuals.make_straw_hat()
-	if Weapons.is_weapon(item_id) and Weapons.mesh(item_id):
+	if (Weapons.is_weapon(item_id) or Guns.is_gun(item_id)) and Weapons.mesh(item_id):
 		return _weapon_visual(item_id)
+	if Weapons.mesh(item_id):
+		return _goods_visual(item_id)
 	if FlashlightModel.mesh(item_id):
 		return _flashlight_visual(item_id)
 	var def: Dictionary = Items.DEFS.get(item_id, {})
@@ -200,6 +202,17 @@ static func _flashlight_visual(item_id: String) -> Node3D:
 	model.mesh = FlashlightModel.mesh(item_id)
 	model.scale = Vector3.ONE * 2.0
 	model.position = -model.mesh.get_aabb().get_center() * 2.0
+	var holder := Node3D.new()
+	holder.add_child(model)
+	return holder
+
+
+## RuneTech's ammunition and armour, standing up, centred so it spins about
+## its middle. Ammunition's twice life size so it can be spotted.
+static func _goods_visual(item_id: String) -> Node3D:
+	var model := Weapons.make_model(item_id)
+	model.scale = Vector3.ONE * (2.0 if Guns.is_ammo(item_id) else 0.8)
+	model.position = -model.mesh.get_aabb().get_center() * model.scale.x
 	var holder := Node3D.new()
 	holder.add_child(model)
 	return holder

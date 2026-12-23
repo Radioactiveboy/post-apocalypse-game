@@ -336,7 +336,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	elif _rng.randf() < 0.35:
 		_say("hurt", 1.5)
 	direction.y = 0.0
-	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
+	_knockback = direction.normalized() * KNOCKBACK * minf(damage / 10.0, Thug.MAX_SHOVE)
 	_fists.cancel()
 	_combo_in = -1.0
 	model.play_action("hit")

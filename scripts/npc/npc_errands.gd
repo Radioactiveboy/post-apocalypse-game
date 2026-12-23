@@ -4,7 +4,7 @@ extends RefCounted
 ## when, NpcRoutine does the walking): a bowl of noodles at Ozzo's, selling
 ## what they've found or buying odds and ends at Grue's, something from the
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
-## at Fuku-Man, something wet at Nigori Mizu, a drawer at Crake's Sleep Pods.
+## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -46,6 +46,11 @@ const DEFS := {
 		"task": "electrics_counter", "place": "electrics", "keeper": "arata", "trader": "electrics",
 		"buy": ["batteries", "fuse_pack", "copper_coil"], "take": "bag",
 		"ask": ["Two cells. Not the ones that leak.", "Same fuse as last time. It went again.", "Have you got one of these, but working?", "It hums. Should it hum?"],
+	},
+	"buy_rounds": {
+		"task": "rune_counter", "place": "runetech", "keeper": "magnus", "trader": "runetech",
+		"buy": ["pistol_rounds", "shotgun_shells"], "take": "bag",
+		"ask": ["Box of nines. The ones that go off.", "It's for rats.", "Do you do gift wrap?", "Last lot jammed. Same again."],
 	},
 	"buy_water": {
 		"task": "water_counter", "place": "water", "keeper": "shimizu", "trader": "water",

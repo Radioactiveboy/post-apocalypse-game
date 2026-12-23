@@ -33,7 +33,7 @@ func _ready() -> void:
 
 func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	var push := Vector2(direction.x, direction.z).normalized()
-	_lean_velocity += push * KNOCK * damage / 10.0
+	_lean_velocity += push * KNOCK * minf(damage / 10.0, Thug.MAX_SHOVE)
 	if _down_left > 0.0:
 		return
 	health = maxf(health - damage, 0.0)

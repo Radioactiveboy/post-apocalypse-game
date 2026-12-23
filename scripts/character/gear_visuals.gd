@@ -8,7 +8,8 @@ extends Node
 ##
 ## Placeholder meshes built in code until there are real gear models. A
 ## melee weapon (see Weapons) goes in the right hand, its grip in the fist,
-## and a GripModifier closes the fingers round it.
+## and a GripModifier closes the fingers round it; a gun (see Guns) too, held
+## up by GunArms. RuneTech's vests and helmet are BodyArmour.
 
 ## Equipment slot -> bone names to try, UE-style (MPFB game_engine) first.
 const SLOT_BONES := {
@@ -108,7 +109,8 @@ func _refresh() -> void:
 		_attach(slot, visual)
 		_attached[slot] = visual
 	if _grip:
-		_grip.active = Weapons.is_weapon(_equipment.get_item("weapon"))
+		var held := _equipment.get_item("weapon")
+		_grip.active = Weapons.is_weapon(held) or Guns.is_gun(held)
 
 
 func _add_grip() -> void:
@@ -134,13 +136,20 @@ func _make_visual(id: String) -> Node3D:
 			return ThugLook.face_rag()
 		"scrap_pauldron":
 			return ThugLook.shoulder_plate()
-	if Weapons.is_weapon(id):
+		BodyArmour.HELMET:
+			return BodyArmour.make_helmet(_skeleton)
+	if Weapons.is_weapon(id) or Guns.is_gun(id):
+		var gun := Guns.is_gun(id)
 		var holder := Node3D.new()
 		holder.name = "Weapon"
-		holder.add_child(Weapons.make_model(id))
+		var held := Weapons.make_model(id)
+		held.name = "GunModel" if gun else "WeaponModel"
+		holder.add_child(held)
 		if _skeleton:
-			holder.transform = Weapons.grip_in_hand(_skeleton, "r")
+			holder.transform = Weapons.grip_in_hand(_skeleton, "r", 0.0 if gun else Weapons.GRIP_TILT)
 		return holder
+	if BodyArmour.is_vest(id) and _skeleton:
+		return BodyArmour.make_vest(id, _skeleton)
 	return null
 
 
@@ -177,6 +186,10 @@ func _recolour_clothes() -> void:
 
 
 func _attach(slot: String, visual: Node3D) -> void:
+	if visual is MeshInstance3D and (visual as MeshInstance3D).skin:
+		# Skinned: it moves with the whole back, not one bone.
+		_skeleton.add_child(visual)
+		return
 	var bone := -1
 	if _skeleton:
 		for bone_name: String in SLOT_BONES.get(slot, []):
