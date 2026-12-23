@@ -174,6 +174,16 @@ func _play(main: Node) -> void:
 	electrics.drawers.searched = true
 	electrics.drawers.take("batteries", 3, player.inventory)
 	electrics._count_stock()
+	# The Midnight: Oren on his feet, Tetch beaten, the cabinet picked, the
+	# wall emptied, and a dose of Glim inside you.
+	for flag: String in ["den_saved", "den_beaten", "den_hollow", "den_picked"]:
+		DialogueState.set_flag(flag)
+	var den := DrugDen.find(self)
+	den.cabinet.locked = false
+	den.cabinet.picked = true
+	den.hollow.searched = true
+	den.hollow.contents.clear()
+	player.stats.add_boost("glim", Items.DEFS["glim"]["boost"])
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1
@@ -205,6 +215,10 @@ func _check_world(main: Node) -> void:
 	var electrics := ArataDenki.find(self)
 	_check(not electrics.hours.is_open and electrics.back_door.is_open() and electrics.alarm.phase == ArataAlarm.Phase.WAITING, "Arata's back door is open and his alarm's pipping")
 	_check(int(electrics.drawers.contents["batteries"]) == 5 and int(Traders.stock("electrics")["batteries"]) == 5, "and he's three batteries short")
+	var den := DrugDen.find(self)
+	_check(den.patient.recovered and den.minder.is_beaten and not DialogueState.has_flag("den_hostile"), "in the Midnight Oren's up and Tetch has had enough")
+	_check(not den.cabinet.locked and den.hollow.contents.is_empty(), "the cabinet's still open and the wall's still empty")
+	_check(player.stats.boosts.has("glim") and DialogueState.has_flag("den_high"), "and the Glim's still working")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 

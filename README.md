@@ -316,6 +316,33 @@ switch, a steel mat and Dozer next door.
 
     godot --headless --path . --script res://tools/electrics/check.gd      # or with shots=, see the script
 
+## The Midnight
+
+真夜中, a squat in the old free clinic behind Arata Denki, across the service
+corridor and through the pump room (`scripts/den/drug_den.gd`, `DrugDen`). In
+there you can:
+
+- Trade with Mama Suda ("den" in `Traders`), who pays well for medicine and
+  sells Glim. Have one there or carry it off:
+  90 seconds of hits hurting less and a very odd-looking world (`Glimmer`,
+  `shaders/glimmer.gdshader`), then a minute's comedown, short of breath and
+  thirsty. Two at once costs 35 health, but never the last of it.
+- Bring Oren round with a first aid kit, Moramend or a renewal serum, and
+  Suda gives you the key to the medicae cabinet. Or go through his pockets.
+- Pick the cabinet, or skim the still, and hope nobody's looking. Tetch
+  (`DenMinder`) comes for thieves, but not past the doors, and gives up before
+  it kills him. It's forgotten when curfew lifts.
+- Smash the still. They're gone for good by the time you come back.
+- Sleep four hours on the spare mattress (`DenSleep`), for nothing: half what
+  a pod mends, and your pockets may be lighter unless you're trusted.
+- Talk to Halo on the sofa while you've had some Glim. She knows something
+  about the wall (`DenHollow`).
+
+What lasts is all `DialogueState` flags, listed at the top of `drug_den.gd`.
+What they say is in `den_lines.gd`.
+
+    godot --headless --path . --script res://tools/den/check.gd      # or with shots=, see the script
+
 ## Crake's Sleep Pods
 
 A small shop on the north concourse (`scripts/sleep_pods/sleep_pods.gd`,

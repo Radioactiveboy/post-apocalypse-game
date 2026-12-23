@@ -11,7 +11,7 @@ extends RefCounted
 ## "closed" is what the keeper says if asked to trade while the shop's shut
 ## for curfew (ShopHours).
 ## `buys` lists item kinds: "food", "drink", "medical", "scrap", "clothes",
-## "weapons", "goods" (anything else with a value), or "all"; or single items
+## "weapons", "narcotics", "goods" (anything else with a value), or "all"; or single items
 ## by id.
 
 const KIN := "imperial_kin"
@@ -109,6 +109,22 @@ const DEFS := {
 		"broke": "No Kin, no current. Even the Tree has to be plugged in.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
 	},
+	# Mama Suda, in the squat across the corridor from him (DrugDen).
+	"den": {
+		"title": "The Midnight",
+		"kicker": "Something for the dark",
+		"keeper": "Mama Suda",
+		"stock": {"glim": 6, "bandage_roll": 2, "water": 2, "numbrel": 1, "lockpick": 3, "brass_lighter": 1},
+		"markup": 1.1,
+		"buys": ["medical", "narcotics", "food"],
+		"rate": 0.65,
+		"greeting": "I pay well for medicine. Better than the people who made it.",
+		"bought": ["One at a time. I mean it.", "Slowly, and sitting down.", "If you get cold, tell somebody."],
+		"sold": ["Good. That's somebody's bad night sorted.", "I won't ask who's missing this.", "That'll keep one of them breathing."],
+		"refuse": "Can they swallow it? Then what use is it to me?",
+		"broke": "No. They all say tomorrow. It's never tomorrow in here.",
+		"closed": "Not now.",
+	},
 }
 
 ## Trader id -> {item id: count}, made from DEFS the first time it's asked for.
@@ -189,6 +205,8 @@ static func kind(id: String) -> String:
 		return "food"
 	if def.has("drink"):
 		return "drink"
+	if def.has("narcotic"):
+		return "narcotics"
 	if def.has("boost") or def.has("heal"):
 		return "medical"
 	if Weapons.is_weapon(id):
