@@ -76,6 +76,17 @@ func quad(material: Material, size: Vector2, xform: Transform3D, color := Color.
 		_add_face(st, flipped, Vector3.BACK, corners, size, color)
 
 
+## A rectangle like quad()'s showing just the `uv` part of a picture, for
+## sheets with several on.
+func quad_from_sheet(material: Material, size: Vector2, xform: Transform3D, uv: Rect2) -> void:
+	var st := _tool(material)
+	var half := size / 2.0
+	var n := (xform.basis * Vector3.BACK).normalized()
+	for corner: Vector2 in [Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), Vector2(0.0, 0.0), Vector2(1.0, 0.0)]:
+		var at := Vector3(lerpf(-half.x, half.x, corner.x), lerpf(half.y, -half.y, corner.y), 0.0)
+		_vertex(st, xform * at, n, uv.position + uv.size * corner, Color.WHITE)
+
+
 ## An upright cylinder of `height` centred on `xform.origin` (sides only,
 ## plus caps when `caps` is true). `sides` above the default rounds off
 ## large discs such as table tops.

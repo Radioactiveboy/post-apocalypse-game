@@ -59,7 +59,7 @@ func _shell() -> void:
 	var front := FRONT_Z + RoomGrid.FRONT_SKIN / 2.0
 	var mid_z := (FRONT_Z + BACK_Z) / 2.0
 	var deep := BACK_Z - FRONT_Z
-	batch.box_at(MegablockKit.concrete_floor(), Vector3(wide, 0.02, deep), Vector3(mid_x, 0.012, mid_z), false)
+	batch.box_at(GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT), Vector3(wide, 0.02, deep), Vector3(mid_x, 0.012, mid_z), false)
 	batch.add_solid(Vector3(wide, 0.5, deep), Transform3D(Basis.IDENTITY, Vector3(mid_x, -0.25, mid_z)))
 	batch.box_at(_concrete, Vector3(wide + 0.6, 0.3, deep), Vector3(mid_x, HEIGHT + 0.15, mid_z))
 	for x: float in [HALL_X.x - WALL / 2.0, HALL_X.y + WALL / 2.0]:
@@ -69,6 +69,13 @@ func _shell() -> void:
 	for span in FirstFloor.spans_between(HALL_X.x, HALL_X.y, [GAP] as Array[Vector2]):
 		batch.box_at(_concrete, Vector3(span.y - span.x, HEIGHT, thick), Vector3((span.x + span.y) / 2.0, HEIGHT / 2.0, front))
 	batch.box_at(_concrete, Vector3(GAP.y - GAP.x, HEIGHT - 2.5, thick), Vector3((GAP.x + GAP.y) / 2.0, (HEIGHT + 2.5) / 2.0, front))
+	for half in 2:
+		var z := FRONT_Z + deep * (half + 0.5) / 2.0
+		FloorGrime.coat_floor(batch, Vector2(wide, deep / 2.0), Vector3(mid_x, 0.022, z))
+		FloorGrime.coat_ceiling(batch, Vector2(wide, deep / 2.0), Vector3(mid_x, HEIGHT, z))
+		FloorGrime.coat_wall(batch, Vector2(deep / 2.0, HEIGHT), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(HALL_X.x, HEIGHT / 2.0, z)))
+		FloorGrime.coat_wall(batch, Vector2(deep / 2.0, HEIGHT), Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(HALL_X.y, HEIGHT / 2.0, z)))
+	FloorGrime.coat_wall(batch, Vector2(wide, HEIGHT), Transform3D(Basis(Vector3.UP, PI), Vector3(mid_x, HEIGHT / 2.0, BACK_Z)))
 	batch.build(self, "Shell", false)
 
 

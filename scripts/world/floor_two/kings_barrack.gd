@@ -42,7 +42,7 @@ static var _papers := {}
 static func dress(q: KingsQuarter, i: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2021
-	q.shell(i, MegablockKit.concrete_floor(), HOLE)
+	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT), HOLE)
 	for wall: Array in WALLS:
 		_broken_wall(q, i, wall, rng)
 	_hole(q, i, rng)
@@ -56,6 +56,14 @@ static func dress(q: KingsQuarter, i: int) -> void:
 	_walls(q, i)
 	for entry: Array in LAMPS:
 		q.lamp(i, Vector3(entry[0], KingsQuarter.HEIGHT - 0.1, entry[1]), entry[2], entry[3], entry[4], entry[5], entry[0] > 31.0)
+	FloorGrime.strew(q, i, KingsQuarter.BARRACK.grow(-0.4), 210, 2101)
+	FloorGrime.cables(q, i, KingsQuarter.BARRACK.grow(-0.3), 6, 2102)
+	var room := q.room_root(i)
+	MegablockKit.rubbish_pile(room, Vector3(22.6, 0.0, 8.4), 0.8, 2103)
+	MegablockKit.rubbish_pile(room, Vector3(40.5, 0.0, 2.6), 0.7, 2104)
+	for k in 6:
+		var at: Vector2 = [Vector2(26.0, -14.6), Vector2(33.6, -6.4), Vector2(25.6, 0.8), Vector2(35.4, 6.8), Vector2(28.4, 6.4), Vector2(38.4, -13.6)][k]
+		MegablockKit.litter(room, Vector3(at.x, 0.03, at.y), 3.0, 26, 2110 + k)
 	var middle := Vector3(31.4, 1.6, -4.6)
 	q.hook(i, "atmo_dust", middle, {"extents": q.world_extents(Vector3(9.5, 1.5, 13.5)), "strength": 1.4})
 	q.hook(i, "atmo_crowd", middle, {"strength": 0.3})
@@ -107,6 +115,7 @@ static func _wall_box(q: KingsQuarter, i: int, concrete: Material, at: Vector3, 
 		var paint: Color = wall[3] if side < 0.0 else wall[4]
 		var face := xform * Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0.0, -0.06, side * (THICK / 2.0 + 0.006)))
 		batch.quad(_paper(paint), Vector2(wide - 0.04, tall - 0.24), face)
+		FloorGrime.coat_wall(batch, Vector2(wide - 0.04, tall - 0.12), face)
 		batch.box(MegablockKit.flat(paint.darkened(0.45), 0.9), Vector3(wide, 0.14, 0.02), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, -tall / 2.0 + 0.07, side * (THICK / 2.0 + 0.01))), false)
 
 
@@ -114,7 +123,7 @@ static func _wall_box(q: KingsQuarter, i: int, concrete: Material, at: Vector3, 
 static func _paper(color: Color) -> StandardMaterial3D:
 	if not _papers.has(color):
 		var paper := MegablockKit.concrete().duplicate() as StandardMaterial3D
-		paper.albedo_color = Color(color.r * 2.6, color.g * 2.6, color.b * 2.6)
+		paper.albedo_color = Color(color.r * 1.9, color.g * 1.9, color.b * 1.9)
 		_papers[color] = paper
 	return _papers[color]
 
@@ -317,7 +326,7 @@ static func _tables(q: KingsQuarter, i: int) -> void:
 	# melt and Kings with bad backs.
 	var bath := Vector3(23.0, 0.0, 5.2 - 0.6)
 	var tub := q.batch_at(i, bath)
-	var enamel := MegablockKit.flat(Color(0.72, 0.7, 0.64), 0.35)
+	var enamel := MegablockKit.flat(Color(0.36, 0.33, 0.26), 0.5)
 	for side: float in [-1.0, 1.0]:
 		tub.bevel_box(enamel, Vector3(1.7, 0.5, 0.07), Transform3D(Basis.IDENTITY, bath + Vector3(0.0, 0.35, side * 0.36)), 0.02, false)
 		tub.bevel_box(enamel, Vector3(0.07, 0.5, 0.78), Transform3D(Basis.IDENTITY, bath + Vector3(side * 0.85, 0.35, 0.0)), 0.02, false)
@@ -332,6 +341,8 @@ static func _walls(q: KingsQuarter, i: int) -> void:
 	q.mark(i, "kings_tax", Vector3(41.4, 2.35, -13.0 + 0.0), Vector2(1.6, 1.0), -90.0)
 	q.mark(i, "kings_tax", Vector3(21.4, 1.5, -14.4), Vector2(2.2, 1.3), 90.0)
 	q.mark(i, "leak", Vector3(41.4, 2.0, 3.0), Vector2(1.6, 1.9), -90.0)
+	q.mark(i, "kings_scrawl_1", Vector3(33.6, 1.7, -18.6), Vector2(4.4, 2.2), 0.0)
+	q.mark(i, "kings_scrawl_2", Vector3(41.4, 1.75, 6.9), Vector2(3.8, 1.9), -90.0)
 	q.mark(i, "den_awake", Vector3(27.8, 1.5, -18.6), Vector2(1.9, 1.2), 0.0)
 	q.plate(i, "GOT PINS? ASK TALLY, 2-23\nNO PINS? LIFT", Vector3(31.0, 2.3, 9.4), 180.0, Color(0.95, 0.75, 0.4), 0.003)
 	for at: Vector3 in [Vector3(27.0, 0.05, -5.8), Vector3(35.0, 0.05, -11.0), Vector3(36.0, 0.05, 4.8)]:

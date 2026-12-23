@@ -260,8 +260,8 @@ month: right now, the Kronos Kings.
   store, the counting room of **Tally**, the bookkeeper, a Crown's flat, the
   mess, one burned out, and 2-21, where **Osk Tamm**, who made the
   distillery's casks, has lived for forty-four years and won't leave.
-- On the east side is the old **Happy Heights Distilling Co.**, which made
-  whisky for the top floors. **Maximus Vell**, the King, holds court in it on
+- On the east side is **the Court**, sprayed over the sign of the old
+  distillery that made whisky for the top floors. **Maximus Vell**, the King, holds court in it on
   a throne of weight plates. **Doc Pell**, a chemist the corporation retired,
   cooks Kronos there in the old copper and four small labs, for the
   ground floor, 1 and 2.
@@ -281,7 +281,7 @@ Medicae, Chapel of the Shard.
 The gang running Happy Heights' lower floors: the ground-floor concourses,
 floor 1 and floor 2. Hulking, stim-pumped and not very bright, they operate
 out of **floor 2**, where they have a huge gymnasium (the block's old
-corporate wellness centre), a barrack and the King's distillery. They say
+corporate wellness centre), a barrack and the King's Court, in an old distillery. They say
 floor 3 is theirs too. Somebody up there disagrees.
 
 - **Kronos**, the drug they are named after, is a glowing amber endurance

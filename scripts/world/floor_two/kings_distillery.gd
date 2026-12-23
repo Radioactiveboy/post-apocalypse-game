@@ -35,7 +35,7 @@ var _leaf: AnimatableBody3D
 
 func dress(q: KingsQuarter, i: int) -> void:
 	_q = q
-	q.shell(i, MegablockKit.concrete_floor())
+	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
 	for at: Vector3 in STILLS:
 		_still(q, i, at)
 	for at: Vector3 in VATS:
@@ -49,6 +49,20 @@ func dress(q: KingsQuarter, i: int) -> void:
 	_walls(q, i)
 	_stores(q, i)
 	_back_door()
+	_filth(q, i)
+
+
+## Everything that's been spilled, dropped and never picked up.
+static func _filth(q: KingsQuarter, i: int) -> void:
+	var room := q.room_root(i)
+	FloorGrime.strew(q, i, KingsQuarter.DISTILLERY.grow(-0.4), 170, 2301)
+	FloorGrime.strew(q, i, Rect2(LAB_X, LABS[0], LAB.x, 18.0), 60, 2302)
+	for k in 6:
+		var at: Vector2 = [Vector2(-0.6, 30.0), Vector2(-8.4, 36.6), Vector2(6.0, 24.6), Vector2(6.0, 33.6), Vector2(-14.0, 42.4), Vector2(2.4, 38.0)][k]
+		MegablockKit.litter(room, Vector3(at.x, 0.03, at.y), 2.8, 24, 2310 + k)
+		MegablockKit.decal(room, ["oil", "puddle", "dirt"][k % 3], Vector3(at.x + 0.6, 0.05, at.y - 0.8), Vector3(3.0, 0.0, 2.3), k * 67.0)
+	MegablockKit.rubbish_pile(room, Vector3(-18.6, 0.0, 22.6), 0.9, 2320)
+	FloorGrime.cables(q, i, Rect2(-19.2, 22.0, 27.0, 21.8), 6, 2321)
 
 
 # --- Copper ------------------------------------------------------------------------------
@@ -158,7 +172,7 @@ static func _lab(q: KingsQuarter, i: int, k: int) -> void:
 	var room := q.room_root(i)
 	var mid := Vector3(LAB_X + LAB.x / 2.0, 0.0, z0 + LAB.y / 2.0)
 	var batch := q.batch_at(i, mid)
-	var plate := MegablockKit.rusted_metal()
+	var plate := GrimeMaterials.rusted_metal(Color(0.42, 0.36, 0.33))
 	for z: float in [z0, z0 + LAB.y]:
 		if k > 0 and z == z0:
 			continue  # The last one's far wall.
@@ -336,7 +350,7 @@ static func _overhead(q: KingsQuarter, i: int) -> void:
 		q.batch_at(i, at).rod(MegablockKit.flat(COPPER, 0.4, 0.8), 0.05, at + Vector3(-2.0, 5.2, 0.0), at + Vector3(-0.6, 5.2, 0.0))
 		q.batch_at(i, at).rod(MegablockKit.flat(COPPER, 0.4, 0.8), 0.05, at + Vector3(-0.6, 5.2, 0.0), at + Vector3(-0.6, 2.1, 0.0), true)
 	for at: Vector3 in [Vector3(-0.6, HEIGHT, 27.0), Vector3(-0.6, HEIGHT, 33.2), Vector3(-10.6, HEIGHT, 24.6), Vector3(-10.6, HEIGHT, 41.0), Vector3(6.4, HEIGHT, 42.0)]:
-		FurnitureKit.pendant_lamp(q.room_root(i), at, 2.6, KingsQuarter.SODIUM, 2.4, 9.0)
+		FurnitureKit.pendant_lamp(q.room_root(i), at, 2.6, KingsQuarter.SODIUM, 1.9, 9.0)
 	q.hook(i, "atmo_hum", Vector3(-10.0, 3.0, 33.0), {"strength": 1.0})
 	q.hook(i, "atmo_hum", Vector3(7.7, 4.0, 31.0), {"strength": 0.6})
 	q.hook(i, "atmo_dust", Vector3(-3.0, 3.0, 32.0), {"extents": q.world_extents(Vector3(11.0, 3.0, 10.0)), "strength": 1.6})
@@ -344,8 +358,9 @@ static func _overhead(q: KingsQuarter, i: int) -> void:
 
 static func _walls(q: KingsQuarter, i: int) -> void:
 	var r := KingsQuarter.DISTILLERY
-	q.plate(i, "HAPPY HEIGHTS DISTILLING Co.", Vector3(r.position.x, 5.7, 33.0), 90.0, Color(0.78, 0.7, 0.52, 0.75), 0.013)
-	q.plate(i, "A DRAM FOR THE DESERVING", Vector3(r.position.x, 4.9, 33.0), 90.0, Color(0.72, 0.64, 0.48, 0.6), 0.007)
+	q.mark(i, "kings_court", Vector3(r.position.x, 5.2, 33.0), Vector2(9.0, 1.83), 90.0)
+	q.mark(i, "kings_scrawl_2", Vector3(2.6, 4.4, r.end.y) + Vector3(2.4, 0.0, 0.0), Vector2(4.6, 2.3), 180.0)
+	q.mark(i, "kings_scrawl_1", Vector3(-15.6, 2.2, r.position.y), Vector2(5.0, 2.5), 0.0)
 	q.mark(i, "kings_two", Vector3(r.position.x, 2.6, 41.8), Vector2(3.6, 1.8), 90.0)
 	q.mark(i, "kings_tax", Vector3(-9.6, 2.4, r.end.y), Vector2(3.4, 2.1), 180.0)
 	q.mark(i, "kings_count", Vector3(-14.8, 2.2, r.end.y), Vector2(3.0, 1.9), 180.0)

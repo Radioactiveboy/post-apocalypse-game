@@ -56,6 +56,8 @@ const GALLERY_MARKS: Array = [
 	[["kings_two", 3.15, 1.6, Vector2(2.6, 1.6)], ["kings_crown", -9.35, 1.6, Vector2(1.7, 1.52)], ["kings_tax", -4.65, 1.6, Vector2(1.3, 0.8)]],
 	[["kings_two", 5.5, 1.6, Vector2(1.7, 1.05)], ["kings_tax", -2.0, 2.88, Vector2(1.5, 0.94)]],
 ]
+## Bags and boxes against the gallery's fronts, by side (x, z).
+const RUBBISH: Array = [[Vector2(6.4, 20.6), Vector2(-10.4, 20.6)], [Vector2(6.6, 20.6), Vector2(-12.6, 20.6)], [Vector2(2.2, 20.6), Vector2(-12.4, 20.6)], [Vector2(7.6, 20.6), Vector2(-13.0, 20.6)]]
 
 var distillery: KingsDistillery
 
@@ -100,7 +102,7 @@ func _ready() -> void:
 	KingsBarrack.dress(self, index_of("Barrack"))
 	for i in areas.size():
 		if areas[i][1] == "corridor":
-			shell(i, MegablockKit.concrete_floor())
+			shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
 			corridor(i)
 	_mark_corridors()
 	_mark_gallery()
@@ -113,11 +115,17 @@ func _ready() -> void:
 		var i := index_of(entry[0])
 		var r := rect(i)
 		lamp(i, Vector3(entry[1], HEIGHT - 0.1, entry[2]), entry[3], 1.3, 7.0, entry[4], r.size.y > r.size.x)
+	# Corridors and flats alike.
+	for i in areas.size():
+		if areas[i][0] in ["Barrack", "Distillery"]:
+			continue
+		var r := rect(i).grow(-0.35)
+		FloorGrime.strew(self, i, r, int(r.get_area() * 0.9), 2400 + i)
+		FloorGrime.cables(self, i, r, 2, 2420 + i)
 	finish()
 
 
-## Theirs from the gallery too: the sign over the distillery's gate, with the
-## crown over it, and paint on the fronts either side of every way in.
+## Theirs from the gallery too: the gate to the Court (CourtGate), and paint on the fronts either side of every way in.
 func _mark_gallery() -> void:
 	var face := SecondFloor.FACADE_Z
 	for side in 4:
@@ -127,21 +135,37 @@ func _mark_gallery() -> void:
 		add_child(root)
 		for entry: Array in GALLERY_MARKS[side]:
 			MegablockKit.wall_decal(root, entry[0], Vector3(entry[1], entry[2], face), entry[3], 180.0)
-		if side != 1:
-			continue
-		var mid := (EAST_GATE.x + EAST_GATE.y) / 2.0
-		var batch := MeshBatch.new()
-		batch.bevel_box(MegablockKit.metal_panel(Color(0.2, 0.24, 0.2)), Vector3(4.6, 0.62, 0.08), Transform3D(Basis(Vector3.BACK, 0.02), Vector3(mid, 2.86, face - 0.1)), 0.02, false)
-		BrutalistKit.crown_tag(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(mid - 1.9, 2.86, face - 0.16)), 0.62, Color(0.95, 0.2, 0.12))
-		batch.build(root, "GateSign", false)
-		var label := Label3D.new()
-		label.text = "DISTILLING Co."
-		label.font_size = 56
-		label.pixel_size = 0.0062
-		label.modulate = Color(0.85, 0.76, 0.52)
-		label.position = Vector3(mid + 0.3, 2.87, face - 0.15)
-		label.rotation = Vector3(0.0, PI, -0.02)
-		root.add_child(label)
+		_foul_front(root, side)
+		if side == 1:
+			CourtGate.build(root, EAST_GATE)
+
+
+## Soot, damp and rubbish along one side of the gallery.
+func _foul_front(root: Node3D, side: int) -> void:
+	var face := SecondFloor.FACADE_Z
+	var tall := SecondFloor.UPPER_Y - SecondFloor.FLOOR_Y
+	var lintel := SecondFloor.LINTEL_Y - SecondFloor.FLOOR_Y
+	var edge := SecondFloor.EDGE_Z
+	var batch := MeshBatch.new()
+	var gaps := SecondFloor.openings(side)
+	for span in FirstFloor.spans_between(-edge, edge, gaps):
+		var pieces := maxi(ceili((span.y - span.x) / 5.0), 1)
+		var wide := (span.y - span.x) / pieces
+		for k in pieces:
+			# Over the doors and windows as well: nobody's cleaned those.
+			FloorGrime.coat_wall(batch, Vector2(wide, tall), Transform3D(Basis(Vector3.UP, PI), Vector3(span.x + wide * (k + 0.5), tall / 2.0, face - 0.012)))
+	for k in 8:
+		var x := -edge + edge * (k + 0.5) / 4.0
+		var middle := (edge + face) / 2.0
+		FloorGrime.coat_floor(batch, Vector2(edge / 4.0, face - edge), Vector3(x, 0.006, middle))
+		FloorGrime.coat_ceiling(batch, Vector2(edge / 4.0, face - edge), Vector3(x, tall, middle))
+	FloorGrime.sling(batch, Vector3(-17.0, tall - 0.06, face - 0.5), Vector3(-1.0, tall - 0.06, face - 0.9), 0.05, 4)
+	FloorGrime.sling(batch, Vector3(-1.0, tall - 0.06, face - 0.9), Vector3(17.0, tall - 0.06, face - 0.4), 0.07, 3)
+	batch.build(root, "Grime", false)
+	for k in 5:
+		MegablockKit.litter(root, Vector3(-15.0 + k * 7.0 + side, 0.02, face - 1.0), 1.6, 16, 2260 + side * 10 + k)
+	for at: Vector2 in RUBBISH[side]:
+		MegablockKit.rubbish_pile(root, Vector3(at.x, 0.0, at.y), 0.6, 2280 + side * 10 + int(at.x))
 
 
 ## The Kings' markings along the corridors, and what they've left about.
@@ -156,6 +180,7 @@ func _mark_corridors() -> void:
 	GrimeKit.model(room_root(hall), "trashbag", Vector3(26.9, 0.0, 26.3), 30.0)
 	BrutalistKit.kronos_tank(batch_at(hall, Vector3(28.95, 0.0, 21.6)), Transform3D(Basis.IDENTITY, Vector3(28.95, 0.0, 21.6)))
 	GrimeKit.security_camera(room_root(hall), Vector3(29.1, 2.7, 15.4), -90.0)
+	mark(hall, "kings_scrawl_1", Vector3(26.4, 1.7, 23.2), Vector2(3.6, 1.8), 90.0)
 	var back := index_of("BackHall")
 	mark(back, "kings_skinnies", Vector3(24.0, 1.7, 30.4), Vector2(2.8, 1.4), 180.0)
 	mark(back, "kings_skinnies", Vector3(15.0, 1.5, 30.4), Vector2(2.4, 1.4), 180.0)
@@ -169,7 +194,7 @@ func _mark_corridors() -> void:
 	mark(way, "kings_crown", Vector3(11.4, 1.6, 24.4), Vector2(1.5, 1.35), 90.0)
 	mark(way, "kings_crown", Vector3(14.4, 1.7, 24.6), Vector2(1.5, 1.34), -90.0)
 	var alley := index_of("Alley")
-	mark(alley, "kings_two", Vector3(10.4, 1.5, 34.4), Vector2(2.2, 1.3), 90.0)
+	mark(alley, "kings_scrawl_2", Vector3(10.4, 1.6, 34.6), Vector2(3.8, 1.9), 90.0)
 	mark(alley, "kings_count", Vector3(10.4, 1.5, 38.4), Vector2(2.2, 1.4), 90.0)
 	MegablockKit.rubbish_pile(room_root(alley), Vector3(11.0, 0.0, 32.0), 0.6, 2211)
 	for k in 3:

@@ -70,7 +70,7 @@ const DEFS := {
 		"art": "res://assets/ui/factions/kronos_kings.png",
 		"color": Color(0.95, 0.62, 0.22),
 		"start": 0,
-		"turf": "Happy Heights from the ground floor up to floor 2, run from the old distillery on floor 2. Floor 3 is being argued over",
+		"turf": "Happy Heights from the ground floor up to floor 2, run from the King's Court, an old distillery on floor 2. Floor 3 is being argued over",
 		"about": "The gang that holds the bottom of the Heights this month. Huge, stim-pumped on Kronos and not very bright, they take a cut of everything that moves on their floors. Rank is earned by lifting, and every argument is settled with fists in the Pit.",
 		"sways": "Pay the Kings' cut, sort out their problems and never make a Crown look small. Freelancing on their turf, dealing with the Saints or getting between a King and his Kronos will not go down well.",
 		"views": {

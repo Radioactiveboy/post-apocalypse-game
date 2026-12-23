@@ -559,7 +559,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Brask. Crown of Two. The King's across the floor in the old distillery, with his copper. In here, I'm what passes for him. Rook works for me. Everyone on this floor works for me.",
+			"text": "Brask. Crown of Two. The King's across the floor in the Court, with his copper. In here, I'm what passes for him. Rook works for me. Everyone on this floor works for me.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -677,7 +677,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"brask": {
-			"text": "Crown of Two. The King keeps to the old distillery. On the stair and in the gym, Brask's what passes for him. Anyone new comes up our stair, Brask wants to see them.",
+			"text": "Crown of Two. The King keeps to the Court, round the far side. On the stair and in the gym, Brask's what passes for him. Anyone new comes up our stair, Brask wants to see them.",
 			"choices_from": "menu",
 		},
 		"upstairs": {

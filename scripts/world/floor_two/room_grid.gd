@@ -20,6 +20,8 @@ const ROOF := 0.3
 ## of the fronts and their shadows.
 const FRONT := SecondFloor.FACADE_Z + 0.2
 const FRONT_SKIN := 0.09
+## Concrete that's been walked on for sixty years and mopped for none.
+const FLOOR_TINT := Color(0.46, 0.41, 0.34)
 const OFFSET := 0.4
 const TILE := 9.5
 const DOOR_HEIGHT := 2.4
@@ -119,7 +121,9 @@ func shell(i: int, floor_material: Material, gap := Rect2()) -> void:
 			batch.box_at(floor_material, Vector3(size.x, 0.02, size.z), at + Vector3(0.0, 0.012, 0.0), false)
 			# What you stand on. The gallery's own slab stops at the fronts.
 			batch.add_solid(Vector3(size.x, 0.5, size.z), Transform3D(Basis.IDENTITY, at + Vector3(0.0, -0.25, 0.0)))
+			FloorGrime.coat_floor(batch, Vector2(size.x, size.z), at + Vector3(0.0, 0.022, 0.0))
 			if not (gap.has_area() and gap.has_point(Vector2(at.x, at.z))):
+				FloorGrime.coat_ceiling(batch, Vector2(size.x, size.z), at + Vector3(0.0, height(i), 0.0))
 				batch.box_at(_concrete, size, at + Vector3(0.0, height(i) + ROOF / 2.0, 0.0))
 
 
@@ -244,6 +248,7 @@ func _wall_piece(run: Array, from: float, to: float) -> void:
 	var shift := Vector3(skin / 2.0, 0.0, 0.0) if vertical else Vector3(0.0, 0.0, skin / 2.0)
 	batch.box_at(_concrete, Vector3(thick, top - bottom, length) if vertical else Vector3(length, top - bottom, thick), pos + shift)
 	if kind == "wall":
+		_coat_faces(run, mid, length, thick, pos + shift)
 		# A dirty skirting band along the foot of it, both faces.
 		for s: float in [-1.0, 1.0]:
 			var off := Vector3(s * (thick / 2.0 + 0.01), 0.0, 0.0) if vertical else Vector3(0.0, 0.0, s * (thick / 2.0 + 0.01))
@@ -258,6 +263,19 @@ func _wall_piece(run: Array, from: float, to: float) -> void:
 			batch.box_at(_dark, Vector3(0.05, DOOR_HEIGHT, 0.12) if vertical else Vector3(0.12, DOOR_HEIGHT, 0.05), jamb + off, false)
 		var head := Vector3(line, DOOR_HEIGHT + 0.08, mid) if vertical else Vector3(mid, DOOR_HEIGHT + 0.08, line)
 		batch.box_at(MegablockKit.hazard_stripes(), Vector3(0.05, 0.16, length) if vertical else Vector3(length, 0.16, 0.05), head + off, false)
+
+
+## Filth on whichever faces of a wall have a room in front of them.
+func _coat_faces(run: Array, mid: float, length: float, thick: float, pos: Vector3) -> void:
+	for s: int in [0, -1]:
+		var along := floori(mid - OFFSET)
+		var room: int = _cells.get(Vector2i(run[1] + s, along) if run[0] else Vector2i(along, run[1] + s), -1)
+		if room == -1:
+			continue
+		var out := (Vector3.RIGHT if run[0] else Vector3.BACK) * (1.0 if s == 0 else -1.0)
+		var tall := height(room)
+		var face := Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), Vector3(pos.x, tall / 2.0, pos.z) + out * thick / 2.0)
+		FloorGrime.coat_wall(batch_at(room, face.origin + out * 0.3), Vector2(length, tall), face)
 
 
 ## True if there's a full wall on the `step` side of `cell`.
@@ -316,7 +334,7 @@ func corridor(i: int) -> void:
 ## face. `rot_y_deg` turns it from facing +Z.
 func mark(i: int, kind: String, pos: Vector3, size: Vector2, rot_y_deg: float) -> void:
 	var out := Basis(Vector3.UP, deg_to_rad(rot_y_deg)) * Vector3.BACK
-	MegablockKit.wall_decal(room_root(i), kind, pos + out * (_face(pos, out) + 0.012), size, rot_y_deg)
+	MegablockKit.wall_decal(room_root(i), kind, pos + out * (_face(pos, out) + 0.014), size, rot_y_deg)
 
 
 ## A lamp under the roof at `pos`, with the practical-light flicker.

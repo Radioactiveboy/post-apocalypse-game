@@ -12,7 +12,7 @@ const CONVERSATIONS := {
 	"kings_two_gate": {
 		"openings": [{"if": "kings_still_pass", "next": "passed"}],
 		"start": {
-			"text": "Stop. This is the King's house. You on the list? Hold still. ...No. You're not milk, and you're not eggs.",
+			"text": "Stop. This is the Court. Says so, up there. I did the crown. You on the list? Hold still. ...No. You're not milk, and you're not eggs.",
 			"choices_from": "menu",
 		},
 		"again": {
@@ -57,7 +57,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"inside": {
-			"text": "Old distillery. Corp made whisky in it for the top floors. Copper's still good. Now it does Kronos: four labs, three vats, two hundred pins a shift. Every pin on ground, one and two comes out of this gate.",
+			"text": "The Court. King's place. Used to be a distillery: corp made whisky in it for the top floors. Copper's still good. Now it does Kronos: four labs, three vats, two hundred pins a shift. Every pin on ground, one and two comes out of this gate.",
 			"choices_from": "menu",
 		},
 		"king": {
@@ -394,7 +394,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"still": {
-			"text": "King's place. Round the east side, big gate, copper. You don't go in. I don't go in, and I've got a table.",
+			"text": "King's place. The Court. Round the east side, big gate, red paint. You don't go in. I don't go in, and I've got a table.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": "Next. ...There's no next. Go away anyway."},

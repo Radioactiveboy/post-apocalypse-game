@@ -181,7 +181,7 @@ Everything behind the Floor 2 gallery that the Kings hold is in
   sells pins, Wren wants one.
 - **Back corridors and seven flats**, 2-20 to 2-26, tagged and guarded, with
   things in them worth taking.
-- **The distillery** (east side, under its old sign): stills, vats and four
+- **The Court** (the old distillery, east side, behind a gate of scrap): stills, vats and four
   little labs cooking Kronos, eight of the Kings' best, Doc Pell, and the King,
   Maximus Vell, on his dais. He's level 24. There's a locked delivery door
   round the back, off the alley.
@@ -198,7 +198,9 @@ door are remembered between visits and saved.
 
     godot --headless --path . --script res://tools/world/check_floor_two.gd      # or with only= or shots=, see the script
 
-The Kings' graffiti is drawn by `tools/world/kings_graffiti.py`.
+The Kings' graffiti is drawn by `tools/world/kings_graffiti.py`, and the soot,
+damp and mould over everything by `tools/world/kings_grime.py` (`FloorGrime`
+puts it on, with the rubbish).
 
 ## Saving and loading
 

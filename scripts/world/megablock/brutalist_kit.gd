@@ -8,7 +8,7 @@ extends RefCounted
 ## solid unless they're trim. Placements are in the batch's space; each
 ## piece's front faces its xform's +Z.
 
-const SANDBAG := Color(0.44, 0.39, 0.3)
+const SANDBAG := Color(0.27, 0.23, 0.17)
 const KINGS_RED := Color(0.62, 0.07, 0.05)
 const KRONOS_AMBER := Color(1.0, 0.62, 0.15)
 
