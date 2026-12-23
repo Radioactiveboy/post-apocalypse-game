@@ -324,12 +324,30 @@ func _check_lost_child() -> void:
 				break
 		_player.global_position = Vector3(at.x, 0.1, at.z)
 		await _pause(1.3)
+	await _go_home_together("they go home together")
 	await _over()
 	_check(_count("imperial_kin") == kin + 6 and _player.karma.good >= 5, "the two of them find each other")
 
 	await _start("lost_child")
 	await _until(func() -> bool: return _person("Child") != null, "Wick's lost again")
+	# Nobody helps: Wick hears Mum, runs to her, and they go together.
+	await _until(func() -> bool: return _person("Parent") != null, "Mum turns up by herself", 100.0)
+	await _go_home_together("and they go home together")
 	await _over()
+
+
+## From the parent setting off till one of them's gone, they're never apart,
+## and neither's left behind.
+func _go_home_together(what: String) -> void:
+	await _until(func() -> bool: return _person("Parent") == null or _person("Parent").is_walking(), "Mum sets off", 100.0)
+	var steps := 0
+	var furthest := 0.0
+	while _person("Parent") != null and _person("Child") != null:
+		furthest = maxf(furthest, _events.current.flat(_person("Parent").global_position, _person("Child").global_position))
+		steps += 1
+		await _pause(0.2)
+	await _pause(0.6)
+	_check(steps > 5 and furthest < 3.0 and _person("Child") == null and _person("Parent") == null, "%s (never over %.1f m apart, %d looks)" % [what, furthest, steps])
 
 
 func _check_courier() -> void:
