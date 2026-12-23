@@ -55,7 +55,7 @@ func _run() -> void:
 	else:
 		Engine.time_scale = SPEED
 		await _pause(6.0)
-		for check: String in ["pickpocket", "robbery", "shakedown", "brawl", "protection", "blackout", "falling", "preacher", "busker", "lost_child", "courier", "director"]:
+		for check: String in ["pickpocket", "robbery", "shakedown", "brawl", "protection", "blackout", "falling", "preacher", "busker", "lost_child", "courier", "stickup", "turf_war", "director"]:
 			if _only.is_empty() or _only.has(check):
 				await call("_check_" + check)
 		print("Events: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
@@ -197,6 +197,55 @@ func _check_protection() -> void:
 			await _beat(["Rusk", "Dreg"])
 			await _over()
 			_check(_heard("Received"), "or run them off, and the keeper's grateful")
+
+
+# --- After curfew -----------------------------------------------------------------------
+
+func _check_stickup() -> void:
+	for way: String in ["pay", "empty", "fight"]:
+		await _stand(HERE)
+		_kin(0 if way == "empty" else 40)
+		await _start("stickup")
+		await _answer("event_" + way)
+		if way == "fight":
+			await _beat(["Vex", "Hobb"])
+		await _over()
+		var left := _count("imperial_kin")
+		if way == "pay":
+			_check(left == 25, "fifteen Kin and they go (%d left)" % left)
+		elif way == "empty":
+			_check(left == 0 and _player.stats.health > 0.0, "nothing to take, so they don't")
+		else:
+			_check(left > 40, "beat them and they leave some behind (%d)" % left)
+	await _start("stickup")
+	await _until(func() -> bool: return _person("Vex") != null, "they're coming")
+	_person("Hobb").take_hit(5.0, _player, Vector3.FORWARD)
+	await _beat(["Vex", "Hobb"])
+	await _over()
+
+
+func _check_turf_war() -> void:
+	await _stand(HERE)
+	_kin(0)
+	await _start("turf_war")
+	await _until(func() -> bool: return _person("Tusk") != null and _person("Tusk").is_fighting() and _person("Skiv").is_fighting(), "Kings and thugs go at it")
+	_check(not _person("Tusk").is_engaged() and not _person("Skiv").is_engaged(), "and not at you")
+	var before: int = _player.relations.standing("kronos_kings")
+	for who: String in ["Skiv", "Mott", "Mugger"]:
+		_person(who).take_hit(500.0, _player, Vector3.FORWARD)
+	await _over()
+	_check(_player.relations.standing("kronos_kings") > before and _count("imperial_kin") > 0, "the Kings are grateful for a hand")
+	await _stand(HERE)
+	await _start("turf_war")
+	await _over()
+	_check(true, "left to themselves, it ends")
+	await _start("turf_war")
+	await _until(func() -> bool: return _person("Tusk") != null and _person("Tusk").is_fighting(), "another")
+	for who: String in ["Tusk", "Dreg"]:
+		_person(who).take_hit(500.0, _person("Skiv"), Vector3.FORWARD)
+	await _until(func() -> bool: return _events.current.over or _person("Skiv").is_engaged() or _person("Mott").is_engaged() or _person("Mugger").is_engaged(), "if the thugs win, you're next")
+	await _beat(["Skiv", "Mott", "Mugger"])
+	await _over()
 
 
 # --- Accidents --------------------------------------------------------------------------
@@ -452,6 +501,8 @@ func _take_shots() -> void:
 		"busker": [func(event: AtriumEvent) -> bool: return _person("Busker") != null and _person("Busker").get_node_or_null("MouthOrgan") != null, "Busker", 2.6, 1.7, 14.0],
 		"lost_child": [func(event: AtriumEvent) -> bool: return _person("Child") != null and event._sobs > 0.0, "Child", 2.6, 1.3, 1.5],
 		"courier": [func(event: AtriumEvent) -> bool: return _parcel() != null and _person("Courier").dialogue_id != "", "Courier", 3.6, 1.8, 2.0],
+		"stickup": [func(event: AtriumEvent) -> bool: return _person("Vex") != null and _person("Vex").in_conversation, "Vex", 4.4, 2.0, 0.5],
+		"turf_war": [func(event: AtriumEvent) -> bool: return _person("Tusk") != null and _person("Tusk").is_fighting(), "Tusk", 6.4, 2.8, 3.0],
 	}
 	for id: String in plans:
 		if not _only.is_empty() and not _only.has(id):
@@ -488,6 +539,9 @@ func _take_shots() -> void:
 				continue
 			_frame(camera, subject.global_position, plan[2], plan[3])
 			await _shoot(camera, id)
+		var box := get_first_node_in_group(DialogueBox.GROUP) as DialogueBox
+		if box and box.is_open():
+			box.close()
 		_events.call_off()
 		await _pause(1.0)
 

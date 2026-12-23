@@ -593,6 +593,8 @@ const CONVERSATIONS := {
 				{"text": "What's up with the lights?", "next": "lights", "unless": "pods_fixed"},
 				{"text": "I fixed the lights.", "next": "lights_done", "if": "pods_fixed"},
 				{"text": "Do you ever sleep?", "next": "sleep"},
+				{"text": "Do you get much trouble here?", "next": "trouble", "unless": "pod_raid_helped"},
+				{"text": "About those thugs the other night.", "next": "raid", "if": "pod_raid_helped"},
 				{"text": "I'll leave you to it.", "next": "bye"},
 			],
 		},
@@ -619,6 +621,14 @@ const CONVERSATIONS := {
 		},
 		"sleep": {
 			"text": "Fifteen beds in there and I've never been in one. Crake says I'd break the drawer. He's right.",
+			"choices_from": "menu",
+		},
+		"trouble": {
+			"text": "Every night. Shutters go down, and some lot of nobodies remember there's fifteen people in here with their boots off. Not Kings. Just thugs. Stand near me if you're out late.",
+			"choices_from": "menu",
+		},
+		"raid": {
+			"text": "You swung at the right people. Most don't. I told Crake it was all me, mind. I've got a name to keep up.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Mind how you go. Quietly.", "Night. Or whatever it is.", "Shh."]},

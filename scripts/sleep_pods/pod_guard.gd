@@ -5,6 +5,13 @@ extends KingsEnforcer
 ## fighting brain in a leaner body: he hits hard but he can be beaten, if
 ## you're ready for him.
 ##
+## He sees off ruffians: any of the local thugs (Thug) who come within
+## WATCH_RANGE of his post where he can see them, and any StreetFighter of
+## theirs who's having a go at you there. They can wear him down but not put
+## him away; only you can do that. While he's at it his bat goes round you, and
+## he'll put up with being clipped by you CLIPS times. PodRaid sends him some
+## every night.
+##
 ## The bat is brandished: held up in front of him, tapping, off guard; swung
 ## round at you in a fight. Press the interact key to talk to him, look him over
 ## or pick a fight (NpcActionMenu; his lines are "pod_guard" in DialogueLibrary).
@@ -20,6 +27,18 @@ const FIGHT_STANDING := -10
 const NAME := "Dozer"
 const EXAMINE := "Shoulders like a doorframe, Kings' red on one of them, eyes half shut. The bat never stops moving, and somebody's taken care over the nails. He might be bored. He's not asleep."
 
+const WATCH_RANGE := 10.0
+const WATCH_TIME := 0.3
+## He won't be led further than this from the door.
+const STRAY := 13.0
+## Thugs can't take him below this much of his health.
+const LAST_LEGS := 0.25
+const CLIPS := 2
+const RUFFIAN_LINES: Array[String] = ["Not at MY pods.", "Oi! People are SLEEPING!", "Wrong door, lads. Matron says hello.", "Keep it down. I'll help you."]
+const CLIP_LINES: Array[String] = ["Mind it! Other side!", "Him, not me!", "Watch where you're swinging."]
+
+var _watch := 0.0
+var _clipped := 0
 var _slap := 0.0
 var _grip: BatGrip
 
@@ -89,10 +108,100 @@ func prompt_tag() -> Array:
 	return ["KINGS", BrutalistKit.KINGS_RED]
 
 
-## The first blow of a fight costs you with the Kings, whoever throws it.
+# --- Ruffians -----------------------------------------------------------------------
+
+func _lurk() -> Vector3:
+	return Vector3.ZERO if _look_out() else super._lurk()
+
+
+func _return_home(delta: float) -> Vector3:
+	return Vector3.ZERO if _look_out() else super._return_home(delta)
+
+
+## Goes for the nearest ruffian in sight of the door, if there is one.
+func _look_out() -> bool:
+	_watch -= get_physics_process_delta_time()
+	if _watch > 0.0 or in_conversation:
+		return false
+	_watch = WATCH_TIME
+	var nearest: Node3D = null
+	var nearest_distance := WATCH_RANGE
+	for node in get_tree().get_nodes_in_group(GameMusic.ENEMY_GROUP):
+		if not _is_ruffian(node):
+			continue
+		var away := (node as Node3D).global_position - home
+		if absf(away.y) < 2.0 and _flat(away).length() < nearest_distance and _can_see(node):
+			nearest = node
+			nearest_distance = _flat(away).length()
+	if nearest == null:
+		return false
+	go_for(nearest)
+	return true
+
+
+static func _is_ruffian(node: Node) -> bool:
+	if node.get("faction") != "local_thugs" or not (node as Node3D).is_visible_in_tree():
+		return false
+	if node is StreetFighter:
+		return (node as StreetFighter).is_engaged() and not (node as StreetFighter).is_beaten()
+	return node is Thug and (node as Thug).state != State.DOWN
+
+
+func go_for(foe: Node3D) -> void:
+	_clipped = 0
+	var lines := ambush_lines
+	ambush_lines = RUFFIAN_LINES
+	super.go_for(foe)
+	ambush_lines = lines
+
+
+func _take_on(rival: Node3D) -> void:
+	super._take_on(rival)
+	_fists.spare = _quarry
+
+
+func _drop_rival() -> void:
+	super._drop_rival()
+	_fists.spare = null
+
+
+## He lets them go sooner than he would you: it might be a trick.
+func _check_chase(delta: float) -> bool:
+	if _quarry and _flat(_player.global_position - home).length() > STRAY:
+		_say(give_up_lines)
+		_disengage()
+		return false
+	return super._check_chase(delta)
+
+
+func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
+	if state == State.DOWN:
+		return
+	if attacker == null or not attacker.is_in_group("player"):
+		var spare_health := stats.health - max_health * LAST_LEGS
+		if spare_health > 0.0:
+			super.take_hit(minf(damage, spare_health), attacker, direction)
+		return
+	var helping := _quarry != null
+	if helping and _clipped < CLIPS:
+		_clipped += 1
+		_say(CLIP_LINES)
+		return
+	super.take_hit(damage, attacker, direction)
+	if helping:
+		_offend()
+
+
+## The first blow of a fight costs you with the Kings, whoever throws it. A
+## fight with somebody else doesn't.
 func _on_engaged_changed(engaged: bool) -> void:
 	super._on_engaged_changed(engaged)
-	if engaged and _player:
+	if engaged and _quarry == null:
+		_offend()
+
+
+func _offend() -> void:
+	if _player:
 		var relations: Relations = _player.get("relations")
 		if relations:
 			relations.change("kronos_kings", FIGHT_STANDING)

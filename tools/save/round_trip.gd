@@ -121,6 +121,7 @@ func _start() -> Node:
 
 
 func _play(main: Node) -> void:
+	(main.get_node("PodRaid") as PodRaid).phase = PodRaid.Phase.OWED
 	var player: Node3D = main.get_node("Player")
 	player.progression.add_xp(300)
 	player.progression.raise("lockpicking")
@@ -233,6 +234,7 @@ func _play(main: Node) -> void:
 
 
 func _check_world(main: Node) -> void:
+	_check((main.get_node("PodRaid") as PodRaid).phase == PodRaid.Phase.OWED, "Dozer still owes you for the raid")
 	var thug := main.get_node("Thug") as Thug
 	_check(thug.state == Thug.State.DOWN and thug.visible and thug._body.active, "the thug's body is there to search")
 	_check(thug.is_in_group(Thug.BODY_GROUP), "the recyclers will come for him")

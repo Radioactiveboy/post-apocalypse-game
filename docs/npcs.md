@@ -84,7 +84,7 @@ To open a new shop to them, in the shop's own script:
 
 An event is a script in `scripts/events/` that extends `AtriumEvent`, plus a
 line in `AtriumEvents.EVENTS` (`weight` for how often, `"night": true` if it
-can happen after curfew). Its people and what they say are in `event_lines.gd`.
+can happen after curfew, `"day": false` if it only happens then). Its people and what they say are in `event_lines.gd`.
 
 - `can_start()` finds somewhere for it, usually with `stage()`, and returns
   false if it can't happen here and now.

@@ -64,6 +64,9 @@ var hit_radius := HIT_RADIUS
 ## Added to the body's velocity by its owner: the step in on something low.
 var lunge := Vector3.ZERO
 
+## Somebody his blows go round: whoever he's fighting alongside.
+var spare: Node3D
+
 var _body: CharacterBody3D
 var _stats: SurvivalStats
 var _model: CharacterModel
@@ -331,7 +334,7 @@ func _strike(damage: float, height: float, out: float, radius: float, low: bool,
 	var struck := false
 	for result in space.intersect_shape(params, 32):
 		var target := result["collider"] as Node3D
-		if target and target != already and target.has_method("take_hit") and (not low or (target.has_meta(SubRat.LOW_TARGET) and _clear_down_to(target))):
+		if target and target != already and target != spare and target.has_method("take_hit") and (not low or (target.has_meta(SubRat.LOW_TARGET) and _clear_down_to(target))):
 			target.take_hit(damage, _body, _forward)
 			landed.emit(target, damage)
 			struck = true

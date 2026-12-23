@@ -100,7 +100,7 @@ same scale as yours. It sets their health (70 + 10 a level), how hard they hit
 (65% of your bare-handed base + 5 points a level) and what knocking them out is worth
 (15 XP + 10 a level); each kind of enemy has a build on top that makes them
 frailer or tougher. Levels are fixed per enemy and don't follow yours: the
-alley thug is 2, people in the flats 1 to 4, the Kings' night crew 3 to 6,
+alley thug is 2, people in the flats 1 to 4, the curfew thugs 3 to 6 (their mates 1 to 3), pod raiders 2 to 4,
 Dozer at the sleep pods 8, Sub-Rats 1, the toll gate enforcers 15 and the Wesland officer 25 (his health and baton are
 his own). The skulls on a nameplate compare their level with yours: one for
 your level or below, two from 1 above, three from 3, four from 5 and all five
@@ -226,8 +226,8 @@ be copied into the journal.
 
 Outside stands Warden Harrow (`DagboreGuard`), a `SecurityOfficer` in Dagbore's
 own livery of `SecurityArmour`, with a `RiotShield` held up by `ShieldArm`. He
-attacks any `Thug` he can see within 11 m of his post, such as the Kings'
-night crew after curfew, and the thug fights back. Blows from in front stop on
+attacks any `Thug` he can see within 11 m of his post, such as the ones
+who come out after curfew, and the thug fights back. Blows from in front stop on
 the shield. He's as bad an idea to fight as the Wesland officers.
 
 The lines, questions, clauses and notices are all tables in `DagboreLabour`
@@ -684,13 +684,24 @@ it, though never the last one. The drifters, with no hab to go to, pay Crake
 and climb into a drawer at the sleep pods for the night, and Rook sleeps his
 mornings off in one.
 
-During curfew the Kronos Kings' night crew come out one by one and walk
-beats on the west, north and east concourses (`scripts/combat/night_thug.gd`,
-`night_prowlers.gd`). They fight like the back-alley thug, but they walk
-about, and jump you if they see you in front of them or get close. The
+During curfew thugs come out and walk beats on the west, north and east
+concourses (`scripts/combat/night_thug.gd`, `night_prowlers.gd`). They're Local
+Thugs, nobody's gang. They fight like the back-alley thug, but they walk
+about, and jump you if they see you in front of them or get close. On the
+north and east sides they go in twos, and start on one and you've got both. The
 south side, by the gate where you start and come round, is left alone. In
 the morning they go once you're not watching. One you kill stays dead, and
 a new one walks his beat the next night.
+
+Once a night three or four more try to rob the sleep pods
+(`scripts/sleep_pods/pod_raid.gd`), and Dozer, on the door, fights them off
+(`pod_guard.gd`). He goes for any thug who comes near the shop, and steps in if
+you're being mugged outside it. Thugs can't kill him, but you can, and then
+there's nobody to stop them. Land a blow on a raider and see it through beside
+him, and he pays you and the Kings and the Heights think better of you. He'll
+forgive you a stray swing or two.
+
+`tools/combat/check_night.gd` plays all of this through.
 
 Running from the editor (a debug build), F8 skips an hour.
 
@@ -720,9 +731,15 @@ till five others have:
 - **A busker** plays the mouth organ with a hat out. Tips are good karma.
 - **A lost child**, Wick, follows you if you'll help look for their mum.
 - **A courier** runs past and drops a parcel. Give it back, or open it.
+- **A stick-up**, after curfew only: Vex in front of you, Hobb behind, and they
+  want fifteen Kin. Pay, plead poverty (if it's true), or fight them both.
+- **A turf war**, after curfew only: two Kings against three local thugs. Stay
+  out of it, or help a side and they'll thank you. If the thugs win without
+  you, you're next.
 
 What you do goes on your karma and your standing with the factions. After
-curfew only the shakedown, the blackout and the fall happen. In a debug build
+curfew only the shakedown, the blackout, the fall, the stick-up and the turf
+war happen, a little oftener than they used to. In a debug build
 F9 starts the next one. The sounds are made by `tools/audio/event_sounds.py`;
 [docs/npcs.md](docs/npcs.md#atrium-events) says how to add an event.
 
