@@ -20,6 +20,7 @@ FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
 ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", "ration_bar", "kaff_can", "draft_bottle", "shochu", "bandage_roll", "wrist_chrono", "data_slate", "brass_lighter", "kronos", "kings_dues", "cable_loom", "till_takings", "courier_parcel", "flashlight", "batteries",
          "fuse_pack", "copper_coil", "circuit_board", "soldering_iron", "pocket_vox",
          "iron_ore", "copper_ore", "silver_ore", "veyrite", "ossium", "lachrym",
+         "steamed_bun", "rice_ball", "grilled_skewer", "barley_tea",
          "hydrasol", "moramend", "vigoril", "numbrel", "renewal_serum", "glim",
          "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots",
          "shiv", "lead_pipe", "meat_cleaver", "pipe_wrench", "nail_bat", "scaffold_pole"]
@@ -62,6 +63,10 @@ NAMES = {
     "veyrite": "Veyrite",
     "ossium": "Ossium",
     "lachrym": "Lachrym",
+    "steamed_bun": "Steamed bun",
+    "rice_ball": "Rice ball",
+    "grilled_skewer": "Grilled skewer",
+    "barley_tea": "Barley tea",
     "kings_rag": "Blood-red rag",
     "stained_sweater": "Stained sweater",
     "knuckle_wraps": "Knuckle wraps",

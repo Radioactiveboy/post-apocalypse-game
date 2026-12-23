@@ -80,7 +80,7 @@ const OPEN_SHOPS := {
 ## any not listed are plain shuttered fronts.
 const FRONT_STYLES := {
 	Vector2i(0, 0): "boarded",
-	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded", Vector2i(1, 6): "awning",
+	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded",
 	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded", Vector2i(2, 7): "burnt",
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
@@ -256,6 +256,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			sleep_pods.name = "SleepPods"
 			sleep_pods.position = Vector3(SleepPods.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(sleep_pods)
+			continue
+		if FukuBuns.takes_slot(side, slot):
+			var buns := FukuBuns.new()
+			buns.name = "FukuBuns"
+			buns.position = Vector3(FukuBuns.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(buns)
 			continue
 		if ArataDenki.takes_slot(side, slot):
 			var electrics := ArataDenki.new()
@@ -434,6 +440,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor under Arata's shutter.
 		if side == ArataDenki.SIDE and absf(spot.x - ArataDenki.center_x()) < 4.6:
 			continue
+		# Nor under Fukuda's awning.
+		if FukuBuns.covers(side, spot.x):
+			continue
 		# Morami has its front swept.
 		if MoramiPharmacy.keeps_clear(side, spot.x, 1.2):
 			continue
@@ -475,8 +484,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		if MoramiPharmacy.keeps_clear(side, px, 1.4):
 			continue
 		if tall:
-			# The Boozer's sign is up there, or Arata's.
-			if not _behind_sign(side, px, 1.0):
+			# The Boozer's sign is up there, or Arata's, or Fukuda's.
+			if not _behind_sign(side, px, 1.0) and not FukuBuns.covers(side, px, 1.0):
 				MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
 			continue
 		# Tags go on the nearest bare surface, not across a doorway.
@@ -502,7 +511,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -539,7 +548,7 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
-		if MoramiPharmacy.keeps_clear(side, px):
+		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)
