@@ -365,9 +365,12 @@ the survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
 plan drawn from the level's layout, with your position) and Reputation (your
 standing with each faction, and your karma). The code is in `scripts/ui/character_menu/`.
 
-Relations shows a card of artwork for each faction: the Happy Heights
-Dwellers and the Kronos Kings (both Neutral to start) and the Local Thugs
-(Despised). Click a card to see how that faction sees you at your current
+Reputation's Factions view shows a card of artwork for each faction: the
+Happy Heights Dwellers, the Kronos Kings, Dagbore Industries and the Morami
+Corporation (all Neutral to start) and the Local Thugs (Despised). Buttons
+above the cards filter them by group (Residents, Gangers, Corpos, from each
+faction's "group"); the cards sit five to a row and scroll once there are more
+than two rows. Click a card to see how that faction sees you at your current
 standing, who they are and what sways them. Factions and what they say are in
 `scripts/story/factions.gd`; standings (-100 to 100, Despised to Honoured) are
 in `scripts/story/relations.gd`, and `player.relations.change(id, amount)`

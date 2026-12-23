@@ -242,7 +242,7 @@ seeds) is in the [Kronos Kings gang bible](https://claude.ai/artifact/WRJCLiFEQc
 
 ## Factions
 
-The Relations page of the character menu tracks the survivor's standing with
+The Reputation page of the character menu tracks the survivor's standing with
 each faction, from Despised through Neutral to Honoured. Names, artwork and
 what each faction thinks of you at every standing are in
 `scripts/story/factions.gd`; the standings themselves in
@@ -256,3 +256,9 @@ what each faction thinks of you at every standing are in
 - **Local Thugs** (start: Despised). Freelancers who don't pay the Kings and
   jump people in the back alleys, like the one behind the gate hall. Emblem:
   a welded knuckle duster on a blood-red rag.
+- **Dagbore Industries** (start: Neutral). See above. The survivor works the
+  foundry on day chits, one pair of hands among thousands. Emblem: the bronze
+  bull's head on its cogged wheel.
+- **Morami Corporation** (start: Neutral). See above. To Morami the survivor
+  is a customer, and now and then a source of data. Emblem: the gold camellia
+  crest on a porcelain medallion in black lacquer, a jade ampoule across it.

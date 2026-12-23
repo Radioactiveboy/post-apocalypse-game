@@ -18,14 +18,20 @@ const TIERS: Array[Dictionary] = [
 	{"name": "Honoured", "from": 75, "color": Color(0.95, 0.78, 0.36), "view": "trusted"},
 ]
 
-## Display order on the Relations page.
-const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "local_thugs"]
+## The groups factions are sorted into, in the order the Reputation page's
+## filter shows them. Each faction's "group" is one of these.
+const GROUPS: Array[String] = ["Residents", "Gangers", "Corpos"]
 
-## id -> what the page shows. "start" is the standing a new game begins at.
+## Display order on the Reputation page.
+const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "local_thugs", "dagbore_industries", "morami_corporation"]
+
+## id -> what the page shows. "group" is one of GROUPS. "start" is the
+## standing a new game begins at.
 ## "views" holds how they see the survivor, keyed by each tier's "view": a
 ## line of what's said about you and a description of how they treat you.
 const DEFS := {
 	"heights_dwellers": {
+		"group": "Residents",
 		"name": "Happy Heights Dwellers",
 		"short": "The Dwellers",
 		"art": "res://assets/ui/factions/heights_dwellers.png",
@@ -58,6 +64,7 @@ const DEFS := {
 		},
 	},
 	"kronos_kings": {
+		"group": "Gangers",
 		"name": "Kronos Kings",
 		"short": "The Kings",
 		"art": "res://assets/ui/factions/kronos_kings.png",
@@ -90,6 +97,7 @@ const DEFS := {
 		},
 	},
 	"local_thugs": {
+		"group": "Gangers",
 		"name": "Local Thugs",
 		"short": "The alley crews",
 		"art": "res://assets/ui/factions/local_thugs.png",
@@ -121,6 +129,72 @@ const DEFS := {
 			},
 		},
 	},
+	"dagbore_industries": {
+		"group": "Corpos",
+		"name": "Dagbore Industries",
+		"short": "Dagbore",
+		"art": "res://assets/ui/factions/dagbore_industries.png",
+		"color": Color(0.86, 0.56, 0.28),
+		"start": 0,
+		"turf": "The deep shafts and foundries of Sector 14, the hab blocks it built, and its reopened Employment Centre on the Heights' west concourse",
+		"about": "The industrial giant that digs the deep shafts, runs the foundries and built the Heights to house its workers. Where Krylaton is the prize, Dagbore is the machine that grinds it out of the ground. Its badge is a bronze bull's head on a cogged wheel; its motto, \"The fire of industry waits for no man.\"",
+		"sways": "Turn up, carry your labour card and hit your quota. Missed shifts, damaged company property and asking what happened to the last crew on Deep Shaft 7 all go on your record.",
+		"views": {
+			"despised": {
+				"quote": "Hand flagged. Do not hire. Notify site watch on sight.",
+				"text": "Your labour number has a red line through it. Every gate scanner on Dagbore property knows your face, the site watch have your description, and the company would sooner close a line than let you near it.",
+			},
+			"hostile": {
+				"quote": "Your record has been reviewed. Window two will not be serving you.",
+				"text": "You're on file as a problem. No shifts, no overtime, and if you're seen near company property the site watch will want to know why. Dagbore doesn't hold grudges. It holds records, which is worse.",
+			},
+			"neutral": {
+				"quote": "You're in the correct queue. That already puts you ahead of most of our applicants.",
+				"text": "To Dagbore you're a pair of hands and a labour number, the same as ten thousand others in the Sector. Turn up, work the shift, take your pay and don't ask about Shaft 7.",
+			},
+			"friendly": {
+				"quote": "A reliable hand. We like reliable hands. We like them to stay attached.",
+				"text": "Your record's clean and your quotas are met. Foremen put you on the better shifts, the clerks at the Employment Centre remember your name, and somebody upstairs has noticed you exist.",
+			},
+			"trusted": {
+				"quote": "Dagbore looks after its own. Keep it that way.",
+				"text": "You're company. A foreman's armband, a pass that opens the gates nobody else can, and a hab assignment with working water. The fire of industry waits for no man, but it will wait a little for you.",
+			},
+		},
+	},
+	"morami_corporation": {
+		"group": "Corpos",
+		"name": "Morami Corporation",
+		"short": "Morami",
+		"art": "res://assets/ui/factions/morami_corporation.png",
+		"color": Color(0.3, 0.92, 0.72),
+		"start": 0,
+		"turf": "The inner city and the Imperial court; in the Heights, the pharmacy on the north concourse",
+		"about": "Physicians to House Takahashi, whose medicine has kept the Emperor alive for generations. One of the wealthiest houses in the inner city and the closest to the throne. What reaches the outer hive is what falls off that table: tablets, serums and ten minutes under a Mora-Doc, sold from white porcelain shop fronts that are wiped clean every morning.",
+		"sways": "Pay promptly, keep your hands visible and don't make a scene on the premises. Theft, damage to their property and taking too close an interest in the Takahashi Reserve will not be forgiven, and Morami has a very long life to remember it in.",
+		"views": {
+			"despised": {
+				"quote": "The Emperor endures. You, we think, will not.",
+				"text": "Morami has written you off. The pharmacy doors stay sealed when you approach, the ceiling turrets track you down the concourse, and somewhere in the inner city a file with your name on it has been closed.",
+			},
+			"hostile": {
+				"quote": "Hands visible. Further than that, please.",
+				"text": "You're noted as a risk. Warden Ito watches you from the moment you step on the concourse, prices go up when you're at the counter, and the Mora-Doc is, regrettably, fully booked.",
+			},
+			"neutral": {
+				"quote": "Live long. Spend well.",
+				"text": "You're a customer, which is to say a source of income and, now and then, of data. They're courteous, immaculate and quite uninterested in you beyond your ability to pay.",
+			},
+			"friendly": {
+				"quote": "A valued patient. We have so enjoyed your results.",
+				"text": "You're a good customer with an interesting body. Renji Seto greets you by name, small discounts appear, and the Mora-Doc seems to take a particular interest in how you're healing.",
+			},
+			"trusted": {
+				"quote": "The Emperor endures. So, with our help, can you.",
+				"text": "Morami considers you an asset worth keeping alive. Better serums than the shelves carry, a Mora-Doc that never makes you wait, and the faint, unsettling sense that they'd like to keep you for a very long time.",
+			},
+		},
+	},
 }
 
 ## Textures by faction id, loaded on first use.
@@ -148,3 +222,12 @@ static func art(id: String) -> Texture2D:
 	if not _art.has(id):
 		_art[id] = load(DEFS[id]["art"]) as Texture2D
 	return _art[id]
+
+
+## Faction ids in `group`, in display order; every faction if `group` is "".
+static func in_group(group: String) -> Array[String]:
+	var ids: Array[String] = []
+	for id in ORDER:
+		if group == "" or DEFS[id]["group"] == group:
+			ids.append(id)
+	return ids

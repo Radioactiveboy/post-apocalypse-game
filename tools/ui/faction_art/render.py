@@ -15,6 +15,10 @@ card backdrop. Each faction is one object that stands for them:
   and a glowing amber Kronos pin leaning on it.
 - local_thugs: a crude welded knuckle duster with nail spikes, lying on a
   blood-red rag.
+- dagbore_industries: the company badge cast in bronze, the bull's head on
+  its cogged wheel (built from the tables in scripts/dagbore/dagbore_emblem.gd).
+- morami_corporation: the camellia crest in gold on a porcelain medallion,
+  set in black lacquer, with a jade ampoule lying across it.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 _spec = importlib.util.spec_from_file_location("item_render", os.path.join(HERE, "..", "item_icons", "render.py"))
 base = importlib.util.module_from_spec(_spec)
+sys.modules["item_render"] = base
 _spec.loader.exec_module(base)
 import decals  # noqa: E402
 
@@ -281,10 +286,204 @@ def build_local_thugs(paths):
     return parts, dict(azimuth=-10, elevation=48, exposure=-0.6)
 
 
+# --- Dagbore Industries ------------------------------------------------------
+
+def _dagbore_tables():
+    """The bull's facets and the cog's numbers, from the same tables as the
+    in-game badge (scripts/dagbore/dagbore_emblem.gd, via the poster tool)."""
+    spec = importlib.util.spec_from_file_location("dagbore_posters", os.path.join(HERE, "..", "..", "dagbore", "posters.py"))
+    posters = importlib.util.module_from_spec(spec)
+    sys.modules["dagbore_posters"] = posters
+    spec.loader.exec_module(posters)
+    return posters.FACETS, posters
+
+
+def _gd_const(source: str, name: str) -> float:
+    import re
+    return float(re.search(r"const %s := ([-0-9.]+)" % name, source).group(1))
+
+
+def bronze(name: str, base_col, soot: float):
+    """Cast bronze: polished on the high edges, soot in every crevice."""
+    m = Mat(name)
+    n1 = m.noise(30, 10, 0.7, distortion=0.4)
+    n2 = m.noise(260, 8, 0.7)
+    edge = m.edges(0.004, True)
+    crev = m.edges(0.012, False)
+    dark = tuple(c * 0.45 for c in base_col)
+    col = m.mix(m.mask(n1, 0.35, 0.75), base_col, dark)
+    col = m.mix(m.mask(edge, 0.1, 0.5), col, tuple(min(1.0, c * 1.5) for c in base_col))
+    sooty = m.mask(m.math("ADD", m.math("SUBTRACT", 1.0, crev), m.math("MULTIPLY", n1, soot)), 0.45, 0.8)
+    col = m.mix(sooty, col, (0.02, 0.016, 0.012))
+    m.feed("Base Color", col)
+    m.feed("Metallic", m.mixf(sooty, 1.0, 0.3))
+    m.feed("Roughness", m.mixf(sooty, m.math("ADD", 0.3, m.math("MULTIPLY", n2, 0.2)), 0.8))
+    m.feed("Normal", m.bump(m.math("MULTIPLY", n2, sooty), 0.3, 0.0008))
+    return m.mat
+
+
+def mesh_from(name: str, verts, faces, material, smooth: bool = False):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([tuple(v) for v in verts], [], [tuple(f) for f in faces])
+    mesh.update()
+    for poly in mesh.polygons:
+        poly.use_smooth = smooth
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    assign(obj, material)
+    return obj
+
+
+def prism(name: str, outline, depth: float, material, z: float = 0.0, bevel: float = 0.0):
+    """An outline (counter-clockwise, in XY) extruded from z to z + depth."""
+    n = len(outline)
+    verts = [(x, y, z) for x, y in outline] + [(x, y, z + depth) for x, y in outline]
+    faces = [list(range(n - 1, -1, -1)), list(range(n, 2 * n))]
+    faces += [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
+    obj = mesh_from(name, verts, faces, material)
+    if bevel > 0:
+        mod = obj.modifiers.new("Bevel", "BEVEL")
+        mod.width = bevel
+        mod.segments = 2
+        mod.limit_method = "ANGLE"
+    return obj
+
+
+def build_dagbore_industries(paths):
+    source = open(os.path.join(HERE, "..", "..", "..", "scripts", "dagbore", "dagbore_emblem.gd")).read()
+    facets, _ = _dagbore_tables()
+    teeth = int(_gd_const(source, "TEETH"))
+    radius, tip, inner = (_gd_const(source, k) for k in ("COG_RADIUS", "COG_TIP", "COG_INNER"))
+    s = 0.1  # Emblem units to metres: the badge is 0.3 m across.
+    head_mat = bronze("Bronze", (0.74, 0.5, 0.26), 0.5)
+    horn_mat = bronze("HornBronze", (0.88, 0.7, 0.44), 0.3)
+    dark_mat = bronze("DarkBronze", (0.36, 0.24, 0.14), 0.9)
+    ember = Mat("Ember").set(Base_Color=(1.0, 0.4, 0.08, 1), Emission_Color=(1.0, 0.42, 0.08, 1), Emission_Strength=4.0).mat
+    nostril = Mat("Nostril").set(Base_Color=(0.03, 0.02, 0.015, 1), Roughness=0.8).mat
+    parts = []
+    # The cogged wheel: a dark disc, a raised bright rim, spokes and bolts.
+    step = math.tau / teeth
+    outline = []
+    for i in range(teeth):
+        for off, r in ((-0.30, radius), (-0.19, tip), (0.19, tip), (0.30, radius)):
+            a = (i + off) * step
+            outline.append((math.cos(a) * r * s, math.sin(a) * r * s))
+    parts.append(prism("Cog", outline, 0.16 * s, dark_mat, -0.16 * s, 0.003))
+    rim = base.lathe("Rim", [(inner * s, 0.0), (inner * s, 0.04 * s), ((radius - 0.03) * s, 0.05 * s), ((radius - 0.03) * s, 0.0)], 128)
+    assign(rim, head_mat)
+    parts.append(rim)
+    for i in range(8):
+        spoke = base.box("Spoke", (0.09 * s, inner * s, 0.03 * s), 0.002, 2)
+        spoke.rotation_euler = (0, 0, math.tau * i / 8)
+        spoke.location = (-math.sin(math.tau * i / 8) * inner * s / 2, math.cos(math.tau * i / 8) * inner * s / 2, 0.015 * s)
+        assign(spoke, head_mat)
+        parts.append(spoke)
+    for i in range(teeth):
+        a = math.tau * i / teeth
+        rr = (inner + radius - 0.03) / 2 * s
+        bolt = base.lathe("Bolt", [(0.0, 0.0), (0.04 * s, 0.0), (0.04 * s, 0.06 * s), (0.025 * s, 0.085 * s), (0.0, 0.09 * s)], 6)
+        bolt.location = (math.cos(a) * rr, math.sin(a) * rr, 0.02 * s)
+        assign(bolt, horn_mat)
+        parts.append(bolt)
+    # The bull's head, standing proud of the wheel.
+    by_kind = {"head": head_mat, "ear": head_mat, "horn": horn_mat, "eye": ember, "nostril": nostril}
+    for kind, mat in by_kind.items():
+        verts, faces = [], []
+        for tri, k in facets:
+            if k != kind:
+                continue
+            faces.append([len(verts), len(verts) + 1, len(verts) + 2])
+            verts += [(p[0] * s, p[1] * s, p[2] * s + 0.06 * s) for p in tri]
+        if faces:
+            obj = mesh_from("Bull_" + kind, verts, faces, mat)
+            if kind in ("head", "horn"):
+                obj.modifiers.new("Weld", "WELD")
+            parts.append(obj)
+    # The ring through its nose.
+    hang = (0.0, -0.70 * s, 0.76 * s)
+    pts = [(hang[0] + math.cos(math.pi + math.pi * i / 16) * 0.12 * s, hang[1] + math.sin(math.pi + math.pi * i / 16) * 0.17 * s, hang[2]) for i in range(17)]
+    parts.append(base.tube("NoseRing", pts, 0.022 * s, horn_mat))
+    # Ember glow off the eyes.
+    glow = bpy.data.lights.new("EyeGlow", "POINT")
+    glow.energy = 0.6
+    glow.color = (1.0, 0.45, 0.12)
+    gobj = bpy.data.objects.new("EyeGlow", glow)
+    bpy.context.scene.collection.objects.link(gobj)
+    gobj.location = (0.0, 0.0, 0.08)
+    gobj.parent = None
+    pivot("BadgePivot", parts + [gobj], (82, 0, 0))
+    return parts, dict(azimuth=-16, elevation=12)
+
+
+# --- Morami Corporation ------------------------------------------------------
+
+def build_morami_corporation(paths):
+    R = 0.13
+    porcelain = Mat("Porcelain")
+    porcelain.feed("Base Color", porcelain.mix(porcelain.mask(porcelain.noise(40, 4), 0.4, 0.9), (0.96, 0.97, 0.95), (0.9, 0.92, 0.9)))
+    porcelain.set(Roughness=0.12, Coat_Weight=1.0, Coat_Roughness=0.03)
+    gold = Mat("Gold")
+    gold.feed("Base Color", gold.mix(gold.mask(gold.noise(300, 6), 0.4, 0.8), (0.95, 0.72, 0.36), (0.8, 0.56, 0.26)))
+    gold.set(Metallic=1.0, Roughness=0.32)
+    jade = Mat("Jade").set(Base_Color=(0.1, 0.7, 0.5, 1), Roughness=0.08, Coat_Weight=1.0, Emission_Color=(0.18, 1.0, 0.7, 1), Emission_Strength=1.6)
+    lacquer = Mat("Lacquer").set(Base_Color=(0.008, 0.01, 0.012, 1), Roughness=0.1, Coat_Weight=1.0, Coat_Roughness=0.02)
+    parts = []
+    # A black lacquer plaque with a hairline of gold, the porcelain medallion on it.
+    plaque = base.box("Plaque", (2.5 * R, 2.5 * R, 0.022), 0.006, 4, (0, 0, -0.011))
+    assign(plaque, lacquer.mat)
+    parts.append(plaque)
+    line = base.lathe("Hairline", [(1.13 * R, 0.0), (1.13 * R, 0.0015), (1.145 * R, 0.0015), (1.145 * R, 0.0)], 128)
+    assign(line, gold.mat)
+    parts.append(line)
+    disc = base.lathe("Medallion", [(0.0, 0.0), (R * 1.02, 0.0), (R * 1.04, 0.006), (R, 0.014), (R * 0.9, 0.016), (0.0, 0.016)], 128)
+    assign(disc, porcelain.mat)
+    parts.append(disc)
+    # The crest: a gold ring, five notched petals and a jade drop at the heart.
+    cr = R * 0.78
+    ring = base.lathe("Ring", [(cr * 0.94, 0.016), (cr * 1.06, 0.016), (cr * 1.06, 0.024), (cr * 0.94, 0.024)], 128)
+    assign(ring, gold.mat)
+    parts.append(ring)
+    petal = [(0.0, 0.2), (0.17, 0.34), (0.29, 0.54), (0.28, 0.72), (0.15, 0.84), (0.0, 0.76), (-0.15, 0.84), (-0.28, 0.72), (-0.29, 0.54), (-0.17, 0.34)]
+    for i in range(5):
+        a = math.tau * i / 5
+        pts = [(x * cr * math.cos(a) - y * cr * math.sin(a), x * cr * math.sin(a) + y * cr * math.cos(a)) for x, y in reversed(petal)]
+        if sum((pts[(j + 1) % len(pts)][0] - p[0]) * (pts[(j + 1) % len(pts)][1] + p[1]) for j, p in enumerate(pts)) > 0:
+            pts.reverse()
+        parts.append(prism("Petal%d" % i, pts, 0.006, gold.mat, 0.016, 0.0025))
+    drop = base.lathe("Drop", [(0.0, 0.016), (cr * 0.12, 0.016), (cr * 0.13, 0.02), (cr * 0.1, 0.027), (0.0, 0.03)], 48)
+    assign(drop, jade.mat)
+    parts.append(drop)
+    # A jade ampoule lying across the bottom corner, a chrome cap each end.
+    amp = []
+    glass = base.lathe("Ampoule", [(0.0, 0.0), (0.009, 0.001), (0.0095, 0.008), (0.0095, 0.07), (0.006, 0.08), (0.003, 0.088), (0.0, 0.09)], 48)
+    assign(glass, jade.mat)
+    cap = base.lathe("AmpCap", [(0.0, -0.004), (0.0105, -0.004), (0.0105, 0.014), (0.0, 0.014)], 48)
+    assign(cap, gold.mat)
+    amp += [glass, cap]
+    holder = bpy.data.objects.new("AmpPivot", None)
+    bpy.context.scene.collection.objects.link(holder)
+    for o in amp:
+        o.parent = holder
+    holder.scale = (1.5, 1.5, 1.5)
+    holder.location = (0.06, -0.135, 0.016)
+    holder.rotation_euler = (0, math.radians(90), math.radians(24))
+    parts += amp
+    glow = bpy.data.lights.new("JadeGlow", "POINT")
+    glow.energy = 0.8
+    glow.color = (0.3, 1.0, 0.75)
+    gobj = bpy.data.objects.new("JadeGlow", glow)
+    bpy.context.scene.collection.objects.link(gobj)
+    gobj.location = (0.0, 0.0, 0.06)
+    pivot("MoramiPivot", parts[:-len(amp)] + [holder, gobj], (80, 0, 0))
+    return parts, dict(azimuth=-12, elevation=10)
+
+
 BUILDERS = {
     "heights_dwellers": build_heights_dwellers,
     "kronos_kings": build_kronos_kings,
     "local_thugs": build_local_thugs,
+    "dagbore_industries": build_dagbore_industries,
+    "morami_corporation": build_morami_corporation,
 }
 
 
