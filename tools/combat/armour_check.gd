@@ -135,6 +135,7 @@ func _take_shots() -> void:
 		_player.equipment.wear(slot, WORK_CLOTHES[slot])
 	var feet: Vector3 = _player.global_position
 	lamp.global_position = feet + ahead * 2.5 + Vector3.UP * 2.2
+	await _frames(150)  # Up off the floor first.
 	for view: Array in [["worn-front", ahead * 3.0], ["worn-side", ahead * 2.0 + ahead.cross(Vector3.UP) * 2.2], ["worn-back", -ahead * 3.0]]:
 		camera.look_at_from_position(feet + view[1] + Vector3.UP * 1.3, feet + Vector3.UP * 0.95)
 		await _frames(12)

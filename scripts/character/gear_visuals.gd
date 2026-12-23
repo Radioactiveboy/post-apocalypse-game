@@ -31,9 +31,13 @@ const CLOTHES := {
 }
 ## Item id -> colour multiplied into the model's own.
 const TINTS := {
-	"quilted_jacket": Color(0.52, 0.66, 0.42),
-	"work_gloves": Color(1.0, 0.68, 0.34),
-	"plated_trousers": Color(0.62, 0.56, 0.46),
+	"work_gloves": Color(1.9, 1.4, 0.75),
+	"plated_trousers": Color(1.3, 1.2, 0.95),
+}
+## Item id -> its own cloth, in place of the model's: [texture, normal map,
+## how often it repeats]. It covers the holes torn in the survivor's too.
+const FABRICS := {
+	"quilted_jacket": ["res://assets/characters/quilted_jacket.png", "res://assets/characters/quilted_jacket_normal.png", 3.0],
 }
 ## The bones of the two shins, for the plates on the plated trousers.
 const SHIN_BONES: Array[String] = ["calf_l", "calf_r"]
@@ -295,9 +299,25 @@ func _recolour_clothes() -> void:
 				elif current == null or current.get_meta(TINT_META, "") != wearing[part]:
 					var material := source.duplicate() as BaseMaterial3D
 					material.albedo_color = source.albedo_color * tints[part]
+					if FABRICS.has(wearing[part]):
+						_change_cloth(material, FABRICS[wearing[part]])
 					material.set_meta(TINT_META, wearing[part])
 					mesh_instance.set_surface_override_material(i, material)
 				break
+
+
+static func _change_cloth(material: BaseMaterial3D, fabric: Array) -> void:
+	material.albedo_color = Color(0.72, 0.72, 0.72)
+	material.albedo_texture = load(fabric[0])
+	material.normal_enabled = true
+	material.normal_texture = load(fabric[1])
+	material.uv1_scale = Vector3.ONE * float(fabric[2])
+	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	material.grow = true
+	material.grow_amount = 0.007  # Hangs outside the trousers.
+	material.roughness_texture = null
+	material.roughness = 0.9
+	material.metallic = 0.0
 
 
 func _attach(slot: String, visual: Node3D) -> void:

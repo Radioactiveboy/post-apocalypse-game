@@ -13,7 +13,7 @@ signal use_requested(index: int)
 signal drop_requested(kind: String, key: Variant)
 
 const COLUMNS := 6
-const EQUIPMENT_COLUMNS := 6
+const EQUIPMENT_COLUMNS := 8
 const LEFT_SLOTS: Array[String] = ["head", "face", "torso", "back"]
 const RIGHT_SLOTS: Array[String] = ["weapon", "hands", "legs", "feet"]
 ## Matches the registry wall picture's shape, so its height marks aren't cropped.
@@ -246,8 +246,11 @@ func _build_equipment_page() -> Control:
 
 	var side := VBoxContainer.new()
 	side.add_theme_constant_override("separation", 18)
-	side.add_child(MenuArt.framed(_build_condition(), "Condition"))
-	side.add_child(MenuArt.framed(_build_protection(), "Protection"))
+	var state := VBoxContainer.new()
+	state.add_theme_constant_override("separation", 10)
+	state.add_child(_build_condition())
+	state.add_child(_build_protection())
+	side.add_child(MenuArt.framed(state, "Condition"))
 
 	# A second view of the backpack, so items can be dragged onto the body.
 	var pack := VBoxContainer.new()
@@ -328,6 +331,9 @@ func _build_condition() -> Control:
 func _build_protection() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
+	var heading := UiStyle.title("Protection", 11, UiStyle.TEXT_DIM)
+	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(heading)
 	for kind: String in Armour.KINDS:
 		var cell := VBoxContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -341,7 +347,7 @@ func _build_protection() -> Control:
 		row.add_child(cell)
 		_guard_values[kind] = value
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
+	column.add_theme_constant_override("separation", 2)
 	column.add_child(row)
 	_bulk_label = UiStyle.label("", 11, UiStyle.TEXT_DIM)
 	_bulk_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
