@@ -231,6 +231,8 @@ func _check_turf_war() -> void:
 	await _until(func() -> bool: return _person("Tusk") != null and _person("Tusk").is_fighting() and _person("Skiv").is_fighting(), "Kings and thugs go at it")
 	_check(not _person("Tusk").is_engaged() and not _person("Skiv").is_engaged(), "and not at you")
 	var before: int = _player.relations.standing("kronos_kings")
+	# They only thank, or turn on, somebody who's near.
+	_stand_by(_person("Tusk"))
 	for who: String in ["Skiv", "Mott", "Mugger"]:
 		_person(who).take_hit(500.0, _player, Vector3.FORWARD)
 	await _over()
@@ -241,9 +243,10 @@ func _check_turf_war() -> void:
 	_check(true, "left to themselves, it ends")
 	await _start("turf_war")
 	await _until(func() -> bool: return _person("Tusk") != null and _person("Tusk").is_fighting(), "another")
+	_stand_by(_person("Skiv"))
 	for who: String in ["Tusk", "Dreg"]:
 		_person(who).take_hit(500.0, _person("Skiv"), Vector3.FORWARD)
-	await _until(func() -> bool: return _events.current.over or _person("Skiv").is_engaged() or _person("Mott").is_engaged() or _person("Mugger").is_engaged(), "if the thugs win, you're next")
+	await _until(func() -> bool: return ["Skiv", "Mott", "Mugger"].any(func(who: String) -> bool: return _person(who) != null and (_person(who) as StreetFighter).is_engaged()), "if the thugs win, you're next")
 	await _beat(["Skiv", "Mott", "Mugger"])
 	await _over()
 
