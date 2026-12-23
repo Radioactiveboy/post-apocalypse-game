@@ -27,7 +27,8 @@ func _init() -> void:
 
 	var legend := VBoxContainer.new()
 	legend.add_theme_constant_override("separation", 10)
-	legend.add_child(MenuStyle.label("KESSAR-9", 26, UiStyle.TEXT, 800, 4))
+	legend.add_child(MenuStyle.label("HAPPY HEIGHTS", 26, UiStyle.TEXT, 800, 4))
+	legend.add_child(UiStyle.label("Megablock 1  ·  Zone I-22", 15, UiStyle.TEXT))
 	legend.add_child(UiStyle.label("Ground floor  ·  48 hab floors above", 13, UiStyle.TEXT_DIM))
 	legend.add_child(_rule())
 	legend.add_child(_key(PLAYER_COLOR, "You", true))
