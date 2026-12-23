@@ -283,12 +283,16 @@ func save_state() -> Dictionary:
 	var state := {"next": _next, "recent": _recent.duplicate()}
 	if is_instance_valid(fallen) and fallen.is_body() and fallen.landed and not fallen.is_queued_for_deletion():
 		state["body"] = fallen.save_body()
+	if current and not current.over and current.owed() > 0:
+		state["owed"] = current.owed()
 	return state
 
 
 func load_state(state: Dictionary) -> void:
 	_next = float(state.get("next", _next))
 	_recent.assign(state.get("recent", []))
+	if int(state.get("owed", 0)) > 0:
+		player.inventory.add(AtriumEvent.KIN, int(state["owed"]))
 	if state.has("body"):
 		fallen = FallenThing.new()
 		fallen.restore(state["body"])

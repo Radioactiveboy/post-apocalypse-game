@@ -50,6 +50,13 @@ func run() -> void:
 	pass
 
 
+## Kin of yours that's in somebody else's hands for now (a stake, or what a
+## thief's running off with). A save made now gives it back, as the event itself
+## isn't saved.
+func owed() -> int:
+	return 0
+
+
 func begin() -> void:
 	_rng.randomize()
 	await run()

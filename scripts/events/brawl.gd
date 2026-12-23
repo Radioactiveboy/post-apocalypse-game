@@ -24,6 +24,10 @@ func can_start() -> bool:
 	return _spot != Vector3.INF and town.onlookers(_spot, 3).size() == 3
 
 
+func owed() -> int:
+	return _stake
+
+
 func on_action(action: String) -> String:
 	if action.begins_with("bet_"):
 		var parts := action.split("_")
@@ -112,8 +116,7 @@ func _fight() -> void:
 		for fighter: StreetFighter in [_king, _docker]:
 			fighter._calm_down()
 		await line(_bookie, "It's a DRAW! Stakes back! Go home!")
-		if _stake > 0:
-			pay_player(_stake)
+		_settle(_stake)
 		return
 	var king_won := _docker.is_beaten()
 	var loser := _docker if king_won else _king
@@ -128,18 +131,25 @@ func _fight() -> void:
 		if (_backed == "king") == king_won:
 			_bookie.play_action("interact")
 			await line(_bookie, "And you, friend, had an eye for it. Don't tell anybody I pay.", 1.0)
-			pay_player(_stake * 2)
+			_settle(_stake * 2)
 		else:
+			_settle(0)
 			await line(_bookie, "Hard luck, friend. The house thanks you for your donation.")
 			tell("You lost your bet")
+
+
+## The bet's over, and this is what comes back of it.
+func _settle(kin_back: int) -> void:
+	_stake = 0
+	if kin_back > 0:
+		pay_player(kin_back)
 
 
 ## You've joined in. Whoever you hit takes it up with you.
 func _spoil() -> void:
 	react("crowd_boo", _spot, 0.7)
 	_bookie.say("NO BET! No bet! He's touched the merchandise! Stakes are void!", 4.0)
-	if _stake > 0:
-		pay_player(_stake)
+	_settle(_stake)
 	var other := _docker if _spoiled == _king else _king
 	if alive(other) and other.is_fighting() and not other.is_beaten():
 		other._calm_down()

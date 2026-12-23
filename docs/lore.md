@@ -150,7 +150,7 @@ The typical layout:
 
 ## The starting area
 
-The game starts on the ground floor of **Happy Heights** ("the Heights" to
+The game starts on the ground floor of **Happy Heights Megablock 1** ("the Heights" to
 locals), a megablock in **Zone I-22**, **Sector 14** *(placeholder)* of the
 outer city. Any mention of a Zone in the game means Zone I-22. The block was built by Dagbore Industries to house its shaft workers and
 sits in Dagbore territory, but the corp's people left long ago, only lately reopening an office, and the ground floor now belongs to whichever gang holds it this
