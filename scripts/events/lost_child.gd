@@ -126,17 +126,22 @@ func _reunite() -> void:
 	pay_player(6)
 	deed("Walked a lost child back to their mum", 5, {"heights_dwellers": 5})
 	await line(_wick, "Bye! I'm going to tell EVERYBODY about you!", 1.2)
-	leave(_parent)
-	await wait(0.7)
-	leave(_wick)
+	leave_together(_parent, _wick)
 
 
-## Nobody helped, or you wandered off: the parent turns up in the end.
+## Nobody helped, or you wandered off: the parent turns up in the end, and
+## Wick runs over to them.
 func _give_up() -> void:
 	if not alive(_wick):
 		return
 	hush(_wick)
+	if not alive(_parent):
+		_place = PLACES[0]
+		for place in PLACES:
+			if to_player(place["at"]) > to_player(_place["at"]):
+				_place = place
+		_find_parent()
+	_parent.say(EventLines.LINES["parent_call"].pick_random(), 3.0)
 	await line(_wick, "I think I can hear her. MUM! WAIT!", 1.0)
-	if alive(_parent):
-		leave(_parent)
-	leave(_wick, true)
+	await walk(_wick, _parent.global_position, true, WALK_LIMIT, 1.4)
+	leave_together(_parent, _wick)
