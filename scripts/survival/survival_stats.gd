@@ -44,6 +44,8 @@ var health := MAX_VALUE
 var max_health := MAX_VALUE
 ## Multiplies how fast stamina comes back (the Endurance skill).
 var stamina_regen_scale := 1.0
+## And again while a guard is held up (Defence).
+var guard_regen := 1.0
 ## Multiplies how fast hunger and thirst fall (the Metabolism skill).
 var needs_scale := 1.0
 var stamina := MAX_VALUE
@@ -98,7 +100,7 @@ func _process(delta: float) -> void:
 			stim_changed.emit(false)
 	_since_stamina_use += delta
 	if _since_stamina_use > STAMINA_REGEN_DELAY:
-		var regen := STAMINA_REGEN * stamina_regen_scale * boost_scale("wind") * (1.0 / _stim_endurance if stim_left > 0.0 else 1.0)
+		var regen := STAMINA_REGEN * stamina_regen_scale * guard_regen * boost_scale("wind") * (1.0 / _stim_endurance if stim_left > 0.0 else 1.0)
 		stamina = minf(stamina + regen * delta, MAX_VALUE)
 	if exhausted and stamina >= EXHAUSTED_RECOVER:
 		exhausted = false

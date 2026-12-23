@@ -437,7 +437,10 @@ func _add_tenant() -> void:
 	get_tree().create_timer(AreaLoader.MIN_LOAD_TIME + 0.4).timeout.connect(func() -> void:
 		if is_instance_valid(occupant) and occupant.is_inside_tree():
 			var player := get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
-			if player:
+			if player and Crouch.is_crouching(player):
+				# Their back to the door: they haven't heard you.
+				occupant.creep_past(player, again, to_global(spots[0] + Vector3(0.0, 1.5, -4.0)))
+			elif player:
 				occupant.alarm(player, again))
 
 

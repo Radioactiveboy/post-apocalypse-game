@@ -22,8 +22,36 @@ opens the search menu on containers and bodies,
 (or changes its batteries when they're flat). U opens the character menu
 (Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
 switch tabs). Left click punches: a jab, then a cross if you click again
-quickly. Each punch costs stamina. A training dummy stands just inside the
+quickly. Each punch costs stamina. Hold right click to block, Q rolls out of
+the way and C crouches (see [Blocking, dodging and
+crouching](#blocking-dodging-and-crouching)). A training dummy stands just inside the
 gate hall barricade to practise on.
+
+## Blocking, dodging and crouching
+
+- **Block (hold right click):** a blow from in front does 30% of its damage to
+  bare arms and 15% to a weapon, for stamina by how hard it was. Run out and
+  the guard breaks. Raise it just as the blow lands (within 0.22 s) for a
+  perfect block: no damage, no cost, and whoever threw it staggers. Thugs
+  answer a held guard with more haymakers.
+- **Dodge (Q):** a roll of about 3 m the way you're moving, or straight back
+  if you're not. Nothing thrown at you lands for most of it. Costs 16 stamina.
+  Security batons go through a guard, so roll out of those.
+- **Crouch (C, on and off):** slower, softer steps, lower than low cover. Night
+  thugs, Sub-Rats and lurking thugs notice you from about half as far (much
+  further with the flashlight on), Tetsu barely stirs, and a tenant with their
+  back to the door doesn't hear you come in. Sprinting, jumping or punching
+  stands you up. A blow out of a crouch from behind someone who hasn't noticed
+  you does double damage. The plate bottom left says whether anyone's seen you.
+
+Numbers are at the top of `scripts/combat/defence.gd` and
+`scripts/character/crouch.gd`. Anything new that watches for the player should
+multiply its ranges by `Crouch.visibility(player)`; anything new that strikes
+them should check `is_evading()` first, as `Fists` does. To check it all:
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/combat/check_defence.gd    # or with shots=, see the script
+```
 
 ## Flashlight
 

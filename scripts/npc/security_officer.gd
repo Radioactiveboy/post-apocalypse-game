@@ -300,6 +300,9 @@ func _strike(to_foe: Vector3) -> void:
 	facing.y = 0.0
 	if facing.normalized().dot(to_foe.normalized()) < 0.3:
 		return
+	if _foe.has_method("is_evading") and _foe.call("is_evading"):
+		_foe.call("slip", self)
+		return
 	var stats: SurvivalStats = _foe.get("stats")
 	if stats == null:
 		return
