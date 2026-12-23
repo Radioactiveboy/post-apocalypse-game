@@ -4,8 +4,8 @@ extends RefCounted
 ## planks, paper lanterns, door curtains, lit lattice screens, Japanese neon
 ## and lettering, glasses with drink in them, and bottles.
 ##
-## The two Japanese fonts (assets/fonts/) hold only the characters the pub
-## uses, so that they stay small. After writing new ones into scripts/boozer/,
+## The two Japanese fonts (assets/fonts/) hold only the characters the hive
+## uses, so that they stay small. After writing new ones into any script,
 ## run tools/ui/boozer_fonts.py to add them.
 
 const RED := Color(1.0, 0.13, 0.08)

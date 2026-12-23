@@ -217,6 +217,12 @@ month: right now, the Kronos Kings.
   His nephew Tetsu washes the pots. He wrestled up on nine as the Dumpling,
   until he hurt somebody, and he sleeps in the kitchen because he doesn't fit
   in his uncle's flat *(placeholder)*.
+- Between the pawnbroker and the Boozer is **Nigori Mizu** ("cloudy water"),
+  in what used to be Water Credits, an exchange that sold paper promising you
+  water. Genzo Shimizu sells the water: recycled out of gutters, baths and
+  machines through three settling tanks, or siphoned off Morami's Dispensary
+  Main 2 by way of a stopcock in his back room. An eel called Unagi does the
+  second tank *(placeholder)*.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Something

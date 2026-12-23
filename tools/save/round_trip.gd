@@ -174,6 +174,18 @@ func _play(main: Node) -> void:
 	electrics.drawers.searched = true
 	electrics.drawers.take("batteries", 3, player.inventory)
 	electrics._count_stock()
+	# And Nigori Mizu: two rattles, the main shut, some of the water gone.
+	var water := NigoriMizu.find(self)
+	water.hours._process(1.0)
+	water.back_door.enter()
+	water.watch._player = player
+	water.watch.rattle(0)
+	water.watch.rattle(1)
+	water.watch.shut_main()
+	water.shelves.searched = true
+	water.shelves.take("barley_tea", 2, player.inventory)
+	water.shelves.take("recycled_water", 1, player.inventory)
+	water._count_stock()
 	# And Fuku-Man's kitchen, with Tetsu lying dead in it.
 	var buns := FukuBuns.find(self)
 	buns.hours._process(1.0)
@@ -223,6 +235,11 @@ func _check_world(main: Node) -> void:
 	var electrics := ArataDenki.find(self)
 	_check(not electrics.hours.is_open and electrics.back_door.is_open() and electrics.alarm.phase == ArataAlarm.Phase.WAITING, "Arata's back door is open and his alarm's pipping")
 	_check(int(electrics.drawers.contents["batteries"]) == 5 and int(Traders.stock("electrics")["batteries"]) == 5, "and he's three batteries short")
+	var water := NigoriMizu.find(self)
+	_check(not water.hours.is_open and water.back_door.is_open() and water.watch.phase == WaterWatch.Phase.ASLEEP and water._sleeper.visible, "Shimizu's back door is open and he's asleep")
+	_check(water.watch.rattles == 2 and water.watch.is_shut, "but one more rattle will wake him, for all his hose is dry")
+	_check(int(water.shelves.contents["barley_tea"]) == 4 and int(water.shelves.contents["recycled_water"]) == 3 and int(Traders.stock("water")["barley_tea"]) == 4, "and he's three bottles short")
+	_check(DialogueState.has_flag("water_robbed"), "which he'll notice")
 	var buns := FukuBuns.find(self)
 	_check(not buns.hours.is_open and buns.back_door.is_open() and not buns.keeper.visible, "Fuku-Man's shut and its kitchen door's open")
 	_check(int(buns.cold_store.contents["rice_ball"]) == 6 and int(Traders.stock("buns")["rice_ball"]) == 6 and DialogueState.has_flag("food_tonight"), "and Fukuda's four rice balls short")
