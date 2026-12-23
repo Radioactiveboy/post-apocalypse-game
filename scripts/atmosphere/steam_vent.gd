@@ -23,6 +23,8 @@ func _ready() -> void:
 	_particles.name = "Steam"
 	_particles.amount = int(40 * strength)
 	_particles.lifetime = 2.6
+	if not pulse:
+		_particles.preprocess = 2.6  # A steady leak has been going a while.
 	_particles.randomness = 0.5
 	_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_particles.emission_sphere_radius = 0.08

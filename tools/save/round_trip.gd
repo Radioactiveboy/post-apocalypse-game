@@ -8,6 +8,9 @@ extends SceneTree
 
 const SLOT := "round_trip_test"
 
+## Not an area of its own: MineWorkings.AREA again, on a later shift.
+const ORE_DRIVES := "ore_drives"
+
 var _failed := 0
 
 
@@ -42,7 +45,10 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, DeepShaft.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES]:
+		if area == ORE_DRIVES:
+			_an_ore_shift()
+			area = MineWorkings.AREA
 		loader.go_back_to(area)
 		while loader.is_busy():
 			await process_frame
@@ -66,9 +72,14 @@ func _run() -> void:
 			_check(loader.current == "megablock", "dropping off %s leaves it" % area)
 			continue
 		_check(player.global_position.distance_to(AreaLoader.INTERIOR_ORIGIN) < 40.0, "player is inside %s" % area)
-		if area == DeepShaft.AREA:
-			var falls := DeepShaft.find(self).falls
-			_check(falls[0].is_clear and falls[1].is_clear and not falls[2].is_clear, "the rockfalls are as they were left")
+		var shaft := MineWorkings.find(self) as DeepShaft
+		if shaft:
+			_check(shaft.falls[0].is_clear and shaft.falls[1].is_clear and not shaft.falls[2].is_clear, "the rockfalls are as they were left")
+			_check(shaft.steam.is_shut and shaft.generator.is_running and shaft.work_position() == shaft.falls[2].marker_position(), "the steam's off and the power's on")
+		var drives := MineWorkings.find(self) as OreDrives
+		if drives:
+			_check(OreDrives.todays_seed() == 4321 and drives.seams[0].is_mined and not drives.seams[1].is_mined and drives.seams[2].is_mined, "the ore drives are as they were left")
+			_check(DagboreShift.mined() == 3, "the tally's kept")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
 		loader.leave()
@@ -85,6 +96,15 @@ func _run() -> void:
 	_check(SaveGame.summary(SLOT).is_empty(), "deletes")
 	print("Save round trip: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
 	quit(0 if _failed == 0 else 1)
+
+
+## The first shift's story over, and part of the way through another.
+func _an_ore_shift() -> void:
+	DialogueState.set_flag("shaft_told")
+	DialogueState.set_flag("shaft_kit")
+	DialogueState.flags["shaft_seed"] = 4321
+	DialogueState.flags["shaft_seams"] = 5
+	DialogueState.flags["shaft_mined"] = 3
 
 
 ## The game scene, up and settled, with autosaving off.

@@ -243,23 +243,40 @@ Once you've enrolled, Rurik Vetch (`CrewBoss`) waits at the transit gate.
 `DagboreShift` (`scripts/dagbore/shift/`) runs the rest: the gate
 (`TransitGate`) slides open on a crew carrier, which takes you to the
 `DagboreDepot`. Vetch walks you to the stores for a pick and on to the cage,
-and the cage goes down to `DeepShaft`, where you dig through three rockfalls
-(`RockFall`: E to swing, five swings each) and come back up to be paid. The
-rides are `RideScreen`s, loading cards with a moving view that `AreaLoader`
-shows in place of its own; E hurries them along.
+and the cage goes down to the `MineWorkings`. The rides are `RideScreen`s,
+loading cards `AreaLoader` shows in place of its own: a live film of the
+journey in a little world of its own, cut between three shots (`CarrierRide`,
+`CageRide`, both `RideStage`s). E hurries them along.
 
-The first shift is the quest *Forty hands* (`shaft_seven`): the lights go,
-Sub-Rats come, and behind a fourth fall is the last crew, alive and hiding.
-Covering for them or reporting them to Vetch changes your standing with the
-Heights, your karma and what later shifts pay (15 Kin, or 18). After that you
-can do a shift as often as you like. A shift takes sixteen hours of the day.
+The first shift is the quest *Forty hands* (`shaft_seven`), in `DeepShaft`:
+dig out a rockfall (`RockFall`: E to swing), shut off a burst steam main
+(`SteamLeak`), start the generator at the great chasm (`MineGenerator`) to
+bring up the floodlights and let the drawbridge down, and blow a fall that's
+too big to dig (`BlastFall`; stand well back). Then the lights go, Sub-Rats
+come, and behind the last fall is the crew, alive and hiding. Covering for
+them or reporting them to Vetch changes your standing with the Heights, your
+karma and what later shifts pay (15 Kin, or 18).
+
+Every shift after that is somewhere different. `OreDrives` lays out four of
+six kinds of room from a number rolled for the shift (flag `shaft_seed`), with
+ore in the walls (`OreSeam`, `Ores`): iron, copper, silver, and three alien
+metals, veyrite, ossium and lachrym. Eight pieces is a shift. Three of six
+things happen: a steam main goes, the power fails, rats, a hand to dig out, a
+hidden crate, or a sealed pocket of rich seams to blast into. Vetch weighs in
+what's in your pack and pays extra for the alien metals, or you can keep them
+back to sell in the block and hope he doesn't look in your boots. A shift
+takes sixteen hours of the day.
+
+To add a kind of room, give it a line in `OreDrives.ROOMS` and a case in
+`_furnish()`. Something else that can happen is a bit in `Event`, a place in
+`EVENTS` and its setting up in `_place_events()`.
 
 To open another line, add its id to `DagboreLabour.OPEN_LINES` and give it
 somewhere to go from the depot.
 
     godot --headless --path . --script res://tools/dagbore/shift_play.gd
 
-plays the first shift and an ordinary one from start to finish and checks
+plays the first shift and two ordinary ones from start to finish and checks
 them (`-- report` for the other ending). `tools/audio/dagbore_sounds.py` makes
 the sounds.
 

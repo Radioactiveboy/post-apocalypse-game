@@ -190,7 +190,7 @@ func _build_stores() -> void:
 	var lamps := MeshBatch.new()
 	lamps.box(steel, Vector3(0.4, 0.05, 5.6), _at(-HALF + 0.25, 2.3, STORES_Z), false)
 	for i in 10:
-		DeepShaft._lamp_on_floor(lamps, Vector3(-HALF + 0.28, 2.325, STORES_Z - 2.5 + i * 0.55))
+		MineWorkings._lamp_on_floor(lamps, Vector3(-HALF + 0.28, 2.325, STORES_Z - 2.5 + i * 0.55))
 	lamps.build(self, "LampShelf", false)
 	GrimeKit.model(self, "steel_frame_shelves_01", Vector3(-10.0, 0.0, z1 + 0.5), 0.0)
 	_sign("STORES\nALL ISSUE ON CREDIT", Vector3(STORES_X + 0.08, 3.85, STORES_Z), 90.0, 64)

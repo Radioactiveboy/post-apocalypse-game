@@ -100,7 +100,7 @@ const DEFS := {
 		"keeper": "Jiro Arata",
 		"stock": {"batteries": 8, "fuse_pack": 6, "copper_coil": 5, "circuit_board": 3, "soldering_iron": 1, "pocket_vox": 2, "data_slate": 1, "wrist_chrono": 1},
 		"markup": 1.2,
-		"buys": ["scrap", "batteries", "fuse_pack", "copper_coil", "circuit_board", "soldering_iron", "pocket_vox", "data_slate", "wrist_chrono"],
+		"buys": ["scrap", "batteries", "fuse_pack", "copper_coil", "circuit_board", "soldering_iron", "pocket_vox", "data_slate", "wrist_chrono", "copper_ore", "silver_ore", "veyrite"],
 		"rate": 0.5,
 		"greeting": "Everything here works. If it doesn't work, it's parts. Parts always work.",
 		"bought": ["Tested this morning. Twice.", "Keep it dry. Keep yourself dry too, while you're holding it.", "Good. That one was starting to hum at me."],

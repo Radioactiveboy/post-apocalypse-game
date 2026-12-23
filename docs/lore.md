@@ -165,6 +165,14 @@ month: right now, the Kronos Kings.
   brought the roof in behind them, left their lamps lit at the face and have
   been going home a few at a time up an old air raise that comes out in the
   sumps under the Heights. Three knocks on rock means men alive.
+  The main drive runs out on a **chasm** the last ten years' digging fell into;
+  Dagbore put a drawbridge over it and carried on. Off it are any number of
+  smaller drives with names like Widow's Cut and The Long Gut, where hands take
+  **ore** out of the walls, eight pieces to a shift. Among the iron and copper
+  are three metals on nobody's list: **veyrite** (teal spars; it hums),
+  **ossium** (bone-white; it grows in knuckles) and **lachrym** (violet beads
+  that never quite set). Dagbore pay extra, box them separately and don't
+  discuss it. Nobody has brought Krylaton up yet.
 - The **hab lift lobby** on the north side leads up into the tower; the lifts
   are down for now. The survivor's family lives up on **Floor 15**, and the
   first quest, *Get home*, starts with them back from a shift at the Dagbore

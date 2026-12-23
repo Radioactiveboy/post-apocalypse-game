@@ -9,6 +9,16 @@
     rockfall_1..2        a stretch of broken rock giving way
     tapping              somebody knocking on stone, three and three
     power_cut            a drive's lamps going out one after another
+    rumble_1..2          the ground settling, a long way off
+    blast                a cutting charge going off in a tunnel
+    fuse                 a charge's clock: beeps getting quicker, six seconds
+    pull_cord            a generator that doesn't want to start
+    generator_start      ...and the time it does
+    generator_loop       running (loops)
+    flood_on             a bank of floodlights thrown on
+    bridge_down          a steel drawbridge let down on its chains, and landing
+    valve_turn           a seized valve wheel giving a turn
+    ore_1..3             a piece of ore coming away clean
 
     pip install numpy scipy
     python3 tools/audio/dagbore_sounds.py assets/audio/dagbore
@@ -161,15 +171,126 @@ def power_cut() -> np.ndarray:
 	return room(out, 1.8, 0.45, 0.4)
 
 
+def rumble(k: int) -> np.ndarray:
+	length = 4.6
+	n = int(length * SR)
+	t = secs(n)
+	out = bandpass(noise(length), 22, 90) * swell(n, 0.7, 3.2) * (1 + 0.5 * np.sin(2 * np.pi * (2.3 + k) * t)) * 2.4
+	out += bandpass(noise(length), 90, 320) * swell(n, 1.0, 2.6) * 0.35
+	place(out, grit(3.2, 260, 1.4) * 0.8, 0.9)
+	return room(out, 2.0, 0.4, 0.4)
+
+
+def blast() -> np.ndarray:
+	length = 4.2
+	n = int(length * SR)
+	t = secs(n)
+	out = np.tanh(3 * bandpass(noise(length), 25, 2400) * np.exp(-t / 0.09)) * 1.4
+	out += bandpass(noise(length), 25, 220) * np.exp(-t / 0.75) * 2.6
+	out += np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t / 0.25) + 26) / SR) * np.exp(-t / 0.6) * 1.3
+	place(out, rockfall(2)[: int(3.4 * SR)], 0.35, 0.8)
+	return room(np.tanh(out), 2.4, 0.5, 0.45)
+
+
+def fuse() -> np.ndarray:
+	out = np.zeros(int(6.1 * SR))
+	at, gap = 0.0, 0.8
+	while at < 5.9:
+		n = int(0.07 * SR)
+		t = secs(n)
+		place(out, np.sign(np.sin(2 * np.pi * 1870 * t)) * np.minimum(t / 0.003, 1) * np.minimum((0.07 - t) / 0.01, 1) * 0.5, at)
+		at += gap
+		gap = max(gap * 0.86, 0.09)
+	return room(lowpass(out, 5200), 0.7, 0.2, 0.2)
+
+
+def _engine(length: float, rev: np.ndarray) -> np.ndarray:
+	ph = 2 * np.pi * np.cumsum(rev) / SR
+	return np.tanh(2.2 * (np.sin(ph) + 0.8 * np.sin(2 * ph + 0.5) + 0.5 * np.sin(3 * ph + 1) + 0.35 * np.sin(4.03 * ph))) + bandpass(noise(length), 300, 2600) * (0.18 + 0.14 * np.sin(ph))
+
+
+def pull_cord() -> np.ndarray:
+	length = 1.5
+	n = int(length * SR)
+	t = secs(n)
+	out = bandpass(noise(length), 700, 4200) * swell(n, 0.03, 1.3) * np.exp(-t / 0.16) * 0.9
+	for k in range(5):
+		place(out, thump(0.14, 78 - k * 6, 0.04), 0.2 + k * (0.1 + k * 0.022), 1.0 - k * 0.14)
+	return room(out, 1.0, 0.25, 0.25)
+
+
+def generator_start() -> np.ndarray:
+	length = 3.6
+	n = int(length * SR)
+	t = secs(n)
+	rev = 9 + 40 * (1 - np.exp(-np.maximum(t - 0.3, 0) / 0.8)) + 3 * np.sin(2 * np.pi * 2.2 * t) * np.exp(-t / 1.2)
+	return room(_engine(length, rev) * swell(n, 0.35, 0.5) * 0.7, 1.4, 0.25, 0.2)
+
+
+def generator_loop() -> np.ndarray:
+	length = 5.0
+	t = secs(int(length * SR))
+	return looped(_engine(length, 49 + 0.5 * np.sin(2 * np.pi * t / 1.5)) * 0.6)
+
+
+def flood_on() -> np.ndarray:
+	out = np.zeros(int(1.8 * SR))
+	place(out, clank(260, 0.1), 0.0, 0.8)
+	place(out, thump(0.3, 58, 0.07), 0.0, 1.3)
+	n = int(1.5 * SR)
+	t = secs(n)
+	place(out, np.sign(np.sin(2 * np.pi * 100 * t)) * np.exp(-t / 0.5) * 0.12 + bandpass(noise(1.5), 2500, 7000) * np.exp(-t / 0.12) * 0.12, 0.04)
+	return room(out, 1.8, 0.45, 0.4)
+
+
+def bridge_down() -> np.ndarray:
+	out = np.zeros(int(5.2 * SR))
+	place(out, grind(3.1), 0.0, 0.8)
+	for at in np.arange(0.1, 3.0, 0.11):
+		place(out, clank(RNG.uniform(520, 820), 0.03, 0.2), at, 0.16)
+	place(out, thump(0.9, 38, 0.2), 3.1, 2.6)
+	place(out, clank(118, 0.5, 1.8), 3.1, 1.1)
+	place(out, clank(173, 0.3, 1.4), 3.2, 0.6)
+	return room(np.tanh(out), 2.2, 0.45, 0.4)
+
+
+def valve_turn() -> np.ndarray:
+	length = 0.95
+	n = int(length * SR)
+	t = secs(n)
+	wander = 620 + 160 * np.sin(2 * np.pi * 1.4 * t) + 40 * np.sin(2 * np.pi * 11 * t)
+	out = np.sin(2 * np.pi * np.cumsum(wander) / SR) * swell(n, 0.06, 0.2) * (0.6 + 0.4 * np.sin(2 * np.pi * 27 * t)) * 0.35
+	out += bandpass(noise(length), 300, 1800) * swell(n, 0.05, 0.3) * 0.4
+	place(out, clank(340, 0.06, 0.12), 0.82, 0.5)
+	return room(out, 0.8, 0.2, 0.2)
+
+
+def ore(k: int) -> np.ndarray:
+	length = 1.5
+	t = secs(int(length * SR))
+	out = np.zeros(len(t))
+	for m, base in enumerate([1240 + 170 * k, 1860 + 255 * k, 2790 + 300 * k]):
+		out += np.sin(2 * np.pi * base * t) * np.exp(-t / (0.42 - m * 0.1)) * (0.34 - m * 0.08)
+	place(out, thump(0.16, 120, 0.025), 0.0, 0.8)
+	place(out, grit(0.7, 380, 0.2), 0.02, 0.9)
+	return room(out * np.minimum(t / 0.001, 1.0), 1.1, 0.25, 0.3)
+
+
+EXTRA = [("blast", blast), ("fuse", fuse), ("pull_cord", pull_cord), ("generator_start", generator_start), ("generator_loop", generator_loop), ("flood_on", flood_on), ("bridge_down", bridge_down), ("valve_turn", valve_turn)]
+
+
 def main() -> None:
 	out = Path(sys.argv[1])
 	out.mkdir(parents=True, exist_ok=True)
-	for name, make in [("gate_open", gate_open), ("gate_shut", gate_shut), ("klaxon", klaxon), ("carrier_loop", carrier_loop), ("cage_loop", cage_loop), ("tapping", tapping), ("power_cut", power_cut)]:
+	for name, make in [("gate_open", gate_open), ("gate_shut", gate_shut), ("klaxon", klaxon), ("carrier_loop", carrier_loop), ("cage_loop", cage_loop), ("tapping", tapping), ("power_cut", power_cut), *EXTRA]:
 		write(out / f"{name}.ogg", make())
 	for k in range(4):
 		write(out / f"pick_{k + 1}.ogg", pick(k))
 	for k in range(2):
 		write(out / f"rockfall_{k + 1}.ogg", rockfall(k))
+		write(out / f"rumble_{k + 1}.ogg", rumble(k))
+	for k in range(3):
+		write(out / f"ore_{k + 1}.ogg", ore(k))
 
 
 if __name__ == "__main__":
