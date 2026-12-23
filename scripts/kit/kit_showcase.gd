@@ -168,7 +168,7 @@ func _build_left_wall() -> void:
 	GrimeKit.junction_box(self, Vector3(-8.95, 0.0, -1.0), 90.0, 1)
 	GrimeKit.junction_box(self, Vector3(-8.95, 0.0, 3.0), 90.0, 2)
 	GrimeKit.cable_run(self, Vector3(-8.9, 3.9, -1.6), Vector3(-8.9, 3.9, 6.0), 0.5, 4)
-	GrimeKit.neon_sign(self, Vector3(-8.98, 4.5, 1.8), "ZONE K-14", Color(0.3, 0.6, 1.0), 90.0)
+	GrimeKit.neon_sign(self, Vector3(-8.98, 4.5, 1.8), "ZONE I-22", Color(0.3, 0.6, 1.0), 90.0)
 	GrimeKit.decal(self, "rust_streak", Vector3(-8.97, 5.2, -2.5), Vector2(1.4, 2.4), 90.0, true)
 	GrimeKit.decal(self, "graffiti_2", Vector3(-8.97, 1.6, 6.0), Vector2(2.0, 2.0), 90.0, true)
 

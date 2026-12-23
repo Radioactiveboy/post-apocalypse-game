@@ -203,7 +203,7 @@ def main():
 	graffiti("graffiti_1", 101, "SKULLZ", (0.75, 0.1, 0.12), 110)
 	graffiti("graffiti_2", 111, "ZN-9", (0.1, 0.55, 0.7), 150)
 	graffiti("graffiti_3", 121, "RUST KINGS", (0.85, 0.75, 0.15), 70)
-	stencil("stencil_sector", 131, "SECTOR 9\nZONE K-14", (0.8, 0.78, 0.7))
+	stencil("stencil_sector", 131, "SECTOR 14\nZONE I-22", (0.8, 0.78, 0.7))
 	stencil("stencil_warning", 141, "NO ENTRY\nBY ORDER", (0.85, 0.2, 0.12))
 	hazard()
 	litter_sheet()
