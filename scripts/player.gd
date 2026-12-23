@@ -44,9 +44,18 @@ const CAMERA_DISTANCE := 4.0
 ## Room kept clear round the camera, so its near plane never pokes through
 ## a wall or ceiling it has been pulled up against (m).
 const CAMERA_RADIUS := 0.3
-## How fast the camera eases back out once the way is clear (m/s); pulling
-## in is instant.
-const CAMERA_RETURN_SPEED := 6.0
+## How sharply the camera pulls in when something's coming up behind it (per
+## second), and how close it may cut it to a wall while it does (m).
+const CAMERA_PULL_IN := 18.0
+const CAMERA_HARD_GAP := 0.1
+## With less room than this behind the shoulder (m) the camera moves in over
+## the head if it's clearer there, this sharply (per second).
+const CAMERA_CRAMPED := 1.5
+const CAMERA_SIDESTEP := 8.0
+## Once the way is clear the camera waits this long (s), then eases back out
+## at no more than this speed (m/s), so passing clutter doesn't pump it.
+const CAMERA_HOLD := 0.2
+const CAMERA_RETURN_SPEED := 5.0
 ## Enemies (such as Thug) sit on this physics layer, so the camera
 ## passes through them but the player still bumps into them.
 const ENEMY_LAYER := 2
@@ -95,8 +104,12 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _spawn: Vector3
 var _pivot: Node3D
 var _boom: Node3D
+var _shoulder_probe: SphereShape3D
 var _camera_probe: SphereShape3D
 var _camera_length := CAMERA_DISTANCE
+var _camera_hold := 0.0
+## How much of the way out to the shoulder the camera's boom starts.
+var _shoulder_share := 1.0
 var _camera: Camera3D
 var _knockback := Vector3.ZERO
 var _shake_left := 0.0
@@ -189,8 +202,12 @@ func _build_camera() -> void:
 	_boom = Node3D.new()
 	_boom.position.x = 0.6  # Over-the-shoulder offset.
 	_pivot.add_child(_boom)
+	_shoulder_probe = SphereShape3D.new()
+	_shoulder_probe.radius = CAMERA_RADIUS
+	# A touch smaller, so a wall the shoulder is against doesn't count as in
+	# the way when the camera slides back along it.
 	_camera_probe = SphereShape3D.new()
-	_camera_probe.radius = CAMERA_RADIUS
+	_camera_probe.radius = CAMERA_RADIUS - 0.04
 
 	_camera = Camera3D.new()
 	_camera.current = true
@@ -317,39 +334,78 @@ func _face_beam(delta: float) -> void:
 		_model.face_direction(ahead, delta * 0.6)
 
 
-## Keeps the camera out of walls and ceilings. A ray from the head to the
-## shoulder, then a ray and a swept ball from the shoulder out along the
-## boom; the camera stops short of the first thing either meets. The ray
-## catches what the ball misses when it starts already touching something
-## (tight stairwells, low ceilings), and the ball keeps the near plane clear.
+## Keeps the camera out of walls and ceilings. A ball is swept from the head
+## out to the shoulder, then back along the boom, and the camera eases in to
+## where it stops. A ray down the middle is the hard limit: whatever the
+## easing says, the camera never goes through a wall.
 func _update_camera(delta: float) -> void:
-	var space := get_world_3d().direct_space_state
-	var exclude: Array[RID] = [get_rid()]
+	var exclude := _camera_passes_through()
 	var head := _pivot.global_position
-	var shoulder := _boom.global_position
-	var to_shoulder := shoulder - head
-	var ray := PhysicsRayQueryParameters3D.create(head, shoulder + to_shoulder.normalized() * CAMERA_RADIUS, CAMERA_MASK, exclude)
-	var hit := space.intersect_ray(ray)
-	if hit:
-		shoulder = head + to_shoulder.normalized() * maxf(head.distance_to(hit.position) - CAMERA_RADIUS, 0.0)
-	var back := _boom.global_basis.z
-	var length := CAMERA_DISTANCE
-	ray = PhysicsRayQueryParameters3D.create(shoulder, shoulder + back * (CAMERA_DISTANCE + CAMERA_RADIUS), CAMERA_MASK, exclude)
+	var aside := _boom.global_position - head
+	var boom := _boom.global_basis.z * CAMERA_DISTANCE
+	var clear := _clear_way(head, aside, _shoulder_probe, exclude)
+	var share := clear.x / aside.length()
+	# With something right behind that shoulder, look over the head instead if
+	# that's a good deal clearer.
+	var behind := _clear_way(head + aside * share, boom, _camera_probe, exclude).x
+	if behind < CAMERA_CRAMPED and _clear_way(head, boom, _camera_probe, exclude).x > behind + 1.0:
+		share = 0.0
+	var ease_in := 1.0 - exp(-CAMERA_PULL_IN * delta)
+	_shoulder_share = minf(lerpf(_shoulder_share, share, 1.0 - exp(-CAMERA_SIDESTEP * delta)), clear.y / aside.length())
+	var shoulder := head + aside * _shoulder_share
+
+	clear = _clear_way(shoulder, boom, _camera_probe, exclude)
+	if clear.x < _camera_length:
+		_camera_length = lerpf(_camera_length, clear.x, ease_in)
+		_camera_hold = CAMERA_HOLD
+	elif _camera_hold > 0.0:
+		_camera_hold -= delta
+	else:
+		# Slowing down as it gets there.
+		var speed := clampf((clear.x - _camera_length) * 5.0, 0.2, CAMERA_RETURN_SPEED)
+		_camera_length = move_toward(_camera_length, clear.x, speed * delta)
+	_camera_length = minf(_camera_length, clear.y)
+	_camera.global_position = shoulder + _boom.global_basis.z * _camera_length
+
+
+## How far along `way` from `from` the camera can go (m): x with room to
+## spare all round it, and y at the very most, before it's in a wall.
+func _clear_way(from: Vector3, way: Vector3, probe: SphereShape3D, exclude: Array[RID]) -> Vector2:
+	var space := get_world_3d().direct_space_state
+	var far := way.length()
+	var ray := PhysicsRayQueryParameters3D.create(from, from + way * (1.0 + CAMERA_RADIUS / far), CAMERA_MASK, exclude)
 	ray.hit_from_inside = true
-	hit = space.intersect_ray(ray)
+	var hit := space.intersect_ray(ray)
+	var room := far
+	var most := far
 	if hit:
-		length = shoulder.distance_to(hit.position) - CAMERA_RADIUS
+		var distance := from.distance_to(hit.position)
+		room = clampf(distance - CAMERA_RADIUS, 0.0, far)
+		most = clampf(distance - CAMERA_HARD_GAP, 0.0, far)
 	var sweep := PhysicsShapeQueryParameters3D.new()
-	sweep.shape = _camera_probe
-	sweep.transform = Transform3D(Basis.IDENTITY, shoulder)
-	sweep.motion = back * CAMERA_DISTANCE
+	sweep.shape = probe
+	sweep.transform = Transform3D(Basis.IDENTITY, from)
+	sweep.motion = way
 	sweep.collision_mask = CAMERA_MASK
 	sweep.exclude = exclude
-	var safe := space.cast_motion(sweep)
-	length = clampf(minf(length, CAMERA_DISTANCE * safe[0]), 0.0, CAMERA_DISTANCE)
-	# Snap in, ease out, so it doesn't pump in and out on every step.
-	_camera_length = length if length < _camera_length else move_toward(_camera_length, length, CAMERA_RETURN_SPEED * delta)
-	_camera.global_position = shoulder + back * _camera_length
+	var share := space.cast_motion(sweep)[0]
+	# Nothing at all means it started out touching something (tight
+	# stairwells, low ceilings), which says nothing about the way ahead.
+	if share > 0.0:
+		room = minf(room, far * share)
+	return Vector2(room, most)
+
+
+## Who and what the camera doesn't bump into: the player, people walking by
+## behind them, and anything marked MeshBatch.CAMERA_IGNORES.
+func _camera_passes_through() -> Array[RID]:
+	var rids: Array[RID] = [get_rid()]
+	for person: Node in get_tree().get_nodes_in_group("npcs"):
+		if person is CollisionObject3D and global_position.distance_squared_to(person.global_position) < 64.0:
+			rids.append(person.get_rid())
+	for body: CollisionObject3D in get_tree().get_nodes_in_group(MeshBatch.CAMERA_IGNORES):
+		rids.append(body.get_rid())
+	return rids
 
 
 ## True while a punch is being thrown (enemies read this to dodge).
