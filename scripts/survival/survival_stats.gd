@@ -135,10 +135,18 @@ func take_stim(stim: Dictionary) -> void:
 
 
 ## Starts a medicine working (see Items "boost"). Another dose of the same
-## one restarts its clock rather than stacking.
+## one restarts its clock rather than stacking. With "overdose", taking it
+## while it's still working costs that much health (never the last of it), and
+## "after" is a boost that follows when it wears off, under its own "id".
+## "thirst" is water it costs you as it starts.
 func add_boost(id: String, boost: Dictionary) -> void:
 	if dead:
 		return
+	if boosts.has(id) and boost.has("overdose"):
+		health = maxf(health - float(boost["overdose"]), minf(health, 1.0))
+	if boost.has("after"):
+		boosts.erase(boost["after"]["id"])  # Another dose puts it off.
+	thirst = maxf(thirst - float(boost.get("thirst", 0.0)), 0.0)
 	var running := boost.duplicate()
 	running["left"] = float(boost.get("seconds", 60.0))
 	boosts[id] = running
@@ -161,6 +169,8 @@ func _run_boosts(delta: float) -> void:
 		boost["left"] = float(boost["left"]) - delta
 		if boost["left"] <= 0.0:
 			boosts.erase(id)
+			if boost.has("after"):
+				add_boost(boost["after"]["id"], boost["after"])
 
 
 func eat(amount: float) -> void:

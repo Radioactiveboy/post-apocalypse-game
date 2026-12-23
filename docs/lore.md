@@ -186,8 +186,15 @@ month: right now, the Kronos Kings.
   concourse lead to a corridor behind each row, and past that to a row of
   back rooms and a **back lane** that runs right round the block to the
   sealed cargo doors. Most back rooms are locked plant rooms. A few have been
-  taken over: a Kronos Kings den, a fab shop, a water reclamation room, a free
-  clinic, bunks, a makeshift Shard chapel and a dead cold store.
+  taken over: a Kronos Kings den, a fab shop, a water reclamation room, bunks,
+  a makeshift Shard chapel and a dead cold store.
+- **The Midnight** (真夜中) is the old free clinic across the service corridor
+  from Arata Denki. The Medicae went upstairs and **Mama Suda**, an orderly
+  there for nineteen years, stayed with the patients. Now it's a squat, and she
+  cooks **Glim**: a violet dust out of dead light tubes that takes the pain
+  away, puts gold edges on everything and leaves you thirsty. **Tetch** minds
+  the doors, **Halo** lies on the sofa talking to the wall, and **Oren**, who
+  used to sweep up for Arata, is on the cot having taken three to be sure.
 - **The Baseline Boozer** is the ground-floor bar, at the end of the south
   concourse: an izakaya of rusted steel, charred planks and red paper lanterns,
   with House Takahashi's portrait by the door because the licence says so. It's
