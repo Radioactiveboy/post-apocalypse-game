@@ -4,38 +4,59 @@ extends Node
 ## Shaft 7 and back. Once you've enrolled (DagboreLabour), Rurik Vetch
 ## (CrewBoss) waits at the gate (TransitGate); telling him you're ready opens
 ## it, and a crew carrier takes you to the DagboreDepot. You draw a pick at
-## the stores, ride the cage down to DeepShaft, dig out what's come down, and
-## come back up to Vetch for your pay.
+## the stores, ride the cage down, do the work, and come back up to Vetch for
+## your pay.
 ##
-## The first shift is the quest "Forty hands" (QuestLog "shaft_seven"): the
-## last crew aren't dead, they've walked off and walled themselves in, and
-## what you tell Vetch about it is up to you. After that it's a job of work,
-## as often as you like.
+## The first shift is the quest "Forty hands" (QuestLog "shaft_seven"), in
+## DeepShaft: the last crew aren't dead, they've walked off and walled
+## themselves in, and what you tell Vetch about it is up to you. After that
+## it's a job of work, as often as you like, in a different set of OreDrives
+## each time: QUOTA pieces of ore out of the walls. Vetch weighs in what's in
+## your pack, and you can try keeping the alien metals back to sell yourself.
 ##
 ## Everything's kept in DialogueState.flags, so conversations can test it and
 ## it's saved with them:
 ##
 ##   shaft_kit        you've a lamp and pick signed out, this shift
 ##   shaft_up         you last came into the depot by the cage
-##   shaft_cleared    how many rockfalls are dug out (a number)
+##   shaft_cleared    how many of the first shift's falls are gone (a number)
+##   shaft_steam      its burst steam main is shut off
+##   shaft_charge     you're carrying a cutting charge there
+##   shaft_power      its generator's running, and the bridge is down
 ##   shaft_rats_dead  the first shift's Sub-Rats are dead
 ##   shaft_opened     you've dug through to the last crew
 ##   shaft_found      you've talked to them (conversation)
 ##   shaft_told       Vetch has had his answer: the story's over
 ##   shaft_covered    ...and it was that there's nobody down there
 ##   shaft_reported   ...or it was where they are
-##   shaft_done       a later shift's falls are all clear, pay owing
+##   shaft_seed       a later shift's number: what OreDrives is built from
+##   shaft_last       the kind of room that one starts with (kept)
+##   shaft_seams      which of its seams are mined, as bits
+##   shaft_events     which of OreDrives.Event have happened, as bits
+##   shaft_mined      pieces of ore mined this shift
+##   shaft_strange    ...and some of it was alien metal
+##   shaft_done       the quota's met, pay owing
 ##   shaft_paid       this shift's been paid
 ##   shaft_shifts     shifts paid for (a number)
 
 const QUEST := "shaft_seven"
 const GROUP := "dagbore_shift"
 ## Forgotten when you get home: they belong to one shift.
-const SHIFT_FLAGS: Array[String] = ["shaft_kit", "shaft_up", "shaft_done", "shaft_paid"]
+const SHIFT_FLAGS: Array[String] = ["shaft_kit", "shaft_up", "shaft_done", "shaft_paid", "shaft_seed", "shaft_seams", "shaft_events", "shaft_mined", "shaft_strange"]
+## Pieces of ore in a shift, once there's no story to it.
+const QUOTA := 8
 const PAY := 15
 const BOUNTY := 25
 ## What a shift pays once Dagbore think you're theirs.
 const PAY_TRUSTED := 18
+## On top of that: a piece over the quota, and a piece of alien metal.
+const PAY_OVER := 1
+const PAY_STRANGE := 3
+## What they dock you for having some in your boots, and how likely they are to
+## look: this much, and this much more for every piece.
+const DOCKED := 6
+const SEARCHED := 0.1
+const SEARCHED_PIECE := 0.09
 const HOURS_OUT := 2.0
 const HOURS_WORKED := 14.0
 ## A shift makes you this many times as hungry and thirsty as idling would.
@@ -70,6 +91,10 @@ static func cleared() -> int:
 
 static func shifts() -> int:
 	return int(DialogueState.flags.get("shaft_shifts", 0))
+
+
+static func mined() -> int:
+	return int(DialogueState.flags.get("shaft_mined", 0))
 
 
 ## Still on the first shift's story.
@@ -112,7 +137,7 @@ func _process(delta: float) -> void:
 		_quests.start(QUEST)
 	if _boss == null:
 		_post_boss()
-	var here := _loader.current if _loader.current in [DagboreDepot.AREA, DeepShaft.AREA] else "megablock"
+	var here := _loader.current if _loader.current in [DagboreDepot.AREA, MineWorkings.AREA] else "megablock"
 	_tracker.set_waypoint(QUEST, _waypoint(), here)
 
 
@@ -139,8 +164,8 @@ func _waypoint() -> Variant:
 		DagboreDepot.AREA:
 			var depot := DagboreDepot.find(get_tree())
 			return depot.next_position() if depot else null
-		DeepShaft.AREA:
-			var shaft := DeepShaft.find(get_tree())
+		MineWorkings.AREA:
+			var shaft := MineWorkings.find(get_tree())
 			return shaft.work_position() if shaft else null
 	return null
 
@@ -154,17 +179,15 @@ func _on_area_changed(area: String) -> void:
 			_move_quest("kit")
 			if not flag("shaft_up") and not owes_word():
 				DagboreDepot.find(get_tree()).escort()
-		DeepShaft.AREA:
+		MineWorkings.AREA:
 			_move_quest("dig")
 
 
 ## Home, however you got there: the pick's handed in, and next time's a
-## fresh shift with fresh rock across the drive.
+## fresh shift somewhere else.
 func _clock_off() -> void:
 	for id in SHIFT_FLAGS:
 		DialogueState.clear_flag(id)
-	if not is_story():
-		DialogueState.clear_flag("shaft_cleared")
 
 
 func _move_quest(stage: String) -> void:
@@ -187,14 +210,48 @@ func dialogue_action(action: String, player: Node) -> String:
 			(player.get("relations") as Relations).change("heights_dwellers", -15)
 			(player.get("karma") as Karma).record("Told Dagbore where the last Shaft 7 crew were hiding", -10)
 		"shaft_pay":
-			_pay(player, pay())
+			_weigh_in(player, true)
+		"shaft_hold":
+			return _hold_back(player)
 	return ""
+
+
+## Hands over the ore in your pack for the shift's pay. `all` of it, or only
+## what they've a name for.
+func _weigh_in(player: Node, all: bool, docked := 0) -> void:
+	var inventory := player.get("inventory") as Inventory
+	var pieces := 0
+	var strange := 0
+	for id in Ores.all() if all else Ores.PLAIN:
+		var count := inventory.count(id)
+		if count > 0:
+			inventory.remove(id, count)
+			pieces += count
+			strange += count if Ores.is_alien(id) else 0
+	# Short of the quota, it's piece work.
+	var kin := pay() + maxi(mined() - QUOTA, 0) * PAY_OVER if flag("shaft_done") else pieces * PAY_OVER
+	_pay(player, maxi(kin + strange * PAY_STRANGE - docked, 0))
+
+
+## The odd metal stays in your boots, unless they look. The node to go to.
+func _hold_back(player: Node) -> String:
+	var kept := Ores.carried(player.get("inventory") as Inventory, true)
+	if randf() >= SEARCHED + SEARCHED_PIECE * kept:
+		_weigh_in(player, false)
+		return "kept"
+	var inventory := player.get("inventory") as Inventory
+	for id in Ores.ALIEN:
+		inventory.remove(id, inventory.count(id))
+	_weigh_in(player, false, DOCKED)
+	(player.get("relations") as Relations).change("dagbore_industries", -4)
+	return "searched"
 
 
 func _settle(player: Node, how: String, kin: int, stage: String) -> void:
 	DialogueState.set_flag("shaft_told")
 	DialogueState.set_flag(how)
-	DialogueState.clear_flag("shaft_cleared")
+	for id: String in ["shaft_cleared", "shaft_steam", "shaft_charge", "shaft_power"]:
+		DialogueState.clear_flag(id)
 	_pay(player, kin)
 	_quests.set_stage(QUEST, stage)
 
@@ -227,14 +284,15 @@ func draw_kit(player: Node) -> void:
 
 
 func ride_down(player: Node) -> void:
-	if owes_word():
+	if owes_word() and is_story():
 		player.emit_signal("message", "Vetch is waiting to hear from you first")
 	elif flag("shaft_paid"):
 		player.emit_signal("message", "You've done your shift. The carrier home is by the roll door")
 	elif not flag("shaft_kit"):
 		player.emit_signal("message", "Not without a lamp and a pick. The stores hatch is on the left")
 	else:
-		_loader.enter(DeepShaft.AREA, DeepShaft.new(), DeepShaft.TITLE, DeepShaft.SUBTITLE, TransitGate.set_down(), "Back through the transit gate", RideScreen.cage(true))
+		var where := MineWorkings.SUBTITLE if is_story() else "Dagbore Industries // 11,000 m // " + OreDrives.drive_name()
+		_loader.enter(MineWorkings.AREA, MineWorkings.today(), MineWorkings.TITLE, where, TransitGate.set_down(), "Back through the transit gate", RideScreen.cage(true))
 
 
 func ride_up(_by: Node) -> void:
@@ -260,13 +318,31 @@ func ride_home(player: Node) -> void:
 
 func fall_cleared(count: int) -> void:
 	DialogueState.flags["shaft_cleared"] = maxi(cleared(), count)
-	var left := DeepShaft.FALLS.size() - cleared()
-	if left > 0:
-		_player.message.emit("That's a way through. %s to go" % ("Two more" if left == 2 else "One more"))
-	elif not is_story():
-		DialogueState.set_flag("shaft_done")
-		_player.message.emit("That's the drive clear. Take the cage up and see Vetch for your pay")
+	match count:
+		1:
+			_player.message.emit("That's a way through. There's a noise like a kettle further in")
+		2:
+			DialogueState.clear_flag("shaft_charge")
+			_player.message.emit("That's one way to do it. One more fall, and this one'll take a pick")
+			_move_quest("last_fall")
 	AutoSave.request(get_tree())
+
+
+func steam_shut() -> void:
+	DialogueState.set_flag("shaft_steam")
+	_move_quest("power")
+	AutoSave.request(get_tree())
+
+
+func power_on() -> void:
+	DialogueState.set_flag("shaft_power")
+	_move_quest("blast")
+	AutoSave.request(get_tree())
+
+
+func charge_taken() -> void:
+	DialogueState.set_flag("shaft_charge")
+	_player.message.emit("Taken: one cutting charge. Set it on the big fall, then be somewhere else")
 
 
 func lights_out() -> void:
@@ -281,6 +357,41 @@ func rats_dead() -> void:
 
 func crew_found() -> void:
 	DialogueState.set_flag("shaft_opened")
+
+
+# --- Ore ---------------------------------------------------------------------------
+
+func ore_mined(seam: OreSeam) -> void:
+	DialogueState.flags["shaft_seams"] = int(DialogueState.flags.get("shaft_seams", 0)) | (1 << seam.index)
+	if Ores.is_alien(seam.ore):
+		DialogueState.set_flag("shaft_strange")
+	_count(seam.pieces, "%s%s" % [seam.label(), " x%d" % seam.pieces if seam.pieces > 1 else ""])
+
+
+func shaft_event(event: int) -> void:
+	DialogueState.flags["shaft_events"] = int(DialogueState.flags.get("shaft_events", 0)) | event
+	AutoSave.request(get_tree())
+
+
+## Dug somebody out. They've a piece of `gift` they don't want any more.
+func hand_freed(gift: String) -> void:
+	shaft_event(OreDrives.Event.HAND)
+	(_player.get("relations") as Relations).change("heights_dwellers", 4)
+	(_player.get("karma") as Karma).record("Dug a trapped hand out of Shaft 7", 5)
+	if (_player.get("inventory") as Inventory).add(gift, 1) > 0:
+		DialogueState.set_flag("shaft_strange")
+		_count(1, "%s, from the hand you dug out" % Items.display_name(gift))
+
+
+func _count(pieces: int, what: String) -> void:
+	var before := mined()
+	DialogueState.flags["shaft_mined"] = before + pieces
+	if mined() >= QUOTA and before < QUOTA:
+		DialogueState.set_flag("shaft_done")
+		_player.message.emit("%s. That's the quota. Mine on for a bit extra, or take the cage up to Vetch" % what)
+	else:
+		_player.message.emit("%s. %d of %d" % [what, mined(), QUOTA] if mined() < QUOTA else what)
+	AutoSave.request(get_tree())
 
 
 # --- The carrier -------------------------------------------------------------------

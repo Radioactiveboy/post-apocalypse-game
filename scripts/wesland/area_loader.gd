@@ -82,8 +82,8 @@ func travel(area: String) -> void:
 			enter(area, boozer, BaselineBoozer.TITLE, BaselineBoozer.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
 		DagboreDepot.AREA:
 			enter(area, DagboreDepot.new(), DagboreDepot.TITLE, DagboreDepot.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
-		DeepShaft.AREA:
-			enter(area, DeepShaft.new(), DeepShaft.TITLE, DeepShaft.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
+		MineWorkings.AREA:
+			enter(area, MineWorkings.today(), MineWorkings.TITLE, MineWorkings.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
 		BoozerToilets.AREA:
 			var toilets := BoozerToilets.new()
 			toilets.name = "BoozerToilets"

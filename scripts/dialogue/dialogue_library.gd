@@ -1027,7 +1027,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"regular": {
-			"text": ["Back for more. I'd worry about you if I was paid to.", "The roof's come in again. It does that. Fancy it?", "There you are. Same hole, new rock."],
+			"text": ["Back for more. I'd worry about you if I was paid to.", "They've opened another drive. They always open another drive. Fancy it?", "There you are. Same hole, different bit of it."],
 			"choices_from": "menu",
 		},
 		"unanswered": {
@@ -1040,6 +1040,7 @@ const CONVERSATIONS := {
 				{"text": "I'm ready. Open it up.", "next": "board", "do": "shaft_board"},
 				{"text": "I thought this gate was welded.", "next": "welded"},
 				{"text": "What's the job?", "next": "job", "unless": "shaft_told"},
+				{"text": "What's the job now?", "next": "job_ore", "if": "shaft_told"},
 				{"text": "What does it pay?", "next": "pay"},
 				{"text": "What happened to the last crew?", "next": "crew", "unless": "shaft_found"},
 				{"text": "Not yet.", "next": "bye"},
@@ -1051,7 +1052,11 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"job": {
-			"text": "Depot first, for a pick. Then the cage. There's three falls between the landing and the face and I want them gone. It's hitting rocks. You'll pick it up.",
+			"text": "Depot first, for a pick. Then the cage. There's three falls between the landing and the face and I want them gone. Nothing's running down there, so if it's got a handle, turn it. The rest is hitting rocks. You'll pick it up.",
+			"choices_from": "menu",
+		},
+		"job_ore": {
+			"text": "Ore. They don't want the drive clear any more, they want what's in the walls. Eight pieces is a shift. It's a different drive every time, so don't bother learning your way round.",
 			"choices_from": "menu",
 		},
 		"pay": {
@@ -1069,11 +1074,14 @@ const CONVERSATIONS := {
 			{"if": ["shaft_found"], "unless": ["shaft_told"], "next": "report"},
 			{"if": ["shaft_paid"], "next": "over"},
 			{"if": ["shaft_done"], "next": "payday"},
+			{"if": ["shaft_mined", "shaft_up"], "next": "short"},
+			{"if": ["shaft_kit", "shaft_told"], "next": "kitted_ore"},
 			{"if": ["shaft_kit"], "next": "kitted"},
 		],
 		"start": {"text": "Depot 9. Don't touch anything with a handle. Stores first, on the left, and ask Pike for a pick. Ask nicely, he counts them.", "intro": true, "choices_from": "menu"},
 		"again": {"text": ["Stores, on the left. You can't dig with your opinions.", "Pick first. Then the cage."], "choices_from": "menu"},
 		"kitted": {"text": ["That's the cage. Get in, hold on, swallow.", "Three falls. Don't bring any more down than you have to."], "choices_from": "menu"},
+		"kitted_ore": {"text": ["Eight pieces, out of the walls. If it glows, that counts. If it hums, that counts double.", "New drive, new walls. Eight pieces. Mind the ones that glow, I want those counted."], "choices_from": "menu"},
 		"over": {"text": ["Shift's done. Carrier's by the roll door. Go and wash.", "Paid and breathing. Don't spoil it, go home."], "choices_from": "menu"},
 		"menu": {
 			"text": "What?",
@@ -1081,6 +1089,7 @@ const CONVERSATIONS := {
 				{"text": "What's behind the other doors?", "next": "doors"},
 				{"text": "What brings the roof down?", "next": "roof"},
 				{"text": "How deep does it go?", "next": "deep"},
+				{"text": "What's the stuff that glows?", "next": "strange", "if": "shaft_told"},
 				{"text": "Nothing.", "next": "bye"},
 			],
 		},
@@ -1097,11 +1106,31 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Good.", "Then off you go."]},
-		"payday": {
-			"text": ["All three? And you walked out of the cage. Here, before somebody docks it.", "Drive's open. Good. Hold your hand out."],
-			"choices": [{"text": "Thanks.", "next": "paid", "do": "shaft_pay"}],
+		"strange": {
+			"text": "Three sorts. The green sings, the white looks like something's knees, and the purple won't hold still. There's three Kin a piece on top for it. It goes in its own box, and the box goes in its own lift. That's all I know, and I've tried to know less.",
+			"choices_from": "menu",
 		},
-		"paid": {"text": "Carrier's by the roll door. There'll be more rock tomorrow. There always is."},
+		"payday": {
+			"text": ["Eight or better, by the tally. And you walked out of the cage. Turn your bag out.", "That's a shift. Let's see it, then. All of it, on the scale."],
+			"choices": [
+				{"text": "That's everything.", "next": "paid", "do": "shaft_pay"},
+				{"text": "(Keep the strange metal in your boots.) That's everything.", "next": "kept", "do": "shaft_hold", "if": "shaft_strange"},
+				{"text": "I'll do a bit more first.", "next": "more"},
+			],
+		},
+		"more": {"text": ["Will you. Go on, then. It's your back.", "I've had two people say that to me. Mind the cage."]},
+		"short": {
+			"text": ["That's not eight. I can pay you by the piece, or you can get back in the cage.", "Is that it? A Kin a piece, that's what that's worth. Or go and find the rest."],
+			"choices": [
+				{"text": "I'm going back down.", "next": "bye"},
+				{"text": "Pay me for what I've got.", "next": "paid_short", "do": "shaft_pay"},
+				{"text": "(Keep the strange metal in your boots.) Pay me for what I've got.", "next": "kept", "do": "shaft_hold", "if": "shaft_strange"},
+			],
+		},
+		"paid_short": {"text": "There. Don't spend it all on one noodle. Carrier's by the roll door."},
+		"kept": {"text": ["Hm. The tally had you down for something shiny. Must be my eyes. Off you go.", "That's all of it, is it. You're walking a bit heavy. No? Off you go, then."]},
+		"searched": {"text": "Boots off. No, both. There it is. That comes out of your packet, and I'll be writing it down. You're not the first. You're not even the first today."},
+		"paid": {"text": "Carrier's by the roll door. There'll be another drive tomorrow. There always is."},
 		"report": {
 			"text": "Drive's open, then. You were a long time at the face. Forty hands went down that hole. What did you find?",
 			"choices": [

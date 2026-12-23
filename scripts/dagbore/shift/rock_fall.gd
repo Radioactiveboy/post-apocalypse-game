@@ -95,29 +95,19 @@ func interact(player: Node) -> void:
 
 func _strike(player: Node) -> void:
 	_busy = true
-	player.input_locked = true
-	var body := player as Node3D
-	var to_rock := global_position - body.global_position
-	to_rock.x *= 0.3
-	to_rock.y = 0.0
-	(player.get_node("Model") as CharacterModel).snap_facing(to_rock.normalized())
-	var pick := PickWork.of(player)
-	if pick:
-		await pick.swing(player)
-	_sound.stream = load(SOUNDS + "pick_%d.ogg" % randi_range(1, 4))
-	_sound.play()
-	_dust.restart()
-	_layers[_struck].visible = false
-	_struck += 1
-	if _struck >= STRIKES:
-		_give_way()
-	await get_tree().create_timer((PickWork.LENGTH - PickWork.IMPACT) / PickWork.SPEED * 0.8).timeout
-	if pick:
-		pick.stow()
+	# Square on to the heap, rather than at the middle of it.
+	var target := to_local((player as Node3D).global_position)
+	target = to_global(Vector3(target.x * 0.7, 0.0, 0.0))
+	await PickWork.strike(player, target, func() -> void:
+		_sound.stream = load(SOUNDS + "pick_%d.ogg" % randi_range(1, 4))
+		_sound.play()
+		_dust.restart()
+		player.shake(0.5)
+		_layers[_struck].visible = false
+		_struck += 1
+		if _struck >= STRIKES:
+			_give_way())
 	_busy = false
-	# Not if something else (a death, a menu) has taken over since.
-	if not (player.stats as SurvivalStats).dead:
-		player.input_locked = false
 	if is_clear:
 		cleared.emit()
 

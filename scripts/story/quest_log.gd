@@ -150,9 +150,27 @@ const QUESTS := {
 			},
 			{
 				"id": "dig",
-				"objective": "Dig out the rockfalls in the main drive",
+				"objective": "Open up the main drive",
 				"place": "Deep Shaft 7",
-				"text": "Three falls between the cage and the face, Vetch says. Break them up, get the drive open, come back for my pay.\n\nNobody's said what brought the roof down.",
+				"text": "Three falls between the cage and the face, Vetch says, and nothing running since the last crew went. Get the drive open, come back for my pay.\n\nNobody's said what brought the roof down.",
+			},
+			{
+				"id": "power",
+				"objective": "Start the generator at the chasm",
+				"place": "Deep Shaft 7, the great chamber",
+				"text": "The steam's off. Past it the drive just stops being a drive. There's a hole in the floor with a glow at the bottom of it, and I can't see the roof.\n\nThere's a bridge, and it's up. There's a generator on this side.",
+			},
+			{
+				"id": "blast",
+				"objective": "Blow the great rockfall",
+				"place": "Deep Shaft 7, past the chasm",
+				"text": "The lights are on and the bridge is down, and now I know how big it is in here I liked it better before.\n\nThe next fall's too big for a pick. There's a crate of cutting charges on this side of it. Set one, and be somewhere else.",
+			},
+			{
+				"id": "last_fall",
+				"objective": "Dig out the last rockfall",
+				"place": "Deep Shaft 7, past the chasm",
+				"text": "One more between me and the face. This one's the right size for a person.",
 			},
 			{
 				"id": "rats",

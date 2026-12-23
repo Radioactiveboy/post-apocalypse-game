@@ -1,151 +1,159 @@
 class_name DeepShaft
-extends Node3D
-## Deep Shaft 7, eleven kilometres under the depot, loaded as its own area
-## behind the cage ride (DagboreShift). A landing where the cage stands, a
-## main drive blocked by three rockfalls, the face where the last crew was
-## working, and beyond a fourth fall the hole that crew is hiding in.
-##
-## The first time, the drive's power goes as the third fall comes down and
+extends MineWorkings
+## The main drive of Deep Shaft 7, on a hand's first shift down it: the quest
+## "Forty hands". Dig out a fall, shut off a burst steam main, start the
+## generator at the great chasm to light it and let the bridge down, blow a
+## fall that's too big to dig, and dig the last. Then the power goes and
 ## Sub-Rats come out of the face; with them dead you can hear somebody
-## knocking behind the rock. After that story's over it's just a place of
-## work: three falls, sometimes a rat, and pay at the top.
+## knocking behind the rock beyond it.
 ##
-## Distances are metres in from the back of the landing, along -Z. What's
-## been done is kept by DagboreShift, so leaving and loading put it back.
+## Every shift after that is somewhere else down there (OreDrives).
 
-const AREA := "shaft_7"
-const TITLE := "Deep Shaft 7"
-const SUBTITLE := "Dagbore Industries // 11,000 m // Main drive"
-const GROUP := "deep_shaft"
-const LENGTH := 74.0
-const FALLS: Array[float] = [17.0, 29.0, 41.0]
-const HIDEOUT_FALL := 62.5
-const HIDEOUT := 69.0
-const FACE := 54.0
-const CAGE := 2.4
-const LAMPS: Array[float] = [5.5, 13.0, 21.5, 30.0, 38.0, 48.0, 57.0]
-const RATS: Array[Vector2] = [Vector2(-3.4, 50.0), Vector2(0.4, 53.6), Vector2(-1.6, 55.2)]
-const NEST := "shaft_7"
-const RAT_LEVEL := 2
+const LENGTH := 126.0
+## The falls that shut the drive, in order. BLAST is the one to blow.
+const FALLS: Array[float] = [17.0, 80.0, 92.0]
+const BLAST := 1
+const STEAM := 27.0
+const CAVERN := Vector2(35.0, 67.0)
+const CHASM := Vector2(46.0, 58.0)
+const GENERATOR := Vector2(6.6, 41.5)
+const CHARGES := Vector2(-1.7, 73.4)
+const FACE := 102.0
+const HIDEOUT_FALL := 112.5
+const HIDEOUT := 119.0
+const RATS: Array[Vector2] = [Vector2(-3.4, 99.0), Vector2(0.4, 102.6), Vector2(-1.6, 104.2)]
 const TAP_EVERY := 6.5
+## Banks of lamps: from the cage to the cavern, the cavern's floods, the
+## drive beyond it.
+enum Bank { NEAR, FLOODS, FAR }
 ## The last crew: name, where they are (x, distance in), what they're doing.
 const CREW: Array = [
-	["brannick", Vector2(0.4, 67.4), "", 58, 0.6],
-	["odo", Vector2(-1.9, 69.6), "crouch", 21, 0.3],
-	["tam", Vector2(2.0, 69.0), "", 33, 0.15],
-	["ferris", Vector2(0.9, 70.6), "crouch", 71, 0.8],
+	["brannick", Vector2(0.4, 117.4), "", 58, 0.6],
+	["odo", Vector2(-1.9, 119.6), "crouch", 21, 0.3],
+	["tam", Vector2(2.0, 119.0), "", 33, 0.15],
+	["ferris", Vector2(0.9, 120.6), "crouch", 71, 0.8],
 ]
 
 var falls: Array[RockFall] = []
 var hideout_fall: RockFall
-var cage: DagboreSpot
-var rats: Array[SubRat] = []
+var steam: SteamLeak
+var generator: MineGenerator
+var charges: DagboreSpot
 var leader: Npc
 
-var _shift: DagboreShift
-var _lamps: Array = []
+var _cutter: KitSpinner
 var _tap: AudioStreamPlayer3D
 var _tap_in := 3.0
-var _dressing: Node3D
-
-
-static func find(tree: SceneTree) -> DeepShaft:
-	return tree.get_first_node_in_group(GROUP) as DeepShaft if tree else null
-
-
-## Middle x, half width and height of the workings at `d` metres in.
-static func shape(d: float) -> Vector3:
-	var bend := 1.3 * sin((d - 9.0) * 0.085) * smoothstep(9.0, 16.0, d)
-	var half := lerpf(4.3, 2.5, smoothstep(7.0, 11.0, d))
-	var tall := lerpf(4.4, 3.4, smoothstep(6.0, 11.0, d))
-	half = lerpf(half, 6.0, smoothstep(44.0, 49.0, d))
-	tall = lerpf(tall, 5.0, smoothstep(44.0, 49.0, d))
-	half = lerpf(half, 1.9, smoothstep(57.5, 61.0, d))
-	tall = lerpf(tall, 2.8, smoothstep(57.5, 61.0, d))
-	half = lerpf(half, 3.9, smoothstep(63.5, 67.0, d))
-	tall = lerpf(tall, 3.3, smoothstep(63.5, 67.0, d))
-	return Vector3(bend, half, tall)
-
-
-## A point `x` metres right of the drive's middle, `d` in.
-static func at(x: float, d: float, y := 0.0) -> Vector3:
-	return Vector3(shape(d).x + x, y, -d)
 
 
 func _init() -> void:
 	name = "DeepShaft"
 
 
-func _ready() -> void:
-	add_to_group(GROUP)
-	_shift = DagboreShift.find(get_tree())
-	RockKit.tunnel(self, LENGTH, shape, 7007)
-	_build_supports()
-	_build_track()
-	_build_cage()
+## See MineWorkings.shape().
+func shape(d: float) -> Vector3:
+	var bend := 1.3 * sin((d - 9.0) * 0.085) * smoothstep(9.0, 16.0, d)
+	# Straight over the chasm.
+	bend = lerpf(bend, 0.0, smoothstep(30.0, 38.0, d) * (1.0 - smoothstep(64.0, 74.0, d)))
+	var half := lerpf(5.4, 2.7, smoothstep(7.0, 11.0, d))
+	var tall := lerpf(5.6, 3.5, smoothstep(6.0, 11.0, d))
+	var cavern := smoothstep(CAVERN.x - 1.5, CAVERN.x + 4.0, d) * (1.0 - smoothstep(CAVERN.y - 4.0, CAVERN.y + 1.5, d))
+	half = lerpf(half, 13.5, cavern)
+	tall = lerpf(tall, 17.0, cavern)
+	var face := smoothstep(94.5, 98.5, d) * (1.0 - smoothstep(106.5, 110.5, d))
+	half = lerpf(half, 7.0, face)
+	tall = lerpf(tall, 6.0, face)
+	var tight := smoothstep(106.5, 110.5, d)
+	half = lerpf(half, 1.9, tight)
+	tall = lerpf(tall, 2.8, tight)
+	var hole := smoothstep(113.5, 117.0, d)
+	return Vector3(bend, lerpf(half, 3.9, hole), lerpf(tall, 3.3, hole))
+
+
+func _build() -> void:
+	chasm = CHASM
+	rock = RockKit.tunnel(self, LENGTH, shape, 7007, [CHASM])
+	_build_landing()
+	_build_drives()
+	_build_cavern()
 	_build_face()
-	_build_lamps()
 	_build_falls()
 	_tap = WorldSounds.emitter(self, 3.0, 1.0, 40.0)
-	_tap.stream = load("res://assets/audio/dagbore/tapping.ogg")
+	_tap.stream = load(SOUNDS + "tapping.ogg")
 	_tap.position = at(0.0, HIDEOUT_FALL, 1.0)
 	refresh()
 
 
-func arrival() -> Transform3D:
-	return global_transform * Transform3D(Basis.IDENTITY, at(0.0, CAGE + 2.4, 0.1))
-
-
 # --- State ----------------------------------------------------------------------
+
+static func steam_shut() -> bool:
+	return DagboreShift.flag("shaft_steam") or DagboreShift.cleared() > BLAST
+
+
+static func power_on() -> bool:
+	return DagboreShift.flag("shaft_power") or DagboreShift.cleared() > BLAST
+
 
 ## Puts the place as DagboreShift says it's been left. Quiet.
 func refresh() -> void:
 	for i in falls.size():
 		if i < DagboreShift.cleared():
 			falls[i].set_clear()
-	if DagboreShift.is_story():
-		if DagboreShift.cleared() >= FALLS.size():
-			_set_power(false)
-			if not DagboreShift.flag("shaft_rats_dead"):
-				_add_rats(RATS.size())
-		if DagboreShift.flag("shaft_opened"):
-			hideout_fall.set_clear()
-			_add_crew()
-	elif DagboreShift.flag("shaft_reported"):
+	if steam_shut():
+		steam.set_shut()
+	if power_on():
+		generator.set_running()
+		_set_bridge_down()
+		_cutter.turns_per_second = 0.05
+	else:
+		_set_power(false, Bank.FLOODS)
+		_set_power(false, Bank.FAR)
+	(falls[BLAST] as BlastFall).has_charge = DagboreShift.flag("shaft_charge")
+	if DagboreShift.cleared() >= FALLS.size():
+		_set_power(false, Bank.NEAR)
+		_set_power(false, Bank.FAR)
+		if not DagboreShift.flag("shaft_rats_dead"):
+			_add_rats(RATS)
+	if DagboreShift.flag("shaft_opened"):
 		hideout_fall.set_clear()
-		_seal_hideout()
+		_add_crew()
 	_update_digging()
 
 
 func _update_digging() -> void:
 	for fall in falls:
 		fall.can_dig = DagboreShift.flag("shaft_kit")
-	var story := DagboreShift.is_story()
-	hideout_fall.can_dig = story and DagboreShift.flag("shaft_kit") and DagboreShift.flag("shaft_rats_dead")
-	if not story:
-		hideout_fall.refusal = "Rock, packed tight, from this side and the other. You leave it be."
-	elif not DagboreShift.flag("shaft_rats_dead"):
+	hideout_fall.can_dig = DagboreShift.flag("shaft_kit") and DagboreShift.flag("shaft_rats_dead")
+	if not DagboreShift.flag("shaft_rats_dead"):
 		hideout_fall.refusal = "The roof's come down here. All at once, by the look of it, and very neatly."
 
 
-## Where the work is now (world space), for the quest's waypoint.
+## See MineWorkings.work_position().
 func work_position() -> Vector3:
-	for fall in falls:
-		if not fall.is_clear:
-			return fall.marker_position()
-	if DagboreShift.is_story():
-		for rat in rats:
-			if not rat.is_dead():
-				return to_global(at(0.0, FACE, 1.4))
-		if not hideout_fall.is_clear:
-			return hideout_fall.marker_position()
-		if leader and not DagboreShift.flag("shaft_found"):
-			return leader.global_position + Vector3.UP * 1.5
+	if not falls[0].is_clear:
+		return falls[0].marker_position()
+	if not steam.is_shut:
+		return steam.valve.marker_position()
+	if not generator.is_running:
+		return generator.marker_position()
+	var big := falls[BLAST] as BlastFall
+	if not big.is_clear:
+		return big.marker_position() if big.has_charge or big.is_lit else charges.marker_position()
+	if not falls[2].is_clear:
+		return falls[2].marker_position()
+	for rat in rats:
+		if not rat.is_dead():
+			return to_global(at(0.0, FACE, 1.4))
+	if not hideout_fall.is_clear:
+		return hideout_fall.marker_position()
+	if leader and not DagboreShift.flag("shaft_found"):
+		return leader.global_position + Vector3.UP * 1.5
 	return cage.marker_position()
 
 
 func _process(delta: float) -> void:
-	if DagboreShift.is_story() and DagboreShift.flag("shaft_rats_dead") and not hideout_fall.is_clear:
+	super(delta)
+	if DagboreShift.flag("shaft_rats_dead") and not hideout_fall.is_clear:
 		_tap_in -= delta
 		if _tap_in <= 0.0:
 			_tap_in = TAP_EVERY
@@ -158,51 +166,43 @@ func _process(delta: float) -> void:
 
 func _on_fall_cleared(index: int) -> void:
 	_shift.fall_cleared(index + 1)
-	if index < FALLS.size() - 1:
-		return
-	if DagboreShift.is_story():
+	if index == BLAST:
+		_tremor_in = 2.6
+	if index == FALLS.size() - 1:
 		_lights_out()
-	elif randf() < 0.5:
-		_add_rats(1 + randi() % 2)
-		_provoke()
+
+
+func _on_steam_shut() -> void:
+	_shift.steam_shut()
+
+
+## The great chamber comes up out of the dark.
+func _on_generator() -> void:
+	_shift.power_on()
+	await get_tree().create_timer(1.4).timeout
+	_reveal(at(9.6, 38.6, 5.4), at(-3.0, 60.0, 4.2), [Bank.FLOODS, Bank.FAR], func() -> void:
+		create_tween().tween_property(_cutter, "turns_per_second", 0.05, 4.0))
+
+
+func _take_charge(player: Node) -> void:
+	var big := falls[BLAST] as BlastFall
+	if big.is_clear or big.is_lit:
+		player.message.emit("Leave the rest. You've made your hole")
+	elif big.has_charge:
+		player.message.emit("One's plenty. One's possibly too many")
+	else:
+		big.has_charge = true
+		_shift.charge_taken()
 
 
 ## The power goes, lamp by lamp, from the cage inward. Then the rats.
 func _lights_out() -> void:
 	await get_tree().create_timer(1.3).timeout
-	var sound := WorldSounds.emitter(self, 5.0, 2.0, 90.0)
-	sound.position = at(0.0, 44.0, 2.0)
-	sound.stream = load("res://assets/audio/dagbore/power_cut.ogg")
-	sound.play()
-	for lamp: Array in _lamps:
-		_set_lamp(lamp, false)
-		await get_tree().create_timer(0.3).timeout
+	await _lamps_die([Bank.NEAR, Bank.FAR])
 	_shift.lights_out()
-	_add_rats(RATS.size())
+	_add_rats(RATS)
 	await get_tree().create_timer(1.6).timeout
 	_provoke()
-
-
-func _provoke() -> void:
-	for rat in rats:
-		rat.provoke()
-
-
-func _add_rats(count: int) -> void:
-	var player := get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
-	for i in count:
-		var rat := SubRat.new()
-		rat.name = "ShaftRat%d" % (i + 1)
-		rat.level = RAT_LEVEL
-		rat.position = at(RATS[i].x, RATS[i].y, 0.05)
-		rat.home = to_global(rat.position)
-		rat.home_facing = Vector3.BACK
-		rat.nest = NEST
-		rat.add_to_group(GameMusic.ENEMY_GROUP)
-		add_child(rat)
-		if player:
-			rat.bind(player, player.get("stats"))
-		rats.append(rat)
 
 
 func _on_hideout_cleared() -> void:
@@ -250,233 +250,96 @@ func _add_crew() -> void:
 	var batch := MeshBatch.new()
 	_lamp_on_floor(batch, at(-0.3, HIDEOUT))
 	batch.build(self, "CrewLamp", false)
-	var tin := at(-1.0, 68.2)
+	var tin := at(-1.0, HIDEOUT - 0.8)
 	GrimeKit.model(self, "plastic_jerrycan", tin, 40.0, 1.0, false)
 	GrimeKit.model(self, "can_rusted", tin + Vector3(0.5, 0.0, 0.3), 10.0, 1.0, false)
-	GrimeKit.model(self, "old_military_crate", at(2.7, 70.4), 70.0)
+	GrimeKit.model(self, "old_military_crate", at(2.7, 120.4), 70.0)
 
 
-## After you told Vetch: nobody here now, and a notice.
-func _seal_hideout() -> void:
-	for y: float in [0.8, 1.3]:
-		var tape := MeshInstance3D.new()
-		var strip := BoxMesh.new()
-		strip.size = Vector3(4.4, 0.09, 0.01)
-		strip.material = MegablockKit.hazard_stripes()
-		tape.mesh = strip
-		tape.position = at(0.0, HIDEOUT_FALL + 0.6, y)
-		tape.rotation.z = 0.05 if y > 1.0 else -0.06
-		add_child(tape)
-	Scenery.blocker(self, Vector3(5.0, 3.5, 0.3), at(0.0, HIDEOUT_FALL + 0.6, 1.7))
-	_label("CLOSED BY ORDER\nCREW 41 REASSIGNED", at(0.0, HIDEOUT_FALL + 0.55, 1.85), 0.0, 44, Color(1.0, 0.62, 0.25))
+# --- The place ------------------------------------------------------------------------
 
-
-# --- Fittings ------------------------------------------------------------------------
-
-## Steel sets holding the roof up: legs, a cap and lagging boards.
-func _build_supports() -> void:
-	var steel := MegablockKit.rusted_metal()
-	var timber := MegablockKit.flat(Color(0.23, 0.17, 0.12), 0.9)
-	var d := 10.5
-	var i := 0
-	while d < 45.0:
-		if FALLS.all(func(fall: float) -> bool: return absf(fall - d) > 1.6):
-			var here := shape(d)
-			var batch := MeshBatch.new()
-			var half := here.y - 0.45
-			var top := here.z - 0.55
-			for s: float in [-1.0, 1.0]:
-				batch.box(steel, Vector3(0.18, top, 0.2), Transform3D(Basis(Vector3.BACK, s * 0.05), at(s * half, d, top / 2.0)))
-				batch.box(steel, Vector3(0.34, 0.05, 0.36), Transform3D(Basis.IDENTITY, at(s * half, d, 0.03)), false)
-			batch.box(steel, Vector3(half * 2.0 + 0.4, 0.2, 0.22), Transform3D(Basis(Vector3.BACK, 0.02 * (i % 3 - 1)), at(0.0, d, top + 0.08)), false)
-			for k in 4:
-				batch.box(timber, Vector3(0.24, 0.05, 1.7), Transform3D(Basis(Vector3.UP, 0.03 * (k - 1)), at(-half * 0.7 + k * half * 0.47, d - 0.2, top + 0.21)), false)
-			batch.build(self, "Set%d" % i, false)
-		d += 3.4
-		i += 1
-
-
-## Rails from the cage to the face, an ore tub on them and pipes and cable
-## along the walls.
-func _build_track() -> void:
-	var rail := MegablockKit.metal_panel(Color(0.42, 0.38, 0.34))
-	var sleeper := MegablockKit.flat(Color(0.17, 0.13, 0.1), 0.95)
-	var pipe := MegablockKit.rusted_metal()
-	var cable := MegablockKit.flat(Color(0.05, 0.05, 0.055), 0.7)
-	var batch := MeshBatch.new()
-	var d := 5.0
-	while d < 52.0:
-		var next := d + 1.5
-		for x: float in [-0.42, 0.42]:
-			batch.rod(rail, 0.035, at(x, d, 0.07), at(x, next, 0.07))
-		for k in 2:
-			batch.box(sleeper, Vector3(1.25, 0.06, 0.18), Transform3D(Basis.IDENTITY, at(0.0, d + k * 0.75, 0.02)), false)
-		if d < 44.0:
-			for y: float in [1.9, 2.12]:
-				batch.rod(pipe if y > 2.0 else cable, 0.06 if y > 2.0 else 0.03, at(-shape(d).y + 0.42, d, y), at(-shape(next).y + 0.42, next, y))
-		d = next
-	batch.build(self, "Track", false)
-	_ore_tub(at(2.6, 7.4), 20.0, true)
-	_ore_tub(at(-0.0, 51.5), 0.0, false)
+func _build_drives() -> void:
+	var clear: Array[float] = []
+	clear.assign(FALLS + [STEAM, STEAM - 3.8, CHARGES.y])
+	_build_supports(10.5, 33.0, clear)
+	_build_supports(69.5, 94.0, clear)
+	_build_track(5.0, 45.0, false)
+	_build_track(59.5, 100.0, false)
+	for d: float in [5.5, 13.0, 21.5, 30.5]:
+		_lamp(d, Bank.NEAR, 4.2 if d < 8.0 else 2.8, 13.0 if d < 8.0 else 10.0, d > 20.0)
+	for d: float in [71.0, 76.5, 86.0, 97.5, 103.5]:
+		var wide := d > 95.0
+		_lamp(d, Bank.FAR, 5.0 if wide else 2.8, 14.0 if wide else 10.0, wide)
 	MegablockKit.decal(self, "puddle", at(0.6, 24.0), Vector3(2.4, 0.0, 3.2), 20.0)
 	MegablockKit.decal(self, "oil", at(-0.5, 9.5), Vector3(2.0, 0.0, 1.6), 0.0)
-	MegablockKit.decal(self, "puddle", at(-1.0, 35.0), Vector3(1.8, 0.0, 2.6), 70.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	_rubble(9.0, 33.0, 26, 0.34, rng)
+	_rubble(69.0, 94.0, 24, 0.34, rng)
 
 
-func _ore_tub(pos: Vector3, rot_y_deg: float, full: bool) -> void:
-	var root := Node3D.new()
-	root.name = "OreTub"
-	root.position = pos
-	root.rotation_degrees.y = rot_y_deg
-	add_child(root)
-	var batch := MeshBatch.new()
-	var steel := MegablockKit.metal_panel(Color(0.4, 0.26, 0.14))
-	var dark := MegablockKit.metal_panel(Color(0.2, 0.19, 0.18))
-	for s: float in [-1.0, 1.0]:
-		batch.box(steel, Vector3(0.06, 0.75, 1.7), Transform3D(Basis(Vector3.BACK, -s * 0.22), Vector3(s * 0.56, 0.78, 0.0)))
-		batch.box(steel, Vector3(1.12, 0.75, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.78, s * 0.84)))
-		for z: float in [-0.5, 0.5]:
-			batch.cylinder(dark, 0.17, 0.08, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(s * 0.42, 0.25, z)), true, false, 14)
-	batch.box(dark, Vector3(0.9, 0.1, 1.7), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.42, 0.0)))
-	batch.build(root, "Tub")
-	if full:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 12
-		var rocks: Array = []
-		for i in 14:
-			rocks.append([Vector3(rng.randf_range(-0.42, 0.42), rng.randf_range(0.75, 1.15), rng.randf_range(-0.65, 0.65)), rng.randf_range(0.14, 0.28)])
-		RockKit.boulders(root, "Ore", rocks, rng)
-
-
-## The shaft cage, standing open at the landing.
-func _build_cage() -> void:
-	DagboreDepot.build_cage(self, at(0.0, CAGE), true, 4.2)
-	var plate := MeshBatch.new()
-	plate.bevel_box(MegablockKit.metal_panel(Color(0.2, 0.19, 0.18)), Vector3(1.1, 1.1, 0.08), Transform3D(Basis.IDENTITY, at(0.0, CAGE - 1.5, 3.55)), 0.03, false)
-	plate.build(self, "NumberPlate", false)
-	_label("7", at(0.0, CAGE - 1.5, 3.55) + Vector3(0.0, 0.0, 0.05), 0.0, 150, Color(1.0, 0.62, 0.25))
-	cage = DagboreSpot.new()
-	cage.name = "CageUp"
-	cage.verb = "Ride"
-	cage.label = "Cage up"
-	cage.size = Vector3(2.6, 2.4, 2.4)
-	cage.position = at(0.0, CAGE)
-	cage.use = func(player: Node) -> void: _shift.ride_up(player)
-	add_child(cage)
-	FurnitureKit.bench(self, at(-3.2, 7.0), 70.0, 1.8)
-	GrimeKit.model(self, "portable_generator", at(3.3, 4.4), -60.0)
-	GrimeKit.model(self, "metal_tool_chest", at(-3.2, 4.6), 80.0)
+## The great chamber: what ten years of digging fell into.
+func _build_cavern() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1041
+	_build_chasm(CHASM, 88)
+	_rubble(CAVERN.x + 2.0, CHASM.x - 1.0, 16, 1.3, rng)
+	_rubble(CHASM.y + 1.0, CAVERN.y - 1.0, 14, 1.3, rng)
+	_flood(at(-6.2, 43.2), at(3.0, 66.0, 7.0), Bank.FLOODS)
+	_flood(at(10.2, 61.6), at(-9.0, 64.0, 6.0), Bank.FLOODS)
+	_flood(at(5.6, 61.0), at(-7.0, 40.0, 10.0), Bank.FLOODS)
+	_flood(at(3.6, 43.8), at(-6.0, 52.0, 13.0), Bank.FLOODS)
+	# One bulb by the generator that still works, off a battery.
+	_lamp(38.5, Bank.NEAR, 2.2, 10.0, false, 4.2)
+	_cutter = _build_great_cutter(at(-6.4, 63.4), -1.0)
+	_waterfall(rock.wall(53.0, 1.0, 4.0), 3.4, 14.0, -16.0)
+	for spot: Array in [["veyrite", 50.0, 1.0, 7.5, 1.1], ["veyrite", 41.0, -1.0, 6.0, 0.8], ["lachrym", 57.0, -1.0, 9.0, 0.9], ["ossium", 62.0, 1.0, 5.4, 0.9]]:
+		_crystals(spot[0], rock.wall(spot[1], spot[2], spot[3]), spot[4], 9, rng, 3.0)
+	generator = MineGenerator.new()
+	generator.name = "Generator"
+	generator.position = at(GENERATOR.x, GENERATOR.y)
+	generator.rotation.y = -0.5
+	generator.started.connect(_on_generator)
+	add_child(generator)
+	_taken.append(generator.position)
+	_drips(CAVERN.x + 3.0, CAVERN.y - 3.0, 34, 3.0, rng)
+	MegablockKit.barrel(self, at(9.4, 42.8), 10.0)
+	MegablockKit.barrel(self, at(4.2, 38.0), 70.0)
 
 
 ## The face: a dead cutter with its head in the rock, and what the last
 ## crew put down when they stopped.
 func _build_face() -> void:
-	var batch := MeshBatch.new()
-	var steel := MegablockKit.metal_panel(Color(0.42, 0.28, 0.16))
-	var dark := MegablockKit.metal_panel(Color(0.2, 0.19, 0.18))
-	var tooth := MegablockKit.metal_panel(Color(0.55, 0.53, 0.5))
-	var turn := Basis(Vector3.UP, 0.75)
-	var body := Transform3D(turn, at(3.4, 54.0))
-	batch.bevel_box(steel, Vector3(1.7, 1.3, 3.0), body * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.0)), 0.08)
-	batch.box(dark, Vector3(1.2, 0.5, 1.0), body * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.85, 0.7)), false)
-	for s: float in [-1.0, 1.0]:
-		batch.bevel_box(dark, Vector3(0.45, 0.65, 3.4), body * Transform3D(Basis.IDENTITY, Vector3(s * 1.05, 0.33, 0.0)), 0.12)
-	batch.rod(dark, 0.22, body * Vector3(0.0, 1.2, -1.4), body * Vector3(0.0, 1.7, -2.7), true)
-	var drum := body * Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(0.0, 1.7, -2.9))
-	batch.cylinder(dark, 0.62, 1.9, drum, true, false, 18)
-	for row in 7:
-		for k in 9:
-			var a := TAU * k / 9.0 + row * 0.35
-			var out := Vector3(cos(a), 0.0, sin(a))
-			var foot := drum * (out * 0.6 + Vector3.UP * (-0.8 + row * 0.27))
-			batch.rod(tooth, 0.045, foot, drum * (out * 0.8 + Vector3.UP * (-0.8 + row * 0.27)), true)
-	batch.build(self, "Cutter")
-	_dressing = Node3D.new()
-	_dressing.name = "LastCrew"
-	add_child(_dressing)
-	if DagboreShift.is_story():
-		# Their lamps are still on.
-		var lamps := MeshBatch.new()
-		for spot: Vector2 in [Vector2(-2.6, 51.6), Vector2(-3.1, 53.0), Vector2(-2.2, 54.1), Vector2(-3.7, 54.8), Vector2(-1.4, 55.9)]:
-			_lamp_on_floor(lamps, at(spot.x, spot.y))
-		lamps.build(_dressing, "Lamps", false)
-		var glow := OmniLight3D.new()
-		glow.light_color = Color(1.0, 0.8, 0.5)
-		glow.light_energy = 0.9
-		glow.omni_range = 5.5
-		glow.position = at(-2.7, 53.6, 0.7)
-		_dressing.add_child(glow)
-	_label("CREW 41  IN 40  OUT", at(-shape(46.0).y + 1.17, 46.2, 1.7), 76.0, 40, Color(0.85, 0.8, 0.68))
-
-
-static func _lamp_on_floor(batch: MeshBatch, pos: Vector3) -> void:
-	batch.cylinder(MegablockKit.metal_panel(Color(0.6, 0.42, 0.18)), 0.075, 0.1, Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.05, 0.0)), true, false, 12)
-	batch.cylinder(MegablockKit.glow(Color(1.0, 0.8, 0.5), 5.0), 0.055, 0.13, Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.16, 0.0)), true, false, 12)
-	batch.cylinder(MegablockKit.metal_panel(Color(0.6, 0.42, 0.18)), 0.08, 0.04, Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.245, 0.0)), true, false, 12)
-
-
-func _build_lamps() -> void:
-	for i in LAMPS.size():
-		var d := LAMPS[i]
-		var y := shape(d).z - 0.75
-		var bulb := MegablockKit.glow(Color(1.0, 0.74, 0.42), 4.0).duplicate() as StandardMaterial3D
-		var batch := MeshBatch.new()
-		batch.rod(MegablockKit.flat(Color(0.05, 0.05, 0.05)), 0.012, at(0.0, d, y + 0.9), at(0.0, d, y + 0.1))
-		batch.cylinder(bulb, 0.07, 0.17, Transform3D(Basis.IDENTITY, at(0.0, d, y)), true, false, 12)
-		batch.cylinder(MegablockKit.metal_panel(Color(0.25, 0.25, 0.24)), 0.15, 0.05, Transform3D(Basis.IDENTITY, at(0.0, d, y + 0.11)), true, false, 14)
-		batch.build(self, "Lamp%d" % i, false)
-		var light := OmniLight3D.new()
-		light.name = "LampLight%d" % i
-		light.light_color = Color(1.0, 0.72, 0.42)
-		# More of it at the face, which is twice as wide.
-		var wide := shape(d).y > 4.5
-		light.light_energy = 3.4 if wide else 1.9
-		light.omni_range = 12.0 if wide else 9.0
-		light.shadow_enabled = i % 2 == 1
-		light.position = at(0.0, d, y - 0.2)
-		add_child(light)
-		_lamps.append([light, bulb])
-
-
-func _set_power(on: bool) -> void:
-	for lamp: Array in _lamps:
-		_set_lamp(lamp, on)
-
-
-func _set_lamp(lamp: Array, on: bool) -> void:
-	(lamp[0] as OmniLight3D).visible = on
-	(lamp[1] as StandardMaterial3D).emission_energy_multiplier = 4.0 if on else 0.0
+	_build_cutter(at(4.0, 102.0), 0.75)
+	_ore_tub(at(0.0, 99.5), 0.0, false)
+	# Their lamps are still on.
+	var lamps := MeshBatch.new()
+	for spot: Vector2 in [Vector2(-2.6, 99.6), Vector2(-3.1, 101.0), Vector2(-2.2, 102.1), Vector2(-3.7, 102.8), Vector2(-1.4, 103.9)]:
+		_lamp_on_floor(lamps, at(spot.x, spot.y))
+	lamps.build(self, "Lamps", false)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.8, 0.5)
+	glow.light_energy = 0.9
+	glow.omni_range = 5.5
+	glow.position = at(-2.7, 101.6, 0.7)
+	add_child(glow)
+	_label("CREW 41  IN 40  OUT", rock.wall(97.5, -1.0, 1.7) * Vector3(0.0, 0.0, 0.3), 70.0, 40, Color(0.85, 0.8, 0.68))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	_drips(97.0, 107.0, 12, 2.5, rng)
+	_rubble(96.0, 108.0, 14, 0.6, rng)
 
 
 func _build_falls() -> void:
 	for i in FALLS.size():
-		var fall := _fall(FALLS[i], 70 + i)
+		var fall := _fall(FALLS[i], 70 + i, BlastFall.new() if i == BLAST else null)
 		fall.cleared.connect(_on_fall_cleared.bind(i))
 		falls.append(fall)
+	falls[BLAST].label = "great rockfall"
+	falls[BLAST].refusal = "You could swing at this until you retired. There's a crate of cutting charges back there"
+	charges = _charge_crate(at(CHARGES.x, CHARGES.y), 12.0, _take_charge)
+	steam = _steam_leak(STEAM)
+	steam.shut.connect(_on_steam_shut)
 	hideout_fall = _fall(HIDEOUT_FALL, 90)
 	hideout_fall.label = "sealed rockfall"
 	hideout_fall.cleared.connect(_on_hideout_cleared)
-
-
-func _fall(d: float, rng_seed: int) -> RockFall:
-	var here := shape(d)
-	var fall := RockFall.new()
-	fall.name = "RockFall%d" % int(d)
-	fall.half_width = here.y + 0.1
-	fall.height = here.z - 0.2
-	fall.rng_seed = rng_seed
-	fall.position = at(0.0, d)
-	add_child(fall)
-	return fall
-
-
-func _label(text: String, pos: Vector3, rot_y_deg: float, font_size: int, color: Color) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = font_size
-	label.pixel_size = 0.005
-	label.modulate = color
-	label.outline_size = 0
-	label.position = pos
-	label.rotation_degrees.y = rot_y_deg
-	add_child(label)

@@ -3,6 +3,8 @@ extends RefCounted
 ## Small effects shared by the shift's places: soft puffs of dust and fumes.
 
 static var _puff: QuadMesh
+static var _fire: QuadMesh
+static var _spark: BoxMesh
 
 
 ## A soft round billboard that takes the particle's colour.
@@ -23,6 +25,7 @@ static func puff_mesh() -> QuadMesh:
 		material.vertex_color_use_as_albedo = true
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		material.billboard_keep_scale = true
 		material.roughness = 1.0
 		_puff = QuadMesh.new()
 		_puff.material = material
@@ -52,3 +55,48 @@ static func dust_burst(amount: int, spread: float) -> CPUParticles3D:
 	dust.color_ramp = AtmosphereFx.fade_ramp(Color.WHITE, 0.08, 0.4)
 	dust.mesh = puff_mesh()
 	return dust
+
+
+## The same puff, burning: it adds light and takes none.
+static func fire_mesh() -> QuadMesh:
+	if _fire == null:
+		_fire = puff_mesh().duplicate() as QuadMesh
+		var material := _fire.material.duplicate() as StandardMaterial3D
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.disable_fog = true
+		_fire.material = material
+	return _fire
+
+
+## Chips and sparks thrown off a blow, in `color`: add it, then restart()
+## it. `glowing` ones light up.
+static func chips(amount: int, color: Color, glowing := false) -> CPUParticles3D:
+	if _spark == null:
+		_spark = BoxMesh.new()
+		_spark.size = Vector3.ONE * 0.035
+	var mesh := _spark.duplicate() as BoxMesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.5
+	if glowing:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = 3.0
+	mesh.material = material
+	var out := CPUParticles3D.new()
+	out.emitting = false
+	out.one_shot = true
+	out.amount = amount
+	out.lifetime = 0.9
+	out.explosiveness = 0.95
+	out.direction = Vector3(0.0, 0.7, 1.0)
+	out.spread = 50.0
+	out.initial_velocity_min = 1.5
+	out.initial_velocity_max = 4.5
+	out.gravity = Vector3(0.0, -9.0, 0.0)
+	out.scale_amount_min = 0.4
+	out.scale_amount_max = 1.5
+	out.angular_velocity_max = 400.0
+	out.mesh = mesh
+	return out

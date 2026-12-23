@@ -59,6 +59,26 @@ static func build(parent: Node3D) -> void:
 	batch.build(parent, "Pick", false)
 
 
+## One go at something at `target` (world space): turns `player` to it, swings,
+## and calls `hit` as the pick lands. Await it for the player to have their
+## hands back.
+static func strike(player: Node, target: Vector3, hit: Callable) -> void:
+	player.input_locked = true
+	var towards := target - (player as Node3D).global_position
+	towards.y = 0.0
+	(player.get_node("Model") as CharacterModel).snap_facing(towards.normalized())
+	var pick := PickWork.of(player)
+	if pick:
+		await pick.swing(player)
+	hit.call()
+	await player.get_tree().create_timer((LENGTH - IMPACT) / SPEED * 0.8).timeout
+	if pick:
+		pick.stow()
+	# Not if something else (a death, a menu) has taken over since.
+	if not (player.stats as SurvivalStats).dead:
+		player.input_locked = false
+
+
 ## Swings it once. Await until it lands.
 func swing(player: Node) -> void:
 	var model := player.get_node("Model") as CharacterModel
