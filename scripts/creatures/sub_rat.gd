@@ -236,6 +236,16 @@ func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	_rouse_nest()
 
 
+## Its bite met a perfect block: batted out of the air.
+func parried(by: Node3D) -> void:
+	if state == State.DEAD:
+		return
+	_knockback = _flat(global_position - by.global_position).normalized() * KNOCKBACK * 1.6
+	_model.flinch()
+	state = State.STAGGER
+	_timer = STAGGER_TIME * 2.0
+
+
 func _physics_process(delta: float) -> void:
 	var near := _player == null or _player.global_position.distance_to(global_position) < ASLEEP_DISTANCE
 	_model.set_process(near)
@@ -309,7 +319,8 @@ func _lie_up() -> Vector3:
 	if not _player_alive():
 		return Vector3.ZERO
 	var distance := global_position.distance_to(_player.global_position)
-	if distance < SMELL_RANGE or (distance < NOTICE_RANGE and _can_see_player()):
+	var seen := Crouch.visibility(_player)
+	if distance < SMELL_RANGE * seen or (distance < NOTICE_RANGE * seen and _can_see_player()):
 		_round_on_player()
 	return Vector3.ZERO
 
@@ -442,7 +453,7 @@ func _dart_away(delta: float) -> Vector3:
 
 func _go_home() -> Vector3:
 	var to_home := _flat(home - global_position)
-	if _player_alive() and global_position.distance_to(_player.global_position) < NOTICE_RANGE * 0.8 and _can_see_player():
+	if _player_alive() and global_position.distance_to(_player.global_position) < NOTICE_RANGE * 0.8 * Crouch.visibility(_player) and _can_see_player():
 		_round_on_player()
 		return Vector3.ZERO
 	if to_home.length() < 0.25:
@@ -626,7 +637,7 @@ func _room(dir: Vector3) -> float:
 func _can_see_player() -> bool:
 	if _player == null:
 		return false
-	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, _player.global_position + Vector3.UP * 1.0, 1, _ray_exclude)
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, _player.global_position + Vector3.UP * Crouch.sight_height(_player, 1.0), 1, _ray_exclude)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 

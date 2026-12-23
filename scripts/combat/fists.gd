@@ -333,9 +333,14 @@ func _strike(damage: float, height: float, out: float, radius: float, low: bool,
 	for result in space.intersect_shape(params, 32):
 		var target := result["collider"] as Node3D
 		if target and target != already and target.has_method("take_hit") and (not low or (target.has_meta(SubRat.LOW_TARGET) and _clear_down_to(target))):
+			if target.has_method("is_evading") and target.call("is_evading"):
+				target.call("slip", _body)
+				continue
+			# A guard makes its own sound.
+			var guarded: bool = target.has_method("guards_against") and target.call("guards_against", _body, _forward)
 			target.take_hit(damage, _body, _forward)
 			landed.emit(target, damage)
-			struck = true
+			struck = struck or not guarded
 	return struck
 
 

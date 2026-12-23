@@ -265,6 +265,10 @@ func _add_hud() -> void:
 	add_child(clock_display)
 	clock_display.bind($HiveClock)
 
+	var stance := StanceGauge.new()
+	stance.name = "StanceGauge"
+	add_child(stance)
+	stance.bind(player)
 	var gauge := FlashlightGauge.new()
 	gauge.name = "FlashlightGauge"
 	add_child(gauge)
