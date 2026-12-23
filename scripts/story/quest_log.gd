@@ -78,7 +78,33 @@ const QUESTS := {
 				"objective": "Brask got his money, and the Kings know your face",
 				"rewards": ["2 Kronos", "Kronos Kings standing"],
 				"place": "Kronos Kings' gym, Floor 2",
-				"text": "Brask took the money without counting it and paid me in Kronos, the Kings' own stim. One pin before a fight and I'll hit like a King, he says. It'll leave me parched after.\n\nHe told me to come back soon. There's always more work for someone who gets it done.",
+				"text": "Brask took the money without counting it and paid me in Kronos, the Kings' own stim. One pin before a fight and I'll hit like a King, he says. It'll leave me parched after.\n\nThere's more work for someone who gets it done, he says. And maybe a place.",
+			},
+		],
+	},
+	# Brask's trial for a place in the gang (KingsTrialQuest, KingsBout).
+	"kings_trial": {
+		"title": "A place in the Kings",
+		"stages": [
+			{
+				"id": "fight",
+				"objective": "Beat Eleventy in the end pit",
+				"place": "Kronos Kings' gym, Floor 2",
+				"text": "Brask says there's a place in the Kronos Kings for me, if I can stand up in a pit. Until I've shown him that, I don't get to fight in them.\n\nSo it's a matched fight. A Rep called Eleventy, about my weight, in the end pit by Brask's dais. Fists only. Nobody dies and nobody stops until one of us can't get up. If it's me, I can go again.\n\nBrask says Eleventy reaches for a pin when he's losing. Hit him while it's in his hand and he'll drop it.",
+			},
+			{
+				"id": "report",
+				"objective": "See what Brask has to say",
+				"place": "Kronos Kings' gym, Floor 2",
+				"text": "Eleventy went down and stayed down, and a room full of Kings shouted about it. I don't think they minded which of us it was. They seem to mind now.\n\nBrask saw all of it. He wants a word.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "You're a Rep of the Kronos Kings, and the pits are open to you",
+				"rewards": ["40 Kin", "Kings' colours", "Kronos Kings standing"],
+				"place": "Kronos Kings' gym, Floor 2",
+				"text": "I'm a Rep. Bottom rung, Brask says, but it's their ladder. He gave me the red rag and a cut of what the room had bet on me to lose.\n\nReps fight Reps, so the pits are open to me now. He'll have a name for me soon. Past that there's the King himself, somewhere on this floor with his stills, and Brask says he's going to hear about me.\n\nI came up here looking for the stairs home.",
 			},
 		],
 	},

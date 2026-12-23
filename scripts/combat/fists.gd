@@ -309,13 +309,14 @@ func _clear_down_to(target: Node3D) -> bool:
 
 
 func _land_hit(damage: float, move_reach: float, radius: float) -> void:
+	var move := _move  # A knockout can call the swing off as it lands.
 	var caught := _catch_quarry(damage, move_reach, radius)
 	var struck := caught or _strike(damage, HIT_HEIGHT, move_reach, radius, false)
 	if caught or not struck:
 		# A wide swing takes in any others down there with it.
 		struck = _strike(damage, LOW_HEIGHT, maxf(move_reach, LOW_REACH), maxf(radius, LOW_RADIUS), true, _quarry if caught else null) or struck
 	if struck:
-		(_hit_sounds[_move] as AudioStreamPlayer3D).play()
+		(_hit_sounds[move] as AudioStreamPlayer3D).play()
 
 
 ## Hits everything in a sphere `out` in front at `height`; only the small
@@ -332,9 +333,14 @@ func _strike(damage: float, height: float, out: float, radius: float, low: bool,
 	for result in space.intersect_shape(params, 32):
 		var target := result["collider"] as Node3D
 		if target and target != already and target.has_method("take_hit") and (not low or (target.has_meta(SubRat.LOW_TARGET) and _clear_down_to(target))):
+			if target.has_method("is_evading") and target.call("is_evading"):
+				target.call("slip", _body)
+				continue
+			# A guard makes its own sound.
+			var guarded: bool = target.has_method("guards_against") and target.call("guards_against", _body, _forward)
 			target.take_hit(damage, _body, _forward)
 			landed.emit(target, damage)
-			struck = true
+			struck = struck or not guarded
 	return struck
 
 

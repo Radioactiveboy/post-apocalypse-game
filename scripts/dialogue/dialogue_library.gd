@@ -437,6 +437,11 @@ const CONVERSATIONS := {
 	},
 
 	"kings_crown": {
+		"openings": [
+			{"if": "kings_trial_won", "unless": "kings_rep", "next": "trial_won"},
+			{"if": "kings_trial_lost", "unless": "kings_rep", "next": "trial_lost"},
+			{"if": "kings_rep", "next": "again_rep"},
+		],
 		"start": {
 			"text": "You paid the toll. Good. Paying's the first thing a rat learns up here. Second thing is don't stare at the Kronos.",
 			"choices_from": "menu",
@@ -450,13 +455,16 @@ const CONVERSATIONS := {
 			"choices": [
 				{"text": "Who are you?", "next": "who"},
 				{"text": "What is this place?", "next": "place"},
-				{"text": "Can I fight in the pits?", "next": "pits"},
+				{"text": "Can I fight in the pits?", "next": "pits", "unless": "kings_trial"},
 				{"text": "What's Kronos?", "next": "kronos"},
 				{"text": "Got any work for me?", "next": "job", "unless": "kings_job_taken"},
 				{"text": "That job at the laundrette. I'll do it.", "next": "job_yes", "if": "kings_job_declined", "unless": "kings_job_taken", "set": "kings_job_taken", "quest": ["kings_cut", "collect"]},
 				{"text": "Here's Fenn's money.", "next": "job_paid", "if": "kings_job_taken", "unless": "kings_job_done", "cost": {"kings_dues": 1}},
 				{"text": "About Fenn...", "next": "job_status", "if": "kings_job_taken", "unless": "kings_job_done"},
-				{"text": "Any more work?", "next": "job_more", "if": "kings_job_done"},
+				{"text": "Any more work? You said there might be a place.", "next": "offer", "if": "kings_job_done", "unless": "kings_trial"},
+				{"text": "Any advice for the pit?", "next": "trial_advice", "if": "kings_trial", "unless": "kings_trial_won"},
+				{"text": "Who do I fight next?", "next": "rep_next", "if": "kings_rep"},
+				{"text": "What does a Rep do?", "next": "rep_what", "if": "kings_rep"},
 				{"text": "I'll leave you to it.", "next": "bye"},
 			],
 		},
@@ -480,15 +488,75 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"job_paid": {
-			"text": "Hm. All of it, too. Fenn'll be counting his teeth for a week. Here. Kronos, the good stuff. One pin before a fight and you'll hit like a King. Come back soon, rat. There's always more work for someone who gets it done.",
+			"text": "Hm. All of it, too. Fenn'll be counting his teeth for a week. Here. Kronos, the good stuff. One pin before a fight and you'll hit like a King.",
 			"give": {"kronos": 2},
 			"set": "kings_job_done",
 			"quest": ["kings_cut", "done"],
 			"relation": {"kronos_kings": 15},
+			"next": "offer",
+		},
+		# A place in the gang (KingsTrialQuest).
+		"offer": {
+			"text": "Now. I send ten rats for money, I get six stories, three limps and one lot of money. There's more work, if you want it. Real work. And there's a place in the Kings for whoever's doing it. So. You want in?",
+			"choices": [
+				{"text": "I want in.", "next": "offer_yes", "set": "kings_trial", "quest": ["kings_trial", "fight"]},
+				{"text": "What would I have to do?", "next": "offer_what"},
+				{"text": "What's in it for me?", "next": "offer_why"},
+				{"text": "Not today.", "next": "offer_no"},
+			],
+		},
+		"offer_what": {
+			"text": "What everyone in this room did. Bleed a bit, in front of people. You don't set foot in the pits proper till I've seen you stand up in one.",
+			"choices": [
+				{"text": "I want in.", "next": "offer_yes", "set": "kings_trial", "quest": ["kings_trial", "fight"]},
+				{"text": "Not today.", "next": "offer_no"},
+			],
+		},
+		"offer_why": {
+			"text": "Nobody on three floors lays a hand on you without asking whose you are. You eat. You fight. You get paid for both. What have you got now, a hat?",
+			"choices": [
+				{"text": "I want in.", "next": "offer_yes", "set": "kings_trial", "quest": ["kings_trial", "fight"]},
+				{"text": "Not today.", "next": "offer_no"},
+			],
+		},
+		"offer_no": {
+			"text": "Your legs. Walk on 'em. The offer's not going anywhere, and neither am I.",
 			"choices_from": "menu",
 		},
-		"job_more": {
-			"text": "Not yet. Lift something. Come back soon. The Kings always need hands that don't shake.",
+		"offer_yes": {
+			"text": "Ha. Wanting's free. The rest's in the end pit, there, by the wall. That's Eleventy. A Rep, about your weight. Matched fight, fists, no iron. He goes down, we talk. You go down, somebody mops, and you can go again. Tell him when you're ready.",
+			"choices_from": "menu",
+		},
+		"trial_advice": {
+			"text": "Let him swing, then hit him. That's all fighting is. And watch his hands. When he's losing he goes for a pin. Hit him while it's out and he'll drop it. Don't, and you'll wish you had, till it wears off.",
+			"choices_from": "menu",
+		},
+		"trial_lost": {
+			"text": ["You fold like a hab chair. Get your breath and go again.", "I've seen washing put up more of a fight. Again.", "You got up. That's half of it. The other half's him not getting up. Go on."],
+			"choices_from": "menu",
+		},
+		"trial_won": {
+			"text": "Look at that. He's counting the ceiling. Know what I saw? You got hit, and you didn't look at the door. I can teach a rat to punch. I can't teach that.",
+			"next": "welcome",
+		},
+		"welcome": {
+			"text": "So you're a Rep. Bottom of the ladder, but it's our ladder. Here, your colours, and your cut of what this lot bet on you losing. Reps fight Reps, so the pits are open to you. I'll find you a name. And the King'll hear yours. He's on this floor, with his stills. He hears everything, in the end.",
+			"give": {"kings_rag": 1, "imperial_kin": 40},
+			"set": "kings_rep",
+			"quest": ["kings_trial", "done"],
+			"relation": {"kronos_kings": 20},
+			"choices_from": "menu",
+		},
+		"again_rep": {
+			"text": ["Rep. Stand up straight, you're one of ours.", "There's the skinny that dropped Eleventy.", "Rep. Lift something while you're here."],
+			"choices_from": "menu",
+		},
+		"rep_next": {
+			"text": "I'm finding you somebody. Somebody who can count, for a change. Come back soon, and come back rested.",
+			"choices_from": "menu",
+		},
+		"rep_what": {
+			"text": "Collects. Carries. Gets hit so a King doesn't have to. Do it long enough and you get a port in your shoulder and somebody else gets hit. That's a career, that is.",
 			"choices_from": "menu",
 		},
 		"who": {
@@ -510,6 +578,64 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"bye": {"text": "Mind the toll on the way back up."},
+	},
+
+	# Eleventy, in the end pit of the gym (PitFighter, KingsBout).
+	"kings_pit_rep": {
+		"openings": [
+			{"if": "kings_trial_won", "next": "beaten"},
+			{"if": "kings_trial_lost", "next": "rematch"},
+			{"if": "kings_trial", "next": "sent"},
+		],
+		"start": {
+			"text": "Eight, nine, ten, eleventy. Oh. You're not a King. This is a pit. You can't be in the pit. Brask says who's in the pit.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still not a King. I checked.", "Eight, nine, ten... you made me lose it. From the top."],
+			"choices_from": "menu",
+		},
+		"sent": {
+			"text": "Brask's sent you? To fight me? Oh, brilliant. Nobody's fought me since the mop bucket. Fists. No iron. Bell goes, we go. You ready?",
+			"choices_from": "menu",
+		},
+		"rematch": {
+			"text": ["You came back! They don't always come back. Same again?", "That's one to me. Or eleventy. Want another?", "You were all floppy. It was great. Ready?"],
+			"choices_from": "menu",
+		},
+		"beaten": {
+			"text": ["There you are! I was asleep. You did that!", "My ear's still ringing. It's quite a nice note.", "I told my mum about you. She says well done."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What else?",
+			"choices": [
+				{"text": "I'm ready. Ring the bell.", "do": "kings_bout", "if": "kings_trial", "unless": "kings_trial_won"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Why do they call you Eleventy?", "next": "why", "if": "met:kings_rep_eleventy"},
+				{"text": "What are the rules?", "next": "rules", "if": "kings_trial", "unless": "kings_trial_won"},
+				{"text": "No hard feelings?", "next": "feelings", "if": "kings_trial_won"},
+				{"text": "I'll leave you to it.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Eleventy. I'm a Rep. I'm getting my port soon. Brask said soon. He said it last year as well, so it's really soon now.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"why": {
+			"text": "It's how many I can lift. Doc says it's not a number. Doc can't lift it, though, can he?",
+			"choices_from": "menu",
+		},
+		"rules": {
+			"text": "Fists. No iron. You can't leave till one of us is lying down. That's all of them. There was a fourth one but somebody bled on it.",
+			"choices_from": "menu",
+		},
+		"feelings": {
+			"text": "What, about the pit? No! That's what it's for. You go in cross and you come out mates. Or on a trolley.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["All right. One, two, three...", "Mind the step. There's three. Or two."]},
 	},
 
 	# The two enforcers on the Kings' stair (KingsStair). KingsToll does

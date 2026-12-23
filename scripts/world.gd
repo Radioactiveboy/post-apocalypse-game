@@ -167,6 +167,10 @@ func _add_first_quest() -> void:
 	kings_cut.name = "KingsCutQuest"
 	add_child(kings_cut)
 	kings_cut.bind(player.quests, tracker, get_node_or_null("Megablock") as Node3D)
+	var kings_trial := KingsTrialQuest.new()
+	kings_trial.name = "KingsTrialQuest"
+	add_child(kings_trial)
+	kings_trial.bind(player.quests, tracker, get_node_or_null("Megablock") as Node3D)
 	var bad_wiring := BadWiringQuest.new()
 	bad_wiring.name = "BadWiringQuest"
 	add_child(bad_wiring)
@@ -270,6 +274,10 @@ func _add_hud() -> void:
 	add_child(clock_display)
 	clock_display.bind($HiveClock)
 
+	var stance := StanceGauge.new()
+	stance.name = "StanceGauge"
+	add_child(stance)
+	stance.bind(player)
 	var gauge := FlashlightGauge.new()
 	gauge.name = "FlashlightGauge"
 	add_child(gauge)

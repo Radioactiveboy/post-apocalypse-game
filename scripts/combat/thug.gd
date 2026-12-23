@@ -77,6 +77,17 @@ const COOLDOWN_MAX := 1.5
 const COMBO_CHANCE := 0.65
 const COMBO_DELAY := 0.15
 const STAGGER_TIME := 0.45
+## Longer, when his punch meets a perfect block (Defence).
+const PARRIED_TIME := 1.1
+## He goes for a haymaker this often against a raised guard, to break it.
+const GUARD_HAYMAKER_CHANCE := 0.5
+## Lurking, he notices someone creeping about in his ambush zone this close,
+## and this far off if they're in front of him.
+const CREEP_NEAR := 1.05
+const CREEP_AHEAD := 4.5
+## A blow from a crouch, from behind someone who hasn't noticed you, does
+## this much more.
+const SNEAK_DAMAGE := 2.0
 const KNOCKBACK := 2.4
 const KNOCKBACK_DECAY := 8.0
 ## After this many hits close together he ignores stagger for ARMOR_TIME.
@@ -353,6 +364,8 @@ func provoke() -> void:
 func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if state == State.DOWN:
 		return
+	if state in [State.LURK, State.RETURN] and struck_unseen(self, _model, attacker):
+		damage *= SNEAK_DAMAGE
 	stats.damage(damage)
 	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
 	health_changed.emit(stats.health, max_health)
@@ -384,6 +397,31 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 		_set_plan(Plan.BACK_OFF if _rng.randf() < 0.5 else Plan.CIRCLE)
 		if _rng.randf() < 0.25:
 			_say(hurt_lines)
+
+
+## His punch met a perfect block: he's wide open.
+func parried(_by: Node3D) -> void:
+	if state == State.DOWN:
+		return
+	_stop_attack()
+	_model.play_action("hit")
+	state = State.STAGGER
+	_timer = PARRIED_TIME
+	_armor_left = 0.0
+	_cooldown = 0.5
+	_set_plan(Plan.CIRCLE)
+
+
+## Whether `attacker`'s blow on `victim`, who hasn't noticed anything, came
+## out of a crouch and from outside what they can see. Says so if it did.
+static func struck_unseen(victim: Node3D, model: Node3D, attacker: Node3D) -> bool:
+	if attacker == null or not attacker.has_method("is_sneak_attack") or not attacker.call("is_sneak_attack"):
+		return false
+	var to_attacker := _flat(attacker.global_position - victim.global_position).normalized()
+	if to_attacker.dot(-model.global_basis.z) > 0.3:
+		return false
+	CombatText.popup(victim, "SNEAK ATTACK", Color(1.0, 0.75, 0.3), 0.9, 2.0)
+	return true
 
 
 ## Fights back against whoever hit him: a guard (anyone with `stats` who isn't
@@ -472,9 +510,20 @@ func _physics_process(delta: float) -> void:
 
 
 func _lurk() -> Vector3:
-	if _player_alive() and ambush_zone.has_point(_player.global_position):
+	if _walked_in():
 		_start_chase()
 	return Vector3.ZERO
+
+
+## The player's in his ambush zone, and not creeping about unnoticed.
+func _walked_in() -> bool:
+	if not _player_alive() or not ambush_zone.has_point(_player.global_position):
+		return false
+	if not Crouch.is_crouching(_player):
+		return true
+	var to_player := _flat(_player.global_position - global_position)
+	var distance := to_player.length()
+	return distance < CREEP_NEAR or (distance < CREEP_AHEAD and to_player.normalized().dot(-_model.global_basis.z) > 0.3 and _can_see_player())
 
 
 func _start_chase() -> void:
@@ -568,7 +617,8 @@ func _choose_attack() -> void:
 		_set_plan(Plan.FEINT)
 		_cooldown = 0.4
 		return
-	_haymaker = _haymaker or _rng.randf() < HAYMAKER_CHANCE
+	var guarding: bool = _player.has_method("is_blocking") and _player.call("is_blocking")
+	_haymaker = _haymaker or _rng.randf() < (GUARD_HAYMAKER_CHANCE if guarding else HAYMAKER_CHANCE)
 	_set_plan(Plan.RUSH)
 
 
@@ -699,7 +749,7 @@ func _dodge(delta: float) -> Vector3:
 
 
 func _return_home(delta: float) -> Vector3:
-	if _player_alive() and ambush_zone.has_point(_player.global_position):
+	if _walked_in():
 		_start_chase()
 		return Vector3.ZERO
 	var to_home := _flat(home - global_position)
@@ -925,7 +975,7 @@ func _can_see_player() -> bool:
 	if _player == null:
 		return false
 	var from := global_position + Vector3.UP * 1.6
-	var to := _player.global_position + Vector3.UP * 1.2
+	var to := _player.global_position + Vector3.UP * Crouch.sight_height(_player, 1.2)
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1, _ray_exclude)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 

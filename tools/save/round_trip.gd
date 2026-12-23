@@ -45,7 +45,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
@@ -86,6 +86,8 @@ func _run() -> void:
 		if foundry:
 			_check(FoundryShift.step() == FoundryShift.Step.POUR and foundry.ladle.level > 0.5 and foundry.ladle.position.distance_to(foundry.pour.position) < 4.0, "the full ladle's still hung over the moulds")
 			_check(FoundryShift.number("foundry_stacked") == 4 and is_equal_approx(foundry.pour.melt, 0.8), "the stack and the melt are kept")
+		if area == KingsGym.AREA:
+			_check(player.quests.stage("kings_trial") == "report" and DialogueState.has_flag("kings_trial_won"), "Eleventy's still beaten")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
 		loader.leave()
@@ -250,6 +252,8 @@ func _play(main: Node) -> void:
 	player.quests.start("get_home")
 	player.quests.set_stage("kings_cut", "done")
 	player.quests.set_stage("bad_wiring", "rewire")
+	player.quests.set_stage("kings_trial", "report")
+	DialogueState.set_flag("kings_trial_won")
 	DialogueState.set_flag("pods_job")
 	DialogueState.set_flag("pods_rats_dead")
 	DialogueState.set_flag(KingsToll.PAID_FLAG)
