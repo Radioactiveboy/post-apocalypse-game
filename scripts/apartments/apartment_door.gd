@@ -76,7 +76,7 @@ func enter() -> void:
 	interior.unit_id = unit_id
 	var entry := unit()
 	var resident: String = entry["name"]
-	var subtitle := "Hab %s  //  %s" % [unit_id, resident.capitalize() if resident != "" else "Kessar-9 First Floor"]
+	var subtitle := "Hab %s  //  %s" % [unit_id, resident.capitalize() if resident != "" else "Happy Heights First Floor"]
 	loader.enter(Apartments.area_name(unit_id), interior, title(), subtitle, Apartments.outside(unit_id), "Back out onto the gallery")
 
 
