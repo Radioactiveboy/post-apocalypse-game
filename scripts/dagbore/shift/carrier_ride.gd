@@ -1,14 +1,16 @@
 class_name CarrierRide
 extends RideStage
-## The road out to Depot 9, as RideScreen films it: a causeway hung in a
-## canyon between megablocks half a kilometre high (RideSkyline). Four shots:
+## The road out to Depot 9, as RideScreen films it: out of Happy Heights on
+## the ground floor into the street (RideStreet), then along a causeway over
+## a cut, between megablocks half a kilometre high (RideSkyline), with the
+## traffic going over (RideTraffic). Four shots:
 ## pulling out under the place it's leaving, alongside the carrier, in the
 ## back of it with the rest of the crew (CarrierCabin), and the place it's
 ## going coming up ahead. Happy Heights is at one end and the depot at the other.
 
-const SHOTS: Array[float] = [0.0, 0.29, 0.53, 0.77]
+const SHOTS: Array[float] = [0.0, 0.34, 0.57, 0.79]
 ## Where the carrier is (z) at the start and end of each shot.
-const RUNS: Array[Vector2] = [Vector2(66.0, -22.0), Vector2(-60.0, -165.0), Vector2(-150.0, -240.0), Vector2(-300.0, -392.0)]
+const RUNS: Array[Vector2] = [Vector2(74.0, -14.0), Vector2(-60.0, -165.0), Vector2(-150.0, -240.0), Vector2(-300.0, -392.0)]
 const START_Z := 86.0
 const ROAD_FROM := 80.0
 const ROAD_TO := -424.0
@@ -30,6 +32,7 @@ var _wheels_dust: CPUParticles3D
 var _doors: Array[Node3D] = []
 var _city: RideSkyline
 var _trains: Array[Node3D] = []
+var _traffic: RideTraffic
 
 
 func _build() -> void:
@@ -50,6 +53,9 @@ func _build() -> void:
 	_build_city()
 	_build_end(START_Z, not from_home, false)
 	_build_end(GATE_Z, from_home, true)
+	add_child(RideStreet.new(_city))
+	_traffic = RideTraffic.new()
+	add_child(_traffic)
 	_city.finish()
 	_carrier = Node3D.new()
 	add_child(_carrier)
@@ -114,11 +120,14 @@ func _film(along: float, delta: float) -> void:
 		_trains[i].position.z = wrapf(time * (46.0 if i % 2 == 0 else -38.0) + i * 330.0, -900.0, 400.0)
 	match shot:
 		0:
-			# Down off the face of the place to the road, and the carrier on it.
-			var down := smoothstep(0.0, 0.8, part)
-			camera.fov = 62.0
-			camera.position = Vector3(lerpf(-34.0, -19.0, part), lerpf(30.0, 7.0, down), lerpf(-66.0, -58.0, part))
-			camera.look_at(Vector3(lerpf(6.0, 0.0, down), lerpf(170.0, 19.0, down), START_Z))
+			# Down off the face of the place into the street, and the carrier
+			# coming through it.
+			var down := smoothstep(0.0, 0.68, part)
+			camera.fov = 64.0
+			camera.position = Vector3(lerpf(-7.0, -7.6, part), lerpf(17.0, 2.2, down), lerpf(-40.0, -22.0, down))
+			camera.look_at(Vector3(lerpf(2.0, -4.9, down), lerpf(48.0, 4.6, down), lerpf(START_Z, 20.0, down)))
+			_traffic.patrol.position = Vector3(lerpf(26.0, -30.0, part), lerpf(42.0, 30.0, part), lerpf(70.0, 10.0, part))
+			_traffic.patrol.rotation = Vector3(-0.08, 0.75, 0.12)
 		1:
 			# Out over the drop beside it, falling back till it's all tail lamps.
 			camera.fov = 60.0
@@ -126,6 +135,8 @@ func _film(along: float, delta: float) -> void:
 			camera.position = Vector3(lerpf(-11.5, -8.6, part), lerpf(1.2, 4.4, part), z + ahead) + _rattle(0.8)
 			camera.look_at(Vector3(0.4, lerpf(3.6, 5.6, part), z + ahead * 0.12 - 6.0 * part))
 			camera.rotate_object_local(Vector3.FORWARD, 0.03)
+			_traffic.patrol.position = Vector3(17.0, lerpf(10.0, 15.0, part), z + lerpf(34.0, -46.0, part))
+			_traffic.patrol.rotation = Vector3(-0.05, 0.0, sin(time * 0.8) * 0.06)
 		2:
 			camera.fov = 68.0
 			camera.position = _carrier.position + Vector3(lerpf(0.28, 0.1, part), 2.02, lerpf(3.35, 2.5, part)) + _rattle(1.0)
@@ -133,7 +144,7 @@ func _film(along: float, delta: float) -> void:
 			_cabin.sway(delta, _rattle(1.0))
 		3:
 			camera.fov = 56.0
-			camera.position = Vector3(lerpf(-9.0, -6.0, part), lerpf(3.0, 15.0, smoothstep(0.0, 1.0, part)), lerpf(-268.0, -296.0, part))
+			camera.position = Vector3(lerpf(10.0, 7.0, part), lerpf(3.0, 15.0, smoothstep(0.0, 1.0, part)), lerpf(-268.0, -296.0, part))
 			camera.look_at(Vector3(0.0, lerpf(16.0, 44.0, part), GATE_Z))
 			for i in _doors.size():
 				_doors[i].position.x = (-1.0 if i == 0 else 1.0) * lerpf(3.4, 9.6, smoothstep(0.15, 0.75, part))
@@ -155,8 +166,11 @@ func _build_road() -> void:
 		batch.box(concrete, Vector3(ROAD_HALF * 2.0, 0.9, bay), _put(0.0, -0.45, mid), false)
 		batch.box(steel, Vector3(ROAD_HALF * 1.4, 1.6, bay), _put(0.0, -1.6, mid), false)
 		for s: float in [-1.0, 1.0]:
-			batch.box(concrete, Vector3(0.35, 0.75, bay), _put(s * (ROAD_HALF - 0.2), 0.37, mid), false)
 			batch.box(paint, Vector3(0.14, 0.02, bay), _put(s * 3.2, 0.01, mid), false)
+			# No walls where it's a street: people have to get across.
+			if mid > RideStreet.EDGE:
+				continue
+			batch.box(concrete, Vector3(0.35, 0.75, bay), _put(s * (ROAD_HALF - 0.2), 0.37, mid), false)
 			batch.rod(steel, 0.05, Vector3(s * (ROAD_HALF - 0.2), 1.15, z), Vector3(s * (ROAD_HALF - 0.2), 1.15, z - bay))
 		for k in 6:
 			batch.box(paint, Vector3(0.16, 0.02, 2.6), _put(0.0, 0.012, z - 3.0 - k * 6.0), false)
@@ -166,7 +180,7 @@ func _build_road() -> void:
 			batch.rod(steel, 0.45, Vector3(0.0, -16.0, mid + s * 2.0), Vector3(0.0, -2.2, mid + s * 14.0))
 			batch.rod(steel, 0.35, Vector3(s * 2.2, -11.0, mid), Vector3(s * 5.6, -1.0, mid))
 		# Gantries every other bay.
-		if int(absf(z) / bay) % 2 == 0:
+		if int(absf(z) / bay) % 2 == 0 and mid < RideStreet.EDGE:
 			for s: float in [-1.0, 1.0]:
 				batch.box(steel, Vector3(0.5, 9.0, 0.5), _put(s * (ROAD_HALF + 0.4), 4.0, mid), false)
 				batch.rod(steel, 0.09, Vector3(s * (ROAD_HALF + 0.4), 6.2, mid), Vector3(s * (ROAD_HALF - 2.4), 8.2, mid))
@@ -178,6 +192,9 @@ func _build_road() -> void:
 	var k := int(ROAD_FROM / LAMP_GAP)
 	while k * LAMP_GAP > ROAD_TO + 8.0:
 		var at := k * LAMP_GAP
+		if at > RideStreet.EDGE:
+			k -= 1
+			continue
 		lamps.rod(steel, 0.09, Vector3(ROAD_HALF + 0.1, 0.0, at), Vector3(ROAD_HALF + 0.1, 6.0, at))
 		lamps.rod(steel, 0.07, Vector3(ROAD_HALF + 0.1, 6.0, at), Vector3(ROAD_HALF - 1.8, 6.2, at))
 		lamps.box(lit, Vector3(1.0, 0.1, 0.34), _put(ROAD_HALF - 1.5, 6.08, at), false)
@@ -207,7 +224,8 @@ func _build_city() -> void:
 	# Beyond both ends, the biggest of the lot.
 	for spot: Array in [[-150.0, -820.0, 760.0], [120.0, -980.0, 900.0], [-20.0, -1300.0, 1050.0], [-90.0, 520.0, 700.0], [150.0, 640.0, 860.0]]:
 		_city.megablock(Vector3(spot[0], RideSkyline.FOOT, spot[1]), Vector3(150.0, spot[2], 130.0), rng.randf_range(-12.0, 12.0), 0.0, true)
-	_city.low_city(16.0, CANYON + 6.0, 60.0, -400.0, Vector2(-46.0, -14.0))
+	# Down in the cut, well under the street.
+	_city.low_city(9.0, RideStreet.CUT - 5.0, RideStreet.EDGE - 14.0, -400.0, Vector2(-58.0, -34.0))
 	# Streets in the air, and what runs along the canyon.
 	for spot: Array in [[34.0, 92.0, 0.0], [-128.0, 58.0, 1.0], [-196.0, 132.0, 0.0], [-262.0, 84.0, 0.0], [-352.0, 168.0, 1.0]]:
 		_city.bridge(Vector3(-CANYON - 30.0, spot[1] + rng.randf_range(-10.0, 10.0), spot[0]), Vector3(CANYON + 30.0, spot[1], spot[0] + rng.randf_range(-22.0, 22.0)), spot[2])
@@ -217,9 +235,9 @@ func _build_city() -> void:
 	_city.hoarding("ZONE I-22", Vector3(CANYON - 9.0, 40.0, -112.0), -90.0, Vector2(70.0, 22.0), Color(1.0, 0.62, 0.22))
 	_city.hoarding("SLEEP\nIS RENTED", Vector3(CANYON - 9.0, 66.0, -214.0), -90.0, Vector2(50.0, 34.0), Color(0.35, 0.95, 0.85))
 	_city.hoarding("EAT. WORK.\nBE COUNTED.", Vector3(-CANYON + 9.0, 58.0, -322.0), 90.0, Vector2(56.0, 30.0), Color(0.35, 0.95, 0.85))
-	# Stacks burning off, down among the roofs.
+	# Stacks burning off, down in the cut.
 	for i in 6:
-		flare(self, Vector3((-1.0 if i % 2 == 0 else 1.0) * rng.randf_range(30.0, 60.0), rng.randf_range(-6.0, 14.0), 4.0 - i * 66.0), rng.randf_range(4.0, 6.5))
+		flare(self, Vector3((-1.0 if i % 2 == 0 else 1.0) * rng.randf_range(13.0, 19.0), rng.randf_range(-34.0, -26.0), -84.0 - i * 54.0), rng.randf_range(3.0, 4.5))
 
 
 ## A line along the canyon on tall legs, with a lit train on it.

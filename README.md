@@ -276,7 +276,8 @@ Once you've enrolled, Rurik Vetch (`CrewBoss`) waits at the transit gate.
 and the cage goes down to the `MineWorkings`. The rides are `RideScreen`s,
 loading cards `AreaLoader` shows in place of its own: a live film of the
 journey in a little world of its own, cut between three or four shots
-(`CarrierRide`, `CageRide`, both `RideStage`s). `RideSkyline` builds the
+(`CarrierRide`, `CageRide`, both `RideStage`s). `RideStreet` is street level outside the carrier (shops,
+crowd, banners, brawl) and `RideTraffic` what flies over it. `RideSkyline` builds the
 megablocks outside and the works in the cavern, `CarrierCabin` the inside of
 the carrier. E hurries them along.
 
