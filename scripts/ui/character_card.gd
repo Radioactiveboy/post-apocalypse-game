@@ -225,10 +225,10 @@ func _draw_health() -> void:
 	draw_string(MenuStyle.font(600, 2), Vector2(COLUMN_X, 38), "HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, MenuStyle.STEEL_DIM)
 	draw_string(MenuStyle.font(800, 2), Vector2(COLUMN_X, 53), status[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, status[1])
 
-	# Big number, right-aligned, with a small "/100" after it.
-	var number := str(ceili(_stats.health)) if _stats else "100"
+	# Big number, right-aligned, with the max (which levelling raises) after it.
+	var number := str(ceili(_stats.health)) if _stats else str(roundi(SurvivalStats.MAX_VALUE))
 	var big := MenuStyle.font(800)
-	var max_text := "/100"
+	var max_text := "/%d" % roundi(_stats.max_health if _stats else SurvivalStats.MAX_VALUE)
 	var max_w := MenuStyle.font(500).get_string_size(max_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	var right := COLUMN_X + COLUMN_W
 	var number_color: Color = TEXT_COLOR if _health > CRITICAL else status[1]
