@@ -247,6 +247,11 @@ month: right now, the Kronos Kings.
   Kings' turf: their crown is sprayed by the stair door. Up the stair is their gym, the block's old **Happy
   Heights Wellness Centre**: a recessed sports hall whose basketball court
   has been dug into fighting pits. **Brask**, the Crown of Floor 2, runs it.
+  He tries out anyone who wants a place in the gang in the end pit, against
+  **Eleventy**, a cheerful Rep named for the highest number he can lift
+  *(placeholder)*. Fists only, nobody dies, and when a Rep's losing he reaches
+  for a pin. Win and you're a Rep: the bottom rung, a red rag, and leave to
+  fight in the pits.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
