@@ -309,13 +309,14 @@ func _clear_down_to(target: Node3D) -> bool:
 
 
 func _land_hit(damage: float, move_reach: float, radius: float) -> void:
+	var move := _move  # A knockout can call the swing off as it lands.
 	var caught := _catch_quarry(damage, move_reach, radius)
 	var struck := caught or _strike(damage, HIT_HEIGHT, move_reach, radius, false)
 	if caught or not struck:
 		# A wide swing takes in any others down there with it.
 		struck = _strike(damage, LOW_HEIGHT, maxf(move_reach, LOW_REACH), maxf(radius, LOW_RADIUS), true, _quarry if caught else null) or struck
 	if struck:
-		(_hit_sounds[_move] as AudioStreamPlayer3D).play()
+		(_hit_sounds[move] as AudioStreamPlayer3D).play()
 
 
 ## Hits everything in a sphere `out` in front at `height`; only the small

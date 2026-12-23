@@ -7,6 +7,8 @@ Vorbis files.
     crate_land     what the second one ends in
     crowd_gasp     a dozen people breathing in at once
     crowd_boo      the same dozen, disappointed
+    crowd_cheer    a gym full of Kings, delighted
+    pit_bell       somebody hitting a gas bottle with a spanner, twice
     mouth_organ    the busker's tune: slow, bent and a bit wheezy (loops)
     child_sob_1..2 a small person trying not to
 
@@ -131,6 +133,28 @@ def crowd_boo() -> np.ndarray:
 	return room(out, 1.5, 0.45, 0.4, 150.0, 3500.0)
 
 
+def crowd_cheer() -> np.ndarray:
+	out = np.zeros(int(2.4 * SR))
+	for _ in range(18):
+		length = RNG.uniform(0.5, 1.5)
+		roar = syllable(RNG.uniform(95, 190), RNG.uniform(0.05, 0.3), length, AH if RNG.random() < 0.6 else OH, 0.45)
+		place(out, np.tanh(roar / (np.max(np.abs(roar)) + 1e-9) * 2.0), RNG.uniform(0.0, 0.6), RNG.uniform(0.25, 0.7))
+	return room(out, 1.7, 0.5, 0.45, 140.0, 4200.0)
+
+
+def pit_bell() -> np.ndarray:
+	out = np.zeros(int(2.8 * SR))
+	for at, gain in [(0.0, 1.0), (0.34, 0.85)]:
+		t = secs(int(2.3 * SR))
+		# A cylinder's partials don't line up, which is why it clanks.
+		ring = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / d) for f, a, d in [
+			(412.0, 0.7, 0.9), (418.0, 0.4, 0.8), (1096.0, 0.8, 0.55), (2041.0, 0.5, 0.3), (3290.0, 0.35, 0.16), (4870.0, 0.2, 0.08)])
+		clank = bandpass(noise(0.03), 1500.0, 7000.0)
+		ring[:len(clank)] += clank * np.linspace(1.0, 0.0, len(clank)) * 0.8
+		place(out, ring, at, gain)
+	return room(out, 1.8, 0.35, 0.4, 150.0, 7000.0)
+
+
 def child_sob(take: int) -> np.ndarray:
 	out = np.zeros(int(1.7 * SR))
 	at = 0.0
@@ -200,7 +224,7 @@ def mouth_organ() -> np.ndarray:
 
 SOUNDS = {
 	"fall_scream": fall_scream, "fall_whistle": fall_whistle, "body_land": body_land, "crate_land": crate_land,
-	"crowd_gasp": crowd_gasp, "crowd_boo": crowd_boo, "mouth_organ": mouth_organ,
+	"crowd_gasp": crowd_gasp, "crowd_boo": crowd_boo, "crowd_cheer": crowd_cheer, "pit_bell": pit_bell, "mouth_organ": mouth_organ,
 	"child_sob_1": lambda: child_sob(0), "child_sob_2": lambda: child_sob(1),
 }
 
