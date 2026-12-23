@@ -68,6 +68,13 @@ func _run() -> void:
 		gun.pull()
 		await _until(func() -> bool: return gun.rounds() < int(def["magazine"]), 60)
 		await _picture(id + "_fired")
+		# From the hip, so one may go wide.
+		for again in 4:
+			if _landed > 0.0:
+				break
+			await _physics(40)
+			gun.pull()
+			await _physics(20)
 		_check(_landed >= float(def["damage"]), id + ": hits what it's pointed at (%d)" % int(_landed))
 		if def["auto"]:
 			gun.ready_to_fire = true

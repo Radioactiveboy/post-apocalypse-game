@@ -1,6 +1,10 @@
-# Melee weapons
+# Weapons
 
-Six weapons, each a held item (`equip: "weapon"` in `scripts/survival/items.gd`)
+Melee first, then [guns](#guns).
+
+## Melee
+
+Seven weapons (RuneTech's baton uses the lead pipe's moves), each a held item (`equip: "weapon"` in `scripts/survival/items.gd`)
 with its own model, icon, two attack animations and fighting numbers.
 
 ## In the game
@@ -73,3 +77,37 @@ godot --path . --rendering-method gl_compatibility --script res://tools/weapons/
 The grip numbers (`GRIP_PALM`, `GRIP_BACK`, `GRIP_TILT`) and the finger curl
 are kept the same in `animate.py`, `weapons.gd` and `grip_modifier.gd`;
 change them together and rebuild the clips.
+
+## Guns
+
+RuneTech's three: the T9 pistol, the Raido machine pistol and the Thurs
+shotgun. They're weapon-slot items like the rest, and rounds are ordinary items
+in the backpack.
+
+- `scripts/combat/guns.gd` (`Guns.DEFS`): damage, pellets, spread from the hip
+  and aimed, rate of fire, magazine, reload time and range. Head shots do 1.75
+  times as much.
+- `scripts/combat/gun.gd` (`Gun`, the player's `gun`): firing, reloading and
+  what's left in each gun, which is saved. It hits anything with `take_hit()`,
+  won't fire at an `Npc` that has none, and calls `heard_shot(at, shooter)` on
+  the group `Gun.HEARS_SHOTS`.
+- `scripts/character/gun_arms.gd` (`GunArms`): puts both hands on the gun and
+  points it where you're looking, over whatever the legs are doing.
+- `gun_fx.gd`, `gun_sounds.gd` and `scripts/ui/gun_sight.gd`: the flash, tracers
+  and holes; the synthesised sounds; the crosshair and the ammunition plate.
+- `scripts/character/body_armour.gd` (`BodyArmour`): the vests, which bend with
+  the back, and the helmet.
+
+Guns are built with the origin in the right hand's grip and the barrel along
+-Y (+Z in Godot). To rebuild the models and icons:
+
+```sh
+/tmp/bpyvenv/bin/python tools/weapons/export_runetech.py
+/tmp/bpyvenv/bin/python tools/ui/item_icons/render.py rune_pistol rune_smg   # and so on, then finish.py
+```
+
+To check them, or see them held, aimed and fired:
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/weapons/guns_check.gd    # or with shots=, see the script
+```

@@ -24,7 +24,8 @@ opens the search menu on containers and bodies,
 switch tabs). Left click punches: a jab, then a cross if you click again
 quickly. Each punch costs stamina. Hold right click to block, Q rolls out of
 the way and C crouches (see [Blocking, dodging and
-crouching](#blocking-dodging-and-crouching)). A training dummy stands just inside the
+crouching](#blocking-dodging-and-crouching)). With a gun in hand left click fires,
+right click aims and R reloads (see [RuneTech](#runetech)). A training dummy stands just inside the
 gate hall barricade to practise on.
 
 ## Blocking, dodging and crouching
@@ -384,6 +385,34 @@ paid him 70 Kin. You can also hold him up over the counter by day; he has a
 switch, a steel mat and Dozer next door.
 
     godot --headless --path . --script res://tools/electrics/check.gd      # or with shots=, see the script
+
+## RuneTech
+
+"Adequate protection. Affordable price." A middling corporation's gun shop on
+the west concourse, where the shuttered ammo unit was
+(`scripts/runetech/rune_tech.gd`, `RuneTech`). Magnus Thole sells three cheap
+guns and what goes in them, a telescopic baton, two vests and a helmet, and
+buys weapons and armour (`Traders`, "runetech"). What he says is in
+`rune_lines.gd`.
+
+It's well looked after:
+
+- A contractor stands on the door day and night (`RuneGuard`), and a scanner
+  just inside it lights up amber if you're armed, which is allowed.
+- Fire a gun in the shop and two ceiling turrets fire back. They stop short of
+  killing you: you come round on the concourse.
+- Shooting in or at the shop, or starting on the guard, gets you barred until
+  you've paid Thole 50 Kin.
+- At curfew Thole asks you to leave, then the ceiling does. Then a blast
+  shutter comes down over the front and three bars lock across it
+  (`RuneShutter`) until morning. The vault door round the back has no way in.
+
+**Guns** go in the weapon slot and start empty: ammunition's sold separately.
+Left click fires, right click aims, R reloads, and the plate bottom right
+counts what's in it. A gun with nothing left for it leaves you your fists.
+Numbers and how it all fits together are in [docs/weapons.md](docs/weapons.md#guns).
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/runetech/check.gd      # or with only= or shots=, see the script
 
 ## Nigori Mizu
 
