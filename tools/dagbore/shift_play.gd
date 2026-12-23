@@ -114,7 +114,7 @@ func _run() -> void:
 	await _shot("rats")
 	for rat in shaft.rats:
 		rat.stats.damage(1000.0)
-	await _frames(5)
+	await _until(func() -> bool: return _stage() == "tapping", 3.0)
 	_check(_stage() == "tapping", "knocking behind the rock")
 	await _wait(0.5)
 	_put(shaft, 0.0, 95.0)
