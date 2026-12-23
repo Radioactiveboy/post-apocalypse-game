@@ -10,7 +10,8 @@ extends RefCounted
 ## thirst (water it costs you)}, see SurvivalStats.take_stim(). "boost" makes
 ## a medicine that works for a while: {seconds, and any of mend (health a
 ## second), hurt (scale on damage taken), wind (scale on stamina recovery)},
-## see SurvivalStats.add_boost(). "effect" says what that does in a tooltip.
+## see SurvivalStats.add_boost(), which also has "overdose" and "after".
+## "narcotic" keeps respectable shops from buying it (Traders). "effect" says what that does in a tooltip.
 ## "booze" is how many drinks it counts as (SurvivalStats.drunk).
 ## "tool" marks something that's used without being used up, and "fits"
 ## something that goes into another item (its id); Player.use_slot() handles
@@ -57,6 +58,8 @@ const DEFS := {
 	"vigoril": {"name": "Vigoril", "boost": {"seconds": 150.0, "wind": 1.7}, "effect": "Stamina comes back 70% faster for 150 s", "color": Color(1.0, 0.72, 0.25), "weight": 0.05, "value": 18, "stack": 10, "short": "Vigor", "description": "Gold capsules in a white bottle. Inner city clerks take one with breakfast. Your lungs feel two sizes bigger."},
 	"numbrel": {"name": "Numbrel", "boost": {"seconds": 150.0, "hurt": 0.65}, "effect": "Hits hurt 35% less for 150 s", "color": Color(0.62, 0.55, 0.95), "weight": 0.05, "value": 24, "stack": 5, "short": "Numb", "description": "A violet painkiller strip for under the tongue. Whatever hits you happens to somebody else, slightly to your left."},
 	"renewal_serum": {"name": "Renewal serum", "heal": 100.0, "color": Color(0.3, 1.0, 0.8), "weight": 0.15, "value": 42, "stack": 3, "short": "Renew", "description": "A glass ampoule in a white and gold injector, glowing faintly. The people's edition, says the card: a thousandth part of what keeps the Emperor breathing."},
+	# Cooked by Mama Suda in the squat behind Arata Denki (DrugDen, Glimmer).
+	"glim": {"name": "Glim", "boost": {"seconds": 90.0, "hurt": 0.6, "wind": 1.4, "overdose": 35.0, "after": {"id": "glim_comedown", "label": "Comedown", "seconds": 60.0, "wind": 0.6, "thirst": 12.0}}, "narcotic": true, "effect": "Hits hurt 40% less, stamina comes back 40% faster for 90 s. Then you pay for it. Never take two", "color": Color(0.62, 0.36, 1.0), "weight": 0.05, "value": 9, "stack": 10, "short": "Glim", "description": "The sawn-off end of a light tube, half full of violet dust and stoppered with rag. It shouldn't still be glowing. Nothing hurts, and everything has gold edges, and then it stops."},
 	# Collected for the Kings from the laundrette on Floor 1 (BraskJob).
 	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
 	# From the atrium's random events (AtriumEvents). "opens" is what's inside.

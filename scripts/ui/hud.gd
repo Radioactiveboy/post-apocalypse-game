@@ -102,7 +102,7 @@ func _show_boosts(below_stim: bool) -> void:
 	var lines: PackedStringArray = []
 	for id: String in _stats.boosts:
 		var left := ceili(_stats.boosts[id]["left"])
-		lines.append("[color=#%s]%s  %d:%02d[/color]" % [Items.color(id).lightened(0.15).to_html(false), Items.display_name(id).to_upper(), left / 60, left % 60])
+		lines.append("[color=#%s]%s  %d:%02d[/color]" % [Items.color(id).lightened(0.15).to_html(false), String(_stats.boosts[id].get("label", Items.display_name(id))).to_upper(), left / 60, left % 60])
 	_boost_label.text = "\n".join(lines)
 
 

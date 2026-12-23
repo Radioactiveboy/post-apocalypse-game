@@ -34,6 +34,8 @@ builds anything, the player is restored next, and once the level is up
 Not saved: where townsfolk are, who else is asleep in the pods, the night
 crew (there's a fresh one each night), half-finished recycler visits, and an
 atrium event that's half way through. A body that's fallen down the shaft is.
+`GameMusic._next_start` is a `static var` on purpose left out of saves and
+not reset for a new run: it only keeps the music rotating across loads.
 
 Read saved values with a default (`state.get("thing", 0)`) so old saves keep
 loading. For a change that can't be handled that way, raise `SaveGame.VERSION`

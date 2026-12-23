@@ -132,6 +132,11 @@ static func decal(kind: String) -> StandardMaterial3D:
 			material.metallic = 0.3
 		"graffiti_1", "graffiti_2", "graffiti_3", "stencil_sector", "stencil_warning":
 			material.roughness = 0.7
+		"den_midnight", "den_midnight_door":
+			# Glim in the paint: it glows a little by itself.
+			material.emission_enabled = true
+			material.emission_texture = material.albedo_texture
+			material.emission_energy_multiplier = 0.12
 	_cache[key] = material
 	return material
 

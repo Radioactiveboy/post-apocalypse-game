@@ -1,8 +1,10 @@
 class_name SurvivalStats
 extends Node
 ## Health, stamina, hunger and thirst for the player (and later NPCs).
-## Hunger and thirst fall over time; at zero they hurt. Well fed and watered,
-## health slowly recovers. Stamina pays for sprinting and jumping.
+## Hunger and thirst fall with the hive's clock, over days; at zero they hurt.
+## Hard work (spending stamina, a shift down the shaft) brings them on faster.
+## Well fed and watered, health slowly recovers. Stamina pays for sprinting
+## and jumping.
 
 signal changed
 signal died
@@ -10,9 +12,18 @@ signal died
 signal stim_changed(active: bool)
 
 const MAX_VALUE := 100.0
-const HUNGER_PER_SECOND := 100.0 / (20.0 * 60.0)  # Empty after 20 minutes.
-const THIRST_PER_SECOND := 100.0 / (12.0 * 60.0)  # Empty after 12 minutes.
-const STARVING_DAMAGE := 1.0  # Health per second, each for hunger and thirst.
+## Per game hour (see HiveClock): from full, five days of food and three of water.
+const HUNGER_PER_HOUR := MAX_VALUE / 120.0
+const THIRST_PER_HOUR := MAX_VALUE / 72.0
+## Health per game hour once one's at zero: a day to starve, half to dry out.
+const STARVING_DAMAGE := MAX_VALUE / 24.0
+const DEHYDRATION_DAMAGE := MAX_VALUE / 12.0
+## What each point of stamina spent costs on top. Sprinting flat out empties
+## you about four times as fast as walking.
+const HUNGER_PER_STAMINA := 0.0015
+const THIRST_PER_STAMINA := 0.003
+## Time skipped (work_hours()) leaves at least this much, so it can't kill.
+const SKIP_FLOOR := 8.0
 const REGEN_THRESHOLD := 60.0
 const HEALTH_REGEN := 0.5
 const STAMINA_REGEN := 22.0
@@ -63,13 +74,13 @@ func _process(delta: float) -> void:
 	time_alive += delta
 	drunk = maxf(drunk - SOBER_PER_SECOND * delta, 0.0)
 	if has_needs:
-		hunger = maxf(hunger - HUNGER_PER_SECOND * needs_scale * delta, 0.0)
-		thirst = maxf(thirst - THIRST_PER_SECOND * needs_scale * delta, 0.0)
+		var hours := delta / HiveClock.SECONDS_PER_HOUR
+		_use_up(HUNGER_PER_HOUR * hours, THIRST_PER_HOUR * hours)
 		var health_change := 0.0
 		if hunger <= 0.0:
-			health_change -= STARVING_DAMAGE
+			health_change -= STARVING_DAMAGE / HiveClock.SECONDS_PER_HOUR
 		if thirst <= 0.0:
-			health_change -= STARVING_DAMAGE
+			health_change -= DEHYDRATION_DAMAGE / HiveClock.SECONDS_PER_HOUR
 		if health_change == 0.0 and hunger > REGEN_THRESHOLD and thirst > REGEN_THRESHOLD:
 			health_change = HEALTH_REGEN
 		health = clampf(health + health_change * delta, 0.0, max_health)
@@ -99,12 +110,39 @@ func can_sprint() -> bool:
 func use_stamina(amount: float) -> bool:
 	if dead or exhausted or stamina <= 0.0:
 		return false
-	stamina = maxf(stamina - amount * endurance_scale(), 0.0)
+	var spent := minf(amount * endurance_scale(), stamina)
+	stamina -= spent
+	if has_needs:
+		_use_up(HUNGER_PER_STAMINA * spent, THIRST_PER_STAMINA * spent)
 	_since_stamina_use = 0.0
 	if stamina <= 0.0:
 		exhausted = true
 	changed.emit()
 	return true
+
+
+## `hours` of game time gone by off screen, `effort` times as wearing as
+## taking it easy (1).
+func work_hours(hours: float, effort: float) -> void:
+	if dead or not has_needs:
+		return
+	var left := needs_after(hours, effort)
+	hunger = left.x
+	thirst = left.y
+	changed.emit()
+
+
+## Hunger (x) and thirst (y) once `hours` have been skipped.
+func needs_after(hours: float, effort := 1.0) -> Vector2:
+	var worn := hours * effort * needs_scale
+	return Vector2(
+		maxf(hunger - HUNGER_PER_HOUR * worn, minf(hunger, SKIP_FLOOR)),
+		maxf(thirst - THIRST_PER_HOUR * worn, minf(thirst, SKIP_FLOOR)))
+
+
+func _use_up(food: float, water: float) -> void:
+	hunger = maxf(hunger - food * needs_scale, 0.0)
+	thirst = maxf(thirst - water * needs_scale, 0.0)
 
 
 ## Scales punch damage: above 1 while a stim lasts.
@@ -135,10 +173,18 @@ func take_stim(stim: Dictionary) -> void:
 
 
 ## Starts a medicine working (see Items "boost"). Another dose of the same
-## one restarts its clock rather than stacking.
+## one restarts its clock rather than stacking. With "overdose", taking it
+## while it's still working costs that much health (never the last of it), and
+## "after" is a boost that follows when it wears off, under its own "id".
+## "thirst" is water it costs you as it starts.
 func add_boost(id: String, boost: Dictionary) -> void:
 	if dead:
 		return
+	if boosts.has(id) and boost.has("overdose"):
+		health = maxf(health - float(boost["overdose"]), minf(health, 1.0))
+	if boost.has("after"):
+		boosts.erase(boost["after"]["id"])  # Another dose puts it off.
+	thirst = maxf(thirst - float(boost.get("thirst", 0.0)), 0.0)
 	var running := boost.duplicate()
 	running["left"] = float(boost.get("seconds", 60.0))
 	boosts[id] = running
@@ -161,6 +207,8 @@ func _run_boosts(delta: float) -> void:
 		boost["left"] = float(boost["left"]) - delta
 		if boost["left"] <= 0.0:
 			boosts.erase(id)
+			if boost.has("after"):
+				add_boost(boost["after"]["id"], boost["after"])
 
 
 func eat(amount: float) -> void:

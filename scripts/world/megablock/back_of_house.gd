@@ -495,27 +495,15 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 				level.add_hook("atmo_drip", frame * (c + Vector3(-1.6, ROOM_CEILING - 0.1, z)))
 			level.add_hook("atmo_hum", frame * (c + Vector3(-3.7, 1.5, 0.0)), {"strength": 0.8})
 		"clinic":
-			light_color = Color(0.85, 0.95, 0.9)
-			var sheet := MegablockKit.flat(Color(0.62, 0.62, 0.56), 0.95)
-			for z: float in [-2.8, -0.2, 2.4]:
-				batch.box(steel, Vector3(0.85, 0.08, 1.95), Transform3D(Basis.IDENTITY, c + Vector3(-4.75, 0.5, z)))
-				batch.box(sheet, Vector3(0.8, 0.12, 1.85), Transform3D(Basis.IDENTITY, c + Vector3(-4.75, 0.6, z)), false)
-				for corner: Vector2 in [Vector2(-0.38, -0.9), Vector2(0.38, -0.9), Vector2(-0.38, 0.9), Vector2(0.38, 0.9)]:
-					batch.rod(steel, 0.02, c + Vector3(-4.75 + corner.x, 0.0, z + corner.y), c + Vector3(-4.75 + corner.x, 0.5, z + corner.y))
-				# A drip stand beside each.
-				batch.rod(steel, 0.015, c + Vector3(-3.95, 0.0, z - 0.7), c + Vector3(-3.95, 1.9, z - 0.7))
-				batch.box(MegablockKit.flat(Color(0.7, 0.8, 0.75), 0.3), Vector3(0.12, 0.2, 0.05), Transform3D(Basis.IDENTITY, c + Vector3(-3.95, 1.75, z - 0.7)), false)
-			# Curtains between the beds, on a rail.
-			var curtain := MegablockKit.flat(Color(0.42, 0.52, 0.45), 0.95)
-			for z: float in [-1.5, 1.1]:
-				batch.rod(steel, 0.015, c + Vector3(-half.x, 2.3, z), c + Vector3(-3.4, 2.3, z))
-				batch.quad(curtain, Vector2(1.9, 1.9), Transform3D(Basis.IDENTITY, c + Vector3(-4.5, 1.3, z)), Color.WHITE, true)
-			batch.box(MegablockKit.metal_panel(Color(0.6, 0.62, 0.6)), Vector3(1.4, 1.8, 0.5), Transform3D(Basis.IDENTITY, c + Vector3(-2.0, 0.9, -half.y + 0.25)))
-			var cross := MegablockKit.glow(Color(0.3, 1.0, 0.45), 2.5)
-			batch.box(cross, Vector3(0.4, 0.12, 0.02), Transform3D(Basis.IDENTITY, c + Vector3(-2.0, 1.4, -half.y + 0.51)), false)
-			batch.box(cross, Vector3(0.12, 0.4, 0.02), Transform3D(Basis.IDENTITY, c + Vector3(-2.0, 1.4, -half.y + 0.51)), false)
-			MegablockKit.decal(root, "dirt", c + Vector3(-3.0, 0.0, 0.0), Vector3(3.0, 0.0, 5.0))
-			_stash(root, "medicae cabinet", {"medkit": 1}, c + Vector3(-2.0, 0.0, -half.y + 0.8))
+			# It was one. Now it's a squat (DrugDen), and they've had most of
+			# the light tubes.
+			light_color = Color(0.9, 0.86, 0.62)
+			light_energy = 0.95
+			var squat := DrugDen.new()
+			squat.name = "DrugDen"
+			squat.position = c
+			root.add_child(squat)
+			level.burn_barrel(root, c + DrugDen.FIRE)
 		"cable_bay":
 			# Behind the sleep pods: their wiring, and what's eating it.
 			light_energy = 1.5

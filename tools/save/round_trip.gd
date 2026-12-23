@@ -139,6 +139,7 @@ func _play(main: Node) -> void:
 	guard.cart_away()
 	for rat: SubRat in PodMaintenance.find(self).rats:
 		rat.stats.damage(1000.0)
+	PodMaintenance.find(self).rats[0]._waste_away(SubRat.LIE_TIME + SubRat.FADE_TIME)
 	var cable := PodMaintenance.find(self).cables[0]
 	cable._broken.queue_free()
 	cable._build_new()
@@ -181,6 +182,16 @@ func _play(main: Node) -> void:
 	buns.cold_store.take("rice_ball", 4, player.inventory)
 	buns._count_stock()
 	buns.guard.stats.damage(1000.0)
+	# The Midnight: Oren on his feet, Tetch beaten, the cabinet picked, the
+	# wall emptied, and a dose of Glim inside you.
+	for flag: String in ["den_saved", "den_beaten", "den_hollow", "den_picked"]:
+		DialogueState.set_flag(flag)
+	var den := DrugDen.find(self)
+	den.cabinet.locked = false
+	den.cabinet.picked = true
+	den.hollow.searched = true
+	den.hollow.contents.clear()
+	player.stats.add_boost("glim", Items.DEFS["glim"]["boost"])
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1
@@ -196,6 +207,7 @@ func _check_world(main: Node) -> void:
 	var guard := get_nodes_in_group("sleep_pod_guard")[0] as Thug
 	_check(not guard.visible, "the pod guard's been carted off")
 	_check(PodMaintenance.find(self).rats_alive() == 0, "the rats are dead")
+	_check(not PodMaintenance.find(self).rats[0].visible and PodMaintenance.find(self).rats[1].visible, "one's wasted away, the other's still lying there")
 	_check(main.get_node("Megablock/KingsStair").is_open(), "the toll gate's open")
 	_check(SleepPods.find(self).rented.status == SleepPod.Status.YOURS, "the pod's still yours")
 	var events := main.get_node("Megablock/AtriumEvents") as AtriumEvents
@@ -215,6 +227,10 @@ func _check_world(main: Node) -> void:
 	_check(not buns.hours.is_open and buns.back_door.is_open() and not buns.keeper.visible, "Fuku-Man's shut and its kitchen door's open")
 	_check(int(buns.cold_store.contents["rice_ball"]) == 6 and int(Traders.stock("buns")["rice_ball"]) == 6 and DialogueState.has_flag("food_tonight"), "and Fukuda's four rice balls short")
 	_check(buns.guard.state == Thug.State.DOWN and buns.guard.visible and DialogueState.has_flag("food_tetsu_dead"), "and Tetsu's still dead")
+	var den := DrugDen.find(self)
+	_check(den.patient.recovered and den.minder.is_beaten and not DialogueState.has_flag("den_hostile"), "in the Midnight Oren's up and Tetch has had enough")
+	_check(not den.cabinet.locked and den.hollow.contents.is_empty(), "the cabinet's still open and the wall's still empty")
+	_check(player.stats.boosts.has("glim") and DialogueState.has_flag("den_high"), "and the Glim's still working")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 

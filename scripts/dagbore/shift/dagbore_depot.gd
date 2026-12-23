@@ -245,6 +245,7 @@ func _build_headframe() -> void:
 		batch.box(dark, Vector3(0.1, 1.05, 3.4), _at(s * 1.75, 0.52, CAGE_AT.z + 3.6))
 	batch.box(steel, Vector3(5.4, 0.4, 0.4), _at(0.0, 5.6, CAGE_AT.z + 1.7), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(4.6, 0.5, 0.42), _at(0.0, 3.35, CAGE_AT.z + 1.72), false)
+	batch.bevel_box(dark, Vector3(5.3, 1.0, 0.1), _at(0.0, 4.35, CAGE_AT.z + 1.94), 0.03, false)
 	batch.box(MegablockKit.concrete(), Vector3(9.0, HEIGHT, 0.3), _at(0.0, HEIGHT / 2.0, CAGE_AT.z - 2.0))
 	batch.rod(dark, 0.05, Vector3(0.0, 3.6, CAGE_AT.z), Vector3(0.0, HEIGHT - 1.2, CAGE_AT.z))
 	batch.build(self, "Headframe")
@@ -263,7 +264,7 @@ func _build_headframe() -> void:
 	spokes.cylinder(dark, 0.2, 0.3, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO), true, false, 14)
 	spokes.build(wheel, "Wheel")
 	build_cage(self, CAGE_AT, false, 3.2)
-	_sign("DEEP SHAFT 7", Vector3(0.0, 4.35, CAGE_AT.z + 2.1), 0.0, 116)
+	_sign("DEEP SHAFT 7", Vector3(0.0, 4.35, CAGE_AT.z + 2.0), 0.0, 116)
 	var out := DagboreShift.shifts()
 	FurnitureKit.wall_screen(self, Vector3(-7.4, 3.2, -DEPTH + 0.06), 0.0, Vector2(4.6, 2.3), Color(1.0, 0.6, 0.22),
 		"DEEP SHAFT 7      DOWN   UP\nCREW 38 ........... 40   36\nCREW 39 ........... 40   31\nCREW 40 ........... 40   28\nCREW 41 ........... 40   --\nCREW %d ........... 01   %s" % [42 + out, "--"], 0.0032)
@@ -317,7 +318,7 @@ func _build_muster() -> void:
 	for i in 3:
 		FurnitureKit.bench(self, Vector3(5.4, 0.0, -12.0 - i * 2.4), 0.0, 2.6)
 	FurnitureKit.locker_bank(self, Vector3(HALF - 0.35, 0.0, -10.0), -90.0, 3, Color(0.42, 0.32, 0.2), 401)
-	FurnitureKit.locker_bank(self, Vector3(HALF - 0.35, 0.0, -16.0), -90.0, 3, Color(0.42, 0.32, 0.2), 404)
+	FurnitureKit.locker_bank(self, Vector3(HALF - 0.35, 0.0, -14.2), -90.0, 3, Color(0.42, 0.32, 0.2), 404)
 	MegablockKit.crate(self, Vector3(9.6, 0.0, -2.2), 10.0)
 	MegablockKit.crate(self, Vector3(8.2, 0.0, -1.8), -14.0)
 	MegablockKit.crate(self, Vector3(9.1, 1.0, -2.0), 35.0)

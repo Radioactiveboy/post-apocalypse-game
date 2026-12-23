@@ -342,6 +342,33 @@ knows you did it he never serves you again.
 
     godot --headless --path . --script res://tools/food/check.gd      # or with shots=, see the script
 
+## The Midnight
+
+真夜中, a squat in the old free clinic behind Arata Denki, across the service
+corridor and through the pump room (`scripts/den/drug_den.gd`, `DrugDen`). In
+there you can:
+
+- Trade with Mama Suda ("den" in `Traders`), who pays well for medicine and
+  sells Glim. Have one there or carry it off:
+  90 seconds of hits hurting less and a very odd-looking world (`Glimmer`,
+  `shaders/glimmer.gdshader`), then a minute's comedown, short of breath and
+  thirsty. Two at once costs 35 health, but never the last of it.
+- Bring Oren round with a first aid kit, Moramend or a renewal serum, and
+  Suda gives you the key to the medicae cabinet. Or go through his pockets.
+- Pick the cabinet, or skim the still, and hope nobody's looking. Tetch
+  (`DenMinder`) comes for thieves, but not past the doors, and gives up before
+  it kills him. It's forgotten when curfew lifts.
+- Smash the still. They're gone for good by the time you come back.
+- Sleep four hours on the spare mattress (`DenSleep`), for nothing: half what
+  a pod mends, and your pockets may be lighter unless you're trusted.
+- Talk to Halo on the sofa while you've had some Glim. She knows something
+  about the wall (`DenHollow`).
+
+What lasts is all `DialogueState` flags, listed at the top of `drug_den.gd`.
+What they say is in `den_lines.gd`.
+
+    godot --headless --path . --script res://tools/den/check.gd      # or with shots=, see the script
+
 ## Crake's Sleep Pods
 
 A small shop on the north concourse (`scripts/sleep_pods/sleep_pods.gd`,
@@ -351,7 +378,7 @@ he gives you one of the pods that's free at the time (more by day, fewer at
 night); its lamp turns blue. Get into it (`PodSleep`) and choose how long to
 sleep, 1 to 12 hours. The panel shows when you'd wake and what it does: eight
 hours mends you completely, the clock runs on (`HiveClock.sleep()`), and you
-wake hungrier and thirstier. You can't sleep with someone after you, and
+wake a little hungrier and thirstier. You can't sleep with someone after you, and
 climbing out without sleeping keeps the pod yours.
 
 Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Press E
@@ -375,7 +402,8 @@ springs, and darts off again, and two of them take turns. Your punches and
 weapon swings go after them: you bend down (`Stoop`), turn with the rat and
 step in on it until the blow lands (`LOW_TARGET` and the `LOW_` numbers in
 `Fists`), and their bites don't break off your swing. The fur is shells
-drawn by a shader, fewer of them on the web. The model and sounds are made by
+drawn by a shader, fewer of them on the web. A dead one lies there for 20
+seconds, then slowly wastes away. The model and sounds are made by
 scripts:
 
 ```sh
@@ -648,7 +676,11 @@ F9 starts the next one. The sounds are made by `tools/audio/event_sounds.py`;
 
 ## Survival basics
 
-Food and water run down over time (water faster). At zero they drain health;
+Food and water run down with the hive's clock: from full, food lasts five
+game days and water three. At zero they drain health, slowly: about a day to
+starve, half a day to die of thirst. Hard work brings them on faster:
+sprinting, fighting, Kronos and a shift down the shaft
+(`scripts/survival/survival_stats.gd`). With both
 kept above 60%, health slowly comes back. Sprinting and jumping cost stamina,
 and running it dry leaves you winded until it recovers a little. Cans, water
 bottles, first aid kits and scrap are scattered around the spawn.
@@ -680,6 +712,13 @@ echo by `tools/audio/pa_announcements.py`; edit `LINES` there and re-run to
 change them (the script's header says how to get the voice). The voice model
 is trained on [LibriTTS](https://www.openslr.org/60/) (CC BY 4.0, Zen et al.
 2019, from LibriVox recordings), so credit it if the game ships.
+
+## The noodle stall
+
+Ozzo's counter in the atrium (`scripts/world/megablock/noodle_stall.gd`,
+`NoodleStall`) is a ramen yatai: a tiled roof with upswept corners, red
+lacquered posts, paper lanterns, banners, a split curtain and "ramen" in neon
+on the ridge. He takes the curtain in when his shutters come down at curfew.
 
 ## People and dialogue
 
