@@ -68,9 +68,9 @@ func _init() -> void:
 	voice_pitch = 0.76
 	look = {
 		"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "toigo_ankle_boots_male"],
-		"hair": Color(0.2, 0.18, 0.17), "top": Color(0.95, 0.92, 0.85), "legs": Color(0.4, 0.4, 0.46),
+		"hair": Color(0.2, 0.18, 0.17), "top": Color(0.5, 0.47, 0.38), "legs": Color(0.4, 0.4, 0.46),
 		"height": 1.05, "build": 1.24,
-		"gear": [["headband", Color(0.7, 0.1, 0.07)], ["apron", Color(0.2, 0.26, 0.4)]],
+		"gear": [["headband", Color(0.32, 0.05, 0.04)], ["apron", Color(0.12, 0.14, 0.18)]],
 		"face": NpcCast.face_for({"seed": 26, "race": "asian", "age": 0.25}),
 	}
 	ambush_lines = ["That's my uncle's!", "Put it BACK!", "Not the till!"]

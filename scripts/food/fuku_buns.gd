@@ -1,7 +1,7 @@
 class_name FukuBuns
 extends Node3D
 ## Fuku-Man (福まん), Haru Fukuda's steamed bun shop: a street kitchen under a
-## striped awning, in what used to be STIMS, between Arata Denki and the empty
+## rotting awning, in what used to be STIMS, between Arata Denki and the empty
 ## unit. Buns, rice balls, skewers and barley tea over the counter (Traders,
 ## "buns"), fresh every morning. Built like the other single units (the node
 ## on the front line, centred, concourse toward -Z, the unit running back to
@@ -54,6 +54,10 @@ const AWNING_LOW := 3.05
 const AWNING_REACH := 2.2
 const AWNING_WIDTH := 7.7
 const STRIPES := 11
+## Holes in the awning (stripe, and which sixth of the way down), and the
+## stripes that have lost their edging.
+const TEARS: Array[Vector2i] = [Vector2i(2, 4), Vector2i(2, 5), Vector2i(3, 4), Vector2i(7, 2), Vector2i(7, 3), Vector2i(9, 5)]
+const BARE: Array[int] = [2, 3, 9]
 const COUNTER_Z := 4.2
 const COUNTER_HEIGHT := 1.02
 ## Bottom of the lattice over the counter: nobody gets over with this above.
@@ -81,11 +85,13 @@ const STICK_UP_KARMA := -8
 const OFFERING_KARMA := -4
 const KILLED_KARMA := -12
 
-const RED := Color(0.62, 0.07, 0.045)
-const CREAM := Color(0.86, 0.79, 0.62)
-const GOLD := Color(1.0, 0.7, 0.24)
-const WARM := Color(1.0, 0.66, 0.36)
-const BAMBOO := Color(0.66, 0.48, 0.26)
+const RED := Color(0.34, 0.04, 0.03)
+const CREAM := Color(0.5, 0.45, 0.32)
+const GOLD := Color(1.0, 0.55, 0.16)
+const WARM := Color(1.0, 0.58, 0.28)
+## The tubes: cheap, cold and failing.
+const SICKLY := Color(0.62, 0.95, 0.66)
+const BAMBOO := Color(0.46, 0.33, 0.17)
 
 @export var frontage_height := Megablock.CEILING
 
@@ -149,7 +155,7 @@ func _ready() -> void:
 	_rng.seed = 2929
 	_concrete = MegablockKit.concrete()
 	_dark = MegablockKit.metal_panel(Color(0.17, 0.17, 0.18))
-	_timber = BoozerKit.wood(Color(0.95, 0.66, 0.46))
+	_timber = BoozerKit.wood(Color(0.62, 0.48, 0.38), 0.8)
 	# First, so it's one of the lamps that light the back wall there.
 	_lamp("BackDoorLamp", Vector3(BACK_DOOR_X + 0.5, 2.5, DEPTH + BACK_WALL + 0.8), WARM, 2.0, 5.0)
 	# In parts, since the web renderer only lights each mesh with the nearest
@@ -159,6 +165,7 @@ func _ready() -> void:
 		(part[1] as Callable).call(batch)
 		batch.build(self, part[0])
 	_build_signs()
+	FukuGrime.dress_front(self)
 	_build_lights()
 	_build_back_door()
 	_build_stashes()
@@ -436,12 +443,12 @@ func _build_frontage(batch: MeshBatch) -> void:
 	batch.box(_timber, Vector3(DOOR.y - DOOR.x + 0.1, 0.12, FRONT_WALL + 0.1), Transform3D(Basis.IDENTITY, Vector3((DOOR.x + DOOR.y) / 2.0, DOOR_HEIGHT, z)), false)
 	# The signboard over the awning: a slab of dark timber, framed in red, lit from below.
 	batch.bevel_box(BoozerKit.wood(Color(0.32, 0.2, 0.14)), Vector3(6.3, 1.3, 0.16), Transform3D(Basis.IDENTITY, Vector3(-0.1, 4.75, -0.2)), 0.02, false)
-	var trim := FurnitureKit.paint(RED)
+	var trim := FukuGrime.dirty(RED)
 	for y: float in [4.08, 5.42]:
 		batch.bevel_box(trim, Vector3(6.6, 0.12, 0.26), Transform3D(Basis.IDENTITY, Vector3(-0.1, y, -0.2)), 0.02, false)
 	for sx: float in [-3.3, 3.1]:
 		batch.bevel_box(trim, Vector3(0.12, 1.4, 0.26), Transform3D(Basis.IDENTITY, Vector3(sx, 4.75, -0.2)), 0.02, false)
-	batch.box(MegablockKit.glow(GOLD, 2.4), Vector3(5.9, 0.03, 0.03), Transform3D(Basis.IDENTITY, Vector3(-0.1, 4.17, -0.34)), false)
+	batch.box(MegablockKit.glow(GOLD, 1.4), Vector3(2.6, 0.03, 0.03), Transform3D(Basis.IDENTITY, Vector3(1.5, 4.17, -0.34)), false)
 	# A little tiled roof along the top of it, turned up at the ends.
 	var tile := MegablockKit.flat(Color(0.09, 0.13, 0.13), 0.35, 0.2)
 	for i in 34:
@@ -452,7 +459,7 @@ func _build_frontage(batch: MeshBatch) -> void:
 	# The sign that sticks out, for people coming along the concourse.
 	batch.bevel_box(_dark, Vector3(0.2, 2.1, 0.96), Transform3D(Basis.IDENTITY, Vector3(3.72, 5.0, -0.85)), 0.02, false)
 	for side: float in [-1.0, 1.0]:
-		batch.box(BoozerKit.lit_paper(Color(1.0, 0.86, 0.62), 0.75), Vector3(0.01, 1.96, 0.82), Transform3D(Basis.IDENTITY, Vector3(3.72 + side * 0.105, 5.0, -0.85)), false)
+		batch.box(BoozerKit.lit_paper(Color(0.72, 0.62, 0.3), 0.32), Vector3(0.01, 1.96, 0.82), Transform3D(Basis.IDENTITY, Vector3(3.72 + side * 0.105, 5.0, -0.85)), false)
 	for y: float in [4.3, 5.7]:
 		batch.rod(FurnitureKit.black_iron(), 0.03, Vector3(3.72, y, 0.0), Vector3(3.72, y, -0.4))
 
@@ -460,8 +467,8 @@ func _build_frontage(batch: MeshBatch) -> void:
 ## Red and cream canvas on iron arms, sagging a little between its bars,
 ## with a scalloped edge.
 func _build_awning(batch: MeshBatch) -> void:
-	var cloths: Array[Material] = [FurnitureKit.cloth(RED), FurnitureKit.cloth(CREAM)]
-	var iron := FurnitureKit.black_iron()
+	var cloths: Array[Material] = [FukuGrime.dirty(RED, 1.0), FukuGrime.dirty(CREAM, 1.0)]
+	var iron := MegablockKit.rusted_metal()
 	var wide := AWNING_WIDTH / STRIPES
 	var left := -AWNING_WIDTH / 2.0
 	var bays := 6
@@ -470,11 +477,16 @@ func _build_awning(batch: MeshBatch) -> void:
 		var x1 := x0 + wide
 		var cloth := cloths[i % 2]
 		for b in bays:
+			if TEARS.has(Vector2i(i, b)):
+				_rag(batch, cloth, x0, x1, float(b) / bays)
+				continue
 			var a := _awning_at(float(b) / bays)
 			var c := _awning_at(float(b + 1) / bays)
 			var corners: Array[Vector3] = [Vector3(x0, a.x, a.y), Vector3(x1, a.x, a.y), Vector3(x1, c.x, c.y), Vector3(x0, c.x, c.y)]
 			batch.triangle(cloth, corners[0], corners[1], corners[2], Transform3D.IDENTITY)
 			batch.triangle(cloth, corners[0], corners[2], corners[3], Transform3D.IDENTITY)
+		if i in BARE:
+			continue
 		# The valance: a straight drop, then a half-round.
 		var edge := -AWNING_REACH - 0.01
 		var drop := AWNING_LOW - 0.2
@@ -485,25 +497,47 @@ func _build_awning(batch: MeshBatch) -> void:
 			var a0 := PI * s / 8.0
 			var a1 := PI * (s + 1) / 8.0
 			batch.triangle(cloth, mid, mid + Vector3(cos(a0) * wide / 2.0, -sin(a0) * 0.2, 0.0), mid + Vector3(cos(a1) * wide / 2.0, -sin(a1) * 0.2, 0.0), Transform3D.IDENTITY)
+	# Tarpaulin tied over the worst of it.
+	var tarp := FukuGrime.dirty(Color(0.07, 0.13, 0.17), 0.45)
+	for patch: Array in [[-2.9, -1.55, 0.3, 0.72, 0.06], [1.9, 2.75, 0.02, 0.45, -0.05]]:
+		var high := _awning_at(patch[2])
+		var low := _awning_at(patch[3])
+		var skew: float = patch[4]
+		var corners: Array[Vector3] = [Vector3(patch[0], high.x + 0.025, high.y), Vector3(patch[1], high.x + 0.025, high.y - skew), Vector3(patch[1] + skew, low.x + 0.03, low.y), Vector3(patch[0] + skew, low.x + 0.03, low.y - skew)]
+		batch.triangle(tarp, corners[0], corners[1], corners[2], Transform3D.IDENTITY)
+		batch.triangle(tarp, corners[0], corners[2], corners[3], Transform3D.IDENTITY)
 	for x: float in [left, -1.4, 1.4, -left]:
 		batch.rod(iron, 0.028, Vector3(x, AWNING_HIGH, 0.0), Vector3(x, AWNING_LOW, -AWNING_REACH))
 		batch.rod(iron, 0.022, Vector3(x, 3.22, 0.0), Vector3(x, lerpf(AWNING_HIGH, AWNING_LOW, 0.6), -AWNING_REACH * 0.6))
 	batch.rod(iron, 0.032, Vector3(left, AWNING_LOW, -AWNING_REACH), Vector3(-left, AWNING_LOW, -AWNING_REACH), true)
 
 
+## What's left of the canvas round a hole: strips hanging off the top edge.
+func _rag(batch: MeshBatch, cloth: Material, x0: float, x1: float, t: float) -> void:
+	var top := _awning_at(t)
+	for k in 4:
+		var a := lerpf(x0, x1, k / 4.0)
+		var b := lerpf(x0, x1, (k + 1) / 4.0)
+		var fall := _rng.randf_range(0.1, 0.34)
+		batch.triangle(cloth, Vector3(a, top.x, top.y), Vector3(b, top.x, top.y), Vector3(lerpf(a, b, _rng.randf()), top.x - fall, top.y - 0.08), Transform3D.IDENTITY)
+
+
 ## (height, z) of the canvas, 0 at the wall to 1 at the front bar.
 func _awning_at(t: float) -> Vector2:
-	return Vector2(lerpf(AWNING_HIGH, AWNING_LOW, t) - 0.07 * sin(PI * t), -AWNING_REACH * t)
+	return Vector2(lerpf(AWNING_HIGH, AWNING_LOW, t) - 0.13 * sin(PI * t), -AWNING_REACH * t)
 
 
 ## Inside the street hatch: a bench with the steamers on it, and today's
 ## tray. Also the boards under it, out where the awning's lamps catch them.
 func _build_hatch(batch: MeshBatch) -> void:
-	var boards: Array[Material] = [BoozerKit.wood(Color(1.25, 0.32, 0.2)), BoozerKit.wood(Color(1.05, 0.26, 0.16))]
+	var boards: Array[Material] = [BoozerKit.wood(Color(0.72, 0.22, 0.16), 0.85), FukuGrime.dirty(Color(0.16, 0.05, 0.04), 0.85), BoozerKit.wood(Color(0.5, 0.42, 0.36), 0.9)]
 	var x := -3.55
 	var k := 0
 	while x < DOOR.x - 0.1:
-		batch.box(boards[k % 2], Vector3(0.17, 0.92, 0.03), Transform3D(Basis.IDENTITY, Vector3(x + 0.09, 0.47, -0.015)), false)
+		# Some split off short, some hanging by a nail, one or two gone.
+		if k not in [5, 17]:
+			var tall := _rng.randf_range(0.7, 0.86) if k % 4 == 1 else 0.92
+			batch.box(boards[2 if k % 7 == 3 else k % 2], Vector3(0.17, tall, 0.03), Transform3D(Basis(Vector3.BACK, 0.07 if k == 11 else _rng.randf_range(-0.008, 0.008)), Vector3(x + 0.09, 0.93 - tall / 2.0, -0.015)), false)
 		x += 0.18
 		k += 1
 	var mid := (HATCH.x + HATCH.y) / 2.0
@@ -521,6 +555,13 @@ func _build_hatch(batch: MeshBatch) -> void:
 	batch.box(MegablockKit.glow(Color(1.0, 0.3, 0.06), 1.8), Vector3(0.55, 0.01, 0.27), Transform3D(Basis.IDENTITY, Vector3(-0.98, y + 0.122, z - 0.04)), false)
 	for i in 6:
 		_skewer(batch, Vector3(-1.23 + i * 0.1, y + 0.155, z - 0.05))
+	# A grille welded over half of it, after the last time.
+	for i in 7:
+		var gx := HATCH.x + 0.12 + i * 0.27
+		batch.rod(MegablockKit.rusted_metal(), 0.012, Vector3(gx, HATCH_Y.x, 0.07), Vector3(gx, HATCH_Y.y, 0.07))
+	for gy: float in [1.35, 2.2]:
+		batch.rod(MegablockKit.rusted_metal(), 0.014, Vector3(HATCH.x, gy, 0.08), Vector3(-1.45, gy, 0.08))
+	FukuGrime.hang_meat(batch, Vector3(-1.3, 2.44, 0.3), Vector3(1.3, 2.44, 0.3), 9, _rng)
 	# Bottles and a crock at the end.
 	batch.cylinder(FurnitureKit.paint(Color(0.24, 0.13, 0.08)), 0.13, 0.28, Transform3D(Basis.IDENTITY, Vector3(1.05, y + 0.14, z)))
 	batch.cylinder(BoozerKit.wood(), 0.14, 0.03, Transform3D(Basis.IDENTITY, Vector3(1.05, y + 0.295, z)))
@@ -529,7 +570,7 @@ func _build_hatch(batch: MeshBatch) -> void:
 ## A stack of `count` bamboo steamers `radius` across, with a lid, or with
 ## `open` the buns showing in the top one.
 func _steamers(batch: MeshBatch, foot: Vector3, radius: float, count: int, open := false) -> void:
-	var cane := MegablockKit.flat(BAMBOO, 0.75)
+	var cane := FukuGrime.dirty(BAMBOO)
 	var hoop := MegablockKit.flat(BAMBOO.darkened(0.45), 0.75)
 	var tall := 0.13
 	for i in count:
@@ -561,7 +602,7 @@ func _bun(at: Vector3, radius: float, glowing := false) -> MeshInstance3D:
 		profile.append(Vector2(0.09, 1.24))
 		profile.append(Vector2(0.0, 1.26))
 		_bun_mesh = ArrayMesh.new()
-		BoozerKit._lathe(_bun_mesh, MegablockKit.flat(Color(0.9, 0.86, 0.76), 0.55), profile, 18)
+		BoozerKit._lathe(_bun_mesh, MegablockKit.flat(Color(0.52, 0.48, 0.37), 0.6), profile, 18)
 	var bun := MeshInstance3D.new()
 	bun.name = "Bun"
 	bun.mesh = _bun_mesh
@@ -569,7 +610,7 @@ func _bun(at: Vector3, radius: float, glowing := false) -> MeshInstance3D:
 	bun.scale = Vector3.ONE * radius
 	bun.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if glowing:
-		bun.material_override = BoozerKit.lit_paper(Color(1.0, 0.88, 0.7), 0.55)
+		bun.material_override = FukuGrime.dirty(Color(0.62, 0.55, 0.4))
 	add_child(bun, true)
 	return bun
 
@@ -586,15 +627,17 @@ func _build_shell(batch: MeshBatch) -> void:
 	batch.box(_concrete, Vector3(SIDE_WALL, frontage_height, DEPTH - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(-WIDTH / 2.0 + SIDE_WALL / 2.0, frontage_height / 2.0, mid_z)))
 	batch.box(_concrete, Vector3(WIDTH, 0.3, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, INSIDE_HEIGHT + 0.15, DEPTH / 2.0)), false)
 	# Red quarry tile in front, wet-look grey behind.
-	var tiles: Array[Material] = [MegablockKit.flat(Color(0.3, 0.1, 0.065), 0.45), MegablockKit.flat(Color(0.25, 0.085, 0.055), 0.5), MegablockKit.flat(Color(0.34, 0.125, 0.08), 0.5)]
+	var tiles: Array[Material] = [FukuGrime.dirty(Color(0.2, 0.09, 0.065), 0.4), FukuGrime.dirty(Color(0.14, 0.075, 0.06), 0.45), FukuGrime.dirty(Color(0.24, 0.12, 0.085), 0.4)]
 	batch.box(MegablockKit.flat(Color(0.09, 0.075, 0.065), 0.9), Vector3(WIDTH - SIDE_WALL, 0.012, COUNTER_Z - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(SIDE_WALL / 2.0, 0.003, (COUNTER_Z + FRONT_WALL) / 2.0)), false)
 	for i in 19:
 		for j in 9:
+			if _rng.randf() < 0.06:
+				continue  # Gone, down to the screed.
 			batch.box(tiles[_rng.randi() % 3], Vector3(0.392, 0.02, 0.405), Transform3D(Basis.IDENTITY, Vector3(-inner + 0.205 + i * 0.405, 0.004, FRONT_WALL + 0.21 + j * 0.418)), false)
-	batch.box(BoozerKit.tiles(Color(0.36, 0.4, 0.38), 0.35), Vector3(WIDTH - SIDE_WALL, 0.02, DEPTH - COUNTER_Z), Transform3D(Basis.IDENTITY, Vector3(SIDE_WALL / 2.0, 0.005, (DEPTH + COUNTER_Z) / 2.0)), false)
-	# Boards to waist height round the shop and cream above; white tile in the kitchen.
-	var plaster := MegablockKit.flat(Color(0.58, 0.47, 0.32), 0.9)
-	var white := BoozerKit.tiles(Color(0.72, 0.72, 0.66), 0.3)
+	batch.box(BoozerKit.tiles(Color(0.17, 0.19, 0.16), 0.3), Vector3(WIDTH - SIDE_WALL, 0.02, DEPTH - COUNTER_Z), Transform3D(Basis.IDENTITY, Vector3(SIDE_WALL / 2.0, 0.005, (DEPTH + COUNTER_Z) / 2.0)), false)
+	# Boards to waist height round the shop and nicotine above; what was white tile in the kitchen.
+	var plaster := FukuGrime.dirty(Color(0.33, 0.31, 0.2), 0.9)
+	var white := BoozerKit.tiles(Color(0.34, 0.37, 0.28), 0.35)
 	for side: float in [-1.0, 1.0]:
 		var wall := -inner if side < 0.0 else WIDTH / 2.0
 		var run := COUNTER_Z - FRONT_WALL
@@ -604,6 +647,7 @@ func _build_shell(batch: MeshBatch) -> void:
 		batch.box(BoozerKit.wood(Color(0.4, 0.25, 0.17)), Vector3(0.07, 0.06, run), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.035, 1.12, z)), false)
 		batch.box(white, Vector3(0.02, 2.0, DEPTH - COUNTER_Z), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.01, 1.0, (DEPTH + COUNTER_Z) / 2.0)), false)
 	batch.box(white, Vector3(5.3, 2.0, 0.02), Transform3D(Basis.IDENTITY, Vector3(1.35, 1.0, DEPTH - 0.01)), false)
+	FukuGrime.dress_inside(self, -inner, WIDTH / 2.0, DEPTH, COUNTER_Z)
 	# Beams.
 	for bz: float in [1.3, 2.8]:
 		batch.box(BoozerKit.wood(Color(0.36, 0.23, 0.16)), Vector3(WIDTH - SIDE_WALL, 0.2, 0.16), Transform3D(Basis.IDENTITY, Vector3(SIDE_WALL / 2.0, 3.6, bz)), false)
@@ -631,7 +675,7 @@ func _build_back_wall(batch: MeshBatch) -> void:
 
 ## Two little tables under the hatch, bowls still on one of them.
 func _build_tables(batch: MeshBatch) -> void:
-	var wood := BoozerKit.wood(Color(1.3, 0.92, 0.62))
+	var wood := BoozerKit.wood(Color(0.72, 0.56, 0.42), 0.6)
 	for x: float in [-2.55, -0.35]:
 		var at := Vector3(x, 0.0, 2.15)
 		batch.bevel_box(wood, Vector3(0.95, 0.05, 0.7), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.72, 0.0)), 0.012, false)
@@ -646,7 +690,7 @@ func _build_tables(batch: MeshBatch) -> void:
 		batch.cylinder(MegablockKit.flat(Color(0.05, 0.02, 0.015), 0.1), 0.026, 0.1, Transform3D(Basis.IDENTITY, at + Vector3(0.2, 0.795, -0.24)))
 		for sx: float in [-0.75, 0.75]:
 			var seat := at + Vector3(sx, 0.0, 0.0)
-			batch.cylinder(FurnitureKit.vinyl(RED), 0.17, 0.06, Transform3D(Basis.IDENTITY, seat + Vector3(0.0, 0.45, 0.0)))
+			batch.cylinder(FukuGrime.dirty([RED, Color(0.1, 0.13, 0.11)][int(sx > 0.0)], 0.5), 0.17, 0.06, Transform3D(Basis.IDENTITY, seat + Vector3(0.0, 0.45, 0.0)))
 			batch.cylinder(FurnitureKit.gunmetal(), 0.03, 0.42, Transform3D(Basis.IDENTITY, seat + Vector3(0.0, 0.21, 0.0)))
 			batch.cylinder(FurnitureKit.gunmetal(), 0.14, 0.02, Transform3D(Basis.IDENTITY, seat + Vector3(0.0, 0.01, 0.0)))
 			batch.add_solid(Vector3(0.3, 0.48, 0.3), Transform3D(Basis.IDENTITY, seat + Vector3(0.0, 0.24, 0.0)))
@@ -658,7 +702,7 @@ func _build_tables(batch: MeshBatch) -> void:
 
 func _bowl(batch: MeshBatch, at: Vector3) -> void:
 	batch.cylinder(FurnitureKit.paint(Color(0.12, 0.2, 0.34)), 0.045, 0.02, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.01, 0.0)))
-	batch.cylinder(FurnitureKit.paint(Color(0.75, 0.73, 0.66)), 0.085, 0.055, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.045, 0.0)))
+	batch.cylinder(FukuGrime.dirty(Color(0.45, 0.43, 0.35)), 0.085, 0.055, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.045, 0.0)))
 	batch.cylinder(MegablockKit.flat(Color(0.3, 0.15, 0.05), 0.15), 0.075, 0.002, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.074, 0.0)))
 
 
@@ -669,13 +713,13 @@ func _build_counter(batch: MeshBatch) -> void:
 	var right := WIDTH / 2.0
 	var width := right - left
 	var cx := (left + right) / 2.0
-	batch.box(BoozerKit.wood(Color(1.1, 0.3, 0.19)), Vector3(width, COUNTER_HEIGHT - 0.06, 0.55), Transform3D(Basis.IDENTITY, Vector3(cx, (COUNTER_HEIGHT - 0.06) / 2.0, COUNTER_Z)))
-	batch.bevel_box(BoozerKit.wood(Color(1.25, 0.9, 0.6)), Vector3(width, 0.06, 0.74), Transform3D(Basis.IDENTITY, Vector3(cx, COUNTER_HEIGHT - 0.03, COUNTER_Z)), 0.012, false)
+	batch.box(BoozerKit.wood(Color(0.55, 0.2, 0.15), 0.8), Vector3(width, COUNTER_HEIGHT - 0.06, 0.55), Transform3D(Basis.IDENTITY, Vector3(cx, (COUNTER_HEIGHT - 0.06) / 2.0, COUNTER_Z)))
+	batch.bevel_box(BoozerKit.wood(Color(0.75, 0.58, 0.44), 0.4), Vector3(width, 0.06, 0.74), Transform3D(Basis.IDENTITY, Vector3(cx, COUNTER_HEIGHT - 0.03, COUNTER_Z)), 0.012, false)
 	for i in 16:
 		batch.box(_timber, Vector3(0.05, 0.8, 0.03), Transform3D(Basis.IDENTITY, Vector3(left + 0.25 + i * 0.48, 0.48, COUNTER_Z - 0.29)), false)
 	var over := INSIDE_HEIGHT - LATTICE_Y
 	batch.box(BoozerKit.wood(Color(0.3, 0.19, 0.13)), Vector3(width, over, 0.14), Transform3D(Basis.IDENTITY, Vector3(cx, LATTICE_Y + over / 2.0, COUNTER_Z)))
-	BoozerKit.lattice(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(cx, 3.35, COUNTER_Z - 0.08)), Vector2(width - 0.3, 0.75), Color(1.0, 0.68, 0.36), _timber, 5)
+	BoozerKit.lattice(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(cx, 3.35, COUNTER_Z - 0.08)), Vector2(width - 0.3, 0.75), Color(0.5, 0.42, 0.2), _timber, 5)
 	batch.box(BoozerKit.wood(Color(0.62, 0.42, 0.3)), Vector3(width, 0.1, 0.24), Transform3D(Basis.IDENTITY, Vector3(cx, LATTICE_Y, COUNTER_Z)), false)
 	# On it: steamers, a glass case of rice balls, the tea urn and the cat.
 	_steamers(batch, Vector3(-3.15, COUNTER_HEIGHT, COUNTER_Z - 0.03), 0.28, 5)
@@ -698,13 +742,13 @@ func _build_counter(batch: MeshBatch) -> void:
 
 func _rice_ball(batch: MeshBatch, at: Vector3) -> void:
 	var outline := PackedVector2Array([Vector2(-0.05, 0.012), Vector2(-0.038, 0.0), Vector2(0.038, 0.0), Vector2(0.05, 0.012), Vector2(0.012, 0.086), Vector2(-0.012, 0.086)])
-	batch.prism(MegablockKit.flat(Color(0.88, 0.86, 0.78), 0.7), outline, 0.045, Transform3D(Basis.IDENTITY, at), false)
+	batch.prism(MegablockKit.flat(Color(0.55, 0.53, 0.44), 0.7), outline, 0.045, Transform3D(Basis.IDENTITY, at), false)
 	batch.box(MegablockKit.flat(Color(0.02, 0.045, 0.03), 0.5), Vector3(0.036, 0.04, 0.05), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.019, 0.0)), false)
 
 
 ## A beckoning cat, one paw up, a coin in the other. Faces the customers.
 func _lucky_cat(batch: MeshBatch, at: Vector3) -> void:
-	var fur := MegablockKit.flat(Color(0.9, 0.87, 0.8), 0.25)
+	var fur := MegablockKit.flat(Color(0.46, 0.41, 0.31), 0.35)
 	var red := FurnitureKit.paint(RED)
 	var ink := MegablockKit.flat(Color(0.03, 0.03, 0.03), 0.3)
 	var mesh := ArrayMesh.new()
@@ -750,12 +794,12 @@ func _build_kitchen(batch: MeshBatch) -> void:
 		batch.rod(FurnitureKit.bright_metal(), 0.014, cold + Vector3(-0.44, 0.85, dz * 0.2), cold + Vector3(-0.44, 1.35, dz * 0.2), true)
 	batch.box(MegablockKit.glow(Color(0.35, 0.85, 1.0), 2.2), Vector3(0.01, 0.04, 0.14), Transform3D(Basis.IDENTITY, cold + Vector3(-0.408, 1.8, -0.29)), false)
 	# Flour, piled against the back wall, and more for Tetsu's pillow.
-	var sacking := FurnitureKit.cloth(Color(0.55, 0.47, 0.34))
+	var sacking := FukuGrime.dirty(Color(0.4, 0.34, 0.24), 1.0)
 	for k in 5:
 		batch.bevel_box(sacking, Vector3(0.62, 0.2, 0.42), Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.12, 0.12)), Vector3(-0.35 + (0.0 if k < 3 else 0.12), 0.1 + (k % 3) * 0.19, back - 0.28 - (0.44 if k >= 3 else 0.0))), 0.07, false)
 	batch.add_solid(Vector3(0.75, 0.6, 0.9), Transform3D(Basis.IDENTITY, Vector3(-0.3, 0.3, back - 0.46)))
 	var bed := BED - BED_FEET * 0.95
-	batch.bevel_box(FurnitureKit.cloth(Color(0.24, 0.3, 0.42)), Vector3(2.15, 0.07, 0.95), Transform3D(Basis.IDENTITY, bed + Vector3(0.0, 0.035, 0.0)), 0.03, false)
+	batch.bevel_box(FukuGrime.dirty(Color(0.16, 0.2, 0.26), 1.0), Vector3(2.15, 0.07, 0.95), Transform3D(Basis.IDENTITY, bed + Vector3(0.0, 0.035, 0.0)), 0.03, false)
 	batch.bevel_box(sacking, Vector3(0.36, 0.1, 0.6), Transform3D(Basis(Vector3.UP, 0.08), bed + Vector3(1.0, 0.1, 0.0)), 0.045, false)
 	# The shrine on the left wall: a shelf, a little house, two candles, a bowl.
 	var shrine := Vector3(left + 0.2, 1.3, 5.6)
@@ -773,8 +817,11 @@ func _build_kitchen(batch: MeshBatch) -> void:
 	batch.rod(FurnitureKit.bright_metal(), 0.014, Vector3(-2.6, 2.6, COUNTER_Z + 0.2), Vector3(3.4, 2.6, COUNTER_Z + 0.2), true)
 	for k in 8:
 		var px := -2.3 + k * 0.75
+		if k in [2, 3, 6]:
+			continue
 		batch.rod(FurnitureKit.black_iron(), 0.008, Vector3(px, 2.6, COUNTER_Z + 0.2), Vector3(px, 2.32, COUNTER_Z + 0.2))
 		batch.cylinder(FurnitureKit.black_iron() if k % 2 == 0 else FurnitureKit.bright_metal(), 0.13 if k % 2 == 0 else 0.06, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(px, 2.24, COUNTER_Z + 0.2)))
+	FukuGrime.hang_meat(batch, Vector3(-1.0, 2.58, COUNTER_Z + 0.24), Vector3(0.05, 2.58, COUNTER_Z + 0.24), 4, _rng)
 	FurnitureKit.wall_shelf(self, Vector3(left, 1.75, 6.75), 90.0, 0.9, true, 63)
 
 
@@ -843,11 +890,13 @@ func _hold_open(open: bool) -> void:
 
 func _build_signs() -> void:
 	var ink := Color(0.08, 0.02, 0.015)
-	var name_sign := BoozerKit.lettering(self, "福まん", Vector3(1.3, 4.76, -0.29), 180.0, 1.0, Color(1.0, 0.8, 0.45), true)
-	name_sign.name = "ShopSign"
-	BoozerKit.lettering(self, "FUKU-MAN", Vector3(-1.8, 5.0, -0.29), 180.0, 0.36, Color(1.0, 0.35, 0.22))
-	BoozerKit.lettering(self, "LUCKY STEAMED BUNS", Vector3(-1.8, 4.66, -0.29), 180.0, 0.175, CREAM)
-	BoozerKit.lettering(self, "饅頭・おにぎり・串焼き", Vector3(-1.8, 4.4, -0.29), 180.0, 0.2, Color(1.0, 0.72, 0.4))
+	# The last tube's gone in the big one.
+	for i in 3:
+		var tube := BoozerKit.lettering(self, "福まん"[i], Vector3(2.35 - i * 1.02, 4.76, -0.31), 180.0, 1.0, [Color(1.0, 0.16, 0.08), Color(1.0, 0.16, 0.08), Color(0.13, 0.04, 0.035)][i], true)
+		tube.name = "ShopSign%d" % i
+	BoozerKit.lettering(self, "FUKU-MAN", Vector3(-1.8, 5.0, -0.29), 180.0, 0.36, Color(0.62, 0.5, 0.3))
+	BoozerKit.lettering(self, "LUCKY STEAMED BUNS", Vector3(-1.8, 4.66, -0.29), 180.0, 0.175, Color(0.34, 0.29, 0.2))
+	BoozerKit.lettering(self, "饅頭・おにぎり・串焼き", Vector3(-1.8, 4.4, -0.29), 180.0, 0.2, Color(0.4, 0.27, 0.14))
 	for side: float in [-1.0, 1.0]:
 		BoozerKit.lettering(self, "饅頭", Vector3(3.72 + side * 0.115, 5.0, -0.85), side * 90.0, 0.8, Color(0.7, 0.05, 0.03), true, true)
 	# "Freshly steamed buns", one to each red stripe of the awning.
@@ -856,7 +905,9 @@ func _build_signs() -> void:
 	for i in words.length():
 		# (Read from the front, so from +X down.)
 		var stripe := STRIPES - 1 - i * 2
-		BoozerKit.lettering(self, words[i], Vector3(-AWNING_WIDTH / 2.0 + (stripe + 0.5) * wide, AWNING_LOW - 0.17, -AWNING_REACH - 0.025), 180.0, 0.27, CREAM, true)
+		if stripe in BARE:
+			continue
+		BoozerKit.lettering(self, words[i], Vector3(-AWNING_WIDTH / 2.0 + (stripe + 0.5) * wide, AWNING_LOW - 0.17, -AWNING_REACH - 0.025), 180.0, 0.27, Color(0.42, 0.36, 0.26), true)
 	# The bun on the roof.
 	var roof := Vector3(-0.1, 6.02, -0.62)
 	var batch := MeshBatch.new()
@@ -864,33 +915,37 @@ func _build_signs() -> void:
 	batch.rod(FurnitureKit.black_iron(), 0.03, roof + Vector3(0.0, 0.02, 0.0), Vector3(-0.1, 5.7, 0.0))
 	batch.build(self, "RoofBun", false)
 	_bun(roof + Vector3(0.0, 0.3, 0.0), 0.6, true)
-	BoozerKit.lettering(self, "福", roof + Vector3(0.0, 0.58, -0.64), 180.0, 0.42, Color(0.75, 0.05, 0.03), true)
+	BoozerKit.lettering(self, "福", roof + Vector3(0.0, 0.58, -0.64), 180.0, 0.42, Color(0.3, 0.03, 0.02), true)
 	# Lanterns under the canvas, and a curtain in the doorway.
 	var hang := ["福", "ま", "ん"]
 	for i in 3:
-		BoozerKit.lantern(self, Vector3([2.6, -0.95, -3.0][i], 3.0, -1.3), 0.56, Color(1.0, 0.26, 0.12), hang[i], 180.0)
+		BoozerKit.lantern(self, Vector3([2.6, -0.95, -3.0][i], 3.0, -1.3), 0.56, Color(0.8, 0.09, 0.04) if i != 1 else Color(0.07, 0.03, 0.025), hang[i], 180.0)
 	var cloth := MeshBatch.new()
-	BoozerKit.noren(self, cloth, Transform3D(Basis(Vector3.UP, PI), Vector3((DOOR.x + DOOR.y) / 2.0, 2.52, 0.06)), Vector2(DOOR.y - DOOR.x - 0.16, 0.56), "福まん", Color(0.1, 0.15, 0.3), CREAM)
+	BoozerKit.noren(self, cloth, Transform3D(Basis(Vector3.UP, PI), Vector3((DOOR.x + DOOR.y) / 2.0, 2.52, 0.06)), Vector2(DOOR.y - DOOR.x - 0.16, 0.56), "福まん", Color(0.055, 0.075, 0.12), CREAM)
 	# Paper menus along the lattice and up the wall.
-	var tones: Array[Color] = [Color(0.86, 0.8, 0.62), Color(0.9, 0.6, 0.45), Color(0.86, 0.8, 0.62)]
+	var tones: Array[Color] = [Color(0.46, 0.4, 0.26), Color(0.42, 0.22, 0.15), Color(0.36, 0.33, 0.22)]
 	var menu: Array[String] = ["肉まん", "あんまん", "おにぎり", "串焼き", "麦茶", "福まん", "味噌汁", "本日休み"]
 	for k in 7:
 		BoozerKit.slip(self, cloth, Vector3(3.3 - k * 0.42, 2.55, COUNTER_Z - 0.09), 180.0, menu[k], tones[k % 3])
 	for k in 4:
 		BoozerKit.slip(self, cloth, Vector3(WIDTH / 2.0 - 0.04, 1.9, 1.3 + k * 0.32), -90.0, menu[(k * 2) % 6], tones[(k + 1) % 3])
 	cloth.build(self, "Paper", false)
-	BoozerKit.lettering(self, "福は内", Vector3(-1.7, 2.62, COUNTER_Z - 0.09), 180.0, 0.36, Color(1.0, 0.74, 0.4), true)
+	BoozerKit.lettering(self, "福は内", Vector3(-1.7, 2.62, COUNTER_Z - 0.09), 180.0, 0.36, Color(0.55, 0.4, 0.2), true)
 	BoozerKit.text(self, "BUN  3    RICE BALL  2    SKEWERS  5    TEA  2\nNO CREDIT.  NO STIMS.  NOT ANY MORE.", Vector3(0.2, 0.52, COUNTER_Z - 0.31), 180.0, 44, Color(0.95, 0.85, 0.62), false, 0.0019)
 	BoozerKit.lettering(self, "福まん　勝手口", Vector3(BACK_DOOR_X, 2.95, DEPTH + BACK_WALL + 0.155), 0.0, 0.17, ink)
 
 
 func _build_lights() -> void:
 	# The awning's own glow, the shop, the stove.
-	_day_lights.append(_lamp("AwningLight", Vector3(-0.8, 2.3, -1.5), Color(1.0, 0.6, 0.34), 4.0, 5.5))
-	_day_lights.append(_lamp("DoorLight", Vector3(2.7, 2.6, -1.3), Color(1.0, 0.5, 0.28), 2.4, 4.5))
-	_day_lights.append(_lamp("ShopLight", Vector3(0.6, 3.1, 2.3), WARM, 4.2, 7.5))
-	_day_lights.append(_lamp("HatchLight", Vector3(-0.9, 2.35, 0.55), WARM, 1.1, 3.5))
-	_day_lights.append(_lamp("KitchenLight", Vector3(0.8, 3.0, 6.2), Color(1.0, 0.82, 0.6), 3.4, 6.5))
+	_day_lights.append(_lamp("AwningLight", Vector3(-0.4, 2.3, -1.5), Color(1.0, 0.2, 0.1), 2.6, 5.0))
+	_day_lights.append(_lamp("DoorLight", Vector3(2.7, 2.6, -1.3), Color(1.0, 0.2, 0.1), 1.8, 4.0))
+	_day_lights.append(_lamp("ShopLight", Vector3(-1.9, 2.9, 2.3), WARM, 1.3, 4.5))
+	_day_lights.append(_lamp("HatchLight", Vector3(-0.9, 2.35, 0.55), SICKLY, 0.8, 3.0))
+	_day_lights.append(_lamp("KitchenLight", Vector3(0.8, 3.0, 6.2), WARM, 1.8, 5.5))
+	for at: Vector3 in [Vector3(1.2, 3.45, 2.05), Vector3(-0.8, 3.9, 6.0)]:
+		var tube := GrimeKit.strip_light(self, at, 0.0 if at.z < 4.0 else 90.0, true, SICKLY)
+		for light: Node in tube.find_children("*", "Light3D", true, false):
+			_day_lights.append(light as Light3D)
 	# The candles and the cold store's lamp burn all night.
 	_lamp("ShrineGlow", Vector3(-3.0, 1.7, 5.7), Color(1.0, 0.55, 0.24), 4.5, 6.0)
 	_lamp("ColdGlow", Vector3(2.7, 1.8, 5.5), Color(0.45, 0.8, 1.0), 3.0, 5.0)
@@ -910,7 +965,7 @@ func _build_lights() -> void:
 	_night_light = _lamp("NightLight", Vector3(0.9, 2.3, 7.0), Color(1.0, 0.62, 0.34), 3.0, 6.0)
 	_night_light.visible = false
 	# The sign's never off.
-	_lamp("SignLight", Vector3(0.0, 4.6, -2.0), Color(1.0, 0.7, 0.4), 1.8, 6.0)
+	PracticalLight.make(_lamp("SignLight", Vector3(1.0, 4.7, -1.6), Color(1.0, 0.16, 0.08), 2.4, 6.0), PracticalLight.Kind.NEON)
 
 
 func _lamp(node_name: String, pos: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:

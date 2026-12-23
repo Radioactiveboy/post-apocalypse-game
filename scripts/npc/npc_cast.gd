@@ -75,9 +75,9 @@ const ATRIUM := [
 		"face": {"seed": 88, "race": "asian", "age": 0.58},
 		"look": {
 			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03"],
-			"hair": Color(0.6, 0.6, 0.62), "top": Color(1.05, 1.0, 0.92), "legs": Color(0.45, 0.42, 0.4),
+			"hair": Color(0.6, 0.6, 0.62), "top": Color(0.6, 0.55, 0.42), "legs": Color(0.32, 0.29, 0.27),
 			"height": 0.92, "build": 1.14,
-			"gear": [["headband", Color(0.9, 0.87, 0.8)], ["apron", Color(0.55, 0.08, 0.05)]],
+			"gear": [["headband", Color(0.45, 0.41, 0.32)], ["apron", Color(0.24, 0.07, 0.05)]],
 		},
 		"voice": {"pitch": 134.0, "vowels": "aeu", "rasp": 0.15, "rate": 1.25},
 	},

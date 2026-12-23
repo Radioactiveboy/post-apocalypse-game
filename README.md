@@ -318,11 +318,11 @@ switch, a steel mat and Dozer next door.
 
 ## Fuku-Man
 
-福まん, a steamed bun shop under a striped awning next to Arata Denki, where
+福まん, a steamed bun shop under a torn awning next to Arata Denki, where
 STIMS was (`scripts/food/fuku_buns.gd`, `FukuBuns`). Haru Fukuda sells buns,
 rice balls, skewers and barley tea, a fresh batch every morning, and buys food
 and drink (`Traders`, "buns"). Townsfolk stop there to eat. What he and his
-nephew Tetsu say is in `fuku_lines.gd`.
+nephew Tetsu say is in `fuku_lines.gd`, and the filth is in `fuku_grime.gd`.
 
 At curfew he goes home and the shutter comes down over the whole front. The
 kitchen door on the service corridor (`FukuBackDoor`) can then be picked.

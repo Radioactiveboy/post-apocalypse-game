@@ -243,7 +243,7 @@ func _take_shots() -> void:
 	_put(Vector3(-14.0, 0.05, -8.0))
 	# Let the steam get going first.
 	root.disable_3d = false
-	await _frames(12)
+	await _frames(8)
 	# "only=1" starts with the night.
 	for shot: Array in [] if _only.begins_with("1") else [
 		["01-front", Vector3(-2.6, 2.0, -9.0), Vector3(0.2, 3.2, 0.0)],
