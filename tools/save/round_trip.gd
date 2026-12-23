@@ -45,10 +45,12 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES]:
+	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
+		if area == FoundryFloor.AREA:
+			_a_foundry_shift()
 		loader.go_back_to(area)
 		while loader.is_busy():
 			await process_frame
@@ -80,6 +82,10 @@ func _run() -> void:
 		if drives:
 			_check(OreDrives.todays_seed() == 4321 and drives.seams[0].is_mined and not drives.seams[1].is_mined and drives.seams[2].is_mined, "the ore drives are as they were left")
 			_check(DagboreShift.mined() == 3, "the tally's kept")
+		var foundry := FoundryFloor.find(self)
+		if foundry:
+			_check(FoundryShift.step() == FoundryShift.Step.POUR and foundry.ladle.level > 0.5 and foundry.ladle.position.distance_to(foundry.pour.position) < 4.0, "the full ladle's still hung over the moulds")
+			_check(FoundryShift.number("foundry_stacked") == 4 and is_equal_approx(foundry.pour.melt, 0.8), "the stack and the melt are kept")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
 		loader.leave()
@@ -105,6 +111,17 @@ func _an_ore_shift() -> void:
 	DialogueState.flags["shaft_seed"] = 4321
 	DialogueState.flags["shaft_seams"] = 5
 	DialogueState.flags["shaft_mined"] = 3
+
+
+## Half way through the second heat at the foundry, the ladle skimmed.
+func _a_foundry_shift() -> void:
+	DagboreLabour.transfer("foundry")
+	DialogueState.set_flag("foundry_kit")
+	DialogueState.flags["foundry_heat"] = 1
+	DialogueState.flags["foundry_step"] = FoundryShift.Step.POUR
+	DialogueState.flags["foundry_stacked"] = 4
+	DialogueState.flags["foundry_melt"] = 0.8
+	DialogueState.flags["foundry_skim"] = 0.7
 
 
 ## The game scene, up and settled, with autosaving off.
@@ -143,7 +160,7 @@ func _play(main: Node) -> void:
 	DialogueState.set_flag("pods_job")
 	DialogueState.set_flag("pods_rats_dead")
 	DialogueState.set_flag(KingsToll.PAID_FLAG)
-	DagboreLabour.enrol("foundry", "shaft")
+	DagboreLabour.enrol("haulage", "shaft")
 	DialogueState.set_flag("shaft_kit")
 	DialogueState.flags["shaft_cleared"] = 2
 	main.get_node("HiveClock").advance(7.25)

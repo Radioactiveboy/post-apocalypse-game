@@ -96,7 +96,8 @@ Its badge is a **bronze bull's head on a cogged wheel**, and its motto is "The
 fire of industry waits for no man." Hands are hired onto one of five lines:
 the foundry, Deep Shaft 7, haulage, slag reclamation and site watch. Day
 chits, the old way of turning up for a single shift, have just been
-withdrawn: every hand now carries a **labour card**. Shaft 7 always has the
+withdrawn: every hand now carries a **labour card**. The foundry and
+Shaft 7 are the two still hiring. Shaft 7 always has the
 most vacancies, and nobody in the office will say where the last crews went.
 
 ## The Morami Corporation
@@ -173,6 +174,13 @@ month: right now, the Kronos Kings.
   **ossium** (bone-white; it grows in knuckles) and **lachrym** (violet beads
   that never quite set). Dagbore pay extra, box them separately and don't
   discuss it. Nobody has brought Krylaton up yet.
+- **Foundry 9** is through the other door at Depot 9, and its fires are never
+  let out. **Berta Kolvane** runs Number Two line: melt, skim, pour, stack, two
+  heats to a shift, castings for lifts, cells and one more hab floor. Hands
+  touch the **brass bull** by the door for luck. **Emric Sallow**, the last
+  hand on Number Two ladle, never clocked off; the ladle weighed eighty kilos
+  heavy that night and passed inspection. A hand who's dead leaves his debts to
+  his next of kin, and a hand who's only late doesn't.
 - The **hab lift lobby** on the north side leads up into the tower; the lifts
   are down for now. The survivor's family lives up on **Floor 15**, and the
   first quest, *Get home*, starts with them back from a shift at the Dagbore

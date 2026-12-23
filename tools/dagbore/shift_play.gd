@@ -44,7 +44,7 @@ func _run() -> void:
 	_player = _main.get_node("Player")
 	_loader = _main.get_node("AreaLoader")
 	await _frames(20)
-	DagboreLabour.enrol("foundry", "shaft")
+	DagboreLabour.enrol("haulage", "shaft")
 	await _wait(0.6)
 	_check(DagboreLabour.line() == "shaft", "a hand on a closed line is moved to the shaft")
 	_check(_stage() == "report", "signing on starts the quest")

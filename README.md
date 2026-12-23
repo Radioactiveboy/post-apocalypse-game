@@ -218,7 +218,7 @@ Dagbore Industries' labour office takes a double unit on the west concourse
 (`scripts/dagbore/employment_centre.gd`, `EmploymentCentre`). The clerk and
 the queue are in `NpcCast`. The terminals along the left wall open
 `EnrolmentTerminal`: a photograph, three aptitude questions, a choice of line
-(only Deep Shaft 7 is taking hands; the rest are "Pending open vacancies", see
+(Foundry 9 and Deep Shaft 7 are taking hands; the rest are "Pending open vacancies", see
 `DagboreLabour.OPEN_LINES`), a contract signed by holding your thumb to the glass, and a labour
 card for the backpack. Use one again to change line or replace a lost card.
 The noticeboards on the right open `NoticeboardScreen`, where some cards can
@@ -272,13 +272,48 @@ To add a kind of room, give it a line in `OreDrives.ROOMS` and a case in
 `EVENTS` and its setting up in `_place_events()`.
 
 To open another line, add its id to `DagboreLabour.OPEN_LINES` and give it
-somewhere to go from the depot.
+somewhere to go from the depot, as the foundry's is below.
 
     godot --headless --path . --script res://tools/dagbore/shift_play.gd
 
 plays the first shift and two ordinary ones from start to finish and checks
 them (`-- report` for the other ending). `tools/audio/dagbore_sounds.py` makes
 the sounds.
+
+## A shift at Foundry 9
+
+Choose the foundry at an enrolment terminal and the same carrier takes you to
+the depot, where Pike hands out an apron and Vetch points you at the foundry
+door. Hands can change line at a terminal, or by asking Vetch. `FoundryShift`
+(`scripts/dagbore/foundry/`) runs the shift and lists its flags at the top;
+`FoundryFloor` is the hall, and Berta Kolvane runs it.
+
+A shift is two heats of metal, and each heat is four jobs. Each is a
+`StationGame`: the camera swings round to the station, and you work the props
+you see there with the left mouse button or Space (Esc steps away):
+
+- **Blast** (`BlastGame`): hold the valve open and keep the furnace's needle
+  in the green until the charge melts. It answers slowly.
+- **Skim** (`SkimGame`): rake the slag off the ladle's lip before it cools.
+- **Pour** (`PourGame`): tip the ladle to fill five moulds as they come past.
+  It keeps running after you let go. A bad melt or a dirty ladle makes the
+  good stretch narrower.
+- **Stack** (`StackGame`): drop the castings from a swinging crane, square on
+  the ones below.
+
+Six castings stacked is a shift, at 9 Kin, with a Kin for each one over and
+three more for all ten. Fewer pays a Kin apiece. The furnace wall can go
+between heats (`Breakout`: push clay into it from the gun, and keep your feet
+out of the metal), or a hand can faint. The line runs faster the more shifts
+you've done. A shift takes ten hours of the day.
+
+The first shift is the quest *Number Two ladle*: the last hand on it never
+clocked off, and his brass tally is in the slag.
+
+    godot --headless --path . --fixed-fps 30 --script res://tools/dagbore/foundry_play.gd
+
+plays the first shift and an ordinary one from start to finish (`-- hand` for
+the other ending). `tools/audio/foundry_sounds.py` makes the sounds.
 
 ## Brask's job: the Kings' cut
 
