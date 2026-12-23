@@ -146,9 +146,11 @@ entrance gallery.
 Esc, then Save Game or Load Game: five slots, each showing a picture, where
 you were, your level and when. You can't save dead or in the middle of a
 fight. The game also autosaves to a slot of its own when a quest moves on, on
-going into or out of a building, after a sleep in the pods and every five
-minutes. Saves are in `user://saves` (in the browser, its own storage for the
-page). How it works, and how to make something new get saved, is in
+going into or out of a building, after a sleep in the pods, when you earn or
+spend Kin, when you close the game and every five minutes. Die, and
+you can start again with nothing or load this run's last save (L). Saves are in
+`user://saves` (in the browser, its own storage for the page). How it works,
+and how to make something new get saved, is in
 [docs/saving.md](docs/saving.md).
 
 ## Main menu and options

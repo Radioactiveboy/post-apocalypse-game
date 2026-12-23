@@ -257,6 +257,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_respawn()
 		else:
 			interact_focused()
+	elif stats.dead and event.is_action_pressed("load_last_save"):
+		if stats.time_dead >= DeathScreen.PROMPT_DELAY:
+			_load_last_save()
 	elif event.is_action_pressed("flashlight"):
 		if not stats.dead:
 			flashlight.toggle()
@@ -640,6 +643,13 @@ func load_state(state: Dictionary) -> void:
 	_pivot.rotation.y = state.get("yaw", 0.0)
 	_boom.rotation.x = clampf(state.get("pitch", 0.0), MIN_PITCH, MAX_PITCH)
 	_model.rotation.y = state.get("facing", 0.0)
+
+
+## Dead: back to how things were when this run was last saved, if it was.
+func _load_last_save() -> void:
+	var slot := SaveGame.latest_of_run()
+	if slot != "" and SaveGame.prepare(slot) == "":
+		get_tree().change_scene_to_file(SaveGame.GAME_SCENE)
 
 
 func _respawn() -> void:
