@@ -588,6 +588,38 @@ a new one walks his beat the next night.
 
 Running from the editor (a debug build), F8 skips an hour.
 
+## Things that happen in the atrium
+
+Every minute or two, with you on the ground floor and not busy, something
+happens (`scripts/events/`, picked by `AtriumEvents`). None comes round again
+till five others have:
+
+- **A pickpocket** bumps you and runs with your Kin. Chase him down, then take
+  it back, take more, or let him keep it.
+- **A shakedown**: two thugs have a shopper cornered. Fight them, pay them off,
+  join in for a cut, or stand and watch.
+- **A brawl** between a King and a docker, with a crowd round them and somebody
+  taking bets.
+- **A robbery**: a thief bolts out of Ozzo's or Grue's with the takings. Catch
+  him and give the bag back to its keeper, or untie it.
+- **Protection money**: the Kings' collector goes from shop to shop, and
+  somebody's short. Pay it, tell on them, or see the Kings off.
+- **A blackout**: the PA warns you, then every lamp, sign and screen goes dead
+  bar the fires, Morami's own supply and red emergency lamps. Get your
+  flashlight out.
+- **Something falls** down the shaft: junk, or a person. People scream, gather
+  round and talk about it. A body can be searched, and the Recycler Crew come
+  for it.
+- **A street preacher** draws a crowd till the PA tells them to break it up.
+- **A busker** plays the mouth organ with a hat out. Tips are good karma.
+- **A lost child**, Wick, follows you if you'll help look for their mum.
+- **A courier** runs past and drops a parcel. Give it back, or open it.
+
+What you do goes on your karma and your standing with the factions. After
+curfew only the shakedown, the blackout and the fall happen. In a debug build
+F9 starts the next one. The sounds are made by `tools/audio/event_sounds.py`;
+[docs/npcs.md](docs/npcs.md#atrium-events) says how to add an event.
+
 ## Survival basics
 
 Food and water run down over time (water faster). At zero they drain health;
@@ -615,7 +647,7 @@ up for a body it warns everyone not to interfere, or risk a Justicar
 incursion, and now and then a picked lock sets it off about tampering
 (`PaSystem.announce_event`). The curfew has its own warning,
 klaxon and morning all clear (see Day and night shifts). It waits while you're in
-a conversation. The 20 lines in `assets/audio/pa/` are spoken by an offline
+a conversation. The lines in `assets/audio/pa/` are spoken by an offline
 neural text-to-speech voice ([Piper](https://github.com/rhasspy/piper) with its
 LibriTTS model), then lightly vocoded, put through a tinny tannoy and the shaft's
 echo by `tools/audio/pa_announcements.py`; edit `LINES` there and re-run to

@@ -33,6 +33,7 @@ func _run() -> void:
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
 	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty(), "a new run starts with untouched flats")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
+	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
 	_check(SaveGame.prepare(SLOT) == "", "reads the save")
 	main = await _start()
@@ -145,6 +146,15 @@ func _play(main: Node) -> void:
 	var pods := SleepPods.find(self)
 	pods.assign()
 	pods.unlock_back()
+	# Somebody who came down the shaft, pockets half empty (AtriumEvents), and a
+	# robbed shop's takings still in the bag.
+	var events := main.get_node("Megablock/AtriumEvents") as AtriumEvents
+	events.fallen = FallenThing.new()
+	events.fallen.restore({"kind": "gentleman", "position": Vector3(-12.0, 0.0, 2.0), "facing": 1.2, "contents": {"imperial_kin": 27}, "worn": {}, "searched": true})
+	events.add_child(events.fallen)
+	events._recent.assign(["falling", "robbery"])
+	player.inventory.add("till_takings", 1)
+	DialogueState.set_flag("takings_ozzo")
 	# A stash emptied, a flat's lock picked, a vending machine's last bar.
 	var stash := main.get_node("StartingLocker") as Stash
 	stash.locked = false
@@ -180,6 +190,9 @@ func _check_world(main: Node) -> void:
 	_check(PodMaintenance.find(self).rats_alive() == 0, "the rats are dead")
 	_check(main.get_node("Megablock/KingsStair").is_open(), "the toll gate's open")
 	_check(SleepPods.find(self).rented.status == SleepPod.Status.YOURS, "the pod's still yours")
+	var events := main.get_node("Megablock/AtriumEvents") as AtriumEvents
+	_check(is_instance_valid(events.fallen) and events.fallen.is_in_group(Thug.BODY_GROUP) and events.fallen._body.contents == {"imperial_kin": 27}, "whoever fell is still lying there")
+	_check(DialogueState.has_flag("takings_ozzo"), "Ozzo would still like his takings back")
 	var player := main.get_node("Player")
 	_check(player.flashlight.is_on and absf(player.flashlight.charge - 40.0) < 5.0, "the flashlight's on, its batteries part used")
 	_check(player.quests.is_complete("kings_cut") and player.quests.is_active("bad_wiring"), "quests are where they were")

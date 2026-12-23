@@ -30,6 +30,7 @@ func _ready() -> void:
 	_add_recyclers()
 	_add_music()
 	_add_area_loader()
+	_add_atrium_events()
 	_add_dagbore_shift()
 	_add_tipsy()
 	_add_pause_menu()
@@ -96,6 +97,16 @@ func _add_area_loader() -> void:
 	loader.name = "AreaLoader"
 	add_child(loader)
 	loader.bind($Player, $Megablock)
+
+
+## Things that happen on the ground floor: pickpockets, brawls, blackouts,
+## people falling down the shaft (AtriumEvents). Part of the level, so its
+## people are hidden along with it when you go indoors.
+func _add_atrium_events() -> void:
+	var events := AtriumEvents.new()
+	events.name = "AtriumEvents"
+	$Megablock.add_child(events)
+	events.bind($Player, $AreaLoader)
 
 
 ## Shifts for Dagbore, out through the transit gate (DagboreShift).

@@ -167,6 +167,26 @@ func person(id: String) -> Npc:
 	return null
 
 
+## Up to `count` people free to come and look at something (NpcRoutine.attend),
+## the nearest to `at` first, from no further than `reach` metres.
+func onlookers(at: Vector3, count: int, reach := 30.0) -> Array[NpcRoutine]:
+	var free: Array[NpcRoutine] = []
+	for routine in _routines:
+		if is_instance_valid(routine) and routine.is_free() and routine.npc.global_position.distance_to(at) < reach:
+			free.append(routine)
+	free.sort_custom(func(a: NpcRoutine, b: NpcRoutine) -> bool:
+		return a.npc.global_position.distance_squared_to(at) < b.npc.global_position.distance_squared_to(at))
+	return free.slice(0, count)
+
+
+## The routine of the townsperson with this npc_id, or null.
+func routine_of(id: String) -> NpcRoutine:
+	for routine in _routines:
+		if is_instance_valid(routine) and routine.npc.npc_id == id:
+			return routine
+	return null
+
+
 func nearest_door(from: Vector3) -> Vector3:
 	var doors := _doors if not _doors.is_empty() else HOME_DOORS
 	var best := doors[0]
@@ -191,6 +211,11 @@ func claim_spot(tasks: Array[String], npc: Npc) -> Marker3D:
 	var spot: Marker3D = free.pick_random()
 	_claims[spot] = npc
 	return spot
+
+
+## Somebody's there, or on their way.
+func is_taken(spot: Marker3D) -> bool:
+	return _claims.has(spot)
 
 
 func release_spot(spot: Marker3D) -> void:

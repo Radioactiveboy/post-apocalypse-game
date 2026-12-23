@@ -2,8 +2,9 @@ class_name Karma
 extends RefCounted
 ## The weight of the survivor's good and bad deeds, shown as a set of scales
 ## on the Reputation page. Each deed adds weight to one pan: record() with a
-## positive weight for a good deed, negative for a bad one. Nothing records
-## deeds yet; later, how people treat the survivor can read tilt() or tier().
+## positive weight for a good deed, negative for a bad one. The atrium's events
+## do (AtriumEvent.deed()); later, how people treat the survivor can read
+## tilt() or tier().
 
 signal changed
 

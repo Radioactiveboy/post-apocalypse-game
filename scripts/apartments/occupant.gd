@@ -237,6 +237,11 @@ func spec_for(occupant_kind: String) -> Dictionary:
 	return KINDS[occupant_kind]
 
 
+## Notes how things stand ("angry" or "dead") for your next visit, and saves.
+func _remember(how: String) -> void:
+	Apartments.state_of(unit_id)["occupant"] = how
+
+
 ## Where to walk while nobody's fighting, as a velocity: nowhere.
 func _calm() -> Vector3:
 	return Vector3.ZERO
@@ -292,7 +297,7 @@ func is_engaged() -> bool:
 ## You've just come through their door (`again`: and not for the first time).
 func alarm(intruder: Node3D, again: bool) -> void:
 	_foe = intruder
-	Apartments.state_of(unit_id)["occupant"] = "angry"
+	_remember("angry")
 	_say("back" if again else "break_in", 3.0)
 	if _spec["temper"] == "fight":
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
@@ -308,7 +313,7 @@ func start_fight(foe: Node3D) -> void:
 	if mood == Mood.DOWN:
 		return
 	_foe = foe
-	Apartments.state_of(unit_id)["occupant"] = "angry"
+	_remember("angry")
 	if mood != Mood.FIGHT and mood != Mood.STAGGER:
 		_say("fight", 2.5)
 	_stand_up()
@@ -542,7 +547,7 @@ func _on_died() -> void:
 	model.play_action("death")
 	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
 	_body.active = true
-	Apartments.state_of(unit_id)["occupant"] = "dead"
+	_remember("dead")
 	add_to_group(Thug.BODY_GROUP)
 	remove_from_group(GameMusic.ENEMY_GROUP)
 	defeated.emit()

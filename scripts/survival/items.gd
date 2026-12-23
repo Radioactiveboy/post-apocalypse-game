@@ -14,7 +14,8 @@ extends RefCounted
 ## "booze" is how many drinks it counts as (SurvivalStats.drunk).
 ## "tool" marks something that's used without being used up, and "fits"
 ## something that goes into another item (its id); Player.use_slot() handles
-## both.
+## both. "opens" marks something with something else inside
+## (AtriumEvents.open_package).
 
 const DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
@@ -53,6 +54,9 @@ const DEFS := {
 	"renewal_serum": {"name": "Renewal serum", "heal": 100.0, "color": Color(0.3, 1.0, 0.8), "weight": 0.15, "value": 42, "stack": 3, "short": "Renew", "description": "A glass ampoule in a white and gold injector, glowing faintly. The people's edition, says the card: a thousandth part of what keeps the Emperor breathing."},
 	# Collected for the Kings from the laundrette on Floor 1 (BraskJob).
 	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
+	# From the atrium's random events (AtriumEvents). "opens" is what's inside.
+	"till_takings": {"name": "Stolen takings", "opens": "takings", "color": Color(0.5, 0.42, 0.28), "weight": 0.3, "stack": 1, "short": "Takings", "description": "A canvas money bag, somebody's whole day tied up with red cord. The keeper it was snatched from would like it back. Or you could undo the cord."},
+	"courier_parcel": {"name": "Courier's parcel", "opens": "parcel", "color": Color(0.5, 0.34, 0.19), "weight": 0.8, "stack": 1, "short": "Parcel", "description": "Brown paper, good string, URGENT stamped on it in red. For somebody up on Floor 31. It rattles."},
 	# From Crake at the sleep pods, to mend his lights (BadWiringQuest).
 	"cable_loom": {"name": "Armoured cable", "color": Color(0.85, 0.4, 0.12), "weight": 0.6, "stack": 4, "short": "Cable", "description": "A metre of orange armoured cable with a brass clip crimped on each end, coiled and tied. Too tough for a rat. Probably."},
 	# Printed by the sign-up terminals in the Dagbore Employment Centre.
@@ -90,7 +94,7 @@ static func display_name(id: String) -> String:
 
 static func is_usable(id: String) -> bool:
 	var def: Dictionary = DEFS.get(id, {})
-	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim") or def.has("tool") or def.has("fits") or def.has("boost")
+	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim") or def.has("tool") or def.has("fits") or def.has("boost") or def.has("opens")
 
 
 static func weight(id: String) -> float:

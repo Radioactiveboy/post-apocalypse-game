@@ -24,6 +24,10 @@ extends Node3D
 ##                        player is inside (meta `preset`: "toxic", "neon"...)
 ## Any marker can also have meta `strength` (float) to scale its effect.
 
+## What's left of the ambient light and the exposure in a blackout.
+const OUTAGE_AMBIENT := 0.8
+const OUTAGE_EXPOSURE := 0.9
+
 ## Preset used at start and when leaving a zone: "amber", "toxic", "neon"
 ## or "wasteland" (see AtmospherePreset).
 @export var preset_name := "amber"
@@ -39,6 +43,9 @@ var current: AtmospherePreset
 ## (HiveClock sets it through set_night). Blends the mood towards
 ## AtmospherePreset.nightfall(); lamps and neon keep their own light.
 var night := 0.0
+## 0 with the block's power on, up to 1 in a blackout (PowerCut): as dark as
+## deep night whatever the hour, and the sky's glow doesn't reach the floor.
+var outage := 0.0
 ## Inside an interior (AreaLoader): no sun or sky light through the walls,
 ## thinner fog, and the night outside doesn't reach in.
 var indoors := false
@@ -88,8 +95,9 @@ func _process(_delta: float) -> void:
 ## Applies a preset straight away (darkened for the time of night).
 func apply(preset: AtmospherePreset) -> void:
 	current = preset
-	if night > 0.0 and not indoors:
-		preset = AtmospherePreset.mix(preset, AtmospherePreset.nightfall(preset), night)
+	var dark := maxf(night, outage)
+	if dark > 0.0 and not indoors:
+		preset = AtmospherePreset.mix(preset, AtmospherePreset.nightfall(preset), dark)
 	var sky_material := environment.sky.sky_material as ProceduralSkyMaterial
 	sky_material.sky_top_color = preset.sky_top
 	sky_material.sky_horizon_color = preset.sky_horizon
@@ -123,6 +131,9 @@ func apply(preset: AtmospherePreset) -> void:
 	environment.glow_bloom = preset.glow_bloom
 	screen.apply(preset)
 
+	if outage > 0.0 and not indoors:
+		environment.ambient_light_energy *= lerpf(1.0, OUTAGE_AMBIENT, outage)
+		environment.tonemap_exposure *= lerpf(1.0, OUTAGE_EXPOSURE, outage)
 	sun.visible = not indoors
 	if indoors:
 		environment.fog_density *= 0.35
@@ -138,6 +149,17 @@ func set_night(amount: float) -> void:
 	if is_equal_approx(amount, night):
 		return
 	night = amount
+	if _tween and _tween.is_running():
+		return  # The blend picks it up on its next step.
+	apply(current)
+
+
+## Sets how far the power's out (0 on .. 1 off), see `outage`.
+func set_outage(amount: float) -> void:
+	amount = clampf(amount, 0.0, 1.0)
+	if is_equal_approx(amount, outage):
+		return
+	outage = amount
 	if _tween and _tween.is_running():
 		return  # The blend picks it up on its next step.
 	apply(current)

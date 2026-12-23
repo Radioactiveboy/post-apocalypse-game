@@ -27,6 +27,8 @@ const KEY_ACTIONS := {
 	"free_mouse": [KEY_ALT],
 	# Debug builds only (running from the editor): jumps the HiveClock an hour.
 	"debug_skip_hour": [KEY_F8],
+	# And this one starts the next of the atrium's random events (AtriumEvents).
+	"debug_next_event": [KEY_F9],
 }
 const MOUSE_ACTIONS := {
 	"attack": [MOUSE_BUTTON_LEFT],
