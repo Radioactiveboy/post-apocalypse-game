@@ -126,6 +126,23 @@ const DEFS := {
 		"broke": "No Kin, no current. Even the Tree has to be plugged in.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
 	},
+	# Recycled and siphoned, between Grue's and the Boozer (NigoriMizu, which
+	# tops up what runs out overnight).
+	"water": {
+		"title": "Nigori Mizu",
+		"kicker": "Recycled and siphoned water",
+		"keeper": "Genzo Shimizu",
+		"stock": {"recycled_water": -1, "siphoned_water": -1, "barley_tea": 6, "water_jug": 3},
+		"markup": 1.0,
+		"buys": ["drink", "copper_coil"],
+		"rate": 0.5,
+		"greeting": "Cloudy's one, siphoned's two, and the tea won't hurt you.",
+		"bought": ["Drink it quick. It doesn't improve.", "Bring the bottle back. It's been round the block more than you have.", "Hold your nose and think of rain."],
+		"sold": ["Into number one with it.", "I can stretch that. Two bottles, maybe three.", "Hm. Cleaner than mine. Don't tell anyone."],
+		"refuse": "Is it wet? Was it ever wet? Then no.",
+		"broke": "One Kin. It's ONE Kin. You'd pay more to be spat on.",
+		"closed": "Shut for curfew. Come back when the lights are up.",
+	},
 	# Mama Suda, in the squat across the corridor from him (DrugDen).
 	"den": {
 		"title": "The Midnight",

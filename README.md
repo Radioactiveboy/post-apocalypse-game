@@ -333,6 +333,41 @@ switch, a steel mat and Dozer next door.
 
     godot --headless --path . --script res://tools/electrics/check.gd      # or with shots=, see the script
 
+## Nigori Mizu
+
+濁り水, "cloudy water", between the Pawn Brokers and the Baseline Boozer
+(`scripts/water/nigori_mizu.gd`, `NigoriMizu`). Genzo Shimizu sells recycled
+and siphoned water, barley tea and big jugs, cheaper than a clean bottle, and
+buys drinks and copper coil (`Traders`, "water"). An item's "foul" is its
+chance of turning your stomach (`SurvivalStats.upset_stomach()`): one in four
+for the cloudy, about one in twelve for the siphoned, never for the tea. What
+he and his customers say is in `water_lines.gd`.
+
+While you're in the shop by day, something happens every minute or so
+(`WaterEvents`): a pipe bursts and wants shutting off, a docker can't pay for
+a cup, the tanks run red, a regular gets the fourth bottle, or Morami's
+auditor comes looking for a leak. What you tell the auditor lasts.
+
+At curfew the shutter comes down and Shimizu goes up to his bunk in the back.
+The back door on the service corridor (`WaterBackDoor`) is always locked, and
+can only be picked then:
+
+- Cords with wooden clappers are strung across the floor (`WaterWatch`). Jump
+  them. The third rattle wakes him, and he turns a hose on you.
+- The stopcock just inside (`WaterStopcock`) shuts the hose off, and says whose
+  main he's tapped.
+- The biscuit tin, the shelves and the tool chest hold what he really has.
+
+In the morning he boards the door up. If he knows it was you, you're barred
+until you've paid him 45 Kin. He can be held up over the counter too, but he
+keeps the hose within reach.
+
+    godot --headless --path . --script res://tools/water/check.gd      # or with only= or shots=, see the script
+
+Its sounds are rendered by `tools/audio/water_sounds.py`, and its signs, graffiti
+and mould are painted by `tools/water/grime.py`, stroke by stroke rather than in
+a font.
+
 ## Fuku-Man
 
 福まん, a steamed bun shop under a torn awning next to Arata Denki, where
