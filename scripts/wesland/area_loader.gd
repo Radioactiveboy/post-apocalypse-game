@@ -11,8 +11,9 @@ extends Node
 ## Kronos Kings' gym on Floor 2, see KingsGym), "floor_two" (the Floor 2
 ## gallery, up the Kings' stair, see FloorTwo), "laundrette" (Fenn's Wash &
 ## Fold on Floor 1, see Laundrette), "baseline_boozer" (the bar on the south
-## concourse, see BaselineBoozer) and "boozer_toilets" (out the back of it,
-## see BoozerToilets). AreaDoor calls travel(). One interior can lead to
+## concourse, see BaselineBoozer), "boozer_toilets" (out the back of it, see
+## BoozerToilets), "dagbore_depot" and "shaft_7" (out through the transit
+## gate, see DagboreShift). AreaDoor calls travel(). One interior can lead to
 ## another.
 ## Other interiors are handed to enter() ready-made, with where leaving puts
 ## the player (the first-floor flats, see ApartmentDoor).
@@ -79,6 +80,10 @@ func travel(area: String) -> void:
 			boozer.name = "BaselineBoozer"
 			boozer.from_toilets = current == BoozerToilets.AREA
 			enter(area, boozer, BaselineBoozer.TITLE, BaselineBoozer.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
+		DagboreDepot.AREA:
+			enter(area, DagboreDepot.new(), DagboreDepot.TITLE, DagboreDepot.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
+		DeepShaft.AREA:
+			enter(area, DeepShaft.new(), DeepShaft.TITLE, DeepShaft.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
 		BoozerToilets.AREA:
 			var toilets := BoozerToilets.new()
 			toilets.name = "BoozerToilets"
@@ -117,18 +122,23 @@ func go_back_to(area: String) -> void:
 ## loading card reading `title` and `subtitle`. Leaving puts them at
 ## `outside` (world space, looking along its -Z) with `leaving` on the card.
 ## An interior with a loading_line() -> String has its own line on the card.
-func enter(area: String, interior: Node3D, title: String, subtitle: String, outside: Transform3D, leaving: String) -> void:
+## A `ride` shows in place of the card, and is freed after.
+func enter(area: String, interior: Node3D, title: String, subtitle: String, outside: Transform3D, leaving: String, ride: RideScreen = null) -> void:
 	if _busy or area == current or player == null:
 		interior.free()
+		if ride:
+			ride.free()
 		return
 	_busy = true
+	var card := _card_for(ride)
 	player.set("input_locked", true)
 	_outside = outside
 	_leaving = leaving
 	current_title = title
-	await _screen.show_card(title, subtitle, interior.call("loading_line") if interior.has_method("loading_line") else "")
+	await card.show_card(title, subtitle, interior.call("loading_line") if interior.has_method("loading_line") else "")
 	var started := Time.get_ticks_msec()
-	_screen.progress(0.35, 0.3)
+	var least := ride.seconds if ride else MIN_LOAD_TIME
+	card.progress(0.35 if ride == null else 0.06, 0.3)
 	# Most interiors are built off at INTERIOR_ORIGIN with the block hidden;
 	# one with in_place() (FloorTwo) goes where it stands, the block drawn
 	# round it.
@@ -144,38 +154,52 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	get_parent().add_child(_interior)
 	if not _in_place:
 		_set_indoor_atmosphere(true)
-	await _screen.progress(0.8, 0.35)
+	await card.progress(0.8 if ride == null else 0.12, 0.35)
 	var arrival: Transform3D = _interior.call("arrival")
 	_place_player(arrival)
 	# A couple of frames for the new area's shaders and lights.
 	for i in 3:
 		await get_tree().process_frame
 	var waited := (Time.get_ticks_msec() - started) / 1000.0
-	await _screen.progress(1.0, maxf(MIN_LOAD_TIME - waited, 0.2))
-	await _arrive(area)
+	await card.progress(1.0, maxf(least - waited, 0.2))
+	await _arrive(area, card)
+
+
+## The card to show: the ride, if there is one, or the usual one.
+func _card_for(ride: RideScreen) -> LoadingScreen:
+	if ride == null:
+		return _screen
+	ride.name = "RideScreen"
+	add_child(ride)
+	return ride
 
 
 ## Back out to the megablock, where the player went in.
-func leave() -> void:
+func leave(ride: RideScreen = null) -> void:
 	if _busy or current == "megablock" or player == null:
+		if ride:
+			ride.free()
 		return
 	_busy = true
 	player.set("input_locked", true)
-	await _screen.show_card("Kessar-9 Atrium", _leaving)
-	_screen.progress(0.6, 0.4)
+	var card := _card_for(ride)
+	await card.show_card("Kessar-9 Atrium", _leaving)
+	card.progress(0.6 if ride == null else 0.06, 0.4)
 	_set_megablock_active(true)
 	_place_player(_outside)
 	await get_tree().physics_frame
 	_leave_interior()
-	await _screen.progress(1.0, 0.7)
-	await _arrive("megablock")
+	await card.progress(1.0, ride.seconds if ride else 0.7)
+	await _arrive("megablock", card)
 
 
-func _arrive(area: String) -> void:
+func _arrive(area: String, card: LoadingScreen) -> void:
 	current = area
 	area_changed.emit(area)
 	player.set("input_locked", false)
-	await _screen.hide_card()
+	await card.hide_card()
+	if card != _screen:
+		card.queue_free()
 	_busy = false
 
 

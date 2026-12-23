@@ -227,7 +227,11 @@ func _welcome() -> void:
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title.custom_minimum_size = Vector2(100, 28)
 		stack.add_child(title)
-		var pay := words("%d KIN" % entry["pay"], 13, DagboreEmblem.EMBER, 800)
+		var hiring := DagboreLabour.is_open(entry["id"])
+		var pay := words("%d KIN" % entry["pay"] if hiring else "PENDING", 13, DagboreEmblem.EMBER if hiring else TEXT_DIM, 800)
+		if not hiring:
+			icon.modulate.a = 0.35
+			title.modulate.a = 0.55
 		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stack.add_child(pay)
 		tiles.add_child(tile)
@@ -293,7 +297,8 @@ func _answer(leaning: String) -> void:
 		_show(Page.APTITUDE)
 		return
 	_suited = DagboreLabour.judge(_answers)
-	_line = _suited
+	# Whatever they're suited to, there's only work where there's work.
+	_line = _suited if DagboreLabour.is_open(_suited) else DagboreLabour.OPEN_LINES[0]
 	_show(Page.LINE)
 
 
@@ -318,11 +323,16 @@ func _lines() -> void:
 		var entry := DagboreLabour.LINES[i]
 		var choice := _option(list, "%d  %s" % [i + 1, entry["name"]], _choose_line.bind(entry["id"]))
 		choice.custom_minimum_size.y = 54
+		if not DagboreLabour.is_open(entry["id"]):
+			choice.modulate.a = 0.5
 		if entry["id"] == _line:
 			_selected = i
 
 
 func _choose_line(id: String) -> void:
+	if not DagboreLabour.is_open(id):
+		beep("bad")
+		return
 	_line = id
 	if _transferring:
 		DagboreLabour.transfer(id)
@@ -350,6 +360,11 @@ func _show_line(entry: Dictionary) -> void:
 	_detail.add_child(rule())
 	_detail.add_child(prose(entry["text"], 380, 15))
 	_detail.add_child(filler())
+	if not DagboreLabour.is_open(entry["id"]):
+		_detail.add_child(rule())
+		_detail.add_child(words(DagboreLabour.PENDING.to_upper(), 19, DagboreEmblem.EMBER, 900, 1))
+		_detail.add_child(prose("This line isn't taking hands at present. Deep Shaft 7 is. Deep Shaft 7 always is.", 380, 14, TEXT_DIM))
+		return
 	for fact: Array in [["SHIFT", entry["shift"]], ["PAY", "%d KIN" % entry["pay"]], ["USUAL LOSSES", String(entry["loss"]).to_upper()]]:
 		var pair := row(8)
 		var key := words(fact[0], 11, TEXT_DIM, 600, 1)
@@ -446,7 +461,7 @@ func _sign() -> void:
 	if given == 0:
 		player.message.emit("No room in your backpack. The terminal keeps your card for you")
 	var entry := DagboreLabour.find_line(_line)
-	player.journal.add(DagboreLabour.LEAD, "Leads", "Signed with Dagbore", "I've put my thumb to it. Hand %s, %s, %d Kin a shift. They say report when called, and that I'll be called.\n\nI didn't read the last clause. Nobody in the queue had either." % [DagboreLabour.number(), String(entry["name"]).capitalize(), entry["pay"]], "Dagbore Employment Centre")
+	player.journal.add(DagboreLabour.LEAD, "Leads", "Signed with Dagbore", "I've put my thumb to it. Hand %s, %s, %d Kin a shift. They want me at the transit gate, where a carrier takes the crews out.\n\nI didn't read the last clause. Nobody in the queue had either." % [DagboreLabour.number(), String(entry["name"]).capitalize(), entry["pay"]], "Dagbore Employment Centre")
 	beep("done")
 	_show(Page.CARD)
 
@@ -464,7 +479,7 @@ func _card() -> void:
 	_heading("ENROLMENT COMPLETE", "WELCOME TO THE HERD.")
 	var card := _make_card()
 	_body.add_child(card)
-	_body.add_child(prose("Keep the card on you. Report when called. You will be called.", BODY, 16))
+	_body.add_child(prose("Keep the card on you. You have been called. A crew carrier is waiting at the transit gate, south side.", BODY, 16))
 	_body.add_child(filler())
 	_option(_body, "TAKE YOUR CARD", close)
 	# The card slides out of the slot, then the stamp comes down on it.
@@ -477,7 +492,7 @@ func _card() -> void:
 
 
 func _record() -> void:
-	_heading("HAND ON FILE", "STATUS: AWAITING CALL")
+	_heading("HAND ON FILE", "STATUS: CALLED TO THE TRANSIT GATE")
 	var card := _make_card()
 	card.stamp = 1.0
 	_body.add_child(card)

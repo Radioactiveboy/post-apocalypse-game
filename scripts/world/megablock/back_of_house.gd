@@ -280,7 +280,8 @@ static func corridor_doors() -> Array[float]:
 
 
 ## The corridor's back wall (z 44..44.6), from x -44 to 44.6 (owning the
-## corner), with the cross alleys and room doors through it.
+## corner), with the cross alleys and room doors through it, and
+## on the south side the transit gate.
 func build_corridor_wall(root: Node3D, side: int) -> void:
 	var batch := MeshBatch.new()
 	var openings: Array[Vector3] = []
@@ -288,6 +289,9 @@ func build_corridor_wall(root: Node3D, side: int) -> void:
 	openings.append(Vector3(room_center(false) + ROOM_DOOR_IN - DOOR_WIDTH / 2.0, room_center(false) + ROOM_DOOR_IN + DOOR_WIDTH / 2.0, DOOR_HEIGHT))
 	openings.append(Vector3(CROSS_X[1] - CROSS_HALF, CROSS_X[1] + CROSS_HALF, 3.4))
 	openings.append(Vector3(room_center(true) + ROOM_DOOR_IN - DOOR_WIDTH / 2.0, room_center(true) + ROOM_DOOR_IN + DOOR_WIDTH / 2.0, DOOR_HEIGHT))
+	if side == 0:
+		# The transit gate's doors fill this one, and slide back into the wall.
+		openings.append(Vector3(-TransitGate.OPENING.x, TransitGate.OPENING.x, TransitGate.OPENING.y))
 	openings.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
 	_wall(batch, -Megablock.OUTER, Megablock.OUTER + 0.6, Megablock.OUTER + 0.3, 0.6, openings)
 	batch.build(root, "CorridorWall")

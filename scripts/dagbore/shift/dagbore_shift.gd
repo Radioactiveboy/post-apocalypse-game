@@ -1,0 +1,324 @@
+class_name DagboreShift
+extends Node
+## Runs a Dagbore hand's shifts, from the transit gate to the bottom of Deep
+## Shaft 7 and back. Once you've enrolled (DagboreLabour), Rurik Vetch
+## (CrewBoss) waits at the gate (TransitGate); telling him you're ready opens
+## it, and a crew carrier takes you to the DagboreDepot. You draw a pick at
+## the stores, ride the cage down to DeepShaft, dig out what's come down, and
+## come back up to Vetch for your pay.
+##
+## The first shift is the quest "Forty hands" (QuestLog "shaft_seven"): the
+## last crew aren't dead, they've walked off and walled themselves in, and
+## what you tell Vetch about it is up to you. After that it's a job of work,
+## as often as you like.
+##
+## Everything's kept in DialogueState.flags, so conversations can test it and
+## it's saved with them:
+##
+##   shaft_kit        you've a lamp and pick signed out, this shift
+##   shaft_up         you last came into the depot by the cage
+##   shaft_cleared    how many rockfalls are dug out (a number)
+##   shaft_rats_dead  the first shift's Sub-Rats are dead
+##   shaft_opened     you've dug through to the last crew
+##   shaft_found      you've talked to them (conversation)
+##   shaft_told       Vetch has had his answer: the story's over
+##   shaft_covered    ...and it was that there's nobody down there
+##   shaft_reported   ...or it was where they are
+##   shaft_done       a later shift's falls are all clear, pay owing
+##   shaft_paid       this shift's been paid
+##   shaft_shifts     shifts paid for (a number)
+
+const QUEST := "shaft_seven"
+const GROUP := "dagbore_shift"
+## Forgotten when you get home: they belong to one shift.
+const SHIFT_FLAGS: Array[String] = ["shaft_kit", "shaft_up", "shaft_done", "shaft_paid"]
+const PAY := 15
+const BOUNTY := 25
+## What a shift pays once Dagbore think you're theirs.
+const PAY_TRUSTED := 18
+const HOURS_OUT := 2.0
+const HOURS_WORKED := 14.0
+const BOSS_POST := Vector3(1.9, 0.0, 41.8)
+const CHECK_TIME := 0.25
+
+var _player: Node3D
+var _quests: QuestLog
+var _tracker: QuestTracker
+var _loader: AreaLoader
+var _boss: CrewBoss
+var _check_in := 0.0
+## Waiting for the conversation to finish: see dialogue_action().
+var _boarding := false
+var _riding := false
+
+
+static func find(tree: SceneTree) -> DagboreShift:
+	return tree.get_first_node_in_group(GROUP) as DagboreShift if tree else null
+
+
+# --- What's been done ----------------------------------------------------------
+
+static func flag(id: String) -> bool:
+	return DialogueState.has_flag(id)
+
+
+static func cleared() -> int:
+	return int(DialogueState.flags.get("shaft_cleared", 0))
+
+
+static func shifts() -> int:
+	return int(DialogueState.flags.get("shaft_shifts", 0))
+
+
+## Still on the first shift's story.
+static func is_story() -> bool:
+	return not flag("shaft_told")
+
+
+## Vetch wants a word: an answer, or your pay's ready.
+static func owes_word() -> bool:
+	return flag("shaft_found") if is_story() else flag("shaft_done") and not flag("shaft_paid")
+
+
+static func pay() -> int:
+	return PAY_TRUSTED if flag("shaft_reported") else PAY
+
+
+# --- Running it ----------------------------------------------------------------
+
+func bind(player: Node3D, quests: QuestLog, tracker: QuestTracker, loader: AreaLoader) -> void:
+	_player = player
+	_quests = quests
+	_tracker = tracker
+	_loader = loader
+	add_to_group(GROUP)
+	add_to_group(DialogueBox.ACTION_GROUP)
+	loader.area_changed.connect(_on_area_changed)
+
+
+func _process(delta: float) -> void:
+	if _boarding and not _talking() and not _loader.is_busy():
+		_boarding = false
+		_ride_out()
+	_check_in -= delta
+	if _check_in > 0.0 or not DagboreLabour.is_enrolled():
+		return
+	_check_in = CHECK_TIME
+	if DagboreLabour.place_on_open_line():
+		_player.message.emit("Dagbore have moved you to Deep Shaft 7. Your old line is pending open vacancies")
+	if _quests.stage(QUEST) == "":
+		_quests.start(QUEST)
+	if _boss == null:
+		_post_boss()
+	var here := _loader.current if _loader.current in [DagboreDepot.AREA, DeepShaft.AREA] else "megablock"
+	_tracker.set_waypoint(QUEST, _waypoint(), here)
+
+
+func _talking() -> bool:
+	var box := get_tree().get_first_node_in_group(DialogueBox.GROUP) as DialogueBox
+	return box != null and box.is_open()
+
+
+## Vetch, at the gate from the day you sign on.
+func _post_boss() -> void:
+	_boss = CrewBoss.new()
+	_boss.name = "GateVetch"
+	_boss.position = BOSS_POST
+	_loader.megablock.add_child(_boss)
+	_boss.face(Vector3(0.0, 1.5, 34.0))
+
+
+func _waypoint() -> Variant:
+	if not _quests.is_active(QUEST):
+		return null
+	match _loader.current:
+		"megablock":
+			return BOSS_POST + Vector3.UP * 1.5
+		DagboreDepot.AREA:
+			var depot := DagboreDepot.find(get_tree())
+			return depot.next_position() if depot else null
+		DeepShaft.AREA:
+			var shaft := DeepShaft.find(get_tree())
+			return shaft.work_position() if shaft else null
+	return null
+
+
+func _on_area_changed(area: String) -> void:
+	_check_in = 0.0
+	match area:
+		"megablock":
+			_clock_off()
+		DagboreDepot.AREA:
+			_move_quest("kit")
+			if not flag("shaft_up") and not owes_word():
+				DagboreDepot.find(get_tree()).escort()
+		DeepShaft.AREA:
+			_move_quest("dig")
+
+
+## Home, however you got there: the pick's handed in, and next time's a
+## fresh shift with fresh rock across the drive.
+func _clock_off() -> void:
+	for id in SHIFT_FLAGS:
+		DialogueState.clear_flag(id)
+	if not is_story():
+		DialogueState.clear_flag("shaft_cleared")
+
+
+func _move_quest(stage: String) -> void:
+	if _quests.is_active(QUEST):
+		_quests.set_stage(QUEST, stage)
+
+
+# --- Conversations -------------------------------------------------------------
+
+func dialogue_action(action: String, player: Node) -> String:
+	match action:
+		"shaft_board":
+			_boarding = true
+		"shaft_cover":
+			_settle(player, "shaft_covered", PAY, "covered")
+			(player.get("relations") as Relations).change("heights_dwellers", 12)
+			(player.get("karma") as Karma).record("Told Dagbore there was nobody left alive in Shaft 7", 8)
+		"shaft_report":
+			_settle(player, "shaft_reported", PAY + BOUNTY, "reported")
+			(player.get("relations") as Relations).change("heights_dwellers", -15)
+			(player.get("karma") as Karma).record("Told Dagbore where the last Shaft 7 crew were hiding", -10)
+		"shaft_pay":
+			_pay(player, pay())
+	return ""
+
+
+func _settle(player: Node, how: String, kin: int, stage: String) -> void:
+	DialogueState.set_flag("shaft_told")
+	DialogueState.set_flag(how)
+	DialogueState.clear_flag("shaft_cleared")
+	_pay(player, kin)
+	_quests.set_stage(QUEST, stage)
+
+
+func _pay(player: Node, kin: int) -> void:
+	DialogueState.set_flag("shaft_paid")
+	DialogueState.flags["shaft_shifts"] = shifts() + 1
+	(player.get("inventory") as Inventory).add("imperial_kin", kin)
+	player.emit_signal("message", "Paid %d Kin" % kin)
+
+
+# --- Depot and shaft -------------------------------------------------------------
+
+func draw_kit(player: Node) -> void:
+	if flag("shaft_kit"):
+		player.emit_signal("message", "You've a lamp and a pick already. Pike's counted them twice")
+		return
+	if flag("shaft_paid"):
+		player.emit_signal("message", "Your shift's over. Pike has already put the pick back")
+		return
+	DialogueState.set_flag("shaft_kit")
+	var flashlight := player.get("flashlight") as Flashlight
+	if flashlight:
+		flashlight.charge = Flashlight.FULL
+	player.emit_signal("message", "Issued: one pick, and fresh cells for your lamp")
+	_move_quest("cage")
+	var depot := DagboreDepot.find(get_tree())
+	if depot and not owes_word():
+		depot.escort()
+
+
+func ride_down(player: Node) -> void:
+	if owes_word():
+		player.emit_signal("message", "Vetch is waiting to hear from you first")
+	elif flag("shaft_paid"):
+		player.emit_signal("message", "You've done your shift. The carrier home is by the roll door")
+	elif not flag("shaft_kit"):
+		player.emit_signal("message", "Not without a lamp and a pick. The stores hatch is on the left")
+	else:
+		_loader.enter(DeepShaft.AREA, DeepShaft.new(), DeepShaft.TITLE, DeepShaft.SUBTITLE, TransitGate.set_down(), "Back through the transit gate", RideScreen.cage(true))
+
+
+func ride_up(_by: Node) -> void:
+	DialogueState.set_flag("shaft_up")
+	_loader.enter(DagboreDepot.AREA, DagboreDepot.new(), DagboreDepot.TITLE, DagboreDepot.SUBTITLE, TransitGate.set_down(), "Back through the transit gate", RideScreen.cage(false))
+
+
+func ride_home(player: Node) -> void:
+	if _riding or _loader.is_busy():
+		return
+	if owes_word() and not is_story():
+		player.emit_signal("message", "Vetch has your pay. You're not leaving it with him")
+		return
+	_riding = true
+	var gate := TransitGate.find(get_tree())
+	gate.set_open(true)
+	_pass_time(HOURS_WORKED if flag("shaft_paid") else HOURS_OUT)
+	await _loader.leave(RideScreen.carrier(false))
+	await get_tree().create_timer(0.6).timeout
+	await gate.close()
+	_riding = false
+
+
+func fall_cleared(count: int) -> void:
+	DialogueState.flags["shaft_cleared"] = maxi(cleared(), count)
+	var left := DeepShaft.FALLS.size() - cleared()
+	if left > 0:
+		_player.message.emit("That's a way through. %s to go" % ("Two more" if left == 2 else "One more"))
+	elif not is_story():
+		DialogueState.set_flag("shaft_done")
+		_player.message.emit("That's the drive clear. Take the cage up and see Vetch for your pay")
+	AutoSave.request(get_tree())
+
+
+func lights_out() -> void:
+	_move_quest("rats")
+
+
+func rats_dead() -> void:
+	DialogueState.set_flag("shaft_rats_dead")
+	_player.message.emit("Quiet. Then, behind the rock at the far end: three knocks")
+	_move_quest("tapping")
+
+
+func crew_found() -> void:
+	DialogueState.set_flag("shaft_opened")
+
+
+# --- The carrier -------------------------------------------------------------------
+
+## The gate opens, Vetch walks out to the carrier, and so do you.
+func _ride_out() -> void:
+	if _riding or _loader.current != "megablock":
+		return
+	_riding = true
+	_player.set("input_locked", true)
+	var gate := TransitGate.find(get_tree())
+	var before := get_viewport().get_camera_3d()
+	var camera := Camera3D.new()
+	camera.name = "GateCamera"
+	camera.fov = 58.0
+	camera.far = 600.0
+	get_parent().add_child(camera)
+	camera.look_at_from_position(Vector3(-0.6, 2.2, 35.2), Vector3(0.0, 2.9, 46.0))
+	camera.make_current()
+	var dolly := camera.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	dolly.tween_property(camera, "global_position", Vector3(-0.4, 2.1, 38.2), 7.5)
+	gate.sound_horn()
+	await get_tree().create_timer(1.1).timeout
+	await gate.open()
+	_boss.add_collision_exception_with(gate.barrier)
+	_boss.lead([Vector3(2.6, 0.0, 44.4), Vector3(4.6, 0.0, 47.4)])
+	await get_tree().create_timer(2.6).timeout
+	DialogueState.clear_flag("shaft_up")
+	await _loader.enter(DagboreDepot.AREA, DagboreDepot.new(), DagboreDepot.TITLE, DagboreDepot.SUBTITLE, TransitGate.set_down(), "Back through the transit gate", RideScreen.carrier(true))
+	if is_instance_valid(before):
+		before.make_current()
+	camera.queue_free()
+	gate.set_open(false)
+	_boss.queue_free()
+	_boss = null
+	_pass_time(HOURS_OUT)
+	_riding = false
+
+
+func _pass_time(hours: float) -> void:
+	var clock := HiveClock.find(get_tree())
+	if clock:
+		clock.sleep(hours)

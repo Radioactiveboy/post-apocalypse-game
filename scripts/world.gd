@@ -30,6 +30,7 @@ func _ready() -> void:
 	_add_recyclers()
 	_add_music()
 	_add_area_loader()
+	_add_dagbore_shift()
 	_add_tipsy()
 	_add_pause_menu()
 	_add_auto_save()
@@ -95,6 +96,14 @@ func _add_area_loader() -> void:
 	loader.name = "AreaLoader"
 	add_child(loader)
 	loader.bind($Player, $Megablock)
+
+
+## Shifts for Dagbore, out through the transit gate (DagboreShift).
+func _add_dagbore_shift() -> void:
+	var shift := DagboreShift.new()
+	shift.name = "DagboreShift"
+	add_child(shift)
+	shift.bind($Player, $Player.quests, $QuestTracker, $AreaLoader)
 
 
 ## What drink does to the player's eyes and balance (Tipsy).
