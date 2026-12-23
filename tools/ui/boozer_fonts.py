@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cuts the Japanese fonts for the Baseline Boozer's and Arata Denki's signs
-down to the characters scripts/boozer/ and scripts/electrics/ actually use (a full one is 2 to 8 MB, too much
+"""Cuts the Japanese fonts for the Baseline Boozer's, Arata Denki's and Ozzo's
+signs down to the characters scripts/boozer/, scripts/electrics/ and noodle_stall.gd actually use (a full one is 2 to 8 MB, too much
 for the web build). Run it again after writing new Japanese there.
 
 Dela Gothic One and Yuji Boku are under the SIL Open Font License; get the
@@ -24,6 +24,8 @@ def main() -> None:
 	used = set(LATIN)
 	for script in [*(ROOT / "scripts/boozer").glob("*.gd"), *(ROOT / "scripts/electrics").glob("*.gd")]:
 		used |= {c for c in script.read_text(encoding="utf-8") if ord(c) > 0x2E7F}
+	stall = ROOT / "scripts/world/megablock/noodle_stall.gd"
+	used |= {c for c in stall.read_text(encoding="utf-8") if ord(c) > 0x2E7F}
 	for source in map(Path, sys.argv[1:]):
 		options = subset.Options(layout_features=[], hinting=False, name_IDs=["*"])
 		font = subset.load_font(str(source), options)

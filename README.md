@@ -655,6 +655,13 @@ change them (the script's header says how to get the voice). The voice model
 is trained on [LibriTTS](https://www.openslr.org/60/) (CC BY 4.0, Zen et al.
 2019, from LibriVox recordings), so credit it if the game ships.
 
+## The noodle stall
+
+Ozzo's counter in the atrium (`scripts/world/megablock/noodle_stall.gd`,
+`NoodleStall`) is a ramen yatai: a tiled roof with upswept corners, red
+lacquered posts, paper lanterns, banners, a split curtain and "ramen" in neon
+on the ridge. He takes the curtain in when his shutters come down at curfew.
+
 ## People and dialogue
 
 The atrium has townsfolk going about their day: Ozzo at the noodle stall,
