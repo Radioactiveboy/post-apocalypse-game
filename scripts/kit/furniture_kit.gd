@@ -777,9 +777,10 @@ static func terminal(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, color := Co
 		var label := _label(root, lines, Vector3(0.0, 1.32, 0.18 + 0.01), 0.0, 0.0012, color.lightened(0.2))
 		label.position.z = -0.08 + 0.255
 		label.font_size = 28
-		label.width = 0.38 / 0.0012
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		fit_label(label, Vector2(0.38, 0.26))
+		# Left-aligned text starts at the label's origin.
+		label.position.x = -0.19
 	if lit:
 		var light := OmniLight3D.new()
 		light.light_color = color
@@ -807,10 +808,7 @@ static func wall_screen(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, size := 
 	batch.build(root, "Mesh", false)
 	if text != "":
 		var label := _label(root, text, Vector3(0.0, 0.0, 0.168), 0.0, text_size, color.lightened(0.35))
-		var font := label.font if label.font else ThemeDB.fallback_font
-		var area := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, label.font_size)
-		area.y += label.line_spacing * text.count("\n")
-		label.pixel_size = minf(text_size, minf(size.x * 0.9 / area.x, size.y * 0.88 / area.y))
+		fit_label(label, size * Vector2(0.9, 0.88))
 	return root
 
 
@@ -1089,6 +1087,15 @@ static func _frustum(batch: MeshBatch, material: Material, bottom: Vector2, top:
 		else:
 			batch.triangle(material, p0, p1, p2, xform)
 			batch.triangle(material, p0, p2, p3, xform)
+
+
+## Shrinks `label` until its text fits in `space` (metres). Text on a board or
+## screen should go through this, so new words can't hang over the edge.
+static func fit_label(label: Label3D, space: Vector2) -> void:
+	var font := label.font if label.font else ThemeDB.fallback_font
+	var area := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size)
+	area.y += label.line_spacing * label.text.count("\n")
+	label.pixel_size = minf(label.pixel_size, minf(space.x / area.x, space.y / area.y))
 
 
 static func _label(parent: Node3D, text: String, pos: Vector3, rot_y_deg: float, pixel_size: float, color: Color) -> Label3D:

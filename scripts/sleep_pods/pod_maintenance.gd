@@ -207,12 +207,12 @@ func _dress() -> void:
 	var tag := Label3D.new()
 	tag.text = "MAINTENANCE\nN-0  CABLE BAY"
 	tag.font_size = 44
-	tag.pixel_size = 0.0045
+	tag.pixel_size = 0.0038
 	tag.modulate = Color(0.9, 0.84, 0.6)
 	tag.outline_size = 0
 	tag.double_sided = false
-	# On the corridor side, beside the door.
-	tag.position = Vector3(BackOfHouse.ROOM_DOOR_IN - 1.6, 1.9, -HALF.y - 0.615)
+	# On the corridor side, beside the door, clear of its frame and the graffiti.
+	tag.position = Vector3(BackOfHouse.ROOM_DOOR_IN - 1.7, 2.15, -HALF.y - 0.615)
 	tag.rotation.y = PI
 	add_child(tag)
 

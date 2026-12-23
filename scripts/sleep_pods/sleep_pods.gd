@@ -414,14 +414,14 @@ func _build_bank(batch: MeshBatch) -> void:
 	for i in COLUMNS + 1:
 		for k in 5:
 			batch.box(FurnitureKit.bright_metal(), Vector3(0.05, 0.025, 0.1), Transform3D(Basis.IDENTITY, Vector3(BANK_X - 0.025, 0.55 + k * 0.42, z0 + i * PITCH.x)), false)
-	_text("ONE SLEEPER PER DRAWER   ·   NO BOOTS   ·   NO PETS   ·   KEEP LIMBS INSIDE WHEN CLOSING", Vector3(BANK_X - 0.005, top + 0.24, z0 + length / 2.0), -90.0, 40, Color(0.75, 0.8, 0.95), 0.0036)
+	_text("ONE SLEEPER PER DRAWER   ·   NO BOOTS   ·   NO PETS   ·   KEEP LIMBS INSIDE WHEN CLOSING", Vector3(BANK_X - 0.005, top + 0.24, z0 + length / 2.0), -90.0, 40, Color(0.75, 0.8, 0.95), 0.0036, length - 0.2)
 	# The end of the bank fills half the window: it's the advert.
 	batch.box(_dark, Vector3(1.9, 1.5, 0.05), Transform3D(Basis.IDENTITY, Vector3(cx, 1.72, z0 - rib / 2.0 - 0.02)), false)
 	batch.box(MegablockKit.flat(Color(0.05, 0.06, 0.13), 0.35), Vector3(1.78, 1.38, 0.02), Transform3D(Basis.IDENTITY, Vector3(cx, 1.72, z0 - rib / 2.0 - 0.05)), false)
 	var ad_z := z0 - rib / 2.0 - 0.066
 	_text("LIE DOWN.", Vector3(cx, 2.1, ad_z), 180.0, 96, Color(0.75, 0.82, 1.0), 0.0032)
 	_text("%d KIN A SLEEP" % PRICE, Vector3(cx, 1.72, ad_z), 180.0, 72, Color(1.0, 0.78, 0.4), 0.003)
-	_text("CLEAN LINEN  ·  DRY DRAWERS\nWE DO NOT ASK WHAT HAPPENED TO YOU", Vector3(cx, 1.34, ad_z), 180.0, 34, Color(0.6, 0.66, 0.85), 0.0028)
+	_text("CLEAN LINEN  ·  DRY DRAWERS\nWE DO NOT ASK WHAT HAPPENED TO YOU", Vector3(cx, 1.34, ad_z), 180.0, 34, Color(0.6, 0.66, 0.85), 0.0028, 1.66)
 	for c in COLUMNS:
 		for r in ROWS:
 			var pod := SleepPod.new()
@@ -552,7 +552,7 @@ func _wall(batch: MeshBatch, x0: float, x1: float, y0: float, y1: float) -> void
 	batch.box(_concrete, Vector3(x1 - x0, y1 - y0, FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3((x0 + x1) / 2.0, (y0 + y1) / 2.0, FRONT_WALL / 2.0)))
 
 
-func _text(text: String, pos: Vector3, rot_y_deg: float, font_size: int, color: Color, pixel_size: float) -> void:
+func _text(text: String, pos: Vector3, rot_y_deg: float, font_size: int, color: Color, pixel_size: float, fit_width := INF) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = font_size
@@ -563,4 +563,5 @@ func _text(text: String, pos: Vector3, rot_y_deg: float, font_size: int, color: 
 	label.position = pos
 	label.rotation_degrees.y = rot_y_deg
 	label.visibility_range_end = 30.0
+	FurnitureKit.fit_label(label, Vector2(fit_width, INF))
 	add_child(label)

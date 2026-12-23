@@ -43,7 +43,8 @@ func _ready() -> void:
 	glow.append(light)
 	if not DialogueState.has_flag("toilets_paid"):
 		BoozerKit.lettering(self, "故障中", Vector3(-0.08, 1.42, 0.118), 0.0, 0.22, Color(0.95, 0.14, 0.1), true).shaded = true
-		BoozerKit.text(self, "OUT OF ORDER SINCE FLOOR 9", Vector3(-0.06, 1.22, 0.118), 0.0, 32, Color(0.8, 0.76, 0.66))
+		var since := BoozerKit.text(self, "OUT OF ORDER SINCE FLOOR 9", Vector3(-0.06, 1.22, 0.118), 0.0, 32, Color(0.8, 0.76, 0.66))
+		FurnitureKit.fit_label(since, Vector2(0.7, INF))
 	_way = AreaDoor.new()
 	_way.name = "Way"
 	_way.label = "Try the toilets"
