@@ -47,6 +47,7 @@ const MODEL_SCALE: Dictionary[String, float] = {
 const DECAL_KINDS: Array[String] = [
 	"dirt", "oil", "puddle", "scorch", "leak", "rust_streak",
 	"graffiti_1", "graffiti_2", "graffiti_3", "stencil_sector", "stencil_warning",
+	"den_midnight", "den_midnight_door", "den_one_at_a_time", "den_always", "den_tally", "den_awake", "den_face",
 ]
 
 ## Small lift that keeps flat layers from flickering against the surface.

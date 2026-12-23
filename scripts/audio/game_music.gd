@@ -15,7 +15,10 @@ extends Node
 ##
 ## Once a song's explore loop has played through, the next song crossfades in
 ## over SONG_CROSSFADE. A song never changes in the middle of a fight: if one
-## is running, the change waits until the fight is over.
+## is running, the change waits until the fight is over. The game starts on a
+## random song, and the rotation carries on across loading a save or going back
+## to the title (the scene, and this node with it, is rebuilt each time), so
+## short sessions don't always hear the first song.
 ##
 ## All volume changes go through the players' own volume_db, not bus effects,
 ## so it sounds the same on the web build (which plays audio as Web Audio
@@ -72,6 +75,10 @@ class Deck:
 
 var in_combat := false
 
+## The song the next GameMusic starts on, kept across scene changes; -1 until
+## the first one picks at random.
+static var _next_start := -1
+
 var _songs: Array[String] = []
 var _song_index := 0
 ## The song playing now; songs fading out are in _fading.
@@ -108,7 +115,11 @@ func _ready() -> void:
 	add_child(_stinger)
 	if _songs.is_empty():
 		return
-	_deck = _make_deck(_songs[0], 1.0)
+	if _next_start < 0:
+		_next_start = randi() % _songs.size()
+	_song_index = _next_start % _songs.size()
+	_next_start = (_song_index + 1) % _songs.size()
+	_deck = _make_deck(_songs[_song_index], 1.0)
 	_apply_volumes()
 
 
@@ -191,6 +202,7 @@ func _next_song() -> void:
 	_deck.target = 0.0
 	_fading.append(_deck)
 	_song_index = (_song_index + 1) % _songs.size()
+	_next_start = (_song_index + 1) % _songs.size()
 	_deck = _make_deck(_songs[_song_index], 0.0)
 
 

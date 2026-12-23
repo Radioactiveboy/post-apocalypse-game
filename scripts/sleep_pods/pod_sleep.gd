@@ -7,7 +7,7 @@ extends CanvasLayer
 ## your wounds mend, and you wake hungrier and thirstier than you lay down.
 ##
 ## Eight hours mends you completely. Hunger and thirst fall, but a sleep
-## can't starve you: they stop at SLEEP_FLOOR. Nobody sleeps with something
+## can't starve you: they stop at SurvivalStats.SKIP_FLOOR. Nobody sleeps with something
 ## trying to kill them.
 ##
 ## Keys: A/D or left/right to change the hours, E or Enter to sleep, Esc to
@@ -17,9 +17,6 @@ extends CanvasLayer
 const MIN_HOURS := 1
 const MAX_HOURS := 12
 const FULL_HEAL_HOURS := 8.0
-const HUNGER_PER_HOUR := 3.0
-const THIRST_PER_HOUR := 4.0
-const SLEEP_FLOOR := 8.0
 ## Real seconds the clock takes to run round, however long you sleep.
 const SLEEP_TIME := 3.6
 const EYES_TIME := 1.3
@@ -85,10 +82,11 @@ static func begin(pod: SleepPod, player: Node) -> PodSleep:
 
 ## What `count` hours would leave someone with: health, hunger and thirst.
 static func outcome(stats: SurvivalStats, count: float) -> Dictionary:
+	var needs := stats.needs_after(count)
 	return {
 		"health": minf(stats.health + stats.max_health * count / FULL_HEAL_HOURS, stats.max_health),
-		"hunger": maxf(stats.hunger - HUNGER_PER_HOUR * stats.needs_scale * count, minf(stats.hunger, SLEEP_FLOOR)),
-		"thirst": maxf(stats.thirst - THIRST_PER_HOUR * stats.needs_scale * count, minf(stats.thirst, SLEEP_FLOOR)),
+		"hunger": needs.x,
+		"thirst": needs.y,
 	}
 
 

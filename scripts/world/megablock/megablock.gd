@@ -802,115 +802,21 @@ func _build_memorial() -> void:
 	_keep_clear.append(Rect2(-FOUNTAIN_RADIUS - 1.0, -FOUNTAIN_RADIUS - 1.0, FOUNTAIN_RADIUS * 2.0 + 2.0, FOUNTAIN_RADIUS * 2.0 + 2.0))
 
 
-## Ozzo's street-food counter, still trading: a tiled kitchen wall under a
-## corrugated canopy, a steel range with steaming pots under its extractor
-## hood, a fluted counter with bar stools, a menu screen, paper lanterns and
-## a neon sign, and café tables out front. Built from FurnitureKit; faces +Z
-## (toward the fountain). The cook works between the counter and the range.
+## Ozzo's noodle stall (NoodleStall), and café tables out in front of it.
 func _build_noodle_stall(pos: Vector3) -> void:
-	var root := Node3D.new()
-	root.name = "NoodleStall"
-	root.position = pos
-	_props.add_child(root)
-	var batch := MeshBatch.new()
-	var concrete := FurnitureKit.cast_concrete()
-	var frame := FurnitureKit.gunmetal()
-	# Back wall of cast concrete with a tiled splashback, and short end walls.
-	batch.bevel_box(concrete, Vector3(5.0, 3.3, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.65, -1.5)), 0.05)
-	var tile := FurnitureKit.paint(Color(0.66, 0.72, 0.64))
-	var cracked := FurnitureKit.paint(Color(0.5, 0.52, 0.46))
-	for row in 7:
-		for col in 15:
-			var tx := -2.1 + col * 0.3 + (0.15 if row % 2 == 1 else 0.0)
-			if tx > 2.15 or _rng.randf() < 0.06:
-				continue
-			batch.bevel_box(cracked if _rng.randf() < 0.15 else tile, Vector3(0.28, 0.14, 0.025), Transform3D(Basis.IDENTITY, Vector3(tx, 0.95 + row * 0.155, -1.34)), 0.008, false)
-	for side: float in [-1.0, 1.0]:
-		batch.bevel_box(concrete, Vector3(0.28, 2.6, 1.2), Transform3D(Basis.IDENTITY, Vector3(side * 2.45, 1.3, -0.85)), 0.05)
-	# Canopy: four steel posts, a deep fascia and corrugated sheet on top.
-	for x: float in [-2.35, 2.35]:
-		for z: float in [-1.25, 1.05]:
-			batch.bevel_box(frame, Vector3(0.12, 3.0, 0.12), Transform3D(Basis.IDENTITY, Vector3(x, 1.5, z)), 0.02, z > 0.0)
-			batch.bevel_box(FurnitureKit.black_iron(), Vector3(0.22, 0.03, 0.22), Transform3D(Basis.IDENTITY, Vector3(x, 0.015, z)), 0.008, false)
-	batch.bevel_box(frame, Vector3(5.0, 0.28, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.95, 1.1)), 0.02, false)
-	batch.box(GrimeMaterials.hazard_stripes(), Vector3(4.9, 0.06, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.84, 1.16)), false)
-	for side: float in [-1.0, 1.0]:
-		batch.bevel_box(frame, Vector3(0.1, 0.2, 2.5), Transform3D(Basis.IDENTITY, Vector3(side * 2.35, 3.0, -0.1)), 0.015, false)
-	batch.box(GrimeMaterials.container_metal(Color(0.45, 0.5, 0.45)), Vector3(5.3, 0.05, 2.9), Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(0.0, 3.2, -0.15)), false)
-	# A backboard standing on the fascia for the neon, propped from the roof.
-	batch.bevel_box(frame, Vector3(3.5, 1.06, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.61, 1.12)), 0.015, false)
-	for x: float in [-1.4, 1.4]:
-		batch.rod(FurnitureKit.black_iron(), 0.025, Vector3(x, 3.95, 1.1), Vector3(x, 3.2, 0.3))
-	# Paper lanterns strung along the fascia.
-	var lantern := MegablockKit.glow(Color(1.0, 0.42, 0.22), 1.8)
-	for i in 6:
-		var lx := -2.0 + i * 0.8
-		batch.rod(FurnitureKit.black_iron(), 0.006, Vector3(lx, 2.8, 1.2), Vector3(lx, 2.55, 1.2))
-		batch.cylinder(lantern, 0.13, 0.26, Transform3D(Basis.IDENTITY, Vector3(lx, 2.42, 1.2)), true, false, 16)
-		for cap: float in [0.13, -0.13]:
-			batch.cylinder(FurnitureKit.black_iron(), 0.08, 0.015, Transform3D(Basis.IDENTITY, Vector3(lx, 2.42 + cap, 1.2)))
-	batch.build(root, "Stall")
-
-	# The kitchen line: range and hood, pots on the burners, the counter.
-	var range_node := FurnitureKit.cooking_range(root, Vector3(0.0, 0.0, -0.95), 0.0, 2.8, 3, true, 3.2)
-	for burner: Vector3 in range_node.get_meta("burners"):
-		GrimeKit.model(root, "pot_enamel_01", Vector3(burner.x, burner.y, -0.95 + burner.z), _rng.randf() * 360.0, 1.5, false)
-	FurnitureKit.service_counter(root, Vector3(0.0, 0.0, 0.4), 0.0, 4.4, Color(1.0, 0.3, 0.5), Color(0.52, 0.14, 0.12))
-	GrimeKit.model(root, "CashRegister_01", Vector3(1.75, 1.09, 0.35), 180.0, 0.75, false)
-	GrimeKit.model(root, "russian_food_cans_01", Vector3(-1.8, 1.09, 0.4), 25.0, 1.0, false)
-	for i in 4:
-		GrimeKit.model(root, "metal_stool_01", Vector3(-1.5 + i * 1.0, 0.0, 1.2), _rng.randf_range(0.0, 360.0))
-	FurnitureKit.wall_screen(root, Vector3(-1.75, 2.35, -1.35), 0.0, Vector2(1.0, 0.62), Color(1.0, 0.45, 0.6), "OZZO'S SYNTH NOODLE\nBOWL ...... 3 KIN\nBROTH ..... 1 KIN\nKAFF ...... 2 KIN\nNO CREDIT. NO RATS.", 0.0013)
-	FurnitureKit.wall_shelf(root, Vector3(1.75, 2.0, -1.35), 0.0, 1.0, true, 811)
-	GrimeKit.model(root, "propane_tank", Vector3(-1.95, 0.0, -1.0), 30.0)
-	GrimeKit.model(root, "plastic_jerrycan", Vector3(1.85, 0.0, -1.05), -20.0)
-	MegablockKit.crate(root, Vector3(2.95, 0.0, -0.9), 8.0, "cardboard")
-	MegablockKit.crate(root, Vector3(3.0, 0.0, -0.1), -12.0, "plastic")
-	GrimeKit.model(root, "standing_chalkboard_01", Vector3(3.1, 0.0, 1.9), -35.0)
-	MegablockKit.neon_sign(root, Vector3(0.0, 3.6, 1.15), "NOODLES", Color(1.0, 0.3, 0.45), 0.0, 1.8)
-	for x: float in [-1.0, 1.0]:
-		FurnitureKit.pendant_lamp(root, Vector3(x, 3.15, 0.35), 0.4, Color(1.0, 0.68, 0.4), 1.4, 5.0)
-	var cook := OmniLight3D.new()
-	cook.light_color = Color(1.0, 0.6, 0.35)
-	cook.light_energy = 0.9
-	cook.omni_range = 4.0
-	cook.position = Vector3(0.0, 1.7, -0.6)
-	root.add_child(PracticalLight.make(cook, PracticalLight.Kind.STEADY))
+	var stall := NoodleStall.new()
+	stall.name = "NoodleStall"
+	stall.position = pos
+	_props.add_child(stall)
 	_hook("atmo_steam_vent", pos + Vector3(0.0, 1.3, -0.95), {"direction": Vector3.UP, "strength": 0.35})
+	# The clutter from here on was laid out by eye with the dice as they stood
+	# here; keep them there, whatever the stall is built of.
+	_rng.state = -4098389055684032070
 	# Tables out front, worn and patched.
 	var tables: Array[Vector3] = [Vector3(-2.4, 0.0, 3.4), Vector3(0.6, 0.0, 3.9), Vector3(3.2, 0.0, 2.8)]
 	for i in tables.size():
-		_cafe_table(root, tables[i], i)
-	MegablockKit.litter(root, Vector3(0.0, 0.0, 2.5), 4.0, 50, 811)
-	MegablockKit.decal(root, "oil", Vector3(0.5, 0.0, 1.6), Vector3(2.5, 0.0, 1.6), 10.0)
-	MegablockKit.decal(root, "dirt", Vector3(0.0, 0.0, -0.4), Vector3(4.6, 0.0, 1.6), 0.0)
-	GrimeKit.model(root, "street_rat", Vector3(-2.9, 0.0, -0.2), 120.0, 1.0, false)
+		_cafe_table(stall, tables[i], i)
 	_clear_world(pos + Vector3(0.0, 0.0, 1.5), 4.5)
-	_noodle_shutters(root)
-
-
-## Ozzo pulls shutters down over the counter and both open ends of the
-## stall at curfew (ShopHours), and stops serving.
-func _noodle_shutters(root: Node3D) -> void:
-	var hours := ShopHours.new()
-	hours.name = "ShopHours"
-	hours.trader = "ozzo"
-	hours.hurry_message = "Ozzo: \"Curfew! Out from under there, shutter's coming down.\""
-	# [position, rotation, width, height]: across the counter, then the ends.
-	for spec: Array in [[Vector3(0.0, 0.0, 0.9), 0.0, 4.5, 2.75], [Vector3(2.45, 0.0, 0.33), 90.0, 1.15, 2.6], [Vector3(-2.45, 0.0, 0.33), -90.0, 1.15, 2.6]]:
-		var shutter := RollerShutter.new()
-		shutter.name = "NightShutter"
-		shutter.scripted = true
-		shutter.start_open = true
-		shutter.locked_message = "Ozzo's shutter is down and padlocked. Someone's chalked BACK AT 1ST SHIFT on it."
-		shutter.position = spec[0]
-		shutter.rotation_degrees.y = spec[1]
-		shutter.width = spec[2]
-		shutter.height = spec[3]
-		root.add_child(shutter, true)
-		hours.shutters.append(shutter)
-	hours.keep_clear = AABB(Vector3(-2.8, -1.0, -1.5), Vector3(5.6, 4.0, 3.2))
-	root.add_child(hours)
 
 
 ## A pedestal café table with mismatched chairs: plastic garden chairs and a

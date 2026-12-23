@@ -495,10 +495,12 @@ func _add_rats() -> void:
 		add_child(rat)
 		rats.append(rat)
 		if dead.has(i):
-			rat.load_state({"position": to_global(dead[i]["position"]), "facing": dead[i]["facing"]})
+			rat.load_state({"position": to_global(dead[i]["position"]), "facing": dead[i]["facing"], "faded": dead[i].get("faded", false)})
+			rat.faded.connect(_note_body.bind(i))
 			continue
 		rat.add_to_group(GameMusic.ENEMY_GROUP)
 		rat.defeated.connect(_on_defeated.bind(i))
+		rat.faded.connect(_note_body.bind(i))
 		if player:
 			rat.bind(player, player.get("stats"))
 
@@ -521,4 +523,4 @@ func _on_defeated(index: int) -> void:
 func _note_body(index: int) -> void:
 	var fallen := rats[index].save_state()
 	var dead: Dictionary = state.get_or_add("dead", {})
-	dead[index] = {"position": to_local(fallen["position"]) * Vector3(1.0, 0.0, 1.0), "facing": fallen["facing"]}
+	dead[index] = {"position": to_local(fallen["position"]) * Vector3(1.0, 0.0, 1.0), "facing": fallen["facing"], "faded": fallen["faded"]}

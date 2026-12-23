@@ -32,7 +32,9 @@ const DUSK := Vector2(18.0, 22.0)
 const DAWN := Vector2(4.5, 7.0)
 
 ## Real seconds per game hour: 90 makes a 36 minute day.
-@export var seconds_per_hour := 90.0
+const SECONDS_PER_HOUR := 90.0
+
+@export var seconds_per_hour := SECONDS_PER_HOUR
 ## Late afternoon, so the first night comes a few minutes in.
 @export var start_hour := 17.0
 

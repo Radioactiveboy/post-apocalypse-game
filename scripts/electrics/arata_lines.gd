@@ -29,6 +29,7 @@ const CONVERSATIONS := {
 				{"text": "Who buys all this?", "next": "trade"},
 				{"text": "Aren't you worried about thieves?", "next": "thieves"},
 				{"text": "What happens at curfew?", "next": "curfew"},
+				{"text": "Who's in the old clinic, out the back?", "next": "clinic"},
 				{"text": "This is a robbery. Empty the till.", "next": "threat", "unless": "electrics_stuckup"},
 				{"text": "I'll leave you to it.", "next": "bye"},
 			],
@@ -52,6 +53,11 @@ const CONVERSATIONS := {
 		"thieves": {
 			"text": "The Kings came, once. They stood just where you are standing. I have a switch under this counter, and that is a steel mat. They were very polite, afterwards.",
 			"set": "heard_electrics_mat",
+			"choices_from": "menu",
+		},
+		"clinic": {
+			"text": "Suda and her sleepers. Across the service corridor, through the pump room. They take my dead tubes away, and I don't ask, because I know. There was a boy who swept up for me. If you go in there, count your pockets. If you see Oren, tell him the broom's where he left it.",
+			"set": "heard_den",
 			"choices_from": "menu",
 		},
 		"curfew": {

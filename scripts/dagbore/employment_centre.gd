@@ -46,7 +46,9 @@ const LANE_COLORS: Array[Color] = [Color(0.72, 0.52, 0.16), Color(0.78, 0.30, 0.
 const STEEL := Color(0.31, 0.30, 0.285)
 const LETTERS := Color(1.0, 0.78, 0.45)
 const TICKER := "NOW HIRING  ·  ALL LINES  ·  ALL SHIFTS  ·  NO EXPERIENCE NECESSARY  ·  NO QUESTIONS ENCOURAGED  ·  DAY CHITS ARE WITHDRAWN: ENROL TODAY  ·  THE FIRE OF INDUSTRY WAITS FOR NO MAN  ·  "
-const TICKER_WINDOW := 54
+## How much of the 5.2 m board the words may fill (m), and how tall they are.
+const TICKER_WIDTH := 4.9
+const TICKER_HEIGHT := 0.24
 const TICKER_RATE := 7.0
 ## Beyond this from the camera the signs stop moving (m).
 const LIVE_DISTANCE := 32.0
@@ -85,6 +87,7 @@ var _clad: Material
 var _dark: Material
 var _ticker: Label3D
 var _ticker_at := 0.0
+var _ticker_from := -1
 var _serving: Label3D
 var _served := 4117
 var _next_call := 9.0
@@ -137,10 +140,7 @@ func _process(delta: float) -> void:
 	if camera == null or camera.global_position.distance_to(global_position) > LIVE_DISTANCE:
 		return
 	_ticker_at = fmod(_ticker_at + delta * TICKER_RATE, TICKER.length())
-	var from := int(_ticker_at)
-	var shown := (TICKER + TICKER).substr(from, TICKER_WINDOW)
-	if _ticker.text != shown:
-		_ticker.text = shown
+	_show_ticker(int(_ticker_at))
 	_next_call -= delta
 	if _next_call <= 0.0:
 		_next_call = randf_range(18.0, 34.0)
@@ -253,8 +253,21 @@ func _build_cladding() -> void:
 	canopy.box(_dark, Vector3(5.2, 0.34, 0.02), _at(0.0, 3.78, -1.705), false)
 	canopy.box(MegablockKit.glow(Color(1.0, 0.85, 0.62), 2.6), Vector3(4.6, 0.02, 0.16), _at(0.0, 3.48, -1.0), false)
 	canopy.build(self, "Canopy")
-	_ticker = _words("", Vector3(0.0, 3.78, -1.72), 180.0, 0.24, DagboreEmblem.EMBER, 700)
-	_ticker.text = TICKER.left(TICKER_WINDOW)
+	# From the board's left end, as you face it.
+	_ticker = _words("", Vector3(TICKER_WIDTH / 2.0, 3.78, -1.72), 180.0, TICKER_HEIGHT, DagboreEmblem.EMBER, 700, HORIZONTAL_ALIGNMENT_LEFT)
+	_show_ticker(0)
+
+
+## The ticker's words from letter `from` on, as many as the board has room for.
+func _show_ticker(from: int) -> void:
+	if from == _ticker_from:
+		return
+	_ticker_from = from
+	var words := TICKER + TICKER
+	var count := 1
+	while count < TICKER.length() and _ticker.font.get_string_size(words.substr(from, count + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, _ticker.font_size).x * _ticker.pixel_size <= TICKER_WIDTH:
+		count += 1
+	_ticker.text = words.substr(from, count)
 
 
 ## The badge and the name, in relief.

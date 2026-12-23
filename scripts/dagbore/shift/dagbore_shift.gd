@@ -59,6 +59,8 @@ const SEARCHED := 0.1
 const SEARCHED_PIECE := 0.09
 const HOURS_OUT := 2.0
 const HOURS_WORKED := 14.0
+## A shift makes you this many times as hungry and thirsty as idling would.
+const EFFORT := 2.0
 const BOSS_POST := Vector3(1.9, 0.0, 41.8)
 const CHECK_TIME := 0.25
 
@@ -433,3 +435,4 @@ func _pass_time(hours: float) -> void:
 	var clock := HiveClock.find(get_tree())
 	if clock:
 		clock.sleep(hours)
+	(_player.get("stats") as SurvivalStats).work_hours(hours, EFFORT)

@@ -33,6 +33,7 @@ func _ready() -> void:
 	_add_atrium_events()
 	_add_dagbore_shift()
 	_add_tipsy()
+	_add_glimmer()
 	_add_pause_menu()
 	_add_auto_save()
 	# Last, so the level is in place when it looks for its atmo_* markers.
@@ -123,6 +124,14 @@ func _add_tipsy() -> void:
 	tipsy.name = "Tipsy"
 	add_child(tipsy)
 	tipsy.bind($Player)
+
+
+## What Glim does to the player's eyes (Glimmer).
+func _add_glimmer() -> void:
+	var glimmer := Glimmer.new()
+	glimmer.name = "Glimmer"
+	add_child(glimmer)
+	glimmer.bind($Player)
 
 
 ## The player's Imperial Kin, top right (KinCounter).

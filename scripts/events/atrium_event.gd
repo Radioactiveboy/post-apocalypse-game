@@ -24,6 +24,8 @@ const COUNTER_TASKS := {"ozzo": "eat", "grue": "pawn_counter", "crake": "pod_des
 const AT_COUNTER := 1.4
 ## Nobody waits longer than this for someone to get somewhere.
 const WALK_LIMIT := 45.0
+## Two people leaving together keep this near each other.
+const BESIDE := 1.1
 
 var director: AtriumEvents
 var player: Node3D
@@ -315,6 +317,28 @@ func leave(npc: Npc, run := false) -> void:
 		await wait(0.5)
 	if alive(npc):
 		npc.queue_free()
+	_leaving -= 1
+
+
+## Sends two people off home side by side: `leader` picks the way out, and
+## `other` keeps up with them and goes when they do.
+func leave_together(leader: Npc, other: Npc) -> void:
+	if not alive(leader) or not alive(other):
+		leave(leader)
+		leave(other)
+		return
+	hush(other)
+	_leaving += 1
+	leave(leader)
+	while alive(leader) and alive(other):
+		var gap := flat(leader.global_position, other.global_position)
+		if gap > BESIDE:
+			other.walk_to(leader.global_position, gap > BESIDE * 2.0)
+		elif other.is_walking() and not leader.is_walking():
+			other.stop()
+		await wait(0.2)
+	if alive(other):
+		other.queue_free()
 	_leaving -= 1
 
 
