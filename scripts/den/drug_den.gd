@@ -35,7 +35,6 @@ const DEEP := Color(0.42, 0.14, 1.0)
 const DYING := Color(0.95, 0.32, 0.22)
 ## The item they cook (Items). Glimmer is what it does to you.
 const DOSE := "glim"
-const SIGN := "真夜中"
 
 const COT := Vector3(-4.75, 0.0, -2.6)
 const MATTRESS := Vector3(-4.65, 0.0, 1.1)
@@ -749,15 +748,15 @@ func _build_hollow() -> void:
 	_soap = joints.build(self, "SoapJoints", false)
 
 
+## Sprayed, brushed, chalked and scratched by hand (tools/den/graffiti.py).
 func _write_on_walls() -> void:
-	var violet := GLIM.lightened(0.15)
-	# Its name: big on the west wall, and by the door for those who can read it.
-	BoozerKit.lettering(self, SIGN, Vector3(-HALF.x + 0.02, 2.95, 0.35), 90.0, 0.85, violet, true)
-	BoozerKit.lettering(self, SIGN, Vector3(BackOfHouse.ROOM_DOOR_IN - 1.7, 1.75, -HALF.y - 0.615), 180.0, 0.34, violet, true, true)
-	var chalk := Color(0.72, 0.7, 0.62)
-	BoozerKit.text(self, "it's always midnight\nsomewhere\n(here)", Vector3(1.9, 1.75, -HALF.y + 0.012), 0.0, 60, chalk, false, 0.0026)
-	BoozerKit.text(self, "ONE AT A TIME\n- Mama", Vector3(-1.45, 1.75, HALF.y - 0.012), 180.0, 64, Color(0.75, 0.2, 0.16), false, 0.0026)
-	BoozerKit.text(self, "IIII  IIII  IIII  IIII  IIII  III", Vector3(HALF.x - 0.02, 1.35, -2.7), -90.0, 60, chalk, false, 0.0026)
-	BoozerKit.text(self, ":P", CABINET + Vector3(0.36, 1.38, 0.258), 0.0, 90, Color(0.15, 0.12, 0.16), false, 0.0026)
-	MegablockKit.wall_decal(self, "graffiti_3", Vector3(HALF.x - 0.02, 2.4, -0.6), Vector2(2.2, 1.2), -90.0)
+	# The place's name, 真夜中: big on the west wall, and by the door for those
+	# who can read it.
+	MegablockKit.wall_decal(self, "den_midnight", Vector3(-HALF.x + 0.01, 2.9, 0.35), Vector2(3.3, 1.55), 90.0)
+	MegablockKit.wall_decal(self, "den_midnight_door", Vector3(BackOfHouse.ROOM_DOOR_IN - 1.7, 1.75, -HALF.y - 0.605), Vector2(0.6, 1.68), 180.0)
+	MegablockKit.wall_decal(self, "den_always", Vector3(2.75, 1.75, -HALF.y + 0.005), Vector2(1.9, 1.19), 0.0)
+	MegablockKit.wall_decal(self, "den_one_at_a_time", Vector3(-1.05, 1.85, HALF.y - 0.005), Vector2(1.6, 0.875), 180.0)
+	MegablockKit.wall_decal(self, "den_tally", Vector3(HALF.x - 0.01, 1.05, -2.6), Vector2(1.5, 0.47), -90.0)
+	MegablockKit.wall_decal(self, "den_awake", Vector3(HALF.x - 0.01, 2.2, -1.7), Vector2(2.1, 1.31), -90.0)
+	MegablockKit.wall_decal(self, "den_face", CABINET + Vector3(-0.36, 1.33, 0.251), Vector2(0.62, 0.72), 0.0)
 	MegablockKit.wall_decal(self, "rust_streak", Vector3(-HALF.x + 0.02, 2.2, -2.6), Vector2(1.4, 2.6), 90.0)

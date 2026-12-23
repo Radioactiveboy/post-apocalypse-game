@@ -18,7 +18,9 @@ a worked example of every call.
 - `assets/kit/textures/`, `assets/kit/models/`: CC0 Poly Haven scans, fetched
   by `tools/fetch_kit_assets.py` (see `assets/kit/CREDITS.md`).
 - `assets/kit/decals/`: stains, streaks, tags and stencils, painted by
-  `tools/make_kit_decals.py`. Edit the script and re-run it to change them.
+  `tools/make_kit_decals.py`. Edit the script and re-run it to change them. The `den_*`
+  ones, the writing in the Midnight, are drawn stroke by stroke by
+  `tools/den/graffiti.py`.
 
 ## Materials
 
