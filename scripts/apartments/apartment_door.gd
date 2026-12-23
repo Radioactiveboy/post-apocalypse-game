@@ -41,6 +41,11 @@ func is_unlocked() -> bool:
 	return Apartments.state_of(unit_id)["unlocked"]
 
 
+## Why the lock can't be picked just now, for DoorMenu, or "" if it can.
+func pick_blocked() -> String:
+	return ""
+
+
 func prompt() -> String:
 	return "[E] %s" % title()
 

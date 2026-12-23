@@ -192,6 +192,10 @@ month: right now, the Kronos Kings.
   *(placeholder)*. Two Sub-Rats came up through the floor of his toilets, and
   the hole they left has rungs in it, and a red light over a numbered door a
   long way down *(placeholder)*.
+- Round the corner from the sleep pods, on the east side, is Arata Denki
+  (Arata Electric). Jiro Arata is the fourth of his family to keep the
+  counter *(placeholder)*. He pays two of the Kronos Kings to come when his
+  alarm rings.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Something

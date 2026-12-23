@@ -80,7 +80,7 @@ const OPEN_SHOPS := {
 ## any not listed are plain shuttered fronts.
 const FRONT_STYLES := {
 	Vector2i(0, 0): "boarded",
-	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded", Vector2i(1, 6): "awning", Vector2i(1, 7): "caged",
+	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded", Vector2i(1, 6): "awning",
 	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded", Vector2i(2, 7): "burnt",
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
@@ -257,6 +257,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			sleep_pods.position = Vector3(SleepPods.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(sleep_pods)
 			continue
+		if ArataDenki.takes_slot(side, slot):
+			var electrics := ArataDenki.new()
+			electrics.name = "ArataDenki"
+			electrics.position = Vector3(ArataDenki.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(electrics)
+			continue
 		if MoramiPharmacy.takes_slot(side, slot):
 			# One unit across both its slots.
 			if slot == MoramiPharmacy.SLOTS[0]:
@@ -425,6 +431,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor in front of the sleep pods, where their guard stands.
 		if side == SleepPods.SIDE and absf(spot.x - SleepPods.center_x()) < 4.6:
 			continue
+		# Nor under Arata's shutter.
+		if side == ArataDenki.SIDE and absf(spot.x - ArataDenki.center_x()) < 4.6:
+			continue
 		# Morami has its front swept.
 		if MoramiPharmacy.keeps_clear(side, spot.x, 1.2):
 			continue
@@ -466,8 +475,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		if MoramiPharmacy.keeps_clear(side, px, 1.4):
 			continue
 		if tall:
-			# The Boozer's sign is up there.
-			if side != BoozerFront.SIDE or absf(px - BoozerFront.center_x()) >= SLOT_WIDTH / 2.0 + 1.0:
+			# The Boozer's sign is up there, or Arata's.
+			if not _behind_sign(side, px, 1.0):
 				MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
 			continue
 		# Tags go on the nearest bare surface, not across a doorway.
@@ -493,7 +502,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -507,6 +516,14 @@ func _tag_spots(side: int) -> Array[Vector3]:
 	return spots
 
 
+## True if a tall shop sign (the Boozer's, Arata Denki's) covers the wall at
+## `px` along a side, or comes within `margin` metres of it.
+func _behind_sign(side: int, px: float, margin: float) -> bool:
+	if side == BoozerFront.SIDE and absf(px - BoozerFront.center_x()) < SLOT_WIDTH / 2.0 + margin:
+		return true
+	return side == ArataDenki.SIDE and absf(px - ArataDenki.center_x()) < SLOT_WIDTH / 2.0 + margin
+
+
 func _posters(root: Node3D, side: int) -> void:
 	var batch := MeshBatch.new()
 	var paper: Array[Color] = [Color(0.6, 0.55, 0.45), Color(0.55, 0.2, 0.15), Color(0.25, 0.3, 0.4), Color(0.7, 0.65, 0.3)]
@@ -516,8 +533,8 @@ func _posters(root: Node3D, side: int) -> void:
 		if (side == 0 or side == 2) and absf(px) < 9.0:
 			continue
 		var size := Vector2(_rng.randf_range(0.6, 1.0), _rng.randf_range(0.8, 1.3))
-		# The Boozer's sign is up there.
-		if side == BoozerFront.SIDE and absf(px - BoozerFront.center_x()) < SLOT_WIDTH / 2.0 + 0.5:
+		# The Boozer's sign is up there, or Arata's.
+		if _behind_sign(side, px, 0.5):
 			continue
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)

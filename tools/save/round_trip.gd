@@ -151,6 +151,13 @@ func _play(main: Node) -> void:
 	Laundrette.state["beaten"] = true
 	Laundrette.state["paid"] = true
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
+	# Half way through robbing Arata Denki, the alarm pipping.
+	var electrics := ArataDenki.find(self)
+	electrics.hours._process(1.0)
+	electrics.back_door.enter()
+	electrics.drawers.searched = true
+	electrics.drawers.take("batteries", 3, player.inventory)
+	electrics._count_stock()
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1
@@ -175,6 +182,9 @@ func _check_world(main: Node) -> void:
 	_check(HiveClock.is_curfew(self), "it's curfew")
 	_check(player.stats.boosts.has("numbrel"), "the Numbrel's still working")
 	_check(not ShopHours.is_trading(self, "morami"), "Morami's shut for curfew")
+	var electrics := ArataDenki.find(self)
+	_check(not electrics.hours.is_open and electrics.back_door.is_open() and electrics.alarm.phase == ArataAlarm.Phase.WAITING, "Arata's back door is open and his alarm's pipping")
+	_check(int(electrics.drawers.contents["batteries"]) == 5 and int(Traders.stock("electrics")["batteries"]) == 5, "and he's three batteries short")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 

@@ -27,6 +27,7 @@ from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import electrics  # noqa: E402
 import flashlight  # noqa: E402
 import morami  # noqa: E402
 import shop_textures  # noqa: E402
@@ -1970,6 +1971,8 @@ BUILDERS = {
 # What the pharmacy sells.
 BUILDERS.update(morami.builders(sys.modules[__name__]))
 BUILDERS.update(flashlight.builders(sys.modules[__name__]))
+# And what Arata Denki does.
+BUILDERS.update(electrics.builders(sys.modules[__name__]))
 
 
 def add_weapons() -> None:

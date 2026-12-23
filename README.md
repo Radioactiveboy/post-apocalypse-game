@@ -261,6 +261,34 @@ Dialogue nodes and replies can move quests on and change standing with
 `"quest": [quest, stage]` and `"relation": {faction: amount}` (see
 `DialogueLibrary`).
 
+## Arata Denki
+
+アラタ電気, a small electrical shop round the corner from the sleep pods
+(`scripts/electrics/arata_denki.gd`, `ArataDenki`). Jiro Arata sells
+batteries, fuses, coils, boards, a soldering iron and pocket voxes through the
+mesh over his counter, and buys anything with a wire in it (`Traders`,
+"electrics"). The parts don't do anything yet: they're for trading. Stock and
+prices are in `scripts/shop/traders.gd`, what he says in `arata_lines.gd`.
+
+At curfew he goes home and the shutter comes down over the whole front. The
+back door on the service corridor (`ArataBackDoor`) can then be picked:
+
+- Opening it starts the alarm pipping (`ArataAlarm`). Pick the alarm box just
+  inside within 30 seconds and the bell and the floor are both dead.
+- Until then the copper strips across the workshop floor go live in turn.
+  Cross one while it's dark, or jump it.
+- If the bell rings while you're in there a camera gets your face, and two
+  Kronos Kings (`AlarmThug`) come down the corridor five seconds later.
+- The till, the stock drawers and the parts cabinet hold what he really has in
+  stock, so what you take he can't sell.
+
+In the morning he welds the door, so it only works once. If he doesn't know
+who did it he'll tell you all about it. If he does you're barred until you've
+paid him 70 Kin. You can also hold him up over the counter by day; he has a
+switch, a steel mat and Dozer next door.
+
+    godot --headless --path . --script res://tools/electrics/check.gd      # or with shots=, see the script
+
 ## Crake's Sleep Pods
 
 A small shop on the north concourse (`scripts/sleep_pods/sleep_pods.gd`,

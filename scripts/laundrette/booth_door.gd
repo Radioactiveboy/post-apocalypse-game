@@ -102,7 +102,7 @@ func _build_visuals() -> void:
 	door.cylinder(brass, 0.035, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.98, 1.22, -0.06)))
 	door.cylinder(dark, 0.012, 0.052, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.98, 1.22, -0.065)))
 	# STAFF ONLY plate.
-	door.box(MegablockKit.flat(Color(0.75, 0.7, 0.55)), Vector3(0.4, 0.12, 0.01), at.call(Vector3(0.0, 1.75, -0.04)), false)
+	door.box(MegablockKit.flat(Color(0.75, 0.7, 0.55)), Vector3(0.4, 0.12, 0.01), at.call(Vector3(0.0, 1.75, -0.043)), false)
 	door.build(_hinge, "Door")
 	var label := Label3D.new()
 	label.text = "STAFF ONLY"
@@ -111,6 +111,6 @@ func _build_visuals() -> void:
 	label.modulate = Color(0.15, 0.12, 0.1)
 	label.outline_size = 0
 	label.double_sided = false
-	label.position = Vector3(0.56, 1.75, -0.047)
+	label.position = Vector3(0.56, 1.75, -0.053)
 	label.rotation.y = PI
 	_hinge.add_child(label)
