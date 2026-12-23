@@ -42,6 +42,7 @@ var _game_view: Viewport
 static func carrier(from_home: bool) -> RideScreen:
 	var ride := RideScreen.new()
 	ride.kind = Kind.CARRIER
+	ride.seconds = 14.0
 	if not from_home:
 		ride.stops.reverse()
 	ride.lines = ["Nobody talks on the way out.", "Somebody has scratched a tally into the bench. It stops at nineteen.", "The heater works. That's the only nice thing anyone's said about it."] if from_home else ["Somebody's asleep on your shoulder. You let them.", "Half the seats are empty on the way back. You try not to count."]
