@@ -134,6 +134,11 @@ func _check_raid_helped() -> void:
 	guard.take_hit(8.0, _player, Vector3.FORWARD)
 	_check(guard.stats.health == health and not guard.is_engaged(), "he forgives a clip or two")
 	await _until(func() -> bool: return _raid.phase == PodRaid.Phase.OWED or _raid.phase == PodRaid.Phase.OVER, "the raiders go down", 200.0)
+	if _raid.phase == PodRaid.Phase.OWED:
+		var owed := _raid.save_state()
+		_raid.phase = PodRaid.Phase.WAITING
+		_raid.load_state(owed)
+		_check(_raid.phase == PodRaid.Phase.OWED, "what he owes you is saved")
 	_put(guard.home + _pods.global_basis * Vector3(1.0, 0.1, -2.0))
 	await _until(func() -> bool: return _raid.phase == PodRaid.Phase.OVER, "Dozer pays up")
 	_check(_player.inventory.count("imperial_kin") == kin + PodRaid.REWARD, "with Kin")
@@ -141,6 +146,7 @@ func _check_raid_helped() -> void:
 	_check(_raid.save_state() == {"owed": false}, "tonight's is done, and that's saved")
 	_clock.advance(8.0)
 	await _pause(1.0)
+	_put(FAR)
 	_clock.advance(17.0)
 	await _pause(1.0)
 	_check(_raid.phase == PodRaid.Phase.WAITING and _raid._raiders.all(func(r: PodRaider) -> bool: return r.state != Thug.State.DOWN and not r.visible), "there'll be more tomorrow")
