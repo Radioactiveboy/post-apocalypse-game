@@ -29,12 +29,15 @@ const GALLOP := Vector2(2.2, 3.6)
 const BITE_TIME := 0.34
 const FLINCH_TIME := 0.32
 const DEATH_TIME := 0.55
+## How far a fading body sinks (m).
+const SETTLE := 0.08
 
 const FUR_SHADER := """
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D strands : filter_linear_mipmap, repeat_enable;
 uniform float density = 7.5;
+uniform float fade : hint_range(0.0, 1.0) = 0.0;
 varying vec3 rest;
 varying float layer;
 
@@ -53,7 +56,7 @@ void fragment() {
 	w /= w.x + w.y + w.z;
 	vec3 p = rest * density;
 	vec3 hair = texture(strands, p.zy).rgb * w.x + texture(strands, p.xz).rgb * w.y + texture(strands, p.xy).rgb * w.z;
-	if (hair.r * (0.72 + 0.5 * hair.b) < layer * 0.92) {
+	if (hair.r * (0.72 + 0.5 * hair.b) < layer * 0.92 + fade * 1.3) {
 		discard;
 	}
 	// Dark at the roots, paler and blue at the tips.
@@ -81,10 +84,20 @@ var airborne := 0.0
 ## How wide the mouth hangs open, 0 to 1 (a hiss).
 var gape := 0.0
 var dead := false
+## How far a dead one has wasted away, 0 to 1 (gone). The fur goes strand by
+## strand, the rest goes see-through and settles into the floor.
+var fade := 0.0:
+	set(value):
+		if value != fade:
+			fade = value
+			_show_fade()
 ## A point to look at in world space, or INF.
 var look_goal := Vector3.INF
 
 var _skeleton: Skeleton3D
+var _parts: Array[MeshInstance3D] = []
+## This rat's own copies of the shared materials, once it starts to fade.
+var _fading: Array[Material] = []
 var _bones := {}
 var _rest := {}
 ## Bone name -> its pose in the model's space, filled as each is posed.
@@ -148,6 +161,7 @@ func mouth_position() -> Vector3:
 
 func _dress(part: MeshInstance3D) -> void:
 	part.layers = CharacterModel.RENDER_LAYER
+	_parts.append(part)
 	var kind := String(part.mesh.surface_get_material(0).resource_name)
 	if kind == "Fur":
 		part.mesh = _shells(part.mesh as ArrayMesh)
@@ -158,6 +172,24 @@ func _dress(part: MeshInstance3D) -> void:
 	part.set_surface_override_material(0, _material(kind))
 	if kind == "Eyes":
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _show_fade() -> void:
+	if _fading.is_empty():
+		for part in _parts:
+			var copy := part.get_active_material(0).duplicate() as Material
+			if copy is StandardMaterial3D:
+				(copy as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			part.set_surface_override_material(0, copy)
+			_fading.append(copy)
+	for i in _parts.size():
+		if _fading[i] is ShaderMaterial:
+			(_fading[i] as ShaderMaterial).set_shader_parameter("fade", fade)
+		else:
+			(_fading[i] as StandardMaterial3D).albedo_color.a = 1.0 - smoothstep(0.1, 1.0, fade)
+			if fade > 0.5:
+				_parts[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	position.y = -SETTLE * fade
 
 
 static func _material(kind: String) -> Material:

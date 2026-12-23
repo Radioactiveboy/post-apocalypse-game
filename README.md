@@ -325,7 +325,7 @@ he gives you one of the pods that's free at the time (more by day, fewer at
 night); its lamp turns blue. Get into it (`PodSleep`) and choose how long to
 sleep, 1 to 12 hours. The panel shows when you'd wake and what it does: eight
 hours mends you completely, the clock runs on (`HiveClock.sleep()`), and you
-wake hungrier and thirstier. You can't sleep with someone after you, and
+wake a little hungrier and thirstier. You can't sleep with someone after you, and
 climbing out without sleeping keeps the pod yours.
 
 Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Press E
@@ -349,7 +349,8 @@ springs, and darts off again, and two of them take turns. Your punches and
 weapon swings go after them: you bend down (`Stoop`), turn with the rat and
 step in on it until the blow lands (`LOW_TARGET` and the `LOW_` numbers in
 `Fists`), and their bites don't break off your swing. The fur is shells
-drawn by a shader, fewer of them on the web. The model and sounds are made by
+drawn by a shader, fewer of them on the web. A dead one lies there for 20
+seconds, then slowly wastes away. The model and sounds are made by
 scripts:
 
 ```sh
@@ -622,7 +623,11 @@ F9 starts the next one. The sounds are made by `tools/audio/event_sounds.py`;
 
 ## Survival basics
 
-Food and water run down over time (water faster). At zero they drain health;
+Food and water run down with the hive's clock: from full, food lasts five
+game days and water three. At zero they drain health, slowly: about a day to
+starve, half a day to die of thirst. Hard work brings them on faster:
+sprinting, fighting, Kronos and a shift down the shaft
+(`scripts/survival/survival_stats.gd`). With both
 kept above 60%, health slowly comes back. Sprinting and jumping cost stamina,
 and running it dry leaves you winded until it recovers a little. Cans, water
 bottles, first aid kits and scrap are scattered around the spawn.

@@ -792,7 +792,8 @@ static func terminal(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, color := Co
 
 ## A wall-hung screen in a heavy frame, its back on the wall at `pos`
 ## (centre), showing `text` over scanlines in `color`. For adverts,
-## decrees, menus and departure boards.
+## decrees, menus and departure boards. `text_size` is the most it'll be:
+## text too big for the screen is shrunk to fit it.
 static func wall_screen(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, size := Vector2(1.6, 0.9), color := Color(0.3, 0.85, 1.0), text := "", text_size := 0.0022) -> Node3D:
 	var root := _root(parent, "WallScreen", pos, rot_y_deg)
 	var batch := MeshBatch.new()
@@ -806,8 +807,10 @@ static func wall_screen(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, size := 
 	batch.build(root, "Mesh", false)
 	if text != "":
 		var label := _label(root, text, Vector3(0.0, 0.0, 0.168), 0.0, text_size, color.lightened(0.35))
-		label.width = size.x * 0.9 / text_size
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD
+		var font := label.font if label.font else ThemeDB.fallback_font
+		var area := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, label.font_size)
+		area.y += label.line_spacing * text.count("\n")
+		label.pixel_size = minf(text_size, minf(size.x * 0.9 / area.x, size.y * 0.88 / area.y))
 	return root
 
 

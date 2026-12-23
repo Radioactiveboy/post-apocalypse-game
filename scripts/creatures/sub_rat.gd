@@ -22,6 +22,8 @@ extends CharacterBody3D
 signal health_changed(health: float, max_health: float)
 signal engaged_changed(engaged: bool)
 signal defeated
+## Dead, and there's nothing left of it to see.
+signal faded
 
 enum State { GNAW, ROUND, CHASE, CIRCLE, HUNCH, SPRING, DART, STAGGER, RETURN, DEAD }
 
@@ -71,6 +73,9 @@ const LOST_TIME := 5.0
 const REPATH_TIME := 0.25
 ## Past this it isn't worth animating (m).
 const ASLEEP_DISTANCE := 34.0
+## How long a dead one lies there, and how long it takes to waste away (s).
+const LIE_TIME := 20.0
+const FADE_TIME := 14.0
 
 ## Where it lies up, which way it faces there (flat), and whether it has a
 ## cable in its teeth.
@@ -115,6 +120,7 @@ var _teeth: AudioStreamPlayer3D
 var _chewing: AudioStreamPlayer3D
 var _claws: AudioStreamPlayer3D
 var _chitter_in := 2.0
+var _dead_for := 0.0
 
 
 func _ready() -> void:
@@ -182,10 +188,10 @@ func save_key() -> String:
 func save_state() -> Dictionary:
 	if state != State.DEAD:
 		return {}
-	return {"position": global_position, "facing": _facing}
+	return {"position": global_position, "facing": _facing, "faded": _dead_for >= LIE_TIME + FADE_TIME}
 
 
-## Dead already: laid out where it fell.
+## Dead already: laid out where it fell, unless it's gone by now.
 func load_state(saved: Dictionary) -> void:
 	state = State.DEAD
 	stats.health = 0.0
@@ -197,6 +203,9 @@ func load_state(saved: Dictionary) -> void:
 	_model.lie_dead()
 	set_meta("xp_given", true)
 	remove_from_group(GameMusic.ENEMY_GROUP)
+	if saved.get("faded", false):
+		_dead_for = LIE_TIME + FADE_TIME
+		_vanish()
 
 
 func is_dead() -> bool:
@@ -237,6 +246,7 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		velocity = Vector3(_knockback.x, velocity.y, _knockback.z)
 		move_and_slide()
+		_waste_away(delta)
 		return
 	_wait = maxf(_wait - delta, 0.0)
 	_repath_in -= delta
@@ -510,6 +520,22 @@ func _on_died() -> void:
 	if _engaged:
 		_engaged = false
 		engaged_changed.emit(false)
+
+
+## Lies there a while, then slowly goes. The node stays: quests and saves
+## still ask it whether it's dead.
+func _waste_away(delta: float) -> void:
+	_dead_for += delta
+	_model.fade = clampf((_dead_for - LIE_TIME) / FADE_TIME, 0.0, 1.0)
+	if _dead_for >= LIE_TIME + FADE_TIME:
+		_vanish()
+		faded.emit()
+
+
+func _vanish() -> void:
+	visible = false
+	_model.set_process(false)
+	set_physics_process(false)
 
 
 # --- Look and sound ---------------------------------------------------------------
