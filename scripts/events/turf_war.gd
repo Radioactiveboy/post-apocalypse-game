@@ -126,7 +126,7 @@ func _afterwards() -> void:
 	var wronged := winners.any(func(who: StreetFighter) -> bool: return who in _hit)
 	var helped := not wronged and losers.any(func(who: StreetFighter) -> bool: return who in _hit)
 	await wait(1.2)
-	var notice := NOTICE * (float(player.call("visibility")) if player.has_method("visibility") else 1.0)
+	var notice := NOTICE * Crouch.visibility(player)
 	if not wronged and to_player(winners[0].global_position) > notice:
 		return
 	var said := "turf_kings" if kings_won else "turf_thugs"

@@ -38,7 +38,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: String in ["crew", "raid_alone", "raid_helped", "guard_gone", "guard_wronged", "bystander"]:
+	for part: String in ["crew", "raid_alone", "raid_helped", "guard_gone", "guard_wronged", "bystander", "sneaking", "blocking"]:
 		if _only == "" or _only == part:
 			print("- ", part)
 			await _new_game()
@@ -190,6 +190,92 @@ func _check_bystander() -> void:
 	mugger.queue_free()
 	await _pause(4.0)
 	_check(not guard.is_brawling() and guard.state != Thug.State.DOWN, "he's calm again once the mugger's gone")
+
+
+## Creep up behind a pair and they don't know it; stand up there and they do.
+func _check_sneaking() -> void:
+	_clock.advance(5.1)
+	await _pause(47.0)
+	_toughen()
+	var boss := _prowlers._thugs.filter(func(t: NightThug) -> bool: return t.leader != null)[0].leader as NightThug
+	var mate := boss.pack[1]
+	for thug: NightThug in boss.pack:
+		thug.patrol.clear()
+	mate.leader = null
+	await _pause(1.0)
+	# Side by side, facing the same way, with you at their backs.
+	mate.global_position = boss.global_position + boss._heading.cross(Vector3.UP) * 1.5
+	mate._heading = boss._heading
+	mate._model.snap_facing(boss._heading)
+	boss._model.snap_facing(boss._heading)
+	_player._crouch.toggle()
+	_put(boss.global_position - boss._heading * 1.6)
+	await _pause(1.5)
+	_check(_player.is_crouching() and not boss.is_brawling() and not mate.is_brawling(), "you can creep up behind a pair")
+	_player._crouch.stand()
+	await _pause(0.4)
+	_check(boss.is_engaged() and mate.is_engaged(), "stand up there and they're both on you")
+
+
+## Curfew thugs, raiders and muggers all meet a guard, a perfect block and a roll.
+func _check_blocking() -> void:
+	_clock.advance(6.0)
+	_player.stats.set_max_health(5000.0)
+	var raider := _raid._raiders[0]
+	raider.guard = null
+	_raid.start()
+	var mugger := StreetFighter.new(EventLines.HIGHWAYMAN)
+	mugger.position = FAR + Vector3(6.0, 0.0, 0.0)
+	current_scene.add_child(mugger)
+	var night_thug := _prowlers._thugs[0]
+	night_thug.process_mode = Node.PROCESS_MODE_INHERIT
+	night_thug.show()
+	await _pause(0.3)
+	for foe: Node3D in [night_thug, raider, mugger]:
+		foe.set_physics_process(false)
+		var bare := await _blow(foe, "")
+		var guarded := await _blow(foe, "block")
+		_check(bare > 0.0 and guarded > 0.0 and guarded < bare * 0.5, "%s: %.1f bare, %.1f on your guard" % [foe.display_name, bare, guarded])
+		var parried := await _blow(foe, "parry")
+		var reeling: bool = foe.mood == Occupant.Mood.STAGGER if foe is Occupant else foe.state == Thug.State.STAGGER
+		_check(parried <= 0.0 and reeling, "a perfect block costs nothing and staggers him")
+		_check(await _blow(foe, "dodge") <= 0.0, "and you can roll under it")
+		foe.global_position += Vector3(0.0, 0.0, -9.0)
+
+
+## One jab from `foe`, a step in front of you; how much it hurt.
+func _blow(foe: Node3D, answer: String) -> float:
+	Input.action_release("block")
+	_put(FAR)
+	_player._model.snap_facing(Vector3.FORWARD)
+	_player._pivot.rotation.y = 0.0
+	foe.global_position = Vector3(FAR.x, 0.0, FAR.z - 1.1)
+	if foe is Occupant:
+		foe.mood = Occupant.Mood.FIGHT
+	else:
+		foe.state = Thug.State.FIGHT
+	var fists: Fists = foe._fists
+	fists.cancel()
+	foe.stats.stamina = 100.0
+	_player.stats.health = 4000.0
+	_player.stats.stamina = 100.0
+	if answer == "block":
+		Input.action_press("block")
+	await _pause(1.0)
+	_put(FAR)
+	_player.stats.health = 4000.0
+	fists.punch(Vector3.BACK, "punch_jab")
+	var impact := int(float(Fists.MOVES["punch_jab"]["impact"]) / Fists.PLAYBACK * 60.0)
+	for i in maxi(impact - 5, 0):
+		await physics_frame
+	if answer == "parry":
+		Input.action_press("block")
+	elif answer == "dodge":
+		_player._defence.dodge(Vector3.RIGHT, Vector3.FORWARD)
+	for i in 14:
+		await physics_frame
+	Input.action_release("block")
+	return 4000.0 - _player.stats.health
 
 
 func _take_shots() -> void:

@@ -12,7 +12,7 @@ extends Thug
 ## him. Start on one of a `pack` and they all come.
 
 ## He spots the player up to this far away in front of him, and this close
-## from any side.
+## from any side. Less if they're crouched (Crouch.visibility()).
 const SIGHT := 12.0
 const NEAR_SIGHT := 3.5
 ## Cosine of half his field of view.
@@ -156,11 +156,12 @@ func _spots_player() -> bool:
 		return false
 	var to_player := _flat(_player.global_position - global_position)
 	var distance := to_player.length()
-	if distance > SIGHT or _flat(_player.global_position - home).length() > LEASH - 2.0:
+	var seen := Crouch.visibility(_player)
+	if distance > SIGHT * seen or _flat(_player.global_position - home).length() > LEASH - 2.0:
 		return false
 	if absf(_player.global_position.y - global_position.y) > 2.5:
 		return false
-	if distance > NEAR_SIGHT and _heading.dot(to_player / distance) < VIEW_COS:
+	if distance > NEAR_SIGHT * seen * seen and _heading.dot(to_player / distance) < VIEW_COS:
 		return false
 	return _can_see_player()
 
