@@ -241,10 +241,14 @@ func _take_shots() -> void:
 	current_scene.add_child(_camera)
 	_camera.make_current()
 	_put(Vector3(-14.0, 0.05, -8.0))
-	for shot: Array in [
+	# Let the steam get going first.
+	root.disable_3d = false
+	await _frames(12)
+	# "only=1" starts with the night.
+	for shot: Array in [] if _only.begins_with("1") else [
 		["01-front", Vector3(-2.6, 2.0, -9.0), Vector3(0.2, 3.2, 0.0)],
 		["02-hatch", Vector3(-0.2, 1.7, -2.7), Vector3(-1.2, 1.4, 0.6)],
-		["03-inside", Vector3(-3.2, 1.8, 0.95), Vector3(1.4, 1.4, 4.4)],
+		["03-inside", Vector3(-3.4, 1.8, 1.35), Vector3(1.4, 1.4, 4.4)],
 		["04-counter", Vector3(0.6, 1.7, 2.7), Vector3(0.0, 1.35, 5.0)],
 		["05-tetsu", Vector3(0.9, 1.7, 1.5), Vector3(3.4, 1.4, 3.3)],
 		["06-street", Vector3(-9.0, 2.2, -9.0), Vector3(3.0, 2.8, -1.0)],
