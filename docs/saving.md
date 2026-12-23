@@ -33,8 +33,10 @@ builds anything, the player is restored next, and once the level is up
 
 Not saved: where townsfolk are, who else is asleep in the pods, the curfew
 thugs (there are fresh ones each night), a raid on the sleep pods that's half
-way through (that it's happened, and what Dozer owes you, are), half-finished recycler visits, and an
-atrium event that's half way through. A body that's fallen down the shaft is.
+way through (that it's happened, and what Dozer owes you, are), half-finished
+recycler visits, and an atrium event that's half way through (Kin of yours that
+it's holding is given back, see `AtriumEvent.owed()`). A body that's fallen
+down the shaft is.
 `GameMusic._next_start` is a `static var` on purpose left out of saves and
 not reset for a new run: it only keeps the music rotating across loads.
 
@@ -46,4 +48,6 @@ and convert in `_upgrade()`.
 
     godot --headless --path . --script res://tools/save/round_trip.gd
 
-plays a run forward in code, saves, starts a new run, loads and compares. CI runs it too.
+plays a run forward in code, saves, starts a new run, loads and compares. Then it
+carries every item in `Items.DEFS` and a purse of Kin through a save, a slot
+to each packful, and loads the slots one after another. CI runs it too.
