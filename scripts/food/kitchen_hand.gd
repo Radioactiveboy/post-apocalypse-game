@@ -8,7 +8,7 @@ extends KingsEnforcer
 ## Asleep, he snores for a while, then goes quiet for a while. Move while
 ## he's snoring and he won't hear you; move while he's quiet and he starts to
 ## stir (`stir`, 0 to 1), and running wakes him whatever he's doing. Standing
-## still lets him settle. Lockpicking and going through things is quiet.
+## still lets him settle, and creeping about crouched is far quieter. Lockpicking and going through things is quiet.
 ## Woken, he gets up and fights, and he's seen your face.
 ##
 ## He's a KingsEnforcer for the talking and the size, but nobody's King: no
@@ -29,6 +29,8 @@ const RUNNING := 3.6
 const STIR_WALK := 0.85
 const STIR_RUN := Vector2(2.6, 1.3)
 const SETTLE := 0.22
+## Creeping about crouched, he stirs this much as fast.
+const STIR_CREEP := 0.35
 const RISE_TIME := 0.9
 const SLEEP_LINES: Array[String] = ["...no more buns...", "...wash it yourself...", "...'s not my shift..."]
 const WAKE_LINES: Array[String] = ["Who's that? WHO'S THAT?", "Uncle? ...You're not Uncle.", "Oi! KITCHEN'S SHUT!"]
@@ -224,7 +226,10 @@ func _sleep(delta: float) -> void:
 			_snore.play()
 		if heard:
 			CombatText.say(self, "Zzzzzzz..." if snoring else "(He's stopped snoring.)", _breath)
-	stir = clampf(stir + (stir_rate(_noise()) if heard else -SETTLE) * delta, 0.0, 1.0)
+	var rate := stir_rate(_noise()) if heard else -SETTLE
+	if rate > 0.0 and Crouch.is_crouching(_player):
+		rate *= STIR_CREEP
+	stir = clampf(stir + rate * delta, 0.0, 1.0)
 	if stir >= 1.0:
 		wake()
 	elif stir >= 0.5 and not _mumbled:

@@ -51,6 +51,12 @@ const JUMP_START_SKIP := 0.15
 const LAND_MAX_SPEED := 0.5
 ## Locomotion (standing, walking, jogging, running) as one blended state.
 const LOCO := "loco"
+const CROUCH_NAMES: Array[String] = ["crouch"]
+const CROUCH_WALK_NAMES: Array[String] = ["crouch_walk"]
+## Ground speed (m/s) of the crouched walk, read off its planted foot.
+const CROUCH_WALK_SPEED := 0.85
+## Seconds to get down or up.
+const CROUCH_FADE := 0.22
 ## Actions crossfade from one slot to the next, so a jab can blend into a
 ## cross while the jab is still fading out.
 const ACTION_SLOTS := 3
@@ -71,6 +77,9 @@ const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-
 ## glTF models face +Z while Godot's forward is -Z, so models are turned around.
 @export var yaw_offset := PI
 @export var fallback_color := Color(0.25, 0.35, 0.3)
+## Set before it's added to the tree to have a crouched way of standing and
+## walking as well (see `crouched`); left out otherwise, to save blending it.
+@export var can_crouch := false
 
 ## Loaded scenes (the model and clip files) by path, kept for the session.
 ## Godot drops a resource from its cache once nothing holds it, and a spawned
@@ -100,6 +109,9 @@ var _action_loops := false
 ## Action keys added with add_action(..., finish = true): like the punches in
 ## ACTION_NAMES, locomotion waits for them to end (a weapon's swings).
 var _finishing := {}
+## Down low: locomotion uses the crouched clips. Needs `can_crouch`.
+var crouched := false
+var _crouch := 0.0
 
 
 func _ready() -> void:
@@ -145,6 +157,7 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 	if _tree == null:
 		return
 	_on_floor = on_floor
+	_drive_crouch(horizontal_speed)
 	if (ACTION_NAMES.has(_current) or _finishing.has(_current)) and not is_action_done():
 		return  # Let a punch (or other one-shot) finish.
 	var state := _pick_state(horizontal_speed, on_floor, run_speed, vertical_speed)
@@ -176,6 +189,21 @@ func _drive_strides(speed: float) -> void:
 	_tree.set("parameters/stride_speed/scale", scale)
 
 
+## True while the crouched stance is what's playing, not an action over it.
+func shows_crouch() -> bool:
+	return can_crouch and crouched and _current == LOCO
+
+
+## Eases down or up, and keeps the crouched steps to the speed.
+func _drive_crouch(speed: float) -> void:
+	if not can_crouch:
+		return
+	_crouch = move_toward(_crouch, 1.0 if crouched else 0.0, get_physics_process_delta_time() / CROUCH_FADE)
+	_tree.set("parameters/stance/blend_amount", smoothstep(0.0, 1.0, _crouch))
+	_tree.set("parameters/crouch_move/blend_amount", smoothstep(MOVE_START, CROUCH_WALK_SPEED * 0.7, speed))
+	_tree.set("parameters/crouch_speed/scale", clampf(speed / CROUCH_WALK_SPEED, MIN_PLAYBACK, MAX_PLAYBACK))
+
+
 func _pick_state(horizontal_speed: float, on_floor: bool, _run_speed: float, vertical_speed: float) -> String:
 	var clip_done := is_action_done()
 	if not on_floor:
@@ -197,11 +225,12 @@ func has_action(key: String) -> bool:
 
 
 ## Plays a one-shot action such as "punch_jab" over the locomotion, at
-## `speed` times normal. Locomotion takes over again once it ends.
-func play_action(key: String, speed := 1.0) -> void:
+## `speed` times normal, from `skip` seconds in. Locomotion takes over again
+## once it ends.
+func play_action(key: String, speed := 1.0, skip := 0.0) -> void:
 	if _tree == null or not _clips.has(key):
 		return
-	_start_action(key, speed, ACTION_BLEND)
+	_start_action(key, speed, ACTION_BLEND, skip)
 
 
 ## Goes straight to the end of a one-shot action and holds it (a body that
@@ -304,6 +333,12 @@ func _load_model() -> void:
 	CharacterLook.apply(model)
 	_build_tree()
 	var skeleton := _find_skeleton(model)
+	if skeleton and can_crouch:
+		# Before the rig's modifiers, so the head still looks where it's told.
+		var lift := CrouchPose.new()
+		lift.name = "CrouchPose"
+		lift.character = self
+		skeleton.add_child(lift)
 	if skeleton:
 		_rig = CharacterRig.new()
 		_rig.name = "Rig"
@@ -313,7 +348,8 @@ func _load_model() -> void:
 
 ## Builds the AnimationTree that plays the model:
 ##
-##   top (Transition): s0 = locomotion, s1..s3 = action slots
+##   top (Transition): s0 = locomotion (with can_crouch, blended with the
+##   crouched stance: _add_crouch), s1..s3 = action slots
 ##   locomotion = move (Blend2) of idle (Transition of two idles, so an NPC's
 ##   way of standing can crossfade) and stride_speed (TimeScale) of stride,
 ##   a 1D blend space of walk/jog/run by ground speed. Its cyclic sync keeps
@@ -351,6 +387,8 @@ func _build_tree() -> void:
 	_tree_root.connect_node("move", 0, "idle")
 	_tree_root.connect_node("move", 1, "stride_speed")
 
+	can_crouch = can_crouch and _add_crouch()
+
 	var top := AnimationNodeTransition.new()
 	top.input_count = ACTION_SLOTS + 1
 	top.allow_transition_to_self = true
@@ -358,7 +396,7 @@ func _build_tree() -> void:
 		top.set_input_name(i, "s%d" % i)
 		top.set_input_reset(i, i > 0)
 	_tree_root.add_node("top", top)
-	_tree_root.connect_node("top", 0, "move")
+	_tree_root.connect_node("top", 0, "stance" if can_crouch else "move")
 	for i in range(1, ACTION_SLOTS + 1):
 		_tree_root.add_node("act%d" % i, _clip_node(_clips.get("idle", "")))
 		_tree_root.add_node("act%d_seek" % i, AnimationNodeTimeSeek.new())
@@ -378,6 +416,28 @@ func _build_tree() -> void:
 	_tree.set("parameters/stride_speed/scale", 1.0)
 	_tree.set("parameters/move/blend_amount", 0.0)
 	_current = LOCO
+
+
+## The crouched stance, blended over standing and striding: a still pose and
+## a walk. False if the model hasn't the clips.
+func _add_crouch() -> bool:
+	var still := _find_clip(CROUCH_NAMES)
+	var walk := _find_clip(CROUCH_WALK_NAMES)
+	if still == "" or walk == "":
+		return false
+	for clip: String in [still, walk]:
+		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_tree_root.add_node("crouch_still", _clip_node(still))
+	_tree_root.add_node("crouch_walk", _clip_node(walk))
+	_tree_root.add_node("crouch_speed", AnimationNodeTimeScale.new())
+	_tree_root.add_node("crouch_move", AnimationNodeBlend2.new())
+	_tree_root.add_node("stance", AnimationNodeBlend2.new())
+	_tree_root.connect_node("crouch_speed", 0, "crouch_walk")
+	_tree_root.connect_node("crouch_move", 0, "crouch_still")
+	_tree_root.connect_node("crouch_move", 1, "crouch_speed")
+	_tree_root.connect_node("stance", 0, "move")
+	_tree_root.connect_node("stance", 1, "crouch_move")
+	return true
 
 
 func _clip_node(clip: String) -> AnimationNodeAnimation:
