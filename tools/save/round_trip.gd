@@ -86,6 +86,9 @@ func _run() -> void:
 		while loader.is_busy():
 			await process_frame
 
+	await _check_blocking(main)
+	await _check_items()
+
 	# Files that aren't saves are turned away.
 	for bytes: PackedByteArray in [PackedByteArray(), "HIVESAVE".to_ascii_buffer(), "not a save at all, just some text".to_ascii_buffer()]:
 		var file := FileAccess.open(SaveGame.path_of(SLOT), FileAccess.WRITE)
@@ -96,6 +99,67 @@ func _run() -> void:
 	_check(SaveGame.summary(SLOT).is_empty(), "deletes")
 	print("Save round trip: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
 	quit(0 if _failed == 0 else 1)
+
+
+## Only somebody fighting you stops you saving: not a guard on his way back to
+## his post, or busy with somebody else.
+func _check_blocking(main: Node) -> void:
+	_check(SaveGame.blocked_reason(self) == "", "can save on a quiet day")
+	var officers := get_nodes_in_group(Nameplates.GROUP).filter(func(node: Node) -> bool: return node is SecurityOfficer)
+	_check(not officers.is_empty(), "there's a guard about")
+	for officer: SecurityOfficer in officers:
+		officer._fight = SecurityOfficer.Fight.RETURN
+		_check(SaveGame.blocked_reason(self) == "", "can save while %s walks back to his post" % officer.name)
+		officer._fight = SecurityOfficer.Fight.CLOSE_IN
+		officer._foe = main.get_node("Thug")
+		_check(SaveGame.blocked_reason(self) == "", "can save while %s sees to a thug" % officer.name)
+		officer._foe = main.get_node("Player")
+		_check(SaveGame.blocked_reason(self) != "", "can't save while %s is after you" % officer.name)
+		officer._foe = null
+		officer._fight = SecurityOfficer.Fight.NONE
+
+
+## Every item there is, in the backpack and worn, and a different purse of Kin
+## in each slot; then every slot loaded in turn, so none leaks into the next.
+func _check_items() -> void:
+	var ids: Array = Items.DEFS.keys()
+	ids.erase(Traders.KIN)
+	var packs: Array[Dictionary] = []
+	while not ids.is_empty():
+		var slots: Array[Dictionary] = [{"id": Traders.KIN, "count": 137 + 1000 * packs.size()}]
+		var worn := {}
+		while slots.size() < Inventory.SLOT_COUNT and not ids.is_empty():
+			var id: String = ids.pop_front()
+			slots.append({"id": id, "count": Items.max_stack(id)})
+			var slot: String = Items.DEFS[id].get("equip", "")
+			if slot != "":
+				worn[slot] = id
+		packs.append({"slots": slots, "worn": worn, "slot": "%s_%d" % [SLOT, packs.size()]})
+	for i in packs.size():
+		SaveGame.prepare_new()
+		var main := await _start()
+		var player := main.get_node("Player")
+		player.inventory._slots.assign((packs[i]["slots"] as Array).duplicate(true))
+		player.inventory._slots.resize(Inventory.SLOT_COUNT)
+		player.equipment._worn = (packs[i]["worn"] as Dictionary).duplicate()
+		# A thief's running off with some of it: a save gives it back.
+		var events := AtriumEvents.find(self)
+		var theft := events._make("pickpocket")
+		theft._took = 7
+		events.current = theft
+		_check(SaveGame.save(self, packs[i]["slot"]) == "", "saves packful %d" % (i + 1))
+		events.current = null
+		theft.free()
+	packs.reverse()
+	for pack in packs:
+		_check(SaveGame.prepare(pack["slot"]) == "", "reads %s" % pack["slot"])
+		var main := await _start()
+		var player := main.get_node("Player")
+		_check(player.inventory.count(Traders.KIN) == int(pack["slots"][0]["count"]) + 7, "%s has its Kin, %d" % [pack["slot"], player.inventory.count(Traders.KIN)])
+		for entry: Dictionary in (pack["slots"] as Array).slice(1):
+			_check(player.inventory.count(entry["id"]) == int(entry["count"]), "%d %s carried over" % [entry["count"], entry["id"]], false)
+		_check(player.equipment.save_state() == pack["worn"], "%s has what was worn: %s" % [pack["slot"], ", ".join((pack["worn"] as Dictionary).values())])
+		SaveGame.delete(pack["slot"])
 
 
 ## The first shift's story over, and part of the way through another.
