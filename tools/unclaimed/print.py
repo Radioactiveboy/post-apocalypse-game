@@ -93,9 +93,9 @@ def letter():
 	im, d = sheet((170, 154, 120))
 	for y in range(70, 500, 44):
 		d.line((0, y, CELL, y), fill=(140, 130, 112), width=2)
-	scrawl(d, "NOT DEAD.", 256, 170, 74)
-	scrawl(d, "DON'T", 170, 292, 74)
-	scrawl(d, "SPEND IT.", 256, 396, 74)
+	scrawl(d, "AIR IN THE", 256, 170, 68)
+	scrawl(d, "OLD DRIVE.", 256, 282, 68)
+	scrawl(d, "TELL DOV.", 256, 396, 68)
 	return age(im, 1)
 
 
@@ -169,7 +169,7 @@ def permit():
 	d.rectangle((0, 0, CELL, 84), fill=(72, 60, 34))
 	scrawl(d, "CARRIER PERMIT", 256, 44, 50, PAPER, "stencil")
 	im.paste(bust(176, 246, 3, "cap"), (28, 112))
-	for k, line in enumerate(["QUILL, B.", "NO. H-0066", "CARGO SPINE", "DAYS & NIGHTS"]):
+	for k, line in enumerate(["RENN, B.", "NO. H-0066", "CARGO SPINE", "DAYS & NIGHTS"]):
 		scrawl(d, line, 226, 140 + k * 50, 34, name="type", anchor="lm")
 	for k in range(26):
 		x, y = 38 + (k % 13) * 36, 398 + k // 13 * 50

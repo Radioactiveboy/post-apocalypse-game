@@ -22,16 +22,16 @@ const ISSUE_CHANCE := 0.4
 
 const HANDS := {
 	"krail": {
-		"name": "Edda Krail", "site": "Deep Shaft 7", "kanji": "第七縦坑", "number": "41-17",
-		"status": "Lost with Crew 41. No remains. Debt outstanding.", "tone": Color(0.42, 0.24, 0.08),
-		"story": "Dagbore have her under the roof fall with thirty-nine others. The lamp was still warm when they boxed it, and dead women don't pack.",
+		"name": "Edda Krail", "site": "Deep Shaft 7", "kanji": "第七縦坑", "number": "38-17",
+		"status": "Roof fall, Crew 38. Recovered. Debt outstanding.", "tone": Color(0.42, 0.24, 0.08),
+		"story": "Thirty-six of Crew 38 came up, and she was one of the four who didn't. She was a long way from where she'd been told to dig, and she'd been digging up.",
 		"items": {
-			"lamp_tag": {"name": "Lamp tag 41-17", "rarity": "common", "text": "You hang it up when you go down and take it off when you come up. It was on the hook."},
-			"cap_lamp": {"name": "Cap lamp", "rarity": "common", "text": "Set down at the face, wiped clean, and left on. The battery outlasted the search."},
+			"lamp_tag": {"name": "Lamp tag 38-17", "rarity": "common", "text": "It goes on the hook when you go down and comes off when you come up. Somebody else took this one off."},
+			"cap_lamp": {"name": "Cap lamp", "rarity": "common", "text": "The glass is cracked, but it still lights. It was on when they got to her. That's how they got to her."},
 			"chalk": {"name": "Stub of chalk", "rarity": "common", "text": "Worn flat on one side from writing on rock. Always the same short line, by the look of it. An arrow, maybe."},
 			"harmonica": {"name": "Harmonica", "rarity": "uncommon", "text": "Two reeds gone. She'd learnt to play round them."},
 			"rope_end": {"name": "Rope end", "rarity": "uncommon", "text": "Six feet of good line with a climber's knot in it. Shaft hands ride the cage. They aren't issued rope."},
-			"letter": {"name": "Folded note", "rarity": "rare", "text": "\"NOT DEAD. DON'T SPEND IT.\" No name on it, and nobody's opened it before you."},
+			"letter": {"name": "Folded note", "rarity": "rare", "text": "\"AIR IN THE OLD DRIVE. TELL DOV.\" The fold's never been opened, so nobody told him. Not from this, anyway."},
 		},
 	},
 	"vey": {
@@ -47,8 +47,8 @@ const HANDS := {
 			"ring": {"name": "Cast ring", "rarity": "rare", "text": "Poured from the last inch of a ladle, filed by hand, never worn. There's a woman's name inside. It isn't on his next of kin form."},
 		},
 	},
-	"quill": {
-		"name": "Bartho Quill", "site": "Haulage", "kanji": "輸送課", "number": "H-0066",
+	"renn": {
+		"name": "Bartho Renn", "site": "Haulage", "kanji": "輸送課", "number": "H-0066",
 		"status": "Found in cab, engine running. Natural causes.", "tone": Color(0.33, 0.29, 0.12),
 		"story": "Twenty-six years on the cargo spine, there and back, and four million kilometres. He was never more than ninety from this counter.",
 		"items": {

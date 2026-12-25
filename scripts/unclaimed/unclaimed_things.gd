@@ -206,10 +206,11 @@ static func _lamp_tag(batch: MeshBatch) -> void:
 	batch.cylinder(_metal(BRASS), 0.34, 0.03, lean * Transform3D(_facing(), Vector3.ZERO), true, false, 32)
 	_hoop(batch, _metal(BRASS.darkened(0.3)), 0.31, 0.012, lean * _at(0.0, 0.0, 0.016))
 	batch.cylinder(_dull(SOOT), 0.04, 0.034, lean * Transform3D(_facing(), Vector3(0.0, 0.24, 0.0)), true, false, 12)
-	# 41, over 17.
+	# 38, over 17.
 	var ink := _dull(SOOT)
 	for stroke: Array in [
-		[-0.1, 0.07, 0.022, 0.15], [-0.15, 0.09, 0.022, 0.1], [-0.12, 0.05, 0.09, 0.022], [0.08, 0.07, 0.022, 0.15],
+		[-0.05, 0.07, 0.022, 0.15], [-0.09, 0.135, 0.09, 0.022], [-0.08, 0.07, 0.07, 0.022], [-0.09, 0.005, 0.09, 0.022],
+		[0.05, 0.07, 0.022, 0.15], [0.13, 0.07, 0.022, 0.15], [0.09, 0.135, 0.09, 0.022], [0.09, 0.07, 0.09, 0.022], [0.09, 0.005, 0.09, 0.022],
 		[-0.08, -0.13, 0.022, 0.15], [0.08, -0.065, 0.11, 0.022], [0.1, -0.13, 0.022, 0.15],
 	]:
 		batch.box(ink, Vector3(stroke[2], stroke[3], 0.012), lean * _at(stroke[0], stroke[1], 0.014), false)
@@ -313,7 +314,7 @@ static func _ring(batch: MeshBatch) -> void:
 	_ball(batch, _metal(Color(0.62, 0.56, 0.48)), Vector3(0.0, 0.67, 0.0), Vector3(0.09, 0.04, 0.06), Basis.IDENTITY, 7)
 
 
-# --- Bartho Quill ------------------------------------------------------------------------
+# --- Bartho Renn ------------------------------------------------------------------------
 
 static func _gear_knob(batch: MeshBatch) -> void:
 	batch.cylinder(_metal(IRON), 0.05, 0.4, _at(0.0, 0.2, 0.0))

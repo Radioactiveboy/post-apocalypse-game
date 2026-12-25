@@ -131,7 +131,7 @@ func _check_files() -> void:
 	# One short of the lot.
 	var most := _everything()
 	most.erase("shoe")
-	UnclaimedLedger.load_state({"found": most, "issue": 5, "closed": ["krail", "vey", "quill", "nishida", "stack"]})
+	UnclaimedLedger.load_state({"found": most, "issue": 5, "closed": ["krail", "vey", "renn", "nishida", "stack"]})
 	_check(UnclaimedLedger.hand_in(_bag)["paid"] == UnclaimedLedger.CLOSING + UnclaimedLedger.ALL_CLOSED, "the last one pays for them all")
 	_check(_office.rack.get_node("OnShow").has_node("altar") and _office.rack.get_node("OnShow").has_node("shoe"), "and the altar's lit")
 	UnclaimedLedger.load_state({"found": ["nonsense", "ring"], "closed": ["nobody"]})

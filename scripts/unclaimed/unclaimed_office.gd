@@ -28,7 +28,7 @@ const OPENING_HEIGHT := 3.2
 const LEFT := -WIDTH / 2.0 + SIDE_WALL
 const RIGHT := WIDTH / 2.0
 ## Which hands' dispensers are down each wall, from the front.
-const WALLS := [["krail", "vey", "quill"], ["nishida", "stack", "dray"]]
+const WALLS := [["krail", "vey", "renn"], ["nishida", "stack", "dray"]]
 const DISPENSER_Z: Array[float] = [1.85, 3.7, 5.55]
 const DRAWERS_Z := 0.72
 const TABLE := Vector3(0.15, 0.0, 4.0)
