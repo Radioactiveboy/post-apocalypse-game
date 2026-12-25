@@ -466,7 +466,8 @@ func _update_ticket() -> void:
 	if _side == "wares":
 		var price := Traders.buy_price(_trader, _item)
 		var have := int(Traders.stock(_trader).get(_item, 0))
-		_ticket_price.text = "%d Kin each  ·  %s" % [price, "plenty left" if have < 0 else "%d on the shelf" % have]
+		var each := "each" if Items.box(_item) == 1 else "for a box of %d" % Items.box(_item)
+		_ticket_price.text = "%d Kin %s  ·  %s" % [price, each, "plenty left" if have < 0 else "%d on the shelf" % have]
 		_ticket_total.text = "TOTAL  %d KIN" % (price * _amount)
 		_ticket_total.add_theme_color_override("font_color", KIN_COLOR if _kin() >= price * _amount else BAD)
 		_deal.text = "BUY  %d  [ENTER]" % _amount
@@ -512,7 +513,7 @@ func _max_amount() -> void:
 	var most := _available()
 	if _side == "wares":
 		most = mini(most, _kin() / maxi(Traders.buy_price(_trader, _item), 1))
-		most = mini(most, _player.inventory.how_many_fit(_item, most))
+		most = mini(most, _player.inventory.how_many_fit(_item, most * Items.box(_item)) / Items.box(_item))
 	_amount = maxi(most, 1)
 	_play(MOVE_SOUND, -14.0)
 	_update_ticket()
@@ -535,7 +536,7 @@ func _buy(id: String, amount: int) -> void:
 	if got > 0:
 		_play(CLINK_SOUND, -4.0)
 		_say(Traders.line(_trader, "bought"))
-		_player.message.emit("Bought %s for %d Kin" % [_count_name(id, got), Traders.buy_price(_trader, id) * got])
+		_player.message.emit("Bought %s for %d Kin" % [_count_name(id, got * Items.box(id)), Traders.buy_price(_trader, id) * got])
 		_amount = 1
 	if got < amount:
 		if "broke" in why:

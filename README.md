@@ -487,7 +487,8 @@ It's well looked after:
   shutter comes down over the front and three bars lock across it
   (`RuneShutter`) until morning. The vault door round the back has no way in.
 
-**Guns** go in the weapon slot and start empty: ammunition's sold separately.
+**Guns** go in the weapon slot and start empty: ammunition's sold separately,
+by the box (ten 9 mm rounds or five shells, a full pistol or shotgun).
 Left click fires, right click aims, R reloads, and the plate bottom right
 counts what's in it. A gun with nothing left for it leaves you your fists.
 Numbers and how it all fits together are in [docs/weapons.md](docs/weapons.md#guns).
