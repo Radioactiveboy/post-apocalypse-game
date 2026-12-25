@@ -36,7 +36,7 @@ var _bright: Material
 
 
 func _ready() -> void:
-	_iron = FurnitureKit.paint(Color(0.09, 0.2, 0.16))
+	_iron = FurnitureKit.paint(Color(0.08, 0.14, 0.11))
 	_bright = FurnitureKit.bright_metal()
 	_build_frame()
 	_build_moving()
@@ -80,7 +80,7 @@ func _pose() -> void:
 
 func _build_frame() -> void:
 	var batch := MeshBatch.new()
-	var stripe := MegablockKit.flat(Color(0.72, 0.5, 0.16), 0.5)
+	var stripe := MegablockKit.flat(Color(0.3, 0.2, 0.08), 0.8)
 	# Two iron cheeks with a waist, picked out in red.
 	var cheek := PackedVector2Array([Vector2(-0.82, 0.0), Vector2(-0.62, 0.16), Vector2(-0.44, 0.62), Vector2(-0.5, 1.3), Vector2(-0.3, 1.62), Vector2(-0.12, 1.62), Vector2(-0.02, 1.3), Vector2(0.06, 0.72), Vector2(0.34, 0.6), Vector2(0.42, 0.16), Vector2(0.62, 0.0)])
 	var inner := PackedVector2Array()
@@ -192,7 +192,7 @@ func _build_moving() -> void:
 ## A wheel turning about X.
 func _build_wheel(batch: MeshBatch, radius: float, spokes: int) -> void:
 	var sides := 32
-	var rim := FurnitureKit.paint(Color(0.55, 0.1, 0.05))
+	var rim := FurnitureKit.paint(Color(0.32, 0.09, 0.05))
 	for i in sides:
 		var a := TAU * i / sides
 		var b := TAU * (i + 1) / sides

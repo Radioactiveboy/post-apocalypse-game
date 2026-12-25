@@ -262,7 +262,7 @@ func _build_beams(batch: MeshBatch) -> void:
 		for z: float in [0.9, 4.4]:
 			batch.box(_charred, Vector3(0.2, INSIDE_HEIGHT - 0.2, 0.2), Transform3D(Basis.IDENTITY, Vector3(x, (INSIDE_HEIGHT - 0.2) / 2.0, z)), false)
 	# One's had help: a steel prop, wound up tight.
-	batch.cylinder(FurnitureKit.paint(VERMILION), 0.045, 2.3, Transform3D(Basis.IDENTITY, Vector3(0.75, 1.15, 4.4)), true, true)
+	batch.cylinder(FurnitureKit.paint(Color(0.2, 0.08, 0.05)), 0.045, 2.3, Transform3D(Basis.IDENTITY, Vector3(0.75, 1.15, 4.4)), true, true)
 	batch.cylinder(FurnitureKit.steel(), 0.032, 2.2, Transform3D(Basis.IDENTITY, Vector3(0.75, 3.2, 4.4)), true, false)
 	batch.box(FurnitureKit.steel(), Vector3(0.28, 0.02, 0.28), Transform3D(Basis.IDENTITY, Vector3(0.75, 0.02, 4.4)), false)
 
@@ -402,7 +402,7 @@ func _build_table(batch: MeshBatch) -> void:
 func _build_mats(batch: MeshBatch) -> void:
 	var middle := MATS.get_center()
 	batch.box(_wood, Vector3(MATS.size.x, MATS_HEIGHT, MATS.size.y), Transform3D(Basis.IDENTITY, Vector3(middle.x, MATS_HEIGHT / 2.0, middle.y)))
-	var straw := FurnitureKit.cloth(Color(0.42, 0.42, 0.24))
+	var straw := FurnitureKit.cloth(Color(0.2, 0.17, 0.09))
 	var edge := FurnitureKit.cloth(Color(0.08, 0.1, 0.16))
 	for i in 2:
 		var x := MATS.position.x + (i + 0.5) * MATS.size.x / 2.0
@@ -420,15 +420,15 @@ func _build_mats(batch: MeshBatch) -> void:
 	for k in 6:
 		batch.box(MegablockKit.flat(SOOT, 1.0), Vector3(0.012, 0.002, _rng.randf_range(0.12, 0.22)), Transform3D(Basis(Vector3.UP, 0.1), desk + Vector3(0.04 - k * 0.05, 0.351, -0.05)), false)
 	batch.box(MegablockKit.flat(Color(0.03, 0.03, 0.035), 0.25), Vector3(0.11, 0.025, 0.17), Transform3D(Basis.IDENTITY, desk + Vector3(0.32, 0.355, 0.0)), false)
-	batch.box(FurnitureKit.cloth(Color(0.3, 0.05, 0.05)), Vector3(0.52, 0.09, 0.5), Transform3D(Basis(Vector3.UP, 0.15), desk + Vector3(0.0, 0.045, -0.62)), false)
+	batch.box(FurnitureKit.cloth(Color(0.16, 0.05, 0.045)), Vector3(0.52, 0.09, 0.5), Transform3D(Basis(Vector3.UP, 0.15), desk + Vector3(0.0, 0.045, -0.62)), false)
 	# Everything it was going to say first.
 	for k in 11:
 		var turn := Basis(Vector3(1.0, k, 0.4 * k).normalized(), k * 1.1)
-		batch.bevel_box(MegablockKit.flat(CREAM.darkened(0.15), 1.0), Vector3.ONE * _rng.randf_range(0.06, 0.1), Transform3D(turn, Vector3(_rng.randf_range(-2.0, 0.4), floor_y + 0.04, _rng.randf_range(6.5, 7.2))), 0.025, false)
+		batch.bevel_box(MegablockKit.flat(CREAM.darkened(0.45), 1.0), Vector3.ONE * _rng.randf_range(0.06, 0.1), Transform3D(turn, Vector3(_rng.randf_range(-2.0, 0.4), floor_y + 0.04, _rng.randf_range(6.5, 7.2))), 0.025, false)
 	# 丸窓: a round window, in a square of old screens.
 	var hub := Vector3(-1.0, 1.72, DEPTH - 0.03)
 	var facing := Basis(Vector3.UP, PI)
-	batch.cylinder(BoozerKit.lit_paper(Color(1.0, 0.72, 0.4), 1.15), 0.66, 0.02, Transform3D(facing * Basis(Vector3.RIGHT, PI / 2.0), hub), true, false, 36)
+	batch.cylinder(BoozerKit.lit_paper(Color(0.75, 0.48, 0.22), 0.8), 0.66, 0.02, Transform3D(facing * Basis(Vector3.RIGHT, PI / 2.0), hub), true, false, 36)
 	for i in 30:
 		var a := TAU * i / 30.0
 		var b := TAU * (i + 1) / 30.0
@@ -505,6 +505,20 @@ func _build_grime() -> void:
 		_flat("splash.png", spot[0], Vector2.ONE * spot[1], spot[2])
 	for track: Array in [[Vector3(0.45, 0.023, 3.0), 1.7, 1.9], [Vector3(-0.1, 0.023, 1.4), 1.7, 1.25], [Vector3(0.2, 0.023, 5.4), 1.7, 1.45], [Vector3(-0.7, MATS_HEIGHT + 0.036, 6.7), 1.7, 2.6]]:
 		_flat("paws.png", track[0], Vector2(track[1], track[1] * 0.234), track[2])
+	# What the firemen's water left, and what's come through since.
+	var right := WIDTH / 2.0 - 0.007
+	for stain: Array in [
+		["leak", Vector3(left, 3.0, 2.4), Vector2(2.4, 3.0), 90.0], ["leak", Vector3(left, 2.8, 5.0), Vector2(2.0, 3.2), 90.0], ["rust_streak", Vector3(left, 2.9, 3.6), Vector2(1.2, 2.8), 90.0],
+		["water_mould", Vector3(left, 0.6, 1.6), Vector2(2.6, 1.2), 90.0], ["water_mould", Vector3(left, 0.9, 7.4), Vector2(2.4, 1.2), 90.0], ["water_mould", Vector3(-2.6, 0.95, DEPTH), Vector2(2.4, 1.2), 180.0],
+		["leak", Vector3(0.9, 2.8, DEPTH), Vector2(1.8, 3.2), 180.0], ["leak", Vector3(-2.2, 3.2, DEPTH), Vector2(2.2, 2.4), 180.0], ["rust_streak", Vector3(right, 3.4, 5.2), Vector2(1.6, 2.2), -90.0], ["leak", Vector3(right, 3.2, 7.2), Vector2(2.2, 2.6), -90.0],
+		["scorch", Vector3(right, 3.4, 2.6), Vector2(4.4, 2.0), -90.0], ["water_mould", Vector3(right, 0.6, 6.6), Vector2(2.6, 1.2), -90.0],
+		["rust_streak", Vector3(0.6, 6.4, 0.0), Vector2(1.6, 3.0), 180.0], ["leak", Vector3(3.4, 7.2, 0.0), Vector2(1.6, 4.0), 180.0],
+	]:
+		GrimeKit.decal(self, stain[0], stain[1], stain[2], stain[3], true)
+	for stain: Array in [["dirt", Vector3(-1.6, MATS_HEIGHT + 0.033, 7.0), Vector2(3.6, 1.5), 8.0], ["scorch", Vector3(-0.1, MATS_HEIGHT + 0.034, 6.9), Vector2(1.4, 1.2), 50.0], ["puddle", Vector3(0.35, 0.019, 5.7), Vector2(1.4, 0.9), 30.0], ["dirt", Vector3(-2.0, 0.018, 1.6), Vector2(3.0, 1.8), 20.0], ["dirt", Vector3(2.0, 0.018, 3.0), Vector2(3.0, 2.0), 80.0], ["puddle", Vector3(1.0, 0.019, -1.5), Vector2(1.8, 1.0), 10.0]]:
+		GrimeKit.decal(self, stain[0], stain[1], stain[2], stain[3])
+	GrimeKit.litter(self, Vector3(0.6, 0.02, 3.2), 2.4, 26, 43)
+	GrimeKit.litter(self, Vector3(1.2, 0.02, 6.6), 1.2, 14, 44)
 	for spot: Array in [[1.75, 3.9, 1.1, 0.4], [1.1, 1.5, 0.8, 2.2], [2.0, 5.9, 0.9, 1.3]]:
 		_stain("splash.png", Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.BACK, spot[3]), Vector3(left + 0.004, spot[0], spot[1])), Vector2.ONE * spot[2])
 	_flat("splash.png", Vector3(-1.5, MATS_HEIGHT + 0.035, 6.75), Vector2.ONE * 0.6, 1.0)
@@ -513,6 +527,9 @@ func _build_grime() -> void:
 	for thing: Array in [
 		["metal_stool_01", Vector3(2.35, 0.0, 1.2), 30.0],
 		["russian_food_cans_01", Vector3(-2.05, COUNTER_HEIGHT, COUNTER_Z + 0.4), 150.0],
+		["pot_enamel_01", Vector3(0.35, 0.02, 5.55), 40.0],
+		["trashbag", Vector3(3.5, 0.0, 0.7), 20.0],
+		["trashbag", Vector3(-3.55, 0.0, -0.5), 110.0],
 		["cardboard_box_01", Vector3(1.3, 0.0, 6.7), 12.0],
 		["can_rusted", Vector3(1.25, 0.0, 4.15), 0.0],
 		["bleach_bottle", Vector3(-3.2, 0.0, 4.0), 70.0],
@@ -537,7 +554,7 @@ func _build_signs() -> void:
 	# Painted over the old PRINT SHOP board: 瓦版, KAWARABAN, The Daily Tile.
 	var sign_quad := QuadMesh.new()
 	sign_quad.size = Vector2(WIDTH - 0.4, (WIDTH - 0.4) / 6.0)
-	sign_quad.material = NewsKit.print_of("sign.jpg", 0.42)
+	sign_quad.material = NewsKit.print_of("sign.jpg", 0.26, false, Color(0.8, 0.74, 0.64))
 	var shop_sign := MeshInstance3D.new()
 	shop_sign.name = "ShopSign"
 	shop_sign.mesh = sign_quad
@@ -547,14 +564,15 @@ func _build_signs() -> void:
 	add_child(shop_sign)
 	# 号外: an extra. There isn't one. 新聞: news.
 	_neon("号外", Vector3(-1.0, 7.4, -0.25), 1.25, Color(1.0, 0.24, 0.12))
-	_lantern(Vector3(-2.35, 3.36, -0.78), "新聞", Color(0.95, 0.5, 0.2))
-	_lantern(Vector3(2.35, 3.36, -0.78), "新聞", Color(0.95, 0.5, 0.2))
+	_lantern(Vector3(-2.35, 3.36, -0.78), "新聞", Color(0.7, 0.33, 0.11))
+	# This one doesn't light.
+	_lantern(Vector3(2.35, 3.3, -0.78), "新聞", Color(0.11, 0.08, 0.05))
 	# Over the counter: two Kin a copy, no reading standing up, news bought,
 	# and back numbers kept.
 	var batch := MeshBatch.new()
 	for slip: Array in [["一部二金", -1.3], ["立読厳禁", -1.95], ["情報買取", -2.6], ["古新聞有", -3.25]]:
 		var at := Vector3(slip[1], 2.42, COUNTER_Z + 0.17)
-		batch.quad(MegablockKit.flat(CREAM.darkened(0.25), 0.95), Vector2(0.16, 0.6), Transform3D(Basis(Vector3.UP, PI), at))
+		batch.quad(MegablockKit.flat(Color(0.42, 0.36, 0.25), 0.95), Vector2(0.16, 0.6), Transform3D(Basis(Vector3.UP, PI), at))
 		NewsKit.words(self, slip[0], at + Vector3(0.0, 0.0, -0.006), 180.0, 0.13, SOOT if slip[1] != -1.95 else VERMILION, NewsKit.BRUSH, true)
 	batch.build(self, "Slips", false)
 
@@ -574,7 +592,7 @@ func _neon(text: String, pos: Vector3, size: float, color: Color) -> void:
 
 
 func _build_lights() -> void:
-	_day_lights.append(_lamp("ShopLight", Vector3(0.6, 2.75, 1.7), Color(1.0, 0.82, 0.58), 2.4, 6.5))
+	_day_lights.append(_lamp("ShopLight", Vector3(0.6, 2.75, 1.7), Color(1.0, 0.76, 0.5), 1.7, 6.0))
 	_day_lights.append(_lamp("CounterLight", Vector3(-2.3, 2.45, 3.6), WARM, 1.7, 4.5))
 	_lamp("PressLight", Vector3(2.1, 3.0, 4.3), Color(1.0, 0.88, 0.7), 2.4, 5.5)
 	_lamp("WindowGlow", Vector3(-1.0, 1.9, 7.4), Color(1.0, 0.66, 0.34), 1.9, 5.0)

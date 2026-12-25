@@ -55,9 +55,9 @@ func paste(edition: Dictionary) -> void:
 	var batch := MeshBatch.new()
 	var z := 0.03
 	# A corner of yesterday's.
-	batch.quad(MegablockKit.flat(Color(0.42, 0.38, 0.3), 0.98), PANEL * 0.97, Transform3D(Basis(Vector3.BACK, 0.035), Vector3(0.01, PANEL_Y - 0.01, z)))
-	batch.quad(MegablockKit.flat(Color(0.66, 0.61, 0.49), 0.98), PANEL * 0.96, Transform3D(Basis(Vector3.BACK, -0.008), Vector3(0.0, PANEL_Y, z + 0.004)))
-	var picture := NewsKit.print_of("cuts/%s.jpg" % lead["art"])
+	batch.quad(MegablockKit.flat(Color(0.26, 0.21, 0.14), 0.98), PANEL * 0.97, Transform3D(Basis(Vector3.BACK, 0.035), Vector3(0.01, PANEL_Y - 0.01, z)))
+	batch.quad(MegablockKit.flat(Color(0.5, 0.44, 0.32), 0.98), PANEL * 0.96, Transform3D(Basis(Vector3.BACK, -0.008), Vector3(0.0, PANEL_Y, z + 0.004)))
+	var picture := NewsKit.print_of("cuts/%s.jpg" % lead["art"], 0.0, false, Color(0.78, 0.7, 0.55))
 	batch.quad_from_sheet(picture, Vector2(0.8, 0.6), Transform3D(Basis(Vector3.BACK, -0.008), Vector3(-0.13, PANEL_Y - 0.17, z + 0.008)), Rect2(0.0, 0.0, 1.0, 1.0))
 	batch.box(MegablockKit.flat(Color(0.05, 0.045, 0.04), 0.95), Vector3(0.2, 0.36, 0.002), Transform3D(Basis.IDENTITY, Vector3(0.42, PANEL_Y + 0.33, z + 0.008)), false)
 	batch.build(_pasted, "Page", false)

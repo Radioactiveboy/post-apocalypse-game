@@ -16,15 +16,19 @@ const STRIPS := 8
 const FOLDED := Vector2(0.3, 0.41)
 const SHEET := Vector2(0.44, 0.605)
 
+## What damp, smoke and hands do to newsprint. Nothing in here's white.
+const STAINS: Array[Color] = [Color(0.72, 0.63, 0.48), Color(0.58, 0.48, 0.34), Color(0.66, 0.6, 0.5), Color(0.4, 0.32, 0.23)]
+
 static var _made := {}
 
 
 ## A printed picture. `glow` is how much of it shows in the dark.
-static func print_of(file: String, glow := 0.0, both_sides := false) -> StandardMaterial3D:
-	var key := "%s_%.2f_%s" % [file, glow, both_sides]
+static func print_of(file: String, glow := 0.0, both_sides := false, tint := Color.WHITE) -> StandardMaterial3D:
+	var key := "%s_%.2f_%s_%s" % [file, glow, both_sides, tint.to_html()]
 	if not _made.has(key):
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = load(DIR + file)
+		material.albedo_color = tint
 		material.roughness = 0.95
 		if glow > 0.0:
 			material.emission_enabled = true
@@ -40,7 +44,7 @@ static func print_of(file: String, glow := 0.0, both_sides := false) -> Standard
 
 
 static func newsprint() -> StandardMaterial3D:
-	return MegablockKit.flat(Color(0.5, 0.45, 0.35), 0.98)
+	return MegablockKit.flat(Color(0.36, 0.3, 0.21), 0.98)
 
 
 static func string() -> StandardMaterial3D:
@@ -58,12 +62,17 @@ static func strip_uv(which: int) -> Rect2:
 
 ## A front page facing +Z of `xform`.
 static func front(batch: MeshBatch, which: int, xform: Transform3D, size := FOLDED, both_sides := false) -> void:
-	batch.quad_from_sheet(print_of("fronts.jpg", 0.0, both_sides), size, xform, front_uv(which))
+	batch.quad_from_sheet(print_of("fronts.jpg", 0.0, both_sides, _stain(xform.origin)), size, xform, front_uv(which))
+
+
+## Which of STAINS a sheet has, by where it is.
+static func _stain(at: Vector3) -> Color:
+	return STAINS[posmod(int(at.x * 37.0) + int(at.y * 53.0) + int(at.z * 71.0), STAINS.size())]
 
 
 ## A headline bill facing +Z of `xform`, four times as tall as it's wide.
 static func strip(batch: MeshBatch, which: int, xform: Transform3D, height: float) -> void:
-	batch.quad_from_sheet(print_of("strips.jpg"), Vector2(height / 4.0, height), xform, strip_uv(which))
+	batch.quad_from_sheet(print_of("strips.jpg", 0.0, false, _stain(xform.origin)), Vector2(height / 4.0, height), xform, strip_uv(which))
 
 
 ## A stack of folded papers, `height` tall, its foot at `xform` and today's
@@ -73,7 +82,7 @@ static func stack(batch: MeshBatch, which: int, xform: Transform3D, height: floa
 	var slabs := maxi(int(height / 0.03), 1)
 	for i in slabs:
 		var skew := Transform3D(Basis(Vector3.UP, rng.randf_range(-0.03, 0.03)), Vector3(rng.randf_range(-0.006, 0.006), (i + 0.5) * height / slabs, rng.randf_range(-0.006, 0.006)))
-		batch.box(newsprint() if i % 3 != 1 else MegablockKit.flat(Color(0.42, 0.37, 0.28), 0.98), Vector3(FOLDED.x, height / slabs - 0.005, FOLDED.y), xform * skew, false)
+		batch.box(newsprint() if i % 3 != 1 else MegablockKit.flat(Color(0.27, 0.22, 0.15), 0.98), Vector3(FOLDED.x, height / slabs - 0.005, FOLDED.y), xform * skew, false)
 	front(batch, which, xform * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, height + 0.003, 0.0)))
 	if not tied:
 		return
