@@ -31,6 +31,9 @@ for _side in ("Left", "Right"):
 	ALIASES.update({_side + a: _side + b for a, b in (("Collar", "Shoulder"), ("Shoulder", "Arm"), ("Elbow", "ForeArm"),
 		("Wrist", "Hand"), ("Hip", "UpLeg"), ("Knee", "Leg"), ("Ankle", "Foot"), ("Toe", "ToeBase"))})
 
+# Ohio State's ACCAD takes.
+ACCAD_ALIASES = {"ToSpine": "LowerBack", "Neck": "Neck1"}
+
 # target bone -> (source joint, source joint its T-pose direction points to)
 # None keeps the rest orientation (torso and head stand upright on both).
 BONES = {
@@ -54,6 +57,9 @@ TARGET_AIM = {"clavicle": "upperarm", "upperarm": "lowerarm", "lowerarm": "hand"
 # Height of 100STYLE's hips in its T-pose, standing on the floor (its units, cm).
 STYLE_HIPS = 96.7
 FINGER_BEND = {"01": 0.6, "02": 1.0, "03": 0.8}
+# A closed fist, for bake(fist=True): degrees per joint towards the palm.
+FIST_BEND = {"01": 74.0, "02": 92.0, "03": 45.0}
+FIST_THUMB = {"01": 22.0, "02": 42.0, "03": 50.0}
 # Direction of a relaxed collarbone (left side) once the arm hangs down.
 CLAVICLE_DOWN = Vector((1.0, -0.06, -0.38)).normalized()
 
@@ -135,6 +141,10 @@ class Take:
 			names = [ALIASES.get(n, n) for n in names]
 			data = np.concatenate([np.zeros((1, data.shape[1])), data])
 			data[0, 1] = STYLE_HIPS
+		elif "ToSpine" in names:
+			# ACCAD: no T-pose either; accad.calibrate() works one out.
+			names = [ACCAD_ALIASES.get(n, n) for n in names]
+			data = np.concatenate([data[:1], data])
 		step = max(1, int(round(1.0 / FPS / dt)))
 		count = len(data)
 		col = 0
@@ -173,7 +183,7 @@ class Take:
 		fwd = np.array([Quaternion(q) @ Vector((0, -1, 0)) for q in self.rot["Hips"]])
 		return _smooth(np.unwrap(np.arctan2(fwd[:, 0], -fwd[:, 1]))[:, None], 10)[:, 0]
 
-	def step(self, direction, shortest=0.7, longest=1.4, start=0.3, end=None, speed=None, turning=0.0, arms=None):
+	def step(self, direction, shortest=0.7, longest=1.4, start=0.3, end=None, speed=None, turning=0.0, arms=None, upright=1.0):
 		"""Like cycle(), for steps in any direction: `direction` is where the
 		body travels against where it faces, in degrees (0 ahead, 90 to its
 		left, 180 back), or None to step round on the spot, turning by at
@@ -220,7 +230,7 @@ class Take:
 			elif first - (b - a) >= 0:
 				a, b = first - (b - a), first
 		spin = (face[b] - face[a]) / (b - a)
-		clip = Clip(self, a, b, heading=float(face[a:b + 1].mean()), spin=spin)
+		clip = Clip(self, a, b, heading=float(face[a:b + 1].mean()), spin=spin, upright=upright)
 		travel = clip.travel
 		clip.speed = float(np.linalg.norm(travel[:2])) / self.leg / ((b - a) / FPS) if direction is not None else 0.0
 		clip.direction = math.degrees(math.atan2(travel[0], -travel[1]))
@@ -490,7 +500,29 @@ def _reach(head, glob, s, shift):
 	head[f"calf_{s}"], head[f"foot_{s}"] = joint, goal
 
 
-def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, curl=0.35, lean=0.0, arms_in=0.0, hips_scale=1.0, plant=True):
+def _closed_fist(tb, side):
+	"""Local turns that close one hand, worked out from where its bones lie
+	(their own axes don't line up with the way the joints bend). Each finger
+	rolls straight in to the palm; the thumb goes over and across them."""
+	at = lambda name: tb[f"{name}_{side}"].head_local
+	across = (at("pinky_01") - at("index_01")).normalized()
+	along = (at("middle_01") - at("hand")).normalized()
+	palm = across.cross(along).normalized()
+	# The thumb's far end is on the palm side; its root is level with the hand.
+	if palm.dot(at("thumb_03") - (at("index_01") + at("pinky_01")) / 2.0) < 0.0:
+		palm = -palm
+	turns = {}
+	for finger in ("index", "middle", "ring", "pinky", "thumb"):
+		lies = (at(f"{finger}_03") - at(f"{finger}_01")).normalized()
+		for joint, degrees in (FIST_THUMB if finger == "thumb" else FIST_BEND).items():
+			name = f"{finger}_{joint}_{side}"
+			towards = palm if finger != "thumb" or joint == "01" else (across + palm * 0.4)
+			local = tb[name].matrix_local.to_3x3().inverted() @ lies.cross(towards)
+			turns[name] = Quaternion(local.normalized(), math.radians(degrees))
+	return turns
+
+
+def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, curl=0.35, lean=0.0, arms_in=0.0, hips_scale=1.0, plant=True, fist=False):
 	"""Writes `clip` onto armature `arm` as action `name`.
 
 	ground: "follow" keeps the lower foot on the floor on every frame (walks
@@ -498,7 +530,7 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 	ground). lean tilts the torso forward (+degrees). arms_in pulls the upper
 	arms towards the body by that many degrees when they hang (for an actor
 	broader than our model). plant holds the feet that carry weight still on
-	the ground (_plant).
+	the ground (_plant). fist closes the hands.
 	"""
 	take = clip.take
 	tb = arm.data.bones
@@ -527,6 +559,9 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 			fingers[b] = Quaternion((1, 0, 0), curl * FINGER_BEND[part[1]])
 		elif part[0] == "thumb" and part[1] == "02":
 			fingers[b] = Quaternion((1, 0, 0), curl * 0.4)
+	if fist:
+		fingers.update(_closed_fist(tb, "l"))
+		fingers.update(_closed_fist(tb, "r"))
 
 	feet = [n for n in ("foot_l", "foot_r", "ball_l", "ball_r")]
 	feet_rest = {n: tb[n].head_local.z for n in feet}

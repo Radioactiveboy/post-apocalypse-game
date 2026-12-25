@@ -19,6 +19,12 @@ const LAND_NAMES: Array[String] = ["jump_land", "land", "landing"]
 const ACTION_NAMES := {
 	"punch_jab": ["punch_jab", "jab"],
 	"punch_cross": ["punch_cross", "cross", "punch"],
+	"punch_hook": ["punch_hook"],
+	"punch_haymaker": ["punch_haymaker"],
+	"punch_uppercut": ["punch_uppercut"],
+	"punch_body": ["punch_body"],
+	"punch_body_cross": ["punch_body_cross"],
+	"kick_front": ["kick_front"],
 	"hit": ["hit", "hit_chest", "hit_reaction"],
 	"death": ["death", "death01", "dying"],
 }
@@ -150,6 +156,12 @@ var _finishing := {}
 ## Down low: locomotion uses the crouched clips. Needs `can_crouch`.
 var crouched := false
 var _crouch := 0.0
+## On guard: fists up, side-on, moving in guard steps. Needs enable_guard().
+var fighting := false
+var _guard: GuardStance
+## The node of the blend tree that feeds "top" when no action plays; a stance
+## blended over all of locomotion takes this one in and puts its own here.
+var _loco_out := "move"
 
 
 func _ready() -> void:
@@ -196,6 +208,8 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 		return
 	_on_floor = on_floor
 	_drive_crouch(horizontal_speed)
+	if _guard:
+		_guard.drive(horizontal_speed, get_physics_process_delta_time())
 	if (ACTION_NAMES.has(_current) or _finishing.has(_current)) and not is_action_done():
 		return  # Let a punch (or other one-shot) finish.
 	var state := _pick_state(horizontal_speed, on_floor, run_speed, vertical_speed)
@@ -294,6 +308,14 @@ func _drive_turn(speed: float, delta: float) -> void:
 		if _tree.get("parameters/turn_way/current_state") != way:
 			_tree.set("parameters/turn_way/transition_request", way)
 		_tree.set("parameters/turn_speed/scale", clampf(absf(_turn_speed) / float(TURN_CLIP_SPEEDS[way]), MIN_PLAYBACK, MAX_PLAYBACK))
+
+
+## Gives the character a fighting stance (see `fighting` and GuardStance), any
+## time after the model's up. False if it hasn't the clips (player_combat.glb).
+func enable_guard() -> bool:
+	if _guard == null and _tree != null:
+		_guard = GuardStance.build(self)
+	return _guard != null
 
 
 ## True while the crouched stance is what's playing, not an action over it.
@@ -510,7 +532,8 @@ func _build_tree() -> void:
 		top.set_input_name(i, "s%d" % i)
 		top.set_input_reset(i, i > 0)
 	_tree_root.add_node("top", top)
-	_tree_root.connect_node("top", 0, "stance" if can_crouch else "move")
+	_loco_out = "stance" if can_crouch else "move"
+	_tree_root.connect_node("top", 0, _loco_out)
 	for i in range(1, ACTION_SLOTS + 1):
 		_tree_root.add_node("act%d" % i, _clip_node(_clips.get("idle", "")))
 		_tree_root.add_node("act%d_seek" % i, AnimationNodeTimeSeek.new())

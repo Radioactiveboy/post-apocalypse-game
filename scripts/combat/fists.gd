@@ -1,7 +1,7 @@
 class_name Fists
 extends Node3D
-## Bare-handed fighting for a character: a jab and a cross that chain into a
-## combo, each costing stamina, with the hit landing partway through the swing.
+## Bare-handed fighting for a character: punches that chain into a combo, each
+## costing stamina, with the hit landing partway through the swing.
 ## With a melee weapon in hand (arm(), see Weapons) the same combo swings the
 ## weapon's own pair of moves instead.
 ##
@@ -13,18 +13,48 @@ extends Node3D
 signal swung(move: String)
 signal landed(target: Node3D, damage: float)
 
-## Per move: damage, stamina cost, when the fist connects (seconds into the
-## clip), when the next punch may start, and the whole swing's length, all in
-## clip time (real time is divided by PLAYBACK). Timings are read off the
-## retargeted Quaternius clips Punch_Jab and Punch_Cross: the arm is fully out
-## at frames 7 and 9.
+## Per move: damage, stamina cost, when it connects (seconds into the clip),
+## when the next one may start, and the whole swing's length, all in clip time
+## (real time is divided by PLAYBACK); then what does the hitting, how far
+## ahead of the hips it gets (m), and where it's meant for (AIMS). The clips
+## are motion capture; tools/character/fight_clips.py prints the timings.
 const MOVES := {
-	"punch_jab": {"damage": 8.0, "stamina": 7.0, "impact": 0.2, "chain": 0.4, "length": 0.87},
-	"punch_cross": {"damage": 13.0, "stamina": 11.0, "impact": 0.27, "chain": 0.5, "length": 1.0},
+	"punch_jab": {"damage": 8.0, "stamina": 7.0, "impact": 0.17, "chain": 0.35, "length": 0.7, "limb": "hand_l", "ahead": 0.99, "aim": "face"},
+	"punch_cross": {"damage": 13.0, "stamina": 11.0, "impact": 0.23, "chain": 0.47, "length": 0.87, "limb": "hand_r", "ahead": 1.04, "aim": "face"},
+	"punch_hook": {"damage": 12.0, "stamina": 10.0, "impact": 0.27, "chain": 0.5, "length": 0.83, "limb": "hand_l", "ahead": 0.87, "aim": "cheek_l"},
+	"punch_haymaker": {"damage": 13.0, "stamina": 11.0, "impact": 0.37, "chain": 0.67, "length": 1.03, "limb": "hand_r", "ahead": 0.89, "aim": "cheek_r"},
+	"punch_uppercut": {"damage": 15.0, "stamina": 13.0, "impact": 0.27, "chain": 0.55, "length": 0.9, "limb": "hand_r", "ahead": 0.68, "aim": "chin"},
+	"punch_body": {"damage": 11.0, "stamina": 9.0, "impact": 0.27, "chain": 0.5, "length": 0.83, "limb": "hand_l", "ahead": 0.83, "aim": "ribs"},
+	"punch_body_cross": {"damage": 12.0, "stamina": 10.0, "impact": 0.33, "chain": 0.55, "length": 0.9, "limb": "hand_r", "ahead": 0.99, "aim": "ribs"},
+	"kick_front": {"damage": 14.0, "stamina": 14.0, "impact": 0.3, "chain": 0.7, "length": 1.0, "limb": "foot_l", "ahead": 1.28, "aim": "chest", "reach": 1.1},
 }
-const COMBO: Array[String] = ["punch_jab", "punch_cross"]
-## The clips are a little slow for a scrap; play them faster.
-const PLAYBACK := 1.25
+## The order they come in; a fresh combo takes one of these at random.
+const COMBOS: Array[Array] = [
+	["punch_jab", "punch_cross", "punch_hook", "punch_uppercut"],
+	["punch_jab", "punch_cross", "punch_body", "punch_haymaker"],
+	["punch_jab", "punch_body_cross", "punch_hook", "punch_cross"],
+]
+const COMBO: Array[String] = ["punch_jab", "punch_cross", "punch_hook", "punch_uppercut"]
+## Blows at least this hard sound it.
+const HEAVY := 12.0
+## A little quicker than they were thrown for the camera.
+const PLAYBACK := 1.1
+## Where a blow is meant for: a bone of the other body, how far from it towards
+## the one throwing it, to that one's left, and up (m).
+const AIMS := {
+	"face": ["head", 0.11, 0.0, 0.05], "cheek_l": ["head", 0.06, 0.07, 0.05], "cheek_r": ["head", 0.06, -0.07, 0.05],
+	"chin": ["head", 0.08, 0.0, -0.02], "ribs": ["spine_02", 0.14, 0.0, 0.05], "chest": ["spine_03", 0.16, 0.0, 0.0],
+}
+## Somebody this close (m) and roughly ahead (radians) is who a blow is for:
+## it steps in on them, or gives ground, as far as it takes to land (m/s, in
+## and back), but never right up against them.
+const NOTICE := 2.1
+const NOTICE_ANGLE := 0.7
+const STEP_IN := 3.2
+const STEP_BACK := 1.0
+const NEAREST := 0.62
+## How long the fists stay up after a swing or a knock (s).
+const WARY_TIME := 4.0
 ## How long after a swing a click still continues the combo.
 const COMBO_WINDOW := 0.35
 ## A click this long before a swing can chain is remembered.
@@ -61,6 +91,11 @@ var weapon := ""
 ## with something in the hand (a King's metal pole).
 var reach := REACH
 var hit_radius := HIT_RADIUS
+## What's in the hand reaches this much further than the fist (m): a King's
+## pole. The blow stops that far short, and the arm isn't bent to it.
+var held_reach := 0.0
+## The combos to pick from: COMBOS, or somebody's own.
+var combos: Array[Array] = COMBOS
 ## Added to the body's velocity by its owner: the step in on something low.
 var lunge := Vector3.ZERO
 
@@ -81,7 +116,7 @@ var _buffered := -1.0
 var _forward := Vector3.FORWARD
 ## The moves in use: MOVES and COMBO bare-handed, else the weapon's.
 var _moves: Dictionary = MOVES
-var _combo: Array[String] = COMBO
+var _combo: Array[String] = COMBO.duplicate()
 var _playback := PLAYBACK
 ## Per move: the player for its whoosh, and for its blow landing.
 var _swing_sounds := {}
@@ -89,12 +124,26 @@ var _stoop: Stoop
 ## The low thing this swing is after, or null.
 var _quarry: SubRat
 var _hit_sounds := {}
+## Keeps the fists up between swings, for as long as there's a fight on.
+var wary := false
+var _wary_left := 0.0
+## Who this swing is for (somebody upright), or null, and their skeleton.
+var _mark: Node3D
+var _mark_skeleton: Skeleton3D
+var _reacher: StrikeReach
 
 
 func bind(body: CharacterBody3D, stats: SurvivalStats, model: CharacterModel) -> void:
 	_body = body
 	_stats = stats
 	_model = model
+	_model.enable_guard()
+	var skeleton := _model.get_skeleton()
+	if skeleton:
+		_reacher = StrikeReach.new()
+		_reacher.name = "StrikeReach"
+		_reacher.active = false
+		skeleton.add_child(_reacher)
 	_make_sounds("")
 
 
@@ -109,7 +158,7 @@ func arm(weapon_id: String) -> void:
 	weapon = weapon_id
 	if weapon == "":
 		_moves = MOVES
-		_combo = COMBO
+		_combo = COMBO.duplicate()
 		_playback = PLAYBACK
 	else:
 		var def: Dictionary = Weapons.DEFS[weapon]
@@ -135,7 +184,7 @@ func _make_sounds(weapon_id: String) -> void:
 		var peak: float = _moves[move]["impact"] / _playback
 		var swing := CombatSounds.swing(peak) if kind == "" else CombatSounds.weapon_swing(peak, kind)
 		_swing_sounds[move] = _make_player(swing, -9.0 if kind == "" else -7.0)
-		var hit := CombatSounds.hit(move == "punch_cross") if kind == "" else CombatSounds.weapon_hit(kind)
+		var hit := CombatSounds.hit(_moves[move]["damage"] >= HEAVY) if kind == "" else CombatSounds.weapon_hit(kind)
 		_hit_sounds[move] = _make_player(hit, -1.0)
 
 
@@ -143,6 +192,15 @@ func _make_sounds(weapon_id: String) -> void:
 ## the punch.
 func is_swinging() -> bool:
 	return _move != ""
+
+
+## The move being thrown ("" for none), and how far into its clip (s).
+func move_name() -> String:
+	return _move
+
+
+func move_time() -> float:
+	return _time
 
 
 ## Asks for a punch towards `forward` (flat, world space). Starts it now if
@@ -160,7 +218,25 @@ func punch(forward: Vector3, opener := "") -> bool:
 	return _start(opener)
 
 
+## Seconds until the next punch of the combo can start; 0 if one's not under
+## way, and INF once one's been asked for.
+func chains_in() -> float:
+	if _move == "":
+		return 0.0
+	return INF if _buffered > 0.0 else maxf((float(_moves[_move]["chain"]) - _time) / _playback, 0.0)
+
+
+## Puts the fists up for a while.
+func put_up() -> void:
+	_wary_left = WARY_TIME
+
+
 func cancel() -> void:
+	if _reacher:
+		_reacher.stop()
+	if _stats and not _stats.dead:
+		put_up()
+	_mark = null
 	_move = ""
 	_buffered = -1.0
 	_combo_index = 0
@@ -171,6 +247,8 @@ func cancel() -> void:
 func _physics_process(delta: float) -> void:
 	if _body == null:
 		return
+	_wary_left -= delta
+	_model.fighting = (wary or _wary_left > 0.0 or _move != "") and not _stats.dead and not _holds_gun()
 	if _buffered > 0.0:
 		_buffered -= delta
 	if _move == "":
@@ -181,6 +259,7 @@ func _physics_process(delta: float) -> void:
 	var move: Dictionary = _moves[_move]
 	_time += delta * _playback
 	_track_low(delta)
+	_close_in(delta)
 	if not _impact_done and _time >= move["impact"]:
 		_impact_done = true
 		_land_hit(move["damage"] * damage_scale * _stats.strength_scale(), move.get("reach", reach), move.get("radius", hit_radius))
@@ -195,23 +274,109 @@ func _physics_process(delta: float) -> void:
 func _start(opener := "") -> bool:
 	if _stats.dead or not _body.is_on_floor():
 		return false
-	if _move == "" and _idle_time > COMBO_WINDOW:
+	if _move == "" and (_idle_time > COMBO_WINDOW or opener != ""):
 		_combo_index = 0
-	if opener != "" and _move == "":
-		_combo_index = maxi(_combo.find(opener), 0)
+		if weapon == "":
+			_combo.assign(combos.pick_random())
 	var next: String = _combo[_combo_index % _combo.size()]
+	if opener != "" and _move == "" and _moves.has(opener):
+		next = opener
 	if not _stats.use_stamina(_moves[next]["stamina"]):
 		return false
 	_combo_index += 1
 	_move = next
 	_time = 0.0
 	_impact_done = false
+	put_up()
 	_aim_low()
+	_pick_mark()
 	_model.snap_facing(_forward)
 	_model.play_action(next, _playback)
 	(_swing_sounds[next] as AudioStreamPlayer3D).play()
 	swung.emit(next)
 	return true
+
+
+## Somebody upright to land this one on: the nearest roughly ahead. Turns to
+## them.
+func _pick_mark() -> void:
+	_mark = null
+	_mark_skeleton = null
+	if weapon != "" or _quarry != null:
+		return
+	var params := PhysicsShapeQueryParameters3D.new()
+	_hit_shape.radius = NOTICE
+	params.shape = _hit_shape
+	params.transform = Transform3D(Basis.IDENTITY, _body.global_position + Vector3.UP * HIT_HEIGHT)
+	params.exclude = [_body.get_rid()]
+	var nearest := NOTICE
+	for result in _body.get_world_3d().direct_space_state.intersect_shape(params, 32):
+		var target := result["collider"] as Node3D
+		if target == null or target == spare or not target is CharacterBody3D or not target.has_method("take_hit") or target.has_meta(SubRat.LOW_TARGET):
+			continue
+		var away := target.global_position - _body.global_position
+		away.y = 0.0
+		if away.length() < nearest and away.length() > 0.05 and _forward.angle_to(away) < NOTICE_ANGLE:
+			nearest = away.length()
+			_mark = target
+	if _mark == null:
+		return
+	_mark_skeleton = _skeleton_of(_mark)
+	_forward = _flat_to(_mark).normalized()
+	if _reacher and _mark_skeleton and held_reach <= 0.0:
+		_reacher.point = _aim_point()
+		_reacher.start(_moves[_move]["limb"], float(_moves[_move]["impact"]) / _playback)
+
+
+## Steps in on them (or back off them) so the blow comes to full stretch just
+## where they are, and keeps it aimed at them till it lands.
+func _close_in(delta: float) -> void:
+	if _impact_done or not is_instance_valid(_mark):
+		return
+	var gap := _flat_to(_mark).length()
+	var reached: float = float(_moves[_move]["ahead"]) * _model.scale.z + held_reach
+	var off := gap - reached
+	if _mark_skeleton:
+		var point := _aim_point()
+		if _reacher:
+			_reacher.point = point
+		off = (point - _body.global_position).dot(_forward) - reached
+	off = maxf(off, NEAREST - gap) if off < 0.0 else minf(off, gap - NEAREST)
+	var left := maxf((float(_moves[_move]["impact"]) - _time) / _playback, delta)
+	lunge = _forward * clampf(off / left, -STEP_BACK, STEP_IN)
+
+
+func _aim_point() -> Vector3:
+	return aim_point(_mark_skeleton, _moves[_move]["aim"], _forward)
+
+
+## Where on somebody's body (one of AIMS) a blow coming along `forward` lands.
+static func aim_point(target: Skeleton3D, place: String, forward: Vector3) -> Vector3:
+	var aim: Array = AIMS[place]
+	var size := target.global_basis.get_scale().y
+	var at := target.global_transform * target.get_bone_global_pose(target.find_bone(aim[0])).origin
+	var left := Vector3.UP.cross(forward)
+	return at + (-forward * float(aim[1]) + left * float(aim[2]) + Vector3.UP * float(aim[3])) * size
+
+
+func _flat_to(target: Node3D) -> Vector3:
+	var away := target.global_position - _body.global_position
+	away.y = 0.0
+	return away
+
+
+static func _skeleton_of(who: Node3D) -> Skeleton3D:
+	for child in who.get_children():
+		if child is CharacterModel:
+			var skeleton := (child as CharacterModel).get_skeleton()
+			return skeleton if skeleton and skeleton.find_bone("head") >= 0 and skeleton.find_bone("spine_02") >= 0 else null
+	return null
+
+
+## The player with a gun up keeps it up.
+func _holds_gun() -> bool:
+	var gun := _body.get("gun") as Gun
+	return gun != null and gun.gun != ""
 
 
 ## Something low in front: turns the punch to it and bends down to it.
