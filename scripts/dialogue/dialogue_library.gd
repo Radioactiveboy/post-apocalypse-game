@@ -4,7 +4,7 @@ extends RefCounted
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
+## RuneLines, Floor 2's in FloorTwoLines, Kasuga the tailor's in TailorLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1543,6 +1543,7 @@ const BARKS := {
 	"electrician": ["Cells! Fuses! Dead radios raised!", "Don't touch the mat.", "It isn't broken. It's resting."],
 	"water_seller": ["Water! Wet water! One Kin!", "Cloudy, siphoned, boiled!", "It was good enough for the last person!"],
 	"rune_clerk": ["Adequate protection! Affordable price!", "No shooting in store, please.", "Ask me about helmets."],
+	"tailor": ["Mending! Through the gap!", "Your hem's down, dear.", "I can see that seam from here."],
 	"rune_guard": ["Mind the scanner.", "In or out.", "No incidents. Yet."],
 	"bun_seller": ["Hot buns! Lucky buns!", "Fresh out of the steamer!", "You! Yes, you! You look hungry!"],
 	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
@@ -1556,7 +1557,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, TailorLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}

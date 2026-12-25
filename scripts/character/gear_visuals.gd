@@ -29,6 +29,7 @@ const CLOTHES := {
 	"quilted_jacket": "sweater",
 	"work_gloves": "gloves",
 	"plated_trousers": "pants",
+	"sashiko_coat": "sweater",
 }
 ## Item id -> colour multiplied into the model's own.
 const TINTS := {
@@ -39,6 +40,7 @@ const TINTS := {
 ## how often it repeats]. It covers the holes torn in the survivor's too.
 const FABRICS := {
 	"quilted_jacket": ["res://assets/characters/quilted_jacket.png", "res://assets/characters/quilted_jacket_normal.png", 3.0],
+	"sashiko_coat": ["res://assets/tailor/sashiko.png", "res://assets/tailor/sashiko_normal.png", 3.0],
 }
 ## The bones of the two shins, for the plates on the plated trousers.
 const SHIN_BONES: Array[String] = ["calf_l", "calf_r"]
@@ -53,12 +55,16 @@ const HELMET_OFFSET := Vector3(0.0, 0.07, 0.016)
 const HELMET_TILT := -5.0
 ## Marks a surface override material as one of our recolours.
 const TINT_META := &"gear_tint"
+## On a visual that hangs off a bone of its own and not its slot's.
+const OWN_BONE := &"own_bone"
 
 var _model: Node3D
 var _equipment: Equipment
 var _skeleton: Skeleton3D
 var _attached := {}  # slot -> Node3D
 var _shins: Array[BoneAttachment3D] = []
+## slot -> [item id, what the tailor added to it (TailorTrim)]
+var _trims := {}
 ## Curls the right hand's fingers while a weapon is held.
 var _grip: GripModifier
 
@@ -136,10 +142,26 @@ func _refresh() -> void:
 		visual.set_meta("item_id", id)
 		_attach(slot, visual)
 		_attached[slot] = visual
-	_plate_shins(_equipment.get_item("legs") == "plated_trousers")
+	var legs := _equipment.get_item("legs")
+	_plate_shins(Tailoring.base(legs) == "plated_trousers" or Tailoring.has_work(legs, "plated"))
+	_trim_clothes()
 	if _grip:
 		var held := _equipment.get_item("weapon")
 		_grip.active = Weapons.is_weapon(held) or Guns.is_gun(held)
+
+
+## Puts on the plates and pockets of what's been to the tailor.
+func _trim_clothes() -> void:
+	if _skeleton == null:
+		return
+	for slot: String in ["torso", "legs"]:
+		var id := _equipment.get_item(slot)
+		if (_trims.get(slot, [""]) as Array)[0] == id:
+			continue
+		if _trims.has(slot):
+			for piece: Node3D in _trims[slot][1]:
+				piece.queue_free()
+		_trims[slot] = [id, TailorTrim.attach(_skeleton, id)]
 
 
 ## Straps the trousers' plates on, or takes them off.
@@ -196,6 +218,16 @@ static func _shin_plate() -> Node3D:
 	return holder
 
 
+## The pack Orie Kasuga makes for the lift porters, on both shoulders.
+func _porters_pack() -> Node3D:
+	var pack := TailorTrim.porters_pack()
+	var bone := _skeleton.find_bone(TailorTrim.PACK_BONE) if _skeleton else -1
+	if bone != -1:
+		pack.transform = _skeleton.get_bone_global_rest(bone).affine_inverse() * pack.transform
+		pack.set_meta(OWN_BONE, TailorTrim.PACK_BONE)
+	return pack
+
+
 func _add_grip() -> void:
 	_grip = GripModifier.new()
 	_grip.name = "WeaponGrip"
@@ -226,6 +258,8 @@ func _make_visual(id: String) -> Node3D:
 			return ThugLook.face_rag()
 		"scrap_pauldron":
 			return ThugLook.shoulder_plate()
+		"porters_pack":
+			return _porters_pack()
 		BodyArmour.HELMET:
 			return BodyArmour.make_helmet(_skeleton)
 	if Weapons.is_weapon(id) or Guns.is_gun(id):
@@ -250,9 +284,12 @@ func _recolour_clothes() -> void:
 	var wearing := {}  # mesh name part -> item id
 	for slot: String in Equipment.SLOTS:
 		var id := _equipment.get_item(slot)
-		var part: String = CLOTHES.get(id, "")
+		var part: String = CLOTHES.get(Tailoring.base(id), "")
 		if part != "":
-			tints[part] = TINTS.get(id, ThugLook.TINTS.get(part, Color.WHITE))
+			var base := Tailoring.base(id)
+			tints[part] = TINTS.get(base, ThugLook.TINTS.get(part, Color.WHITE))
+			if Tailoring.dye_of(id) != "":
+				tints[part] = _dyed(Tailoring.dye_of(id), FABRICS.has(base))
 			wearing[part] = id
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
@@ -273,11 +310,21 @@ func _recolour_clothes() -> void:
 				elif current == null or current.get_meta(TINT_META, "") != wearing[part]:
 					var material := source.duplicate() as BaseMaterial3D
 					material.albedo_color = source.albedo_color * tints[part]
-					if FABRICS.has(wearing[part]):
-						_change_cloth(material, FABRICS[wearing[part]])
+					var base := Tailoring.base(wearing[part])
+					if FABRICS.has(base):
+						_change_cloth(material, FABRICS[base])
+						if Tailoring.dye_of(wearing[part]) != "":
+							material.albedo_color = tints[part]
 					material.set_meta(TINT_META, wearing[part])
 					mesh_instance.set_surface_override_material(i, material)
 				break
+
+
+## What a garment's own colours are multiplied by in this dye.
+static func _dyed(dye: String, own_cloth: bool) -> Color:
+	var color: Color = Tailoring.DYES[dye]["color"]
+	# The model's own clothes are painted dark.
+	return color.lerp(Color(color.get_luminance(), color.get_luminance(), color.get_luminance()), 0.15) * (1.7 if own_cloth else 2.7)
 
 
 static func _change_cloth(material: BaseMaterial3D, fabric: Array) -> void:
@@ -295,6 +342,13 @@ static func _change_cloth(material: BaseMaterial3D, fabric: Array) -> void:
 
 
 func _attach(slot: String, visual: Node3D) -> void:
+	if visual.has_meta(OWN_BONE) and _skeleton:
+		var own := BoneAttachment3D.new()
+		own.bone_name = visual.get_meta(OWN_BONE)
+		_skeleton.add_child(own)
+		own.add_child(visual)
+		visual.tree_exiting.connect(own.queue_free)
+		return
 	if visual is MeshInstance3D and (visual as MeshInstance3D).skin:
 		# Skinned: it moves with the whole back, not one bone.
 		_skeleton.add_child(visual)

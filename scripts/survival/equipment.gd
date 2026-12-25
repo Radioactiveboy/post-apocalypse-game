@@ -1,7 +1,7 @@
 class_name Equipment
 extends RefCounted
 ## What the player is wearing: one item per body slot. Worn items don't count
-## towards the backpack's weight limit.
+## towards the backpack's weight limit; pockets and packs raise it ("carry").
 
 signal changed
 
@@ -16,6 +16,13 @@ const SLOTS := {
 	"back": "Back",
 	"weapon": "Weapon",
 }
+
+## The backpack of whoever wears this, which pockets make room in. Null for
+## the dead and dressed-up.
+var pack: Inventory:
+	set(value):
+		pack = value
+		_set_room()
 
 var _worn := {}  # slot id -> item id
 
@@ -40,6 +47,8 @@ func equip_from(inventory: Inventory, index: int, slot: String = "") -> bool:
 	if slot == "" or Items.equip_slot(id) != slot:
 		return false
 	var previous := get_item(slot)
+	if not _room_without(inventory, slot, id, Items.weight(previous) - Items.weight(id)):
+		return false
 	inventory.take_from_slot(index, 1)
 	if previous != "":
 		if not inventory.put_in_slot(index, previous, 1) and inventory.add(previous, 1) == 0:
@@ -48,6 +57,7 @@ func equip_from(inventory: Inventory, index: int, slot: String = "") -> bool:
 				inventory.add(id, 1)
 			return false
 	_worn[slot] = id
+	_set_room()
 	changed.emit()
 	return true
 
@@ -58,12 +68,15 @@ func unequip(inventory: Inventory, slot: String, index: int = -1) -> bool:
 	var id := get_item(slot)
 	if id == "":
 		return false
+	if not _room_without(inventory, slot, "", Items.weight(id)):
+		return false
 	var stored := inventory.put_in_slot(index, id, 1) if index >= 0 else false
 	if not stored:
 		stored = inventory.add(id, 1) == 1
 	if not stored:
 		return false
 	_worn.erase(slot)
+	_set_room()
 	changed.emit()
 	return true
 
@@ -71,18 +84,43 @@ func unequip(inventory: Inventory, slot: String, index: int = -1) -> bool:
 ## Empties a slot without putting the item anywhere (it was dropped).
 func clear_slot(slot: String) -> void:
 	_worn.erase(slot)
+	_set_room()
 	changed.emit()
 
 
 ## Puts an item straight into a slot, for starting gear.
 func wear(slot: String, id: String) -> void:
 	_worn[slot] = id
+	_set_room()
 	changed.emit()
 
 
 func clear() -> void:
 	_worn.clear()
+	_set_room()
 	changed.emit()
+
+
+## How much more the clothes let their wearer carry, in kg.
+func carry() -> float:
+	var sum := 0.0
+	for slot: String in _worn:
+		sum += Tailoring.carry(_worn[slot])
+	return sum
+
+
+func _set_room() -> void:
+	if pack:
+		pack.extra_weight = carry()
+
+
+## False if losing the pockets in `slot`, for `id` in their place, would leave
+## more in the backpack than it holds.
+func _room_without(inventory: Inventory, slot: String, id: String, added: float) -> bool:
+	if inventory != pack:
+		return true
+	var lost := Tailoring.carry(get_item(slot)) - Tailoring.carry(id)
+	return lost <= 0.0 or inventory.total_weight() + added <= inventory.max_weight() - lost + 0.0001
 
 
 ## For saves: body slot -> item id.
@@ -95,4 +133,5 @@ func load_state(state: Dictionary) -> void:
 	for slot: String in state:
 		if SLOTS.has(slot) and Items.DEFS.has(state[slot]):
 			_worn[slot] = state[slot]
+	_set_room()
 	changed.emit()

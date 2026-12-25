@@ -267,6 +267,7 @@ func _build_gun() -> void:
 	gun.kicked.connect(func(up: float, across: float) -> void:
 		_boom.rotation.x = clampf(_boom.rotation.x + up, MIN_PITCH, MAX_PITCH)
 		_pivot.rotation.y += across)
+	equipment.pack = inventory
 	equipment.changed.connect(func() -> void: gun.arm(equipment.get_item("weapon")))
 
 

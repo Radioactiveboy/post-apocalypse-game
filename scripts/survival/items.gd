@@ -23,7 +23,7 @@ extends RefCounted
 ## (AtriumEvents.open_package). "box" is how many come in a box, for things
 ## traders only sell by the box: about a magazine's worth of ammunition.
 
-const DEFS := {
+static var DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
 	"water": {"name": "Water bottle", "drink": 45.0, "color": Color(0.35, 0.6, 0.85), "key": "2", "weight": 0.5, "value": 3, "stack": 5, "short": "H2O"},
 	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3", "weight": 0.8, "value": 18, "stack": 3, "short": "+"},
@@ -46,6 +46,10 @@ const DEFS := {
 	"quilted_jacket": {"name": "Quilted jacket", "color": Color(0.26, 0.31, 0.22), "weight": 1.8, "value": 22, "stack": 1, "equip": "torso", "protect": {"blunt": 0.12, "blade": 0.08, "bite": 0.08, "bullet": 0.02}, "bulk": 0.03, "short": "Quilt", "description": "Militia winter issue, stuffed with shredded blanket and stitched in fat squares. A fist gets lost in it on the way in."},
 	"work_gloves": {"name": "Rigger's gloves", "color": Color(0.5, 0.34, 0.16), "weight": 0.3, "value": 9, "stack": 1, "equip": "hands", "protect": {"blunt": 0.03, "blade": 0.05, "bite": 0.06}, "short": "Gloves", "description": "Thick hide gloves with a double palm, stiff with somebody else's work. You can catch a cable in these. Or a wrist."},
 	"plated_trousers": {"name": "Plated trousers", "color": Color(0.3, 0.27, 0.22), "weight": 2.2, "value": 18, "stack": 1, "equip": "legs", "protect": {"blunt": 0.06, "blade": 0.07, "bite": 0.25, "bullet": 0.02}, "bulk": 0.04, "short": "Plated", "description": "Canvas trousers with a strip of ducting strapped down each shin. You clank. The rats hate them."},
+	# From Orie Kasuga (KasugaTailor). "carry" is how much more you can carry
+	# with it on, in kg. What she makes of other clothes is in Tailoring.
+	"sashiko_coat": {"name": "Sashiko coat", "color": Color(0.16, 0.24, 0.44), "weight": 1.3, "value": 26, "stack": 1, "equip": "torso", "protect": {"blunt": 0.08, "blade": 0.1, "bite": 0.12}, "short": "Coat", "description": "Indigo work coat, darned all over in white hemp-leaf stitching until there was more thread than cloth. Firemen wore these once. Soaked, they'd walk into a burning house."},
+	"porters_pack": {"name": "Porter's pack", "color": Color(0.3, 0.26, 0.18), "weight": 1.2, "value": 34, "stack": 1, "equip": "back", "carry": 6.0, "short": "Pack", "description": "A lift porter's canvas pack on a wide strap, patched with whatever was going. Holds a family's washing, or whatever you tell people it is."},
 	# Sold by Ozzo, the vendor machine in the Pawn Brokers, and the broker.
 	"noodle_bowl": {"name": "Synth noodles", "eat": 45.0, "color": Color(0.85, 0.7, 0.45), "weight": 0.5, "value": 3, "stack": 4, "short": "Noodle", "description": "Ozzo's finest: grey noodles in a tin bowl of broth nobody asks about."},
 	"ration_bar": {"name": "Ration bar", "eat": 20.0, "color": Color(0.6, 0.55, 0.35), "weight": 0.15, "value": 2, "stack": 10, "short": "Bar", "description": "Compressed synth-starch in a foil wrap. Tastes of the wrapper."},
@@ -204,6 +208,8 @@ static func describe(id: String) -> String:
 		lines.append("Protects: %s" % Armour.describe(id))
 	if Armour.bulk_of_item(id) > 0.0:
 		lines.append("Heavy: sprinting and jumping cost %d%% more stamina" % roundi(Armour.bulk_of_item(id) * 100.0))
+	if def.has("carry"):
+		lines.append("Pockets: carry %d kg more" % roundi(float(def["carry"])))
 	if value(id) > 0:
 		lines.append("Worth about %d Kin" % value(id))
 	lines.append("%.1f kg each, stacks to %d" % [weight(id), max_stack(id)])

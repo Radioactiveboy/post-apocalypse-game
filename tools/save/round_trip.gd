@@ -11,6 +11,11 @@ const SLOT := "round_trip_test"
 ## Not an area of its own: MineWorkings.AREA again, on a later shift.
 const ORE_DRIVES := "ore_drives"
 
+## Clothes Orie Kasuga's worked on: one worn, one in the pack, one sold.
+const SEWN_WORN := "patched_trousers+pockets+madder"
+const SEWN_PACKED := "quilted_jacket+plated+indigo"
+const SEWN_SOLD := "work_gloves+lined"
+
 var _failed := 0
 
 
@@ -36,6 +41,7 @@ func _run() -> void:
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
 	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
+	_check(Tailoring.save_state().is_empty() and not KasugaTailor.is_free(), "a new run starts with nothing sewn, and the tailor caged")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
 	_check(SaveGame.prepare(SLOT) == "", "reads the save")
@@ -184,6 +190,9 @@ func _check_items() -> void:
 		SaveGame.prepare_new()
 		var main := await _start()
 		var player := main.get_node("Player")
+		# Clothes the tailor's worked on aren't items till they're made.
+		for entry: Dictionary in packs[i]["slots"]:
+			Tailoring.make(entry["id"])
 		player.inventory._slots.assign((packs[i]["slots"] as Array).duplicate(true))
 		player.inventory._slots.resize(Inventory.SLOT_COUNT)
 		player.equipment._worn = (packs[i]["worn"] as Dictionary).duplicate()
@@ -267,6 +276,13 @@ func _play(main: Node) -> void:
 	DialogueState.set_flag("pods_job")
 	DialogueState.set_flag("runetech_barred")
 	Traders.stock("runetech")["plate_vest"] = 0
+	for made: String in [SEWN_WORN, SEWN_PACKED, SEWN_SOLD]:
+		Tailoring.make(made)
+	player.equipment.wear("legs", SEWN_WORN)
+	player.inventory.add(SEWN_PACKED, 1)
+	Traders.stock("tailor")[SEWN_SOLD] = 1
+	player.inventory.add(Traders.KIN, KasugaTailor.DEBT)
+	KasugaTailor.find(self).pay(player, KasugaTailor.DEBT)
 	DialogueState.set_flag("pods_rats_dead")
 	DialogueState.set_flag(KingsToll.PAID_FLAG)
 	DagboreLabour.enrol("haulage", "shaft")
@@ -384,6 +400,9 @@ func _check_world(main: Node) -> void:
 	var guns := RuneTech.find(self)
 	_check(not guns.hours.is_open and guns.shutter.is_secured() and guns.scanner.barred, "RuneTech's locked up, and you're barred")
 	_check(int(Traders.stock("runetech")["plate_vest"]) == 0, "and out of plate vests")
+	_check(player.equipment.get_item("legs") == SEWN_WORN and player.inventory.count(SEWN_PACKED) == 1 and int(Traders.stock("tailor").get(SEWN_SOLD, 0)) == 1, "what the tailor sewed is still worn, packed and for sale")
+	_check(Items.DEFS.has(SEWN_PACKED) and Tailoring.carry(SEWN_WORN) > 0.0, "and still does what it was sewn to do")
+	_check(KasugaTailor.is_free() and KasugaTailor.debt_left() == 0 and KasugaTailor.find(self).gate.is_open(), "the tailor's debt is paid and her gate's open")
 	_check(player.quests.is_complete("kings_cut") and player.quests.is_active("bad_wiring"), "quests are where they were")
 	_check(not (main.find_children("QuestComplete", "", true, false)[0] as QuestComplete).is_busy(), "Quest Complete doesn't show again")
 	_check(HiveClock.is_curfew(self), "it's curfew")

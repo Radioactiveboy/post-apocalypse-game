@@ -401,9 +401,10 @@ func _refresh() -> void:
 		# What this trader won't take is dimmed.
 		slot.modulate = Color(1, 1, 1, 1) if id == "" or Traders.buys(_trader, id) else Color(0.55, 0.52, 0.5, 0.6)
 	var weight := inventory.total_weight()
+	_weight_bar.max_value = inventory.max_weight()
 	_weight_bar.value = weight
-	_weight_label.text = "%.1f / %.0f kg" % [weight, Inventory.MAX_WEIGHT]
-	var ratio := weight / Inventory.MAX_WEIGHT
+	_weight_label.text = "%.1f / %.0f kg" % [weight, inventory.max_weight()]
+	var ratio := weight / inventory.max_weight()
 	(_weight_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.85, 0.3, 0.25) if ratio > 0.9 else (Color(0.85, 0.7, 0.3) if ratio > 0.7 else Color(0.45, 0.65, 0.35))
 	_update_kin()
 	_update_ticket()
@@ -461,6 +462,10 @@ func _update_ticket() -> void:
 	for key: String in ["eat", "drink", "heal"]:
 		if def.has(key):
 			lines.append({"eat": "Food +%d", "drink": "Water +%d", "heal": "Health +%d"}[key] % int(def[key]))
+	if Armour.describe(_item) != "":
+		lines.append("Protects: %s" % Armour.describe(_item))
+	if def.has("carry"):
+		lines.append("Carry %d kg more" % roundi(float(def["carry"])))
 	_ticket_text.text = "\n".join(lines)
 	_amount_label.text = str(_amount)
 	if _side == "wares":

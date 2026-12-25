@@ -43,10 +43,14 @@ func prompt() -> String:
 
 ## The placeholder mesh for an item, also used for backpack icons.
 static func build_visual(item_id: String) -> Node3D:
+	var tint := Items.color(item_id)
+	item_id = Tailoring.base(item_id)
 	if item_id == "straw_hat":
 		return GearVisuals.make_straw_hat()
 	if item_id == "miners_helmet":
 		return GearVisuals.make_miners_helmet()
+	if item_id == "porters_pack":
+		return TailorTrim.pack_model()
 	if (Weapons.is_weapon(item_id) or Guns.is_gun(item_id)) and Weapons.mesh(item_id):
 		return _weapon_visual(item_id)
 	if Weapons.mesh(item_id):
@@ -55,7 +59,7 @@ static func build_visual(item_id: String) -> Node3D:
 		return _flashlight_visual(item_id)
 	var def: Dictionary = Items.DEFS.get(item_id, {})
 	var material := StandardMaterial3D.new()
-	material.albedo_color = def.get("color", Color.WHITE)
+	material.albedo_color = tint
 	material.roughness = 0.5
 	material.metallic = 0.4 if item_id in ["canned_food", "scrap"] else 0.0
 	material.emission_enabled = true
@@ -123,7 +127,7 @@ static func build_visual(item_id: String) -> Node3D:
 			material.metallic = 0.0
 			material.roughness = 0.85
 			mesh = boot
-		"stained_sweater", "patched_trousers", "kings_rag", "knuckle_wraps", "quilted_jacket", "work_gloves", "plated_trousers":
+		"stained_sweater", "patched_trousers", "kings_rag", "knuckle_wraps", "quilted_jacket", "work_gloves", "plated_trousers", "sashiko_coat":
 			# Folded cloth: a soft, flat bundle.
 			var cloth := BoxMesh.new()
 			cloth.size = Vector3(0.36, 0.07, 0.28) if item_id not in ["kings_rag", "knuckle_wraps", "work_gloves"] else Vector3(0.26, 0.04, 0.18)
