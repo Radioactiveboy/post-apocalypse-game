@@ -120,4 +120,5 @@ def main():
 	print("SPEEDS", {a.name: round(a["speed"], 2) for a in actions if a["speed"] > 0.1})
 
 
-main()
+if __name__ == "__main__":
+	main()

@@ -40,6 +40,22 @@ every character on this skeleton shares:
 The 100STYLE takes are by Ian Mason, CC BY 4.0: keep them credited in
 `scripts/menu/credits_panel.gd`.
 
+What only the player does is captured too, and kept in its own file,
+`assets/characters/player_moves.glb` (built by `tools/character/player_moves.py`,
+played by `scripts/character/player_moves.gd`):
+
+| Clip | Take | Used for |
+|---|---|---|
+| Creep, Creep_Ahead/Left/Right/Back, Creep_Turn_Left/Right | 100STYLE Crouched | crouching, and stepping any way while crouched |
+| Aim, Aim_Ahead/Left/Right/Back | 100STYLE Swat | squared up behind a raised gun or a raised two-handed weapon |
+| Leap, Leap_Air, Leap_Land | CMU 13_41 | jumping from a standstill or a walk, and landing |
+| Stride_Leap, Stride_Leap_Air | CMU 127_21 | jumping at a run |
+| Dodge_Roll | CMU 127_23 | dodging, timed to `Defence` |
+
+Creeping and aiming are each a `LocoStance` (`scripts/character/loco_stance.gd`):
+a still pose and a step each way, blended over the ordinary locomotion with
+`CharacterModel.add_stance()`. Its speeds are the ones `player_moves.py` prints.
+
 The rest are hand-animated clips from Quaternius' Universal Animation Library
 (CC0), retargeted by `tools/character/retarget.py` and stored in `player.glb`
 itself. Its Idle, Walk and Run are still in there but no longer play:
@@ -50,10 +66,10 @@ itself. Its Idle, Walk and Run are still in there but no longer play:
 | Walk | Walk_Loop | walking (1.12 m/s at 1x) |
 | Run | Jog_Fwd_Loop, calmed (smaller arm swing and stride, more upright, less bounce) | sprinting (about 5.4 m/s at 1x) |
 | Sprint | Sprint_Loop | not used yet |
-| Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | take-off, in the air, landing from a standstill |
-| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | the player crouched (`CharacterModel.can_crouch`), chest lifted by `crouch_pose.gd` |
+| Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | NPCs' jumps (the player has captured ones, above) |
+| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | `CharacterModel.can_crouch`, chest lifted by `crouch_pose.gd`; the player creeps instead (above) |
 | Hit, Death | Hit_Chest, Death01 | taking a punch, being knocked out (player and thug) |
-| Roll | Roll | dodging (`Defence`) |
+| Roll | Roll | not used now: the player has Dodge_Roll |
 | Pick_Up, Interact | PickUp_Table, Interact | not used yet |
 | Punch_Jab, Punch_Cross | Punch_Jab, Punch_Cross | left-click punches (in `player_combat.glb`, see below) |
 
