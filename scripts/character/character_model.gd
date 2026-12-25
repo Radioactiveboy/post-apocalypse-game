@@ -35,8 +35,33 @@ const CLIP_SPEEDS := {"walk": 1.12, "run": 5.4}
 const MOTION_PATH := "res://assets/characters/motion.glb"
 ## Ground speed (m/s) each motion clip was captured at, as mocap_clips.py
 ## prints them.
-const MOTION_SPEEDS := {"Walk": 1.26, "Walk_Casual": 1.18, "Jog": 4.02, "Run": 6.79}
-const STRIDES: Array[String] = ["walk", "jog", "run"]
+const MOTION_SPEEDS := {
+	"Walk": 1.26, "Walk_Casual": 1.18, "Jog": 4.02, "Run": 6.79, "Walk_Left": 0.49, "Walk_Right": 0.71, "Walk_Back": 0.75,
+	"Jog_Left": 1.54, "Jog_Right": 1.33, "Jog_Back": 1.36,
+}
+## Which way each stride goes: X to the character's right, Y ahead.
+const STRIDES := {
+	"walk": Vector2(0.0, 1.0), "jog": Vector2(0.0, 1.0), "run": Vector2(0.0, 1.0),
+	"walk_left": Vector2(-1.0, 0.0), "walk_right": Vector2(1.0, 0.0), "walk_back": Vector2(0.0, -1.0),
+	"jog_left": Vector2(-1.0, 0.0), "jog_right": Vector2(1.0, 0.0), "jog_back": Vector2(0.0, -1.0),
+}
+## The slowest and the fastest strides all the way round, in order: between
+## them the blend space can match a speed exactly.
+const INNER_RING: Array[String] = ["walk", "walk_right", "walk_back", "walk_left"]
+const OUTER_RING: Array[String] = ["run", "jog_right", "jog_back", "jog_left"]
+## Heading off by less than this (radians) from where they face, they just walk
+## forwards: slow, and at a run, where nobody goes sideways.
+const FORWARD_CONE := deg_to_rad(15.0)
+const FORWARD_CONE_FAST := deg_to_rad(60.0)
+## How quickly the strides swing round to a new direction (per second).
+const STEER := 10.0
+## Turning on the spot, they step round: from and fully at these speeds, and
+## how fast each clip turns (radians a second, as mocap_clips.py prints).
+const TURN_START := deg_to_rad(25.0)
+const TURN_FULL := deg_to_rad(70.0)
+const TURN_CLIP_SPEEDS := {"turn_left": deg_to_rad(71.0), "turn_right": deg_to_rad(66.0)}
+## As fast as anyone turns to face something (radians a second).
+const TURN_LIMIT := deg_to_rad(420.0)
 const MIN_PLAYBACK := 0.7
 const MAX_PLAYBACK := 2.0
 ## Standing blends into striding between these speeds (m/s), over at least
@@ -100,10 +125,18 @@ var _tree_root: AnimationNodeBlendTree
 var _rig: CharacterRig
 var _clips := {}  # "idle"/"walk"/"run"/"air" -> clip name in _anim
 var _current := ""
-## Blend point index in the stride blend space -> ground speed it was made at.
-var _stride_speeds: Array[float] = []
-var _stride_points := {}  # "walk"/"jog"/"run" -> blend point index
+## Stride -> ground speed it was made at.
+var _stride_speeds := {}
+var _stride_points := {}  # stride (a key of STRIDES) -> blend point index
 var _move := 0.0
+## Where they're heading against where they face, as STRIDES has it, smoothed.
+var _heading := Vector2(0.0, 1.0)
+var _last_position := Vector3.INF
+var _last_yaw := NAN
+var _turn := 0.0
+var _turn_speed := 0.0
+var _lean: MomentumLean
+var _last_velocity := Vector3.ZERO
 var _on_floor := true
 var _idle_input := 0
 var _slot := 0
@@ -175,27 +208,92 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 		_start_action(state, 1.0, BLEND_TIME, JUMP_START_SKIP if state == "jump" else 0.0)
 
 
-## Walks the legs backwards (someone keeping a gun on what they back away from).
+## Walks the legs backwards (someone keeping a gun on what they back away
+## from) whatever way the body seems to be going.
 var backwards := false
 
 
-## Sets the walk/jog/run blend and how much of it shows over standing, so
-## the stride changes gradually with speed instead of snapping between clips.
+## Sets which strides show and how much of them over standing, so the steps
+## change gradually with speed and direction instead of snapping between clips.
 func _drive_strides(speed: float) -> void:
 	var delta := get_physics_process_delta_time()
-	var moving := smoothstep(MOVE_START, MOVE_FULL, speed) if _stride_speeds.size() > 0 else 0.0
+	var velocity := _ground_velocity(delta)
+	_drive_turn(speed, delta)
+	if _lean and delta > 0.0:
+		_lean.acceleration = _lean.acceleration.lerp((velocity - _last_velocity) / delta, 0.25)
+	_last_velocity = velocity
+	var moving := smoothstep(MOVE_START, MOVE_FULL, speed) if not _stride_speeds.is_empty() else 0.0
 	_move = move_toward(_move, moving, delta / MOVE_FADE)
 	_tree.set("parameters/move/blend_amount", _move)
 	if _stride_speeds.is_empty():
 		return
-	var slowest: float = _stride_speeds.min()
-	var fastest: float = _stride_speeds.max()
-	var position := clampf(speed, slowest, fastest)
-	_tree.set("parameters/stride/blend_position", position)
+	var heading := _heading_of(velocity, speed)
+	# From standing there's nothing to swing round from.
+	_heading = heading if _move < 0.05 else Vector2.from_angle(lerp_angle(_heading.angle(), heading.angle(), 1.0 - exp(-STEER * delta)))
+	var slowest := _ring_radius(INNER_RING, _heading)
+	var pace := clampf(speed, slowest, maxf(_ring_radius(OUTER_RING, _heading), slowest))
+	_tree.set("parameters/stride/blend_position", _heading * pace)
 	# Within the blend the clips' own pace matches the speed; outside it,
 	# playback is sped up or slowed down so the feet don't skate.
-	var scale := clampf(speed / position, MIN_PLAYBACK, MAX_PLAYBACK) if speed > 0.05 else 1.0
-	_tree.set("parameters/stride_speed/scale", -scale if backwards else scale)
+	_tree.set("parameters/stride_speed/scale", clampf(speed / pace, MIN_PLAYBACK, MAX_PLAYBACK) if speed > 0.05 else 1.0)
+
+
+## How fast the character really crosses the ground: its body's velocity, or
+## for one that's moved about by hand, how far it has come.
+func _ground_velocity(delta: float) -> Vector3:
+	var moved := Vector3.ZERO
+	if _last_position != Vector3.INF and delta > 0.0:
+		moved = (global_position - _last_position) / delta
+	_last_position = global_position
+	var body := get_parent() as CharacterBody3D
+	if body and body.velocity.length_squared() > 0.01:
+		moved = body.velocity
+	moved.y = 0.0
+	return moved.limit_length(12.0)
+
+
+## Which stride direction suits a velocity (see STRIDES).
+func _heading_of(velocity: Vector3, speed: float) -> Vector2:
+	if backwards:
+		return Vector2(0.0, -1.0)
+	if velocity.length_squared() < 0.0025 or not _stride_points.has("walk_back"):
+		return Vector2(0.0, 1.0) if _move < 0.05 else _heading
+	var local := global_basis.orthonormalized().inverse() * velocity
+	var off := atan2(local.x, -local.z)
+	var cone := lerpf(FORWARD_CONE, FORWARD_CONE_FAST, smoothstep(2.0, 4.5, speed))
+	if absf(off) < PI * 0.5:
+		off = signf(off) * maxf(absf(off) - cone, 0.0) / (PI * 0.5 - cone) * PI * 0.5
+	return Vector2(sin(off), cos(off))
+
+
+## How far from the middle of the blend space a ring of strides lies, going
+## `heading`: on the straight line between the two strides either side.
+func _ring_radius(ring: Array[String], heading: Vector2) -> float:
+	if not _stride_points.has("walk_back"):
+		var speeds: Array = _stride_speeds.values()
+		return speeds.min() if ring == INNER_RING else speeds.max()
+	var ahead: float = _stride_speeds[ring[0 if heading.y >= 0.0 else 2]]
+	var side: float = _stride_speeds[ring[1 if heading.x >= 0.0 else 3]]
+	return 1.0 / (absf(heading.y) / ahead + absf(heading.x) / side)
+
+
+## Steps round when the body turns on the spot, as fast as it turns.
+func _drive_turn(speed: float, delta: float) -> void:
+	var yaw := global_rotation.y
+	if not is_nan(_last_yaw) and delta > 0.0:
+		var now := clampf(angle_difference(_last_yaw, yaw) / delta, -TURN_LIMIT, TURN_LIMIT)
+		_turn_speed = lerpf(_turn_speed, now, 1.0 - exp(-12.0 * delta))
+	_last_yaw = yaw
+	if not _tree_root.has_node("turn"):
+		return
+	var wanted := smoothstep(TURN_START, TURN_FULL, absf(_turn_speed)) if speed < MOVE_FULL else 0.0
+	_turn = move_toward(_turn, wanted, delta / BLEND_TIME)
+	_tree.set("parameters/turn/blend_amount", _turn)
+	if wanted > 0.0:
+		var way := "turn_left" if _turn_speed > 0.0 else "turn_right"
+		if _tree.get("parameters/turn_way/current_state") != way:
+			_tree.set("parameters/turn_way/transition_request", way)
+		_tree.set("parameters/turn_speed/scale", clampf(absf(_turn_speed) / float(TURN_CLIP_SPEEDS[way]), MIN_PLAYBACK, MAX_PLAYBACK))
 
 
 ## True while the crouched stance is what's playing, not an action over it.
@@ -259,7 +357,8 @@ func snap_facing(direction: Vector3) -> void:
 ## Turns the body smoothly to face a world-space direction.
 func face_direction(direction: Vector3, delta: float) -> void:
 	var target := atan2(-direction.x, -direction.z)
-	rotation.y = lerp_angle(rotation.y, target, 10.0 * delta)
+	var step := angle_difference(rotation.y, target) * minf(10.0 * delta, 1.0)
+	rotation.y += clampf(step, -TURN_LIMIT * delta, TURN_LIMIT * delta)
 
 
 ## Turns the head (and a little of the neck) towards a point in the world,
@@ -323,8 +422,8 @@ func _load_model() -> void:
 	_clips["jump"] = _find_clip(JUMP_NAMES)
 	_clips["land"] = _find_clip(LAND_NAMES)
 	_load_clips(model, MOTION_PATH, "motion")
-	for state: String in ["idle", "walk", "jog", "run"]:
-		var clip := "motion/" + state.capitalize()
+	for state: String in ["idle", "turn_left", "turn_right"] + STRIDES.keys():
+		var clip := "motion/" + state.capitalize().replace(" ", "_")
 		if _anim.has_animation(clip):
 			_clips[state] = clip
 	_load_clips(model, extra_clips_path, "extra")
@@ -349,6 +448,10 @@ func _load_model() -> void:
 		lift.character = self
 		skeleton.add_child(lift)
 	if skeleton:
+		_lean = MomentumLean.new()
+		_lean.name = "MomentumLean"
+		_lean.character = self
+		skeleton.add_child(_lean)
 		_rig = CharacterRig.new()
 		_rig.name = "Rig"
 		add_child(_rig)
@@ -360,9 +463,11 @@ func _load_model() -> void:
 ##   top (Transition): s0 = locomotion (with can_crouch, blended with the
 ##   crouched stance: _add_crouch), s1..s3 = action slots
 ##   locomotion = move (Blend2) of idle (Transition of two idles, so an NPC's
-##   way of standing can crossfade) and stride_speed (TimeScale) of stride,
-##   a 1D blend space of walk/jog/run by ground speed. Its cyclic sync keeps
-##   every stride on the same foot while blending, so pace changes smoothly.
+##   way of standing can crossfade, with stepping round on the spot blended
+##   over it: turn) and stride_speed (TimeScale) of stride, a 2D blend space
+##   of STRIDES by the way they go and their ground speed. Its cyclic sync
+##   keeps every stride on the same foot while blending, so pace and
+##   direction change smoothly.
 func _build_tree() -> void:
 	_tree_root = AnimationNodeBlendTree.new()
 	var idle := AnimationNodeTransition.new()
@@ -376,24 +481,24 @@ func _build_tree() -> void:
 	for i in 2:
 		_tree_root.connect_node("idle", i, "idle%d" % i)
 
-	var stride := AnimationNodeBlendSpace1D.new()
-	stride.sync_mode = AnimationNodeBlendSpace1D.SYNC_MODE_CYCLIC_MUTABLE
-	stride.min_space = 0.0
-	stride.max_space = 10.0
+	var stride := AnimationNodeBlendSpace2D.new()
+	stride.sync_mode = AnimationNodeBlendSpace2D.SYNC_MODE_CYCLIC_MUTABLE
+	stride.min_space = Vector2(-10.0, -10.0)
+	stride.max_space = Vector2(10.0, 10.0)
 	for state: String in STRIDES:
 		if not _clips.has(state):
 			continue
 		var speed := _clip_speed(state, _clips[state])
-		if speed <= 0.0 or (state == "jog" and not String(_clips[state]).begins_with("motion/")):
+		if speed <= 0.0 or (state not in ["walk", "run"] and not String(_clips[state]).begins_with("motion/")):
 			continue
 		_stride_points[state] = stride.get_blend_point_count()
-		stride.add_blend_point(_clip_node(_clips[state]), speed, -1, state)
-		_stride_speeds.append(speed)
+		stride.add_blend_point(_clip_node(_clips[state]), STRIDES[state] * speed, -1, state)
+		_stride_speeds[state] = speed
 	_tree_root.add_node("stride", stride)
 	_tree_root.add_node("stride_speed", AnimationNodeTimeScale.new())
 	_tree_root.connect_node("stride_speed", 0, "stride")
 	_tree_root.add_node("move", AnimationNodeBlend2.new())
-	_tree_root.connect_node("move", 0, "idle")
+	_tree_root.connect_node("move", 0, "turn" if _add_turn() else "idle")
 	_tree_root.connect_node("move", 1, "stride_speed")
 
 	can_crouch = can_crouch and _add_crouch()
@@ -425,6 +530,28 @@ func _build_tree() -> void:
 	_tree.set("parameters/stride_speed/scale", 1.0)
 	_tree.set("parameters/move/blend_amount", 0.0)
 	_current = LOCO
+
+
+## Stepping round on the spot, blended over standing. False if the model
+## hasn't the clips.
+func _add_turn() -> bool:
+	if not _clips.has("turn_left") or not _clips.has("turn_right"):
+		return false
+	var way := AnimationNodeTransition.new()
+	way.input_count = 2
+	way.xfade_time = BLEND_TIME
+	_tree_root.add_node("turn_way", way)
+	for i in 2:
+		var side: String = ["turn_left", "turn_right"][i]
+		way.set_input_name(i, side)
+		_tree_root.add_node(side, _clip_node(_clips[side]))
+		_tree_root.connect_node("turn_way", i, side)
+	_tree_root.add_node("turn_speed", AnimationNodeTimeScale.new())
+	_tree_root.connect_node("turn_speed", 0, "turn_way")
+	_tree_root.add_node("turn", AnimationNodeBlend2.new())
+	_tree_root.connect_node("turn", 0, "idle")
+	_tree_root.connect_node("turn", 1, "turn_speed")
+	return true
 
 
 ## The crouched stance, blended over standing and striding: a still pose and
@@ -625,13 +752,13 @@ func use_clip(state: String, clip: String) -> bool:
 		(_tree_root.get_node("idle%d" % _idle_input) as AnimationNodeAnimation).animation = full
 		_tree.set("parameters/idle/transition_request", "s%d" % _idle_input)
 	elif _stride_points.has(state):
-		var stride := _tree_root.get_node("stride") as AnimationNodeBlendSpace1D
+		var stride := _tree_root.get_node("stride") as AnimationNodeBlendSpace2D
 		var point: int = _stride_points[state]
 		(stride.get_blend_point_node(point) as AnimationNodeAnimation).animation = full
 		var speed := _clip_speed(state, full)
 		if speed > 0.0:
-			stride.set_blend_point_position(point, speed)
-			_stride_speeds[point] = speed
+			stride.set_blend_point_position(point, STRIDES[state] * speed)
+			_stride_speeds[state] = speed
 	return true
 
 
