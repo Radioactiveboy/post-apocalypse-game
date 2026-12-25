@@ -144,6 +144,24 @@ downloaded from https://github.com/una-dinosauria/cmu-mocap.
 `CharacterModel` loads motion.glb for every character; its `Idle`, `Walk`,
 `Jog` and `Run` replace the model's own.
 
+## The townsfolk's movements (motion capture)
+
+```sh
+/tmp/bpyvenv/bin/python npc_motion.py -- ../../assets/characters/player.glb CMU_DIR OLD_NPC_CLIPS.glb ../../assets/characters/npc_clips.glb
+```
+
+Personal walks (100STYLE) and everything people do in the hive: sitting,
+leaning, eating, warming their hands, talking, cooking, mending (CMU, and a
+few from 100STYLE). `WALKS` and `CLIPS` list the takes and what's done to
+them. Clips it doesn't make are kept from the old file (a copy of npc_clips.glb); `only=Sit,Eat`
+makes just those. A new walk's printed speed goes in
+`CharacterModel.MOTION_SPEEDS`, and its pace in `NpcGait.WALKS`.
+
+- `clip_gallery.gd` takes pictures of each clip from the front and side.
+- `npc_stage.gd` films a street of walkers and a row of people busy, for
+  before and after, and prints how far planted feet slide.
+- `atrium_check.gd` watches the real atrium for people getting stuck.
+
 ## NPC-only poses
 
 ```sh
@@ -155,5 +173,7 @@ is written as directions for each bone in world space (`POSES`), breathing
 over six seconds, and `Idle_Arms_Crossed` is `Idle_FoldArms_Loop` from
 Quaternius' Universal Animation Library 2 (Standard, CC0), with the legs,
 back and head held in our standing pose.
+
+This writes the file afresh: run `npc_motion.py` after it.
 
 NPCs load them through `CharacterModel.extra_clips_path` and `use_clip()`.

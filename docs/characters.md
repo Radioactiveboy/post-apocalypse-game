@@ -37,6 +37,10 @@ every character on this skeleton shares:
 | Turn_Left, Turn_Right | 100STYLE Neutral_TR1 | stepping round on the spot |
 | Walk_Casual, Idle_Talk, Idle_Tough, Idle_Hands_On_Hips, Idle_Check_Watch, Idle_Smoke | 104_19, 18_08, 137_41, 80_28 | NPCs (see docs/npcs.md) |
 
+The townsfolk's own walks, sitting, leaning, eating, chatting and working are
+in `assets/characters/npc_clips.glb`, from the same two libraries
+(`tools/character/npc_motion.py` lists which take is which). Only NPCs load it.
+
 The 100STYLE takes are by Ian Mason, CC BY 4.0: keep them credited in
 `scripts/menu/credits_panel.gd`.
 
@@ -84,6 +88,9 @@ AnimationTree it builds in code (the AnimationPlayer only holds the clips):
   don't skate.
 - Turning on the spot steps round (`Turn_Left`, `Turn_Right`) as fast as the
   body turns.
+- Clips are fitted to the skeleton once and shared between everyone on it
+  (`_fitted`), so don't write a clip's `loop_mode`: use `_set_loop()`, which
+  gives the one character its own copy.
 - Standing blends into the stride over the first 0.9 m/s, so starting and
   stopping ease in and out. NPCs crossfade between ways of standing.
 - Actions (punches, hits, death, jumps, NPC tasks) play in three slots that

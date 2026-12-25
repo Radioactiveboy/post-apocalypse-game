@@ -8,17 +8,18 @@ extra download, and every NPC can use any clip the player has.
 
 | Script | What it does |
 |---|---|
-| `scripts/npc/npc.gd` (`Npc`) | A CharacterBody3D with the player's `CharacterModel`, a `NavigationAgent3D` (with avoidance), a talk area and a voice. Knows how to `walk_to()`, `face()`, `play_action()`, `say()` and `mutter()`; emits `arrived` / `blocked`. No decisions of its own. |
+| `scripts/npc/npc.gd` (`Npc`) | A CharacterBody3D with the player's `CharacterModel`, a `NavigationAgent3D` (with avoidance), a talk area and a voice. Knows how to `walk_to()`, `face()`, `play_action()`, `perch()` on a seat or against a wall, `carry()` something, `say()` and `mutter()`; emits `arrived` / `blocked`. No decisions of its own. |
+| `scripts/npc/npc_gait.gd` (`NpcGait`) | The walks: how fast each goes, the ways of standing that suit it, and who gets which when the cast doesn't say. |
 | `scripts/npc/npc_face.gd` (`NpcFace`) | Random faces: mixes face shapes into the head (heritage, age, head shape and 7-12 features) and picks a matching weathered skin texture. See tools/character/README.md. |
 | `scripts/npc/npc_outfit.gd` (`NpcOutfit`) | Clothing: swaps the player's body and clothes for fitted MakeHuman pieces from `assets/characters/wardrobe.glb` (shirts, jackets, overalls, a robe, trousers, boots, hats, a helmet, a mask, beards, a goatee, gloves), and cuts the skin away under each piece so nothing pokes through. `ITEMS` lists them by slot. Sportswear, caps, ski masks and the scrap helm come from `gymwear.glb`. |
 | `scripts/npc/npc_look.gd` (`NpcLook`) | Dresses a model: tints for skin, hair, jumper, trousers, boots and wraps, height and build, hair or wraps left off, gear, and `prints`: pictures from `assets/characters/prints/` (stripes, crowns, slogans) laid over an item without taking its tint. |
 | `scripts/npc/npc_gear.gd` (`NpcGear`) | Gear. The ones in `FITTED` (beanie, hood wrap, headband, goggles, respirator, scarf, satchel, pauldron, strap helmet, stewpot helmet, headguard, towel, weight belt, face rag) are meshes shaped to the body and skinned to it, from `gear.glb` (tools/character/gear.py), so they bend with it and follow faces. The rest (cap, backpack, apron, rebar crown) are still primitives on a bone. |
-| `scripts/npc/npc_routine.gd` (`NpcRoutine`) | The townsfolk brain: goes to spots, does the spot's task (holding a pose like `crouch` and repeating a gesture like `interact`), wanders in between, glances at the player and calls out lines. |
+| `scripts/npc/npc_routine.gd` (`NpcRoutine`) | The townsfolk brain: goes to spots, does the spot's task (holding poses like `warm` or `hammer` in turn and repeating a gesture like `pick_up`), takes turns talking with whoever's at the next spot, wanders in between, glances at the player and calls out lines. |
 | `scripts/npc/townsfolk.gd` (`Townsfolk`) | Added by a level: bakes the navigation mesh from the level's collision at run time, spawns the cast, and hands out spots one person at a time. |
 | `scripts/npc/npc_day.gd` (`NpcDay`) | Somebody's day: which errands they run and at what hour, by the hive's clock. |
 | `scripts/npc/npc_errands.gd` (`NpcErrands`) | What the errands are: where, who serves them, what's said, what changes hands. |
 | `scripts/npc/npc_bed.gd` (`NpcBed`) | Getting in and out of a drawer at the sleep pods. |
-| `scripts/npc/npc_carry.gd` (`NpcCarry`) | A sack or a carrier bag in the hand, on the way to or from a shop. |
+| `scripts/npc/npc_carry.gd` (`NpcCarry`) | What's in their hands: a sack, a carrier bag or a crate on the move, and the tools of a task (`TOOLS`: hammer, ladle, bowl and so on). |
 | `scripts/npc/npc_interior.gd` (`NpcInterior`) | Marks a shop's lobby that townsfolk can walk into, so `Townsfolk` bakes navigation for it. |
 | `scripts/npc/recycler_crew.gd` (`RecyclerCrew`) | The Recycler Crew: two workers and a cart who come for bodies (`Thug.BODY_GROUP`) once a townsperson has called for them, bag the body and wheel it away. Walks on the body's own navigation map when it lies outside the townsfolk's. |
 | `scripts/npc/npc_cast.gd` (`NpcCast`) | Who lives in the atrium: named characters plus seeded random drifters. |
@@ -36,7 +37,7 @@ Add an entry to `NpcCast.ATRIUM`:
 
 ```gdscript
 {
-	"id": "vex", "idle": "Idle_Arms_Crossed", "name": "Vex", "role": "Fixer", "dialogue": "fixer",
+	"id": "vex", "idle": "Idle_Arms_Crossed", "walk": "Walk_Swagger", "name": "Vex", "role": "Fixer", "dialogue": "fixer",
 	"likes": ["watch", "chat", "warm"], "wander": 0.2,
 	"face": {"seed": 3, "race": "african", "age": 0.7},  # or leave out "race"/"age" for random
 	"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes03", "jujube_newsboy_cap"], "top": Color(0.4, 0.4, 0.5)},
@@ -47,14 +48,27 @@ Add an entry to `NpcCast.ATRIUM`:
 - `idle` is how they stand about, one of `Npc.IDLES`: `Idle`, `Idle_Tough`,
   `Idle_Hands_On_Hips`, `Idle_Check_Watch`, `Idle_Smoke` (motion capture,
   assets/characters/motion.glb), `Idle_Arms_Crossed` or `Idle_Hands_Behind`
-  (assets/characters/npc_clips.glb). Left out, they get one of the plainer
-  ones. NPCs walk with `Walk_Casual` and switch to `Idle_Talk` (explaining
+  (assets/characters/npc_clips.glb, which has more). Left out, they get one
+  that suits their walk. Every so often they shift into another. They switch to `Idle_Talk` (explaining
   with their hands) while the player talks to them.
+- `walk` is how they walk, one of `NpcGait.WALKS`: `Walk_Rushed`,
+  `Walk_Heavy`, `Walk_Stick` (with a stick in hand), `Walk_Swagger`,
+  `Walk_Limp`, `Walk_Weary`, `Walk_Drunk` and so on. It sets their pace too.
+  Left out, `NpcGait.pick()` goes by their age, build and faction. Loaded up
+  they walk with `Walk_Casual`, or `Walk_Carry` with a crate.
 - `likes` are spot tasks from `NpcRoutine.TASKS`; repeat one to make it
   likelier. `"post": "cook"` pins someone to the first spot with that task
   for good (and lets them stand inside other collision, behind a counter).
 - Spots are `Marker3D`s in the `npc_spot` group with a `task` and a `face`
   meta; the megablock places them in `_add_townsfolk()`.
+- Somewhere to sit or lean is a spot from `Townsfolk.add_perch()` with the
+  task `sit` or `lean`: say where their feet go (0.47 m in front of the middle
+  of a 0.47 m high seat, 0.33 m in front of a wall) and which way they face.
+  They walk up, turn, back on to it and settle, and get up by themselves when
+  they have somewhere to go.
+
+`tools/character/atrium_check.gd` watches them get on with it for a few
+minutes and fails if anyone gets stuck.
 
 ## Daily rounds
 
