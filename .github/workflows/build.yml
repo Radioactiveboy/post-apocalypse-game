@@ -61,6 +61,9 @@ jobs:
 
       - name: Export builds
         run: |
+          # On the main menu, so it's plain which build someone's playing.
+          sed -i 's/^config\/version=.*/config\/version="0.1.${{ github.run_number }}"/' project.godot
+          grep '^config/version="0.1.${{ github.run_number }}"' project.godot
           mkdir -p build/web build/windows build/linux
           ~/godot/godot --headless --export-release "Web" build/web/index.html
           ~/godot/godot --headless --export-release "Windows" build/windows/PostApocalypse.exe

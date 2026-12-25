@@ -87,12 +87,12 @@ func loading_line() -> String:
 	return "Everything on this floor belongs to the Kings, including the floor"
 
 
-## Where the player appears: on the gallery outside the stair doors,
-## facing the atrium.
+## Where the player appears: on the gallery outside the stair doors, facing
+## the Kings' post along it (KingsLanding), the Court over the atrium beside it.
 func arrival() -> Transform3D:
 	var top := global_transform * KingsStair.frame()
 	var local := Vector3(_door_mid(), KingsStair.TOP_Y + 0.1, KingsStair.FACADE_Z - 2.0)
-	return Transform3D(Basis.looking_at(top.basis * Vector3.FORWARD), top * local)
+	return Transform3D(Basis.looking_at(top.basis * Vector3(-1.0, 0.0, -0.45).normalized()), top * local)
 
 
 ## Writes what's changed up here to `state` (SaveGame, and on leaving).

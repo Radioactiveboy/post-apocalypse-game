@@ -7,6 +7,8 @@ A 3D survival game set in the hive cities of Ichiro Prime, built in [Godot 4.8](
 Every push to `main` builds Web, Windows and Linux versions with GitHub Actions
 (see the Actions tab, artifact **builds**). Once itch.io is set up, builds
 are also uploaded to a private itch.io page.
+The main menu shows the build's number in the bottom right corner (v0.1.316 is
+run 316 in the Actions tab); v0.1.0 means it was run from the project folder.
 
 ## Run locally
 
