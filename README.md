@@ -941,7 +941,8 @@ till five others have:
   somebody's short. Pay it, tell on them, or see the Kings off.
 - **A blackout**: the PA warns you, then every lamp, sign and screen goes dead
   bar the fires, Morami's own supply and red emergency lamps. Get your
-  flashlight out.
+  flashlight out. It goes with you up to Floor 2 and into the gym, laundrette,
+  bar and flats; places off the block have their own power.
 - **Something falls** down the shaft: junk, or a person. People scream, gather
   round and talk about it. A body can be searched, and the Recycler Crew come
   for it.

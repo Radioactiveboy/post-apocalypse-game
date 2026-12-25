@@ -183,6 +183,11 @@ static func area_name(id: String) -> String:
 	return "apartment_" + id
 
 
+## `area` (AreaLoader) is one of the flats.
+static func is_flat(area: String) -> bool:
+	return area.begins_with("apartment_")
+
+
 ## Where you stand on the gallery outside a unit's door, facing away from it
 ## (world space).
 static func outside(id: String) -> Transform3D:

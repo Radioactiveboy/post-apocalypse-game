@@ -57,6 +57,22 @@ func owed() -> int:
 	return 0
 
 
+## Whether it carries on when you go through a loading screen (the blackout).
+## The rest are called off.
+func goes_with_you() -> bool:
+	return false
+
+
+## The loading card's just gone up over everything (AreaLoader.moving).
+func on_moving() -> void:
+	pass
+
+
+## You've got to `area`, still behind the card.
+func on_area(_area: String) -> void:
+	pass
+
+
 func begin() -> void:
 	_rng.randomize()
 	await run()
