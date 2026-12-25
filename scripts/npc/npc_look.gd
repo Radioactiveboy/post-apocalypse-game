@@ -15,6 +15,8 @@ extends RefCounted
 ##   "face": a face from NpcFace (head shape and skin texture).
 ##   "outfit": Array of wardrobe item names (NpcOutfit); swaps the player's
 ##       clothes for fitted ones. "hat" and "mask" tint head and face items.
+##   "prints": {wardrobe item: print}, stripes, crowns and lettering laid over
+##       the item in their own colours: <item>_<print>.png in PRINT_DIR.
 
 ## Mesh name fragment -> look key. Names come from the MPFB asset names.
 const PARTS := {
@@ -26,6 +28,7 @@ const PARTS := {
 	"boots": "boots",
 	"gloves": "wraps",
 }
+const PRINT_DIR := "res://assets/characters/prints/"
 ## Gear that covers the head; the hair is hidden under it.
 const HIDES_HAIR: Array[String] = ["beanie", "cap", "hood_wrap", "hair_bun"]
 
@@ -35,9 +38,16 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	var height: float = look.get("height", 1.0)
 	var build: float = look.get("build", 1.0)
 	model.scale = Vector3(build, height, build)
+	_undress(model)
 	var outfit: Array = look.get("outfit", [])
 	if not outfit.is_empty():
 		NpcOutfit.dress(model, outfit)
+	# Before the face goes on: hats and masks have to follow it.
+	var skeleton := model.get_skeleton()
+	for gear: Array in look.get("gear", []):
+		var color: Color = gear[1] if gear.size() > 1 else Color(0.3, 0.3, 0.28)
+		if skeleton != null:
+			NpcGear.attach(skeleton, gear[0], color)
 	var face: Dictionary = look.get("face", {})
 	NpcFace.apply(model, face)
 	var skin_texture := NpcFace.skin_texture(face)
@@ -57,12 +67,41 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 			_tint(mesh_instance, look.get(key, Color.WHITE), skin_texture)
 		elif look.has(key):
 			_tint(mesh_instance, look[key])
+	var prints: Dictionary = look.get("prints", {})
+	for item: String in prints:
+		_print(model, item, prints[item])
+
+
+## Takes off whatever an earlier look put on, so a body can be stripped a
+## piece at a time (the player's own clothes don't come back).
+static func _undress(model: CharacterModel) -> void:
 	var skeleton := model.get_skeleton()
 	if skeleton == null:
 		return
-	for gear: Array in look.get("gear", []):
-		var color: Color = gear[1] if gear.size() > 1 else Color(0.3, 0.3, 0.28)
-		NpcGear.attach(skeleton, gear[0], color)
+	for node in skeleton.get_children():
+		if node.has_meta(NpcGear.META) or node.has_meta("look_key"):
+			skeleton.remove_child(node)
+			node.queue_free()
+		elif node.name.to_lower().contains("short02"):
+			(node as Node3D).visible = true
+
+
+## Lays a print over a wardrobe item the model has on, after it's tinted.
+static func _print(model: CharacterModel, item: String, picture: String) -> void:
+	var texture := load(PRINT_DIR + "%s_%s.png" % [item, picture]) as Texture2D
+	var worn := model.find_child(NpcOutfit.PREFIX + item, true, false) as MeshInstance3D
+	if texture == null or worn == null:
+		push_warning("NpcLook: can't print %s on %s" % [picture, item])
+		return
+	for i in worn.mesh.get_surface_count():
+		var material := worn.get_surface_override_material(i) as BaseMaterial3D
+		if material == null:
+			material = worn.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
+			worn.set_surface_override_material(i, material)
+		material.detail_enabled = true
+		material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+		material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
+		material.detail_albedo = texture
 
 
 static func _part_key(mesh_name: String) -> String:

@@ -8,11 +8,32 @@ extends RefCounted
 ## (the way glTF characters face): the top of the head is at about y 1.88,
 ## the eyes at y 1.745 and z 0.14, the back at z -0.1.
 
-const KINDS: Array[String] = ["beanie", "cap", "hood_wrap", "headband", "goggles", "respirator", "scarf", "backpack", "satchel", "apron", "pauldron", "rebar_crown", "hair_bun", "spectacles"]
+const KINDS: Array[String] = ["beanie", "cap", "hood_wrap", "headband", "goggles", "respirator", "scarf", "backpack", "satchel", "apron", "pauldron", "rebar_crown", "hair_bun", "spectacles",
+	"strap_helmet", "pot_helmet", "headguard", "towel", "weight_belt", "face_rag"]
+
+
+## The ones that are real meshes, wrapped to the body and skinned to it
+## (tools/character/gear.py). The rest are primitives on a bone.
+const FITTED: Array[String] = ["beanie", "hood_wrap", "headband", "scarf", "pauldron", "strap_helmet", "pot_helmet", "headguard", "towel", "weight_belt", "face_rag",
+	"satchel", "goggles", "respirator"]
+const PLATE := "res://assets/kit/textures/rusty_metal_02/rusty_metal_02_"
+const KNIT := "res://assets/characters/player_shirt-knit-NORM.jpg"
+
+static var _stuffs := {}
+
+## On everything attach() adds, so NpcLook can take it off again.
+const META := &"npc_gear"
 
 
 ## Builds gear `kind` in `color` and fixes it to the right bone.
 static func attach(skeleton: Skeleton3D, kind: String, color: Color) -> void:
+	if kind in FITTED:
+		var piece := fitted(kind, color)
+		if piece != null:
+			piece.set_meta(META, true)
+			skeleton.add_child(piece)
+			piece.skeleton = piece.get_path_to(skeleton)
+		return
 	var parts := build(kind, color)
 	if parts.is_empty():
 		push_warning("NpcGear: unknown gear kind %s" % kind)
@@ -24,6 +45,7 @@ static func attach(skeleton: Skeleton3D, kind: String, color: Color) -> void:
 	var attachment := BoneAttachment3D.new()
 	attachment.name = kind.to_pascal_case()
 	attachment.bone_name = bone_name
+	attachment.set_meta(META, true)
 	skeleton.add_child(attachment)
 	# Turn rest-pose placements into the bone's own space.
 	var to_bone := skeleton.get_bone_global_rest(bone).affine_inverse()
@@ -34,6 +56,69 @@ static func attach(skeleton: Skeleton3D, kind: String, color: Color) -> void:
 		holder.add_child(parts[i])
 
 
+## A piece from GEAR_PATH in `color`, on the player's rig, or null. Skinned:
+## it goes on the skeleton itself, not on a bone.
+static func fitted(kind: String, color: Color) -> MeshInstance3D:
+	var item := "gear_" + kind
+	var mesh := NpcOutfit.mesh_of(item)
+	if mesh == null:
+		return null
+	var piece := MeshInstance3D.new()
+	piece.name = kind.to_pascal_case()
+	piece.mesh = mesh
+	piece.skin = NpcOutfit.skin_of(item)
+	piece.set_meta("shaped_as", NpcOutfit.PREFIX + item)
+	for s in mesh.get_surface_count():
+		piece.set_surface_override_material(s, _stuff(mesh.surface_get_material(s).resource_name.trim_prefix("gear."), kind, color))
+	return piece
+
+
+## What a fitted piece's surfaces are made of, by the name of their material.
+static func _stuff(what: String, kind: String, color: Color) -> StandardMaterial3D:
+	# The colour of a pauldron, a pair of goggles or a respirator is the paint,
+	# the lenses or the filters; what's bare metal is just that. A touch of
+	# blue takes the yellow out of the scan.
+	var bare := Color(0.55, 0.55, 0.55) if kind in ["pauldron", "goggles", "respirator"] else color * 1.4
+	var plate := bare * Color(1.0, 1.07, 1.24)
+	var key := "%s %s" % [what, plate if what in ["steel", "iron"] else color]
+	if _stuffs.has(key):
+		return _stuffs[key]
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	match what:
+		"steel", "iron", "paint":
+			material.albedo_texture = load(PLATE + "diff.jpg")
+			material.normal_enabled = true
+			material.normal_texture = load(PLATE + "nor_gl.jpg")
+			material.normal_scale = 0.6
+			material.uv1_scale = Vector3.ONE * 5.0
+			material.metallic = 0.25 if what == "paint" else 0.6
+			material.roughness = 0.6 if what == "paint" else 0.5
+			material.albedo_color = {"steel": plate, "iron": plate.darkened(0.55), "paint": color}[what]
+		"leather", "dark":
+			material.albedo_color = {"leather": color if kind == "weight_belt" else Color(0.17, 0.11, 0.075), "dark": color.darkened(0.45) if kind != "pot_helmet" and kind != "strap_helmet" else Color(0.12, 0.1, 0.08)}[what]
+			material.roughness = 0.62 if what == "leather" else 0.8
+		"rubber":
+			material.albedo_color = Color(0.08, 0.08, 0.085)
+			material.roughness = 0.6
+		"lens":
+			material = _glass(color)
+		"thread", "tape":
+			material.albedo_color = Color(0.5, 0.48, 0.43)
+			material.roughness = 0.95
+		_:  # "cloth", "knit"
+			material.albedo_color = color
+			material.roughness = 0.95
+			material.normal_enabled = true
+			material.normal_texture = load(KNIT)
+			material.uv1_scale = Vector3.ONE * (9.0 if what == "knit" else 16.0)
+			material.normal_scale = 1.0 if what == "knit" else 0.4
+	material.albedo_color.a = 1.0
+	_stuffs[key] = material
+	return material
+
+
 ## Returns [bone name, mesh nodes placed in rest-pose space...].
 static func build(kind: String, color: Color) -> Array:
 	var cloth := _cloth(color)
@@ -41,51 +126,10 @@ static func build(kind: String, color: Color) -> Array:
 	var metal := _metal(Color(0.42, 0.4, 0.36))
 	var rubber := _cloth(Color(0.08, 0.08, 0.08), 0.6)
 	match kind:
-		"beanie":
-			return ["head",
-				_sphere(cloth, 0.105, Vector3(0.0, 1.765, 0.06), Vector3(1.03, 1.12, 1.2), true),
-				_ellipse_band(dark, 0.108, 1.2, 0.04, Vector3(0.0, 1.775, 0.06), -4.0)]
 		"cap":
 			return ["head",
 				_sphere(cloth, 0.105, Vector3(0.0, 1.775, 0.06), Vector3(1.03, 1.02, 1.2), true),
 				_box(dark, Vector3(0.17, 0.012, 0.1), Vector3(0.0, 1.785, 0.215), Vector3(-10.0, 0.0, 0.0))]
-		"hood_wrap":
-			# A cloth wrapped over the head, hanging down the back of the neck.
-			return ["head",
-				_sphere(cloth, 0.11, Vector3(0.0, 1.762, 0.055), Vector3(1.06, 1.12, 1.22), true),
-				_box(cloth, Vector3(0.2, 0.2, 0.03), Vector3(0.0, 1.68, -0.075), Vector3(14.0, 0.0, 0.0)),
-				_box(dark, Vector3(0.21, 0.03, 0.04), Vector3(0.0, 1.765, -0.07), Vector3.ZERO)]
-		"headband":
-			return ["head",
-				_ellipse_band(cloth, 0.098, 1.18, 0.035, Vector3(0.0, 1.8, 0.062), -6.0),
-				_box(cloth, Vector3(0.03, 0.09, 0.01), Vector3(0.02, 1.75, -0.06), Vector3(20.0, 0.0, 10.0))]
-		"goggles":
-			var lens := _glass(color)
-			return ["head",
-				_ellipse_band(rubber, 0.106, 1.2, 0.025, Vector3(0.0, 1.81, 0.062), -8.0),
-				_cylinder(metal, 0.026, 0.026, 0.03, Vector3(-0.036, 1.815, 0.19), Vector3(70.0, 0.0, 0.0)),
-				_cylinder(metal, 0.026, 0.026, 0.03, Vector3(0.036, 1.815, 0.19), Vector3(70.0, 0.0, 0.0)),
-				_cylinder(lens, 0.02, 0.02, 0.032, Vector3(-0.036, 1.816, 0.193), Vector3(70.0, 0.0, 0.0)),
-				_cylinder(lens, 0.02, 0.02, 0.032, Vector3(0.036, 1.816, 0.193), Vector3(70.0, 0.0, 0.0))]
-		"respirator":
-			return ["head",
-				_sphere(rubber, 0.062, Vector3(0.0, 1.68, 0.128), Vector3(1.0, 0.85, 0.85)),
-				_cylinder(metal, 0.026, 0.024, 0.05, Vector3(-0.055, 1.665, 0.15), Vector3(80.0, -35.0, 0.0)),
-				_cylinder(metal, 0.026, 0.024, 0.05, Vector3(0.055, 1.665, 0.15), Vector3(80.0, 35.0, 0.0)),
-				_cylinder(_cloth(color), 0.017, 0.017, 0.052, Vector3(-0.06, 1.663, 0.155), Vector3(80.0, -35.0, 0.0)),
-				_cylinder(_cloth(color), 0.017, 0.017, 0.052, Vector3(0.06, 1.663, 0.155), Vector3(80.0, 35.0, 0.0)),
-				_cylinder(rubber, 0.104, 0.1, 0.02, Vector3(0.0, 1.71, 0.04), Vector3(18.0, 0.0, 0.0))]
-		"scarf":
-			var ring := TorusMesh.new()
-			ring.inner_radius = 0.055
-			ring.outer_radius = 0.12
-			ring.rings = 16
-			ring.ring_segments = 8
-			var torus := _mesh(ring, cloth, Vector3(0.0, 1.565, 0.025), Vector3(-20.0, 0.0, 0.0))
-			torus.scale = Vector3(1.0, 0.9, 1.05)
-			return ["neck_01", torus,
-				_box(cloth, Vector3(0.06, 0.24, 0.02), Vector3(0.05, 1.42, 0.15), Vector3(-8.0, 0.0, -4.0)),
-				_box(dark, Vector3(0.055, 0.17, 0.02), Vector3(-0.015, 1.45, 0.155), Vector3(-8.0, 0.0, 6.0))]
 		"backpack":
 			return ["spine_03",
 				_box(cloth, Vector3(0.34, 0.42, 0.16), Vector3(0.0, 1.3, -0.19), Vector3(4.0, 0.0, 0.0)),
@@ -93,20 +137,10 @@ static func build(kind: String, color: Color) -> Array:
 				_cylinder(_cloth(Color(0.32, 0.3, 0.22)), 0.075, 0.075, 0.38, Vector3(0.0, 1.56, -0.2), Vector3(0.0, 0.0, 90.0)),
 				_box(dark, Vector3(0.05, 0.36, 0.02), Vector3(-0.1, 1.42, 0.12), Vector3(-10.0, 0.0, 0.0)),
 				_box(dark, Vector3(0.05, 0.36, 0.02), Vector3(0.1, 1.42, 0.12), Vector3(-10.0, 0.0, 0.0))]
-		"satchel":
-			return ["spine_03",
-				_box(cloth, Vector3(0.26, 0.2, 0.09), Vector3(0.24, 1.0, 0.03), Vector3(0.0, 0.0, 4.0)),
-				_box(dark, Vector3(0.26, 0.08, 0.095), Vector3(0.24, 1.07, 0.03), Vector3(0.0, 0.0, 4.0)),
-				_box(dark, Vector3(0.04, 0.62, 0.015), Vector3(0.03, 1.33, 0.155), Vector3(-8.0, 0.0, 38.0)),
-				_box(dark, Vector3(0.04, 0.62, 0.015), Vector3(0.03, 1.33, -0.13), Vector3(6.0, 0.0, 38.0))]
 		"apron":
 			return ["pelvis",
 				_box(cloth, Vector3(0.4, 0.5, 0.012), Vector3(0.0, 0.82, 0.15), Vector3(-4.0, 0.0, 0.0)),
 				_box(dark, Vector3(0.44, 0.035, 0.24), Vector3(0.0, 1.06, 0.03), Vector3.ZERO)]
-		"pauldron":
-			return ["upperarm_l",
-				_sphere(metal, 0.1, Vector3(0.21, 1.5, 0.02), Vector3(1.0, 0.7, 1.0), true),
-				_box(_metal(color), Vector3(0.03, 0.12, 0.12), Vector3(0.28, 1.45, 0.02), Vector3(0.0, 0.0, 35.0))]
 		"hair_bun":
 			# Long hair combed back and pinned up, with a lacquer stick through
 			# it. The pole is under the bun, so the strands run to it, and the
