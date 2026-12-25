@@ -1027,7 +1027,7 @@ LibriTTS model), then lightly vocoded, put through a tinny tannoy and the shaft'
 echo by `tools/audio/pa_announcements.py`; edit `LINES` there and re-run to
 change them (the script's header says how to get the voice). The voice model
 is trained on [LibriTTS](https://www.openslr.org/60/) (CC BY 4.0, Zen et al.
-2019, from LibriVox recordings), so credit it if the game ships.
+2019, from LibriVox recordings), credited in the main menu's Credits.
 
 ## The noodle stall
 
@@ -1050,7 +1050,11 @@ routines and conversations are put together, and how to add more.
 ## Characters
 
 See [docs/characters.md](docs/characters.md) for how character models are
-made and added. Drop a rigged `.glb` at `assets/characters/player.glb` and the
+made and added. Sideways, backward and turning steps are adapted from the
+[100STYLE dataset](https://www.ianxmason.com/100style/) by Ian Mason
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); the main menu's
+Credits (`scripts/menu/credits_panel.gd`) names everyone whose licence asks for
+it. Drop a rigged `.glb` at `assets/characters/player.glb` and the
 player uses it.
 
 ## itch.io setup (one time)

@@ -33,7 +33,28 @@ every character on this skeleton shares:
 | Walk | 35_01 | walking (1.26 m/s at 1x) |
 | Jog | 16_45 | running slower than 5.4 m/s, such as the thug (4.02 m/s at 1x) |
 | Run | 143_01 | sprinting (6.79 m/s at 1x) |
+| Walk_Left/Right/Back, Jog_Left/Right/Back | 100STYLE Neutral_SW, BW, SR, BR | stepping sideways and backwards (0.5-0.75 and 1.3-1.5 m/s at 1x) |
+| Turn_Left, Turn_Right | 100STYLE Neutral_TR1 | stepping round on the spot |
 | Walk_Casual, Idle_Talk, Idle_Tough, Idle_Hands_On_Hips, Idle_Check_Watch, Idle_Smoke | 104_19, 18_08, 137_41, 80_28 | NPCs (see docs/npcs.md) |
+
+The 100STYLE takes are by Ian Mason, CC BY 4.0: keep them credited in
+`scripts/menu/credits_panel.gd`.
+
+What only the player does is captured too, and kept in its own file,
+`assets/characters/player_moves.glb` (built by `tools/character/player_moves.py`,
+played by `scripts/character/player_moves.gd`):
+
+| Clip | Take | Used for |
+|---|---|---|
+| Creep, Creep_Ahead/Left/Right/Back, Creep_Turn_Left/Right | 100STYLE Crouched | crouching, and stepping any way while crouched |
+| Aim, Aim_Ahead/Left/Right/Back | 100STYLE Swat | squared up behind a raised gun or a raised two-handed weapon |
+| Leap, Leap_Air, Leap_Land | CMU 13_41 | jumping from a standstill or a walk, and landing |
+| Stride_Leap, Stride_Leap_Air | CMU 127_21 | jumping at a run |
+| Dodge_Roll | CMU 127_23 | dodging, timed to `Defence` |
+
+Creeping and aiming are each a `LocoStance` (`scripts/character/loco_stance.gd`):
+a still pose and a step each way, blended over the ordinary locomotion with
+`CharacterModel.add_stance()`. Its speeds are the ones `player_moves.py` prints.
 
 The rest are hand-animated clips from Quaternius' Universal Animation Library
 (CC0), retargeted by `tools/character/retarget.py` and stored in `player.glb`
@@ -45,10 +66,10 @@ itself. Its Idle, Walk and Run are still in there but no longer play:
 | Walk | Walk_Loop | walking (1.12 m/s at 1x) |
 | Run | Jog_Fwd_Loop, calmed (smaller arm swing and stride, more upright, less bounce) | sprinting (about 5.4 m/s at 1x) |
 | Sprint | Sprint_Loop | not used yet |
-| Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | take-off, in the air, landing from a standstill |
-| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | the player crouched (`CharacterModel.can_crouch`), chest lifted by `crouch_pose.gd` |
+| Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | NPCs' jumps (the player has captured ones, above) |
+| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | `CharacterModel.can_crouch`, chest lifted by `crouch_pose.gd`; the player creeps instead (above) |
 | Hit, Death | Hit_Chest, Death01 | taking a punch, being knocked out (player and thug) |
-| Roll | Roll | dodging (`Defence`) |
+| Roll | Roll | not used now: the player has Dodge_Roll |
 | Pick_Up, Interact | PickUp_Table, Interact | not used yet |
 | Punch_Jab, Punch_Cross | Punch_Jab, Punch_Cross | left-click punches (in `player_combat.glb`, see below) |
 
@@ -67,12 +88,18 @@ crouch idle shows up as `Crouch`.
 `scripts/character/character_model.gd` plays everything through an
 AnimationTree it builds in code (the AnimationPlayer only holds the clips):
 
-- Walk, jog and run sit on a 1D blend space by the ground speed each was
-  captured at, with cyclic sync (`SYNC_MODE_CYCLIC_MUTABLE`), so they stay on
+- Strides sit on a 2D blend space (`STRIDES`) by the way each goes against
+  where the character faces and the ground speed it was captured at: walk,
+  jog and run ahead, walk and jog to the sides and back. `CharacterModel`
+  works the direction out from its body's velocity, so callers only pass a
+  speed to `update_locomotion()` and face the model where it should look.
+  They blend with cyclic sync (`SYNC_MODE_CYCLIC_MUTABLE`), so they stay on
   the same foot while blending and the stride changes gradually with speed
   instead of switching clips. Outside the blend's range (slower than a walk,
   faster than a run) playback is scaled to the speed (0.7x-2x) so the feet
   don't skate.
+- Turning on the spot steps round (`Turn_Left`, `Turn_Right`) as fast as the
+  body turns.
 - Standing blends into the stride over the first 0.9 m/s, so starting and
   stopping ease in and out. NPCs crossfade between ways of standing.
 - Actions (punches, hits, death, jumps, NPC tasks) play in three slots that
@@ -86,8 +113,11 @@ the animation, for every character within 18 m of the camera:
 - Foot IK (`foot_planter.gd` + `TwoBoneIK3D`): a ray finds the floor under
   each foot; the hips drop as far as the lower foot needs and each leg bends
   to put its foot on steps and rubble (up to 40 cm up, 35 cm down). On a flat
-  floor the feet stay exactly where the animation has them. Off in the air
-  and once dead.
+  floor the feet stay at the height the animation has them. A foot that
+  carries weight is also held to its spot while the body moves over it, which
+  takes up the last of any sliding. Off in the air and once dead.
+- Momentum (`momentum_lean.gd`): the back leans into setting off and against
+  stopping.
 - Head tracking (`LookAtModifier3D` on neck and head): the player's head
   follows the camera, NPCs look at the player within 5 m (always while
   talking), and the thug watches the player once he's after them. The turn
@@ -106,6 +136,43 @@ subsurface scattering and red transmittance on skin (Forward+ only), glossy
 clear-coated eyes, soft-edged double-sided hair and brows, and a light rim on
 everything. The eyes' cornea shell is removed at build time; it used to render
 as a pale film over the iris.
+
+## Bodies
+
+Everybody but the player has one of six bodies, or a mix (`BodyShape`,
+`scripts/npc/body_shape.gd`): `bruiser`, `cut`, `heavy`, `wiry`, `slight` and
+`old`. Each is a MakeHuman body rebuilt from its sliders and stored as how far
+every vertex and normal moves, in `face_shapes.res` next to the faces.
+`NpcFace` mixes them in when somebody's dressed, and clothes and fitted gear
+follow the skin under them, a little further out so it can't poke through.
+
+- A look's `build`, `height` and face `age` choose the body. `"body"` in the
+  look overrides that with a name, a mix (`{"heavy": 0.6, "old": 0.4}`) or
+  `"none"`. Use `"none"` under `SecurityArmour`, whose plates are cut to the
+  survivor's own body.
+- **The skeleton doesn't change**: the joints' movement is taken out of each
+  body when it's made, so clips, grips and foot placement work on all of them.
+  Only the shoulders are set wider or narrower (`BodyShape.set_frame`).
+- Somebody with no `outfit` still wears the player's rags and body.
+- The recipes are `BODIES` in `tools/character/extract_faces.py`. After changing
+  one, run that, `gear.py` and both bakes as in `tools/character/README.md`.
+
+## Skin
+
+`CharacterLook.skin_surface()` gives skin its relief from
+`assets/characters/skins/`: `detail_lean`, `detail_soft` and `detail_old`
+(muscle, pores, creases) as normal maps and `sheen` or `sheen_wet` as roughness.
+`NpcLook` picks them from the body and age; `"sweat": true` wets the skin and
+`"scars": 1` to `3` adds a set of scars. Scars use the material's detail layer,
+which tattoos use too, so whichever is put on last shows. All of it is made by
+`tools/character/skin_maps.py` from Mindfront's CC0 skin in MakeHuman's
+skins02 pack, on the same UV layout as every other skin.
+
+To film the same people before and after a change:
+
+```sh
+godot --path . --script res://tools/character/film.gd -- out=/tmp/film take=line   # or skin, walk
+```
 
 ## The thug
 

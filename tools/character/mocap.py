@@ -25,6 +25,12 @@ FPS = 30
 # BVH (Y up, facing +Z) -> Blender (Z up, facing -Y).
 AXES = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])
 
+# The 100STYLE dataset's joint names -> CMU's, which the rest of this file uses.
+ALIASES = {"Chest": "LowerBack", "Chest2": "Spine", "Chest4": "Spine1", "Neck": "Neck1"}
+for _side in ("Left", "Right"):
+	ALIASES.update({_side + a: _side + b for a, b in (("Collar", "Shoulder"), ("Shoulder", "Arm"), ("Elbow", "ForeArm"),
+		("Wrist", "Hand"), ("Hip", "UpLeg"), ("Knee", "Leg"), ("Ankle", "Foot"), ("Toe", "ToeBase"))})
+
 # target bone -> (source joint, source joint its T-pose direction points to)
 # None keeps the rest orientation (torso and head stand upright on both).
 BONES = {
@@ -45,6 +51,8 @@ for _s, _side in (("l", "Left"), ("r", "Right")):
 # Where a target bone points in its rest pose: towards this bone's head.
 TARGET_AIM = {"clavicle": "upperarm", "upperarm": "lowerarm", "lowerarm": "hand", "hand": "middle_01",
               "thigh": "calf", "calf": "foot", "foot": "ball"}
+# Height of 100STYLE's hips in its T-pose, standing on the floor (its units, cm).
+STYLE_HIPS = 96.7
 FINGER_BEND = {"01": 0.6, "02": 1.0, "03": 0.8}
 # Direction of a relaxed collarbone (left side) once the arm hangs down.
 CLAVICLE_DOWN = Vector((1.0, -0.06, -0.38)).normalized()
@@ -122,6 +130,11 @@ class Take:
 				elif t[0] == "MOTION":
 					in_motion = True
 		data = np.array(frames)
+		if "Chest4" in names:
+			# 100STYLE: every joint at zero is a T-pose, but it isn't in the file.
+			names = [ALIASES.get(n, n) for n in names]
+			data = np.concatenate([np.zeros((1, data.shape[1])), data])
+			data[0, 1] = STYLE_HIPS
 		step = max(1, int(round(1.0 / FPS / dt)))
 		count = len(data)
 		col = 0
@@ -153,6 +166,69 @@ class Take:
 			self.rot[name] /= np.linalg.norm(self.rot[name], axis=1, keepdims=True)
 		self.frames = len(self.pos["Hips"])
 		self.leg = self.tpose_pos["Hips"].z - self.tpose_pos["LeftFoot"].z
+
+	def _facing(self):
+		"""Which way the body faces on each frame (radians about Z, 0 = -Y),
+		with the sway of each step smoothed out."""
+		fwd = np.array([Quaternion(q) @ Vector((0, -1, 0)) for q in self.rot["Hips"]])
+		return _smooth(np.unwrap(np.arctan2(fwd[:, 0], -fwd[:, 1]))[:, None], 10)[:, 0]
+
+	def step(self, direction, shortest=0.7, longest=1.4, start=0.3, end=None, speed=None, turning=0.0, arms=None):
+		"""Like cycle(), for steps in any direction: `direction` is where the
+		body travels against where it faces, in degrees (0 ahead, 90 to its
+		left, 180 back), or None to step round on the spot, turning by at
+		least `turning` degrees a second (+ to its left). These takes are
+		walked in curves, so the curve is straightened out. `speed` picks
+		strides close to that many leg lengths a second. `arms` is the side
+		whose arm swing both arms should have (Clip.match_arms)."""
+		face, hips = self._facing(), self.pos["Hips"]
+		c, s = np.cos(-face), np.sin(-face)
+		def local(v):
+			return np.stack([v[:, 0] * c - v[:, 1] * s, v[:, 0] * s + v[:, 1] * c, v[:, 2]], 1)
+		pose = np.concatenate([local(self.pos[j] - hips) for j in ("LeftFoot", "RightFoot", "LeftHand", "RightHand", "Head", "LeftLeg", "RightLeg")] + [hips[:, 2:3] * 2.0], 1) / self.leg
+		feat = np.concatenate([pose, np.gradient(pose, axis=0) * FPS * 0.15], 1)
+		lo, hi = int(start * FPS), self.frames - 1 if end is None else min(self.frames - 1, int(end * FPS))
+		moved = local(np.gradient(hips, axis=0) * FPS / self.leg)
+		total = np.concatenate([np.zeros((1, 3)), np.cumsum(moved, 0)])
+		best = (1e9, 0, 0)
+		for a in range(lo, hi - int(shortest * FPS)):
+			for b in range(a + int(shortest * FPS), min(hi, a + int(longest * FPS)) + 1):
+				v = (total[b] - total[a]) / (b - a)
+				spin = math.degrees(face[b] - face[a]) * FPS / (b - a)
+				pace = math.hypot(v[0], v[1])
+				if direction is None:
+					if pace > 0.12 or spin * math.copysign(1.0, turning) < abs(turning):
+						continue
+					penalty = 0.0
+				else:
+					off = (math.degrees(math.atan2(v[0], -v[1])) - direction + 180.0) % 360.0 - 180.0
+					if pace < 0.3 or abs(off) > 14.0:
+						continue
+					penalty = abs(off) * 0.01 + abs(spin) * 0.002 + (abs(pace - speed) * 2.0 if speed else 0.0)
+				cost = float(np.linalg.norm(feat[b] - feat[a])) + penalty
+				if cost < best[0]:
+					best = (cost, a, b)
+		cost, a, b = best
+		assert cost < 1e8, "no such stride in " + self.path
+		if direction is not None:
+			# Start as the left foot comes down: furthest along the way it's going.
+			v = total[b] - total[a]
+			reach = local(self.pos["LeftFoot"] - hips) @ (v / np.linalg.norm(v))
+			first = a + int(np.argmax(reach[a:b]))
+			if first + (b - a) < self.frames:
+				a, b = first, first + (b - a)
+			elif first - (b - a) >= 0:
+				a, b = first - (b - a), first
+		spin = (face[b] - face[a]) / (b - a)
+		clip = Clip(self, a, b, heading=float(face[a:b + 1].mean()), spin=spin)
+		travel = clip.travel
+		clip.speed = float(np.linalg.norm(travel[:2])) / self.leg / ((b - a) / FPS) if direction is not None else 0.0
+		clip.direction = math.degrees(math.atan2(travel[0], -travel[1]))
+		clip.remove_travel()
+		if arms:
+			clip.match_arms(arms)
+		print("STEP %s %s frames %d-%d (%.2fs) cost %.3f, %.0f deg, turning %.0f deg/s" % (self.path.split("/")[-1], direction, a, b, (b - a) / FPS, cost, clip.direction, math.degrees(spin) * FPS))
+		return clip
 
 	def _features(self):
 		"""Pose and its speed per frame, relative to the hips."""
@@ -199,6 +275,7 @@ class Take:
 		clip = Clip(self, a, b, heading=math.atan2(travel[0], -travel[1]))
 		clip.speed = float(np.linalg.norm(travel)) / self.leg / ((b - a) / FPS)
 		clip.remove_travel()
+		clip.direction = math.degrees(math.atan2(clip.travel[0], -clip.travel[1]))
 		print("CYCLE %s frames %d-%d (%.2fs) cost %.3f" % (self.path.split("/")[-1], a, b, (b - a) / FPS, cost))
 		return clip
 
@@ -234,9 +311,13 @@ class Clip:
 	# Degrees the hips sit ahead of the ankles, on average, once calibrated.
 	LEG_LEAN = 1.5
 
-	def __init__(self, take, a, b, heading, loop=True, upright=1.0):
+	def __init__(self, take, a, b, heading, loop=True, upright=1.0, spin=0.0):
 		self.take = take
 		self.speed = 0.0
+		# Way of travel in degrees (0 ahead, 90 to the left).
+		self.direction = 0.0
+		# How fast the body turned over it (radians a frame), taken out here.
+		self.spin = spin
 		self.loop = loop
 		turn = Quaternion((0, 0, 1), -heading)
 		n = b - a + 1
@@ -247,7 +328,7 @@ class Clip:
 		print("  legs leaned %.1f deg in the take" % math.degrees(math.atan2(-rise[1], rise[2])))
 		self.rot = {}
 		for j, q in take.rot.items():
-			qs = [turn @ Quaternion(v) for v in q[a:b + 1]]
+			qs = [turn @ Quaternion((0, 0, 1), -spin * (i - (n - 1) / 2)) @ Quaternion(v) for i, v in enumerate(q[a:b + 1])]
 			if j in self.LEGS and upright:
 				qs = [legs @ v for v in qs]
 			if j in self.TORSO and upright:
@@ -262,7 +343,14 @@ class Clip:
 				qs = [_power(gap, i / (n - 1) - 0.5) @ v for i, v in enumerate(qs)]
 			self.rot[j] = qs
 		self.hips = take.pos["Hips"][a:b + 1] @ tm.T
+		if spin:
+			# Walk the same steps without the turn.
+			steps = np.diff(self.hips, axis=0)
+			for i in range(n - 1):
+				steps[i] = np.array(Matrix.Rotation(-spin * (i + 0.5 - (n - 1) / 2), 3, "Z")) @ steps[i]
+			self.hips = np.concatenate([self.hips[:1], self.hips[0] + np.cumsum(steps, 0)])
 		self.tpose_hips_z = take.tpose_pos["Hips"].z
+		self.travel = self.hips[-1] - self.hips[0]
 		self._close_hips()
 
 	def _close_hips(self):
@@ -282,6 +370,16 @@ class Clip:
 	def centre(self):
 		self.hips[:, :2] -= self.hips[:, :2].mean(0)
 
+	def match_arms(self, side):
+		"""Makes the other arm swing like this one, half a stride later and the
+		other way round (for an actor who held one arm up)."""
+		other = "Left" if side == "Right" else "Right"
+		n = len(self) - 1
+		for part in ("Shoulder", "Arm", "ForeArm", "Hand"):
+			own = self.rot[side + part]
+			swung = [own[(i + n // 2) % n] for i in range(n)]
+			self.rot[other + part] = [Quaternion((q.w, q.x, -q.y, -q.z)) for q in swung + swung[:1]]
+
 	def __len__(self):
 		return len(self.hips)
 
@@ -290,14 +388,121 @@ def _rest(bones, name):
 	return bones[name].matrix_local.to_3x3().normalized()
 
 
-def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, curl=0.35, lean=0.0, arms_in=0.0, hips_scale=1.0):
+def _contacts(world_speed, height, loop):
+	"""Frames where a foot carries weight: low and nearly still over the
+	ground. Gaps of a frame are closed, touches of under 3 frames dropped."""
+	n = len(height)
+	on = (height < height.min() + 0.035) & (world_speed < 0.35 + 0.35 * np.median(world_speed))
+	runs, i = [], 0
+	order = np.arange(n)
+	if loop and on.any() and not on.all():
+		order = np.roll(order, -int(np.argmin(on)))  # begin in the air
+	flags = on[order]
+	for k in range(1, n - 1):
+		if not flags[k] and flags[k - 1] and flags[k + 1]:
+			flags[k] = True
+	while i < n:
+		if flags[i]:
+			j = i
+			while j < n and flags[j]:
+				j += 1
+			if j - i >= 3:
+				runs.append(order[i:j])
+			i = j
+		else:
+			i += 1
+	return runs
+
+
+def _plant(heads, globs, velocity, spin, loop, leg, height_goal):
+	"""Holds each planted foot to one spot on the ground. In a clip that stays
+	in place the ground slides back at `velocity` (m a frame) and round by
+	`spin` (radians a frame), so that's how a planted foot has to move. The
+	difference is eased out while the foot's in the air, and the thigh and
+	shin are bent to reach."""
+	n = len(heads)
+	count = n - 1 if loop else n
+	worst = 0.0
+	for s in ("l", "r"):
+		ball = np.array([h[f"ball_{s}"] for h in heads[:count]])
+		def carry(p, frames):
+			"""Where a point on the ground at p goes in `frames` frames."""
+			q = np.array(Matrix.Rotation(-spin * frames, 3, "Z") @ Vector(p))
+			return q - velocity * frames
+		step = np.roll(ball, -1, 0) - ball if loop else np.gradient(ball, axis=0)
+		ground = np.array([carry(p, 1) - p for p in ball])
+		slip = np.linalg.norm((step - ground)[:, :2], axis=1) * FPS
+		runs = _contacts(slip, ball[:, 2], loop)
+		if not runs:
+			continue
+		shift = np.full((count, 3), np.nan)
+		for run in runs:
+			mid = len(run) // 2
+			# The spot that asks least of the leg over the whole step.
+			spots = np.array([carry(ball[f], mid - k) for k, f in enumerate(run)])
+			spot = spots.mean(0)
+			spot[2] = height_goal[s]
+			for k, f in enumerate(run):
+				shift[f] = carry(spot, k - mid) - ball[f]
+				worst = max(worst, float(np.linalg.norm(shift[f][:2])))
+		known = np.flatnonzero(~np.isnan(shift[:, 0]))
+		for f in np.flatnonzero(np.isnan(shift[:, 0])):
+			after, before = known[known > f], known[known < f]
+			if loop:
+				a = before[-1] if len(before) else known[-1] - count
+				b = after[0] if len(after) else known[0] + count
+			else:
+				a = before[-1] if len(before) else after[0]
+				b = after[0] if len(after) else before[-1]
+			t = 0.0 if a == b else (f - a) / (b - a)
+			t = t * t * (3 - 2 * t)
+			shift[f] = shift[a % count] * (1 - t) + shift[b % count] * t
+		for f in range(count):
+			_reach(heads[f], globs[f], s, Vector(shift[f]))
+		if loop:
+			for part in ("thigh", "calf", "foot", "ball"):
+				globs[-1][f"{part}_{s}"] = globs[0][f"{part}_{s}"].copy()
+				heads[-1][f"{part}_{s}"] = heads[0][f"{part}_{s}"].copy()
+	return worst
+
+
+def _reach(head, glob, s, shift):
+	"""Moves one foot by `shift`, bending the leg to suit; the foot keeps
+	its own angle."""
+	hip, knee, ankle = head[f"thigh_{s}"], head[f"calf_{s}"], head[f"foot_{s}"]
+	goal = ankle + shift
+	upper, lower = (knee - hip).length, (ankle - knee).length
+	old, new = ankle - hip, goal - hip
+	far = min(new.length, (upper + lower) * 0.999)
+	new = new.normalized() * far
+	goal = hip + new
+	swing = old.rotation_difference(new)
+	along = (upper ** 2 - lower ** 2 + far ** 2) / (2 * far)
+	bend = swing @ (knee - hip)
+	axis = new.normalized()
+	bend = (bend - axis * bend.dot(axis))
+	if bend.length < 1e-5:
+		bend = Vector((0, -1, 0))
+	joint = hip + axis * along + bend.normalized() * math.sqrt(max(upper ** 2 - along ** 2, 0.0))
+	glob[f"thigh_{s}"] = ((swing @ (knee - hip)).rotation_difference(joint - hip) @ swing).to_matrix() @ glob[f"thigh_{s}"]
+	glob[f"calf_{s}"] = ((swing @ (ankle - knee)).rotation_difference(goal - joint) @ swing).to_matrix() @ glob[f"calf_{s}"]
+	head[f"ball_{s}"] = head[f"ball_{s}"] + (goal - ankle)
+	head[f"calf_{s}"], head[f"foot_{s}"] = joint, goal
+
+
+def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, curl=0.35, lean=0.0, arms_in=0.0, hips_scale=1.0, plant=True, sink=0.0, elbows=0.0):
 	"""Writes `clip` onto armature `arm` as action `name`.
 
 	ground: "follow" keeps the lower foot on the floor on every frame (walks
 	and standing); "level" only shifts the whole clip (runs, which leave the
 	ground). lean tilts the torso forward (+degrees). arms_in pulls the upper
 	arms towards the body by that many degrees when they hang (for an actor
-	broader than our model).
+	broader than our model). plant holds the feet that carry weight still on
+	the ground (_plant). sink gets them down lower than the actor was: the
+	hips drop by that many metres and the legs bend to suit. elbows bends
+	arms that hang straight by that many degrees more. ground may also be a
+	function of (how far the lower foot is off the floor, how high the hips
+	are) per frame, giving how far to lift each: jumps.
 	"""
 	take = clip.take
 	tb = arm.data.bones
@@ -329,7 +534,7 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 
 	feet = [n for n in ("foot_l", "foot_r", "ball_l", "ball_r")]
 	feet_rest = {n: tb[n].head_local.z for n in feet}
-	poses, lows = [], []
+	poses, lows, globs, heads = [], [], [], []
 	for f in range(len(clip)):
 		want = {}
 		for n, (src, _t) in BONES.items():
@@ -351,6 +556,10 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 				lower = Matrix.Rotation(math.radians(arms_in) * down * sign, 3, "Y") @ lower
 			q = want[f"hand_{s}"].to_quaternion().slerp(lower.to_quaternion(), hand_follow)
 			want[f"hand_{s}"] = q.to_matrix()
+			if elbows:
+				bent = Matrix.Rotation(-math.radians(elbows) * down, 3, "X")
+				for part in ("lowerarm", "hand"):
+					want[f"{part}_{s}"] = bent @ want[f"{part}_{s}"]
 		if lean:
 			for n in ("spine_01", "spine_02", "spine_03", "neck_01", "head"):
 				want[n] = tilt @ want[n]
@@ -376,15 +585,41 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 				head[n] = head[n] + offset
 		lows.append(min(head[n].z - feet_rest[n] for n in feet))
 		poses.append((basis, offset))
+		globs.append(glob)
+		heads.append(head)
 
 	lows = np.array(lows)
-	if ground == "follow":
+	if callable(ground):
+		lift = ground(lows, np.array([p[1].z for p in poses]))
+	elif ground == "follow":
 		lift = -_smooth(np.concatenate([lows, lows, lows])[:, None], 1.5)[len(lows):2 * len(lows), 0] if clip.loop else -_smooth(lows[:, None], 1.5)[:, 0]
 	else:
 		lift = np.full(len(lows), -np.percentile(lows, 5))
 	if clip.loop:
 		poses[-1] = poses[0]
 		lift[-1] = lift[0]
+
+	if plant:
+		size = tb["pelvis"].head_local.z - tb["foot_l"].head_local.z
+		way = math.radians(clip.direction)
+		velocity = np.array([math.sin(way), -math.cos(way), 0.0]) * clip.speed * size / FPS
+		for f, head in enumerate(heads):
+			for n in head:
+				head[n] = head[n] + Vector((0, 0, lift[f]))
+		if sink:
+			for f, head in enumerate(heads):
+				for s in "lr":
+					_reach(head, globs[f], s, Vector((0, 0, sink)))
+				for n in head:
+					head[n] = head[n] - Vector((0, 0, sink))
+				lift[f] -= sink
+		worst = _plant(heads, globs, velocity, clip.spin, clip.loop, size, {s: feet_rest[f"ball_{s}"] for s in "lr"})
+		print("  planted feet moved by up to %.3f m" % worst)
+		for f, (basis, _offset) in enumerate(poses):
+			for s in "lr":
+				for n in (f"thigh_{s}", f"calf_{s}", f"foot_{s}"):
+					parent = tb[n].parent.name
+					basis[n] = (rest[n].inverted() @ rest[parent] @ globs[f][parent].inverted() @ globs[f][n]).to_quaternion().normalized()
 
 	for pb in arm.pose.bones:
 		pb.rotation_mode = "QUATERNION"
@@ -409,6 +644,8 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 		pb.location = pelvis_rest.inverted() @ (offset + Vector((0, 0, lift[i])))
 		pb.keyframe_insert("location", frame=i + 1)
 	action.frame_range = (1, len(poses))
+	action["direction"] = clip.direction
+	action["turning"] = math.degrees(clip.spin) * FPS
 	action["speed"] = clip.speed * (tb["pelvis"].head_local.z - tb["foot_l"].head_local.z)
 	print("BAKED %s: %d frames, floor fix %.3f..%.3f m, ground speed %.2f m/s" % (name, len(poses), lift.min(), lift.max(), action["speed"]))
 	return action

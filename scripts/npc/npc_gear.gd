@@ -15,7 +15,7 @@ const KINDS: Array[String] = ["beanie", "cap", "hood_wrap", "headband", "goggles
 ## The ones that are real meshes, wrapped to the body and skinned to it
 ## (tools/character/gear.py). The rest are primitives on a bone.
 const FITTED: Array[String] = ["beanie", "hood_wrap", "headband", "scarf", "pauldron", "strap_helmet", "pot_helmet", "headguard", "towel", "weight_belt", "face_rag",
-	"satchel", "goggles", "respirator"]
+	"satchel", "goggles", "respirator", "apron"]
 const PLATE := "res://assets/kit/textures/rusty_metal_02/rusty_metal_02_"
 const KNIT := "res://assets/characters/player_shirt-knit-NORM.jpg"
 
@@ -137,10 +137,6 @@ static func build(kind: String, color: Color) -> Array:
 				_cylinder(_cloth(Color(0.32, 0.3, 0.22)), 0.075, 0.075, 0.38, Vector3(0.0, 1.56, -0.2), Vector3(0.0, 0.0, 90.0)),
 				_box(dark, Vector3(0.05, 0.36, 0.02), Vector3(-0.1, 1.42, 0.12), Vector3(-10.0, 0.0, 0.0)),
 				_box(dark, Vector3(0.05, 0.36, 0.02), Vector3(0.1, 1.42, 0.12), Vector3(-10.0, 0.0, 0.0))]
-		"apron":
-			return ["pelvis",
-				_box(cloth, Vector3(0.4, 0.5, 0.012), Vector3(0.0, 0.82, 0.15), Vector3(-4.0, 0.0, 0.0)),
-				_box(dark, Vector3(0.44, 0.035, 0.24), Vector3(0.0, 1.06, 0.03), Vector3.ZERO)]
 		"hair_bun":
 			# Long hair combed back and pinned up, with a lacquer stick through
 			# it. The pole is under the bun, so the strands run to it, and the
