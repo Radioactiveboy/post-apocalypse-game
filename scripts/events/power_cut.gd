@@ -6,7 +6,10 @@ extends Node3D
 ## sleep pods, and anything people carry. A red emergency lamp comes on at each
 ## side of the atrium's pillars.
 ##
-## Call prepare() a moment before, as it looks through the whole level.
+## Call prepare() a moment before, as it looks through the whole level. Round a
+## loading screen, suspend() before anything's built and resume() once it has
+## been: materials are shared, so an interior built in the dark would take
+## copies of dead ones.
 
 ## Nodes in these stay lit, whatever's under them.
 const OWN_SUPPLY: Array[String] = ["Alarm", "SleepPods", "MoramiPharmacy", "BurnBarrel", "BurnBarrels", "Townsfolk", "AtriumEvents"]
@@ -18,8 +21,15 @@ const LAMP_COLOR := Color(1.0, 0.09, 0.05)
 const LAMP_HEIGHT := 3.4
 const LAMP_LINE := 18.73
 const LAMP_SPOTS: Array[float] = [-8.0, 8.0]
+## Over the gallery fronts while you're on Floor 2.
+const GALLERY_HEIGHT := SecondFloor.FLOOR_Y + 2.95
+const GALLERY_LINE := SecondFloor.FACADE_Z - 0.18
+## In an interior one lamp in this many is on the emergency circuit, and red.
+const BACKUP_EVERY := 4
 
+## Out for the block, whether or not you're where you can see it.
 var is_out := false
+var lamps_on := false
 
 var _lights: Array[Light3D] = []
 ## StandardMaterial3D -> its emission energy; ShaderMaterial -> {param: value}.
@@ -28,6 +38,13 @@ var _shaders := {}
 var _labels: Array[Label3D] = []
 var _holograms: Array[Node3D] = []
 var _lamps: Array[Node3D] = []
+var _gallery_lamps: Array[Node3D] = []
+## An interior's lamps on the emergency circuit, and their usual colours.
+var _backups: Array[Light3D] = []
+var _backup_colors: Array[Color] = []
+## You're somewhere the block's power reaches, and not behind a loading card.
+var _connected := true
+var _is_dark := false
 
 
 func prepare(level: Node) -> void:
@@ -36,6 +53,50 @@ func prepare(level: Node) -> void:
 		var turn := Basis(Vector3.UP, side * PI / 2.0)
 		for x in LAMP_SPOTS:
 			_lamps.append(_emergency_lamp(turn * Vector3(x, LAMP_HEIGHT, LAMP_LINE), turn))
+
+
+## Puts everything back for now, and forgets it.
+func suspend() -> void:
+	_connected = false
+	_show()
+	_lights.clear()
+	_labels.clear()
+	_holograms.clear()
+	_glows.clear()
+	_shaders.clear()
+	_backups.clear()
+	_backup_colors.clear()
+
+
+## Picks up again as it was, in `level` and the interior you're in now (null
+## for none).
+func resume(level: Node, interior: Node) -> void:
+	_look_in(level)
+	if interior:
+		var before := _lights.size()
+		_look_in(interior)
+		for i in range(_lights.size() - 1, before - 1, -1):
+			if (i - before) % BACKUP_EVERY == 0:
+				_backups.append(_lights[i])
+				_backup_colors.append(_lights[i].light_color)
+				_lights.remove_at(i)
+	if interior is FloorTwo:
+		_hang_gallery_lamps()
+	else:
+		for lamp in _gallery_lamps:
+			lamp.queue_free()
+		_gallery_lamps.clear()
+	_connected = true
+	_show()
+
+
+func _hang_gallery_lamps() -> void:
+	if not _gallery_lamps.is_empty():
+		return
+	for side in 4:
+		var frame := Megablock.side_frame(side)
+		for x in LAMP_SPOTS:
+			_gallery_lamps.append(_emergency_lamp(frame * Vector3(x, GALLERY_HEIGHT, GALLERY_LINE), frame.basis))
 
 
 func _look_in(node: Node) -> void:
@@ -90,9 +151,27 @@ func _note(material: Material) -> void:
 
 
 func set_out(out: bool) -> void:
-	if out == is_out:
-		return
 	is_out = out
+	_show()
+
+
+func set_lamps(on: bool) -> void:
+	lamps_on = on
+	_show()
+
+
+func _show() -> void:
+	var red := lamps_on and _connected
+	for lamp in _lamps + _gallery_lamps:
+		lamp.visible = red
+	var out := is_out and _connected
+	for i in _backups.size():
+		if is_instance_valid(_backups[i]):
+			_backups[i].visible = red or not out
+			_backups[i].light_color = LAMP_COLOR if out else _backup_colors[i]
+	if out == _is_dark:
+		return
+	_is_dark = out
 	for light: Variant in _lights:
 		if is_instance_valid(light):
 			light.visible = not out
@@ -110,11 +189,6 @@ func set_out(out: bool) -> void:
 	var atmosphere := get_tree().get_first_node_in_group("atmosphere") as Atmosphere
 	if atmosphere:
 		atmosphere.set_outage(1.0 if out else 0.0)
-
-
-func set_lamps(on: bool) -> void:
-	for lamp in _lamps:
-		lamp.visible = on
 
 
 func _exit_tree() -> void:

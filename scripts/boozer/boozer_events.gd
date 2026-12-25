@@ -183,9 +183,12 @@ func _power_cut() -> void:
 
 
 func _power(on: bool) -> void:
+	# Not while the whole block's out (PowerCut).
+	var atmosphere := get_tree().get_first_node_in_group("atmosphere") as Atmosphere
+	var dark := atmosphere != null and atmosphere.outage > 0.0
 	for lamp in pub.powered:
 		if is_instance_valid(lamp):
-			lamp.visible = on
+			lamp.visible = on and not dark
 
 
 func _song() -> void:

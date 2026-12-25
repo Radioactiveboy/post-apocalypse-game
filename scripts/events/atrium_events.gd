@@ -19,7 +19,8 @@ extends Node3D
 ##   turf_war    after curfew: Kings and local thugs, and no referee
 ##
 ## After curfew the townsfolk are at home, and only the ones marked "night"
-## happen; the ones marked "day": false only happen then. Going indoors calls off whatever's going on. Each is an
+## happen; the ones marked "day": false only happen then. Going
+## indoors calls off whatever's going on, bar the blackout. Each is an
 ## AtriumEvent in this folder. In debug builds F9 starts the next one.
 ##
 ## Saved: how long till the next one, and a body that's fallen and hasn't been
@@ -93,9 +94,19 @@ var _rng := RandomNumberGenerator.new()
 func bind(the_player: Node3D, area_loader: AreaLoader) -> void:
 	player = the_player
 	loader = area_loader
-	loader.area_changed.connect(func(area: String) -> void:
-		if area != "megablock":
-			call_off())
+	loader.moving.connect(func() -> void:
+		if current:
+			current.on_moving())
+	loader.area_changed.connect(_on_area_changed)
+
+
+func _on_area_changed(area: String) -> void:
+	if current == null:
+		return
+	if current.goes_with_you():
+		current.on_area(area)
+	elif area != "megablock":
+		call_off()
 
 
 static func find(tree: SceneTree) -> AtriumEvents:

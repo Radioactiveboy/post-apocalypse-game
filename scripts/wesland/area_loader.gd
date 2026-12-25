@@ -33,6 +33,8 @@ const BLOCK_TITLE := "Happy Heights Megablock 1"
 const BLOCK_ZONE := "Zone I-22"
 
 signal area_changed(area: String)
+## A loading card has just covered the screen; nothing's been built or freed yet.
+signal moving
 
 var player: CharacterBody3D
 var megablock: Node3D
@@ -112,6 +114,11 @@ func is_inside(node: Node) -> bool:
 	return _interior != null and _interior.is_ancestor_of(node)
 
 
+## The interior the player is in, or null out in the block.
+func interior() -> Node3D:
+	return _interior
+
+
 ## Where leaving the current interior puts the player (world space).
 func way_out() -> Transform3D:
 	return _outside
@@ -146,6 +153,7 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	_leaving = leaving
 	current_title = title
 	await card.show_card(title, subtitle, interior.call("loading_line") if interior.has_method("loading_line") else "")
+	moving.emit()
 	var started := Time.get_ticks_msec()
 	var least := ride.seconds if ride else MIN_LOAD_TIME
 	card.progress(0.35 if ride == null else 0.06, 0.3)
@@ -194,6 +202,7 @@ func leave(ride: RideScreen = null) -> void:
 	player.set("input_locked", true)
 	var card := _card_for(ride)
 	await card.show_card(BLOCK_TITLE, "%s  //  %s" % [BLOCK_ZONE, _leaving])
+	moving.emit()
 	card.progress(0.6 if ride == null else 0.06, 0.4)
 	_set_megablock_active(true)
 	_place_player(_outside)

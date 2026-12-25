@@ -271,7 +271,9 @@ func _check_blackout() -> void:
 	await _over()
 	_check(_lit() == lamps and atmosphere.outage == 0.0, "the lights come back (%d of %d)" % [_lit(), lamps])
 
-	# Called off half way: you've gone indoors.
+	await _check_dark_upstairs()
+
+	# Called off half way.
 	event = _events._make("blackout")
 	_events.add_child(event)
 	_adopt("blackout", event)
@@ -279,6 +281,80 @@ func _check_blackout() -> void:
 	_events.call_off()
 	await _pause(0.5)
 	_check(_lit() == lamps and atmosphere.outage == 0.0, "calling it off puts them back on")
+
+
+## Through a loading screen and back in a blackout: Floor 2 and the block's
+## other rooms are dark too, places off the block aren't, and nothing's left
+## dead or red afterwards.
+func _check_dark_upstairs() -> void:
+	var areas: Array[String] = ["floor_two", "kings_gym", "wesland"]
+	var loader := _events.loader
+	var normal := {"megablock": _brightness(current_scene.get_node("Megablock"))}
+	for area in areas:
+		await _go_to(area)
+		normal[area] = _brightness(loader.interior())
+	await _go_to("megablock")
+	await _stand(HERE)
+
+	var event := _events._make("blackout")
+	_events.add_child(event)
+	event.has_mugger = false
+	_adopt("blackout", event)
+	await _until(func() -> bool: return event.cut != null and event.cut.lamps_on, "one more blackout")
+	var atmosphere: Atmosphere = get_first_node_in_group("atmosphere")
+	for area: String in ["floor_two", "megablock", "kings_gym", "wesland", "megablock", "floor_two"]:
+		await _go_to(area)
+		if _events.current != event or not event.cut.is_out:
+			_check(false, "it's still going in %s" % area)
+			return
+		var now := _brightness(loader.interior() if area != "megablock" else current_scene.get_node("Megablock"))
+		var was: Vector2 = normal[area]
+		if area == "wesland":
+			_check(atmosphere.outage == 0.0 and _same(now, was), "%s has its own power (%s, usually %s)" % [area, now, was])
+		else:
+			_check(atmosphere.outage == 1.0 and now.x < was.x * 0.5 and now.y < was.y * 0.5, "%s is dark (%s, usually %s)" % [area, now, was])
+	_check(event.cut._gallery_lamps.size() == 8 and event.cut._gallery_lamps[0].visible, "with red lamps along the gallery")
+	await _until(func() -> bool: return _events.current != event or not event.cut.is_out, "the power comes back while you're up there", 100.0)
+	await _over()
+	var after := _brightness(loader.interior())
+	_check(atmosphere.outage == 0.0 and _same(after, normal["floor_two"]), "Floor 2's as it was (%s, usually %s)" % [after, normal["floor_two"]])
+	await _go_to("megablock")
+	after = _brightness(current_scene.get_node("Megablock"))
+	_check(_same(after, normal["megablock"]), "and so's the block (%s, usually %s)" % [after, normal["megablock"]])
+	await _stand(HERE)
+
+
+func _go_to(area: String) -> void:
+	var loader := _events.loader
+	while loader.is_busy():
+		await process_frame
+	loader.travel(area)
+	while loader.is_busy():
+		await process_frame
+
+
+## Worn-out signs flicker, so not to the last decimal.
+func _same(a: Vector2, b: Vector2) -> bool:
+	return is_equal_approx(a.x, b.x) and absf(a.y - b.y) < b.y * 0.02
+
+
+## How many lamps are lit under `node`, leaving out ones that come and go, and
+## how brightly everything glows, all told.
+func _brightness(node: Node) -> Vector2:
+	var total := Vector2.ZERO
+	var seen := {}
+	for child in node.find_children("*", "Node3D", true, false):
+		if child is Light3D and child.visible and child.light_color != PowerCut.LAMP_COLOR and not child is FlickerLight:
+			total.x += 1.0
+		var part := child as MeshInstance3D
+		if part == null or part.mesh == null or _events.is_ancestor_of(part):
+			continue
+		for i in part.mesh.get_surface_count():
+			var material := part.get_active_material(i) as StandardMaterial3D
+			if material and material.emission_enabled and not seen.has(material):
+				seen[material] = true
+				total.y += material.emission_energy_multiplier
+	return total
 
 
 func _check_falling() -> void:
@@ -534,6 +610,11 @@ func _take_shots() -> void:
 			_player.flashlight.toggle()
 			_player._camera.make_current()
 			await _shoot(null, "blackout_flashlight")
+			for area: String in ["floor_two", "kings_gym"]:
+				await _go_to(area)
+				await _pause(1.0)
+				await _shoot(null, "blackout_" + area)
+			await _go_to("megablock")
 			_player.flashlight.toggle()
 		else:
 			var subject: Node3D = _events.fallen if id == "falling" else _person(plan[1])

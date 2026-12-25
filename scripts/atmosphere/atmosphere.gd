@@ -27,6 +27,8 @@ extends Node3D
 ## What's left of the ambient light and the exposure in a blackout.
 const OUTAGE_AMBIENT := 0.8
 const OUTAGE_EXPOSURE := 0.9
+## What's left of the ambient light in an interior.
+const OUTAGE_INDOORS := 0.3
 
 ## Preset used at start and when leaving a zone: "amber", "toxic", "neon"
 ## or "wasteland" (see AtmospherePreset).
@@ -139,7 +141,7 @@ func apply(preset: AtmospherePreset) -> void:
 		environment.fog_density *= 0.35
 		environment.fog_height_density = 0.0
 		environment.ambient_light_sky_contribution = 0.0
-		environment.ambient_light_energy = 0.5
+		environment.ambient_light_energy = 0.5 * lerpf(1.0, OUTAGE_INDOORS, outage)
 		environment.volumetric_fog_density *= 0.4
 
 
