@@ -122,8 +122,9 @@ func update(delta: float, wants_guard: bool) -> void:
 	if _pose:
 		_pose.goal = 1.0 if up else 0.0
 		_pose.armed = _fists.weapon != ""
+	# Stood up, the guard's own clip has the fists closed.
 	for hand in _hands:
-		hand.active = up
+		hand.active = up and _model.crouched
 
 
 # --- Dodging ------------------------------------------------------------------------

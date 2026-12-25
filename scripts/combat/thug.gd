@@ -58,8 +58,14 @@ const RUN_CLIP_SPEED := 6.5
 ## His grunts are lower and rougher than the player's (same takes, pitched).
 const VOICE_PITCH := 0.82
 const ACCELERATION := 12.0
+## On guard: he gathers himself and settles, so his feet can keep up.
+const GUARD_ACCELERATION := 5.0
 ## He throws punches from this far (centre to centre); his fist reaches about 1.6 m.
 const PUNCH_RANGE := 1.35
+## He only lets fly at somebody this much further off than that, which the step
+## into the blow makes up; a haymaker he's shouted about he throws regardless.
+const STEP_THROUGH := 0.3
+const HAYMAKER_CHASE := 0.8
 ## Closer than this he backs off a step, so he doesn't crowd into you.
 const TOO_CLOSE := 0.95
 ## No two bodies get closer than this, whoever's doing the pushing.
@@ -212,6 +218,7 @@ var _opener := ""
 var _punch_range := PUNCH_RANGE
 ## Arms up in front of his face for this much longer.
 var _cover_left := 0.0
+var _covering := false
 var _cover: GuardPose
 var _thud: AudioStreamPlayer3D
 var _plan := Plan.CIRCLE
@@ -626,7 +633,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = wanted.x
 		velocity.z = wanted.z
 	else:
-		var accel := ACCELERATION * maxf(wanted.length(), WALK_SPEED) * delta
+		var accel := (GUARD_ACCELERATION if state == State.FIGHT else ACCELERATION) * maxf(wanted.length(), WALK_SPEED) * delta
 		velocity.x = move_toward(velocity.x, wanted.x, accel)
 		velocity.z = move_toward(velocity.z, wanted.z, accel)
 	var push := _knockback + _fists.lunge + _give_room()
@@ -691,11 +698,24 @@ func _fight(delta: float) -> Vector3:
 	if _fists.is_swinging():
 		if _follow_ups > 0 and _fists.chains_in() < 0.1:
 			_follow_ups -= 1
-			_fists.punch(facing)
+			if distance > PUNCH_RANGE + STEP_THROUGH:
+				_follow_ups = 0
+			else:
+				_fists.punch(facing)
 		return facing * 0.3
 	# Covered up, or busy telling you to come and get it.
 	if _cover_left > 0.0:
+		_covering = true
 		return Vector3.ZERO
+	if _covering:
+		# Straight out from behind his arms with one of his own.
+		_covering = false
+		_counter = true
+		_cooldown = 0.0
+		_haymaker = false
+		_opener = ""
+		_punch_range = PUNCH_RANGE
+		_set_plan(Plan.RUSH)
 	if _beckoning > 0.0:
 		_beckoning -= delta
 		if distance > TOO_CLOSE + 0.5:
@@ -707,9 +727,12 @@ func _fight(delta: float) -> Vector3:
 	if _windup >= 0.0:
 		_windup -= delta
 		if _windup < 0.0:
-			_throw(facing)
+			if distance > _punch_range + (HAYMAKER_CHASE if _haymaker else STEP_THROUGH):
+				_set_plan(Plan.RUSH)  # They've stepped off: after them.
+			else:
+				_throw(facing)
 		if distance > _punch_range:
-			return facing * WALK_SPEED
+			return facing * STEP_IN_SPEED
 		return Vector3.ZERO
 
 	# Lost sight of them round a corner, or they've run: go after them.
@@ -871,7 +894,6 @@ func _on_player_swung(move: String) -> void:
 	if _cover_left > 0.0 or _rng.randf() < COVER_SHARE:
 		_windup = -1.0
 		_cover_left = COVER_TIME
-		_cooldown = minf(_cooldown, COVER_TIME * 0.5)
 		return
 	var dir := _pick_dodge(facing)
 	if dir == Vector3.ZERO or not stats.use_stamina(DODGE_STAMINA):
@@ -972,6 +994,7 @@ func _stop_attack() -> void:
 	_windup = -1.0
 	_follow_ups = 0
 	_cover_left = 0.0
+	_covering = false
 	_beckoning = 0.0
 	_haymaker = false
 

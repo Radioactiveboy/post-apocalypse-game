@@ -23,8 +23,8 @@ opens the search menu on containers and bodies,
 1 eats, 2 drinks, 3 uses a first aid kit. F switches the flashlight on and off
 (or changes its batteries when they're flat). U opens the character menu
 (Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
-switch tabs). Left click punches: a jab, then a cross if you click again
-quickly. Each punch costs stamina. Hold right click to block, Q rolls out of
+switch tabs). Left click punches: a jab first, and click again quickly
+to carry on into crosses, hooks, body shots, uppercuts and haymakers. Each punch costs stamina. Hold right click to block, Q rolls out of
 the way and C crouches (see [Blocking, dodging and
 crouching](#blocking-dodging-and-crouching)). With a gun in hand left click fires,
 right click aims and R reloads (see [RuneTech](#runetech)). A training dummy stands just inside the
@@ -102,14 +102,14 @@ animations and icons are made by scripts in `tools/weapons/` (see
 
 Take the service alley off the south concourse, west of the gate hall (the
 one marked SERVICE ACCESS), and a thug jumps you from round the corner at the
-far end. He fights with the same jab and cross as you (`scripts/combat/thug.gd`)
+far end. He fights with the same punches as you, and a front kick (`scripts/combat/thug.gd`)
 and finds his way round on a navigation mesh he bakes for his patch, so he
 follows you round corners instead of snagging on walls. In a fight he hangs
-just out of reach and circles, steering away from walls, then rushes in with a
-jab, often a cross, and backs off again. Now and then he feints a rush to bait
-a swing, or shouts and winds up a harder haymaker. He often slips your punches
-as they start (sideways, to whichever side is clear) and counters straight
-away, and he presses harder when you're hurt or out of breath. Each punch that
+just out of reach and circles, steering away from walls, then comes in with a
+jab, often two or three together, and backs off again. Now and then he feints a rush to bait
+a swing, or shouts and winds up a harder haymaker. He often covers up against your
+punches as they start (a third gets through) or slips them to whichever side is
+clear, and counters straight away, and he presses harder when you're hurt or out of breath. Each punch that
 lands staggers whoever it hits and breaks off their swing. Hit him twice in
 quick succession and he shrugs off the next blows for a moment and swings
 back. Run far enough, or out of his sight for long enough, and he gives up.
@@ -1024,7 +1024,9 @@ routines and conversations are put together, and how to add more.
 See [docs/characters.md](docs/characters.md) for how character models are
 made and added. Sideways, backward and turning steps are adapted from the
 [100STYLE dataset](https://www.ianxmason.com/100style/) by Ian Mason
-([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); the main menu's
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and the fighting
+from Ohio State University's [ACCAD Motion Lab](https://accad.osu.edu/research/motion-lab/system-data)
+([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)); the main menu's
 Credits (`scripts/menu/credits_panel.gd`) names everyone whose licence asks for
 it. Drop a rigged `.glb` at `assets/characters/player.glb` and the
 player uses it.

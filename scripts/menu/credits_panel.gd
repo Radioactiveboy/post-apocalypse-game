@@ -9,6 +9,7 @@ signal closed
 const CREDITS := [
 	["MOVEMENT", [
 		["The 100STYLE Dataset (adapted)", "Ian Mason", "CC BY 4.0, creativecommons.org/licenses/by/4.0"],
+		["ACCAD Motion Lab, \"Male2\" (fighting, adapted)", "The Ohio State University, accad.osu.edu", "CC BY 3.0, creativecommons.org/licenses/by/3.0"],
 		["CMU Graphics Lab Motion Capture Database", "mocap.cs.cmu.edu, funded by NSF EIA-0196217", ""],
 		["Universal Animation Library", "Quaternius", "CC0"],
 	]],

@@ -21,6 +21,8 @@ var _size := Vector2i(1280, 720)
 var _camera: Camera3D
 var _label: Label
 var _stage: Node3D
+## Stands in for the player, too far off for anyone to mind.
+var _nobody := Node3D.new()
 var _dead := SurvivalStats.new()
 
 
@@ -139,6 +141,13 @@ func _brawl(title: String, pair: Array) -> void:
 	var still := 0
 	var count := 0
 	var closest := INF
+	var thrown := []
+	var landed := []
+	for i in 2:
+		var who: Thug = pair[i]
+		var other: Thug = pair[1 - i]
+		who._fists.swung.connect(func(_move: String) -> void: thrown.append(who.global_position.distance_to(other.global_position)))
+		who._fists.landed.connect(func(_who: Node3D, _damage: float) -> void: landed.append(true))
 	var parts := {}
 	for tick in int(_seconds * 60.0):
 		await physics_frame
@@ -170,6 +179,7 @@ func _brawl(title: String, pair: Array) -> void:
 					tally[3] += Vector2(who.velocity.x, who.velocity.z).length()
 		was = now
 	print("%s: the foot they stand on slides %.2f m/s on average, and is still %d%% of the time; nearest they got, %.2f m" % [title, slide / maxi(count, 1), roundi(100.0 * still / maxi(count, 1)), closest])
+	print("    %d blows thrown, from %.2f m on average; %d landed" % [thrown.size(), thrown.reduce(func(sum: float, gap: float) -> float: return sum + gap, 0.0) / maxi(thrown.size(), 1), landed.size()])
 	for doing: String in parts:
 		var tally: Array = parts[doing]
 		print("    %-9s %3d%% of the time, moving at %.1f m/s: slides %.2f m/s, still %d%%" % [doing, roundi(100.0 * tally[0] / count), tally[3] / tally[0], tally[1] / tally[0], roundi(100.0 * tally[2] / tally[0])])
@@ -193,7 +203,7 @@ func _king(k: int) -> Thug:
 
 func _enter(who: Thug) -> void:
 	_stage.add_child(who)
-	who.bind(_stage, _dead)
+	who.bind(_nobody, _dead)
 
 
 func _aim_camera(middle: Vector3, ease_to: float) -> void:
@@ -212,6 +222,8 @@ func _build() -> void:
 	_stage = Node3D.new()
 	_stage.name = "Stage"
 	root.add_child(_stage)
+	_stage.add_child(_nobody)
+	_nobody.position = Vector3(0.0, 0.0, 500.0)
 	_dead.has_needs = false
 	_stage.add_child(_dead)
 	var world := WorldEnvironment.new()

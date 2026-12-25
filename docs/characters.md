@@ -55,11 +55,13 @@ itself. Its Idle, Walk and Run are still in there but no longer play:
 | Hit, Death | Hit_Chest, Death01 | taking a punch, being knocked out (player and thug) |
 | Roll | Roll | dodging (`Defence`) |
 | Pick_Up, Interact | PickUp_Table, Interact | not used yet |
-| Punch_Jab, Punch_Cross | Punch_Jab, Punch_Cross | left-click punches (in `player_combat.glb`, see below) |
 
 Fighting clips live in their own small file, `assets/characters/player_combat.glb`
-(just the skeleton and its clips), built by `tools/character/combat.py` from
-`player.glb` and UAL. `CharacterModel.extra_clips_path` loads it into the
+(just the skeleton and its clips), built by `tools/character/fight_clips.py`:
+guard, guard steps, punches, a kick, slips and taunts, all motion capture of a
+martial artist from Ohio State University's ACCAD Motion Lab ("Male2", CC BY
+3.0: keep it credited in `scripts/menu/credits_panel.gd`). It needs building
+again if the skeleton's rest pose changes. `CharacterModel.extra_clips_path` loads it into the
 model's AnimationPlayer as the `extra` library and points each track at the
 skeleton by bone name, so new moves can be added without re-exporting the
 whole character.
@@ -88,6 +90,23 @@ AnimationTree it builds in code (the AnimationPlayer only holds the clips):
   stopping ease in and out. NPCs crossfade between ways of standing.
 - Actions (punches, hits, death, jumps, NPC tasks) play in three slots that
   crossfade into each other and back to locomotion.
+
+- Fighters stand side-on with their fists up while `CharacterModel.fighting`
+  is set (`Fists` does it, in a fight and for 4 s after a swing or a knock).
+  `enable_guard()` puts `GuardStance` (`guard_stance.gd`) into the tree over
+  the locomotion: short guard steps by direction up to about 2.9 m/s, and only
+  the hands up when going faster, turning on the spot or crouched.
+
+### Landing blows
+
+`Fists.MOVES` says when each blow connects, how far ahead of the hips it gets
+and what it's aimed at (`AIMS`: face, chin, ribs...). While it's on its way the
+fighter steps in, or gives a little ground, so that it reaches, and
+`StrikeReach` (a skeleton modifier) bends the arm or leg the last few
+centimetres onto the spot. `GuardPose` puts bare fists either side of the chin
+for blocking and covering up. `tools/combat/fight_stage.gd` throws every move
+and stages fights in front of a fixed camera, and prints how near blows land
+and how much feet slide.
 
 ### Rig adjustments: `CharacterRig`
 

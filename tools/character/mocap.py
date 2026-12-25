@@ -59,7 +59,9 @@ STYLE_HIPS = 96.7
 FINGER_BEND = {"01": 0.6, "02": 1.0, "03": 0.8}
 # A closed fist, for bake(fist=True): degrees per joint towards the palm.
 FIST_BEND = {"01": 74.0, "02": 92.0, "03": 45.0}
-FIST_THUMB = {"01": 22.0, "02": 42.0, "03": 50.0}
+# Which way each part of the thumb lies then: along the hand, out of the palm,
+# and over towards the little finger.
+FIST_THUMB = {"01": (0.75, 0.6, 0.0), "02": (0.8, 0.45, 0.45), "03": (0.25, 0.0, 0.95)}
 # Direction of a relaxed collarbone (left side) once the arm hangs down.
 CLAVICLE_DOWN = Vector((1.0, -0.06, -0.38)).normalized()
 
@@ -512,13 +514,20 @@ def _closed_fist(tb, side):
 	if palm.dot(at("thumb_03") - (at("index_01") + at("pinky_01")) / 2.0) < 0.0:
 		palm = -palm
 	turns = {}
-	for finger in ("index", "middle", "ring", "pinky", "thumb"):
+	for finger in ("index", "middle", "ring", "pinky"):
 		lies = (at(f"{finger}_03") - at(f"{finger}_01")).normalized()
-		for joint, degrees in (FIST_THUMB if finger == "thumb" else FIST_BEND).items():
+		for joint, degrees in FIST_BEND.items():
 			name = f"{finger}_{joint}_{side}"
-			towards = palm if finger != "thumb" or joint == "01" else (across + palm * 0.4)
-			local = tb[name].matrix_local.to_3x3().inverted() @ lies.cross(towards)
+			local = tb[name].matrix_local.to_3x3().inverted() @ lies.cross(palm)
 			turns[name] = Quaternion(local.normalized(), math.radians(degrees))
+	carried = Quaternion()
+	for joint, (ahead, in_, over) in FIST_THUMB.items():
+		bone = tb[f"thumb_{joint}_{side}"]
+		lies = bone.tail_local - bone.head_local
+		turn = lies.rotation_difference(along * ahead + palm * in_ + across * over)
+		rest = bone.matrix_local.to_quaternion()
+		turns[bone.name] = rest.inverted() @ carried.inverted() @ turn @ rest
+		carried = turn
 	return turns
 
 
