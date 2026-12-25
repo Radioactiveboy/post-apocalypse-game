@@ -249,7 +249,8 @@ func _build_wall(batch: MeshBatch, wall: int) -> void:
 		var bay := Transform3D(turn, Vector3(x + out * 0.05, 0.12, DRAWERS_Z + UnclaimedKit.DRAWER.x * 3.5 + k * (UnclaimedKit.DRAWER.x * 7.0 + 0.07)))
 		UnclaimedKit.drawers(self, batch, bay, 7, 15, _rng)
 		var letters := "ABCDEF"
-		UnclaimedKit.words(self, letters[wall * 3 + k], bay * Vector3(0.0, 3.99, 0.05), out * 90.0, 0.27, UnclaimedKit.BONE, UnclaimedKit.STENCIL)
+		batch.box(_rust, Vector3(0.42, 0.36, 0.09), bay * _at(0.0, 4.02, 0.0), false)
+		UnclaimedKit.words(self, letters[wall * 3 + k], bay * Vector3(0.0, 4.02, 0.05), out * 90.0, 0.27, UnclaimedKit.BONE, UnclaimedKit.STENCIL)
 	batch.add_solid(Vector3(0.16, INSIDE_HEIGHT, DEPTH - 1.0), _at(x + out * 0.08, INSIDE_HEIGHT / 2.0, DEPTH / 2.0 + 0.3))
 	# A ladder on a rail, for the top rows.
 	var rail := x + out * 0.3
@@ -285,7 +286,7 @@ func _build_table(batch: MeshBatch) -> void:
 	batch.add_solid(Vector3(size.x, size.y, size.z), _at(TABLE.x, size.y / 2.0, TABLE.z))
 	var top := TABLE + Vector3(0.0, size.y + 0.02, 0.0)
 	# Tins: stacked at the far end and under the table, one left open.
-	for k in 17:
+	for k in 16:
 		var tones := UnclaimedFiles.ids()
 		var tin := UnclaimedThings.tin(UnclaimedFiles.HANDS[tones[k % 6]]["tone"])
 		tin.scale = Vector3.ONE * 0.3

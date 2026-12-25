@@ -215,6 +215,10 @@ func _take_shots() -> void:
 		var state := UnclaimedLedger.state.duplicate(true)
 		UnclaimedLedger.load_state({"found": _everything(), "closed": UnclaimedFiles.ids()})
 		call_group(UnclaimedLedger.GROUP, "refresh")
+		camera.fov = VIEWS["back"][2]
+		camera.global_position = _office.to_global(VIEWS["back"][0])
+		camera.look_at(_office.to_global(VIEWS["back"][1]))
+		camera.make_current()
 		await _save("altar")
 		UnclaimedLedger.load_state(state)
 		call_group(UnclaimedLedger.GROUP, "refresh")
