@@ -91,7 +91,10 @@ static func apply(model: Node3D, face: Dictionary) -> void:
 		if surfaces.is_empty() or not mesh_instance.mesh is ArrayMesh:
 			continue
 		var moves := PackedVector3Array()
-		mesh_instance.mesh = _reshaped(mesh_instance.mesh as ArrayMesh, surfaces, weights, body_moves, moves)
+		# Always from the shape it came in, however many times this is called.
+		if not mesh_instance.has_meta("unshaped"):
+			mesh_instance.set_meta("unshaped", mesh_instance.mesh)
+		mesh_instance.mesh = _reshaped(mesh_instance.get_meta("unshaped") as ArrayMesh, surfaces, weights, body_moves, moves)
 		if str(mesh_instance.name).ends_with(NpcOutfit.BODY):
 			body_moves = moves
 
