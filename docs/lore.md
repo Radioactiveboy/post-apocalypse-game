@@ -249,6 +249,16 @@ month: right now, the Kronos Kings.
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Water
   moved them: see [the Underhive](#the-underhive).
+- By the gate hall is the **Residents' Association** (町内会) and its permit
+  office. It has run the residential side of the block since the block was
+  called Happy Heights, and nobody does what it says. **Kiku Hanada**, 81
+  *(placeholder)*, chairs it from behind a counter and a kettle: she issues
+  permits, takes complaints, pays a little Kin for odd jobs, and puts her
+  notices up again each time the Kronos Kings take them down. Some of her own
+  forms come back with their crown stamped on them. Her son went up to Floor 6
+  thirty years ago; his slip is still on the missing-persons board
+  *(placeholder)*. **Osbert Tull** has been next in the queue since spring
+  *(placeholder)*.
 - Not every unit on the concourse is just shuttered. Some are boarded up,
   one or two are burnt out, Dagbore has caged and repossessed others, and a
   few have someone selling scraps off a table under a torn awning.

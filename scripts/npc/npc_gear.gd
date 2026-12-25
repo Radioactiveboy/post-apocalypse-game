@@ -8,7 +8,7 @@ extends RefCounted
 ## (the way glTF characters face): the top of the head is at about y 1.88,
 ## the eyes at y 1.745 and z 0.14, the back at z -0.1.
 
-const KINDS: Array[String] = ["beanie", "cap", "hood_wrap", "headband", "goggles", "respirator", "scarf", "backpack", "satchel", "apron", "pauldron", "rebar_crown"]
+const KINDS: Array[String] = ["beanie", "cap", "hood_wrap", "headband", "goggles", "respirator", "scarf", "backpack", "satchel", "apron", "pauldron", "rebar_crown", "hair_bun", "spectacles"]
 
 
 ## Builds gear `kind` in `color` and fixes it to the right bone.
@@ -107,6 +107,28 @@ static func build(kind: String, color: Color) -> Array:
 			return ["upperarm_l",
 				_sphere(metal, 0.1, Vector3(0.21, 1.5, 0.02), Vector3(1.0, 0.7, 1.0), true),
 				_box(_metal(color), Vector3(0.03, 0.12, 0.12), Vector3(0.28, 1.45, 0.02), Vector3(0.0, 0.0, 35.0))]
+		"hair_bun":
+			# Long hair combed back and pinned up, with a lacquer stick through
+			# it. The pole is under the bun, so the strands run to it, and the
+			# hairline is where the forehead comes through.
+			var strands := _strands(color)
+			var swept := _sphere(strands, 0.1, Vector3(0.0, 1.787, 0.036), Vector3(0.97, 1.05, 1.14))
+			swept.rotation_degrees.x = -30.0
+			return ["head", swept,
+				_sphere(strands, 0.047, Vector3(0.0, 1.885, -0.035), Vector3(1.1, 0.85, 1.0)),
+				_cylinder(_cloth(Color(0.4, 0.05, 0.03), 0.4), 0.004, 0.004, 0.18, Vector3(0.0, 1.89, -0.035), Vector3(0.0, 0.0, 74.0))]
+		"spectacles":
+			var frames: Array = ["head"]
+			for side: float in [-1.0, 1.0]:
+				var rim := TorusMesh.new()
+				rim.inner_radius = 0.021
+				rim.outer_radius = 0.025
+				rim.rings = 20
+				rim.ring_segments = 6
+				frames.append(_mesh(rim, _metal(color), Vector3(side * 0.033, 1.738, 0.172), Vector3(84.0, 0.0, 0.0)))
+				frames.append(_box(_metal(color), Vector3(0.004, 0.004, 0.12), Vector3(side * 0.066, 1.742, 0.112), Vector3(0.0, side * -8.0, 0.0)))
+			frames.append(_box(_metal(color), Vector3(0.018, 0.004, 0.004), Vector3(0.0, 1.742, 0.174), Vector3.ZERO))
+			return frames
 		"rebar_crown":
 			# Rebar bent to fit and welded: a band and spikes, no two alike.
 			var bar := _metal(color)
@@ -125,6 +147,25 @@ static func _cloth(color: Color, roughness := 0.95) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(color, 1.0)
 	material.roughness = roughness
+	return material
+
+
+## Hair: fine streaks from a sphere's pole to its rim.
+static func _strands(color: Color) -> StandardMaterial3D:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.06
+	var streaks := NoiseTexture2D.new()
+	streaks.width = 128
+	streaks.height = 128
+	streaks.seamless = true
+	streaks.noise = noise
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.66, 0.66, 0.68))
+	ramp.set_color(1, Color(1.0, 1.0, 1.0))
+	streaks.color_ramp = ramp
+	var material := _cloth(color, 0.6)
+	material.albedo_texture = streaks
+	material.uv1_scale = Vector3(14.0, 0.25, 1.0)
 	return material
 
 

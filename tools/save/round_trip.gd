@@ -35,6 +35,7 @@ func _run() -> void:
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
 	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
+	_check(ResidentsErrands.book()["job"].is_empty() and ResidentsPermits.held().is_empty(), "a new run starts with no permits and no errand")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
@@ -356,6 +357,13 @@ func _play(main: Node) -> void:
 	den.hollow.searched = true
 	den.hollow.contents.clear()
 	player.stats.add_boost("glim", Items.DEFS["glim"]["boost"])
+	# On the Residents' Association's register, one of three notices put up.
+	ResidentsPermits.grant(ResidentsPermits.REGISTERED, player)
+	var notices := ResidentsErrands.make_offer("notices")
+	notices["places"] = [0, 3, 5]
+	notices["done"] = [3]
+	ResidentsErrands.book()["job"] = notices
+	ResidentsErrands.book()["finished"] = 2
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1
@@ -405,6 +413,8 @@ func _check_world(main: Node) -> void:
 	_check(den.patient.recovered and den.minder.is_beaten and not DialogueState.has_flag("den_hostile"), "in the Midnight Oren's up and Tetch has had enough")
 	_check(not den.cabinet.locked and den.hollow.contents.is_empty(), "the cabinet's still open and the wall's still empty")
 	_check(player.stats.boosts.has("glim") and DialogueState.has_flag("den_high"), "and the Glim's still working")
+	var job: Dictionary = ResidentsErrands.book()["job"]
+	_check(job["places"] == [0, 3, 5] and job["done"] == [3] and ResidentsPermits.held() == [ResidentsPermits.REGISTERED], "one of the Association's three notices is up")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 
