@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Paints everything printed in the Dag-Mart: the packets and bottles on its
 shelves (assets/dagmart/products.png, 8 by 8) and its signs, posters and
-notices (assets/dagmart/signs.jpg).
+notices (assets/dagmart/signs.jpg), all of it the worse for wear, and the dirty
+paintwork behind them (assets/dagmart/grime.jpg, which tiles).
 
     python3 tools/dagmart/art.py FONTS_DIR
 
@@ -9,7 +10,8 @@ Each sheet is an SVG drawn here and photographed by headless Chromium. The
 lettering is part of the picture, so the game needs no font for it. FONTS_DIR
 holds DelaGothicOne-Regular, MochiyPopOne-Regular, MPLUSRounded1c-Black,
 MPLUSRounded1c-Bold and YujiBoku-Regular (.ttf, SIL Open Font License, from
-https://github.com/google/fonts). Needs Node with Playwright and Pillow.
+https://github.com/google/fonts). Needs Node with Playwright, Pillow and
+numpy.
 
 DagMartKit in scripts/dagmart/ knows where each thing is on the sheets: SIGNS
 here and its SIGNS have to agree, as do the rows of products.
@@ -22,7 +24,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/dagbore"))
@@ -342,8 +345,82 @@ def sheet(size, body, background="none") -> str:
 <rect width="{size}" height="{size}" fill="{background}"/>{body}</svg>"""
 
 
+def noise(size, cells, rng, octaves=4):
+	"""Cloudy noise, 0 to 1. `cells` is how many blobs across and down."""
+	total = np.zeros((size, size), np.float32)
+	for o in range(octaves):
+		grid = rng.random((cells[1] * 2 ** o + 1, cells[0] * 2 ** o + 1), np.float32)
+		total += np.asarray(Image.fromarray(grid).resize((size, size), Image.BICUBIC)) / 2 ** o
+	total -= total.min()
+	return total / total.max()
+
+
+def weather(image, strength, seed):
+	"""Years of fat, smoke, damp and thumbs: yellowed, blotched, streaked and scratched."""
+	rng = np.random.default_rng(seed)
+	size = image.width
+	rgba = np.asarray(image.convert("RGBA")).astype(np.float32)
+	blotch = np.clip((noise(size, (9, 9), rng) - .42) * 2.4, 0, 1)
+	runs = np.clip((noise(size, (150, 3), rng, 2) - .56) * 3.2, 0, 1) * np.clip((noise(size, (7, 7), rng) - .3) * 2, 0, 1)
+	flakes = noise(size, (90, 90), rng, 3) > .80 - .05 * strength
+	flakes &= noise(size, (8, 8), rng) > .5
+	dirt = np.clip(blotch * .6 + runs * .75, 0, 1)[..., None] * strength
+	brown = np.array([.42, .30, .17], np.float32)
+	aged = rgba[..., :3] * (1 - strength * np.array([.10, .15, .30], np.float32))
+	aged *= 1 - dirt * (1 - brown)
+	aged[flakes] = aged[flakes] * .35 + np.array([46, 38, 30], np.float32) * .65
+	rgba[..., :3] = aged
+	return Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA")
+
+
+def tiling(size, cells, rng, octaves=4):
+	"""noise() that repeats without a seam."""
+	total = np.zeros((size, size), np.float32)
+	for o in range(octaves):
+		across, down = cells[0] * 2 ** o, cells[1] * 2 ** o
+		grid = np.pad(rng.random((down, across), np.float32), 2, mode="wrap")
+		step = (size / across, size / down)
+		big = Image.fromarray(grid).resize((round(size + 4 * step[0]), round(size + 4 * step[1])), Image.BICUBIC)
+		x, y = round(2 * step[0]), round(2 * step[1])
+		total += np.asarray(big)[y:y + size, x:x + size] / 2 ** o
+	total -= total.min()
+	return total / total.max()
+
+
+def grime(size=1024, seed=7):
+	"""Old paintwork: smoke-yellow, greasy in patches, with runs, flecks, scuffs and chips. It tiles."""
+	rng = np.random.default_rng(seed)
+	fine = tiling(size, (64, 64), rng, 3)
+	greasy = np.clip((tiling(size, (4, 4), rng, 6) - .46) * 2.6, 0, 1)
+	runs = np.clip((tiling(size, (128, 2), rng, 2) - .66) * 5, 0, 1) * np.clip((tiling(size, (5, 4), rng, 3) - .45) * 3, 0, 1)
+	flecks = np.clip((tiling(size, (128, 128), rng, 2) - .74) * 7, 0, 1) * (.35 + greasy * .65)
+	scuffs = Image.new("L", (size, size), 0)
+	draw = ImageDraw.Draw(scuffs)
+	for _ in range(150):
+		x, y, a, long = rng.random() * size, rng.random() * size, rng.normal(0, .5), rng.random() * 70 + 12
+		for ox in (-size, 0, size):
+			for oy in (-size, 0, size):
+				draw.line((x + ox, y + oy, x + ox + math.cos(a) * long, y + oy + math.sin(a) * long), fill=int(rng.integers(40, 150)), width=int(rng.integers(1, 3)))
+	marks = np.asarray(scuffs.filter(ImageFilter.GaussianBlur(.6))).astype(np.float32) / 255
+	dirt = np.clip(greasy * (.30 + fine * .32) + runs * .38 + flecks * .5 + marks * .45 + fine * .10, 0, .9)[..., None]
+	chips = (tiling(size, (40, 40), rng, 3) > .80) & (greasy > .25)
+	colour = np.array([242, 230, 200], np.float32) * (1 - dirt * (1 - np.array([.34, .25, .15], np.float32)))
+	colour[chips] = np.array([74, 62, 50], np.float32) * (.8 + fine[chips][:, None] * .4)
+	return Image.fromarray(np.clip(colour, 0, 255).astype(np.uint8))
+
+
+def dead_tubes(signs):
+	"""The stretches of the fascia and the blade with nothing lit behind them."""
+	shade = Image.new("L", signs.size, 255)
+	draw = ImageDraw.Draw(shade)
+	for box in [(1130, 0, 1410, 320), (1790, 0, 1920, 320), (0, 870, 288, 1100)]:
+		draw.rectangle(box, fill=62)
+	return ImageChops.multiply(signs, Image.merge("RGB", [shade.filter(ImageFilter.GaussianBlur(14))] * 3))
+
+
 def main() -> None:
 	OUT.mkdir(parents=True, exist_ok=True)
+	grime().save(OUT / "grime.jpg", quality=88)
 	cells = products()
 	assert len(cells) == 64
 	goods = "".join(f'<svg x="{i % 8 * CELL}" y="{i // 8 * CELL}" width="{CELL}" height="{CELL}" viewBox="0 0 {CELL} {CELL}">{c}</svg>' for i, c in enumerate(cells))
@@ -356,8 +433,8 @@ def main() -> None:
 			(Path(tmp) / f"{name}.html").write_text(html, encoding="utf-8")
 			script += f"{{const p=await b.newPage({{viewport:{{width:{size},height:{size}}}}});await p.goto('file://{tmp}/{name}.html');await p.evaluate(()=>document.fonts.ready);await p.screenshot({{path:'{tmp}/{name}.png',omitBackground:true}});}}"
 		subprocess.run(["node", "-e", script + "await b.close();})()"], check=True)
-		Image.open(Path(tmp) / "products.png").convert("RGBA").save(OUT / "products.png", optimize=True)
-		Image.open(Path(tmp) / "signs.png").convert("RGB").save(OUT / "signs.jpg", quality=90)
+		weather(Image.open(Path(tmp) / "products.png"), .45, 9).save(OUT / "products.png", optimize=True)
+		dead_tubes(weather(Image.open(Path(tmp) / "signs.png"), .95, 24).convert("RGB")).save(OUT / "signs.jpg", quality=90)
 
 
 if __name__ == "__main__":

@@ -100,9 +100,20 @@ static func print_sheet(strength := 0.0) -> StandardMaterial3D:
 	return _made[key]
 
 
-## Enamelled steel, wiped down daily and yellowing anyway.
-static func enamel(color: Color = WHITE) -> StandardMaterial3D:
-	return MegablockKit.flat(color, 0.38, 0.05)
+## Enamelled steel, wiped down never: yellow, greasy, run and chipped.
+## `scale` is how many times the dirt repeats in a metre.
+static func enamel(color: Color = WHITE, scale := 0.42) -> StandardMaterial3D:
+	var key := "enamel_%s_%.2f" % [color.to_html(), scale]
+	if not _made.has(key):
+		var material := StandardMaterial3D.new()
+		material.albedo_texture = load(DIR + "grime.jpg")
+		material.albedo_color = color
+		material.roughness = 0.55
+		# Mapped by where it is, so nothing repeats from one part to the next.
+		material.uv1_triplanar = true
+		material.uv1_scale = Vector3.ONE * scale
+		_made[key] = material
+	return _made[key]
 
 
 # --- Signs ----------------------------------------------------------------------
@@ -175,10 +186,13 @@ static func stock_shelf(batch: MeshBatch, rng: RandomNumberGenerator, xform: Tra
 				if k == 0 and rng.randf() < gaps:
 					continue
 				var at := Vector3(x + step / 2.0, 0.0, -0.025 - k * (size.z + 0.012) + rng.randf_range(-0.006, 0.006))
-				product(batch, cell, xform * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.05, 0.05)), at), flat)
+				product(batch, cell, xform * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.05, 0.05) * (1.0 + gaps * 9.0)), at), flat)
 			x += step
+		var end := x
+		if rng.randf() < gaps:
+			x += step * rng.randi_range(1, 4)  # Sold out, or never came.
 		if tags:
-			ticket(batch, rng.randi() % TALKERS, xform * Transform3D(Basis.IDENTITY, Vector3((start + x) / 2.0, -0.025, 0.012)))
+			ticket(batch, rng.randi() % TALKERS, xform * Transform3D(Basis.IDENTITY, Vector3((start + end) / 2.0, -0.025, 0.012)))
 
 
 ## A price ticket on a shelf's edge.

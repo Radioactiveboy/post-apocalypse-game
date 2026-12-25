@@ -565,6 +565,8 @@ Minato sells bento, tins, water, cells and bandages at poor prices, and pays
 next to nothing for food and drink (`Traders`, "dagmart"). Townsfolk shop there
 too. What's been sold is topped up when curfew lifts.
 
+- Bright, but filthy: Dagbore pays for the lights and not for a cleaner
+  (`DagMartGrime`).
 - The doors slide open with a chime for anyone (`DagMartDoors`).
 - Overtime, the yellow can, brings your stamina back faster for two minutes and
   slower for one after that. The mystery rice ball sometimes disagrees with you.

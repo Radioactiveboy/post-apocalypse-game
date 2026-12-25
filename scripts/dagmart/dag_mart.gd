@@ -12,7 +12,8 @@ extends Node3D
 ## his wages. The delivery comes as curfew lifts, and fills up what's sold.
 ##
 ## The packets, posters and signs are DagMartKit's, the sliding doors are
-## DagMartDoors, and what he says is in DagMartLines.
+## DagMartDoors, the filth is DagMartGrime's, and what he says is in
+## DagMartLines.
 ##
 ## DialogueState flags: "met_dagmart", "dagmart_night" (it's curfew, for his
 ## greeting), "heard_dagmart_shifts", "dagmart_fed" (you brought him real
@@ -62,7 +63,10 @@ const FACING_STREET := PI
 const FACING_RIGHT := PI / 2.0
 const FACING_LEFT := -PI / 2.0
 
-const DAYLIGHT := Color(0.9, 0.98, 1.0)
+const DAYLIGHT := Color(0.9, 0.96, 0.84)
+const DEAD_PANELS: Array[Vector2i] = [Vector2i(0, 3), Vector2i(1, 3), Vector2i(2, 1), Vector2i(3, 2), Vector2i(0, 0)]
+## The fridge that's gone, counting from the staff door.
+const DEAD_FRIDGE := 4
 const FED_KARMA := 4
 const TILL_KARMA := -5
 const SQUARE_KARMA := 5
@@ -100,10 +104,10 @@ func _ready() -> void:
 	_concrete = MegablockKit.concrete()
 	# In parts, since the web renderer only lights each mesh with the nearest
 	# few lamps.
-	for part: Array in [["Front", _build_frontage], ["Canopy", _build_canopy], ["Shell", _build_shell], ["Ceiling", _build_ceiling], ["Chiller", _build_chiller], ["Island0", _build_island.bind(0)], ["Island1", _build_island.bind(1)], ["Fridges", _build_fridges], ["Counter", _build_counter], ["BackShelf", _build_back_shelf], ["Magazines", _build_magazines], ["Posters", _build_posters]]:
+	for part: Array in [["Front", _build_frontage], ["Canopy", _build_canopy], ["Shell", _build_shell], ["Ceiling", _build_ceiling], ["Chiller", _build_chiller], ["Island0", _build_island.bind(0)], ["Island1", _build_island.bind(1)], ["Fridges", _build_fridges], ["Counter", _build_counter], ["BackShelf", _build_back_shelf], ["Magazines", _build_magazines], ["Posters", _build_posters], ["Spilt", _build_spilt], ["Smears", DagMartGrime.smear_glass]]:
 		var batch := MeshBatch.new()
 		(part[1] as Callable).call(batch)
-		batch.build(self, part[0], part[0] != "Posters")
+		batch.build(self, part[0], not part[0] in ["Posters", "Smears"])
 	_build_doors()
 	_place_props()
 	_build_lights()
@@ -252,13 +256,15 @@ func _build_shell(batch: MeshBatch) -> void:
 		for band: Array in [[DagMartKit.AMBER, 2.98, 0.12], [DagMartKit.OX, 2.89, 0.06], [DagMartKit.IRON, 2.845, 0.03]]:
 			batch.box(DagMartKit.enamel(band[0]), Vector3(length, band[2], 0.01), on * _at(0.0, band[1], 0.014), false)
 	# Vinyl tiles, the odd one replaced with whatever there was.
-	var tiles: Array[Material] = [MegablockKit.flat(Color(0.56, 0.57, 0.53), 0.22), MegablockKit.flat(Color(0.5, 0.51, 0.48), 0.25), MegablockKit.flat(Color(0.32, 0.35, 0.33), 0.4)]
+	var tiles: Array[Material] = [DagMartKit.enamel(Color(0.44, 0.43, 0.37), 0.6), DagMartKit.enamel(Color(0.34, 0.34, 0.3), 0.6), DagMartKit.enamel(Color(0.2, 0.23, 0.2), 0.6)]
 	var size := Vector2(across / 15.0, run / 16.0)
 	for i in 15:
 		for j in 16:
-			var kind := 2 if _rng.randf() < 0.03 else (i + j) % 2
+			if _rng.randf() < 0.07:
+				continue  # Down to the screed.
+			var kind := 2 if _rng.randf() < 0.08 else (i + j) % 2
 			batch.box(tiles[kind], Vector3(size.x - 0.004, 0.02, size.y - 0.004), _at(LEFT + size.x * (i + 0.5), 0.004, FRONT_WALL + size.y * (j + 0.5)), false)
-	batch.box(MegablockKit.flat(Color(0.2, 0.2, 0.19), 0.8), Vector3(across, 0.014, run), _at(mid_x, 0.003, mid_z), false)
+	batch.box(DagMartKit.enamel(Color(0.13, 0.11, 0.09), 0.6), Vector3(across, 0.014, run), _at(mid_x, 0.003, mid_z), false)
 	# The step, and a mat either side of it.
 	batch.box(FurnitureKit.bright_metal(), Vector3(DOOR.y - DOOR.x, 0.018, FRONT_WALL), _at((DOOR.x + DOOR.y) / 2.0, 0.005, FRONT_WALL / 2.0), false)
 	batch.box(FurnitureKit.vinyl(Color(0.05, 0.05, 0.05)), Vector3(1.6, 0.03, 0.8), _at(1.05, 0.012, -0.75), false)
@@ -276,9 +282,15 @@ func _build_shell(batch: MeshBatch) -> void:
 func _build_ceiling(batch: MeshBatch) -> void:
 	var mid_z := (DEPTH + FRONT_WALL) / 2.0
 	batch.box(DagMartKit.enamel(Color(0.62, 0.63, 0.6)), Vector3(RIGHT - LEFT, 0.04, DEPTH - FRONT_WALL), _at((LEFT + RIGHT) / 2.0, HEIGHT + 0.02, mid_z))
-	# A tile that's come down, and one that's thinking about it.
-	batch.box(MegablockKit.flat(Color(0.02, 0.02, 0.02), 1.0), Vector3(0.58, 0.01, 0.58), _at(LEFT + 0.55, HEIGHT - 0.006, 7.05), false)
-	batch.box(DagMartKit.enamel(Color(0.36, 0.33, 0.26)), Vector3(0.57, 0.02, 0.57), Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(LEFT + 1.75, HEIGHT - 0.04, 7.05)), false)
+	# Tiles that have come down, and what's up there.
+	var dark := MegablockKit.flat(Color(0.012, 0.012, 0.011), 1.0)
+	for gap: Array in [[1, 11], [2, 11], [2, 10], [5, 3], [8, 8], [9, 8], [9, 9]]:
+		batch.box(dark, Vector3(0.58, 0.01, 0.58), _at(LEFT + 0.55 + int(gap[0]) * 0.6, HEIGHT - 0.007, FRONT_WALL + 0.55 + int(gap[1]) * 0.6), false)
+	for flap: Array in [[Vector3(LEFT + 2.05, HEIGHT - 0.2, FRONT_WALL + 7.45), 0.75], [Vector3(LEFT + 3.55, HEIGHT - 0.13, FRONT_WALL + 2.55), 0.45]]:
+		batch.box(DagMartKit.enamel(Color(0.42, 0.37, 0.27)), Vector3(0.57, 0.02, 0.57), Transform3D(Basis(Vector3.RIGHT, flap[1]), flap[0]), false)
+	for wire: Array in [[LEFT + 1.4, 7.2, 0.7], [LEFT + 1.5, 7.3, 0.45], [LEFT + 5.7, 5.3, 0.5], [LEFT + 5.85, 5.4, 0.8]]:
+		var hung := Vector3(wire[0], HEIGHT, wire[1])
+		batch.rod(MegablockKit.flat(Color(0.04, 0.035, 0.03), 0.7), 0.008, hung, hung + Vector3(0.08, -float(wire[2]), 0.05))
 	var grid := MegablockKit.flat(Color(0.3, 0.3, 0.29), 0.6)
 	for i in 13:
 		batch.box(grid, Vector3(0.02, 0.012, DEPTH - FRONT_WALL), _at(LEFT + i * 0.6 + 0.25, HEIGHT - 0.004, mid_z), false)
@@ -286,7 +298,7 @@ func _build_ceiling(batch: MeshBatch) -> void:
 		batch.box(grid, Vector3(RIGHT - LEFT, 0.012, 0.02), _at((LEFT + RIGHT) / 2.0, HEIGHT - 0.004, FRONT_WALL + 0.25 + j * 0.6), false)
 	for i in 4:
 		for j in 4:
-			var lit := not (i == 0 and j == 3)
+			var lit := not (Vector2i(i, j) in DEAD_PANELS)
 			var panel: Material = MegablockKit.glow(DAYLIGHT, 0.95) if lit else MegablockKit.flat(Color(0.2, 0.21, 0.2), 0.4)
 			batch.box(panel, Vector3(0.56, 0.02, 1.16), _at(LEFT + 0.85 + i * 1.8, HEIGHT - 0.012, 1.55 + j * 1.8), false)
 	# The speaker the tune comes out of.
@@ -298,7 +310,7 @@ func _build_ceiling(batch: MeshBatch) -> void:
 
 ## Shelves on a back panel: `on` is the bottom left of their front edge, on
 ## the floor, facing +Z. Each shelf is [height, how deep, cells].
-func _shelves(batch: MeshBatch, on: Transform3D, length: float, back: float, shelves: Array[Array], metal: Material, gaps := 0.1) -> void:
+func _shelves(batch: MeshBatch, on: Transform3D, length: float, back: float, shelves: Array[Array], metal: Material, gaps := 0.32) -> void:
 	for shelf in shelves:
 		var y: float = shelf[0]
 		var reach: float = shelf[1]
@@ -339,12 +351,12 @@ func _build_chiller(batch: MeshBatch) -> void:
 	for row in 2:
 		var x := 0.18
 		while x < length - 0.15:
-			if _rng.randf() > 0.12:
+			if _rng.randf() > 0.4:
 				var cell := Vector2i(_rng.randi() % 8, 2)
 				DagMartKit.product(batch, cell, on * Transform3D(lay, Vector3(x, 0.46 + row * 0.13, -0.06 - row * 0.2)))
 			x += 0.255
 	var steel := FurnitureKit.bright_metal()
-	_shelves(batch, on * _at(0.05, 0.0, 0.0), length - 0.1, CHILLER_DEPTH - 0.06, [[0.92, 0.48, _cells(3, 0, 3)], [1.27, 0.42, _cells(3, 4, 7)], [1.58, 0.38, _cells(2)], [1.84, 0.34, _cells(1, 6, 7) + _cells(3, 0, 1)]], steel, 0.16)
+	_shelves(batch, on * _at(0.05, 0.0, 0.0), length - 0.1, CHILLER_DEPTH - 0.06, [[0.92, 0.48, _cells(3, 0, 3)], [1.27, 0.42, _cells(3, 4, 7)], [1.58, 0.38, _cells(2)], [1.84, 0.34, _cells(1, 6, 7) + _cells(3, 0, 1)]], steel, 0.42)
 
 
 ## A double-sided island, snacks and suppers one side, things for the home the
@@ -373,7 +385,7 @@ func _build_island(batch: MeshBatch, which: int) -> void:
 	batch.box(DagMartKit.enamel(DagMartKit.OX), Vector3(ISLAND_HALF * 2.0, 0.36, 0.28), _at(x, 0.18, ISLAND_Z.x - 0.16), false)
 	var offer := _offer(which)
 	for level in 4:
-		DagMartKit.stock_shelf(batch, _rng, end * _at(0.0, 0.36 + level * (0.121 if which == 0 else 0.215), -level * 0.03), ISLAND_HALF * 2.0, offer, 0.0 if level < 3 else 0.45, 2, false, level == 0)
+		DagMartKit.stock_shelf(batch, _rng, end * _at(0.0, 0.36 + level * (0.121 if which == 0 else 0.215), -level * 0.03), ISLAND_HALF * 2.0, offer, [0.0, 0.12, 0.35, 0.7][level], 2, false, level == 0)
 	DagMartKit.sign_quad(batch, "talkers", 0.7, _at(x, ISLAND_HEIGHT + 0.09, ISLAND_Z.x - 0.03, FACING_STREET))
 	# What's down here, hung from the ceiling.
 	var hung := _at(x, 2.55, 3.1, FACING_STREET)
@@ -400,7 +412,6 @@ func _build_fridges(batch: MeshBatch) -> void:
 	batch.box(dark, Vector3(length, 0.2, deep), on * _at(length / 2.0, 0.1, -deep / 2.0), false)
 	batch.box(white, Vector3(length, 0.62, deep), on * _at(length / 2.0, 2.44, -deep / 2.0), false)
 	batch.box(white, Vector3(0.04, 2.7, deep), on * _at(0.02, 1.35, -deep / 2.0), false)
-	batch.box(MegablockKit.glow(Color(0.62, 0.86, 1.0), 0.5), Vector3(length, 1.95, 0.02), on * _at(length / 2.0, 1.17, -deep + 0.03), false)
 	batch.box(DagMartKit.enamel(Color(0.03, 0.2, 0.42)), Vector3(length, 0.46, 0.02), on * _at(length / 2.0, 2.44, 0.0), false)
 	for at: float in [0.25, 0.75]:
 		DagMartKit.sign_quad(batch, "drinks", 2.55, on * _at(length * at, 2.44, 0.014), 0.7)
@@ -408,20 +419,27 @@ func _build_fridges(batch: MeshBatch) -> void:
 	var steel := FurnitureKit.bright_metal()
 	for i in FRIDGE_DOORS:
 		var left := i * bay
+		var dead := i == DEAD_FRIDGE
+		var backing: Material = DagMartKit.enamel(Color(0.07, 0.065, 0.05)) if dead else MegablockKit.glow(Color(0.66, 0.84, 0.8), 0.32)
+		batch.box(backing, Vector3(bay, 1.95, 0.02), on * _at(left + bay / 2.0, 1.17, -deep + 0.03), false)
 		for level in 6:
 			var y := 0.24 + level * 0.315
 			batch.box(steel, Vector3(bay, 0.014, 0.4), on * _at(left + bay / 2.0, y - 0.007, -0.3), false)
+			if dead and level != 1:
+				continue
 			var bottles := level in [0, 1, 2]
 			var cells := _cells(1) if bottles else _cells(0)
 			# Every door a couple of kinds, as if somebody had a plan.
 			var from := (i * 2 + level) % 7
 			cells = cells.slice(from, from + 2)
-			DagMartKit.stock_shelf(batch, _rng, on * _at(left + 0.05, y, -0.11), bay - 0.08, cells, 0.13, 2)
-			if not bottles and _rng.randf() < 0.7:
+			DagMartKit.stock_shelf(batch, _rng, on * _at(left + 0.05, y, -0.11), bay - 0.08, cells, 0.34, 2)
+			if not bottles and _rng.randf() < 0.4:
 				DagMartKit.stock_shelf(batch, _rng, on * _at(left + 0.05, y + 0.118, -0.12), bay - 0.08, cells, 0.35, 2, false, false)
 		batch.box(FurnitureKit.glass(), Vector3(bay - 0.08, 1.9, 0.012), on * _at(left + bay / 2.0, 1.17, 0.0), false)
 		for x: float in [left + 0.025, left + bay - 0.025]:
 			batch.box(dark, Vector3(0.05, 1.96, 0.04), on * _at(x, 1.17, 0.0), false)
+		if dead:
+			DagMartKit.sign_quad(batch, "closed", 0.34, on * Transform3D(Basis(Vector3.BACK, 0.09), Vector3(left + bay / 2.0, 1.5, 0.012)))
 		for y: float in [0.215, 2.125]:
 			batch.box(dark, Vector3(bay, 0.05, 0.04), on * _at(left + bay / 2.0, y, 0.0), false)
 		batch.rod(steel, 0.014, on * Vector3(left + bay - 0.07, 0.9, 0.05), on * Vector3(left + bay - 0.07, 1.45, 0.05))
@@ -507,7 +525,7 @@ func _build_back_shelf(batch: MeshBatch) -> void:
 		batch.cylinder(white, 0.035, 0.09, _at(x - 0.33, 0.94, z))
 	batch.bevel_box(FurnitureKit.steel(), Vector3(0.32, 0.3, 0.5), _at(x - 0.17, 1.04, z0 + 1.6), 0.015, false)
 	batch.box(MegablockKit.glow(Color(1.0, 0.62, 0.25), 0.45), Vector3(0.006, 0.19, 0.29), _at(x - 0.332, 1.04, z0 + 1.53), false)
-	_shelves(batch, on, length, 0.33, [[1.52, 0.26, _cells(5, 2, 5)], [1.86, 0.26, _cells(0, 1, 3)], [2.1, 0.26, _cells(5, 0, 3)], [2.42, 0.26, _cells(6, 0, 6)]], white, 0.2)
+	_shelves(batch, on, length, 0.33, [[1.52, 0.26, _cells(5, 2, 5)], [1.86, 0.26, _cells(0, 1, 3)], [2.1, 0.26, _cells(5, 0, 3)], [2.42, 0.26, _cells(6, 0, 6)]], white, 0.3)
 	# His end: the rota, the notice, and a good bit of cardboard.
 	DagMartKit.sign_quad(batch, "rota", 0.46, _at(x - 0.004, 1.62, 5.55, FACING_LEFT))
 	var card := MegablockKit.flat(Color(0.42, 0.29, 0.16), 0.95)
@@ -533,7 +551,7 @@ func _build_magazines(batch: MeshBatch) -> void:
 		var x := left + 0.13
 		var issue := _rng.randi() % 8
 		while x < left + length - 0.1:
-			if _rng.randf() > 0.08:
+			if _rng.randf() > 0.35:
 				for copy in 2:
 					DagMartKit.product(batch, Vector2i(issue % 8, 7), Transform3D(lean * Basis(Vector3.BACK, _rng.randf_range(-0.04, 0.04)), Vector3(x + copy * 0.012, y, out - 0.012 - copy * 0.014)))
 			issue += 1
@@ -550,6 +568,16 @@ func _build_posters(batch: MeshBatch) -> void:
 	DagMartKit.sign_quad(batch, "law", 0.6, _at(3.5, 1.65, DEPTH - 0.028, FACING_STREET))
 	DagMartKit.sign_quad(batch, "staff", 0.4, _at(2.6, 1.6, DEPTH - 0.068, FACING_STREET))
 	DagMartKit.sign_quad(batch, "hiring", 0.55, _at(LEFT + 0.03, 1.7, 7.1, FACING_RIGHT))
+
+
+## What's come off the shelves and stayed down.
+func _build_spilt(batch: MeshBatch) -> void:
+	for spot: Array in [[-2.35, 2.2, 5], [-2.3, 5.2, 6], [-0.35, 3.4, 5], [-0.3, 5.6, 4], [1.55, 4.9, 5], [1.45, 6.7, 4], [-1.9, 6.9, 5], [3.4, 6.9, 3]]:
+		for i in int(spot[2]):
+			var cell := Vector2i(_rng.randi() % 8, _rng.randi() % 7)
+			var at := Vector3(float(spot[0]) + _rng.randf_range(-0.42, 0.42), 0.03, float(spot[1]) + _rng.randf_range(-0.6, 0.6))
+			at.y = 0.016 + DagMartKit.size_of(cell).z
+			DagMartKit.product(batch, cell, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0), at))
 
 
 func _build_doors() -> void:
@@ -582,25 +610,19 @@ func _place_props() -> void:
 	GrimeKit.model(self, "plastic_crate_03", Vector3(-2.35, 0.0, -0.45), 4.0)
 	GrimeKit.model(self, "plastic_crate_03", Vector3(-1.72, 0.0, -0.42), -7.0)
 	GrimeKit.litter(self, Vector3(-1.5, 0.0, -1.4), 2.0, 14, 24)
-	for stain: Array in [
-		["leak", Vector3(-3.4, 8.2, -0.012), Vector2(1.4, 3.2)], ["leak", Vector3(0.7, 8.4, -0.012), Vector2(1.6, 3.0)],
-		["rust_streak", Vector3(2.75, 5.9, -0.012), Vector2(1.0, 3.0)],
-	]:
-		GrimeKit.decal(self, stain[0], stain[1], stain[2], 180.0, true)
-	GrimeKit.decal(self, "leak", Vector3(1.7, 3.71, -0.64), Vector2(0.9, 1.1), 180.0, true)
-	for scuff: Array in [[Vector3(1.0, 0.02, 1.3), Vector2(1.7, 1.4)], [Vector3(-3.3, 0.02, 7.1), Vector2(1.1, 1.0)], [Vector3(3.3, 0.02, 7.4), Vector2(1.3, 1.5)]]:
-		GrimeKit.decal(self, "dirt", scuff[0], scuff[1], 0.0)
-	GrimeKit.decal(self, "leak", Vector3(LEFT + 0.03, 2.4, 7.45), Vector2(0.8, 1.6), 90.0, true)
+	DagMartGrime.dress_front(self)
+	DagMartGrime.dress_inside(self)
 
 
 func _build_lights() -> void:
 	for lamp: Array in [
-		["FrontLight", Vector3(-1.9, 2.3, 2.2), DAYLIGHT, 1.2, 5.5], ["TillLight", Vector3(1.75, 2.3, 3.0), DAYLIGHT, 1.35, 5.5],
-		["AisleLight", Vector3(-0.35, 2.3, 5.4), DAYLIGHT, 1.2, 5.5], ["StaffLight", Vector3(3.2, 2.2, 6.4), DAYLIGHT, 1.1, 4.0],
+		["FrontLight", Vector3(-1.9, 2.3, 2.2), DAYLIGHT, 0.95, 5.5], ["TillLight", Vector3(1.75, 2.3, 3.0), DAYLIGHT, 1.35, 5.5],
+		["AisleLight", Vector3(-0.35, 2.3, 5.4), DAYLIGHT, 0.95, 5.5], ["StaffLight", Vector3(3.2, 2.2, 6.4), DAYLIGHT, 1.1, 4.0],
 		["ColdLight", Vector3(-1.0, 1.5, 6.95), Color(0.6, 0.85, 1.0), 0.9, 3.2],
 		["StepLight", Vector3(1.0, 2.7, -1.5), DAYLIGHT, 2.6, 6.5], ["WindowLight", Vector3(-2.2, 2.4, -1.5), DAYLIGHT, 2.0, 6.0],
 	]:
 		_lamp(lamp[0], lamp[1], lamp[2], lamp[3], lamp[4])
+	PracticalLight.make(get_node("AisleLight") as OmniLight3D, PracticalLight.Kind.FLUORESCENT)
 	PracticalLight.make(_lamp("BladeLight", Vector3(2.3, 6.2, -1.6), Color(1.0, 0.75, 0.45), 1.6, 5.0), PracticalLight.Kind.NEON)
 	GrimeKit.cage_lamp(self, Vector3(-1.6, 3.7, DEPTH + BACK_WALL + 0.75))
 
