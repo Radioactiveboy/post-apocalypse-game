@@ -124,6 +124,9 @@ static func decal(kind: String) -> StandardMaterial3D:
 	# Keep blended layers from sorting behind the surface they sit on.
 	material.render_priority = 1
 	match kind:
+		"kings_grime":
+			# On the wall before anybody painted on it.
+			material.render_priority = 0
 		"puddle":
 			material.roughness = 0.04
 			material.metallic = 0.6

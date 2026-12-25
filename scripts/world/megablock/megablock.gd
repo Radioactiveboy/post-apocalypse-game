@@ -1039,6 +1039,9 @@ func _build_kings_stair() -> void:
 	var stair := KingsStair.new()
 	stair.name = "KingsStair"
 	add_child(stair)
+	var fronts := FloorTwoFronts.new()
+	fronts.name = "FloorTwoFronts"
+	add_child(fronts)
 
 
 # --- Hooks ------------------------------------------------------------------

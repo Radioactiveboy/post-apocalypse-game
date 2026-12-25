@@ -6,8 +6,10 @@ extends Node3D
 ## lamps. Tower draws what you see. Floor 2 is its own area behind a
 ## loading screen (FloorTwo builds this, in place over the block); the
 ## only way up is the Kronos Kings' stair (KingsStair), whose doors are in
-## the west fronts at KingsStair.F2_GAP, and Tower leaves the same gap in
-## what it draws.
+## the west fronts at KingsStair.F2_GAP. The other gaps lead into what the
+## Kings hold behind the fronts (KingsQuarter) and to the stair to Floor 3
+## (FloorThreeStair). Tower leaves the same gaps in what it draws, and
+## FloorTwoFronts fills them while Floor 2 isn't loaded.
 ##
 ## Works in the sides' frames (Megablock.side_frame) at the block's own
 ## heights, like FirstFloor.
@@ -21,6 +23,9 @@ const UPPER_Y := FLOOR_Y + Megablock.FLOOR_HEIGHT - 0.5
 const LINTEL_Y := FLOOR_Y + 2.5
 ## Ways through the Floor 2 fronts, by side: x ranges in the side's frame.
 const FACADE_OPENINGS: Dictionary = {
+	0: [FloorThreeStair.GAP],
+	1: [KingsQuarter.EAST_GATE, KingsQuarter.EAST_DOOR],
+	2: [KingsQuarter.NORTH_BREACH, KingsQuarter.NORTH_DOOR],
 	3: [KingsStair.F2_GAP],
 }
 

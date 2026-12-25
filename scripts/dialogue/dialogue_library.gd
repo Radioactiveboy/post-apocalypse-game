@@ -4,7 +4,7 @@ extends RefCounted
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines). An NPC's `dialogue_id` picks one.
+## RuneLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -560,7 +560,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Brask. Crown of Two. The King sits up on three. Down here, I'm what passes for him. Rook works for me. Everyone on this floor works for me.",
+			"text": "Brask. Crown of Two. The King's across the floor in the Court, with his copper. In here, I'm what passes for him. Rook works for me. Everyone on this floor works for me.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -678,7 +678,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"brask": {
-			"text": "Crown of Two. The King sits up on three. Down here, Brask's what passes for him. Anyone new comes up our stair, Brask wants to see them.",
+			"text": "Crown of Two. The King keeps to the Court, round the far side. On the stair and in the gym, Brask's what passes for him. Anyone new comes up our stair, Brask wants to see them.",
 			"choices_from": "menu",
 		},
 		"upstairs": {
@@ -1556,7 +1556,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}

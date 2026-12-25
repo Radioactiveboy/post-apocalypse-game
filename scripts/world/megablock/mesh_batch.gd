@@ -76,6 +76,17 @@ func quad(material: Material, size: Vector2, xform: Transform3D, color := Color.
 		_add_face(st, flipped, Vector3.BACK, corners, size, color)
 
 
+## A rectangle like quad()'s showing just the `uv` part of a picture, for
+## sheets with several on.
+func quad_from_sheet(material: Material, size: Vector2, xform: Transform3D, uv: Rect2) -> void:
+	var st := _tool(material)
+	var half := size / 2.0
+	var n := (xform.basis * Vector3.BACK).normalized()
+	for corner: Vector2 in [Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), Vector2(0.0, 0.0), Vector2(1.0, 0.0)]:
+		var at := Vector3(lerpf(-half.x, half.x, corner.x), lerpf(half.y, -half.y, corner.y), 0.0)
+		_vertex(st, xform * at, n, uv.position + uv.size * corner, Color.WHITE)
+
+
 ## An upright cylinder of `height` centred on `xform.origin` (sides only,
 ## plus caps when `caps` is true). `sides` above the default rounds off
 ## large discs such as table tops.
@@ -206,6 +217,30 @@ func prism(material: Material, profile: PackedVector2Array, depth: float, xform:
 		collision.shape = shape
 		collision.transform = xform
 		_shapes.append(collision)
+
+
+## A round, hollow shape turned about `xform`'s Y axis: `profile` is
+## (radius, height) from the bottom up. For stills, flasks and funnels.
+func lathe(material: Material, profile: PackedVector2Array, xform: Transform3D, sides := 20) -> void:
+	var st := _tool(material)
+	# Normals shared by the panels either side, so the curve shades smoothly.
+	var slopes: Array[Vector2] = []
+	for k in profile.size():
+		var way := profile[mini(k + 1, profile.size() - 1)] - profile[maxi(k - 1, 0)]
+		slopes.append(Vector2(way.y, -way.x).normalized())
+	for i in sides:
+		var a0 := Vector3(cos(TAU * i / sides), 0.0, sin(TAU * i / sides))
+		var a1 := Vector3(cos(TAU * (i + 1) / sides), 0.0, sin(TAU * (i + 1) / sides))
+		for k in profile.size() - 1:
+			var low := profile[k]
+			var high := profile[k + 1]
+			# Clockwise from outside, as in cylinder().
+			var corners: Array = [[a0, low, slopes[k]], [a1, low, slopes[k]], [a1, high, slopes[k + 1]], [a0, low, slopes[k]], [a1, high, slopes[k + 1]], [a0, high, slopes[k + 1]]]
+			for corner: Array in corners:
+				var around: Vector3 = corner[0]
+				var at: Vector2 = corner[1]
+				var slope: Vector2 = corner[2]
+				_vertex(st, xform * (around * at.x + Vector3.UP * at.y), (xform.basis * (around * slope.x + Vector3.UP * slope.y)).normalized(), Vector2(at.x * TAU * i / sides, at.y), Color.WHITE)
 
 
 ## One triangle in local space, wound to face `normal` (also local).

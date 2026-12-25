@@ -8,7 +8,7 @@ extends RefCounted
 ## (the way glTF characters face): the top of the head is at about y 1.88,
 ## the eyes at y 1.745 and z 0.14, the back at z -0.1.
 
-const KINDS: Array[String] = ["beanie", "cap", "hood_wrap", "headband", "goggles", "respirator", "scarf", "backpack", "satchel", "apron", "pauldron"]
+const KINDS: Array[String] = ["beanie", "cap", "hood_wrap", "headband", "goggles", "respirator", "scarf", "backpack", "satchel", "apron", "pauldron", "rebar_crown"]
 
 
 ## Builds gear `kind` in `color` and fixes it to the right bone.
@@ -107,6 +107,17 @@ static func build(kind: String, color: Color) -> Array:
 			return ["upperarm_l",
 				_sphere(metal, 0.1, Vector3(0.21, 1.5, 0.02), Vector3(1.0, 0.7, 1.0), true),
 				_box(_metal(color), Vector3(0.03, 0.12, 0.12), Vector3(0.28, 1.45, 0.02), Vector3(0.0, 0.0, 35.0))]
+		"rebar_crown":
+			# Rebar bent to fit and welded: a band and spikes, no two alike.
+			var bar := _metal(color)
+			var parts: Array = ["head",
+				_ellipse_band(bar, 0.104, 1.2, 0.03, Vector3(0.0, 1.815, 0.062), -6.0),
+				_ellipse_band(_metal(color.darkened(0.4)), 0.106, 1.2, 0.01, Vector3(0.0, 1.8, 0.062), -6.0)]
+			for k in 7:
+				var a := TAU * k / 7.0 + PI / 2.0
+				var tall := 0.1 if k == 0 else 0.075 if k % 2 == 0 else 0.055
+				parts.append(_cylinder(bar, 0.004, 0.009, tall, Vector3(cos(a) * 0.106, 1.825 + tall / 2.0 + sin(a) * 0.013, 0.062 + sin(a) * 0.127), Vector3(sin(a) * 9.0, 0.0, -cos(a) * 9.0)))
+			return parts
 	return []
 
 

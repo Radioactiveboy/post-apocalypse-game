@@ -156,8 +156,9 @@ standing with the Kings.
 
 Up the stair, doors off the Floor 2 landing lead out onto the Floor 2
 gallery, its own area behind a loading screen so the block doesn't build it
-until you go up (`scripts/world/floor_two.gd`): walkable right round the
-atrium like the first floor's (`scripts/world/megablock/second_floor.gd`).
+until you go up (`scripts/world/floor_two.gd`, see Floor 2 below): walkable
+right round the atrium like the first floor's
+(`scripts/world/megablock/second_floor.gd`).
 It loads in place, so you still look down on the real atrium and ground
 floor. The landing also has the old
 wellness centre's doors, and
@@ -169,6 +170,38 @@ of them while Kings shout from the rim and the bleachers; Brask, the Crown
 of the floor, watches from a throne of weight plates under the scoreboard
 and will talk to you. Iron and a glowing Kronos pump station fill the
 entrance gallery.
+
+## Floor 2: the Kings' quarter
+
+Everything behind the Floor 2 gallery that the Kings hold is in
+`scripts/world/floor_two/`, and loads with the gallery:
+
+- **The barrack** (north side, through a hole in the front): six flats with
+  most of the walls between them knocked down. Kings on bunks and sofas, the
+  iron, a hole through to Floor 3, and Kronos junkies on mattresses. Ounce
+  sells pins, Wren wants one.
+- **Back corridors and seven flats**, 2-20 to 2-26, tagged and guarded, with
+  things in them worth taking.
+- **The Court** (the old distillery, east side, behind a gate of scrap): stills, vats and four
+  little labs cooking Kronos, eight of the Kings' best, Doc Pell, and the King,
+  Maximus Vell, on his dais. He's level 24. There's a locked delivery door
+  round the back, off the alley.
+- **The stair to Floor 3** (south side), barricaded, with a fight going on
+  somewhere above it. Shut for now.
+
+The gallery, barrack and corridors are open to anyone who's paid the toll.
+The distillery isn't: talk to Slate on the gate for a pass (free if the Kings
+like you or you're a Rep, 60 Kin if not), or go in without one, get seen, and you have
+five seconds to leave (they have to be close to spot you crouched). Being seen taking something of the Kings' starts a
+fight with whoever's on that post (`kings_crew.gd` has the rules), and a
+fight costs you standing and your pass. Who's dead, what's been taken and the back
+door are remembered between visits and saved.
+
+    godot --headless --path . --script res://tools/world/check_floor_two.gd      # or with only= or shots=, see the script
+
+The Kings' graffiti is drawn by `tools/world/kings_graffiti.py`, and the soot,
+damp and mould over everything by `tools/world/kings_grime.py` (`FloorGrime`
+puts it on, with the rubbish).
 
 ## Saving and loading
 

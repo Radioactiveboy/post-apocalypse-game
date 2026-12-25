@@ -34,7 +34,7 @@ func _run() -> void:
 	SaveGame.prepare_new()
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
-	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty(), "a new run starts with untouched flats")
+	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
@@ -67,6 +67,9 @@ func _run() -> void:
 		var player: Node3D = main.get_node("Player")
 		if area == FloorTwo.AREA:
 			_check(absf(player.global_position.y - KingsStair.TOP_Y) < 0.5, "player is up on %s" % area)
+			var crew := KingsCrew.find(self)
+			_check(not (crew.get_node("F2PinMan") as KingsSentry).is_up() and crew.king.is_up(), "the King killed on %s stays dead, and nobody else" % area)
+			_check(FloorTwo.state.get(KingsDistillery.BACK_KEY, false), "the way in picked open on %s stays open" % area)
 			# Off the edge, or dead and back at the gate: no longer up there.
 			player.global_position = Vector3(6.0, 0.1, 20.0)
 			for i in 3:
@@ -310,6 +313,8 @@ func _play(main: Node) -> void:
 	Apartments.state_of("1-01")["stashes"]["locker"]["contents"].erase("canned_food")
 	Laundrette.state["beaten"] = true
 	Laundrette.state["paid"] = true
+	FloorTwo.state[KingsDistillery.BACK_KEY] = true
+	FloorTwo.state["enemy:F2PinMan"] = {"carted": true}
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
 	Sewers.state["wheels"] = {"filter": true}
 	Sewers.state["dead"] = {"FilterRat1": {"position": Vector3(-7.0, 0.0, -25.0), "facing": Vector3.LEFT, "faded": false}}
