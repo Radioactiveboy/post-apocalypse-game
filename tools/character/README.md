@@ -132,6 +132,11 @@ downloaded from https://github.com/una-dinosauria/cmu-mocap.
   fingers are given a relaxed curl (CMU captured none); the lower foot is
   kept on the floor. Every stride starts on the left foot so walk, jog and
   run can be swapped mid-stride.
+- Steps to other sides (`step`) come from the 100STYLE dataset (Ian Mason,
+  CC BY 4.0), which is walked in curves: the curve is straightened out. Takes
+  are read out of its zip on Zenodo a piece at a time.
+- Every clip's planted feet are pinned to the ground (`_plant`), bending the
+  legs to suit.
 - `mocap_clips.py` lists which take becomes which clip (`CLIPS`) and prints
   each walk's and run's ground speed, which goes in
   `CharacterModel.MOTION_SPEEDS`.
