@@ -63,8 +63,10 @@ const ACTION_SLOTS := 3
 
 ## Render layer bit for every character's meshes (the player, NPCs, enemies),
 ## so lights can leave characters out of shadows that would never show: see
-## Atmosphere._budget_lights(). Characters are on this layer only.
+## Atmosphere._budget_lights(). Characters are on this layer only, but for the
+## player, who has one of their own so their flashlight can pass over them.
 const RENDER_LAYER := 1 << 1
+const PLAYER_LAYER := 1 << 2
 ## Mesh parts too small to throw a shadow worth drawing (each of the eyes and
 ## teeth alone are thousands of triangles).
 const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard", "goatee"]
@@ -80,6 +82,9 @@ const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-
 ## Set before it's added to the tree to have a crouched way of standing and
 ## walking as well (see `crouched`); left out otherwise, to save blending it.
 @export var can_crouch := false
+## The render layer for all of its meshes: RENDER_LAYER or PLAYER_LAYER. Set
+## before it's added to the tree.
+var render_layer := RENDER_LAYER
 
 ## Loaded scenes (the model and clip files) by path, kept for the session.
 ## Godot drops a resource from its cache once nothing holds it, and a spawned
@@ -136,14 +141,14 @@ func _on_descendant_added(node: Node) -> void:
 		_on_descendant_added(child)
 
 
-## Puts a part of the character on RENDER_LAYER, and stops the tiny parts
+## Puts a part of the character on its render_layer, and stops the tiny parts
 ## casting shadows. `node` is untyped as it may have been freed by now: a
 ## default garment that NpcOutfit has already swapped out.
 func _setup_geometry(node: Variant) -> void:
 	if not is_instance_valid(node) or node is Label3D:
 		return
 	var geometry := node as GeometryInstance3D
-	geometry.layers = RENDER_LAYER
+	geometry.layers = render_layer
 	var part := String(geometry.name).to_lower()
 	for small in NO_SHADOW_PARTS:
 		if part.contains(small):

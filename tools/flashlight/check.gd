@@ -60,6 +60,7 @@ func _check_all() -> void:
 	_check(_light.charge == at, "no drain while it's off")
 
 	await _press_f()
+	await _check_layers()
 	at = _light.charge
 	_light._process(48.0)
 	_check(absf(at - _light.charge - 10.0) < 0.5, "48 s of light uses 10%% (%.1f)" % (at - _light.charge))
@@ -73,7 +74,7 @@ func _check_all() -> void:
 	var dips := 0
 	for i in 200:
 		_light._process(0.02)
-		if not _light._light.visible or _light._light.light_energy < Flashlight.ENERGY * Flashlight.brightness(_light.charge) * 0.9:
+		if not _light._light.visible or _light._light.light_energy < _light._energy * Flashlight.brightness(_light.charge) * 0.9:
 			dips += 1
 	_check(dips > 5 and dips < 150, "it flickers at 5%% (%d of 200 frames)" % dips)
 
@@ -107,6 +108,29 @@ func _check_all() -> void:
 	_check(not _light.is_on, "F does nothing without one: " + _said)
 	_player._respawn()
 	_check(bag.count(Flashlight.ITEM) == 1 and _light.percent() == 100, "a new life has a fresh one")
+
+
+## The beam passes over the player and what they hold, and nobody else.
+func _check_layers() -> void:
+	_player.equipment.wear("weapon", "rune_shotgun")
+	await _frames(3)
+	var beam := _light._light
+	var astray: PackedStringArray = []
+	for node in _player._model.find_children("*", "GeometryInstance3D", true, false):
+		if not node is Label3D and (node as GeometryInstance3D).layers != CharacterModel.PLAYER_LAYER:
+			astray.append(node.name)
+	_check(astray.is_empty() and _player._model.find_child("GunModel", true, false) != null, "the player and their gun are on their own layer %s" % astray)
+	for mask: int in [beam.light_cull_mask, beam.shadow_caster_mask]:
+		_check(mask & CharacterModel.PLAYER_LAYER == 0 and mask & CharacterModel.RENDER_LAYER != 0, "the beam misses the player but not other people")
+	_check(_light._spill.visible and _light._spill.light_cull_mask == CharacterModel.PLAYER_LAYER, "the spill lights only the player")
+	# Raised, the beam meets what the gun's pointed at.
+	_player.gun._up_left = 5.0
+	for i in 60:
+		_light._process(0.05)
+	var to: Vector3 = (_player.gun.aim_point() - beam.global_position).normalized()
+	_check(to.dot(-beam.global_basis.z) > 0.999, "the beam goes where a raised gun points")
+	_player.gun._up_left = 0.0
+	_player.equipment.wear("weapon", "")
 
 
 func _take_shots() -> void:

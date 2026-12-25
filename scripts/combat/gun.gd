@@ -218,7 +218,7 @@ func _physics_process(delta: float) -> void:
 	if _arms:
 		_arms.hold = move_toward(_arms.hold, 1.0 if ready_to_fire else 0.0, delta / 0.15)
 		_arms.raise = _raise if not is_reloading() else maxf(_raise, 0.55)
-		_arms.aim = _aim_point() - _shoulder()
+		_arms.aim = aim_point() - _shoulder()
 		_arms.reloading = reload_progress() if is_reloading() else -1.0
 		_left_hand.influence = _arms.hold * (1.0 if float(_def["stock"]) > 0.0 else _arms.raise)
 		_left_hand.active = _left_hand.influence > 0.0
@@ -280,7 +280,7 @@ func _work_pump() -> void:
 ## the shoulder to whatever's under the middle of the screen.
 func _sight(off: float) -> Array[Vector3]:
 	var from := _shoulder()
-	var way := (_aim_point() - from).normalized()
+	var way := (aim_point() - from).normalized()
 	if off > 0.0:
 		var side := way.cross(Vector3.UP).normalized()
 		var lean := deg_to_rad(off) * sqrt(randf())
@@ -294,7 +294,7 @@ func _shoulder() -> Vector3:
 
 ## What the middle of the screen is on, ignoring anything between the camera
 ## and the survivor.
-func _aim_point() -> Vector3:
+func aim_point() -> Vector3:
 	var look := -_camera.global_basis.z
 	var eye := _camera.global_position
 	var abreast := maxf((_shoulder() - eye).dot(look), 0.0) + 0.3

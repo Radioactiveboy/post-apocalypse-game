@@ -213,7 +213,7 @@ func _budget_lights() -> void:
 	if level == null:
 		return
 	var all_layers := 0xFFFFFFFF
-	var no_characters := all_layers & ~CharacterModel.RENDER_LAYER
+	var no_characters := all_layers & ~(CharacterModel.RENDER_LAYER | CharacterModel.PLAYER_LAYER)
 	# Where something tall shades the whole level (group "atmo_sun_blocker",
 	# e.g. the megablock's tower), people stand in its shadow anyway, so
 	# drawing them into the sun's shadow maps is wasted work.
