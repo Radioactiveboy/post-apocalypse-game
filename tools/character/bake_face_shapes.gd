@@ -4,8 +4,12 @@ extends SceneTree
 ## wardrobe.glb's meshes as Godot imported them (matched by rest position),
 ## along with the body vertices each wardrobe item hides (wardrobe_hides.json).
 ## godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
+##
+## With "add" after the folder it leaves what's baked alone and only adds the
+## items in gymwear.glb (from extract_faces.py --wardrobe gymwear.json).
 
 const MODELS: Array[String] = ["res://assets/characters/player.glb", "res://assets/characters/wardrobe.glb"]
+const ADDED := "res://assets/characters/gymwear.glb"
 const WARDROBE_BODY := "survivor_npcbody"
 const OUT := "res://assets/characters/face_shapes.res"
 ## Deltas below this (metres) are dropped.
@@ -23,10 +27,13 @@ func _init() -> void:
 	var data := {}
 	var body_users := {}
 	var nodes: Array[Node] = []
-	for model in MODELS:
+	var adding := "add" in args
+	for model: String in ([MODELS[1], ADDED] if adding else MODELS):
 		if ResourceLoader.exists(model):
 			for node in (load(model) as PackedScene).instantiate().find_children("*", "MeshInstance3D", true, false):
 				if model == MODELS[0] and str(node.name) in SKIP:
+					continue
+				if adding and model == MODELS[1] and str(node.name) != WARDROBE_BODY:
 					continue
 				# The wardrobe body goes first: its items are keyed to it.
 				if str(node.name) == WARDROBE_BODY:
@@ -64,6 +71,9 @@ func _init() -> void:
 				users[matched[i]].append(i)
 			if mi.name == WARDROBE_BODY and s == 0:
 				body_users = users
+				if adding:
+					surfaces.clear()
+					break
 			if entry.has("ref") and str(mi.name).begins_with("survivor_") and not body_users.is_empty() and mi.owner != null and _from_wardrobe(mi):
 				var ref_src := blob.slice(int(entry["ref"]["idx"]), int(entry["ref"]["idx"]) + int(entry["count"]) * 12).to_int32_array()
 				var ref_w := blob.slice(int(entry["ref"]["w"]), int(entry["ref"]["w"]) + int(entry["count"]) * 12).to_float32_array()
@@ -95,9 +105,10 @@ func _init() -> void:
 				if out_idx.size() > 0:
 					shapes[shape] = [out_idx, out_d]
 			surfaces.append(shapes)
-		data[str(mi.name)] = surfaces
-	var res := FaceShapes.new()
-	res.meshes = data
+		if not (adding and mi.name == WARDROBE_BODY):
+			data[str(mi.name)] = surfaces
+	var res := (load(OUT) as FaceShapes) if adding else FaceShapes.new()
+	res.meshes.merge(data, true)
 	var hides_path := dir.path_join("wardrobe_hides.json")
 	if FileAccess.file_exists(hides_path):
 		var hides: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hides_path))
@@ -154,4 +165,4 @@ func _nearest(grid: Dictionary, points: PackedVector3Array, p: Vector3) -> int:
 
 
 func _from_wardrobe(node: Node) -> bool:
-	return node.owner.scene_file_path.ends_with("wardrobe.glb") or str(node.owner.name) == "wardrobe"
+	return node.owner.scene_file_path.get_file() in ["wardrobe.glb", "gymwear.glb"] or str(node.owner.name) in ["wardrobe", "gymwear"]

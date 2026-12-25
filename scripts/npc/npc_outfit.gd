@@ -9,15 +9,17 @@ extends RefCounted
 ## An outfit is an Array of item names, at most one per slot (see ITEMS).
 
 const WARDROBE_PATH := "res://assets/characters/wardrobe.glb"
+## Gym kit and head coverings, on the same rig (tools/character/gymwear.py).
+const GYMWEAR_PATH := "res://assets/characters/gymwear.glb"
 const BODY := "npcbody"
 const PREFIX := "survivor_"
 ## Wardrobe items by slot. "full" covers top and legs.
 const ITEMS := {
-	"top": ["toigo_fisherman_sweater", "toigo_basic_tucked_t-shirt", "rehmanpolanski_viking_tunic"],
-	"legs": ["cortu_cargo_pants", "toigo_wool_pants", "rehmanpolanski_viking_pants"],
+	"top": ["toigo_fisherman_sweater", "toigo_basic_tucked_t-shirt", "rehmanpolanski_viking_tunic", "gym_singlet", "gym_stringer", "gym_tee", "sweatshirt", "cutoff_sweatshirt"],
+	"legs": ["cortu_cargo_pants", "toigo_wool_pants", "rehmanpolanski_viking_pants", "joggers", "gym_trunks"],
 	"full": ["male_casualsuit01", "male_casualsuit03", "male_casualsuit05", "male_worksuit01", "toigo_male_suit_3", "donitz_monk_robe"],
-	"feet": ["rehmanpolanski_viking_boots", "toigo_ankle_boots_male", "shoes02", "shoes03"],
-	"head": ["jujube_newsboy_cap", "aethelraed_unraed_cloche_hat", "culturalibre_motorcycle_helmet", "fedora01", "donitz_monk_robe_hood"],
+	"feet": ["rehmanpolanski_viking_boots", "toigo_ankle_boots_male", "shoes02", "shoes03", "trainers"],
+	"head": ["jujube_newsboy_cap", "aethelraed_unraed_cloche_hat", "culturalibre_motorcycle_helmet", "fedora01", "donitz_monk_robe_hood", "ball_cap", "balaclava", "ski_mask", "scrap_helm"],
 	"neck": ["donitz_monk_robe_hood_down"],
 	"face": ["joepal_medical_mouth_protection"],
 	"beard": ["wdg_scruffy_beard", "rehmanpolanski_beard_viking", "rehmanpolanski_moustache_viking"],
@@ -99,13 +101,18 @@ static func _load() -> bool:
 	if scene == null:
 		push_warning("NpcOutfit: no wardrobe at " + WARDROBE_PATH)
 		return false
-	var root := scene.instantiate()
-	for node in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		var item := str(mi.name).trim_prefix(PREFIX)
-		_meshes[item] = mi.mesh
-		_skins[item] = mi.skin
-	root.free()
+	for path: String in [WARDROBE_PATH, GYMWEAR_PATH]:
+		scene = load(path) as PackedScene
+		if scene == null:
+			push_warning("NpcOutfit: nothing at " + path)
+			continue
+		var root := scene.instantiate()
+		for node in root.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			var item := str(mi.name).trim_prefix(PREFIX)
+			_meshes[item] = mi.mesh
+			_skins[item] = mi.skin
+		root.free()
 	for item: String in TRIMMED:
 		var whole: String = TRIMMED[item][0]
 		_meshes[item] = _trim(_meshes[whole] as ArrayMesh, TRIMMED[item][1])

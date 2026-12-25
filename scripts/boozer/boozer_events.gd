@@ -35,7 +35,7 @@ const COLLECTOR := {
 	"id": "boozer_collector", "name": "Rusk", "role": "Kings' collector", "dialogue": "boozer_collector", "idle": "Idle_Tough", "faction": "kronos_kings",
 	"examine": "A Kronos King with a ledger. The ledger looks tiny in his hand. He's licking a pencil.",
 	"face": {"seed": 7820, "race": "caucasian", "age": 0.42, "skin": "face_tattoos"},
-	"look": {"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots"], "hair": Color(0.3, 0.28, 0.26), "bald": true, "height": 1.1, "build": 1.3, "gear": [["pauldron", Color(0.8, 0.12, 0.1)]]},
+	"look": {"outfit": ["sweatshirt", "joggers", "trainers"], "prints": {"sweatshirt": "stripes", "joggers": "stripes"}, "top": Color(0.6, 0.09, 0.075), "legs": Color(0.6, 0.09, 0.075), "hair": Color(0.3, 0.28, 0.26), "bald": true, "height": 1.1, "build": 1.3, "gear": [["headband", Color(1.0, 0.96, 0.88)]]},
 	"voice": {"pitch": 84.0, "vowels": "aou", "rasp": 0.5, "rate": 0.85},
 }
 

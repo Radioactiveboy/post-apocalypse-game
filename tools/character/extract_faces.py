@@ -80,9 +80,13 @@ for name, over in [("race-african", {"race": {"african": 1.0, "asian": 0.0, "cau
 body = build()
 if WARDROBE:
     from bl_ext.user_default.mpfb.services.humanservice import HumanService as HS
-    for item in WARDROBE:
-        path = AssetService.find_asset_absolute_path(f"{item}/{item}.mhclo", "clothes")
+    for item, spec in WARDROBE.items():
+        asset = spec.get("asset", item)  # several items can be cut from one asset
+        path = AssetService.find_asset_absolute_path(f"{asset}/{asset}.mhclo", "clothes")
         HS.add_mhclo_asset(path, body, asset_type="Clothes", subdiv_levels=0, material_type="MAKESKIN")
+        if asset != item:
+            made = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.split(".", 1)[-1] == asset)
+            made.name = made.name.split(".", 1)[0] + "." + item
         print("fitted", item)
 pos = mixed(body)
 z = pos[:, 2]
