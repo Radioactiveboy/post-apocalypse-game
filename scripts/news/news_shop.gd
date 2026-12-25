@@ -566,7 +566,7 @@ func _build_signs() -> void:
 	_neon("号外", Vector3(-1.0, 7.4, -0.25), 1.25, Color(1.0, 0.24, 0.12))
 	_lantern(Vector3(-2.35, 3.36, -0.78), "新聞", Color(0.7, 0.33, 0.11))
 	# This one doesn't light.
-	_lantern(Vector3(2.35, 3.3, -0.78), "新聞", Color(0.11, 0.08, 0.05))
+	_lantern(Vector3(2.35, 3.36, -0.78), "新聞", Color(0.11, 0.08, 0.05))
 	# Over the counter: two Kin a copy, no reading standing up, news bought,
 	# and back numbers kept.
 	var batch := MeshBatch.new()
