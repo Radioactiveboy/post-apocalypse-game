@@ -240,7 +240,16 @@ month: right now, the Kronos Kings.
   machines through three settling tanks, or siphoned off Morami's Dispensary
   Main 2 by way of a stopcock in his back room. An eel called Unagi does the
   second tank *(placeholder)*.
-- On the west side is a branch of **RuneTech**, one of nine hundred
+- On the west side, between Dagbore's Employment Centre and RuneTech, is the
+  **Kawaraban** ("tile print"), a newspaper shop in a burnt-out print shop.
+  The old shop printed forms and ration slips until one night it printed
+  something it shouldn't have, and burned; the two might not be connected.
+  **Fude** ("brush") got one press of four out of the fire, calls it Granny,
+  and prints the *Daily Tile* on it: a new edition every morning, two Kin.
+  Its serial comes under the shutter at night, in pencil, always damp, and
+  nobody knows who writes it. Fude won't print whose main Nigori Mizu is on,
+  nor what really became of Crew 41 *(all placeholder)*.
+- Next door to it is a branch of **RuneTech**, one of nine hundred
   *(placeholder)*: a middling corporation that sells protection by the unit.
   Its goods are named after runes because a focus group felt safer. Magnus
   Thole is the Branch Associate, and has been at three others that didn't have

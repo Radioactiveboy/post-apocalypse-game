@@ -20,7 +20,8 @@ extends RefCounted
 ## "tool" marks something that's used without being used up, and "fits"
 ## something that goes into another item (its id); Player.use_slot() handles
 ## both. "opens" marks something with something else inside
-## (AtriumEvents.open_package). "box" is how many come in a box, for things
+## (AtriumEvents.open_package), and "read" something to read (NewsReader),
+## which isn't used up either. "box" is how many come in a box, for things
 ## traders only sell by the box: about a magazine's worth of ammunition.
 
 const DEFS := {
@@ -63,6 +64,8 @@ const DEFS := {
 	"recycled_water": {"name": "Cloudy water", "drink": 30.0, "foul": 0.25, "color": Color(0.42, 0.4, 0.2), "weight": 0.5, "value": 1, "stack": 5, "short": "Cloudy", "description": "Recycled water in a bottle that's been several other bottles. Things turn over in it, slowly. The label says 再生, reborn, which is one word for it."},
 	"siphoned_water": {"name": "Siphoned water", "drink": 40.0, "foul": 0.08, "color": Color(0.4, 0.62, 0.6), "weight": 0.5, "value": 2, "stack": 5, "short": "Siphon", "description": "Drawn off somebody else's main through a rubber hose, and it tastes of both. Nearly clear, if you're quick."},
 	"water_jug": {"name": "Big water jug", "drink": 100.0, "foul": 0.08, "color": Color(0.3, 0.5, 0.6), "weight": 4.0, "value": 4, "stack": 2, "short": "Jug", "description": "Four litres off the siphon in a blue plastic jug with a rope handle. Drink it all at once or don't start."},
+	# From the Kawaraban (NewsShop). Reading one doesn't use it up (NewsReader).
+	"newspaper": {"name": "The Daily Tile", "read": true, "color": Color(0.78, 0.73, 0.6), "weight": 0.1, "value": 2, "stack": 14, "short": "Paper", "description": "One big sheet, folded twice and still damp, with a woodcut on the front and somebody's thumb down the side. 瓦版, it says: tile print. Use it to read it."},
 	"bandage_roll": {"name": "Bandage roll", "heal": 15.0, "color": Color(0.85, 0.82, 0.72), "weight": 0.1, "value": 5, "stack": 5, "short": "Band", "description": "A roll of grey gauze, sealed in waxed paper. Probably clean."},
 	"wrist_chrono": {"name": "Wrist chrono", "color": Color(0.75, 0.62, 0.35), "weight": 0.1, "value": 28, "stack": 1, "short": "Chrono", "description": "A wind-up chrono on a cracked leather strap, brass gone green at the edges. Still keeps shift time."},
 	"data_slate": {"name": "Cracked data-slate", "color": Color(0.3, 0.45, 0.4), "weight": 0.6, "value": 12, "stack": 1, "short": "Slate", "description": "A hand-held slate with a spidered screen. It still boots, to a lock screen in someone else's name."},
@@ -136,7 +139,7 @@ static func display_name(id: String) -> String:
 
 static func is_usable(id: String) -> bool:
 	var def: Dictionary = DEFS.get(id, {})
-	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim") or def.has("tool") or def.has("fits") or def.has("boost") or def.has("opens")
+	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim") or def.has("tool") or def.has("fits") or def.has("boost") or def.has("opens") or def.has("read")
 
 
 static func weight(id: String) -> float:

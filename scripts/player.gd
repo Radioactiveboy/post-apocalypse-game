@@ -732,6 +732,9 @@ func use_slot(index: int) -> void:
 	var id: String = inventory.get_slot(index).get("id", "")
 	if id == "" or stats.dead or not Items.is_usable(id):
 		return
+	if Items.DEFS[id].has("read"):
+		NewsReader.open_for(self)
+		return
 	if Items.DEFS[id].has("tool"):
 		flashlight.toggle()
 		return

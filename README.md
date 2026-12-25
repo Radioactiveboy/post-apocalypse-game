@@ -495,6 +495,39 @@ Numbers and how it all fits together are in [docs/weapons.md](docs/weapons.md#gu
 
     godot --headless --fixed-fps 60 --path . --script res://tools/runetech/check.gd      # or with only= or shots=, see the script
 
+## Kawaraban
+
+瓦版, "tile print", a newspaper shop in the burnt-out print shop between
+Dagbore's Employment Centre and RuneTech (`scripts/news/news_shop.gd`,
+`NewsShop`). Fude sells the *Daily Tile* for two Kin, with cans of kaff and
+ration bars, and buys scrap metal to melt into type (`Traders`, "news").
+
+There's **a new edition every morning** when curfew lifts (`NewsDesk`). It
+leads with the biggest thing that's happened since the last: what you've done
+(the Karma ledger), how the stories you're in have moved on (dialogue flags)
+and what's gone on in the atrium (`AtriumEvents`). It never knows it was you.
+With nothing to report it runs the usual, and every copy has notices for work
+you've not found yet, a verse, corrections and the next part of a serial.
+
+- Use a paper from your pack to read it (`NewsReader`). A and D turn to the
+  back numbers you've bought.
+- The board outside (`NewsBoard`) has today's front page on it for nothing.
+- Tell Fude something nobody else knows and you're paid for it, and it's in
+  tomorrow's. What Fude says is in `news_lines.gd`.
+- At curfew the shutter comes down, but you can hear the press (`NewsPress`)
+  running behind it.
+
+**To put something in the paper**, add it to `scripts/news/news_stories.gd`: a
+story under the exact words a deed has in the ledger, under a flag or under an
+event's id, or a notice. Then check that it fits the page:
+
+    godot --headless --path . --script res://tools/news/check.gd -- only=fit      # or with nothing, or shots=, see the script
+
+The woodcuts, front pages and signs are drawn by `tools/news/paper_art.py` and
+the sounds by `tools/audio/news_sounds.py`. The fonts (SIL Open Font License,
+see `assets/news/fonts/`) are cut down to the characters used, so run
+`tools/news/fonts.py` after writing new Japanese in `scripts/news/`.
+
 ## Nigori Mizu
 
 濁り水, "cloudy water", between the Pawn Brokers and the Baseline Boozer
