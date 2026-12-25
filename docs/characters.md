@@ -33,7 +33,12 @@ every character on this skeleton shares:
 | Walk | 35_01 | walking (1.26 m/s at 1x) |
 | Jog | 16_45 | running slower than 5.4 m/s, such as the thug (4.02 m/s at 1x) |
 | Run | 143_01 | sprinting (6.79 m/s at 1x) |
+| Walk_Left/Right/Back, Jog_Left/Right/Back | 100STYLE Neutral_SW, BW, SR, BR | stepping sideways and backwards (0.5-0.75 and 1.3-1.5 m/s at 1x) |
+| Turn_Left, Turn_Right | 100STYLE Neutral_TR1 | stepping round on the spot |
 | Walk_Casual, Idle_Talk, Idle_Tough, Idle_Hands_On_Hips, Idle_Check_Watch, Idle_Smoke | 104_19, 18_08, 137_41, 80_28 | NPCs (see docs/npcs.md) |
+
+The 100STYLE takes are by Ian Mason, CC BY 4.0: keep them credited in
+`scripts/menu/credits_panel.gd`.
 
 The rest are hand-animated clips from Quaternius' Universal Animation Library
 (CC0), retargeted by `tools/character/retarget.py` and stored in `player.glb`
@@ -67,12 +72,18 @@ crouch idle shows up as `Crouch`.
 `scripts/character/character_model.gd` plays everything through an
 AnimationTree it builds in code (the AnimationPlayer only holds the clips):
 
-- Walk, jog and run sit on a 1D blend space by the ground speed each was
-  captured at, with cyclic sync (`SYNC_MODE_CYCLIC_MUTABLE`), so they stay on
+- Strides sit on a 2D blend space (`STRIDES`) by the way each goes against
+  where the character faces and the ground speed it was captured at: walk,
+  jog and run ahead, walk and jog to the sides and back. `CharacterModel`
+  works the direction out from its body's velocity, so callers only pass a
+  speed to `update_locomotion()` and face the model where it should look.
+  They blend with cyclic sync (`SYNC_MODE_CYCLIC_MUTABLE`), so they stay on
   the same foot while blending and the stride changes gradually with speed
   instead of switching clips. Outside the blend's range (slower than a walk,
   faster than a run) playback is scaled to the speed (0.7x-2x) so the feet
   don't skate.
+- Turning on the spot steps round (`Turn_Left`, `Turn_Right`) as fast as the
+  body turns.
 - Standing blends into the stride over the first 0.9 m/s, so starting and
   stopping ease in and out. NPCs crossfade between ways of standing.
 - Actions (punches, hits, death, jumps, NPC tasks) play in three slots that
@@ -86,8 +97,11 @@ the animation, for every character within 18 m of the camera:
 - Foot IK (`foot_planter.gd` + `TwoBoneIK3D`): a ray finds the floor under
   each foot; the hips drop as far as the lower foot needs and each leg bends
   to put its foot on steps and rubble (up to 40 cm up, 35 cm down). On a flat
-  floor the feet stay exactly where the animation has them. Off in the air
-  and once dead.
+  floor the feet stay at the height the animation has them. A foot that
+  carries weight is also held to its spot while the body moves over it, which
+  takes up the last of any sliding. Off in the air and once dead.
+- Momentum (`momentum_lean.gd`): the back leans into setting off and against
+  stopping.
 - Head tracking (`LookAtModifier3D` on neck and head): the player's head
   follows the camera, NPCs look at the player within 5 m (always while
   talking), and the thug watches the player once he's after them. The turn
