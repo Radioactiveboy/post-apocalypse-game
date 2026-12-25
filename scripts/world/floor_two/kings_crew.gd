@@ -38,8 +38,6 @@ const STILL := "kings_two_still"
 const STAIR := "kings_two_stair"
 const LANDING := "kings_two_landing"
 
-const KING_OUTFIT: Array = ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves"]
-const REP_OUTFIT: Array = ["toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "toigo_ankle_boots_male", "learning_mma_fighting_gloves"]
 const JUNKIE_OUTFITS: Array = [
 	["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
 	["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes02"],
@@ -312,15 +310,13 @@ func _guard(entry: Array, frame: Transform3D) -> KingsSentry:
 		guard.make_rep()
 	var seeded: int = entry[5]
 	var tall := 1.06 + 0.012 * (seeded % 7)
-	guard.look = {
-		"outfit": KING_OUTFIT if entry[4] else REP_OUTFIT,
-		"top": Color(1.0, 1.0, 1.0) if entry[4] else [Color(0.5, 0.12, 0.1), Color(0.28, 0.28, 0.28)][seeded % 2],
-		"hair": [Color(0.3, 0.27, 0.25), Color(0.1, 0.09, 0.08), Color(0.5, 0.35, 0.2)][seeded % 3], "bald": seeded % 4 == 0,
-		"wraps": Color(0.8, 0.25, 0.2),
+	var body := {
 		"height": tall if entry[4] else tall - 0.05, "build": 1.24 + 0.02 * (seeded % 6) if entry[4] else 1.14,
-		"gear": [["pauldron", BrutalistKit.KINGS_RED]] if entry[4] else [["headband", BrutalistKit.KINGS_RED]],
 		"face": NpcCast.face_for({"seed": seeded, "race": ["caucasian", "african", "asian"][seeded % 3], "age": 0.25 + 0.05 * (seeded % 5)}),
 	}
+	# Counted along, so nobody matches the man next to him.
+	var k := guards.size()
+	guard.look = KingsLook.guard(k, body) if entry[4] else KingsLook.gym(k, body)
 	guard.voice = {"pitch": 76.0 + seeded % 23, "vowels": ["aou", "aoe"][seeded % 2], "rasp": 0.45, "rate": 0.9}
 	guard.lines.assign(GUARD_LINES[entry[0]])
 	guard.examine = "One of the Kings' own, taped, strapped and about twice as wide as he needs to be."
@@ -446,10 +442,7 @@ func _add_off_shift() -> void:
 		var k := people.size()
 		_person({
 			"id": "kings_off_%d" % k, "name": "King", "role": "Kronos King", "idle": ["Idle_Tough", "Idle_Smoke", "Idle_Arms_Crossed"][k % 3], "seat": entry[2],
-			"look": {
-				"outfit": KING_OUTFIT.slice(0, 3) if k % 2 == 0 else REP_OUTFIT.slice(0, 3), "top": Color(0.55, 0.14, 0.1) if k % 2 else Color.WHITE, "bald": k % 3 == 0,
-				"height": 1.02 + 0.015 * (k % 5), "build": 1.12 + 0.03 * (k % 5), "gear": [["headband", BrutalistKit.KINGS_RED]] if k % 3 else [],
-			},
+			"look": KingsLook.gym(k, {"height": 1.02 + 0.015 * (k % 5), "build": 1.12 + 0.03 * (k % 5)}, false),
 			"face": {"seed": 6700 + k * 11, "age": 0.25 + 0.06 * (k % 6)}, "voice": {"pitch": 82.0 + k * 3.0, "vowels": "aoe", "rasp": 0.45, "rate": 1.0},
 			"examine": "A King off shift. He's got the look of a man waiting for his arms to be useful again.", "lines": chat,
 		}, entry[0], entry[1])
@@ -475,7 +468,8 @@ func _add_junkies() -> void:
 		var sleeper := _person({
 			"id": "floor_two_down_%d" % k, "role": "Crashed King" if is_king else "Kronos junkie", "faction": FACTION if is_king else "heights_dwellers",
 			"look": {
-				"outfit": REP_OUTFIT.slice(0, 3) if is_king else JUNKIE_OUTFITS[k % JUNKIE_OUTFITS.size()], "skin": Color(0.86, 0.9, 0.96),
+				"outfit": ["gym_singlet" if k % 2 else "gym_stringer", "joggers", "trainers"] if is_king else JUNKIE_OUTFITS[k % JUNKIE_OUTFITS.size()], "skin": Color(0.86, 0.9, 0.96),
+				"top": KingsLook.RED if is_king else Color.WHITE, "legs": KingsLook.CHARCOAL if is_king else Color.WHITE,
 				"height": 1.05 if is_king else 0.97, "build": 1.22 if is_king else 0.84,
 			},
 			"face": {"seed": 6900 + k * 5, "age": 0.3},

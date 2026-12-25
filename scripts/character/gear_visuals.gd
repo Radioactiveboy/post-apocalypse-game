@@ -300,6 +300,7 @@ func _attach(slot: String, visual: Node3D) -> void:
 	if visual is MeshInstance3D and (visual as MeshInstance3D).skin:
 		# Skinned: it moves with the whole back, not one bone.
 		_skeleton.add_child(visual)
+		(visual as MeshInstance3D).skeleton = visual.get_path_to(_skeleton)
 		return
 	var bone := -1
 	if _skeleton:
