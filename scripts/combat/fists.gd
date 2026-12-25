@@ -96,6 +96,9 @@ var hit_radius := HIT_RADIUS
 var held_reach := 0.0
 ## The combos to pick from: COMBOS, or somebody's own.
 var combos: Array[Array] = COMBOS
+## Whoever this is stands their own way with a weapon in hand (the player:
+## WeaponArms and PlayerMoves), so the bare-handed guard is left out of it.
+var weapon_stances := false
 ## Added to the body's velocity by its owner: the step in on something low.
 var lunge := Vector3.ZERO
 
@@ -155,6 +158,7 @@ func arm(weapon_id: String) -> void:
 	if weapon_id == weapon:
 		return
 	cancel()
+	_wary_left = 0.0
 	weapon = weapon_id
 	if weapon == "":
 		_moves = MOVES
@@ -234,7 +238,7 @@ func put_up() -> void:
 func cancel() -> void:
 	if _reacher:
 		_reacher.stop()
-	if _stats and not _stats.dead:
+	if _move != "":
 		put_up()
 	_mark = null
 	_move = ""
@@ -248,7 +252,7 @@ func _physics_process(delta: float) -> void:
 	if _body == null:
 		return
 	_wary_left -= delta
-	_model.fighting = (wary or _wary_left > 0.0 or _move != "") and not _stats.dead and not _holds_gun()
+	_model.fighting = (wary or _wary_left > 0.0 or _move != "") and not _stats.dead and not _holds_gun() and not (weapon_stances and weapon != "")
 	if _buffered > 0.0:
 		_buffered -= delta
 	if _move == "":

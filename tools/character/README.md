@@ -51,7 +51,7 @@ mixed into a copy of the head meshes at spawn (`scripts/npc/npc_face.gd`).
 ```sh
 /tmp/bpyvenv/bin/python extract_faces.py -- /tmp/faceshapes/   # sparse deltas, glTF coordinates
 godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
-python3 npc_skins.py ../../assets/characters/skins             # weathered 1K skins
+python3 npc_skins.py ../../assets/characters/skins             # weathered 1.5K skins
 ```
 
 - `extract_faces.py`: rebuilds the survivor (from `survivor.json`), loads each
@@ -62,6 +62,9 @@ python3 npc_skins.py ../../assets/characters/skins             # weathered 1K sk
 - `bake_face_shapes.gd`: matches those vertices to player.glb's imported
   meshes by rest position and saves `assets/characters/face_shapes.res`.
   Re-run both after rebuilding player.glb.
+- The whole-body shapes (`BODIES`) are made here too: see docs/characters.md.
+- `skin_maps.py`: pores, muscle, creases, sweat and scars for every skin. Needs
+  `skins02_cc0.zip` and scipy: `/tmp/bpyvenv/bin/python skin_maps.py ../../assets/characters/skins`.
 - `npc_skins.py`: MakeHuman's young/middle-aged/old African, Asian and
   Caucasian male skins plus bearded and tattooed ones, with the survivor's
   grime, evened out in tone (CC0 packs).
@@ -146,6 +149,17 @@ downloaded from https://github.com/una-dinosauria/cmu-mocap.
 
 `CharacterModel` loads motion.glb for every character; its `Idle`, `Walk`,
 `Jog` and `Run` replace the model's own.
+
+## The player's own moves (motion capture)
+
+```sh
+/tmp/bpyvenv/bin/python player_moves.py -- ../../assets/characters/player.glb TAKES_DIR ../../assets/characters/player_moves.glb
+```
+
+Crouching, aiming, jumping, landing and rolling, from CMU and 100STYLE takes
+(downloaded as above). It prints how fast each step goes over the ground, which
+goes in `PlayerMoves`. To see or measure them on the real player, with every
+weapon, use `player_stage.gd` (its comments say how).
 
 ## NPC-only poses
 

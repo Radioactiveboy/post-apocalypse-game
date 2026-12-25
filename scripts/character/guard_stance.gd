@@ -93,7 +93,7 @@ static func build(model: CharacterModel) -> GuardStance:
 
 ## Every physics frame, with how fast they cross the ground.
 func drive(speed: float, delta: float) -> void:
-	var up := _model.fighting and not _model.crouched
+	var up := _model.fighting and not _model.crouched and not _model.in_stance()
 	_amount = move_toward(_amount, 1.0 if up else 0.0, delta / FADE)
 	if _amount <= 0.0:
 		if _legs > 0.0:

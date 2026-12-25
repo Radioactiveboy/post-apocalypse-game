@@ -159,8 +159,10 @@ var _crouch := 0.0
 ## On guard: fists up, side-on, moving in guard steps. Needs enable_guard().
 var fighting := false
 var _guard: GuardStance
-## The node of the blend tree that feeds "top" when no action plays; a stance
-## blended over all of locomotion takes this one in and puts its own here.
+## Ways of standing and stepping added with add_stance().
+var _stances: Array[LocoStance] = []
+## The node locomotion comes out of, into the first input of "top". A stance
+## blended over all of it takes this one in and puts its own here.
 var _loco_out := "move"
 
 
@@ -210,6 +212,7 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 	_drive_crouch(horizontal_speed)
 	if _guard:
 		_guard.drive(horizontal_speed, get_physics_process_delta_time())
+	_drive_stances()
 	if (ACTION_NAMES.has(_current) or _finishing.has(_current)) and not is_action_done():
 		return  # Let a punch (or other one-shot) finish.
 	var state := _pick_state(horizontal_speed, on_floor, run_speed, vertical_speed)
@@ -323,6 +326,35 @@ func shows_crouch() -> bool:
 	return can_crouch and crouched and _current == LOCO
 
 
+## Blends another way of standing and stepping about over the ordinary one
+## (and over any added before). Only once the model's loaded. False if it
+## hasn't the clips.
+func add_stance(stance: LocoStance) -> bool:
+	if _tree == null:
+		return false
+	_tree_root.disconnect_node("top", 0)
+	var out := stance.build(_tree, _tree_root, _anim, _loco_out)
+	if out != "":
+		_loco_out = out
+		_stances.append(stance)
+	_tree_root.connect_node("top", 0, _loco_out)
+	return out != ""
+
+
+## True while one of the ways of standing from add_stance() is wanted.
+func in_stance() -> bool:
+	return _stances.any(func(stance: LocoStance) -> bool: return stance.goal > 0.0)
+
+
+func _drive_stances() -> void:
+	if _stances.is_empty():
+		return
+	var body := get_parent() as CharacterBody3D
+	var local := global_basis.orthonormalized().inverse() * (body.velocity if body else Vector3.ZERO)
+	for stance in _stances:
+		stance.drive(get_physics_process_delta_time(), Vector2(local.x, -local.z), _turn_speed)
+
+
 ## Eases down or up, and keeps the crouched steps to the speed.
 func _drive_crouch(speed: float) -> void:
 	if not can_crouch:
@@ -341,11 +373,19 @@ func _pick_state(horizontal_speed: float, on_floor: bool, _run_speed: float, ver
 		if _current not in ["jump", "air"] and vertical_speed > 0.5 and _clips.has("jump"):
 			return "jump"
 		return "air" if _clips.has("air") else _current
-	if _current in ["jump", "air"] and horizontal_speed < LAND_MAX_SPEED and _clips.has("land"):
+	# Going into a crouch, or behind a gun, cuts a landing short.
+	var landing := horizontal_speed < LAND_MAX_SPEED and not in_stance()
+	if _current in ["jump", "air"] and landing and _clips.has("land"):
 		return "land"
-	if _current == "land" and horizontal_speed < LAND_MAX_SPEED and not clip_done:
+	if _current == "land" and landing and not clip_done:
 		return "land"
 	return LOCO
+
+
+## True while an action (a swing, a roll, a jump) has the body, and not
+## standing or stepping about.
+func is_acting() -> bool:
+	return _current != LOCO
 
 
 ## True if the model has a clip for this action key (see ACTION_NAMES).
@@ -400,7 +440,7 @@ func _process(delta: float) -> void:
 	if _current != LOCO:
 		_action_time += delta * _action_speed
 	if _rig:
-		var planted := _on_floor and _current not in ["jump", "air", "death"]
+		var planted := _on_floor and _current not in ["jump", "air", "death", "roll"]
 		_rig.update(delta, planted)
 
 

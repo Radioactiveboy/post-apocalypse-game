@@ -531,7 +531,7 @@ def _closed_fist(tb, side):
 	return turns
 
 
-def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, curl=0.35, lean=0.0, arms_in=0.0, hips_scale=1.0, plant=True, fist=False):
+def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, curl=0.35, lean=0.0, arms_in=0.0, hips_scale=1.0, plant=True, sink=0.0, elbows=0.0, fist=False):
 	"""Writes `clip` onto armature `arm` as action `name`.
 
 	ground: "follow" keeps the lower foot on the floor on every frame (walks
@@ -539,7 +539,11 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 	ground). lean tilts the torso forward (+degrees). arms_in pulls the upper
 	arms towards the body by that many degrees when they hang (for an actor
 	broader than our model). plant holds the feet that carry weight still on
-	the ground (_plant). fist closes the hands.
+	the ground (_plant). fist closes the hands. sink gets them down lower than
+	the actor was: the hips drop by that many metres and the legs bend to suit. elbows bends
+	arms that hang straight by that many degrees more. ground may also be a
+	function of (how far the lower foot is off the floor, how high the hips
+	are) per frame, giving how far to lift each: jumps.
 	"""
 	take = clip.take
 	tb = arm.data.bones
@@ -596,6 +600,10 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 				lower = Matrix.Rotation(math.radians(arms_in) * down * sign, 3, "Y") @ lower
 			q = want[f"hand_{s}"].to_quaternion().slerp(lower.to_quaternion(), hand_follow)
 			want[f"hand_{s}"] = q.to_matrix()
+			if elbows:
+				bent = Matrix.Rotation(-math.radians(elbows) * down, 3, "X")
+				for part in ("lowerarm", "hand"):
+					want[f"{part}_{s}"] = bent @ want[f"{part}_{s}"]
 		if lean:
 			for n in ("spine_01", "spine_02", "spine_03", "neck_01", "head"):
 				want[n] = tilt @ want[n]
@@ -625,7 +633,9 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 		heads.append(head)
 
 	lows = np.array(lows)
-	if ground == "follow":
+	if callable(ground):
+		lift = ground(lows, np.array([p[1].z for p in poses]))
+	elif ground == "follow":
 		lift = -_smooth(np.concatenate([lows, lows, lows])[:, None], 1.5)[len(lows):2 * len(lows), 0] if clip.loop else -_smooth(lows[:, None], 1.5)[:, 0]
 	else:
 		lift = np.full(len(lows), -np.percentile(lows, 5))
@@ -640,6 +650,13 @@ def bake(arm, clip, name, ground="follow", clavicle_drop=1.0, hand_follow=0.5, c
 		for f, head in enumerate(heads):
 			for n in head:
 				head[n] = head[n] + Vector((0, 0, lift[f]))
+		if sink:
+			for f, head in enumerate(heads):
+				for s in "lr":
+					_reach(head, globs[f], s, Vector((0, 0, sink)))
+				for n in head:
+					head[n] = head[n] - Vector((0, 0, sink))
+				lift[f] -= sink
 		worst = _plant(heads, globs, velocity, clip.spin, clip.loop, size, {s: feet_rest[f"ball_{s}"] for s in "lr"})
 		print("  planted feet moved by up to %.3f m" % worst)
 		for f, (basis, _offset) in enumerate(poses):
