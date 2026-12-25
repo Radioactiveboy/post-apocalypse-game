@@ -7,8 +7,8 @@ extends Node
 ##   18:00 - 22:00  dusk: the light drains out of the shaft (darkness 0 -> 1)
 ##   21:30          the PA warns that curfew is coming
 ##   22:00          curfew: a klaxon on the PA, shops pull their shutters down
-##                  and stop trading (ShopHours), and the Kings' night crew
-##                  come out to prowl the concourses (NightProwlers)
+##                  and stop trading (ShopHours), and the thugs come
+##                  out to prowl the concourses (NightProwlers)
 ##   04:30 - 07:00  dawn: the light comes back
 ##   06:00          curfew lifts: shutters up, trade starts again, the
 ##                  prowlers slink off

@@ -53,8 +53,9 @@ static func ground() -> StandardMaterial3D:
 ## Digs a tunnel from z = 0 to z = -length under `parent`, closed at both
 ## ends. `shape` takes a distance in and returns Vector3(middle x, half
 ## width, height). The floor is flat, at y = 0, and missing over each of
-## `gaps` (from, to). Solid from inside.
-static func tunnel(parent: Node3D, length: float, shape: Callable, rng_seed: int, gaps: Array[Vector2] = []) -> Dug:
+## `gaps` (from, to). Solid from inside. With `open`, the near end's left open,
+## for something else to lead into it.
+static func tunnel(parent: Node3D, length: float, shape: Callable, rng_seed: int, gaps: Array[Vector2] = [], open := false) -> Dug:
 	var noise := FastNoiseLite.new()
 	noise.seed = rng_seed
 	noise.frequency = 0.42
@@ -81,7 +82,7 @@ static func tunnel(parent: Node3D, length: float, shape: Callable, rng_seed: int
 			for k in ARCH - 1:
 				_tri(st, rings[i][k], rings[i][k + 1], rings[i + 1][k])
 				_tri(st, rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k])
-		if start == 0:
+		if start == 0 and not open:
 			_cap(st, rings[0], 0.5, false)
 		if end == count:
 			_cap(st, rings[count], -0.5, true)

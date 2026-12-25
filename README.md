@@ -128,7 +128,7 @@ same scale as yours. It sets their health (70 + 10 a level), how hard they hit
 (65% of your bare-handed base + 5 points a level) and what knocking them out is worth
 (15 XP + 10 a level); each kind of enemy has a build on top that makes them
 frailer or tougher. Levels are fixed per enemy and don't follow yours: the
-alley thug is 2, people in the flats 1 to 4, the Kings' night crew 3 to 6,
+alley thug is 2, people in the flats 1 to 4, the curfew thugs 3 to 6 (their mates 1 to 3), pod raiders 2 to 4,
 Dozer at the sleep pods 8, Sub-Rats 1, the toll gate enforcers 15 and the Wesland officer 25 (his health and baton are
 his own). The skulls on a nameplate compare their level with yours: one for
 your level or below, two from 1 above, three from 3, four from 5 and all five
@@ -289,8 +289,8 @@ be copied into the journal.
 
 Outside stands Warden Harrow (`DagboreGuard`), a `SecurityOfficer` in Dagbore's
 own livery of `SecurityArmour`, with a `RiotShield` held up by `ShieldArm`. He
-attacks any `Thug` he can see within 11 m of his post, such as the Kings'
-night crew after curfew, and the thug fights back. Blows from in front stop on
+attacks any `Thug` he can see within 11 m of his post, such as the ones
+who come out after curfew, and the thug fights back. Blows from in front stop on
 the shield. He's as bad an idea to fight as the Wesland officers.
 
 The lines, questions, clauses and notices are all tables in `DagboreLabour`
@@ -308,8 +308,12 @@ Once you've enrolled, Rurik Vetch (`CrewBoss`) waits at the transit gate.
 `DagboreDepot`. Vetch walks you to the stores for a pick and on to the cage,
 and the cage goes down to the `MineWorkings`. The rides are `RideScreen`s,
 loading cards `AreaLoader` shows in place of its own: a live film of the
-journey in a little world of its own, cut between three shots (`CarrierRide`,
-`CageRide`, both `RideStage`s). E hurries them along.
+journey in a little world of its own, cut between three or four shots
+(`CarrierRide`, `CageRide`, both `RideStage`s). `RideStreet` is street level outside the carrier (shops,
+crowd, banners, brawl) and `RideTraffic` what flies over it. `RideSkyline` builds the
+megablocks outside (`ride_walls.gdshader` gives them their windows and dirt,
+`RideClutter` bolts on the balconies, pipes and tanks) and the works in the cavern, `CarrierCabin` the inside of
+the carrier. E hurries them along.
 
 The first shift is the quest *Forty hands* (`shaft_seven`), in `DeepShaft`:
 dig out a rockfall (`RockFall`: E to swing), shut off a burst steam main
@@ -588,7 +592,8 @@ the quest "Out of order" (`OutOfOrderQuest`). He takes the bolts off the door
 at the back (`ToiletDoor`), which loads `BoozerToilets`, an area of its own
 with two Sub-Rats in it. Kill both and tell him for 35 Kin and a drink on the
 house every visit. Dead rats stay dead if you leave halfway, and there's a
-plate over their hole after he's paid. The working tap (`WashBasin`) sobers
+plate over their hole after he's paid, until you take his next job (see
+[The Underhive](#the-underhive)). The working tap (`WashBasin`) sobers
 you up a little.
 
 What everyone says is in `BoozerLines`. The sounds are made by a script:
@@ -601,6 +606,45 @@ The Japanese on its signs and menus uses two fonts cut down to just the
 characters needed, because the engine's own font has none on the web. After
 writing new Japanese in `scripts/boozer/`, run `tools/ui/boozer_fonts.py` (its
 header says how) or the new characters won't show.
+
+## The Underhive
+
+The Underhive is everything under the hive: sewerways, old mineshafts and
+caves, all running into each other. The first section is built:
+**Sewerway B-417**, a storm main under Happy Heights (`Sewers`,
+`scripts/underhive/`), and it's why there are Sub-Rats in the block. The way
+in is the hole in the Baseline Boozer's toilets: down it while it's open, or
+ask Goro about his plate once he's paid you for the toilets.
+
+The quest is "Below the Baseline" (`BelowBaselineQuest`):
+
+1. Climb down. The main is full to the brim, so its steps are chained off.
+2. Turn two sluice wheels (`SluiceWheel`, three turns each), one in the
+   filter hall over the west bridge and one in the pump room over the east.
+   Each lets out half the water, and there are two Sub-Rats in each room.
+3. Go down the steps, along the bottom and through the culvert to the nest,
+   where an old mineshaft has broken in. Kill the Brood Mother (a `SubRat`
+   with `bulk`, `build` and `title` set).
+4. Tell Goro, for 60 Kin.
+
+Nezu, the last of the flushers, lives in a valve room off the near walkway and
+explains it all (`SewerLines`). There are four things to search, two of them
+locked, and more numbered doors, all shut. Past the nest is a shaft and door
+B-0000420: that's where the next section starts.
+
+What you've done is in `Sewers.state` and the `sewers_` flags, and is saved.
+The brickwork, lamps, water and glowcaps come from `SewerKit`, which should do
+for any more sewers. The web's renderer lights a mesh with eight lamps at most,
+so the side rooms are on a layer of their own (`_part_the_lights()`).
+
+The textures and sounds are made by scripts, and a third plays the whole thing
+through on foot:
+
+```sh
+python3 tools/underhive/textures.py
+python3 tools/audio/sewer_sounds.py
+godot --headless --fixed-fps 60 --path . --script res://tools/underhive/check.gd
+```
 
 ## Character menu
 
@@ -682,6 +726,22 @@ sweater, trousers, hand wraps and boots recolour yours to match
 (`scripts/character/gear_visuals.gd`). Items are defined in
 `scripts/survival/items.gd`; their icons are rendered in Blender by
 `tools/ui/item_icons/`.
+
+### Protection
+
+Clothes take a share off what hits you, by the kind of blow: blunt (fists,
+pipes, falling things), blades, bites (Sub-Rats) and bullets. Everything worn
+adds up, to at most 70% of any kind, and the Equipment tab shows the totals.
+Heavy things make sprinting and jumping cost more stamina. Silas Grue sells a
+miner's helmet, a quilted jacket, rigger's gloves and plated trousers (which
+the rats hate).
+
+An item carries it as data in `items.gd`: `"protect": {"blunt": 0.12, "bite":
+0.08}` and `"bulk": 0.03`. The kind of a blow comes from whoever dealt it: an
+attacker's `attack_kind()` if it has one, else the weapon in its hand
+(`scripts/combat/armour.gd`). Only the player's clothes count; enemies'
+health already allows for theirs. Check it with
+`godot --headless --path . --script res://tools/combat/armour_check.gd`.
 
 ## Shops and Kin
 
@@ -769,13 +829,24 @@ it, though never the last one. The drifters, with no hab to go to, pay Crake
 and climb into a drawer at the sleep pods for the night, and Rook sleeps his
 mornings off in one.
 
-During curfew the Kronos Kings' night crew come out one by one and walk
-beats on the west, north and east concourses (`scripts/combat/night_thug.gd`,
-`night_prowlers.gd`). They fight like the back-alley thug, but they walk
-about, and jump you if they see you in front of them or get close. The
+During curfew thugs come out and walk beats on the west, north and east
+concourses (`scripts/combat/night_thug.gd`, `night_prowlers.gd`). They're Local
+Thugs, nobody's gang. They fight like the back-alley thug, but they walk
+about, and jump you if they see you in front of them or get close. On the
+north and east sides they go in twos, and start on one and you've got both. The
 south side, by the gate where you start and come round, is left alone. In
 the morning they go once you're not watching. One you kill stays dead, and
 a new one walks his beat the next night.
+
+Once a night three or four more try to rob the sleep pods
+(`scripts/sleep_pods/pod_raid.gd`), and Dozer, on the door, fights them off
+(`pod_guard.gd`). He goes for any thug who comes near the shop, and steps in if
+you're being mugged outside it. Thugs can't kill him, but you can, and then
+there's nobody to stop them. Land a blow on a raider and see it through beside
+him, and he pays you and the Kings and the Heights think better of you. He'll
+forgive you a stray swing or two.
+
+`tools/combat/check_night.gd` plays all of this through.
 
 Running from the editor (a debug build), F8 skips an hour.
 
@@ -805,9 +876,15 @@ till five others have:
 - **A busker** plays the mouth organ with a hat out. Tips are good karma.
 - **A lost child**, Wick, follows you if you'll help look for their mum.
 - **A courier** runs past and drops a parcel. Give it back, or open it.
+- **A stick-up**, after curfew only: Vex in front of you, Hobb behind, and they
+  want fifteen Kin. Pay, plead poverty (if it's true), or fight them both.
+- **A turf war**, after curfew only: two Kings against three local thugs. Stay
+  out of it, or help a side and they'll thank you. If the thugs win without
+  you, you're next.
 
 What you do goes on your karma and your standing with the factions. After
-curfew only the shakedown, the blackout and the fall happen. In a debug build
+curfew only the shakedown, the blackout, the fall, the stick-up and the turf
+war happen, a little oftener than they used to. In a debug build
 F9 starts the next one. The sounds are made by `tools/audio/event_sounds.py`;
 [docs/npcs.md](docs/npcs.md#atrium-events) says how to add an event.
 

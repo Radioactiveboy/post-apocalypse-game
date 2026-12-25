@@ -30,6 +30,8 @@ const CONVERSATIONS := {
 				{"text": "What about curfew?", "next": "curfew"},
 				{"text": "What's wrong with the toilets?", "next": "toilets", "unless": "toilets_job"},
 				{"text": "Your toilets are clear.", "next": "toilets_paid", "if": ["toilets_job", "toilets_clear"], "unless": "toilets_paid"},
+				{"text": "Is that plate knocking?", "next": "plate", "if": "toilets_paid", "unless": "sewers_job"},
+				{"text": "It's done. Nothing's coming up that hole.", "next": "sewers_paid", "if": "sewers_nest", "unless": "sewers_paid"},
 				{"text": "I'll have that one on the house.", "next": "house", "do": "house_draft", "if": "toilets_paid", "unless": ["boozer_cut_off", "boozer_house_drink"]},
 				{"text": "I should go.", "next": "bye"},
 			],
@@ -113,6 +115,40 @@ const CONVERSATIONS := {
 			"set": "toilets_paid",
 			"give": {"imperial_kin": 35},
 			"quest": ["out_of_order", "done"],
+			"choices_from": "menu",
+		},
+		"plate": {
+			"text": "You hear it too. Good, I thought it was the shochu. Ten bolts I put in that plate, and something's had three of them out. From underneath. There's more of them down there, and they're all trying to be up here.",
+			"choices": [
+				{"text": "I'll go down and see what's sending them.", "next": "plate_job"},
+				{"text": "What is down there?", "next": "plate_what"},
+				{"text": "Put more bolts in.", "next": "plate_no"},
+			],
+		},
+		"plate_what": {
+			"text": "Sewers, my uncle said. Then under the sewers, old mines. Then under those he'd change the subject. He called it the Underhive. I sell beer on top of it. I try not to think about the word under.",
+			"choices": [
+				{"text": "I'll go and look.", "next": "plate_job"},
+				{"text": "Then I won't think about it either.", "next": "plate_no"},
+			],
+		},
+		"plate_job": {
+			"text": "Then I never bolted it. I'll put a hinge on, and you can knock when you want letting up. Sixty Kin if it stops. Take these, it's black as a boot down there. And if you meet anybody, the rent's due.",
+			"set": "sewers_job",
+			"give": {"batteries": 1},
+			"quest": ["below_baseline", "go_down"],
+			"choices_from": "menu",
+		},
+		"plate_no": {
+			"text": "I'm out of bolts. I've started on the good chairs.",
+			"choices_from": "menu",
+		},
+		"sewers_paid": {
+			"text": "Nothing's knocked since. I put my ear to it, and there was only water going away. You went all the way down there for a bar. Sixty Kin. And I'm leaving the hinge on. I've a feeling you'll want it.",
+			"set": "sewers_paid",
+			"give": {"imperial_kin": 60},
+			"quest": ["below_baseline", "done"],
+			"relation": {"heights_dwellers": 5},
 			"choices_from": "menu",
 		},
 		"house": {

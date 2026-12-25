@@ -3,7 +3,7 @@ extends Node3D
 ## see Megablock and docs/lore.md), the HUD, and the atmosphere (sky, sun,
 ## fog, mood and ambient sound, see Atmosphere) and the music (GameMusic).
 ## The HiveClock runs the day and night shifts: dusk, the curfew, shops
-## shutting and the Kings' night crew coming out (NightProwlers).
+## shutting and the thugs coming out (NightProwlers, PodRaid).
 
 
 ## The save being carried on, or {} for a new run (SaveGame).
@@ -60,13 +60,18 @@ func _add_clock() -> void:
 	add_child(clock)
 
 
-## The Kronos Kings' night crew, out on the concourses during curfew.
+## The thugs who own the concourses during curfew, and the ones who try the
+## sleep pods.
 func _add_night_prowlers() -> void:
 	var prowlers := NightProwlers.new()
 	prowlers.name = "NightProwlers"
 	add_child(prowlers)
 	var player := $Player
 	prowlers.bind(player, player.stats)
+	var raid := PodRaid.new()
+	raid.name = "PodRaid"
+	add_child(raid)
+	raid.bind(player)
 
 
 func _add_atmosphere() -> void:
@@ -170,6 +175,10 @@ func _add_first_quest() -> void:
 	out_of_order.name = "OutOfOrderQuest"
 	add_child(out_of_order)
 	out_of_order.bind(player.quests, tracker)
+	var below_baseline := BelowBaselineQuest.new()
+	below_baseline.name = "BelowBaselineQuest"
+	add_child(below_baseline)
+	below_baseline.bind(player.quests, tracker)
 
 
 func _add_level() -> void:

@@ -214,6 +214,7 @@ static func _capture_statics() -> Dictionary:
 		"laundrette": Laundrette.state.duplicate(true),
 		"boozer_toilets": BoozerToilets.state.duplicate(true),
 		"floor_two": FloorTwo.state.duplicate(true),
+		"sewers": Sewers.state.duplicate(true),
 		"trader_stock": Traders.save_state(),
 		"terminal": TerminalShift.save_state(),
 	}
@@ -226,6 +227,7 @@ static func _apply_statics(state: Dictionary) -> void:
 	Laundrette.state = (state.get("laundrette", {}) as Dictionary).duplicate(true)
 	BoozerToilets.state = (state.get("boozer_toilets", {}) as Dictionary).duplicate(true)
 	FloorTwo.state = (state.get("floor_two", {}) as Dictionary).duplicate(true)
+	Sewers.state = (state.get("sewers", {}) as Dictionary).duplicate(true)
 	Traders.load_state(state.get("trader_stock", {}))
 	TerminalShift.load_state(state.get("terminal", {}))
 

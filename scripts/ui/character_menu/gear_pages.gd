@@ -13,7 +13,7 @@ signal use_requested(index: int)
 signal drop_requested(kind: String, key: Variant)
 
 const COLUMNS := 6
-const EQUIPMENT_COLUMNS := 6
+const EQUIPMENT_COLUMNS := 8
 const LEFT_SLOTS: Array[String] = ["head", "face", "torso", "back"]
 const RIGHT_SLOTS: Array[String] = ["weapon", "hands", "legs", "feet"]
 ## Matches the registry wall picture's shape, so its height marks aren't cropped.
@@ -40,6 +40,8 @@ var _weight_bars: Array[ProgressBar] = []
 var _weight_labels: Array[Label] = []
 var _stat_bars := {}  # stat name -> ProgressBar
 var _stat_values := {}  # stat name -> Label
+var _guard_values := {}  # Armour kind -> Label
+var _bulk_label: Label
 var _preview_holder: Control
 var _inspect_icon: TextureRect
 var _inspect_name: Label
@@ -94,6 +96,7 @@ func refresh() -> void:
 		_equipment_slots[id].set_item(item, 1)
 		_equipment_names[id].text = Items.display_name(item) if item != "" else Equipment.slot_name(id)
 		_equipment_names[id].add_theme_color_override("font_color", UiStyle.TEXT if item != "" else UiStyle.TEXT_DIM)
+	_refresh_protection()
 	var weight := _inventory.total_weight()
 	var ratio := weight / Inventory.MAX_WEIGHT
 	var fill_color := Color(0.45, 0.65, 0.35)
@@ -243,7 +246,11 @@ func _build_equipment_page() -> Control:
 
 	var side := VBoxContainer.new()
 	side.add_theme_constant_override("separation", 18)
-	side.add_child(MenuArt.framed(_build_condition(), "Condition"))
+	var state := VBoxContainer.new()
+	state.add_theme_constant_override("separation", 10)
+	state.add_child(_build_condition())
+	state.add_child(_build_protection())
+	side.add_child(MenuArt.framed(state, "Condition"))
 
 	# A second view of the backpack, so items can be dragged onto the body.
 	var pack := VBoxContainer.new()
@@ -318,6 +325,44 @@ func _build_condition() -> Control:
 		grid.add_child(value)
 		_stat_values[stat] = value
 	return grid
+
+
+## How much of each kind of blow what's worn takes off, side by side.
+func _build_protection() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var heading := UiStyle.title("Protection", 11, UiStyle.TEXT_DIM)
+	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(heading)
+	for kind: String in Armour.KINDS:
+		var cell := VBoxContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_theme_constant_override("separation", 0)
+		var value := MenuStyle.label("", 16, UiStyle.TEXT, 700)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(value)
+		var title := UiStyle.label(Armour.KINDS[kind], 11, UiStyle.TEXT_DIM)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(title)
+		row.add_child(cell)
+		_guard_values[kind] = value
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 2)
+	column.add_child(row)
+	_bulk_label = UiStyle.label("", 11, UiStyle.TEXT_DIM)
+	_bulk_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_bulk_label)
+	return column
+
+
+func _refresh_protection() -> void:
+	for kind: String in _guard_values:
+		var share := Armour.total(_equipment, kind)
+		var label: Label = _guard_values[kind]
+		label.text = "%d%%" % roundi(share * 100.0)
+		label.add_theme_color_override("font_color", UiStyle.ACCENT if share > 0.0 else UiStyle.TEXT_DIM)
+	var extra := roundi((Armour.stamina_scale(_equipment) - 1.0) * 100.0)
+	_bulk_label.text = "Sprinting and jumping cost %d%% more stamina" % extra if extra > 0 else "Nothing heavy on"
 
 
 func _refresh_stats() -> void:

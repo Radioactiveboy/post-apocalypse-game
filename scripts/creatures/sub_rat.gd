@@ -84,6 +84,11 @@ const FADE_TIME := 14.0
 @export var gnawing := true
 ## Shared by every rat of one nest: hit one and they all come.
 @export var nest := "nest"
+## A bigger, older one (Sewers' brood mother): what it's called, how many times
+## the size, and how much it takes to put down.
+@export var title := DISPLAY_NAME
+@export var bulk := 1.0
+@export var build := HEALTH_BUILD
 ## A navigation map to find its way on (see SleepPodMaintenance); without
 ## one it goes straight at things.
 var nav_map := RID()
@@ -128,7 +133,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(SaveGame.GROUP)
 	add_to_group(Nameplates.GROUP)
-	max_health = EnemyLevel.health(level, HEALTH_BUILD)
+	max_health = EnemyLevel.health(level, build)
 	set_meta(LOW_TARGET, true)
 	# The enemy layer, as Thug: the camera passes through it.
 	collision_layer = 2
@@ -141,14 +146,15 @@ func _ready() -> void:
 	stats.max_health = max_health
 	stats.died.connect(_on_died)
 	var ball := SphereShape3D.new()
-	ball.radius = RADIUS
+	ball.radius = RADIUS * bulk
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
 	collision.shape = ball
-	collision.position.y = RADIUS
+	collision.position.y = ball.radius
 	add_child(collision)
 	_model = SubRatModel.new()
 	_model.name = "Model"
+	_model.scale = Vector3.ONE * bulk
 	add_child(_model)
 	_facing = home_facing.normalized()
 	_model.rotation.y = _yaw(_facing)
@@ -176,7 +182,7 @@ func is_engaged() -> bool:
 ## For Nameplates. Unmarked until it rounds on you.
 func nameplate_info() -> Dictionary:
 	return {
-		"title": DISPLAY_NAME, "faction": "vermin", "tag": false, "height": 0.55,
+		"title": title, "faction": "vermin", "tag": false, "height": 0.55 * bulk,
 		"fighting": _engaged, "down": state == State.DEAD, "health": stats.health / max_health, "level": level,
 	}
 
@@ -216,6 +222,11 @@ func is_dead() -> bool:
 func provoke() -> void:
 	if state in [State.GNAW, State.RETURN] and _player_alive():
 		_round_on_player()
+
+
+## For Armour: it's all teeth.
+func attack_kind() -> String:
+	return Armour.BITE
 
 
 func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
@@ -556,7 +567,7 @@ func _animate(ground_speed: float) -> void:
 	var delta := get_physics_process_delta_time()
 	_model.turn = lerpf(_model.turn, angle_difference(_model.rotation.y, yaw) / maxf(delta, 0.001), 0.25)
 	_model.rotation.y = yaw
-	_model.speed = ground_speed
+	_model.speed = ground_speed / bulk
 	_model.gnaw = 1.0 if state == State.GNAW and gnawing else 0.0
 	_model.crouch = 1.0 if state == State.HUNCH else (0.55 if state == State.ROUND else 0.0)
 	_model.gape = 1.0 if state in [State.ROUND, State.HUNCH] else (0.35 if state == State.CIRCLE else 0.0)
@@ -578,6 +589,7 @@ func _chatter(delta: float) -> void:
 
 func _say(sound: String, takes: int) -> void:
 	_voice.stream = WorldSounds.takes(sound, takes, 1.1)
+	_voice.pitch_scale = 1.0 / sqrt(bulk)
 	_voice.play()
 
 

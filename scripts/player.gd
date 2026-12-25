@@ -302,7 +302,7 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("jump") and not stats.dead and not input_locked and not _defence.is_dodging():
 		if _crouch.is_down:
 			_crouch.stand()  # Up on their feet first.
-		elif stats.use_stamina(JUMP_STAMINA):
+		elif stats.use_stamina(JUMP_STAMINA * Armour.stamina_scale(equipment)):
 			velocity.y = JUMP_VELOCITY
 
 	var input := Vector2.ZERO
@@ -321,7 +321,7 @@ func _physics_process(delta: float) -> void:
 		_sneak_attack = false
 	var sprinting := moving and not input_locked and not punching and not dodging and not guarding and Input.is_action_pressed("sprint") and stats.can_sprint() and _crouch.stand()
 	if sprinting:
-		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * delta)
+		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * Armour.stamina_scale(equipment) * delta)
 	var speed := SPRINT_SPEED if sprinting else (Crouch.WALK_SPEED if _crouch.is_down else WALK_SPEED)
 	speed *= 1.0 + progression.bonus("agility")
 	if punching:
@@ -547,6 +547,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 			return
 		guarded = _defence.is_raised  # Not if that broke it.
 	damage *= (1.0 - progression.bonus("toughness")) * stats.boost_scale("hurt")
+	damage *= Armour.let_through(equipment, attacker)
 	stats.damage(damage)
 	direction.y = 0.0
 	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0

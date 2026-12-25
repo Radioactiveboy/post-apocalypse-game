@@ -2,8 +2,8 @@ class_name DialogueLibrary
 extends RefCounted
 ## Every conversation in the game, by id (the Baseline Boozer's are in
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
-## squatters' in DenLines, Nigori Mizu's in WaterLines, Floor 2's in
-## FloorTwoLines). An NPC's `dialogue_id` picks one.
+## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
+## SewerLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -719,6 +719,8 @@ const CONVERSATIONS := {
 				{"text": "What's up with the lights?", "next": "lights", "unless": "pods_fixed"},
 				{"text": "I fixed the lights.", "next": "lights_done", "if": "pods_fixed"},
 				{"text": "Do you ever sleep?", "next": "sleep"},
+				{"text": "Do you get much trouble here?", "next": "trouble", "unless": "pod_raid_helped"},
+				{"text": "About those thugs the other night.", "next": "raid", "if": "pod_raid_helped"},
 				{"text": "I'll leave you to it.", "next": "bye"},
 			],
 		},
@@ -745,6 +747,14 @@ const CONVERSATIONS := {
 		},
 		"sleep": {
 			"text": "Fifteen beds in there and I've never been in one. Crake says I'd break the drawer. He's right.",
+			"choices_from": "menu",
+		},
+		"trouble": {
+			"text": "Every night. Shutters go down, and some lot of nobodies remember there's fifteen people in here with their boots off. Not Kings. Just thugs. Stand near me if you're out late.",
+			"choices_from": "menu",
+		},
+		"raid": {
+			"text": "You swung at the right people. Most don't. I told Crake it was all me, mind. I've got a name to keep up.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Mind how you go. Quietly.", "Night. Or whatever it is.", "Shh."]},
@@ -1502,12 +1512,12 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}
 
 
 static func random_bark(id: String) -> String:
-	var lines: Array = BARKS.get(id, [])
+	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, []))
 	return lines.pick_random() if not lines.is_empty() else ""
