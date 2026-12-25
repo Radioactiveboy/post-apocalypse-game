@@ -163,8 +163,8 @@ const ATRIUM := [
 		"face": {"seed": 5, "race": "caucasian", "age": 0.4, "skin": "face_tattoos"},
 		"look": {
 			# Kronos Kings run big: stim-pumped and broad.
-			"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves"],
-			"hair": Color(0.3, 0.28, 0.26), "wraps": Color(0.8, 0.25, 0.2),
+			"outfit": ["cutoff_sweatshirt", "joggers", "trainers", "learning_mma_fighting_gloves"], "prints": {"cutoff_sweatshirt": "crown", "joggers": "stripes"},
+			"top": Color(0.6, 0.09, 0.075), "legs": Color(0.15, 0.15, 0.16), "hair": Color(0.3, 0.28, 0.26), "wraps": Color(0.8, 0.25, 0.2),
 			"height": 1.07, "build": 1.18,
 			"gear": [["pauldron", Color(0.8, 0.12, 0.1)]],
 		},
@@ -285,7 +285,7 @@ static func random_outfit(rng: RandomNumberGenerator) -> Array:
 	else:
 		# The mail tunic is Kronos Kings kit.
 		outfit.append(["toigo_fisherman_sweater", "toigo_fisherman_sweater", "toigo_basic_tucked_t-shirt"][rng.randi() % 3])
-		outfit.append(pick.call("legs"))
+		outfit.append(["cortu_cargo_pants", "toigo_wool_pants", "rehmanpolanski_viking_pants"][rng.randi() % 3])
 	# Tall boots only go under the wraps they were made for; elsewhere they poke through.
 	var feet := ["toigo_ankle_boots_male", "shoes02", "shoes03"]
 	if "rehmanpolanski_viking_pants" in outfit:

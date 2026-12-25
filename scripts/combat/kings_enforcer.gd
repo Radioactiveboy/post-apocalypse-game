@@ -2,8 +2,8 @@ class_name KingsEnforcer
 extends Thug
 ## A Kronos Kings enforcer on the toll gate at the foot of the Kings' stair
 ## (KingsStair): the back-alley thug's fighting brain in a far bigger body.
-## Stim-pumped, half again your weight, in the Kings' mail tunic and red
-## pauldron, swinging a length of scaffold pole that reaches further and hits
+## Stim-pumped, half again your weight, in the Kings' gym kit, helmet and red
+## pauldron (KingsLook), swinging a length of scaffold pole that reaches further and hits
 ## three times as hard as a fist. He soaks up punishment and calls his mates
 ## in when it starts: a fight on the gate is a fight with every King on it.
 ## For now, nobody on the ground floor can win it.
@@ -42,8 +42,6 @@ const NPC_CLIPS := "res://assets/characters/npc_clips.glb"
 
 ## Group shared by every enforcer on the same post.
 @export var crew := "kings_toll_crew"
-## NpcLook for him (see KingsStair for the two on the gate).
-@export var look := {}
 ## As on Npc: who he is to DialogueState, what he's called until you've been
 ## introduced (then it's display_name), his DialogueLibrary conversation and
 ## his DialogueVoice.
@@ -132,7 +130,7 @@ func _apply_look(model: Node3D) -> void:
 		_attach_pole(skeleton)
 
 
-## The tunic and the rest are the NPC wardrobe's, not the thug's equipment,
+## His kit is the NPC wardrobe's, not the thug's equipment,
 ## so a stripped body stays dressed.
 func _show_worn(_model_node: Node3D, _worn: Equipment) -> void:
 	pass

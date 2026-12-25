@@ -29,10 +29,10 @@ func _init() -> void:
 	body_description = "The King. It took the floor three goes to stop shaking. The crown's rolled a little way off, and nobody's in a hurry to pick it up."
 	loot = {"imperial_kin": 180, "kronos": 5, "scaffold_pole": 1}
 	look = {
-		"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves", "rehmanpolanski_beard_viking"],
-		"top": Color(0.5, 0.16, 0.1), "hair": Color(0.45, 0.3, 0.2), "wraps": Color(0.85, 0.6, 0.2), "bald": true,
+		"outfit": ["gym_stringer", "joggers", "trainers", "learning_mma_fighting_gloves", "rehmanpolanski_beard_viking"],
+		"prints": {"gym_stringer": "crown", "joggers": "amber"}, "top": KingsLook.DARK_RED, "legs": KingsLook.BLACK, "boots": Color(1.0, 0.75, 0.3), "hair": Color(0.45, 0.3, 0.2), "wraps": Color(0.85, 0.6, 0.2), "bald": true,
 		"height": 1.18, "build": 1.46,
-		"gear": [["pauldron", Color(0.85, 0.62, 0.2)], ["rebar_crown", Color(0.85, 0.62, 0.2)]],
+		"gear": [["weight_belt", Color(0.55, 0.36, 0.1)], ["pauldron", Color(0.85, 0.62, 0.2)], ["rebar_crown", Color(0.85, 0.62, 0.2)]],
 		"face": NpcCast.face_for({"seed": 7001, "race": "caucasian", "age": 0.5, "skin": "face_tattoos"}),
 	}
 	ambush_lines = ["Oh, GOOD.", "Leave him! He's MINE!", "Somebody count this for me."]

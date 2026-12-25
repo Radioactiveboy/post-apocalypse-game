@@ -162,6 +162,9 @@ var dodge_lines: Array[String] = DODGE_LINES
 var haymaker_lines: Array[String] = HAYMAKER_LINES
 var win_lines: Array[String] = WIN_LINES
 var give_up_lines: Array[String] = GIVE_UP_LINES
+## NpcLook he's dressed in, with ThugLook's "wear"; empty for the back-alley
+## thug's rags. Set before he's added.
+var look := {}
 var stats: SurvivalStats
 var state := State.LURK
 
@@ -312,8 +315,8 @@ func _build_body() -> void:
 		_apply_look(model)
 		_show_worn(model, worn)
 	add_child(_body)
-	_body.equipment.changed.connect(func() -> void: _show_worn(_model, _body.equipment))
 	_dress()
+	_body.equipment.changed.connect(func() -> void: _show_worn(_model, _body.equipment))
 
 
 ## Fills his pockets and dresses him.
@@ -331,17 +334,23 @@ func _dress() -> void:
 
 ## Dresses the model (also the one left lying when he's down).
 func _apply_look(model: Node3D) -> void:
-	ThugLook.apply(model)
+	if look.is_empty():
+		ThugLook.apply(model)
+	else:
+		NpcLook.apply(model as CharacterModel, look)
 
 
 ## Shows only what's still worn of `_outfit()` on a looted body.
 func _show_worn(model: Node3D, worn: Equipment) -> void:
-	ThugLook.show_worn(model, worn)
+	if look.is_empty():
+		ThugLook.show_worn(model, worn)
+	elif look.has("wear"):
+		NpcLook.apply(model as CharacterModel, ThugLook.stripped(look, worn))
 
 
 ## What he has on: equipment slot -> item id.
 func _outfit() -> Dictionary:
-	return ThugLook.OUTFIT
+	return ThugLook.OUTFIT if look.is_empty() else ThugLook.outfit_of(look)
 
 
 func bind(player: Node3D, player_stats: SurvivalStats) -> void:
