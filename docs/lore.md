@@ -240,6 +240,17 @@ month: right now, the Kronos Kings.
   machines through three settling tanks, or siphoned off Morami's Dispensary
   Main 2 by way of a stopcock in his back room. An eel called Unagi does the
   second tank *(placeholder)*.
+- On the Boozer's other side, in the burnt-out Augmetic Repairs unit, is
+  **Tengoku** ("heaven"), a pachinko parlour that never shuts. Its machines are
+  out of the welfare halls Dagbore once ran for its hands, so that a man who'd
+  lost his wages would sign on again *(placeholder)*. **Banri** manages it in
+  gloves he doesn't take off, for an owner nobody's met, and tells the fire a
+  different way each time he's asked *(placeholder)*. Gambling for Kin is against
+  Imperial ordinance, so it pays in prizes; a hand in a hatch round the back
+  buys them, and a fifth of that is the Kings'. **Old Hachi** has No. 8,
+  **Teague** pours slab at the foundry and doesn't go home, and **Mr Isobe** of
+  Morami's accounts comes down only after curfew *(placeholder)*. No. 4 is out
+  of order and always has been.
 - On the west side is a branch of **RuneTech**, one of nine hundred
   *(placeholder)*: a middling corporation that sells protection by the unit.
   Its goods are named after runes because a focus group felt safer. Magnus
