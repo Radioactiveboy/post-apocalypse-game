@@ -8,6 +8,8 @@ extends Node3D
 ##
 ## The rounds are only for show; the shop deals the damage. The sounds are
 ## rendered by tools/audio/morami_sounds.py, whose fire loop has the same RATE.
+##
+## RuneTech buys the same model and paints it: set the colours before adding it.
 
 ## Rounds a second, from each turret.
 const RATE := 50.0
@@ -24,6 +26,11 @@ const TRACER_LENGTH := 0.36
 ## The share that go past them into the floor.
 const STRAY := 0.35
 const CHARGE := Color(0.6, 0.88, 1.0)
+
+var shell: Material = MoramiKit.porcelain()
+var trim: Material = MoramiKit.gold()
+var idle_eye: Material = MoramiKit.jade(4.0)
+var charge := CHARGE
 
 var _head: Node3D
 var _cluster: Node3D
@@ -49,27 +56,27 @@ var _alert := false
 
 func _ready() -> void:
 	var mount := MeshBatch.new()
-	mount.cylinder(MoramiKit.porcelain(), 0.2, 0.06, _at(0.0, -0.03, 0.0), true, false, 24)
-	mount.cylinder(MoramiKit.gold(), 0.205, 0.012, _at(0.0, -0.065, 0.0), true, false, 24)
+	mount.cylinder(shell, 0.2, 0.06, _at(0.0, -0.03, 0.0), true, false, 24)
+	mount.cylinder(trim, 0.205, 0.012, _at(0.0, -0.065, 0.0), true, false, 24)
 	mount.cylinder(MoramiKit.lacquer(), 0.06, 0.12, _at(0.0, -0.12, 0.0), true, false, 16)
 	mount.build(self, "Mount", false)
 	_head = Node3D.new()
 	_head.position.y = -0.24
 	add_child(_head)
-	var shell := MeshInstance3D.new()
+	var dome := MeshInstance3D.new()
 	var ball := SphereMesh.new()
 	ball.radius = 0.13
 	ball.height = 0.24
 	ball.radial_segments = 24
 	ball.rings = 12
-	ball.material = MoramiKit.porcelain()
-	shell.mesh = ball
-	_head.add_child(shell)
+	ball.material = shell
+	dome.mesh = ball
+	_head.add_child(dome)
 	# It looks along its -Z: a ring of barrels under a dark lens.
 	var gun := MeshBatch.new()
 	gun.cylinder(MoramiKit.lacquer(), 0.066, 0.06, _along(Vector3(0.0, 0.0, -0.105)), true, false, 20)
 	gun.cylinder(MoramiKit.lacquer(), 0.058, 0.1, _along(Vector3(0.0, -0.085, -0.09)), true, false, 20)
-	gun.cylinder(MoramiKit.gold(), 0.06, 0.008, _along(Vector3(0.0, -0.085, -0.142)), true, false, 20)
+	gun.cylinder(trim, 0.06, 0.008, _along(Vector3(0.0, -0.085, -0.142)), true, false, 20)
 	gun.build(_head, "Gun", false)
 	_cluster = Node3D.new()
 	_cluster.position.y = -0.085
@@ -89,20 +96,20 @@ func _ready() -> void:
 	lens.rings = 6
 	_eye.mesh = lens
 	_eye.position.z = -0.13
-	_eye.material_override = MoramiKit.jade(4.0)
+	_eye.material_override = idle_eye
 	_head.add_child(_eye)
 	_muzzle = Node3D.new()
 	_muzzle.position = Vector3(0.0, -0.085, -0.35)
 	_head.add_child(_muzzle)
 	_light = OmniLight3D.new()
-	_light.light_color = CHARGE
+	_light.light_color = charge
 	_light.omni_range = 3.5
 	_light.light_specular = 0.2
 	# Out ahead, or it bleaches the ceiling.
 	_light.position.z = -0.6
 	_light.visible = false
 	_muzzle.add_child(_light)
-	var glow := MegablockKit.glow(Color(0.25, 0.62, 1.0), 3.5)
+	var glow := MegablockKit.glow(Color(0.25, 0.62, 1.0) if charge == CHARGE else charge, 3.5)
 	_flash = MeshInstance3D.new()
 	var star := SphereMesh.new()
 	star.radius = 0.05
@@ -160,7 +167,7 @@ func set_alert(on: bool) -> void:
 	if on == _alert:
 		return
 	_alert = on
-	_eye.material_override = MegablockKit.glow(MoramiKit.WARN, 5.0) if on else MoramiKit.jade(4.0)
+	_eye.material_override = MegablockKit.glow(MoramiKit.WARN, 5.0) if on else idle_eye
 	if on:
 		_play("morami_turret_arm")
 

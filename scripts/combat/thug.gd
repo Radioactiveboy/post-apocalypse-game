@@ -93,6 +93,8 @@ const CREEP_AHEAD := 4.5
 ## this much more.
 const SNEAK_DAMAGE := 2.0
 const KNOCKBACK := 2.4
+## No blow shoves harder than this many times that, not even a shotgun's.
+const MAX_SHOVE := 3.0
 const KNOCKBACK_DECAY := 8.0
 ## After this many hits close together he ignores stagger for ARMOR_TIME.
 const HITS_TO_ARMOR := 2
@@ -403,7 +405,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if _armor_left > 0.0:
 		return  # Shrugs it off.
 	direction.y = 0.0
-	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
+	_knockback = direction.normalized() * KNOCKBACK * minf(damage / 10.0, MAX_SHOVE)
 	_stop_attack()
 	_model.play_action("hit")
 	state = State.STAGGER

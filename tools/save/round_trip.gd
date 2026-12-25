@@ -251,6 +251,8 @@ func _play(main: Node) -> void:
 		if player.inventory.get_slot(i).get("id", "") == "lead_pipe":
 			player.equipment.equip_from(player.inventory, i)
 			break
+	player.equipment.wear("torso", "plate_vest")
+	player.gun.loaded["rune_smg"] = 17
 	player.flashlight.charge = 40.0
 	player.flashlight.toggle()
 	player.stats.rest(61.0, 42.0, 33.0)
@@ -263,6 +265,8 @@ func _play(main: Node) -> void:
 	player.quests.set_stage("kings_trial", "report")
 	DialogueState.set_flag("kings_trial_won")
 	DialogueState.set_flag("pods_job")
+	DialogueState.set_flag("runetech_barred")
+	Traders.stock("runetech")["plate_vest"] = 0
 	DialogueState.set_flag("pods_rats_dead")
 	DialogueState.set_flag(KingsToll.PAID_FLAG)
 	DagboreLabour.enrol("haulage", "shaft")
@@ -376,6 +380,10 @@ func _check_world(main: Node) -> void:
 	_check(DialogueState.has_flag("takings_ozzo"), "Ozzo would still like his takings back")
 	var player := main.get_node("Player")
 	_check(player.flashlight.is_on and absf(player.flashlight.charge - 40.0) < 5.0, "the flashlight's on, its batteries part used")
+	_check(int(player.gun.loaded.get("rune_smg", 0)) == 17 and player.equipment.get_item("torso") == "plate_vest", "there are still 17 rounds in the machine pistol")
+	var guns := RuneTech.find(self)
+	_check(not guns.hours.is_open and guns.shutter.is_secured() and guns.scanner.barred, "RuneTech's locked up, and you're barred")
+	_check(int(Traders.stock("runetech")["plate_vest"]) == 0, "and out of plate vests")
 	_check(player.quests.is_complete("kings_cut") and player.quests.is_active("bad_wiring"), "quests are where they were")
 	_check(not (main.find_children("QuestComplete", "", true, false)[0] as QuestComplete).is_busy(), "Quest Complete doesn't show again")
 	_check(HiveClock.is_curfew(self), "it's curfew")

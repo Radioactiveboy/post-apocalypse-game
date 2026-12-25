@@ -73,7 +73,6 @@ const OPEN_SHOPS := {
 	Vector2i(1, 5): {"interior": "counter", "stash": {}},
 	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
 	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
-	Vector2i(3, 6): {"interior": "shelves", "stash": {"scrap": 2, "medkit": 1}},
 }
 ## How the locked units look from the concourse (see Shop.front_style);
 ## any not listed are plain shuttered fronts.
@@ -276,6 +275,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 				pharmacy.position = Vector3(MoramiPharmacy.center_x(), 0.0, SHOP_FRONT)
 				root.add_child(pharmacy)
 			continue
+		if RuneTech.takes_slot(side, slot):
+			var guns := RuneTech.new()
+			guns.name = "RuneTech"
+			guns.position = Vector3(RuneTech.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(guns)
+			continue
 		if NigoriMizu.takes_slot(side, slot):
 			var water := NigoriMizu.new()
 			water.name = "NigoriMizu"
@@ -424,9 +429,11 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 	# (Not through the Morami crest.)
 	if not MoramiPharmacy.keeps_clear(side, -16.0):
 		MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT), 180.0, true, 1.4)
-	MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT), 180.0, false, 1.2)
+	if not RuneTech.covers(side, 20.0):
+		MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT), 180.0, false, 1.2)
 	_hook("atmo_hum", side_frame(side) * Vector3(-16.0, 7.5, SHOP_FRONT - 0.5))
-	_hook("atmo_steam_vent", side_frame(side) * Vector3(20.0, 7.5, SHOP_FRONT - 0.4), {"direction": side_frame(side).basis * Vector3.BACK * -1.0, "strength": 0.5})
+	if not RuneTech.covers(side, 20.0):
+		_hook("atmo_steam_vent", side_frame(side) * Vector3(20.0, 7.5, SHOP_FRONT - 0.4), {"direction": side_frame(side).basis * Vector3.BACK * -1.0, "strength": 0.5})
 	_posters(root, side)
 	_wall_grime(root, side)
 
@@ -450,6 +457,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 			continue
 		# Nor under Fukuda's awning.
 		if FukuBuns.covers(side, spot.x):
+			continue
+		# Nor where RuneTech's guard stands.
+		if RuneTech.covers(side, spot.x):
 			continue
 		# Morami has its front swept.
 		if MoramiPharmacy.keeps_clear(side, spot.x, 1.2):
@@ -489,7 +499,7 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var tall := kind == "leak" or kind == "rust_streak"
 		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
-		if MoramiPharmacy.keeps_clear(side, px, 1.4):
+		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0):
 			continue
 		if tall:
 			# The Boozer's sign is up there, or Arata's, or Fukuda's.
@@ -519,7 +529,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -558,7 +568,7 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
-		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5):
+		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)
@@ -1127,7 +1137,7 @@ func _add_townsfolk() -> void:
 	add_child(town)
 
 
-## A security guard (Wesland's, or Dagbore's where the "company" meta says so)
+## A security guard (Wesland's, or Dagbore's or RuneTech's where the "company" meta says so)
 ## at every Marker3D in the guard post group
 ## (SecurityOfficer.GUARD_POST_GROUP): stood on the marker, turned towards its
 ## "face" meta (a world point) or along the marker's own forward. Deferred, so
@@ -1137,7 +1147,14 @@ func _post_guards() -> void:
 		var post := node as Node3D
 		if post == null or not is_ancestor_of(post):
 			continue
-		var guard: SecurityOfficer = DagboreGuard.new() if post.get_meta("company", "") == "dagbore" else SecurityOfficer.new()
+		var guard: SecurityOfficer
+		match post.get_meta("company", ""):
+			"dagbore":
+				guard = DagboreGuard.new()
+			"runetech":
+				guard = RuneGuard.new()
+			_:
+				guard = SecurityOfficer.new()
 		guard.name = "Guard" + str(post.name).to_pascal_case()
 		add_child(guard, true)
 		guard.global_position = post.global_position

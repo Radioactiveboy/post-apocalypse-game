@@ -4,7 +4,8 @@ extends CharacterBody3D
 ## body (search it, examine it, pick its lock: see LootMenu), 1/2/3 to eat, drink or heal,
 ## F for the flashlight,
 ## U for the character menu (Tab or I opens it on the backpack, J on the
-## journal, M on the map), left click to punch. Click the window to capture
+## journal, M on the map), left click to punch, or to fire the gun in your hand
+## (right click to aim it, R to reload: see Gun). Click the window to capture
 ## the mouse, Alt to free it again (PauseMenu), Esc to pause.
 ## Hold right click to block, Q to roll out of the way (Defence), C to crouch
 ## and creep about unnoticed (Crouch).
@@ -68,6 +69,16 @@ const ENEMY_LAYER := 2
 ## What the camera bumps into: the world, not enemies or the player.
 const CAMERA_MASK := 1
 
+## Aiming a gun (Gun): where the camera comes in to, how much it magnifies,
+## how long that takes, and how fast you walk meanwhile.
+const AIM_CAMERA_DISTANCE := 1.9
+const AIM_ZOOM := 1.35
+const AIM_TIME := 0.18
+const AIM_SPEED := 0.8
+## With a gun up the legs go the way you're walking, up to this far round
+## from where it points, and past that they walk backwards.
+const AIM_LEGS := deg_to_rad(55.0)
+
 ## Standing with the flashlight on, the body turns to follow the beam once
 ## it's this far round, until it's within the second angle.
 const BEAM_TURN_START := deg_to_rad(65.0)
@@ -122,6 +133,11 @@ var _shake_left := 0.0
 var _model: CharacterModel
 var _vocals: Vocals
 var _fists: Fists
+## The gun in the weapon slot, if it is one.
+var gun: Gun
+## 0 to 1 as the camera comes in to aim.
+var _aiming := 0.0
+var _field_of_view := 75.0
 var _defence: Defence
 var _crouch: Crouch
 ## The punch being thrown came out of a crouch (Thug.struck_unseen()).
@@ -147,6 +163,7 @@ func _ready() -> void:
 	add_child(_crouch)
 	_crouch.bind(self, $Collision, _model, $Footsteps, _pivot)
 	_build_interact_area()
+	_build_gun()
 	_build_flashlight()
 	_give_starting_items()
 	journal.add_starting_entries()
@@ -238,6 +255,20 @@ func _build_camera() -> void:
 	_boom.add_child(_camera)
 
 
+func _build_gun() -> void:
+	_field_of_view = _camera.fov
+	gun = Gun.new()
+	gun.name = "Gun"
+	add_child(gun)
+	gun.bind(self, inventory, _camera, _model)
+	gun.message.connect(message.emit)
+	gun.landed.connect(_on_punch_landed)
+	gun.kicked.connect(func(up: float, across: float) -> void:
+		_boom.rotation.x = clampf(_boom.rotation.x + up, MIN_PITCH, MAX_PITCH)
+		_pivot.rotation.y += across)
+	equipment.changed.connect(func() -> void: gun.arm(equipment.get_item("weapon")))
+
+
 func _build_flashlight() -> void:
 	flashlight = Flashlight.new()
 	flashlight.name = "Flashlight"
@@ -245,6 +276,8 @@ func _build_flashlight() -> void:
 	flashlight.bind(inventory, _camera, _model)
 	flashlight.message.connect(message.emit)
 	stats.died.connect(flashlight.switch_off)
+	equipment.changed.connect(func() -> void:
+		flashlight.wear_over(BodyArmour.VEST_DEPTH if BodyArmour.is_vest(equipment.get_item("torso")) else 0.0))
 
 
 func _build_interact_area() -> void:
@@ -266,8 +299,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		# The first click only grabs the mouse; it doesn't throw a punch.
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("attack"):
-		if not stats.dead and not _defence.is_dodging():
+		# A gun with nothing left for it leaves you your fists.
+		if not stats.dead and not _defence.is_dodging() and not gun.pull():
 			_attack()
+	elif event.is_action_pressed("reload"):
+		if not stats.dead:
+			gun.reload()
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_pivot.rotation.y -= event.relative.x * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity
 		_boom.rotation.x = clampf(_boom.rotation.x - event.relative.y * MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity, MIN_PITCH, MAX_PITCH)
@@ -317,15 +354,18 @@ func _physics_process(delta: float) -> void:
 	var guarding := _defence.is_raised
 	var moving := direction.length_squared() > 0.0
 	var punching := _fists.is_swinging()
+	_handle_gun(delta, punching)
 	if not punching:
 		_sneak_attack = false
-	var sprinting := moving and not input_locked and not punching and not dodging and not guarding and Input.is_action_pressed("sprint") and stats.can_sprint() and _crouch.stand()
+	var sprinting := moving and not input_locked and not punching and not dodging and not guarding and not gun.is_up() and Input.is_action_pressed("sprint") and stats.can_sprint() and _crouch.stand()
 	if sprinting:
 		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * Armour.stamina_scale(equipment) * delta)
 	var speed := SPRINT_SPEED if sprinting else (Crouch.WALK_SPEED if _crouch.is_down else WALK_SPEED)
 	speed *= 1.0 + progression.bonus("agility")
 	if punching:
 		speed *= PUNCH_MOVE_FACTOR
+	elif gun.is_up():
+		speed *= AIM_SPEED
 	elif guarding:
 		speed *= GUARD_MOVE_FACTOR
 	var target := direction * speed
@@ -340,8 +380,11 @@ func _physics_process(delta: float) -> void:
 	var own := velocity
 	velocity += push
 
+	_model.backwards = false
 	if dodging:
 		pass  # Turned the way of the roll already.
+	elif gun.is_up() and not punching and not stats.dead:
+		_face_aim(direction, delta)
 	elif guarding:
 		_model.face_direction(-_pivot.global_basis.z, delta * 1.6)
 	elif moving and not punching:
@@ -364,6 +407,35 @@ func _physics_process(delta: float) -> void:
 	else:
 		_model.look_ahead()
 	_update_focus()
+
+
+## Says what the gun should be doing, and brings the camera in to aim.
+func _handle_gun(delta: float, punching: bool) -> void:
+	var free := not stats.dead and not input_locked and not punching and not _defence.is_dodging()
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	gun.ready_to_fire = free
+	gun.aiming = free and captured and Input.is_action_pressed("aim") and gun.gun != ""
+	gun.trigger = free and captured and Input.is_action_pressed("attack")
+	_aiming = move_toward(_aiming, 1.0 if gun.aiming else 0.0, delta / AIM_TIME)
+	var zoom := lerpf(1.0, AIM_ZOOM, smoothstep(0.0, 1.0, _aiming))
+	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_field_of_view) / 2.0) / zoom))
+
+
+## Keeps the body behind the gun: square to it standing, and walking with the
+## hips turned the way they're going as far as the back can make up for
+## (GunArms), or backwards.
+func _face_aim(direction: Vector3, delta: float) -> void:
+	var ahead := -_pivot.global_basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized()
+	var off := 0.0
+	if direction != Vector3.ZERO:
+		off = ahead.signed_angle_to(direction, Vector3.UP)
+		if absf(off) > deg_to_rad(100.0):
+			_model.backwards = true
+			off = wrapf(off + PI, -PI, PI)
+		off = clampf(off, -AIM_LEGS, AIM_LEGS)
+	_model.face_direction(ahead.rotated(Vector3.UP, off), delta * 1.6)
 
 
 ## Standing still, turns the body round after the flashlight's beam so it isn't
@@ -390,7 +462,7 @@ func _update_camera(delta: float) -> void:
 	var exclude := _camera_passes_through()
 	var head := _pivot.global_position
 	var aside := _boom.global_position - head
-	var boom := _boom.global_basis.z * CAMERA_DISTANCE
+	var boom := _boom.global_basis.z * lerpf(CAMERA_DISTANCE, AIM_CAMERA_DISTANCE, smoothstep(0.0, 1.0, _aiming))
 	var clear := _clear_way(head, aside, _shoulder_probe, exclude)
 	var share := clear.x / aside.length()
 	# With something right behind that shoulder, look over the head instead if
@@ -511,9 +583,9 @@ func visibility() -> float:
 	return Crouch.SEEN_STILL if Vector2(velocity.x, velocity.z).length() < Crouch.STILL_SPEED else Crouch.SEEN_MOVING
 
 
-## Whether the block button raises a guard just now.
+## Whether the block button raises a guard just now. With a gun in hand it aims.
 func _can_block() -> bool:
-	return not stats.dead and not input_locked
+	return not stats.dead and not input_locked and gun.gun == ""
 
 
 func _attack() -> void:
@@ -755,7 +827,7 @@ func save_state(stand_at: Variant = null) -> Dictionary:
 		"stats": stats.save_state(), "inventory": inventory.save_state(), "equipment": equipment.save_state(),
 		"journal": journal.save_state(), "quests": quests.save_state(), "relations": relations.save_state(),
 		"progression": progression.save_state(), "karma": karma.save_state(),
-		"flashlight": flashlight.save_state(), "defence_hinted": _defence_hinted,
+		"flashlight": flashlight.save_state(), "gun": gun.save_state(), "defence_hinted": _defence_hinted,
 	}
 
 
@@ -778,6 +850,7 @@ func load_state(state: Dictionary) -> void:
 		for id: String in [Flashlight.ITEM, Flashlight.BATTERIES]:
 			inventory.add(id, STARTING_ITEMS[id])
 	flashlight.load_state(state.get("flashlight", {}))
+	gun.load_state(state.get("gun", {}))
 	_defence_hinted = state.get("defence_hinted", false)
 	global_position = state.get("position", _spawn)
 	_pivot.rotation.y = state.get("yaw", 0.0)
@@ -797,6 +870,7 @@ func _respawn() -> void:
 	equipment.clear()
 	_give_starting_items()
 	flashlight.reset()
+	gun.reset()
 	stats.reset()
 	_fists.cancel()
 	_defence.reset()

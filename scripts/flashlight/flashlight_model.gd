@@ -20,6 +20,7 @@ const GLOW := Color(1.0, 0.86, 0.62)
 static var _meshes := {}  # item id -> Mesh
 
 var _lens: StandardMaterial3D
+var _clipped: Transform3D
 
 
 ## The mesh for "flashlight" or "batteries"; null if it isn't there.
@@ -74,11 +75,18 @@ func wear(model: CharacterModel) -> void:
 		return
 	var rest := skeleton.get_bone_global_rest(bone)
 	var worn := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(LEAN_DEGREES)), rest.origin + CHEST_OFFSET)
-	transform = rest.affine_inverse() * worn
+	_clipped = rest.affine_inverse() * worn
+	transform = _clipped
 	var attachment := BoneAttachment3D.new()
 	attachment.bone_name = skeleton.get_bone_name(bone)
 	skeleton.add_child(attachment)
 	attachment.add_child(self)
+
+
+## Clips it to the outside of something `depth` metres thick instead.
+func stand_out(depth: float) -> void:
+	if get_parent() is BoneAttachment3D:
+		transform = _clipped * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, depth))
 
 
 ## Lights the lens: 0 is off, 1 is full.
