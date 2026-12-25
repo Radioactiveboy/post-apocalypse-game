@@ -62,6 +62,11 @@ const DEFS := {
 		"buy": ["steamed_bun", "steamed_bun", "rice_ball", "grilled_skewer", "barley_tea"], "take": "bag",
 		"ask": ["Two buns. Lucky ones.", "What's the surprise today?", "One of those. No, the fat one.", "Rice ball, Haru. I'm late for shift."],
 	},
+	# Nobody's paying: a bit of something for the squatters' pot (RationDepot).
+	"feed_pot": {
+		"task": "depot_pot", "place": "depot", "bring": "bag",
+		"ask": ["Half a loaf, Fumi. Don't ask whose half.", "Turnips. Or something that thinks it's a turnip.", "For the pot. No, I've eaten. Sort of.", "Is it soup again? Good."],
+	},
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
 		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],

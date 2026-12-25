@@ -83,6 +83,18 @@ MODELS = [
 	"wicker_basket_01",
 	"WetFloorSign_01",
 	"wall_clock",
+	# Ration Depot 7 (RationDepot).
+	"wooden_crate_01",
+	"wooden_stool_01",
+	"wooden_bucket_01",
+	"wooden_ladder_02",
+	"wooden_bowl_02",
+	"vintage_suitcase",
+	"hand_truck",
+	"long_life_food",
+	"sweet_potato",
+	"concrete_cat_statue",
+	"korean_fire_extinguisher_01",
 ]
 
 # Every furniture piece above uses 512 px maps too: rooms are small and the

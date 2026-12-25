@@ -583,6 +583,31 @@ What they say is in `den_lines.gd`.
 
     godot --headless --path . --script res://tools/den/check.gd      # or with shots=, see the script
 
+## Ration Depot 7
+
+第七配給所, the east side's old ration depot, beside the stairs
+(`scripts/depot/ration_depot.gd`, `RationDepot`). It's been shut for so long
+that people have moved in: beds in the racking behind patched blankets, washing
+on the lines and a cooking fire where the queue stood. By day you can:
+
+- Talk to Fumi, who keeps the pot, old Toku, who's still waiting for number
+  0418, Dorrin, who used to fill the racks, and Mame, who draws on things
+  (`depot_lines.gd`). Names and lines are placeholders.
+- Put some food in the pot and have a bowl out of it, each once a day. A bowl
+  costs nothing; giving is a small good deed.
+- Go round behind the hatches, where one ration case got missed.
+
+The shutter comes down at curfew with them behind it. Townsfolk drop in with
+something for the pot (`feed_pot` in `NpcErrands`). It's meant for a later
+questline, so nobody knows why it shut and the goods shutter at the back stays
+chained.
+
+What lasts is `DialogueState` flags, listed at the top of `ration_depot.gd`.
+The signs, posters, chalk and blankets are painted by `tools/depot/paint.py`
+into `assets/depot/`, lettering included.
+
+    godot --headless --path . --script res://tools/depot/check.gd      # or with shots=, see the script
+
 ## Crake's Sleep Pods
 
 A small shop on the north concourse (`scripts/sleep_pods/sleep_pods.gd`,

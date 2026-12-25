@@ -211,6 +211,14 @@ month: right now, the Kronos Kings.
   away, puts gold edges on everything and leaves you thirsty. **Tetch** minds
   the doors, **Halo** lies on the sofa talking to the wall, and **Oren**, who
   used to sweep up for Arata, is on the cot having taken three to be sure.
+- **Ration Depot 7** (第七配給所) stands beside the stairs on the east
+  concourse: three hatches for books, rations and queries, and racking to the
+  roof. A notice says it's closed until further notice and that queueing
+  outside is prohibited; nobody living in it has been told more than that.
+  **Fumi** keeps a pot going on one rule, that everybody puts something in.
+  **Toku** holds ticket 0418 and the board says 0417. **Dorrin** hauled crates
+  here till there was nothing to put on the truck, and **Mame**, who's seven or
+  so, is in charge of the chalk *(all placeholders)*.
 - **The Baseline Boozer** is the ground-floor bar, at the end of the south
   concourse: an izakaya of rusted steel, charred planks and red paper lanterns,
   with House Takahashi's portrait by the door because the licence says so. It's
