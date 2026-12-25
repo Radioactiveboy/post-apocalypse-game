@@ -3,7 +3,8 @@ extends RefCounted
 ## Every conversation in the game, by id (the Baseline Boozer's are in
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
-## SewerLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
+## SewerLines, Foundry 9's in FoundryLines, Floor 2's in
+## FloorTwoLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1077,7 +1078,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"lines": {
-			"text": "Deep Shaft 7. Foundry, haulage, slag and site watch are pending open vacancies, which is to say people keep turning up to them alive. Shaft 7 has openings. It always has openings. I'd ask you not to watch the board for too long.",
+			"text": "Deep Shaft 7, and as of this week the foundry, where a ladle has come free. Haulage, slag and site watch are pending open vacancies, which is to say people keep turning up to them alive. Shaft 7 always has openings. I'd ask you not to watch the board for too long.",
 			"choices_from": "menu",
 		},
 		"left": {
@@ -1151,6 +1152,7 @@ const CONVERSATIONS := {
 	"crew_boss": {
 		"openings": [
 			{"if": ["shaft_found"], "unless": ["shaft_told"], "next": "unanswered"},
+			{"if": ["dagbore_foundry"], "next": "foundry"},
 			{"if": ["shaft_told"], "next": "regular"},
 		],
 		"start": {
@@ -1174,6 +1176,7 @@ const CONVERSATIONS := {
 			"text": "Well?",
 			"choices": [
 				{"text": "I'm ready. Open it up.", "next": "board", "do": "shaft_board"},
+				{"text": "Put me on the foundry instead.", "next": "to_foundry", "do": "line_foundry"},
 				{"text": "I thought this gate was welded.", "next": "welded"},
 				{"text": "What's the job?", "next": "job", "unless": "shaft_told"},
 				{"text": "What's the job now?", "next": "job_ore", "if": "shaft_told"},
@@ -1181,6 +1184,37 @@ const CONVERSATIONS := {
 				{"text": "What happened to the last crew?", "next": "crew", "unless": "shaft_found"},
 				{"text": "Not yet.", "next": "bye"},
 			],
+		},
+		"to_foundry": {
+			"text": "Foundry. Warmer, shorter, pays less. I'll change your card. Berta Kolvane has the line. Tell her I sent you, it won't help.",
+			"choices_from": "foundry_menu",
+		},
+		"to_shaft": {
+			"text": "Had enough of the light, have you. Fine. It's Shaft 7, then. I'll change your card.",
+			"choices_from": "menu",
+		},
+		"foundry": {
+			"text": ["Foundry card. I'm Vetch. I only drive you as far as the depot, after that you're Kolvane's.", "Foundry, is it. You can smell it on the seats. Are you coming?", "Carrier's warm. Not as warm as where you're going."],
+			"intro": true,
+			"choices_from": "foundry_menu",
+		},
+		"foundry_menu": {
+			"text": "Well?",
+			"choices": [
+				{"text": "I'm ready. Open it up.", "next": "board", "do": "shaft_board"},
+				{"text": "What's the job?", "next": "foundry_job"},
+				{"text": "What does it pay?", "next": "foundry_pay"},
+				{"text": "Put me on Shaft 7 instead.", "next": "to_shaft", "do": "line_shaft"},
+				{"text": "Not yet.", "next": "bye"},
+			],
+		},
+		"foundry_job": {
+			"text": "Metal goes in hot and comes out square. Two heats to a shift. You'll want an apron off Pike, then it's the door on the right-hand wall with the green lamp.",
+			"choices_from": "foundry_menu",
+		},
+		"foundry_pay": {
+			"text": "Nine, off Kolvane, if there's six good ones on the pallet. I'd say it's safer than my end. I'd say it quietly.",
+			"choices_from": "foundry_menu",
 		},
 		"board": {"text": ["Stand clear of the leaves. They don't stop for feet.", "Mind your toes. Horn first, then doors."]},
 		"welded": {
@@ -1208,6 +1242,9 @@ const CONVERSATIONS := {
 	"crew_boss_depot": {
 		"openings": [
 			{"if": ["shaft_found"], "unless": ["shaft_told"], "next": "report"},
+			{"if": ["foundry_paid"], "next": "foundry_over"},
+			{"if": ["foundry_kit"], "next": "foundry_kitted"},
+			{"if": ["dagbore_foundry"], "next": "foundry"},
 			{"if": ["shaft_paid"], "next": "over"},
 			{"if": ["shaft_done"], "next": "payday"},
 			{"if": ["shaft_mined", "shaft_up"], "next": "short"},
@@ -1216,6 +1253,9 @@ const CONVERSATIONS := {
 		],
 		"start": {"text": "Depot 9. Don't touch anything with a handle. Stores first, on the left, and ask Pike for a pick. Ask nicely, he counts them.", "intro": true, "choices_from": "menu"},
 		"again": {"text": ["Stores, on the left. You can't dig with your opinions.", "Pick first. Then the cage."], "choices_from": "menu"},
+		"foundry": {"text": ["Stores first, on the left. Pike will find you an apron. Don't ask whose.", "Apron, then the green lamp. She won't have you on the floor without one."], "intro": true, "choices_from": "menu"},
+		"foundry_kitted": {"text": ["Through there. Two heats. If somebody shouts clay, run at it, not away from it.", "Green lamp. That's you. Try to come out the same shape."], "choices_from": "menu"},
+		"foundry_over": {"text": ["You're steaming. Carrier's by the roll door. Sit at the back.", "Done? Go home. Leave the window open."], "choices_from": "menu"},
 		"kitted": {"text": ["That's the cage. Get in, hold on, swallow.", "Three falls. Don't bring any more down than you have to."], "choices_from": "menu"},
 		"kitted_ore": {"text": ["Eight pieces, out of the walls. If it glows, that counts. If it hums, that counts double.", "New drive, new walls. Eight pieces. Mind the ones that glow, I want those counted."], "choices_from": "menu"},
 		"over": {"text": ["Shift's done. Carrier's by the roll door. Go and wash.", "Paid and breathing. Don't spoil it, go home."], "choices_from": "menu"},
@@ -1230,7 +1270,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"doors": {
-			"text": "Foundry, haulage, the tip, site watch. All pending open vacancies. When somebody leaves, one way or another, the lamp goes green.",
+			"text": "Foundry, haulage, the tip, site watch. When somebody leaves, one way or another, the lamp goes green. The foundry's gone green. If you want it, tell me at the gate and I'll change your card.",
 			"choices_from": "menu",
 		},
 		"roof": {
@@ -1301,7 +1341,8 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "Anything else? It'll be on credit.",
 			"choices": [
-				{"text": "I need a pick.", "next": "pick", "unless": "shaft_kit"},
+				{"text": "I need a pick.", "next": "pick", "unless": ["shaft_kit", "dagbore_foundry"]},
+				{"text": "I need an apron.", "next": "apron", "if": "dagbore_foundry", "unless": "foundry_kit"},
 				{"text": "There's one hook empty.", "next": "hook"},
 				{"text": "Did you know the last crew?", "next": "crew"},
 				{"text": "Who are you?", "next": "who"},
@@ -1309,6 +1350,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"pick": {"text": "They're on the counter. Take one from the hatch and I'll write you down.", "choices_from": "menu"},
+		"apron": {"text": "On the counter. Leather, so it'll outlast you. That one was Sallow's spare. I've inked the name out. I didn't enjoy it.", "choices_from": "menu"},
 		"hook": {"text": "Brannick's. Signed it out for Crew 41 and signed nothing back in. He always wiped it down first. I notice that sort of thing.", "choices_from": "menu"},
 		"crew": {
 			"text": "Forty lamps out. No lamps in. And the week before, they had every scrap of tinned food off my shelf and two jerrycans of water. For a sixteen-hour shift. I didn't put that in the book. I'm only telling you because you asked about the hook.",
@@ -1319,7 +1361,7 @@ const CONVERSATIONS := {
 	},
 	"depot_hand": {
 		"start": {
-			"text": ["Waiting on the foundry. Lamp's been red since Tuesday.", "They said haulage. Then they said pending. So I'm pending.", "Shaft 7? I'll wait, thanks. I've got a bench."],
+			"text": ["Waiting on site watch. Foundry's gone green, but I've heard why.", "They said haulage. Then they said pending. So I'm pending.", "Shaft 7? I'll wait, thanks. I've got a bench."],
 			"choices": [
 				{"text": "Why not take Shaft 7?", "next": "why"},
 				{"text": "Good luck.", "next": "bye"},
@@ -1512,7 +1554,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}

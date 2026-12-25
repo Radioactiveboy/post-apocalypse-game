@@ -234,6 +234,70 @@ const QUESTS := {
 			},
 		],
 	},
+	# The first shift on the foundry line (FoundryShift, FoundryFloor).
+	"number_two_ladle": {
+		"title": "Number Two ladle",
+		"stages": [
+			{
+				"id": "report",
+				"objective": "Report to Vetch at the transit gate",
+				"place": "Transit gate, south side",
+				"text": "Dagbore have me down for the foundry line. Same foundry I've been walking to on day chits for years, except now they've got my thumb.\n\nThe card on the board said the last ladle hand is \"still with us, in a sense\". There's a crew boss called Vetch at the transit gate with a carrier.",
+			},
+			{
+				"id": "kit",
+				"objective": "Draw an apron from the depot stores",
+				"place": "Dagbore Depot 9",
+				"text": "Depot 9, where hands get sorted. Mine's the door with the green lamp, but they won't let me through it without an apron. Stores first.",
+			},
+			{
+				"id": "door",
+				"objective": "Go through to Foundry 9",
+				"place": "Dagbore Depot 9",
+				"text": "One leather apron, on credit, with somebody's name inked out in the collar. The foundry door's on the right-hand wall.",
+			},
+			{
+				"id": "first_heat",
+				"objective": "Work a heat on Number Two line",
+				"place": "Foundry 9",
+				"text": "Melt it, skim it, pour it, stack it. That's a heat, and two of them's a shift. The lamp's lit over whichever job is next.\n\nBerta Kolvane runs the line. She says the ladle is mine now, and didn't say it like a present.",
+			},
+			{
+				"id": "breakout",
+				"objective": "Ram the breakout shut with the clay gun",
+				"place": "Foundry 9, Number Two furnace",
+				"text": "The furnace wall's gone low down and there's metal all over the floor. There's a clay gun beside it. Ram the hole shut, and don't stand in it.",
+			},
+			{
+				"id": "second_heat",
+				"objective": "Work the second heat",
+				"place": "Foundry 9",
+				"text": "The hole's plugged and the floor's still glowing. Nobody's stopped work. One more heat and that's the shift.",
+			},
+			{
+				"id": "tally",
+				"objective": "Decide what to tell Kolvane",
+				"place": "Foundry 9",
+				"text": "There was a brass tally in the slag I raked off. SALLOW, E. No. 2 LADLE. The last ladle hand. He never clocked off because he never got out.\n\nIf Kolvane gets it he's dead on shift, and whatever he owed goes to his next of kin. If she doesn't, he's only late.",
+			},
+			{
+				"id": "kept",
+				"complete": true,
+				"objective": "Emric Sallow is running late",
+				"rewards": ["A shift's pay", "Happy Heights Dwellers standing"],
+				"place": "Foundry 9",
+				"text": "I said it was slag, and she wrote him down as late. Then she looked at the clock while I put the tally in the furnace.\n\nHis mother's on Floor 9. She won't get the bill. She won't get the news, either. There's a shift for me on the line whenever I want one.",
+			},
+			{
+				"id": "handed",
+				"complete": true,
+				"objective": "Emric Sallow's account is closed",
+				"rewards": ["A shift's pay, and 12 Kin", "Better pay at Foundry 9", "The Heights won't forget"],
+				"place": "Foundry 9",
+				"text": "I gave Kolvane the tally and she gave me twelve Kin. Intake will send somebody up to his mother on Floor 9 with the news, and the four hundred he owed.\n\nThey're putting me on eleven a shift.",
+			},
+		],
+	},
 	# Clearing out the Baseline Boozer's toilets (OutOfOrderQuest, BoozerToilets).
 	"out_of_order": {
 		"title": "Out of order",
