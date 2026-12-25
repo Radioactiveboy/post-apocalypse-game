@@ -126,6 +126,22 @@ const DEFS := {
 		"broke": "No Kin, no current. Even the Tree has to be plugged in.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
 	},
+	# Cheap guns behind thick glass, on the west concourse (RuneTech).
+	"runetech": {
+		"title": "RuneTech",
+		"kicker": "Adequate protection",
+		"keeper": "Magnus Thole",
+		"stock": {"rune_pistol": 3, "rune_smg": 1, "rune_shotgun": 2, "pistol_rounds": -1, "shotgun_shells": -1, "rune_baton": 4, "padded_vest": 3, "plate_vest": 1, "ballistic_helmet": 2},
+		"markup": 1.2,
+		"buys": ["weapons", "padded_vest", "plate_vest", "ballistic_helmet"],
+		"rate": 0.35,
+		"greeting": "Everything on this side of the glass is for sale. The glass isn't.",
+		"bought": ["An adequate choice.", "Point it away from the logo, please.", "That comes with a leaflet. The leaflet comes with a disclaimer.", "Congratulations. You're eleven per cent safer."],
+		"sold": ["Hm. Hardly used. I shan't ask why.", "We'll recondition it. That means wipe it.", "Head Office will be thrilled. They won't, but I'll say so."],
+		"refuse": "RuneTech buys arms and armour. That's neither. I'm not sure what that is.",
+		"broke": "I'm afraid protection's affordable, not free. There is a difference, and it's on the label.",
+		"closed": "RuneTech is closed for curfew. Adequate protection resumes at first shift.",
+	},
 	# Recycled and siphoned, between Grue's and the Boozer (NigoriMizu, which
 	# tops up what runs out overnight).
 	"water": {
@@ -248,7 +264,7 @@ static func kind(id: String) -> String:
 		return "narcotics"
 	if def.has("boost") or def.has("heal"):
 		return "medical"
-	if Weapons.is_weapon(id):
+	if Weapons.is_weapon(id) or Guns.is_gun(id) or Guns.is_ammo(id):
 		return "weapons"
 	if def.has("equip"):
 		return "clothes"

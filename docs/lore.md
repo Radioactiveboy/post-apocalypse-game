@@ -240,6 +240,11 @@ month: right now, the Kronos Kings.
   machines through three settling tanks, or siphoned off Morami's Dispensary
   Main 2 by way of a stopcock in his back room. An eel called Unagi does the
   second tank *(placeholder)*.
+- On the west side is a branch of **RuneTech**, one of nine hundred
+  *(placeholder)*: a middling corporation that sells protection by the unit.
+  Its goods are named after runes because a focus group felt safer. Magnus
+  Thole is the Branch Associate, and has been at three others that didn't have
+  glass *(placeholder)*.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Water

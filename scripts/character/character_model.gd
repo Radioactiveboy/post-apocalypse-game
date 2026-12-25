@@ -67,7 +67,7 @@ const ACTION_SLOTS := 3
 const RENDER_LAYER := 1 << 1
 ## Mesh parts too small to throw a shadow worth drawing (each of the eyes and
 ## teeth alone are thousands of triangles).
-const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard"]
+const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard", "goatee"]
 
 @export_file("*.glb", "*.gltf", "*.tscn") var model_path := ""
 ## Extra clips for the same skeleton, kept in their own file (such as the
@@ -170,6 +170,10 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 		_start_action(state, 1.0, BLEND_TIME, JUMP_START_SKIP if state == "jump" else 0.0)
 
 
+## Walks the legs backwards (someone keeping a gun on what they back away from).
+var backwards := false
+
+
 ## Sets the walk/jog/run blend and how much of it shows over standing, so
 ## the stride changes gradually with speed instead of snapping between clips.
 func _drive_strides(speed: float) -> void:
@@ -186,7 +190,7 @@ func _drive_strides(speed: float) -> void:
 	# Within the blend the clips' own pace matches the speed; outside it,
 	# playback is sped up or slowed down so the feet don't skate.
 	var scale := clampf(speed / position, MIN_PLAYBACK, MAX_PLAYBACK) if speed > 0.05 else 1.0
-	_tree.set("parameters/stride_speed/scale", scale)
+	_tree.set("parameters/stride_speed/scale", -scale if backwards else scale)
 
 
 ## True while the crouched stance is what's playing, not an action over it.

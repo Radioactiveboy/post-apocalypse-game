@@ -59,6 +59,15 @@ const LIVERIES := {
 		],
 		"plates": HEAVY_PLATES, "horns": true,
 	},
+	"runetech": {
+		"plate": Color(0.62, 0.66, 0.68), "edge": Color(0.2, 0.24, 0.16), "sight": Color(0.62, 1.0, 0.16), "bulk": 0.9, "chipped": Color(0.6, 0.62, 0.6),
+		"decals": [
+			["decal_runetech_chest.png", Vector3(0.0, 1.39, 0.2), Vector3(0.0, 0.0, 1.0), Vector2(0.32, 0.16)],
+			["decal_runetech_pauldron.png", Vector3(0.27, 1.45, 0.02), Vector3(1.0, 0.4, 0.0), Vector2(0.14, 0.14)],
+			["decal_runetech_pauldron.png", Vector3(-0.27, 1.45, 0.02), Vector3(-1.0, 0.4, 0.0), Vector2(0.14, 0.14)],
+		],
+		"plates": PLATES, "horns": false,
+	},
 }
 ## The horns (DagboreEmblem's) on the helmet: metres to an emblem unit, and
 ## where the emblem's middle goes from SKULL.

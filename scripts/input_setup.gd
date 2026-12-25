@@ -18,6 +18,7 @@ const KEY_ACTIONS := {
 	"use_water": [KEY_2],
 	"use_medkit": [KEY_3],
 	"flashlight": [KEY_F],
+	"reload": [KEY_R],
 	# On the death screen only.
 	"load_last_save": [KEY_L],
 	"character_menu": [KEY_U],
@@ -37,6 +38,9 @@ const KEY_ACTIONS := {
 }
 const MOUSE_ACTIONS := {
 	"attack": [MOUSE_BUTTON_LEFT],
+	# With a gun in hand (Gun).
+	"aim": [MOUSE_BUTTON_RIGHT],
+	# With anything else.
 	"block": [MOUSE_BUTTON_RIGHT],
 }
 

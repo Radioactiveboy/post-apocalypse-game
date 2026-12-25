@@ -21,10 +21,23 @@ const ITEMS := {
 	"neck": ["donitz_monk_robe_hood_down"],
 	"face": ["joepal_medical_mouth_protection"],
 	"beard": ["wdg_scruffy_beard", "rehmanpolanski_beard_viking", "rehmanpolanski_moustache_viking"],
+	"chin": ["goatee"],
 	"hands": ["toigo_gloves_short", "learning_mma_fighting_gloves"],
 }
+## Items cut down from another one: [the item, the part of it that's kept, in
+## the rest pose].
+const TRIMMED := {
+	"goatee": ["rehmanpolanski_beard_viking", AABB(Vector3(-0.022, 1.602, 0.1), Vector3(0.044, 0.1, 0.1))],
+}
+## The neck, in the rest pose: its middle, how far round that it goes and how
+## far down. Skin that a collar covers here stays on, drawn in by NECK_TUCK so it
+## doesn't poke through. Cut away, you could see down inside the collar.
+const NECK := Vector2(0.0, 0.035)
+const NECK_REACH := 0.11
+const NECK_FOOT := 1.5
+const NECK_TUCK := 0.007
 ## Look key (NpcLook) that tints each slot.
-const SLOT_TINT := {"top": "top", "full": "top", "legs": "legs", "feet": "boots", "hands": "wraps", "head": "hat", "neck": "top", "face": "mask", "beard": "hair"}
+const SLOT_TINT := {"top": "top", "full": "top", "legs": "legs", "feet": "boots", "hands": "wraps", "head": "hat", "neck": "top", "face": "mask", "beard": "hair", "chin": "hair"}
 ## player.glb meshes the wardrobe body and clothes replace.
 const REPLACED: Array[String] = ["survivor_body", "sweater", "pants", "boots", "gloves"]
 
@@ -52,6 +65,7 @@ static func dress(model: CharacterModel, outfit: Array) -> void:
 			skeleton.remove_child(node)
 			node.queue_free()
 	var hidden := {}
+	var collared := {}
 	var shapes := load(NpcFace.SHAPES_PATH) as FaceShapes
 	for item: String in outfit:
 		if not _meshes.has(item):
@@ -62,10 +76,12 @@ static func dress(model: CharacterModel, outfit: Array) -> void:
 		if shapes != null:
 			for v: int in shapes.hides.get(item, PackedInt32Array()):
 				hidden[v] = true
+				if slot_of(item) in ["top", "full"]:
+					collared[v] = true
 	var body := _add(skeleton, BODY)
 	body.set_meta("look_key", "skin")
 	if not hidden.is_empty():
-		body.mesh = _cut(body.mesh as ArrayMesh, hidden)
+		body.mesh = _cut(body.mesh as ArrayMesh, hidden, collared)
 
 
 ## True if the outfit covers the head (hair is hidden under it).
@@ -90,7 +106,30 @@ static func _load() -> bool:
 		_meshes[item] = mi.mesh
 		_skins[item] = mi.skin
 	root.free()
+	for item: String in TRIMMED:
+		var whole: String = TRIMMED[item][0]
+		_meshes[item] = _trim(_meshes[whole] as ArrayMesh, TRIMMED[item][1])
+		_skins[item] = _skins[whole]
 	return true
+
+
+## Only the triangles whose middles are in `kept`. The vertices all stay, so
+## the face shapes still fit.
+static func _trim(source: ArrayMesh, kept: AABB) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for s in source.get_surface_count():
+		var arrays := source.surface_get_arrays(s)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var indices := PackedInt32Array()
+		for t in range(0, all.size(), 3):
+			if kept.has_point((vertices[all[t]] + vertices[all[t + 1]] + vertices[all[t + 2]]) / 3.0):
+				indices.append_array(all.slice(t, t + 3))
+		arrays[Mesh.ARRAY_INDEX] = indices
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], {}, source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		mesh.surface_set_material(s, source.surface_get_material(s))
+		mesh.surface_set_name(s, source.surface_get_name(s))
+	return mesh
 
 
 static func _replaced(mesh_name: String) -> bool:
@@ -103,6 +142,8 @@ static func _replaced(mesh_name: String) -> bool:
 static func _add(skeleton: Skeleton3D, item: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = PREFIX + item
+	if TRIMMED.has(item):
+		mi.set_meta("shaped_as", PREFIX + str(TRIMMED[item][0]))
 	mi.mesh = _meshes[item]
 	mi.skin = _skins[item]
 	skeleton.add_child(mi)
@@ -143,10 +184,18 @@ static func lods_of(mesh: ArrayMesh, surface: int) -> Dictionary:
 
 
 ## A copy of `source` without the triangles that touch a hidden vertex.
-static func _cut(source: ArrayMesh, hidden: Dictionary) -> ArrayMesh:
+static func _cut(source: ArrayMesh, hidden: Dictionary, collared: Dictionary) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for s in source.get_surface_count():
 		var arrays := source.surface_get_arrays(s)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v: int in collared:
+			var out := Vector2(vertices[v].x, vertices[v].z) - NECK
+			if vertices[v].y > NECK_FOOT and out.length() < NECK_REACH:
+				hidden.erase(v)
+				out = out.limit_length(maxf(out.length() - NECK_TUCK, 0.0))
+				vertices[v] = Vector3(NECK.x + out.x, vertices[v].y, NECK.y + out.y)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var kept := PackedInt32Array()
 		kept.resize(indices.size())

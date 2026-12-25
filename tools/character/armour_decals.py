@@ -1,4 +1,4 @@
-"""Paints the markings on the Wesland security armour (SecurityArmour):
+"""Paints the markings on the Wesland and RuneTech security armour (SecurityArmour):
 stencilled, worn paint with transparent surroundings, so the plates show
 through. Writes PNGs to assets/characters/armour/.
 
@@ -113,8 +113,40 @@ def pauldron_emblem():
     return weather(img, 0.15)
 
 
+LIME = (158, 226, 40)
+PALE = (206, 214, 200)
+RAIDO = [((0.22, 1.0), (0.22, 0.0)), ((0.22, 0.0), (0.75, 0.24)), ((0.75, 0.24), (0.22, 0.5)), ((0.22, 0.5), (0.8, 1.0))]
+
+
+def rune(draw, cx, cy, size, fill, width):
+    """RuneTech's mark, as on its goods (tools/weapons/runetech.py)."""
+    for a, b in RAIDO:
+        draw.line([(cx + (a[0] - 0.5) * size * 0.8, cy + (a[1] - 0.5) * size), (cx + (b[0] - 0.5) * size * 0.8, cy + (b[1] - 0.5) * size)], fill=fill, width=width)
+        for x, y in (a, b):
+            px, py = cx + (x - 0.5) * size * 0.8, cy + (y - 0.5) * size
+            draw.ellipse([px - width / 2, py - width / 2, px + width / 2, py + width / 2], fill=fill)
+
+
+def runetech_chest():
+    img = Image.new("RGBA", (1024, 512), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    rune(d, 140, 200, 210, LIME + (245,), 34)
+    stencil_text(d, (630, 165), "RUNETECH", 138, PALE + (240,))
+    stencil_text(d, (630, 285), "DOOR STAFF", 72, LIME + (235,), squash=0.9)
+    d.rectangle([60, 400, 964, 424], fill=LIME + (240,))
+    return weather(img, 0.1)
+
+
+def runetech_pauldron():
+    img = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([60, 60, 452, 452], outline=LIME + (235,), width=18)
+    rune(d, 256, 256, 280, LIME + (245,), 44)
+    return weather(img, 0.1)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name, make in [("chest", chest), ("pauldron_number", pauldron_number), ("pauldron_emblem", pauldron_emblem)]:
+    for name, make in [("chest", chest), ("pauldron_number", pauldron_number), ("pauldron_emblem", pauldron_emblem), ("runetech_chest", runetech_chest), ("runetech_pauldron", runetech_pauldron)]:
         make().save(os.path.join(OUT, f"decal_{name}.png"))
         print("wrote", name)

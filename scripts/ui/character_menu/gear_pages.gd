@@ -459,7 +459,7 @@ func _open_actions(slot: ItemSlot) -> void:
 				_flash_full()])
 	else:
 		if Items.equip_slot(id) != "":
-			actions.append(["Wield" if Weapons.is_weapon(id) else "Equip", func() -> void: _equipment.equip_from(_inventory, key)])
+			actions.append(["Wield" if Weapons.is_weapon(id) or Guns.is_gun(id) else "Equip", func() -> void: _equipment.equip_from(_inventory, key)])
 		if Items.is_usable(id):
 			actions.append([_use_verb(id), func() -> void: use_requested.emit(key)])
 		if int(_inventory.get_slot(key).get("count", 0)) > 1:

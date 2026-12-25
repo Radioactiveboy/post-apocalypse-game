@@ -51,6 +51,8 @@ const TASKS := {
 	"jobs_line": {"time": Vector2(20.0, 45.0), "mutter": 0.2},
 	# Errands (NpcErrands).
 	"pawn_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},
+	"runetech": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(5.0, 9.0), "mutter": 0.1},
+	"rune_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.2},
 	"electrics_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"water_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"buns_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
