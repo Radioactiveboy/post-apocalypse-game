@@ -8,8 +8,8 @@ extends SceneTree
 ##
 ## prints how far feet slide in each part. "only=bat,crouch" picks parts. To
 ## film, leave out --headless and add frames=DIR for a numbered .jpg of every
-## other tick (30 a second), "view=front" or "view=side" for the camera, and
-## "size=640x480".
+## other tick (30 a second) and "view=front" (see VIEWS) for the camera; the
+## engine's own --resolution 640x480 sets the size.
 
 ## Name -> what's in the hand, and what's pressed when: [seconds, action,
 ## held for (s)]. "yaw" turns the view by that many degrees instead.
@@ -56,7 +56,6 @@ var _shot := 0
 
 
 func _initialize() -> void:
-	root.size = Vector2i(640, 480)
 	for arg in OS.get_cmdline_user_args():
 		var value := arg.get_slice("=", 1)
 		match arg.get_slice("=", 0):
@@ -67,8 +66,6 @@ func _initialize() -> void:
 				DirAccess.make_dir_recursive_absolute(value)
 			"view":
 				_view = value
-			"size":
-				root.size = Vector2i(int(value.get_slice("x", 0)), int(value.get_slice("x", 1)))
 	InputSetup.register()
 	_run.call_deferred()
 

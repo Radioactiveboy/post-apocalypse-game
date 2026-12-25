@@ -144,6 +144,17 @@ downloaded from https://github.com/una-dinosauria/cmu-mocap.
 `CharacterModel` loads motion.glb for every character; its `Idle`, `Walk`,
 `Jog` and `Run` replace the model's own.
 
+## The player's own moves (motion capture)
+
+```sh
+/tmp/bpyvenv/bin/python player_moves.py -- ../../assets/characters/player.glb TAKES_DIR ../../assets/characters/player_moves.glb
+```
+
+Crouching, aiming, jumping, landing and rolling, from CMU and 100STYLE takes
+(downloaded as above). It prints how fast each step goes over the ground, which
+goes in `PlayerMoves`. To see or measure them on the real player, with every
+weapon, use `player_stage.gd` (its comments say how).
+
 ## NPC-only poses
 
 ```sh
