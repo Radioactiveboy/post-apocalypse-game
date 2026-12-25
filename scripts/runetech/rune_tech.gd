@@ -435,6 +435,8 @@ func _build_fascia(batch: MeshBatch) -> void:
 	batch.box(RuneKit.dark(), Vector3(WIDTH - 0.4, 1.02, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.97, -0.565)), false)
 	for y: float in [3.36, 4.56]:
 		batch.box(RuneKit.light(2.4), Vector3(WIDTH - 0.3, 0.035, 0.03), Transform3D(Basis.IDENTITY, Vector3(0.0, y, -0.57)), false)
+	# The plate the open sign and its lamp are on, hung off the bottom.
+	batch.box(RuneKit.dark(), Vector3(1.05, 0.28, 0.05), Transform3D(Basis.IDENTITY, Vector3((DOOR.x + DOOR.y) / 2.0, 3.19, -0.545)), false)
 	RuneKit.rune(batch, "raido", RuneKit.light(2.6), RuneKit.facing_out(Vector3(3.15, 3.97, -0.59)), 0.72, 0.13)
 	# Over it, panels up to the ceiling pipes, and the rune again, bigger, in
 	# case anybody on the far side of the atrium feels unsafe.
@@ -462,8 +464,8 @@ func _build_signs() -> void:
 	_words("SALES & CEASEFIRES", Vector3(0.2, GLASS_TOP + 0.24, COUNTER_Z - 0.13), 0.2, ink)
 	_words("AMMUNITION\nSOLD SEPARATELY", Vector3(-2.2, 0.62, COUNTER_Z - 0.29), 0.11, RuneKit.LIME)
 	_words("THE CEILING\nIS ARMED", Vector3(2.5, 0.62, COUNTER_Z - 0.29), 0.11, RuneKit.AMBER)
-	_words("STAY SAFE", Vector3(-HALF + SIDE_WALL + 0.02, 2.95, 2.2), 0.2, RuneKit.LIME, 90.0)
-	_words("STAY SAFER", Vector3(HALF - 0.02, 2.95, 2.75), 0.2, RuneKit.LIME, -90.0)
+	_words("STAY SAFE", Vector3(-HALF + SIDE_WALL + 0.05, 2.95, 2.2), 0.2, RuneKit.LIME, 90.0)
+	_words("STAY SAFER", Vector3(HALF - 0.05, 2.95, 2.75), 0.2, RuneKit.LIME, -90.0)
 
 
 ## Lettering in the brand's own hand, facing the concourse unless told otherwise.
@@ -648,12 +650,12 @@ func _build_lights() -> void:
 	_status = MeshInstance3D.new()
 	_status.name = "StatusLamp"
 	var bar := BoxMesh.new()
-	bar.size = Vector3(0.95, 0.05, 0.03)
+	bar.size = Vector3(0.95, 0.04, 0.012)
 	_status.mesh = bar
-	_status.position = Vector3((DOOR.x + DOOR.y) / 2.0, 3.16, -0.6)
+	_status.position = Vector3((DOOR.x + DOOR.y) / 2.0, 3.1, -0.574)
 	_status.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_status)
-	_status_label = _words("OPEN", Vector3((DOOR.x + DOOR.y) / 2.0, 3.24, -0.58), 0.12, RuneKit.LIME)
+	_status_label = _words("OPEN", Vector3((DOOR.x + DOOR.y) / 2.0, 3.23, -0.59), 0.12, RuneKit.LIME)
 
 
 func _lamp(node_name: String, pos: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
