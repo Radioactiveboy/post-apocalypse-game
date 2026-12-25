@@ -1,12 +1,15 @@
 class_name NightThug
 extends Thug
-## One of the Kronos Kings' night crew, who come out on the concourses once
+## One of the local thugs, nobody's gang, who come out on the concourses once
 ## the curfew shutters are down (NightProwlers). The back-alley thug's
 ## fighting brain and look, but instead of lurking round a corner he walks a
 ## beat, `patrol`, a loop of points round `home`, stopping now and then to
 ## look about. He jumps the player when he sees them: anywhere close, or
 ## further off if they're in front of him and in the open. After giving up
 ## on someone he leaves them be for a few seconds before he'll start again.
+##
+## Some go about in twos: one has the other for his `leader` and keeps beside
+## him. Start on one of a `pack` and they all come.
 
 ## He spots the player up to this far away in front of him, and this close
 ## from any side. Less if they're crouched (Crouch.visibility()).
@@ -23,12 +26,21 @@ const POINT_TIMEOUT := 15.0
 ## Tougher than the alley thug: each comes out at a level in this range.
 const LEVELS := Vector2i(3, 6)
 const NIGHT_LOOT := {"scrap": 1, "kaff_can": 1}
-const NIGHT_BODY := "One of the Kings' night crew, sprawled where the lamps don't reach. Came out after the shutters went down and won't be going home."
-const NIGHT_AMBUSH_LINES: Array[String] = ["Curfew, rat. Nobody's coming.", "Lights are down. You're mine.", "Should be in your hab.", "Night toll. Pay up."]
+## A leader's mate keeps this near him, and hurries if he's further than HURRY.
+const BESIDE := 1.7
+const HURRY := 4.5
+## They come to each other's help from this far.
+const EARSHOT := 16.0
+const NIGHT_BODY := "Some thug or other, sprawled where the lamps don't reach. No colours, no crew worth the name. Came out after the shutters went down and won't be going home."
+const NIGHT_AMBUSH_LINES: Array[String] = ["Curfew, rat. Nobody's coming.", "Lights are down. You're mine.", "Should be in your hab.", "Out late with full pockets? Lovely."]
 const NIGHT_WIN_LINES: Array[String] = ["Curfew's curfew.", "Should've stayed home."]
 
 ## The beat he walks, in world space.
 var patrol: Array[Vector3] = []
+## Whose beat it is, if he's only keeping him company.
+var leader: NightThug
+## Everyone he's out with (himself too, or empty).
+var pack: Array[NightThug] = []
 
 var _point := 0
 var _pause := 0.0
@@ -38,13 +50,18 @@ var _heading := Vector3.FORWARD
 
 
 func _init() -> void:
-	display_name = "Kings night crew"
-	faction = "kronos_kings"
+	display_name = "Curfew thug"
 	level = randi_range(LEVELS.x, LEVELS.y)
 	body_description = NIGHT_BODY
 	loot = NIGHT_LOOT
 	ambush_lines = NIGHT_AMBUSH_LINES
 	win_lines = NIGHT_WIN_LINES
+
+
+func _ready() -> void:
+	super._ready()
+	# They go about together, and don't stand inside each other.
+	collision_mask = 1 | 2
 
 
 ## There's a fresh crew every night, so they aren't saved.
@@ -71,6 +88,8 @@ func _lurk() -> Vector3:
 	if _spots_player():
 		_start_chase()
 		return Vector3.ZERO
+	if leader and is_instance_valid(leader) and leader.is_visible_in_tree() and leader.state != State.DOWN:
+		return _keep_up(delta)
 	if patrol.is_empty():
 		return Vector3.ZERO
 	if _pause > 0.0:
@@ -88,6 +107,37 @@ func _lurk() -> Vector3:
 		_heading = heading
 		_model.face_direction(heading, delta)
 	return heading * WALK_SPEED
+
+
+## Beside whoever he's out with.
+func _keep_up(delta: float) -> Vector3:
+	var gap := _flat(leader.global_position - global_position).length()
+	if gap < BESIDE:
+		_model.face_direction(leader._heading, delta * 0.5)
+		return Vector3.ZERO
+	var heading := _path_direction(leader.global_position)
+	if heading == Vector3.ZERO:
+		return Vector3.ZERO
+	_heading = heading
+	_model.face_direction(heading, delta)
+	return heading * WALK_SPEED * (1.8 if gap > HURRY else 1.1)
+
+
+## Whoever he's after, the rest of them are too.
+func _engage() -> void:
+	var fresh := not _engaged
+	super()
+	if not fresh:
+		return
+	for other in pack:
+		if other == self or not is_instance_valid(other) or other.is_brawling() or not other.is_visible_in_tree():
+			continue
+		if other.global_position.distance_to(global_position) > EARSHOT:
+			continue
+		if _quarry:
+			other.go_for(_player)
+		else:
+			other.provoke()
 
 
 ## Walking back to his beat is just walking his beat.

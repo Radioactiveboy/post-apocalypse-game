@@ -12,8 +12,9 @@ extends Node
 ## gallery, up the Kings' stair, see FloorTwo), "laundrette" (Fenn's Wash &
 ## Fold on Floor 1, see Laundrette), "baseline_boozer" (the bar on the south
 ## concourse, see BaselineBoozer), "boozer_toilets" (out the back of it, see
-## BoozerToilets), "dagbore_depot" and "shaft_7" (out through the transit
-## gate, see DagboreShift), "foundry_9" (through the depot's foundry door, see
+## BoozerToilets), "underhive_sewers" (down the hole in those, see Sewers),
+## "dagbore_depot" and "shaft_7" (out through the transit gate, see
+## DagboreShift), "foundry_9" (through the depot's foundry door, see
 ## FoundryShift). AreaDoor calls travel(). One interior can lead to
 ## another.
 ## Other interiors are handed to enter() ready-made, with where leaving puts
@@ -93,7 +94,10 @@ func travel(area: String) -> void:
 		BoozerToilets.AREA:
 			var toilets := BoozerToilets.new()
 			toilets.name = "BoozerToilets"
+			toilets.from_sewers = current == Sewers.AREA
 			enter(area, toilets, BoozerToilets.TITLE, BoozerToilets.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
+		Sewers.AREA:
+			enter(area, Sewers.new(), Sewers.TITLE, Sewers.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
 		"megablock":
 			leave()
 

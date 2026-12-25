@@ -330,6 +330,44 @@ const QUESTS := {
 			},
 		],
 	},
+	# Down that hole: what's driving the Sub-Rats up (BelowBaselineQuest, Sewers).
+	"below_baseline": {
+		"title": "Below the Baseline",
+		"stages": [
+			{
+				"id": "go_down",
+				"objective": "Climb down the hole in the Boozer's toilets",
+				"place": "The Baseline Boozer's toilets",
+				"text": "Something's knocking on Goro's plate, and it's had three of the bolts out from underneath. There's more Sub-Rats down there, and they all want to be up here.\n\nSixty Kin if I can make it stop. He's put a hinge on. There's rungs, a red light, and I don't know what else. I'll want the flashlight.",
+			},
+			{
+				"id": "sluices",
+				"objective": "Open both sluices and drain the main",
+				"place": "Sewerway B-417, the Underhive",
+				"text": "It's a sewer, big as a street, and it's full to the brim. There are steps going down into the water at the east end, and a way on at the bottom of them that I can't get to.\n\nThe wheels that let it out are off the far walkway: one in the filter hall, across the west bridge, and one in the pump room, across the east. Neither room's empty.",
+			},
+			{
+				"id": "nest",
+				"objective": "Go through the culvert and kill the brood mother",
+				"place": "The low culvert, Sewerway B-417",
+				"text": "The main's empty. That's what moved them: an old mineshaft broke through down there, the sluices jammed, and the water came up over their nest. So they climbed.\n\nThe steps at the east end go down to the bottom, and there's a culvert at the end of it. There's a big one in there. While she's breeding, they'll keep coming.",
+			},
+			{
+				"id": "report",
+				"objective": "Tell Goro it's stopped",
+				"place": "The Baseline Boozer, south concourse",
+				"text": "She's dead, and so are the ones that were with her. It's quiet down there now, apart from the water.\n\nPast the nest there's a shaft that goes a lot further down, and a door on the other side of it. I've looked over the edge. I'm going up to tell Goro.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "Nothing's coming up that hole",
+				"rewards": ["60 Kin", "The way down stays open"],
+				"place": "The Baseline Boozer, south concourse",
+				"text": "Goro paid me, and he's leaving the hinge on.\n\nThey call all of it the Underhive: sewers into mineshafts into caves. I've seen the first of it. Door 420 is on the far side of that shaft, and there wasn't a way across that I could see. Not yet.",
+			},
+		],
+	},
 }
 
 ## The journal the quests are written into, if any.

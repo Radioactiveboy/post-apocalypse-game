@@ -6,8 +6,8 @@ extends SecurityOfficer
 ## arm (RiotShield, held up by ShieldArm) and a shock baton in his fist.
 ##
 ## He goes for any thug (Thug) who comes within WATCH_RANGE of his post where
-## he can see them, whoever they're after, and beats them down: the Kings'
-## night crew walk past every curfew. The thug fights back (Thug._turn_on),
+## he can see them, whoever they're after, and beats them down: one of
+## the NightProwlers walks past every curfew. The thug fights back (Thug._turn_on),
 ## not that it helps. Led away further than `leash` he gives up and walks
 ## back. People on somebody's door themselves (KingsEnforcer) he leaves be.
 ##

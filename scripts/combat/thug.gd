@@ -26,6 +26,10 @@ extends CharacterBody3D
 ## off for a moment and swings back. Get far enough away and he gives up and
 ## goes back to his spot.
 ##
+## Somebody other than the player can be the one he's fighting (go_for(), or
+## hitting him: _turn_on()): a guard, a rival gang. His own faction's blows pass
+## him by.
+##
 ## Killed, he stays dead: he lies where he fell, you can go through his
 ## pockets and strip his clothes off him (Corpse), and passers-by who see the
 ## body remark on it (he joins BODY_GROUP, see NpcRoutine). Before long a
@@ -161,7 +165,7 @@ var state := State.LURK
 
 var _player: Node3D
 var _player_stats: SurvivalStats
-## The player, while he's busy with somebody else who hit him (_turn_on()).
+## The player, while he's busy with somebody else (_take_on()).
 var _quarry: Node3D
 var _quarry_stats: SurvivalStats
 var _model: CharacterModel
@@ -196,6 +200,10 @@ var _body: Corpse
 var _carted := false
 ## Rays look through the player (they're not a wall).
 var _ray_exclude: Array[RID] = []
+## Somebody with the same patch: his navigation mesh does for both, if he's
+## been told of him before he's added and it's baked already.
+var mate: Thug
+var navmesh: NavigationMesh
 # Navigation: his own map, so the townsfolk's mesh and his don't overlap.
 var _nav_map := RID()
 var _nav_region := RID()
@@ -273,12 +281,9 @@ func _exit_tree() -> void:
 ## Bakes a navigation mesh over his patch (everything he can reach on the
 ## leash, and a bit) into a map of his own.
 func _build_navigation() -> void:
-	var source_root := get_parent()
-	if source_root == null:
+	if get_parent() == null:
 		return
-	var reach := LEASH + 4.0
-	var bounds := AABB(home - Vector3(reach, 0.5, reach), Vector3(reach * 2.0, 3.5, reach * 2.0))
-	var navmesh := NpcNavigation.bake_mesh(source_root, bounds, 0.5)
+	navmesh = mate.navmesh if mate and mate.navmesh else _bake()
 	_nav_map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(_nav_map, NpcNavigation.CELL_SIZE)
 	NavigationServer3D.map_set_cell_height(_nav_map, NpcNavigation.CELL_HEIGHT)
@@ -286,6 +291,11 @@ func _build_navigation() -> void:
 	_nav_region = NavigationServer3D.region_create()
 	NavigationServer3D.region_set_map(_nav_region, _nav_map)
 	NavigationServer3D.region_set_navigation_mesh(_nav_region, navmesh)
+
+
+func _bake() -> NavigationMesh:
+	var reach := LEASH + 4.0
+	return NpcNavigation.bake_mesh(get_parent(), AABB(home - Vector3(reach, 0.5, reach), Vector3(reach * 2.0, 3.5, reach * 2.0)))
 
 
 ## What's left of him once he's down: pockets and clothes to go through.
@@ -341,7 +351,13 @@ func bind(player: Node3D, player_stats: SurvivalStats) -> void:
 		player_fists.swung.connect(_on_player_swung)
 
 
+## In a fight with the player: what the music, saving and sleeping go by.
 func is_engaged() -> bool:
+	return _engaged and _quarry == null
+
+
+## In a fight with anybody.
+func is_brawling() -> bool:
 	return _engaged
 
 
@@ -360,9 +376,16 @@ func provoke() -> void:
 		_start_chase()
 
 
+## Sets him on somebody other than the player (anyone with `stats`).
+func go_for(foe: Node3D) -> void:
+	if state in [State.LURK, State.RETURN] and foe.get("stats") is SurvivalStats:
+		_take_on(foe)
+		_start_chase()
+
+
 ## Called by Fists when the player's punch lands.
 func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
-	if state == State.DOWN:
+	if state == State.DOWN or _on_his_side(attacker):
 		return
 	if state in [State.LURK, State.RETURN] and struck_unseen(self, _model, attacker):
 		damage *= SNEAK_DAMAGE
@@ -424,24 +447,39 @@ static func struck_unseen(victim: Node3D, model: Node3D, attacker: Node3D) -> bo
 	return true
 
 
-## Fights back against whoever hit him: a guard (anyone with `stats` who isn't
-## one of his own) takes the player's place until the fight's over, or until
-## the player hits him too.
+## One of his own lot, who wouldn't mean it.
+func _on_his_side(other: Node3D) -> bool:
+	return other != null and other.get("faction") == faction
+
+
+## Fights back against whoever hit him: a guard (anyone with `stats`) takes the
+## player's place until the fight's over, or until the player hits him too. He
+## sees off one before he starts on the next.
 func _turn_on(attacker: Node3D) -> void:
-	if attacker == null or attacker == _player or attacker is Thug:
+	if attacker == null or attacker == _player:
 		return
 	if attacker == _quarry:
 		_drop_rival()
 		return
-	var their_stats := attacker.get("stats") as SurvivalStats
-	if their_stats == null:
-		return
+	if attacker.get("stats") is SurvivalStats and (_quarry == null or _rival_gone() or _player_stats.dead):
+		_take_on(attacker)
+
+
+## Puts `rival` in the player's place.
+func _take_on(rival: Node3D) -> void:
 	if _quarry == null:
 		_quarry = _player
 		_quarry_stats = _player_stats
-	_player = attacker
-	_player_stats = their_stats
+	_player = rival
+	_player_stats = rival.get("stats")
 	_set_ray_exclude()
+
+
+## Whoever he was fighting instead of the player has cleared off, or given in.
+func _rival_gone() -> bool:
+	if _quarry == null:
+		return false
+	return not is_instance_valid(_player) or not _player.is_visible_in_tree() or (_player.has_method("is_beaten") and _player.call("is_beaten"))
 
 
 ## Back to minding the player.
@@ -462,6 +500,11 @@ func _set_ray_exclude() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _rival_gone():
+		if state == State.DOWN:
+			_drop_rival()
+		else:
+			_disengage()
 	# Keeps his eyes on the player once he's after them.
 	if _engaged and state != State.DOWN and _player != null:
 		_model.look_at_point(_player.global_position + Vector3.UP * 1.6)
@@ -970,12 +1013,14 @@ func _ray(dir: Vector3, limit: float, height: float) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
-## A clear line from his eyes to the player's chest, through the level.
 func _can_see_player() -> bool:
-	if _player == null:
-		return false
+	return _player != null and _can_see(_player)
+
+
+## A clear line from his eyes to somebody's chest, through the level.
+func _can_see(who: Node3D) -> bool:
 	var from := global_position + Vector3.UP * 1.6
-	var to := _player.global_position + Vector3.UP * Crouch.sight_height(_player, 1.2)
+	var to := who.global_position + Vector3.UP * Crouch.sight_height(who, 1.2)
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1, _ray_exclude)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 

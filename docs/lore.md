@@ -223,7 +223,8 @@ month: right now, the Kronos Kings.
   stairs go down eleven floors, to doors with numbers that count up
   *(placeholder)*. Two Sub-Rats came up through the floor of his toilets, and
   the hole they left has rungs in it, and a red light over a numbered door a
-  long way down *(placeholder)*.
+  long way down. That door is **B-0000417** *(placeholder)*, and behind it is
+  the [Underhive](#the-underhive).
 - Round the corner from the sleep pods, on the east side, is Arata Denki
   (Arata Electric). Jiro Arata is the fourth of his family to keep the
   counter *(placeholder)*. He pays two of the Kronos Kings to come when his
@@ -241,8 +242,8 @@ month: right now, the Kronos Kings.
   second tank *(placeholder)*.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
-  things that live under the sumps and don't belong this far up. Something
-  must have moved them.
+  things that live under the sumps and don't belong this far up. Water
+  moved them: see [the Underhive](#the-underhive).
 - Not every unit on the concourse is just shuttered. Some are boarded up,
   one or two are burnt out, Dagbore has caged and repossessed others, and a
   few have someone selling scraps off a table under a torn awning.
@@ -265,6 +266,31 @@ Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
 Augmetic Repairs, Pawn & Credit, Ration Depot 7, Sleep Pods, Slate Fix,
 Medicae, Chapel of the Shard.
+
+## The Underhive
+
+Under the main Hive City is the **Underhive**: huge networks of sewerways,
+interconnecting old mineshafts and massive caves. Only part of it lies under
+Happy Heights, and that part is sewerways. It's where the Sub-Rats come from.
+
+- **Sewerway B-417** *(placeholder name)* is the storm main under the block, a
+  brick vault as big as a street, 41 metres down. The way in is the hole in the
+  Baseline Boozer's toilets.
+- **Why the Sub-Rats came up** *(placeholder details)*: an old mineshaft broke
+  through at the far end of the main and jammed both sluices. The main filled
+  until the water reached their nest, so they climbed. Once it's drained and
+  the Brood Mother is dead, only strays come up.
+- **Nezu** *(placeholder)* is the last of the **flushers**, sixty of whom once
+  kept the sewers moving, and had a band. They stopped being paid eleven years
+  ago. Nobody came down to say so.
+- **The numbered doors** go up by one whichever way you walk *(placeholder)*.
+  Nezu went back once to find number one, and it wasn't there.
+- **The raise** *(placeholder)* is a ladder up out of the main. Miners off
+  Dagbore's books use it at night, two or three at a time. It's chalked with a
+  41, and an arrow for home.
+- **The shaft** past the nest goes down further than anyone's rope. Something
+  calls from the bottom of it. Nezu says it's the wind, and that there's no
+  wind down there *(placeholder)*.
 
 ## Gangs
 

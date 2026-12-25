@@ -31,10 +31,12 @@ builds anything, the player is restored next, and once the level is up
   (it's rebuilt on each visit), so keep what lasts in static state.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 
-Not saved: where townsfolk are, who else is asleep in the pods, the night
-crew (there's a fresh one each night), half-finished recycler visits, and an
-atrium event that's half way through (Kin of yours that it's holding is given
-back, see `AtriumEvent.owed()`). A body that's fallen down the shaft is.
+Not saved: where townsfolk are, who else is asleep in the pods, the curfew
+thugs (there are fresh ones each night), a raid on the sleep pods that's half
+way through (that it's happened, and what Dozer owes you, are), half-finished
+recycler visits, and an atrium event that's half way through (Kin of yours that
+it's holding is given back, see `AtriumEvent.owed()`). A body that's fallen
+down the shaft is.
 `GameMusic._next_start` is a `static var` on purpose left out of saves and
 not reset for a new run: it only keeps the music rotating across loads.
 
