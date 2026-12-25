@@ -62,6 +62,12 @@ const DEFS := {
 		"buy": ["steamed_bun", "steamed_bun", "rice_ball", "grilled_skewer", "barley_tea"], "take": "bag",
 		"ask": ["Two buns. Lucky ones.", "What's the surprise today?", "One of those. No, the fat one.", "Rice ball, Haru. I'm late for shift."],
 	},
+	# At the Sumi-ba. Nobody's ever sure enough.
+	"see_flash": {
+		"task": "tattoo_counter", "place": "sumi_ba", "keeper": "sumire",
+		"ask": ["Still thinking about the carp.", "How long would the dragon take? Still?", "My cousin says it doesn't hurt.", "Do you do small ones?", "Is that one new?"],
+		"reply": ["Think slower.", "Look with your eyes.", "Come back when you've stopped asking.", "No small ones. No names.", "Your cousin cried."],
+	},
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
 		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],

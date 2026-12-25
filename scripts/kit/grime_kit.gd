@@ -27,6 +27,9 @@ const MODEL_IDS: Array[String] = [
 	"hanging_industrial_lamp", "industrial_wall_lamp", "portable_searchlight",
 	"worn_metal_rack", "metal_tool_chest", "drawer_cabinet", "standing_chalkboard_01",
 	"street_rat", "portable_generator", "ceiling_fan", "tool_cart",
+	# The tattoo room (SumiBa).
+	"chinese_cabinet", "chinese_tea_table", "chinese_stool", "wooden_lantern_01",
+	"ceramic_vase_01",
 ]
 
 ## Scans that hold more than one version side by side. model() keeps the

@@ -80,6 +80,19 @@ const ATRIUM := [
 		"voice": {"pitch": 124.0, "vowels": "eia", "rasp": 0.1, "rate": 1.0},
 	},
 	{
+		# On the mats at the Sumi-ba, west side next to RuneTech. She goes home
+		# at curfew (SumiBa, which puts her tattoos on and her hair up).
+		"id": "sumire", "idle": "Idle_Arms_Crossed", "name": "Sumire Onda", "role": "Tattooist", "dialogue": "tattooist", "post": "tattoo",
+		"face": {"seed": 5521, "race": "asian", "age": 0.45},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "joepal_medical_mouth_protection", "toigo_wool_pants", "shoes03"],
+			"hair": Color(0.3, 0.3, 0.36), "top": Color(0.2, 0.22, 0.3), "legs": Color(0.24, 0.25, 0.34), "mask": Color(0.14, 0.15, 0.2),
+			"height": 0.91, "build": 0.84,
+			"gear": [["headband", Color(0.62, 0.1, 0.06)], ["apron", Color(0.07, 0.09, 0.2)]],
+		},
+		"voice": {"pitch": 172.0, "vowels": "uia", "rasp": 0.2, "rate": 0.88},
+	},
+	{
 		# Behind the taps at Nigori Mizu, south side by the Boozer. At curfew he
 		# goes up to his bunk in the back (NigoriMizu).
 		"id": "shimizu", "idle": "Idle_Hands_On_Hips", "name": "Genzo Shimizu", "role": "Water seller", "dialogue": "water_seller", "post": "water",
@@ -206,9 +219,9 @@ const DRIFTERS := 4
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
 	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 10.9, "do": "see_flash"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
-	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
+	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 15.1, "do": "see_flash"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray"]
 

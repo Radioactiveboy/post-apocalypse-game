@@ -35,6 +35,7 @@ func _run() -> void:
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
 	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
+	_check(main.get_node("Player").progression.ink == "", "a new run starts with bare skin")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
@@ -244,6 +245,7 @@ func _play(main: Node) -> void:
 	var player: Node3D = main.get_node("Player")
 	player.progression.add_xp(300)
 	player.progression.raise("lockpicking")
+	SumiBa.find(self).finish(player, "crown")
 	player.inventory.add("medkit", 2)
 	player.inventory.add("cable_loom", 1)
 	player.inventory.add("lead_pipe", 1)
@@ -380,6 +382,7 @@ func _check_world(main: Node) -> void:
 	_check(DialogueState.has_flag("takings_ozzo"), "Ozzo would still like his takings back")
 	var player := main.get_node("Player")
 	_check(player.flashlight.is_on and absf(player.flashlight.charge - 40.0) < 5.0, "the flashlight's on, its batteries part used")
+	_check(player.progression.ink == "crown" and DialogueState.has_flag("inked") and is_equal_approx(player.stats.max_health, SurvivalStats.MAX_VALUE + 2 * Progression.HEALTH_PER_LEVEL + 15.0), "the tattoo's still on, and still worth 15 health")
 	_check(int(player.gun.loaded.get("rune_smg", 0)) == 17 and player.equipment.get_item("torso") == "plate_vest", "there are still 17 rounds in the machine pistol")
 	var guns := RuneTech.find(self)
 	_check(not guns.hours.is_open and guns.shutter.is_secured() and guns.scanner.barred, "RuneTech's locked up, and you're barred")

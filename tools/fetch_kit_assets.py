@@ -83,6 +83,12 @@ MODELS = [
 	"wicker_basket_01",
 	"WetFloorSign_01",
 	"wall_clock",
+	# The tattoo room (SumiBa).
+	"chinese_cabinet",
+	"chinese_tea_table",
+	"chinese_stool",
+	"wooden_lantern_01",
+	"ceramic_vase_01",
 ]
 
 # Every furniture piece above uses 512 px maps too: rooms are small and the

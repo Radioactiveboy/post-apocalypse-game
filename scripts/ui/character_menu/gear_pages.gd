@@ -32,6 +32,7 @@ var _inventory: Inventory
 var _equipment: Equipment
 var _stats: SurvivalStats
 var _flashlight: Flashlight
+var _preview: CharacterPreview
 var _inspected := ""
 var _backpack_slots: Array[ItemSlot] = []
 var _equipment_slots := {}  # slot id -> ItemSlot
@@ -78,11 +79,20 @@ func bind(inventory: Inventory, equipment: Equipment, stats: SurvivalStats, mode
 	_flashlight = flashlight
 	if flashlight:
 		flashlight.changed.connect(_on_flashlight_changed)
-	_preview_holder.add_child(CharacterPreview.new(model_path, equipment, PREVIEW_SIZE))
+	_preview = CharacterPreview.new(model_path, equipment, PREVIEW_SIZE)
+	_preview_holder.add_child(_preview)
 	inventory.changed.connect(refresh)
 	equipment.changed.connect(refresh)
 	stats.changed.connect(_refresh_stats)
 	refresh()
+
+
+## Shows the survivor's tattoo on the equipment page too, now and once they've
+## had it done.
+func show_ink(progression: Progression) -> void:
+	var update := func() -> void: _preview.show_ink(progression.ink)
+	progression.changed.connect(update)
+	update.call()
 
 
 func refresh() -> void:
