@@ -138,6 +138,11 @@ func _mark_gallery() -> void:
 		_foul_front(root, side)
 		if side == 1:
 			CourtGate.build(root, EAST_GATE)
+			KingsLanding.court_front(root, EAST_GATE)
+		elif side == 2:
+			KingsLanding.breach_fire(root, NORTH_BREACH)
+		elif side == KingsStair.SIDE:
+			KingsLanding.build(root)
 
 
 ## Soot, damp and rubbish along one side of the gallery.
