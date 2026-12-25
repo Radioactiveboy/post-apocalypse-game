@@ -15,9 +15,11 @@ extends Node3D
 ##   busker      a tune, and a hat
 ##   lost_child  who needs walking back to a parent across the concourse
 ##   courier     who's dropped something
+##   stickup     after curfew: two of them, and they want your Kin
+##   turf_war    after curfew: Kings and local thugs, and no referee
 ##
 ## After curfew the townsfolk are at home, and only the ones marked "night"
-## happen. Going indoors calls off whatever's going on. Each is an
+## happen; the ones marked "day": false only happen then. Going indoors calls off whatever's going on. Each is an
 ## AtriumEvent in this folder. In debug builds F9 starts the next one.
 ##
 ## Saved: how long till the next one, and a body that's fallen and hasn't been
@@ -36,15 +38,19 @@ const EVENTS := {
 	"busker": {"script": preload("res://scripts/events/busker.gd"), "weight": 0.9},
 	"lost_child": {"script": preload("res://scripts/events/lost_child.gd"), "weight": 0.8},
 	"courier": {"script": preload("res://scripts/events/courier.gd"), "weight": 0.9},
+	"stickup": {"script": preload("res://scripts/events/stickup.gd"), "weight": 1.2, "night": true, "day": false},
+	"turf_war": {"script": preload("res://scripts/events/turf_war.gd"), "weight": 1.2, "night": true, "day": false},
 }
 ## Seconds before the first, between them, and between them at night.
 const FIRST := Vector2(45.0, 75.0)
 const GAP := Vector2(60.0, 120.0)
-const NIGHT_GAP := Vector2(110.0, 200.0)
+const NIGHT_GAP := Vector2(70.0, 130.0)
 ## If nothing can happen where you are, look again this much later.
 const RETRY := 6.0
-## How many others have to happen before one comes round again.
+## How many others have to happen before one comes round again, and at night,
+## when there are fewer to go round.
 const REMEMBER := 5
+const REMEMBER_NIGHT := 2
 ## You're on the ground floor below this height, and near enough to the
 ## atrium inside this far from its middle.
 const GROUND_BELOW := 3.0
@@ -153,7 +159,7 @@ func start_any() -> void:
 	var ids: Array[String] = []
 	var weights: Array[float] = []
 	for id: String in EVENTS:
-		if not _recent.has(id) and (not night or EVENTS[id].get("night", false)):
+		if not _recent.has(id) and EVENTS[id].get("night" if night else "day", not night):
 			ids.append(id)
 			weights.append(EVENTS[id]["weight"])
 	while not ids.is_empty():
@@ -187,7 +193,7 @@ func start(id: String) -> bool:
 		event.queue_free()
 		return false
 	_recent.append(id)
-	while _recent.size() > (1 if is_night() else REMEMBER):
+	while _recent.size() > (REMEMBER_NIGHT if is_night() else REMEMBER):
 		_recent.pop_front()
 	current = event
 	current_id = id

@@ -520,6 +520,14 @@ func _build_lights() -> void:
 	door_light.position = Vector3(-2.0, 3.9, -2.4)
 	door_light.rotation_degrees = Vector3(-62.0, 180.0, 0.0)
 	add_child(door_light)
+	# And one out over the step, where Dozer does his work at night (PodRaid).
+	var step_light := OmniLight3D.new()
+	step_light.name = "StepLight"
+	step_light.light_color = Color(0.72, 0.8, 1.0)
+	step_light.light_energy = 2.2
+	step_light.omni_range = 8.0
+	step_light.position = Vector3(-1.2, 3.7, -3.6)
+	add_child(step_light)
 
 
 ## Wendel Crake's post behind the counter, looking out at the door.

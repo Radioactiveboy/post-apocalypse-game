@@ -147,9 +147,9 @@ func _on_engaged_changed(engaged: bool) -> void:
 		_call_crew()
 
 
-## Sets off everyone else on the post.
+## Sets off everyone else on the post, if it's the player who's started.
 func _call_crew() -> void:
-	if _calling_crew or state == State.DOWN:
+	if _calling_crew or state == State.DOWN or _quarry != null:
 		return
 	_calling_crew = true
 	for node in get_tree().get_nodes_in_group(crew):
@@ -299,7 +299,7 @@ func _aim_pole(delta: float) -> void:
 ## walking, else the way he faces on his post.
 func _pole_facing() -> Vector3:
 	var flat := Vector3.ZERO
-	if _engaged and _player:
+	if _engaged and is_instance_valid(_player):
 		flat = _player.global_position - global_position
 	elif Vector2(velocity.x, velocity.z).length() > 0.5:
 		flat = velocity

@@ -34,7 +34,7 @@ func _run() -> void:
 	SaveGame.prepare_new()
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
-	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty(), "a new run starts with untouched flats")
+	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty(), "a new run starts with untouched flats")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
@@ -45,7 +45,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES]:
+	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
@@ -84,6 +84,11 @@ func _run() -> void:
 			_check(player.quests.stage("kings_trial") == "report" and DialogueState.has_flag("kings_trial_won"), "Eleventy's still beaten")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
+		if area == Sewers.AREA:
+			var sewers := Sewers.find(self)
+			_check(sewers.wheels["filter"].is_open and not sewers.wheels["pumps"].is_open and is_equal_approx(sewers.water_level(), Sewers.LEVELS[1]), "one sluice is open and the main's half empty")
+			_check(sewers.rats.filter(func(rat: SubRat) -> bool: return rat.is_dead()).size() == 1, "the one rat killed in %s stays dead" % area)
+			_check(sewers._stashes["filter"].contents == {"kaff_can": 2} and sewers._stashes["pumps"].contents.has("medkit"), "what's taken there stays taken")
 		loader.leave()
 		while loader.is_busy():
 			await process_frame
@@ -248,6 +253,7 @@ func _play(main: Node) -> void:
 	DialogueState.set_flag("shaft_kit")
 	DialogueState.flags["shaft_cleared"] = 2
 	main.get_node("HiveClock").advance(7.25)
+	(main.get_node("PodRaid") as PodRaid).phase = PodRaid.Phase.OVER
 	Traders.stock("pawnbroker")["shiv"] = 0
 	# Bodies: one lying there half stripped, one carted off, both rats.
 	var thug := main.get_node("Thug") as Thug
@@ -288,6 +294,9 @@ func _play(main: Node) -> void:
 	Laundrette.state["beaten"] = true
 	Laundrette.state["paid"] = true
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
+	Sewers.state["wheels"] = {"filter": true}
+	Sewers.state["dead"] = {"FilterRat1": {"position": Vector3(-7.0, 0.0, -25.0), "facing": Vector3.LEFT, "faded": false}}
+	Sewers.state["stashes"] = {"filter": {"contents": {"kaff_can": 2}, "locked": false, "searched": true, "picked": false}}
 	# Half way through robbing Arata Denki, the alarm pipping.
 	var electrics := ArataDenki.find(self)
 	electrics.hours._process(1.0)
@@ -334,6 +343,7 @@ func _play(main: Node) -> void:
 
 
 func _check_world(main: Node) -> void:
+	_check((main.get_node("PodRaid") as PodRaid).phase == PodRaid.Phase.OVER, "the raid on the pods has been, for tonight")
 	var thug := main.get_node("Thug") as Thug
 	_check(thug.state == Thug.State.DOWN and thug.visible and thug._body.active, "the thug's body is there to search")
 	_check(thug.is_in_group(Thug.BODY_GROUP), "the recyclers will come for him")

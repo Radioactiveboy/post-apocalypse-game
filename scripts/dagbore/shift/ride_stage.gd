@@ -35,7 +35,7 @@ func _ready() -> void:
 	add_child(world)
 	camera = Camera3D.new()
 	camera.name = "RideCamera"
-	camera.far = 700.0
+	camera.far = 3000.0
 	camera.near = 0.08
 	add_child(camera)
 	_build()
@@ -73,6 +73,31 @@ func _rattle(amount: float) -> Vector3:
 	var t := time * 17.0
 	var jolt := exp(-fmod(time, 1.7) * 7.0) * 2.2
 	return Vector3(sin(t * 1.31) + sin(t * 2.7) * 0.5, sin(t * 1.9) + cos(t * 3.1) * 0.6 + jolt, 0.0) * 0.012 * amount * rough
+
+
+## Fixes the grain of everything under `root` to it. The kits' materials are
+## laid on by where things are in the world, which crawls on a thing that moves.
+static func pin(root: Node) -> void:
+	var pinned := {}
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if part.material_override:
+			part.material_override = _pinned(part.material_override, pinned)
+		for i in part.get_surface_override_material_count():
+			var material := part.get_active_material(i)
+			if material is BaseMaterial3D and (material as BaseMaterial3D).uv1_world_triplanar:
+				part.set_surface_override_material(i, _pinned(material, pinned))
+
+
+static func _pinned(material: Material, done: Dictionary) -> Material:
+	var base := material as BaseMaterial3D
+	if base == null or not base.uv1_world_triplanar:
+		return material
+	if not done.has(base):
+		var copy := base.duplicate() as BaseMaterial3D
+		copy.uv1_world_triplanar = false
+		done[base] = copy
+	return done[base]
 
 
 ## Someone from the crew, standing on `pos` under `parent`.
