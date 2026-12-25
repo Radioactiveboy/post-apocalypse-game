@@ -72,7 +72,12 @@ func _check_trade() -> void:
 	_check(_shop.to_local(_shop.keeper.global_position).z > RuneTech.COUNTER_Z, "behind his glass")
 	_check(_shop._guard() != null and _shop.to_local(_shop._guard().global_position).z < 0.0, "there's a guard on the door")
 	bag.add(Traders.KIN, 100)
-	_check(Traders.buy("runetech", "rune_pistol", 1, bag) == 1 and Traders.buy("runetech", "pistol_rounds", 14, bag) == 14, "he sells a pistol (%d Kin) and rounds (%d each)" % [Traders.buy_price("runetech", "rune_pistol"), Traders.buy_price("runetech", "pistol_rounds")])
+	_check(Traders.buy("runetech", "rune_pistol", 1, bag) == 1 and Traders.buy("runetech", "pistol_rounds", 2, bag) == 2, "he sells a pistol (%d Kin) and rounds (%d a box)" % [Traders.buy_price("runetech", "rune_pistol"), Traders.buy_price("runetech", "pistol_rounds")])
+	_check(bag.count("pistol_rounds") == 20 and bag.count(Traders.KIN) == 100 - Traders.buy_price("runetech", "rune_pistol") - 2 * Traders.buy_price("runetech", "pistol_rounds"), "two boxes is twenty rounds, paid for by the box")
+	for gun: String in ["rune_pistol", "rune_shotgun"]:
+		_check(Items.box(Guns.DEFS[gun]["ammo"]) == Guns.DEFS[gun]["magazine"], "a box fills the %s" % Items.display_name(gun))
+	for id: String in ["pistol_rounds", "shotgun_shells"]:
+		_check(Traders.sell_price("runetech", id) * Items.box(id) < Traders.buy_price("runetech", id), "no profit in selling %s back" % Items.display_name(id))
 	_check(Traders.buys("runetech", "shiv") and Traders.buys("runetech", "plate_vest") and not Traders.buys("runetech", "canned_food"), "he buys weapons and armour, not beans")
 	_check(not DialogueLibrary.get_conversation("rune_clerk").is_empty() and not DialogueLibrary.get_conversation("rune_guard").is_empty(), "they've something to say")
 	_check(NpcErrands.is_open(self, "buy_rounds"), "townsfolk can shop there")
@@ -278,6 +283,17 @@ func _take_shots() -> void:
 		_camera.make_current()
 		_player.gun._up_left = 0.0
 		_put(Vector3(-14.0, 0.05, -8.0))
+	if _wanted("10b-trading"):
+		_player.inventory.add(Traders.KIN, 100)
+		ShopWindow.open_for("runetech", _player, _shop.keeper)
+		var window := root.find_children("*", "ShopWindow", true, false)[0] as ShopWindow
+		window._buy("pistol_rounds", 2)
+		window._pick("wares", "shotgun_shells")
+		await _frames(50)
+		_save("10b-trading")
+		window.queue_free()
+		paused = false
+		await _frames(5)
 	if _wanted("11-shut"):
 		_clock.advance(NIGHT - _clock.hour)
 		await _seconds(2.6)
