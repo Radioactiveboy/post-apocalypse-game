@@ -296,7 +296,7 @@ func _throw_dice(stake: int, customer: Node) -> String:
 	BoozerKit.sound(self, "dice_roll", ROUND_TABLE + Vector3.UP * TABLE_TOP)
 	var yours := _rng.randi_range(1, 6) + _rng.randi_range(1, 6)
 	var low := _rng.randi_range(1, 6)
-	if low <= 2 and _rng.randf() < 0.6:
+	if low <= 2 and _rng.randf() < Luck.bad(0.6):
 		low = _rng.randi_range(1, 6)
 	var his := low + _rng.randi_range(1, 6)
 	DialogueState.words["you"] = str(yours)

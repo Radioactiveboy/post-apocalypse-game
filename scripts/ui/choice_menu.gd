@@ -104,6 +104,20 @@ func show_text(text: String) -> void:
 	_text.visible = text != ""
 
 
+## The menu that's open, or null.
+static func current(tree: SceneTree) -> ChoiceMenu:
+	var menu := tree.get_first_node_in_group(GROUP) as ChoiceMenu
+	return menu if menu and menu.is_open() else null
+
+
+## Changes what's offered, when choosing something has.
+func set_options(options: Array) -> void:
+	_spec["options"] = options
+	if _selected >= options.size() or not options[_selected][2]:
+		_selected = options.size() - 1  # The way out, not the next thing down.
+	_build_options()
+
+
 func _build() -> void:
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

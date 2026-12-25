@@ -11,6 +11,7 @@ var _karma: Karma
 var _scales: KarmaScales
 var _tier_name: Label
 var _tier_text: Label
+var _fortune: Label
 var _balance: Label
 var _bar: KarmaBar
 var _ledger: VBoxContainer
@@ -57,6 +58,9 @@ func _init() -> void:
 	side.add_child(_tier_text)
 	var note := _paragraph("Every choice you make out here lands on one side or the other. People in the block will come to judge you by where the beam settles.", 13, UiStyle.TEXT_DIM)
 	side.add_child(note)
+	_fortune = _paragraph("", 13, UiStyle.TEXT_DIM)
+	side.add_child(_fortune)
+	visibility_changed.connect(_show_fortune)
 
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 6
@@ -88,6 +92,7 @@ func _refresh() -> void:
 	_tier_name.add_theme_color_override("font_color", color)
 	_tier_name.add_theme_color_override("font_shadow_color", Color(color, 0.35))
 	_tier_text.text = tier["text"]
+	_show_fortune()
 	var balance := good - bad
 	_balance.text = "BALANCE  %s%d   ·   %d GOOD  /  %d SIN" % ["+" if balance > 0 else "", balance, good, bad]
 
@@ -101,6 +106,14 @@ func _refresh() -> void:
 		return
 	for i in mini(deeds.size(), LEDGER_SHOWN):
 		_ledger.add_child(_deed_row(deeds[deeds.size() - 1 - i]))
+
+
+## The paper fortune you're carrying (Luck), which karma had a hand in.
+func _show_fortune() -> void:
+	_fortune.text = "No fortune drawn today. The Hall of Names has a drawer of them, a Kin each. The scales lean on which one comes out."
+	_fortune.add_theme_color_override("font_color", Luck.color() if Luck.has_fortune() else UiStyle.TEXT_DIM)
+	if Luck.has_fortune():
+		_fortune.text = "Fortune: %s, %d hours left. %s" % [Luck.title(), Luck.hours_left(), Luck.effect()]
 
 
 func _deed_row(deed: Dictionary) -> Control:

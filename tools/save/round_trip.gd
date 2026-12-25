@@ -35,6 +35,7 @@ func _run() -> void:
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
 	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
+	_check(Luck.state.is_empty(), "a new run starts with no luck")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
@@ -317,6 +318,8 @@ func _play(main: Node) -> void:
 	FloorTwo.state["enemy:F2PinMan"] = {"carted": true}
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
 	Sewers.state["wheels"] = {"filter": true}
+	Luck.state = {"fortune": 5, "left": 13.5, "number": 41, "verse": 1, "tied": true, "paid": 3}
+	DialogueState.set_flag("names_sallow_wall")
 	Sewers.state["dead"] = {"FilterRat1": {"position": Vector3(-7.0, 0.0, -25.0), "facing": Vector3.LEFT, "faded": false}}
 	Sewers.state["stashes"] = {"filter": {"contents": {"kaff_can": 2}, "locked": false, "searched": true, "picked": false}}
 	# Half way through robbing Arata Denki, the alarm pipping.
@@ -377,6 +380,8 @@ func _check_world(main: Node) -> void:
 	_check(SleepPods.find(self).rented.status == SleepPod.Status.YOURS, "the pod's still yours")
 	var events := main.get_node("Megablock/AtriumEvents") as AtriumEvents
 	_check(is_instance_valid(events.fallen) and events.fallen.is_in_group(Thug.BODY_GROUP) and events.fallen._body.contents == {"imperial_kin": 27}, "whoever fell is still lying there")
+	var names := HallOfNames.find(self).room
+	_check(names._sallow.visible and names._tied.visible and names._paid.multimesh.visible_instance_count == HallRoom.PAID_BEFORE + 3, "the names you hung are still up")
 	_check(DialogueState.has_flag("takings_ozzo"), "Ozzo would still like his takings back")
 	var player := main.get_node("Player")
 	_check(player.flashlight.is_on and absf(player.flashlight.charge - 40.0) < 5.0, "the flashlight's on, its batteries part used")

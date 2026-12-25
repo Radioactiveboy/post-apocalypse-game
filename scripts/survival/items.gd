@@ -225,5 +225,5 @@ static func apply(id: String, stats: SurvivalStats) -> void:
 		stats.add_boost(id, def["boost"])
 	if def.has("booze"):
 		stats.booze(def["booze"])
-	if def.has("foul") and randf() < float(def["foul"]):
+	if def.has("foul") and randf() < Luck.bad(float(def["foul"])):
 		stats.upset_stomach()

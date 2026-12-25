@@ -46,6 +46,9 @@ const TASKS := {
 	"electrics": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(4.0, 8.0), "mutter": 0.15},
 	"water": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(4.0, 8.0), "mutter": 0.15},
 	"buns": {"time": Vector2(6.0, 12.0), "repeat": "interact", "every": Vector2(2.5, 5.0), "mutter": 0.1},
+	# In the Hall of Names: the keeper, and somebody's father.
+	"names_desk": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(3.5, 7.0), "mutter": 0.1},
+	"names_board": {"time": Vector2(20.0, 45.0), "mutter": 0.15},
 	# At the Dagbore Employment Centre: the clerk, and the people queueing.
 	"jobs": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(4.0, 8.0), "mutter": 0.15},
 	"jobs_line": {"time": Vector2(20.0, 45.0), "mutter": 0.2},
@@ -56,6 +59,7 @@ const TASKS := {
 	"electrics_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"water_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"buns_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
+	"pay_respects": {"time": Vector2(12.0, 20.0), "mutter": 0.1},
 	"vend": {"time": Vector2(7.0, 10.0), "repeat": "interact", "every": Vector2(2.5, 4.0)},
 	"pod_desk": {"time": Vector2(8.0, 10.0), "repeat": "interact", "every": Vector2(4.0, 6.0)},
 	# Stood watching something going on (Townsfolk.loiter_point).

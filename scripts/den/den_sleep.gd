@@ -106,7 +106,7 @@ func _run() -> void:
 	stats.boosts.clear()
 	var lost := 0
 	var inventory: Inventory = _player.get("inventory")
-	if not _safe and randf() < ROB_CHANCE:
+	if not _safe and randf() < Luck.bad(ROB_CHANCE):
 		lost = stolen(inventory.count(Traders.KIN), randf())
 		if lost > 0:
 			inventory.remove(Traders.KIN, lost)
