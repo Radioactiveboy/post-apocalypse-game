@@ -137,6 +137,43 @@ clear-coated eyes, soft-edged double-sided hair and brows, and a light rim on
 everything. The eyes' cornea shell is removed at build time; it used to render
 as a pale film over the iris.
 
+## Faces that move
+
+`CharacterFace` (`scripts/character/character_face.gd`) makes everyone blink,
+look about, talk, scowl, wince and go slack. `CharacterModel` adds one to every
+model (`model.face`), the player included. It uses blend shapes mixed from
+MakeHuman's CC0 face units and visemes, kept in
+`assets/characters/face_expressions.res`.
+
+- **It works things out for itself**: `mood` in a fight (`engaged_changed`, or
+  `model.fighting`), a wince from `Vocals.hurt()` or a "hit" clip, effort from
+  a punch or a swing, dead from `stats.dead`, asleep when the "death" pose is
+  used by somebody without `stats`. Everyone's resting face differs a little,
+  by their `npc_id`.
+- **To tell it something**: `CharacterFace.of(node)` finds the face of whoever
+  `node` belongs to, or null. Set `mood` to a key of `MOODS` ("scared") and
+  back to "" after; call `wince()`, or `talk(text)` for a line with no voice.
+- **Mouths follow the sound**: each `DialogueVoice` syllable carries which
+  consonant and vowels it's made of, and `DialogueVoice.speak()` passes it to
+  the face the player node belongs to.
+- **Eyes** go to whatever `look_at_point()` was given, before and after the
+  head gets there, with glances away; with nothing to look at they wander and
+  settle on people nearby.
+- **Only near faces move** (`WAKE`, and `MOST` at once; fewer on the web). When
+  the camera comes near, the head's meshes are swapped for copies with the
+  shapes in, built over a few frames, and swapped back afterwards. The face's
+  skin becomes its own mesh, `FaceSkin`, so the body doesn't carry the shapes.
+  It copies the body's material each frame, so put tattoos, scars and overlays
+  on the body as usual. Code that replaces a head mesh should go through
+  `NpcLook.apply()`, or call `face.reset()` first.
+- Soft things worn on the face move with it (`WORN` in `bake_expressions.gd`);
+  anything over the mouth makes it move less (`MUFFLES`).
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/character/check_faces.gd
+godot --path . --script res://tools/character/face_stage.gd -- out=/tmp/faces take=shapes   # or idle, talk, fight
+```
+
 ## Bodies
 
 Everybody but the player has one of six bodies, or a mix (`BodyShape`,
@@ -248,7 +285,7 @@ skin magenta so it shows wherever it pokes through.
 |---|---|---|---|
 | Triangles | 30-50k | 15-25k | 3-5k LOD |
 | Textures | 2K body, 2K head, 2K outfit | 1-2K atlased | shared 512 |
-| Bones | ~65 (no face bones on web) | same skeleton | same |
+| Bones | ~65 (faces use blend shapes, not bones) | same skeleton | same |
 
 Desktop can use 4K textures and the full face rig; web should get the LODs and
 2K textures via an export filter.

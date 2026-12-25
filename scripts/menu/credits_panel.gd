@@ -14,6 +14,7 @@ const CREDITS := [
 	]],
 	["PEOPLE AND PLACES", [
 		["MakeHuman and MPFB", "The MakeHuman community", "CC0"],
+		["Face units and visemes", "Mika Suominen", "CC0"],
 		["Scanned models and textures", "Poly Haven", "CC0"],
 	]],
 	["VOICES", [

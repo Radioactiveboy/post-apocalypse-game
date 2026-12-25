@@ -8,8 +8,8 @@ extends SceneTree
 ##
 ## take=shapes  one still of every shape and mood, on one head
 ## take=lids    the same head shutting its eyes, a tenth at a time
-## take=idle    six people waiting about
-## take=talk    three people talking, out loud
+## take=idle    three people waiting about
+## take=talk    three people talking in turn, with what they say in talk.wav
 ## take=fight   three thugs squaring up, hit and knocked out
 ## before       leaves the faces as they were before they could move
 ## seconds=N    how long the film is; who=N the head for the stills
@@ -65,12 +65,14 @@ func _run() -> void:
 	var cast := _thugs() if _take == "fight" else _people()
 	if _take == "talk":
 		cast = cast.slice(0, 3)
+	elif _take == "idle":
+		cast = [cast[0], cast[3], cast[4]]
 	elif _take in ["shapes", "lids"]:
 		cast = [cast[_who]]
 	var columns := mini(cast.size(), 3)
 	var rows := ceili(cast.size() / 3.0)
-	root.size = Vector2i(1500, 500 * rows) if _take not in ["shapes", "lids"] else Vector2i(480, 560)
-	root.msaa_3d = Viewport.MSAA_4X
+	root.size = Vector2i(1260, 420 * rows) if _take not in ["shapes", "lids"] else Vector2i(480, 560)
+	root.msaa_3d = Viewport.MSAA_DISABLED
 	# Each in a window of their own, all at the same distance.
 	var people: Array[Npc] = []
 	for i in cast.size():
@@ -120,6 +122,15 @@ func _film(people: Array[Npc]) -> void:
 		for i in 60:
 			await process_frame
 	var said: Array = people.map(func(npc: Npc) -> Array: return DialogueVoice.plan(LINES[people.find(npc) % 3], npc.voice))
+	var sound := PackedFloat32Array()
+	sound.resize(int(_seconds * DialogueVoice.MIX_RATE))
+	# One after another.
+	var starts: Array[float] = []
+	var next := 0.4
+	for i in people.size():
+		starts.append(next)
+		if not said[i].is_empty():
+			next += float(said[i][-1]["at"]) / DialogueVoice.chars_per_second(people[i].voice) + 0.7
 	for f in int(_seconds * FPS):
 		var t := float(f) / FPS
 		for i in people.size():
@@ -127,9 +138,10 @@ func _film(people: Array[Npc]) -> void:
 			var face := CharacterFace.of(npc)
 			if _take == "talk":
 				npc.model.look_at_point(Vector3(0.1, 1.7, 1.4))
-				while not said[i].is_empty() and float(said[i][0]["at"]) / DialogueVoice.chars_per_second(npc.voice) < t - 0.4:
+				while not said[i].is_empty() and float(said[i][0]["at"]) / DialogueVoice.chars_per_second(npc.voice) < t - starts[i]:
 					var syllable: Dictionary = said[i].pop_front()
-					DialogueVoice.speak(npc.get_node("Voice"), npc.voice, syllable["id"], syllable["pitch"], syllable["db"])
+					var stream := DialogueVoice.speak(npc.get_node("Voice"), npc.voice, syllable["id"], syllable["pitch"], syllable["db"]) as AudioStreamWAV
+					_mix(sound, stream, t, syllable["pitch"], db_to_linear(syllable["db"]))
 			elif _take == "fight" and face:
 				npc.model.look_at_point(Vector3(0.1, 1.7, 1.4))
 				face.mood = "" if f < FPS else "angry"
@@ -140,6 +152,23 @@ func _film(people: Array[Npc]) -> void:
 				if t > 6.6 + i * 0.3:
 					face.mood = "dead"
 		await _save("%s-%04d" % [_take, f])
+	if _take == "talk":
+		var wav := AudioStreamWAV.new()
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		wav.mix_rate = DialogueVoice.MIX_RATE
+		var data := PackedByteArray()
+		data.resize(sound.size() * 2)
+		for n in sound.size():
+			data.encode_s16(n * 2, int(clampf(sound[n], -1.0, 1.0) * 32767.0))
+		wav.data = data
+		wav.save_to_wav(_out.path_join("talk.wav"))
+
+
+func _mix(sound: PackedFloat32Array, stream: AudioStreamWAV, at: float, pitch: float, gain: float) -> void:
+	var from := int(at * DialogueVoice.MIX_RATE)
+	for n in int(stream.data.size() / 2.0 / pitch):
+		if from + n < sound.size():
+			sound[from + n] += stream.data.decode_s16(int(n * pitch) * 2) / 32768.0 * gain * 0.7
 
 
 func _stills(npc: Npc) -> void:
@@ -190,7 +219,7 @@ func _light(view: SubViewport) -> void:
 	world.environment.ambient_light_energy = 0.35
 	world.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	view.add_child(world)
-	for spec: Array in [[Vector3(-32.0, 42.0, 0.0), 0.75, Color(1.0, 0.95, 0.88)], [Vector3(-20.0, 205.0, 0.0), 0.8, Color(0.75, 0.85, 1.0)]]:
+	for spec: Array in [[Vector3(-32.0, 42.0, 0.0), 0.55, Color(1.0, 0.95, 0.88)], [Vector3(-20.0, 205.0, 0.0), 0.8, Color(0.75, 0.85, 1.0)]]:
 		var light := DirectionalLight3D.new()
 		light.rotation_degrees = spec[0]
 		light.light_energy = spec[1]
