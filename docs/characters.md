@@ -129,6 +129,10 @@ The Kronos Kings dress for the gym: `KingsLook.guard(k)` for the ones on a door
 godot --path . --script res://tools/combat/lookbook.gd -- shots=/tmp/looks   # only=thugs,guards
 ```
 
+Add `turn` to look for clipping: each of them close up, all the way round, in
+the middle of a walk, a run, a punch and being hit. `clips` as well paints the
+skin magenta so it shows wherever it pokes through.
+
 ## Recommended pipeline (free)
 
 1. **Body: MPFB 2 (MakeHuman for Blender).** Free Blender add-on; its output is

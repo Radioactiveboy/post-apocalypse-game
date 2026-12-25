@@ -93,8 +93,11 @@ Blender venv.
 ```sh
 /tmp/bpyvenv/bin/python extract_faces.py -- /tmp/gymshapes/ --wardrobe gymwear.json
 /tmp/bpyvenv/bin/python gymwear.py -- /tmp/gymshapes/wardrobe.blend gymwear.json \
-    ../../assets/characters/gymwear.glb /tmp/gymshapes/wardrobe_hides.json /tmp/gymshapes/tex \
+    /tmp/gymshapes/gymwear.glb /tmp/gymshapes/wardrobe_hides.json /tmp/gymshapes/tex \
     ../../assets/characters/prints
+cp /tmp/gymshapes/gymwear.glb ../../assets/characters/
+/tmp/bpyvenv/bin/python gear.py -- /tmp/gymshapes/wardrobe.blend /tmp/gymshapes/gymwear.glb \
+    ../../assets/characters/wardrobe.glb ../../assets/characters/gear.glb /tmp/gymshapes/
 godot --headless --import
 godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/gymshapes/ add
 ```
@@ -102,6 +105,8 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/gymshapes/
 - `gymwear.json`: each item, the MakeHuman piece it's cut from, its cut and paint.
 - `gymwear.py`: cuts the shape, lifts the cloth clear of the skin and trousers, exports.
 - `gymwear_tex.py`: paints the cloth, and the prints as see-through PNGs.
+- `gear.py`: belts, plates, helmets, scarves and so on (`NpcGear.FITTED`), wrapped
+  round the body and whatever's worn under them. `NpcGear` paints them.
 - `add` merges these items into `face_shapes.res` and keeps what's there. Baking
   the main wardrobe without it drops them, so run this again afterwards.
 

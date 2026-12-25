@@ -174,7 +174,8 @@ def side_stripes():
             up = np.cross(np.cross(way, [0.75, 0, 0.66]), way)
             up /= np.linalg.norm(up)
             aside = off @ np.cross(way, up)
-            on = (t > -0.03) & (t < np.linalg.norm(b - a) + 0.03) & (off @ up > 0) & (ax > 0.2)
+            length = np.linalg.norm(b - a)
+            on = (t > (-0.03 if a[0] < 0.3 else 0)) & (t < length + (0 if a[0] < 0.3 else 0.03)) & (off @ up > 0) & (ax > 0.2)
             out = np.maximum(out, band(np.abs(np.abs(aside) - 0.011), -1, 0.006, 0.002) * on)
         out *= to_rim > 0.045
     return out
@@ -187,7 +188,7 @@ def lay(name, layers):
     for mask, colour in layers:
         rgb = np.where(mask[..., None] > 0.001, np.array(colour, np.float32), rgb)
         alpha = np.maximum(alpha, mask)
-    worn = np.clip((noise((40, 0.4), (150, 0.6)) - 0.3) * 6, 0.4, 1)
+    worn = np.clip((noise((60, 0.3), (300, 0.7)) - 0.2) * 5, 0.62, 1) * (0.92 + 0.08 * noise((9, 1.0)))
     alpha = alpha * worn * 0.94 * (gap < 10)
     # Colour runs on under the see-through part, so the edges don't go dark.
     solid = alpha > 0.02

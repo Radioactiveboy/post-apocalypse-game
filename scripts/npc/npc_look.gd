@@ -42,6 +42,12 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	var outfit: Array = look.get("outfit", [])
 	if not outfit.is_empty():
 		NpcOutfit.dress(model, outfit)
+	# Before the face goes on: hats and masks have to follow it.
+	var skeleton := model.get_skeleton()
+	for gear: Array in look.get("gear", []):
+		var color: Color = gear[1] if gear.size() > 1 else Color(0.3, 0.3, 0.28)
+		if skeleton != null:
+			NpcGear.attach(skeleton, gear[0], color)
 	var face: Dictionary = look.get("face", {})
 	NpcFace.apply(model, face)
 	var skin_texture := NpcFace.skin_texture(face)
@@ -64,12 +70,6 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	var prints: Dictionary = look.get("prints", {})
 	for item: String in prints:
 		_print(model, item, prints[item])
-	var skeleton := model.get_skeleton()
-	if skeleton == null:
-		return
-	for gear: Array in look.get("gear", []):
-		var color: Color = gear[1] if gear.size() > 1 else Color(0.3, 0.3, 0.28)
-		NpcGear.attach(skeleton, gear[0], color)
 
 
 ## Takes off whatever an earlier look put on, so a body can be stripped a

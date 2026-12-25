@@ -11,6 +11,8 @@ extends RefCounted
 const WARDROBE_PATH := "res://assets/characters/wardrobe.glb"
 ## Gym kit and head coverings, on the same rig (tools/character/gymwear.py).
 const GYMWEAR_PATH := "res://assets/characters/gymwear.glb"
+## Belts, helmets, plates and the like, for NpcGear (tools/character/gear.py).
+const GEAR_PATH := "res://assets/characters/gear.glb"
 const BODY := "npcbody"
 const PREFIX := "survivor_"
 ## Wardrobe items by slot. "full" covers top and legs.
@@ -94,6 +96,15 @@ static func covers_head(outfit: Array) -> bool:
 	return false
 
 
+## A wardrobe item's mesh, or null.
+static func mesh_of(item: String) -> Mesh:
+	return _meshes.get(item) if _load() else null
+
+
+static func skin_of(item: String) -> Skin:
+	return _skins.get(item)
+
+
 static func _load() -> bool:
 	if not _meshes.is_empty():
 		return true
@@ -101,7 +112,7 @@ static func _load() -> bool:
 	if scene == null:
 		push_warning("NpcOutfit: no wardrobe at " + WARDROBE_PATH)
 		return false
-	for path: String in [WARDROBE_PATH, GYMWEAR_PATH]:
+	for path: String in [WARDROBE_PATH, GYMWEAR_PATH, GEAR_PATH]:
 		scene = load(path) as PackedScene
 		if scene == null:
 			push_warning("NpcOutfit: nothing at " + path)

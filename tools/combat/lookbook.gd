@@ -5,11 +5,23 @@ extends SceneTree
 ##
 ##     godot --path . --script res://tools/combat/lookbook.gd -- shots=/tmp/looks
 ##     (and again with --rendering-method gl_compatibility; "only=thugs,guards" picks rows)
+##
+## With "turn" each of them is photographed close up instead, all the way
+## round and in the middle of a walk, a run, a punch and being hit, to look
+## for clipping. "clips" paints the skin magenta, trousers green and belts
+## yellow while it's at it, so anything poking through stands out, and
+## "which=0,3" does only those in the row.
 
 const SPACING := 0.95
+const COMBAT_CLIPS := "res://assets/characters/player_combat.glb"
 
 var _shots := "/tmp/looks"
 var _only := ""
+var _turn := false
+var _clips := false
+var _which := ""
+## Clip and how far into it, for "turn".
+const POSES: Array[Array] = [["Idle_Tough", 0.0], ["Walk", 0.3], ["Run", 0.5], ["Punch_Cross", 0.3], ["Hit", 0.3], ["Idle_Hands_On_Hips", 0.0]]
 
 
 func _initialize() -> void:
@@ -18,6 +30,12 @@ func _initialize() -> void:
 			_shots = arg.trim_prefix("shots=")
 		elif arg.begins_with("only="):
 			_only = arg.trim_prefix("only=")
+		elif arg == "turn":
+			_turn = true
+		elif arg == "clips":
+			_clips = true
+		elif arg.begins_with("which="):
+			_which = arg.trim_prefix("which=")
 	DirAccess.make_dir_recursive_absolute(_shots)
 	_run.call_deferred()
 
@@ -34,7 +52,10 @@ func _run() -> void:
 	}
 	for row: String in rows:
 		if _only == "" or row in _only.split(","):
-			await _shoot(row, rows[row])
+			if _turn:
+				await _shoot_turning(row, rows[row])
+			else:
+				await _shoot(row, rows[row])
 	quit()
 
 
@@ -91,6 +112,69 @@ func _shoot(row: String, looks: Array) -> void:
 		root.get_texture().get_image().save_jpg(_shots.path_join("%s-close-%d.jpg" % [row, first / 5 + 1]), 0.92)
 	line.queue_free()
 	await process_frame
+
+
+## One sheet each: four of him side by side, turned a quarter each, a row per pose.
+func _shoot_turning(row: String, looks: Array) -> void:
+	root.size = Vector2i(1600, 1000)
+	var camera := root.get_node("Camera") as Camera3D
+	camera.size = 1.8
+	for i in looks.size():
+		if _which != "" and not str(i) in _which.split(","):
+			continue
+		var line := Node3D.new()
+		root.add_child(line)
+		var models: Array[CharacterModel] = []
+		for side in 4:
+			var model := CharacterModel.new()
+			model.model_path = "res://assets/characters/player.glb"
+			model.extra_clips_path = COMBAT_CLIPS
+			line.add_child(model)
+			NpcLook.apply(model, looks[i])
+			model.position.x = (side - 1.5) * 0.72
+			model.snap_facing(Vector3.BACK.rotated(Vector3.UP, side * PI / 2.0))
+			model.set_process(false)
+			if _clips:
+				_paint_parts(model)
+			models.append(model)
+		camera.position = Vector3(0.0, 1.12, 6.0)
+		camera.look_at(Vector3(0.0, 1.12, 0.0))
+		for pose: Array in POSES:
+			for model in models:
+				_hold(model, pose[0], pose[1])
+			for f in 4:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg(_shots.path_join("%s-%d-%s%s.jpg" % [row, i, pose[0], "-clips" if _clips else ""]), 0.9)
+		line.queue_free()
+		await process_frame
+
+
+## Stops him `part` of the way through a clip.
+static func _hold(model: CharacterModel, clip: String, part: float) -> void:
+	var tree := model.find_children("*", "AnimationTree", true, false)
+	if not tree.is_empty():
+		(tree[0] as AnimationTree).active = false
+	for player: AnimationPlayer in model.find_children("*", "AnimationPlayer", true, false):
+		for clip_name in player.get_animation_list():
+			if clip_name.get_file() == clip:
+				player.play(clip_name, 0.0)
+				player.seek(player.get_animation(clip_name).length * part, true)
+				player.pause()
+				return
+	push_warning("lookbook: no clip " + clip)
+
+
+static func _paint_parts(model: CharacterModel) -> void:
+	for mesh_instance: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var key: String = mesh_instance.get_meta("look_key", "")
+		if mesh_instance.name == "WeightBelt":
+			key = "waist"
+		if key in ["skin", "legs", "waist"]:
+			var paint := StandardMaterial3D.new()
+			paint.albedo_color = {"skin": Color(1.0, 0.0, 1.0), "legs": Color(0.0, 0.8, 0.1), "waist": Color(1.0, 0.9, 0.0)}[key]
+			for s in mesh_instance.mesh.get_surface_count():
+				mesh_instance.set_surface_override_material(s, paint)
 
 
 func _build_studio() -> void:

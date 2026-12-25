@@ -50,9 +50,9 @@ def opening(p, height, half, tall):
 
 
 CUTS = {
-    "singlet": lambda p: min(armhole(p, 0.15, 1.31), neckline(p, 0.1, 0.15, 0.07)),
-    "stringer": lambda p: min(armhole(p, 0.118, 1.22), neckline(p, 0.088, 0.2, 0.13)),
-    "cutoff": lambda p: armhole(p, 0.2, 1.33) + ragged(p),
+    "singlet": lambda p: min(armhole(p, 0.158, 1.31), neckline(p, 0.1, 0.15, 0.07)),
+    "stringer": lambda p: min(armhole(p, 0.143, 1.22), neckline(p, 0.088, 0.2, 0.13)),
+    "cutoff": lambda p: armhole(p, 0.168, 1.33) + 0.5 * ragged(p),
     "upper": None,
     "face": lambda p: opening(p, 1.712, 0.05, 0.062),
     "eyes": lambda p: opening(p, 1.747, 0.056, 0.019),
@@ -104,10 +104,30 @@ def cut(o, name):
     o.data.update()
 
 
+def at_fork(p):
+    """Between the legs, where the nearest skin might be either thigh."""
+    return abs(p.x) < 0.075 and 0.76 < p.z < 0.93
+
+
+def ease(o, where, times):
+    """Smooths the cloth there: out go the snags and folds through itself."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+    verts = [v for v in bm.verts if where(v.co) and not v.is_boundary]
+    for _ in range(times):
+        bmesh.ops.smooth_vert(bm, verts=verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.update()
+
+
 def lift(o, skin, gap, under=None):
     """Moves the item's cloth out till it's `gap` clear of the skin and of
     whatever else is worn `under` it."""
     for v in o.data.vertices:
+        if at_fork(v.co) and not under:
+            continue
         at, normal, _, distance = skin.find_nearest(v.co)
         if at is None or distance > 0.06:
             continue
@@ -188,7 +208,28 @@ for e in body.data.edges:
 # MakeHuman's body proper; the rest of the mesh is helpers for fitting clothes.
 BODY_VERTS = 13380
 skin = BVHTree.FromPolygons(bco, [p.vertices[:] for p in body.data.polygons if max(p.vertices) < BODY_VERTS])
+# Wool lies flat over the ears, so fit it to a head without any.
+EARS = {i for i, p in enumerate(bco) if i < BODY_VERTS and abs(p.x) > 0.071 and 1.69 < p.z < 1.8 and -0.085 < p.y < 0.03}
+earless = BVHTree.FromPolygons(bco, [p.vertices[:] for p in body.data.polygons if max(p.vertices) < BODY_VERTS and not EARS & set(p.vertices)])
+FORK = {i for i, p in enumerate(bco) if i < BODY_VERTS and abs(p.x) < 0.11 and 0.8 < p.z < 0.96}
 hides = {}
+# What shirts have to hang outside: these, and the joggers once they're done.
+legwear = [[], []]
+
+
+def add_legwear(o):
+    base = len(legwear[0])
+    legwear[0].extend(o.matrix_world @ v.co for v in o.data.vertices)
+    legwear[1].extend([base + i for i in p.vertices] for p in o.data.polygons)
+
+
+before = set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, "../../assets/characters/wardrobe.glb"))
+for o in set(bpy.data.objects) - before:
+    if o.type == 'MESH' and any(k in o.name for k in ("cortu_cargo_pants", "toigo_wool_pants")):
+        add_legwear(o)
+for o in set(bpy.data.objects) - before:
+    bpy.data.objects.remove(o, do_unlink=True)
 trousers = None
 # Trousers first: shirts hang outside them.
 for name, o in sorted(keep.items(), key=lambda entry: items[entry[0]]["slot"] != "legs"):
@@ -197,12 +238,15 @@ for name, o in sorted(keep.items(), key=lambda entry: items[entry[0]]["slot"] !=
         cut(o, spec["cut"])
     if spec["slot"] in ("top", "legs") or spec["paint"] == "knit":
         for _ in range(3):
-            lift(o, skin, 0.011 if spec["paint"] == "knit" else 0.006, trousers if spec["slot"] == "top" else None)
+            lift(o, earless if spec["paint"] == "knit" else skin, 0.011 if spec["paint"] == "knit" else 0.006, trousers if spec["slot"] == "top" else None)
+    if spec["slot"] == "legs":
+        ease(o, at_fork, 12)
     bm = bmesh.new()
     bm.from_mesh(o.data)
     tree = BVHTree.FromBMesh(bm)
     if name == "joggers":
-        trousers = tree
+        add_legwear(o)
+        trousers = BVHTree.FromPolygons(*legwear)
     bm.free()
     covered = set()
     for i, (p, n) in enumerate(zip(bco, bnorm)):
@@ -210,8 +254,13 @@ for name, o in sorted(keep.items(), key=lambda entry: items[entry[0]]["slot"] !=
             covered.add(i)
     # The game drops every triangle that touches a hidden vertex, so stop a
     # ring or two short of the item's edge or there'd be gaps in the skin.
-    for _ in range(2 if spec["slot"] in ("top", "legs") else 1):
+    # Further on one with no sleeves: you can see in when he raises an arm.
+    for _ in range(5 if name == "cutoff_sweatshirt" else 2 if spec["slot"] in ("top", "legs") else 1):
         covered = {i for i in covered if all(k in covered for k in beside[i])}
+    if spec["slot"] == "legs":
+        covered |= FORK
+    if spec["paint"] == "knit":
+        covered |= EARS
     hides[name] = sorted(covered)
 
     small = spec["slot"] in ("head", "feet")
