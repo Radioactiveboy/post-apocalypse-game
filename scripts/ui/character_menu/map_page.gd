@@ -162,6 +162,7 @@ class MapView:
 						_label_box(wide.grow(-1.5), "MORAMI PHARMACY", 8, OPEN_COLOR)
 					continue
 				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot)
+				open = open or DagMart.takes_slot(side, slot)
 				var index := Megablock.shop_index(side, slot)
 				var title: String = "PAWN BROKERS" if PawnBrokers.takes_slot(side, slot) else Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]
 				if EmploymentCentre.takes_slot(side, slot):

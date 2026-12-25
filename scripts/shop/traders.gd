@@ -159,6 +159,23 @@ const DEFS := {
 		"broke": "One Kin. It's ONE Kin. You'd pay more to be spat on.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
 	},
+	# Always open, at the end of the south concourse (DagMart, which tops up
+	# what's sold every morning).
+	"dagmart": {
+		"title": "Dag-Mart",
+		"kicker": "Everything. Always.",
+		"keeper": "Minato",
+		"stock": {"dag_bento": 8, "mystery_rice": 8, "ration_bar": 10, "canned_food": 6, "water": 10, "kaff_can": 8, "overtime_can": 6, "batteries": 6, "bandage_roll": 4},
+		"markup": 1.75,
+		"buys": ["food", "drink", "batteries"],
+		"rate": 0.2,
+		"greeting": "Would you like that heated? The microwave's more of a light.",
+		"bought": ["Thank you for shopping at Dag-Mart.", "Do you want a bag? The bag's extra. It isn't, I just say that.", "Please enjoy it at a time of your choosing.", "That's the last fresh one. They're all the last fresh one."],
+		"sold": ["I'll put it back on the shelf. That's where most of it comes from.", "There's a button for this. There.", "Head office pays a fifth. I'm sorry. I'd pay more, I haven't got more."],
+		"refuse": "I can only take things we sell. It won't scan. Nothing I own scans.",
+		"broke": "It says INSUFFICIENT. That's the till, that's not me. I'd never say it like that.",
+		"closed": "We don't close. I don't know how you'd do it.",
+	},
 	# Mama Suda, in the squat across the corridor from him (DrugDen).
 	"den": {
 		"title": "The Midnight",

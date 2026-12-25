@@ -106,6 +106,19 @@ const ATRIUM := [
 		"voice": {"pitch": 134.0, "vowels": "aeu", "rasp": 0.15, "rate": 1.25},
 	},
 	{
+		# On the till at the Dag-Mart, south side by the corner. He doesn't go
+		# home at all (DagMart).
+		"id": "minato", "idle": "Idle", "name": "Minato", "role": "Dag-Mart trainee", "faction": "dagbore", "dialogue": "dagmart_clerk", "post": "dagmart",
+		"face": {"seed": 24, "race": "asian", "age": 0.14},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes02"],
+			"hair": Color(0.3, 0.27, 0.25), "top": Color(1.1, 1.05, 0.95), "legs": Color(0.26, 0.26, 0.29),
+			"height": 0.96, "build": 0.86,
+			"gear": [["cap", Color(0.85, 0.42, 0.05)], ["apron", Color(0.5, 0.05, 0.03)]],
+		},
+		"voice": {"pitch": 148.0, "vowels": "iea", "rasp": 0.12, "rate": 0.8, "wobble": 0.4},
+	},
+	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		# Lives off what falls down the shaft.
@@ -205,10 +218,10 @@ const DRIFTERS := 4
 ## A day each, in turn. The drifters have no hab to go home to at curfew, so
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
-	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 12.9, "do": "buy_basics"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
 	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
-	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
+	[{"at": 10.0, "do": "buy_supplies"}, {"at": 11.9, "do": "buy_basics"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray"]
 

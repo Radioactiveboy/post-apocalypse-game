@@ -240,6 +240,11 @@ month: right now, the Kronos Kings.
   machines through three settling tanks, or siphoned off Morami's Dispensary
   Main 2 by way of a stopcock in his back room. An eel called Unagi does the
   second tank *(placeholder)*.
+- At the end of the south side is a **Dag-Mart**, "Everything. Always.",
+  Dagbore's convenience store. By law nothing on its shelves is food. The
+  clerk, Minato, is on his ninth shift in a row; his relief is also called
+  Minato, and has the same phone number *(placeholder)*. It doesn't shut for
+  curfew, and the men who come out at night don't like the light.
 - On the west side is a branch of **RuneTech**, one of nine hundred
   *(placeholder)*: a middling corporation that sells protection by the unit.
   Its goods are named after runes because a focus group felt safer. Magnus

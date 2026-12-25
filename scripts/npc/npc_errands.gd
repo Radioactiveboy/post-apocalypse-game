@@ -62,6 +62,11 @@ const DEFS := {
 		"buy": ["steamed_bun", "steamed_bun", "rice_ball", "grilled_skewer", "barley_tea"], "take": "bag",
 		"ask": ["Two buns. Lucky ones.", "What's the surprise today?", "One of those. No, the fat one.", "Rice ball, Haru. I'm late for shift."],
 	},
+	"buy_basics": {
+		"task": "dagmart_counter", "place": "dagmart", "keeper": "minato", "trader": "dagmart",
+		"buy": ["dag_bento", "mystery_rice", "water", "kaff_can", "batteries"], "take": "bag",
+		"ask": ["Bento. Whichever's nearest warm.", "Are you still here?", "Just the cells. No, I haven't got a points card.", "What's in the mystery one? No, don't tell me."],
+	},
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
 		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],

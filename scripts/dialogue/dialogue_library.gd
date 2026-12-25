@@ -4,7 +4,7 @@ extends RefCounted
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
+## RuneLines, the Dag-Mart's in DagMartLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1544,6 +1544,7 @@ const BARKS := {
 	"water_seller": ["Water! Wet water! One Kin!", "Cloudy, siphoned, boiled!", "It was good enough for the last person!"],
 	"rune_clerk": ["Adequate protection! Affordable price!", "No shooting in store, please.", "Ask me about helmets."],
 	"rune_guard": ["Mind the scanner.", "In or out.", "No incidents. Yet."],
+	"dagmart_clerk": ["Welcome to Dag-Mart!", "Everything, always.", "Cells by the till.", "Zzz... welcome to Dag-Mart."],
 	"bun_seller": ["Hot buns! Lucky buns!", "Fresh out of the steamer!", "You! Yes, you! You look hungry!"],
 	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
 	"job_clerk": ["Window two is open.", "New hands this way.", "There is a place for you."],
@@ -1556,7 +1557,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}

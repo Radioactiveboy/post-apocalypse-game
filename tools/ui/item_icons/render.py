@@ -28,6 +28,7 @@ from mathutils import Matrix, Vector, noise
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import armour  # noqa: E402
+import dagmart  # noqa: E402
 import den  # noqa: E402
 import electrics  # noqa: E402
 import water_shop  # noqa: E402
@@ -1984,6 +1985,8 @@ BUILDERS.update(electrics.builders(sys.modules[__name__]))
 BUILDERS.update(water_shop.builders(sys.modules[__name__]))
 # And Fuku-Man's food.
 BUILDERS.update(food.builders(sys.modules[__name__]))
+# And what only the Dag-Mart does.
+BUILDERS.update(dagmart.builders(sys.modules[__name__]))
 # And the squat out behind it.
 BUILDERS.update(den.builders(sys.modules[__name__]))
 
