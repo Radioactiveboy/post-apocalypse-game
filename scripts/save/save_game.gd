@@ -217,7 +217,7 @@ static func _capture_statics() -> Dictionary:
 		"sewers": Sewers.state.duplicate(true),
 		"trader_stock": Traders.save_state(),
 		"terminal": TerminalShift.save_state(),
-		"gacha": GachaCollection.state.duplicate(true),
+		"unclaimed": UnclaimedLedger.state.duplicate(true),
 	}
 
 
@@ -231,7 +231,7 @@ static func _apply_statics(state: Dictionary) -> void:
 	Sewers.state = (state.get("sewers", {}) as Dictionary).duplicate(true)
 	Traders.load_state(state.get("trader_stock", {}))
 	TerminalShift.load_state(state.get("terminal", {}))
-	GachaCollection.load_state(state.get("gacha", {}))
+	UnclaimedLedger.load_state(state.get("unclaimed", {}))
 
 
 # --- Loading ------------------------------------------------------------------------

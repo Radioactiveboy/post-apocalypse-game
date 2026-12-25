@@ -556,28 +556,32 @@ knows you did it he never serves you again.
 
     godot --headless --path . --script res://tools/food/check.gd      # or with shots=, see the script
 
-## Gacha alley
+## Unclaimed Effects
 
-ガチャ横丁, a room of capsule machines next to Fuku-Man with nobody minding it
-and no front to shut, so it's open after curfew
-(`scripts/gacha/gacha_alley.gd`, `GachaAlley`). Six machines work
-(`GachaMachine`), each playing its own tune in time with the rest. A turn's one
-Kin for something out of that machine's set of six: neighbours from the
-Heights, creatures from the drain, badges, picture cards and charms.
+無縁品, Dagbore's office for what dead hands had on them, next to Fuku-Man
+(`scripts/unclaimed/unclaimed_office.gd`, `UnclaimedOffice`). Nobody minds it
+and it never shuts, so it's open after curfew. Six dispensers
+(`UnclaimedDispenser`), one to a site, sell sealed tins at one Kin each. A tin
+holds one of six things that belonged to somebody who died there, or only
+something Dagbore issued.
 
-- What you've had goes on show in the cabinet at the back (`GachaCabinet`), not
-  in your backpack. Look in it for the whole collection (`GachaAlbum`).
-- Each set has a rare one. Finishing a set pays 10 Kin, and all six another 50.
-- The machine by the cabinet swaps five spares for something you haven't got.
+- What you find goes on the memorial rack at the back (`UnclaimedRack`), not in
+  your backpack. Look at the rack to go through it all (`UnclaimedBook`).
+- Nothing turns up twice, and the hidden things tend to turn up last. Finding
+  all of somebody's things closes their file: you learn what happened, a candle
+  is lit on their shelf and Dagbore pays 10 Kin. All six pay another 50.
+- The hopper by the rack takes five pieces of issue for something of somebody's.
 
-The sets, their odds and their descriptions are in `gacha_sets.gd`, the models
-are built in code in `gacha_toys.gd`, and what you own is in
-`GachaCollection`. `tools/gacha/print.py` prints the badges, cards and
-lettering, `tools/gacha/thumbs.gd` photographs the toys for the menus and
-`tools/audio/gacha_sounds.py` renders the tunes. Its lettering is Mochiy Pop One
-(SIL Open Font License, see `assets/fonts/OFL-MochiyPopOne.txt`).
+The dead, their things and the odds are in `unclaimed_files.gd`, the models are
+built in code in `unclaimed_things.gd`, and what you've found is in
+`UnclaimedLedger`. `tools/unclaimed/print.py` prints the papers, photographs and
+lettering, `tools/unclaimed/thumbs.gd` photographs the things for the menus and
+`tools/audio/unclaimed_sounds.py` renders the sounds. Its lettering is Yuji Boku
+and Saira Stencil One (SIL Open Font License) and Special Elite (Apache
+License); see `assets/fonts/OFL-YujiBoku.txt`, `OFL-SairaStencilOne.txt` and
+`LICENSE-SpecialElite.txt`.
 
-    godot --headless --path . --script res://tools/gacha/check.gd      # or with shots=, see the script
+    godot --headless --path . --script res://tools/unclaimed/check.gd      # or with shots=, see the script
 
 ## The Midnight
 

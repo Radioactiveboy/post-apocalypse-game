@@ -35,7 +35,7 @@ func _run() -> void:
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
 	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
-	_check(GachaCollection.state.is_empty(), "and nothing out of the gacha machines")
+	_check(UnclaimedLedger.state.is_empty(), "and nothing of the dead's")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
@@ -312,7 +312,7 @@ func _play(main: Node) -> void:
 	stash.take("medkit", 1, player.inventory)
 	Apartments.state_of("1-01")["unlocked"] = true
 	Apartments.state_of("1-01")["stashes"]["locker"]["contents"].erase("canned_food")
-	GachaCollection.state = {"have": {"rat": 3, "cat": 1}, "sets": ["charms"], "turns": 4, "owed": 10}
+	UnclaimedLedger.state = {"found": ["ring", "shoe"], "issue": 3, "closed": ["vey"], "tins": 7, "owed": 10}
 	Laundrette.state["beaten"] = true
 	Laundrette.state["paid"] = true
 	FloorTwo.state[KingsDistillery.BACK_KEY] = true
@@ -367,7 +367,7 @@ func _play(main: Node) -> void:
 
 
 func _check_world(main: Node) -> void:
-	_check(GachaCollection.count("rat") == 3 and GachaCollection.count("cat") == 1 and GachaCollection.state["sets"] == ["charms"] and GachaCollection.state["turns"] == 4 and GachaCollection.state["owed"] == 10, "the gacha collection comes back")
+	_check(UnclaimedLedger.has("ring") and UnclaimedLedger.has("shoe") and UnclaimedLedger.found() == 2 and UnclaimedLedger.state["closed"] == ["vey"] and UnclaimedLedger.issue() == 3 and UnclaimedLedger.state["tins"] == 7 and UnclaimedLedger.state["owed"] == 10, "what you've had out of the tins comes back")
 	_check((main.get_node("PodRaid") as PodRaid).phase == PodRaid.Phase.OVER, "the raid on the pods has been, for tonight")
 	var thug := main.get_node("Thug") as Thug
 	_check(thug.state == Thug.State.DOWN and thug.visible and thug._body.active, "the thug's body is there to search")

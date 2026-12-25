@@ -260,11 +260,11 @@ func _build_shops(root: Node3D, side: int) -> void:
 			buns.position = Vector3(FukuBuns.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(buns)
 			continue
-		if GachaAlley.takes_slot(side, slot):
-			var gacha := GachaAlley.new()
-			gacha.name = "GachaAlley"
-			gacha.position = Vector3(GachaAlley.center_x(), 0.0, SHOP_FRONT)
-			root.add_child(gacha)
+		if UnclaimedOffice.takes_slot(side, slot):
+			var effects := UnclaimedOffice.new()
+			effects.name = "UnclaimedOffice"
+			effects.position = Vector3(UnclaimedOffice.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(effects)
 			continue
 		if ArataDenki.takes_slot(side, slot):
 			var electrics := ArataDenki.new()
@@ -463,8 +463,8 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor under Fukuda's awning.
 		if FukuBuns.covers(side, spot.x):
 			continue
-		# Nor across the way into the gacha alley.
-		if GachaAlley.covers(side, spot.x):
+		# Nor across the way into Unclaimed Effects.
+		if UnclaimedOffice.covers(side, spot.x):
 			continue
 		# Nor where RuneTech's guard stands.
 		if RuneTech.covers(side, spot.x):
@@ -509,8 +509,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
 		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0):
 			continue
-		# Nor does anything go across the gacha alley's signs.
-		if tall and GachaAlley.covers(side, px, 1.0):
+		# Nor does anything go across Unclaimed Effects' sign.
+		if tall and UnclaimedOffice.covers(side, px, 1.0):
 			continue
 		if tall:
 			# The Boozer's sign is up there, or Arata's, or Fukuda's.
@@ -540,7 +540,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if GachaAlley.takes_slot(side, slot):
+		if UnclaimedOffice.takes_slot(side, slot):
 			continue
 		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
@@ -583,7 +583,7 @@ func _posters(root: Node3D, side: int) -> void:
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
 		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5):
 			continue
-		if GachaAlley.covers(side, px, 0.5):
+		if UnclaimedOffice.covers(side, px, 0.5):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)

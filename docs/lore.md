@@ -234,9 +234,16 @@ month: right now, the Kronos Kings.
   His nephew Tetsu washes the pots. He wrestled up on nine as the Dumpling,
   until he hurt somebody, and he sleeps in the kitchen because he doesn't fit
   in his uncle's flat *(placeholder)*.
-- Next to that is the gacha alley, one Kin a go. Nobody's ever seen who fills
-  the machines or takes the Kin out, and somebody up there knows everyone in
-  the Heights well enough to make a toy of them *(placeholder)*.
+- Next to that is Dagbore's **Unclaimed Effects** (無縁品). When a hand dies and
+  no kin come forward in ninety days, whatever was in their pockets is tinned
+  and sold at one Kin a tin, unsorted, against what they owed. Their clothes
+  are still up on the hoists. The block built the rack at the back out of
+  pallets, for the ones with nobody to remember them (無縁仏) *(placeholder)*.
+- Six of the dead are on file there *(placeholder)*: Edda Krail of Crew 41,
+  whose lamp was still warm when they boxed it and who left a note saying so;
+  Tomas Vey of Foundry 9; Bartho Quill, who drove the cargo spine; Kiyo
+  Nishida, a slag picker; Lorne Stack of Site Watch, who wrote things down; and
+  Anselm Dray, who kept this block's lifts running until he went down the shaft.
 - Between the pawnbroker and the Boozer is **Nigori Mizu** ("cloudy water"),
   in what used to be Water Credits, an exchange that sold paper promising you
   water. Genzo Shimizu sells the water: recycled out of gutters, baths and

@@ -57,7 +57,7 @@ const TASKS := {
 	"water_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"buns_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"vend": {"time": Vector2(7.0, 10.0), "repeat": "interact", "every": Vector2(2.5, 4.0)},
-	"gacha": {"time": Vector2(9.0, 16.0), "repeat": "interact", "every": Vector2(2.5, 4.5), "mutter": 0.3},
+	"unclaimed": {"time": Vector2(9.0, 16.0), "repeat": "interact", "every": Vector2(2.5, 4.5), "mutter": 0.3},
 	"pod_desk": {"time": Vector2(8.0, 10.0), "repeat": "interact", "every": Vector2(4.0, 6.0)},
 	# Stood watching something going on (Townsfolk.loiter_point).
 	"wander": {"time": Vector2(6.0, 14.0), "mutter": 0.1},
