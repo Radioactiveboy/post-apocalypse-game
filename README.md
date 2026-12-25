@@ -555,7 +555,8 @@ the quest "Out of order" (`OutOfOrderQuest`). He takes the bolts off the door
 at the back (`ToiletDoor`), which loads `BoozerToilets`, an area of its own
 with two Sub-Rats in it. Kill both and tell him for 35 Kin and a drink on the
 house every visit. Dead rats stay dead if you leave halfway, and there's a
-plate over their hole after he's paid. The working tap (`WashBasin`) sobers
+plate over their hole after he's paid, until you take his next job (see
+[The Underhive](#the-underhive)). The working tap (`WashBasin`) sobers
 you up a little.
 
 What everyone says is in `BoozerLines`. The sounds are made by a script:
@@ -568,6 +569,45 @@ The Japanese on its signs and menus uses two fonts cut down to just the
 characters needed, because the engine's own font has none on the web. After
 writing new Japanese in `scripts/boozer/`, run `tools/ui/boozer_fonts.py` (its
 header says how) or the new characters won't show.
+
+## The Underhive
+
+The Underhive is everything under the hive: sewerways, old mineshafts and
+caves, all running into each other. The first section is built:
+**Sewerway B-417**, a storm main under Happy Heights (`Sewers`,
+`scripts/underhive/`), and it's why there are Sub-Rats in the block. The way
+in is the hole in the Baseline Boozer's toilets: down it while it's open, or
+ask Goro about his plate once he's paid you for the toilets.
+
+The quest is "Below the Baseline" (`BelowBaselineQuest`):
+
+1. Climb down. The main is full to the brim, so its steps are chained off.
+2. Turn two sluice wheels (`SluiceWheel`, three turns each), one in the
+   filter hall over the west bridge and one in the pump room over the east.
+   Each lets out half the water, and there are two Sub-Rats in each room.
+3. Go down the steps, along the bottom and through the culvert to the nest,
+   where an old mineshaft has broken in. Kill the Brood Mother (a `SubRat`
+   with `bulk`, `build` and `title` set).
+4. Tell Goro, for 60 Kin.
+
+Nezu, the last of the flushers, lives in a valve room off the near walkway and
+explains it all (`SewerLines`). There are four things to search, two of them
+locked, and more numbered doors, all shut. Past the nest is a shaft and door
+B-0000420: that's where the next section starts.
+
+What you've done is in `Sewers.state` and the `sewers_` flags, and is saved.
+The brickwork, lamps, water and glowcaps come from `SewerKit`, which should do
+for any more sewers. The web's renderer lights a mesh with eight lamps at most,
+so the side rooms are on a layer of their own (`_part_the_lights()`).
+
+The textures and sounds are made by scripts, and a third plays the whole thing
+through on foot:
+
+```sh
+python3 tools/underhive/textures.py
+python3 tools/audio/sewer_sounds.py
+godot --headless --fixed-fps 60 --path . --script res://tools/underhive/check.gd
+```
 
 ## Character menu
 
