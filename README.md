@@ -574,10 +574,12 @@ something Dagbore issued.
 
 The dead, their things and the odds are in `unclaimed_files.gd`, the models are
 built in code in `unclaimed_things.gd`, and what you've found is in
-`UnclaimedLedger`. `tools/unclaimed/print.py` prints the papers, photographs and
-lettering, `tools/unclaimed/thumbs.gd` photographs the things for the menus and
-`tools/audio/unclaimed_sounds.py` renders the sounds. Its lettering is Yuji Boku
-and Saira Stencil One (SIL Open Font License) and Special Elite (Apache
+`UnclaimedLedger`. `tools/unclaimed/portraits.gd` photographs the dead from the
+game's own character models, `tools/unclaimed/print.py` ages them and prints the
+papers, photographs and lettering, `tools/unclaimed/thumbs.gd` photographs the
+things for the menus and `tools/audio/unclaimed_sounds.py` renders the sounds.
+Its lettering is Yuji Boku and Saira Stencil One (SIL Open Font License) and
+Special Elite (Apache
 License); see `assets/fonts/OFL-YujiBoku.txt`, `OFL-SairaStencilOne.txt` and
 `LICENSE-SpecialElite.txt`.
 

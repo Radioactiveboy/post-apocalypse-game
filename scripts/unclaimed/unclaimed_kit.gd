@@ -17,7 +17,7 @@ const RED := Color(0.42, 0.1, 0.06)
 const PAPER := Color(0.5, 0.43, 0.31)
 const AMBER := Color(1.0, 0.6, 0.2)
 const DRAWER := Vector2(0.34, 0.25)
-const DETAIL_RANGE := 22.0
+const NOTICES := 6
 
 static var _made := {}
 
@@ -119,15 +119,20 @@ static func rust() -> StandardMaterial3D:
 
 
 static func portrait_uv(hand: String) -> Rect2:
-	var cell := UnclaimedFiles.ids().find(hand)
-	return Rect2((cell % 3) / 3.0, (cell / 3) / 2.0, 1.0 / 3.0, 0.5)
+	return photo_uv(UnclaimedFiles.ids().find(hand))
+
+
+## Which bit of portraits.png a photograph's on: the dead, in order, and then
+## NOTICES more people that somebody's looking for.
+static func photo_uv(cell: int) -> Rect2:
+	return Rect2((cell % 4) / 4.0, (cell / 4) / 3.0, 0.25, 1.0 / 3.0)
 
 
 ## The photograph off somebody's file, for a menu.
 static func portrait(hand: String) -> Texture2D:
 	var picture := AtlasTexture.new()
 	picture.atlas = load(PORTRAITS)
-	picture.region = Rect2(portrait_uv(hand).position * picture.atlas.get_size(), Vector2(192.0, 256.0))
+	picture.region = Rect2(portrait_uv(hand).position * picture.atlas.get_size(), portrait_uv(hand).size * picture.atlas.get_size())
 	return picture
 
 

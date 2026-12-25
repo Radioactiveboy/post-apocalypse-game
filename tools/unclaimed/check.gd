@@ -17,6 +17,7 @@ const VIEWS := {
 	"right": [Vector3(-0.8, 1.65, 1.0), Vector3(4.0, 1.6, 4.6), 70.0],
 	"back": [Vector3(0.9, 1.65, 4.9), Vector3(0.4, 1.6, 8.4), 72.0],
 	"rack": [Vector3(-0.35, 1.55, 5.7), Vector3(-0.35, 1.6, 8.4), 66.0],
+	"photographs": [Vector3(-2.4, 1.6, 6.5), Vector3(-2.35, 1.6, 8.4), 62.0],
 	"clothes": [Vector3(-1.3, 1.6, 1.0), Vector3(0.4, 3.9, 4.6), 75.0],
 	"dispenser": [Vector3(-1.6, 1.5, 3.6), Vector3(-3.3, 1.15, 4.1), 62.0],
 	"out": [Vector3(1.7, 1.7, 7.0), Vector3(-0.6, 1.8, 0.0), 74.0],

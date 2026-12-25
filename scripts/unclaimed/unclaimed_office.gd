@@ -343,7 +343,7 @@ func _build_back(batch: MeshBatch) -> void:
 		if k % 3 == 1:
 			batch.quad_from_sheet(UnclaimedThings.papers(), Vector2(0.3, 0.3), place, UnclaimedThings.paper_uv([4, 5, 3][k / 3 % 3]))
 		else:
-			batch.quad_from_sheet(UnclaimedKit.portraits(), Vector2(0.24, 0.32), place, Rect2(((k * 5) % 3) / 3.0, (k % 2) / 2.0, 1.0 / 3.0, 0.5))
+			batch.quad_from_sheet(UnclaimedKit.portraits(), Vector2(0.24, 0.32), place, UnclaimedKit.photo_uv(UnclaimedFiles.HANDS.size() + (k * 2 / 3) % UnclaimedKit.NOTICES))
 
 
 ## What nobody came for, up on the hoists over your head.

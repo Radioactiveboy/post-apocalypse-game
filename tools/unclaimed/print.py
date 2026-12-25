@@ -2,7 +2,8 @@
 """Prints everything flat for Dagbore's Unclaimed Effects (scripts/unclaimed):
 
     papers.png      seven papers found on the dead, and the label off a tin, 4 x 2
-    portraits.png   the photographs off their files, 3 x 2
+    portraits.png   the photographs off their files, and six more for the
+                    notices on the wall, 4 x 3 (from portraits.gd)
     *-Unclaimed.ttf three fonts cut to the characters the office uses: a brush
                     (Yuji Boku), a stencil (Saira Stencil One) and a
                     typewriter (Special Elite)
@@ -22,10 +23,12 @@ from pathlib import Path
 
 import numpy as np
 from fontTools import subset
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/unclaimed"
+# Taken by tools/unclaimed/portraits.gd.
+PHOTOS = ROOT / "tools/unclaimed/photos"
 CELL = 512
 PAPER = (176, 158, 122)
 INK = (38, 30, 26)
@@ -119,56 +122,49 @@ def postcard():
 	return age(im, 2, 0.75)
 
 
-def bust(w: int, h: int, seed: int, hat: str) -> Image.Image:
-	"""An identity photograph that's been in a wet drawer: you can see that
-	there was somebody."""
-	im = Image.new("L", (w, h), 118)
-	d = ImageDraw.Draw(im)
-	for k in range(6):
-		d.line((0, h * k / 6 + 20, w, h * k / 6 + 20), fill=104, width=2)
-	cx, top = w * 0.5, h * 0.24
-	wide = w * (0.19 + 0.012 * (seed % 4))
-	d.polygon([(cx - w * 0.44, h), (cx - w * 0.36, h * 0.76), (cx - wide * 0.55, h * 0.67), (cx + wide * 0.55, h * 0.67), (cx + w * 0.36, h * 0.76), (cx + w * 0.44, h)], fill=44)
-	d.rectangle((cx - wide * 0.45, h * 0.52, cx + wide * 0.45, h * 0.72), fill=122)
-	d.ellipse((cx - wide, top, cx + wide, h * 0.62), fill=158)
-	d.ellipse((cx + wide * 0.1, top + 8, cx + wide, h * 0.6), fill=128)
-	eye = h * 0.42
-	for s in (-1, 1):
-		d.ellipse((cx + s * wide * 0.42 - 13, eye - 9, cx + s * wide * 0.42 + 13, eye + 9), fill=62)
-		d.line((cx + s * wide * 0.2, eye - 20, cx + s * wide * 0.7, eye - 22), fill=76, width=6)
-	d.line((cx + 3, eye + 6, cx + 8, eye + h * 0.07), fill=104, width=7)
-	d.line((cx - wide * 0.35, h * 0.545, cx + wide * 0.35, h * 0.545), fill=78, width=6)
-	d.line((cx - wide * 1.3, h, cx - wide * 0.3, h * 0.72), fill=66, width=5)
-	if hat == "helmet":
-		d.pieslice((cx - wide * 1.18, top - h * 0.08, cx + wide * 1.18, h * 0.5), 180, 360, fill=70)
-		d.rectangle((cx - wide * 1.32, h * 0.2 + h * 0.09, cx + wide * 1.32, h * 0.31), fill=54)
-		d.ellipse((cx - 17, h * 0.18, cx + 17, h * 0.18 + 34), fill=190)
-	elif hat == "cap":
-		d.pieslice((cx - wide * 1.12, top - h * 0.06, cx + wide * 1.12, h * 0.46), 180, 360, fill=48)
-		d.ellipse((cx - wide * 1.1, h * 0.28, cx + wide * 1.1, h * 0.35), fill=30)
-	elif hat == "scarf":
-		d.pieslice((cx - wide * 1.2, top - h * 0.05, cx + wide * 1.2, h * 0.62), 172, 368, fill=86)
-		d.ellipse((cx - wide * 0.86, h * 0.3, cx + wide * 0.86, h * 0.61), fill=150)
-		for s in (-1, 1):
-			d.ellipse((cx + s * wide * 0.42 - 11, eye - 6, cx + s * wide * 0.42 + 11, eye + 7), fill=66)
-		d.line((cx - wide * 0.3, h * 0.545, cx + wide * 0.3, h * 0.545), fill=82, width=5)
-	else:
-		d.pieslice((cx - wide * 1.06, top - h * 0.035, cx + wide * 1.06, h * 0.5), 176, 364, fill=54 if hat == "hair" else 140)
-	if hat == "beard":
-		d.pieslice((cx - wide * 1.02, h * 0.36, cx + wide * 1.02, h * 0.68), 8, 172, fill=128)
-	px = np.asarray(im.filter(ImageFilter.GaussianBlur(5.5)), np.float32)
-	px = px * (0.72 + 0.5 * cloud(w, h, 5, seed * 7)) + RNG.normal(0, 11, (h, w))
-	wet = cloud(w, h, 3, seed * 13 + 2)
-	px = np.where(wet > 0.74, px * 0.4 + 105, px)
-	out = np.stack([px * 1.0, px * 0.86, px * 0.66], -1)
-	return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+def photo(name: str, w: int, h: int, seed: int, harm: float = 1.0, at: tuple = (0.3, 0.42, 0.7, 0.78)) -> Image.Image:
+	"""One of portraits.gd's pictures, as a print that's spent years in a damp
+	drawer: soft, grainy, browned, scratched and stained at the edges. `at` is where the face is."""
+	im = Image.open(PHOTOS / f"{name}.jpg").convert("L")
+	im = ImageOps.fit(im, (w, h), Image.LANCZOS)
+	# The lines in a face, brought up, and then the lens taken down.
+	im = im.filter(ImageFilter.UnsharpMask(radius=w * 0.02, percent=70, threshold=0)).filter(ImageFilter.GaussianBlur(w / 640))
+	px = np.asarray(im, np.float32) / 255
+	# Exposed for the face, whoever's it is.
+	face = px[int(h * at[1]):int(h * at[3]), int(w * at[0]):int(w * at[2])]
+	low, high = np.percentile(px, 2), np.percentile(face, 92)
+	px = np.clip((px - low) / (high - low), 0, None)
+	px = np.where(px > 0.8, 0.8 + 0.2 * np.tanh((px - 0.8) / 0.4), px) * 0.86
+	grain = np.asarray(Image.fromarray((np.random.default_rng(seed).random((h, w)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255 - 0.5
+	px += grain * 0.3 * (0.45 + px * (1 - px) * 2)
+	yy, xx = np.mgrid[0:h, 0:w]
+	out = np.hypot((xx / w - 0.5) * 1.15, yy / h - 0.46)
+	px *= 1 - 0.6 * np.clip(out - 0.33, 0, 1) * 1.7
+	px = 0.07 + px * 0.86
+	# Damp, coming in from the edges but never as far as the eyes.
+	wet = cloud(w, h, 3, seed * 13 + 2) * np.clip((out - 0.3) * 4, 0, 1) * harm
+	soak = np.clip((wet - 0.56) / 0.14, 0, 1)
+	px = px * (1 - 0.3 * soak) + 0.15 * soak
+	px -= 0.07 * np.exp(-((wet - 0.62) * 22) ** 2)
+	rgb = np.stack([px, px * 0.87, px * 0.68], -1)
+	im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
+	d = ImageDraw.Draw(im, "RGBA")
+	rng = random.Random(seed)
+	for _ in range(int(7 * harm)):
+		x, y, a = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(-0.3, 0.3)
+		far = rng.uniform(0.08, 0.4) * h
+		d.line((x, y, x + math.sin(a) * far, y + math.cos(a) * far), fill=(214, 194, 158, rng.randrange(40, 120)), width=1)
+	for _ in range(int(26 * harm)):
+		x, y, r = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0.4, 1.6)
+		d.ellipse((x - r, y - r, x + r, y + r), fill=(206, 186, 150, 120))
+	return im
 
 
 def permit():
 	im, d = sheet((150, 148, 116))
 	d.rectangle((0, 0, CELL, 84), fill=(72, 60, 34))
 	scrawl(d, "CARRIER PERMIT", 256, 44, 50, PAPER, "stencil")
-	im.paste(bust(176, 246, 3, "cap"), (28, 112))
+	im.paste(photo("renn", 185, 246, 3, 0.4), (24, 112))
 	for k, line in enumerate(["RENN, B.", "NO. H-0066", "CARGO SPINE", "DAYS & NIGHTS"]):
 		scrawl(d, line, 226, 140 + k * 50, 34, name="type", anchor="lm")
 	for k in range(26):
@@ -198,22 +194,9 @@ def route_map():
 
 
 def photograph():
-	im = Image.new("L", (CELL, CELL), 26)
-	d = ImageDraw.Draw(im)
-	d.rectangle((76, 40, 436, 440), fill=186)
-	d.rectangle((248, 40, 262, 440), fill=46)
-	d.rectangle((76, 226, 436, 238), fill=46)
-	d.ellipse((168, 190, 262, 300), fill=64)
-	d.polygon([(132, 470), (150, 336), (190, 296), (244, 296), (286, 340), (300, 470)], fill=52)
-	d.line((270, 340, 336, 218), fill=60, width=30)
-	d.ellipse((312, 168, 364, 226), fill=66)
-	for k in range(4):
-		d.line((324 + k * 11, 190, 318 + k * 16, 146), fill=68, width=9)
-	px = np.asarray(im.filter(ImageFilter.GaussianBlur(5)), np.float32) + RNG.normal(0, 10, (CELL, CELL))
-	out = Image.fromarray(np.clip(np.stack([px, px * 0.88, px * 0.68], -1), 0, 255).astype(np.uint8))
 	framed = Image.new("RGB", (CELL, CELL), (184, 170, 140))
-	framed.paste(out.resize((464, 464)), (24, 24))
-	return age(framed, 8, 0.7)
+	framed.paste(photo("child", 456, 456, 8, 0.7, (0.18, 0.18, 0.45, 0.46)), (28, 28))
+	return framed
 
 
 def notebook():
@@ -286,9 +269,12 @@ def main() -> None:
 	for i, make in enumerate((letter, postcard, permit, route_map, photograph, notebook, marked_card, tin_label)):
 		papers.paste(make().resize((256, 256), Image.LANCZOS), (i % 4 * 256, i // 4 * 256))
 	papers.save(OUT / "papers.png")
-	portraits = Image.new("RGB", (576, 512))
-	for i, hat in enumerate(("helmet", "hair", "cap", "scarf", "cap", "beard")):
-		portraits.paste(age(bust(384, 512, i + 1, hat), 20 + i, 0.55).resize((192, 256), Image.LANCZOS), (i % 3 * 192, i // 3 * 256))
+	# The dead, in UnclaimedFiles' order, and then the people off the notices.
+	sitters = ("krail", "vey", "renn", "nishida", "stack", "dray", *(f"wall_{k + 1}" for k in range(6)))
+	portraits = Image.new("RGB", (1024, 1024))
+	for i, name in enumerate(sitters):
+		top, foot = round(i // 4 * 1024 / 3), round((i // 4 + 1) * 1024 / 3)
+		portraits.paste(photo(name, 512, (foot - top) * 2, i + 1).resize((256, foot - top), Image.LANCZOS), (i % 4 * 256, top))
 	portraits.save(OUT / "portraits.png")
 	cut_fonts()
 
