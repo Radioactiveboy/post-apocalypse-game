@@ -38,6 +38,10 @@ const MOTION_PATH := "res://assets/characters/motion.glb"
 const MOTION_SPEEDS := {
 	"Walk": 1.26, "Walk_Casual": 1.18, "Jog": 4.02, "Run": 6.79, "Walk_Left": 0.49, "Walk_Right": 0.71, "Walk_Back": 0.75,
 	"Jog_Left": 1.54, "Jog_Right": 1.33, "Jog_Back": 1.36,
+	# Personal walks (npc_clips.glb, tools/character/npc_motion.py).
+	"Walk_Stick": 0.71, "Walk_Heavy": 1.04, "Walk_Strut": 0.61, "Walk_Limp": 0.75, "Walk_Weary": 0.7, "Walk_Drunk": 1.0,
+	"Walk_Rushed": 2.21, "Walk_Proud": 1.24, "Walk_Pockets": 1.01, "Walk_Hands_Behind": 1.04, "Walk_Stiff": 0.76, "Walk_Easy": 1.0,
+	"Walk_Swagger": 0.66, "Walk_Cool": 0.92, "Walk_Carry": 1.04,
 }
 ## Which way each stride goes: X to the character's right, Y ahead.
 const STRIDES := {
@@ -116,6 +120,13 @@ var render_layer := RENDER_LAYER
 ## character doesn't hold its scene, so without this every character read
 ## and parsed player.glb and the clip files afresh when it was made.
 static var _scenes := {}
+## Clip files' animations fitted to a skeleton (clip name -> Animation), by
+## file, where the skeleton is and its bones. Everybody built alike shares
+## them, so never change one: see _set_loop().
+static var _fitted := {}
+## Copies of shared animations that don't loop (they're made looping):
+## Animation -> its copy.
+static var _unlooped := {}
 
 var _anim: AnimationPlayer
 ## Plays everything: an idle and a speed-blended walk/jog/run, and action
@@ -435,9 +446,7 @@ func _load_model() -> void:
 		if _clips[key] == "":
 			_clips.erase(key)
 		else:
-			var animation := _anim.get_animation(_clips[key])
-			var one_shot: bool = key in ["jump", "land"] or ACTION_NAMES.has(key)
-			animation.loop_mode = Animation.LOOP_NONE if one_shot else Animation.LOOP_LINEAR
+			_set_loop(_clips[key], not (key in ["jump", "land"] or ACTION_NAMES.has(key)))
 	CharacterLook.apply(model)
 	_build_tree()
 	var skeleton := _find_skeleton(model)
@@ -562,7 +571,7 @@ func _add_crouch() -> bool:
 	if still == "" or walk == "":
 		return false
 	for clip: String in [still, walk]:
-		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		_set_loop(clip, true)
 	_tree_root.add_node("crouch_still", _clip_node(still))
 	_tree_root.add_node("crouch_walk", _clip_node(walk))
 	_tree_root.add_node("crouch_speed", AnimationNodeTimeScale.new())
@@ -587,24 +596,44 @@ func _clip_speed(state: String, clip: String) -> float:
 	var speed: float = CLIP_SPEEDS.get("run" if state == "jog" else state, 0.0)
 	if clip.begins_with("motion/"):
 		speed = MOTION_SPEEDS.get(clip.trim_prefix("motion/"), speed)
+	elif clip.begins_with("extra/"):
+		speed = MOTION_SPEEDS.get(clip.trim_prefix("extra/"), speed)
 	return speed
 
 
-## Copies the clips of the .glb at `clips_path` into the model's AnimationPlayer as
+## Puts the clips of the .glb at `clips_path` into the model's AnimationPlayer as
 ## library `library`, pointing each track at the model's skeleton by bone name.
 ## Clips that move none of this model's bones are left out.
 func _load_clips(model: Node3D, clips_path: String, library_name: String) -> void:
 	if clips_path == "" or not ResourceLoader.exists(clips_path):
 		return
-	var scene := _scene(clips_path)
 	var skeleton := _find_skeleton(model)
-	if scene == null or skeleton == null:
+	if skeleton == null:
 		return
+	var skeleton_path := String(_anim.get_node(_anim.root_node).get_path_to(skeleton))
+	var bones := PackedStringArray()
+	for bone in skeleton.get_bone_count():
+		bones.append(skeleton.get_bone_name(bone))
+	var key := "%s|%s|%d" % [clips_path, skeleton_path, ",".join(bones).hash()]
+	if not _fitted.has(key):
+		_fitted[key] = _fit_clips(clips_path, skeleton, skeleton_path)
+	var clips: Dictionary = _fitted[key]
+	var library := AnimationLibrary.new()
+	for clip: String in clips:
+		library.add_animation(clip, clips[clip])
+	_anim.add_animation_library(library_name, library)
+
+
+## The clips of a file, fitted to `skeleton`: clip name -> Animation, looping.
+static func _fit_clips(clips_path: String, skeleton: Skeleton3D, skeleton_path: String) -> Dictionary:
+	var fitted := {}
+	var scene := _scene(clips_path)
+	if scene == null:
+		return fitted
 	var source := scene.instantiate()
-	var source_anim := _find_animation_player(source)
-	if source_anim:
-		var skeleton_path := String(_anim.get_node(_anim.root_node).get_path_to(skeleton))
-		var library := AnimationLibrary.new()
+	var players := source.find_children("*", "AnimationPlayer", true, false)
+	if not players.is_empty():
+		var source_anim := players[0] as AnimationPlayer
 		for clip in source_anim.get_animation_list():
 			var animation := source_anim.get_animation(clip).duplicate(true) as Animation
 			for track in range(animation.get_track_count() - 1, -1, -1):
@@ -618,11 +647,40 @@ func _load_clips(model: Node3D, clips_path: String, library_name: String) -> voi
 					animation.remove_track(track)
 				else:
 					animation.track_set_path(track, NodePath("%s:%s" % [skeleton_path, bone]))
-			var short := clip.get_slice("/", clip.get_slice_count("/") - 1)
 			if animation.get_track_count() > 0:
-				library.add_animation(short, animation)
-		_anim.add_animation_library(library_name, library)
+				animation.loop_mode = Animation.LOOP_LINEAR
+				fitted[clip.get_slice("/", clip.get_slice_count("/") - 1)] = animation
 	source.free()
+	return fitted
+
+
+## Makes `clip` loop, or not, for this character. Clips from files of their
+## own (a library's) are shared by everyone, so this one gets the other kind
+## of copy rather than changing the one they all play.
+func _set_loop(clip: String, looping: bool) -> void:
+	var animation := _anim.get_animation(clip)
+	var mode := Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+	if animation.loop_mode == mode:
+		return
+	if not clip.contains("/"):
+		animation.loop_mode = mode
+		return
+	var other: Animation = null
+	if looping:
+		other = _unlooped.find_key(animation)
+	else:
+		if not _unlooped.has(animation):
+			var copy := animation.duplicate() as Animation
+			copy.loop_mode = mode
+			_unlooped[animation] = copy
+		other = _unlooped[animation]
+	if other == null:  # Not from _fit_clips().
+		animation.loop_mode = mode
+		return
+	var library := _anim.get_animation_library(clip.get_slice("/", 0))
+	var short := clip.get_slice("/", 1)
+	library.remove_animation(short)
+	library.add_animation(short, other)
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
@@ -693,7 +751,7 @@ func add_action(key: String, names: Array[String], looping := false, finish := f
 	if clip == "":
 		return false
 	_clips[key] = clip
-	_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+	_set_loop(clip, looping)
 	if finish and not looping:
 		_finishing[key] = true
 	return true
@@ -744,7 +802,7 @@ func use_clip(state: String, clip: String) -> bool:
 			break
 	if full == "":
 		return false
-	_anim.get_animation(full).loop_mode = Animation.LOOP_LINEAR
+	_set_loop(full, true)
 	_clips[state] = full
 	if state == "idle":
 		# Crossfade into the new way of standing on the other idle input.

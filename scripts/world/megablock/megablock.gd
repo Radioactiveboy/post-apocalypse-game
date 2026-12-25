@@ -1127,6 +1127,22 @@ func _add_townsfolk() -> void:
 	for pair: Array in [[Vector3(-4.0, 0.0, 23.5), Vector3(-2.8, 0.0, 24.2)], [Vector3(6.0, 0.0, -7.6), Vector3(7.1, 0.0, -6.9)], [Vector3(23.5, 0.0, 4.0), Vector3(24.4, 0.0, 5.0)]]:
 		_npc_spot(spots, "chat", pair[0], pair[1] + Vector3(0.0, 1.6, 0.0))
 		_npc_spot(spots, "chat", pair[1], pair[0] + Vector3(0.0, 1.6, 0.0))
+	# On the benches (_build_benches), two to a seat, but for the one with the bedroll.
+	for degrees: float in [20.0, 100.0, 205.0, 330.0]:
+		var a := deg_to_rad(degrees)
+		var out := Vector3(cos(a), 0.0, sin(a))
+		for side: float in [-0.5, 0.5]:
+			var seat := out * (FOUNTAIN_RADIUS + 2.6 - 0.47) + out.cross(Vector3.UP) * side
+			Townsfolk.add_perch(spots, "sit", seat, seat - out)
+	# Against the pillars, looking in at the atrium.
+	for side in 4:
+		var frame := side_frame(side)
+		for px: float in [-8.0, 8.0]:
+			var feet := Vector3(px, 0.0, PILLAR_Z - 0.63 - 0.33)
+			Townsfolk.add_perch(spots, "lean", frame * feet, frame * (feet + Vector3.FORWARD))
+	# Shifting crates between the stack by the east concourse and the stalls.
+	_npc_spot(spots, "haul", Vector3(12.9, 0.0, -1.4), Vector3(14.0, 0.5, -2.0))
+	_npc_spot(spots, "haul", Vector3(-12.6, 0.0, 6.4), Vector3(-14.2, 0.5, 6.2))
 	# Watching the gate, and the shaft.
 	_npc_spot(spots, "watch", Vector3(2.5, 0.0, 17.0), Vector3(0.0, 1.6, 40.0))
 	_npc_spot(spots, "watch", Vector3(-17.0, 0.0, -2.0), Vector3(0.0, 1.6, -2.0))
