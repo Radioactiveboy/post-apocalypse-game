@@ -84,7 +84,7 @@ static func rush() -> StandardMaterial3D:
 			for x in MAT_PIXELS:
 				var weave := 0.93 if (x / 8 + y / 2) % 2 == 0 else 1.0
 				var shade := stalk * weave * (0.8 if y % 4 == 0 else 1.0) * rng.randf_range(0.95, 1.05)
-				image.set_pixel(x, y, Color(0.43 * shade, 0.38 * shade, 0.21 * shade))
+				image.set_pixel(x, y, Color(0.33 * shade, 0.285 * shade, 0.17 * shade))
 		image.generate_mipmaps()
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = ImageTexture.create_from_image(image)
@@ -130,11 +130,11 @@ static func flash_wall(batch: MeshBatch, at: Transform3D, size: Vector2, height:
 			last = index
 			if index == 10 and rng.randf() < 0.75:
 				index = 2  # Not many crowns. She takes them down.
-			if rng.randf() < 0.04:
+			if rng.randf() < 0.1:
 				continue
 			var lift := 0.004 + 0.003 * rng.randi_range(0, 4) + 0.001 * (column % 2)
 			var spot := Vector3((column + 0.5) * step.x - size.x / 2.0 + rng.randf_range(-0.03, 0.03), (row + 0.5) * step.y - size.y / 2.0 + rng.randf_range(-0.03, 0.03), lift)
-			var tilt := Basis(Vector3.BACK, rng.randf_range(-0.05, 0.05))
+			var tilt := Basis(Vector3.BACK, rng.randf_range(-0.05, 0.05) if rng.randf() < 0.88 else rng.randf_range(-0.28, 0.28))
 			var tall := height * rng.randf_range(0.88, 1.03)
 			flash(batch, index, tall, at * Transform3D(tilt, spot))
 			batch.box(pin, Vector3(0.012, 0.012, 0.012), at * Transform3D(tilt, spot + tilt * Vector3(0.0, tall / 2.0 - 0.025, 0.005)), false)

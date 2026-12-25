@@ -98,7 +98,7 @@ func _ready() -> void:
 	_rng.seed = 893
 	_concrete = MegablockKit.concrete()
 	_timber = TattooKit.timber()
-	_plaster = MegablockKit.flat(Color(0.3, 0.25, 0.185), 0.95)
+	_plaster = FukuGrime.dirty(Color(0.25, 0.2, 0.14), 0.95)
 	# In parts, since the web renderer only lights each mesh with the nearest
 	# few lamps.
 	for part: Array in [["Front", _build_frontage], ["Eave", _build_eave], ["Shell", _build_shell], ["Mats", _build_mats], ["FlashLeft", _build_flash_left], ["FlashRight", _build_flash_right], ["Strings", _build_strings], ["Alcove", _build_back], ["Mat", _build_futon], ["InkShelves", _build_ink_shelves], ["Bench", _build_bench]]:
@@ -111,6 +111,8 @@ func _ready() -> void:
 	_build_mirror()
 	_place_keeper()
 	_build_hours()
+	SumiGrime.dress_front(self)
+	SumiGrime.dress_inside(self, LEFT, RIGHT, DEPTH, MATS_UP, CEILING)
 	TattooKit.own_fonts(self)
 
 
@@ -253,9 +255,11 @@ func _build_eave(batch: MeshBatch) -> void:
 	# Boards across the shutter's box and down its rails, and a strip of cloth
 	# where it comes out.
 	batch.box(BoozerKit.wood(Color(0.2, 0.16, 0.15), 0.6), Vector3(7.86, 0.5, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.98, -0.52)), false)
-	batch.box(FurnitureKit.cloth(TattooKit.INDIGO), Vector3(7.5, 0.26, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.62, -0.5)), false)
+	batch.box(FukuGrime.dirty(Color(0.05, 0.065, 0.13), 0.95), Vector3(7.5, 0.26, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.62, -0.5)), false)
 	var chalk := FurnitureKit.cloth(Color(0.6, 0.58, 0.52))
 	for k in 26:
+		if (k * 7) % 11 < 3:
+			continue  # Come off.
 		for ring in 2:
 			var arc := 0.12 - ring * 0.045
 			for bit in 6:
@@ -301,8 +305,8 @@ func _build_signs() -> void:
 		var spot: Vector3 = entry[1]
 		label.basis = Basis(Vector3.RIGHT, -0.13) * Basis(Vector3.UP, PI)
 		label.position = board + Basis(Vector3.RIGHT, -0.13) * (spot + Vector3(0.0, 0.0, -0.066))
-	for side: float in [-1.0, 1.0]:
-		TattooKit.lettering(self, "墨場", Vector3(3.62 + side * 0.147, 7.45, -0.62), side * 90.0, 0.86, Color(0.05, 0.03, 0.05), true, true)
+	# (The other side of it's hard up against the corner.)
+	TattooKit.lettering(self, "墨場", Vector3(3.62 - 0.147, 7.45, -0.62), -90.0, 0.86, Color(0.05, 0.03, 0.05), true, true)
 	var cloth := MeshBatch.new()
 	BoozerKit.noren(self, cloth, Transform3D(Basis(Vector3.UP, PI), Vector3((DOOR.x + DOOR.y) / 2.0, DOOR_HEIGHT - 0.1, 0.02)), Vector2(DOOR.y - DOOR.x - 0.16, 0.86), "手彫り", TattooKit.INDIGO, Color(0.86, 0.82, 0.74))
 	cloth.build(self, "Noren", false)
@@ -331,7 +335,7 @@ func _build_shell(batch: MeshBatch) -> void:
 	for z: float in [0.55, 1.85, 3.15, 4.75, 6.35, 7.95]:
 		batch.box(_timber, Vector3(width, 0.2, 0.15), Transform3D(Basis.IDENTITY, Vector3(cx, CEILING - 0.13, z)), false)
 	# Wet concrete by the door.
-	batch.box(MegablockKit.flat(Color(0.085, 0.085, 0.09), 0.4), Vector3(width, 0.02, MATS_Z - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(cx, 0.003, (MATS_Z + FRONT_WALL) / 2.0)), false)
+	batch.box(FukuGrime.dirty(Color(0.1, 0.095, 0.09), 0.45), Vector3(width, 0.02, MATS_Z - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(cx, 0.003, (MATS_Z + FRONT_WALL) / 2.0)), false)
 	# Plaster gone the colour of tea, posts, and boards along the foot.
 	for x: float in [LEFT + 0.012, RIGHT - 0.012]:
 		batch.box(_plaster, Vector3(0.024, CEILING, DEPTH - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(x, CEILING / 2.0, mid_z)), false)
@@ -446,7 +450,7 @@ func _build_back(batch: MeshBatch) -> void:
 func _build_futon(batch: MeshBatch) -> void:
 	var at := FUTON
 	batch.bevel_box(FurnitureKit.cloth(Color(0.07, 0.09, 0.17)), Vector3(FUTON_SIZE.x, 0.09, FUTON_SIZE.y), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.05, 0.0)), 0.035, false)
-	batch.bevel_box(FurnitureKit.cloth(Color(0.52, 0.49, 0.42)), Vector3(FUTON_SIZE.x - 0.12, 0.02, FUTON_SIZE.y - 0.1), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.1, 0.0)), 0.008, false)
+	batch.bevel_box(FukuGrime.dirty(Color(0.36, 0.32, 0.25), 0.95), Vector3(FUTON_SIZE.x - 0.12, 0.02, FUTON_SIZE.y - 0.1), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.1, 0.0)), 0.008, false)
 	var tray := at + Vector3(0.62, 0.01, 0.78)
 	TattooKit.needle_tray(batch, Transform3D(Basis(Vector3.UP, 0.12), tray))
 	var k := 0
@@ -512,7 +516,7 @@ func _build_furniture() -> void:
 		bits.rod(MegablockKit.flat(Color(0.4, 0.28, 0.13), 0.5), 0.007, brush * Vector3(0.0, 0.0, -0.1), brush * Vector3(0.0, 0.0, 0.08), true)
 		bits.rod(MegablockKit.flat(Color(0.02, 0.02, 0.02), 0.9), 0.008, brush * Vector3(0.0, 0.0, 0.08), brush * Vector3(0.0, 0.0, 0.12), true)
 	for seat: Array in [[Vector3(-2.15, MATS_UP, 5.55), 0.1, TattooKit.INDIGO], [Vector3(-1.05, MATS_UP, 6.55), 1.45, Color(0.3, 0.06, 0.05)], [Vector3(0.75, MATS_UP, 4.45), 0.2, Color(0.12, 0.13, 0.14)]]:
-		bits.bevel_box(FurnitureKit.cloth(seat[2]), Vector3(0.56, 0.07, 0.56), Transform3D(Basis(Vector3.UP, seat[1]), (seat[0] as Vector3) + Vector3.UP * 0.04), 0.03, false)
+		bits.bevel_box(FukuGrime.dirty(seat[2], 0.95), Vector3(0.56, 0.07, 0.56), Transform3D(Basis(Vector3.UP, seat[1]), (seat[0] as Vector3) + Vector3.UP * 0.04), 0.03, false)
 	TattooKit.andon(self, bits, FUTON + Vector3(1.35, 0.0, 0.65), 25.0)
 	TattooKit.andon(self, bits, FUTON + Vector3(-1.45, 0.0, 0.75), -15.0)
 	TattooKit.andon(self, bits, Vector3(-1.72, MATS_UP, 3.62), 40.0)
@@ -525,9 +529,6 @@ func _build_furniture() -> void:
 	# Lanterns from the beams.
 	for at: Array in [[Vector3(-1.9, 3.5, 4.75), "墨"], [Vector3(3.0, 3.5, 4.75), "龍"], [Vector3(-2.3, 3.5, 1.85), "彫"], [Vector3(1.2, 3.5, 1.85), "鯉"]]:
 		BoozerKit.lantern(self, at[0], 0.5, TattooKit.PAPER, at[1], 180.0)
-	for spot: Array in [["dirt", Vector3(0.4, 0.016, 1.7), Vector2(3.4, 2.2)], ["puddle", Vector3(-2.3, 0.016, 0.95), Vector2(1.3, 0.8)], ["dirt", Vector3(-2.2, MATS_UP + 0.012, 4.2), Vector2(1.5, 1.2)]]:
-		GrimeKit.decal(self, spot[0], spot[1], spot[2], 30.0)
-	GrimeKit.decal(self, "leak", Vector3(-1.25, 3.0, DEPTH - 0.045), Vector2(0.8, 1.4), 180.0, true)
 
 
 static func _twig(batch: MeshBatch, bark: Material, from: Vector3, elbow: Vector3, to: Vector3) -> void:
