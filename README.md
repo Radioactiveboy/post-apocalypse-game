@@ -275,8 +275,12 @@ Once you've enrolled, Rurik Vetch (`CrewBoss`) waits at the transit gate.
 `DagboreDepot`. Vetch walks you to the stores for a pick and on to the cage,
 and the cage goes down to the `MineWorkings`. The rides are `RideScreen`s,
 loading cards `AreaLoader` shows in place of its own: a live film of the
-journey in a little world of its own, cut between three shots (`CarrierRide`,
-`CageRide`, both `RideStage`s). E hurries them along.
+journey in a little world of its own, cut between three or four shots
+(`CarrierRide`, `CageRide`, both `RideStage`s). `RideStreet` is street level outside the carrier (shops,
+crowd, banners, brawl) and `RideTraffic` what flies over it. `RideSkyline` builds the
+megablocks outside (`ride_walls.gdshader` gives them their windows and dirt,
+`RideClutter` bolts on the balconies, pipes and tanks) and the works in the cavern, `CarrierCabin` the inside of
+the carrier. E hurries them along.
 
 The first shift is the quest *Forty hands* (`shaft_seven`), in `DeepShaft`:
 dig out a rockfall (`RockFall`: E to swing), shut off a burst steam main
