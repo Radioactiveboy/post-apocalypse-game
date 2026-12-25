@@ -11,6 +11,8 @@ extends RefCounted
 ## a medicine that works for a while: {seconds, and any of mend (health a
 ## second), hurt (scale on damage taken), wind (scale on stamina recovery)},
 ## see SurvivalStats.add_boost(), which also has "overdose" and "after".
+## "protect" is the share of each kind of damage it takes off when worn, and
+## "bulk" how much more stamina running in it takes: see Armour.
 ## "narcotic" keeps respectable shops from buying it (Traders). "effect" says what that does in a tooltip.
 ## "foul" is the chance, 0 to 1, that it turns your stomach
 ## (SurvivalStats.upset_stomach()).
@@ -32,11 +34,17 @@ const DEFS := {
 	"lockpick": {"name": "Lockpick", "color": Color(0.7, 0.72, 0.76), "weight": 0.02, "value": 3, "stack": 20, "short": "Pick", "description": "A bent sliver of spring steel. Snaps if you force it."},
 	# What thugs and Kings wear, and what you can strip off them.
 	"kings_rag": {"name": "Blood-red rag", "color": Color(0.45, 0.08, 0.07), "weight": 0.1, "value": 2, "stack": 1, "equip": "face", "short": "Rag", "description": "Blood-red cloth tied over the mouth. Half the bruisers in the Heights wear one. Smells of him."},
-	"stained_sweater": {"name": "Stained knit sweater", "color": Color(0.42, 0.24, 0.2), "weight": 0.9, "value": 3, "stack": 1, "equip": "torso", "short": "Knit", "description": "Moth-eaten wool, stiff with old blood. Not all of it his."},
-	"knuckle_wraps": {"name": "Knuckle wraps", "color": Color(0.38, 0.33, 0.3), "weight": 0.2, "value": 2, "stack": 1, "equip": "hands", "short": "Wraps", "description": "Grimy wraps, split across the knuckles from use."},
-	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "value": 3, "stack": 1, "equip": "legs", "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
-	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "value": 6, "stack": 1, "equip": "back", "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
-	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "value": 6, "stack": 1, "equip": "feet", "short": "Boots", "description": "Heavy, studded, still warm inside."},
+	"stained_sweater": {"name": "Stained knit sweater", "color": Color(0.42, 0.24, 0.2), "weight": 0.9, "value": 3, "stack": 1, "equip": "torso", "protect": {"blunt": 0.04, "blade": 0.03, "bite": 0.03}, "short": "Knit", "description": "Moth-eaten wool, stiff with old blood. Not all of it his."},
+	"knuckle_wraps": {"name": "Knuckle wraps", "color": Color(0.38, 0.33, 0.3), "weight": 0.2, "value": 2, "stack": 1, "equip": "hands", "protect": {"blunt": 0.02, "bite": 0.02}, "short": "Wraps", "description": "Grimy wraps, split across the knuckles from use."},
+	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "value": 3, "stack": 1, "equip": "legs", "protect": {"blunt": 0.03, "blade": 0.02, "bite": 0.08}, "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
+	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "value": 6, "stack": 1, "equip": "back", "protect": {"blunt": 0.07, "blade": 0.1, "bullet": 0.04}, "bulk": 0.04, "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
+	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "value": 6, "stack": 1, "equip": "feet", "protect": {"blunt": 0.03, "blade": 0.02, "bite": 0.18}, "bulk": 0.02, "short": "Boots", "description": "Heavy, studded, still warm inside."},
+	# Work clothes that happen to stop things: off Grue's shelf, or off
+	# somebody's back.
+	"miners_helmet": {"name": "Miner's helmet", "color": Color(0.72, 0.47, 0.1), "weight": 0.9, "value": 20, "stack": 1, "equip": "head", "protect": {"blunt": 0.12, "blade": 0.08, "bullet": 0.03}, "bulk": 0.02, "short": "Helmet", "description": "A Dagbore pit helmet in chipped yellow, a dent in the crown the shape of a good day. The lamp's been sold. The dent came free."},
+	"quilted_jacket": {"name": "Quilted jacket", "color": Color(0.26, 0.31, 0.22), "weight": 1.8, "value": 22, "stack": 1, "equip": "torso", "protect": {"blunt": 0.12, "blade": 0.08, "bite": 0.08, "bullet": 0.02}, "bulk": 0.03, "short": "Quilt", "description": "Militia winter issue, stuffed with shredded blanket and stitched in fat squares. A fist gets lost in it on the way in."},
+	"work_gloves": {"name": "Rigger's gloves", "color": Color(0.5, 0.34, 0.16), "weight": 0.3, "value": 9, "stack": 1, "equip": "hands", "protect": {"blunt": 0.03, "blade": 0.05, "bite": 0.06}, "short": "Gloves", "description": "Thick hide gloves with a double palm, stiff with somebody else's work. You can catch a cable in these. Or a wrist."},
+	"plated_trousers": {"name": "Plated trousers", "color": Color(0.3, 0.27, 0.22), "weight": 2.2, "value": 18, "stack": 1, "equip": "legs", "protect": {"blunt": 0.06, "blade": 0.07, "bite": 0.25, "bullet": 0.02}, "bulk": 0.04, "short": "Plated", "description": "Canvas trousers with a strip of ducting strapped down each shin. You clank. The rats hate them."},
 	# Sold by Ozzo, the vendor machine in the Pawn Brokers, and the broker.
 	"noodle_bowl": {"name": "Synth noodles", "eat": 45.0, "color": Color(0.85, 0.7, 0.45), "weight": 0.5, "value": 3, "stack": 4, "short": "Noodle", "description": "Ozzo's finest: grey noodles in a tin bowl of broth nobody asks about."},
 	"ration_bar": {"name": "Ration bar", "eat": 20.0, "color": Color(0.6, 0.55, 0.35), "weight": 0.15, "value": 2, "stack": 10, "short": "Bar", "description": "Compressed synth-starch in a foil wrap. Tastes of the wrapper."},
@@ -172,6 +180,10 @@ static func describe(id: String) -> String:
 		lines.append("Damage %d-%d, reach %.1f m%s" % [int(damage.x), int(damage.y), Weapons.reach(id), ", two hands" if Weapons.DEFS[id].get("two_handed", false) else ""])
 	elif def.has("equip"):
 		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
+	if Armour.describe(id) != "":
+		lines.append("Protects: %s" % Armour.describe(id))
+	if Armour.bulk_of_item(id) > 0.0:
+		lines.append("Heavy: sprinting and jumping cost %d%% more stamina" % roundi(Armour.bulk_of_item(id) * 100.0))
 	if value(id) > 0:
 		lines.append("Worth about %d Kin" % value(id))
 	lines.append("%.1f kg each, stacks to %d" % [weight(id), max_stack(id)])

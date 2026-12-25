@@ -650,6 +650,22 @@ sweater, trousers, hand wraps and boots recolour yours to match
 `scripts/survival/items.gd`; their icons are rendered in Blender by
 `tools/ui/item_icons/`.
 
+### Protection
+
+Clothes take a share off what hits you, by the kind of blow: blunt (fists,
+pipes, falling things), blades, bites (Sub-Rats) and bullets. Everything worn
+adds up, to at most 70% of any kind, and the Equipment tab shows the totals.
+Heavy things make sprinting and jumping cost more stamina. Silas Grue sells a
+miner's helmet, a quilted jacket, rigger's gloves and plated trousers (which
+the rats hate).
+
+An item carries it as data in `items.gd`: `"protect": {"blunt": 0.12, "bite":
+0.08}` and `"bulk": 0.03`. The kind of a blow comes from whoever dealt it: an
+attacker's `attack_kind()` if it has one, else the weapon in its hand
+(`scripts/combat/armour.gd`). Only the player's clothes count; enemies'
+health already allows for theirs. Check it with
+`godot --headless --path . --script res://tools/combat/armour_check.gd`.
+
 ## Shops and Kin
 
 Imperial Kin is the block's money; the counter in the top right shows what you

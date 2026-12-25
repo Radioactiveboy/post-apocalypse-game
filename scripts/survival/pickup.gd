@@ -45,6 +45,8 @@ func prompt() -> String:
 static func build_visual(item_id: String) -> Node3D:
 	if item_id == "straw_hat":
 		return GearVisuals.make_straw_hat()
+	if item_id == "miners_helmet":
+		return GearVisuals.make_miners_helmet()
 	if Weapons.is_weapon(item_id) and Weapons.mesh(item_id):
 		return _weapon_visual(item_id)
 	if FlashlightModel.mesh(item_id):
@@ -119,10 +121,10 @@ static func build_visual(item_id: String) -> Node3D:
 			material.metallic = 0.0
 			material.roughness = 0.85
 			mesh = boot
-		"stained_sweater", "patched_trousers", "kings_rag", "knuckle_wraps":
+		"stained_sweater", "patched_trousers", "kings_rag", "knuckle_wraps", "quilted_jacket", "work_gloves", "plated_trousers":
 			# Folded cloth: a soft, flat bundle.
 			var cloth := BoxMesh.new()
-			cloth.size = Vector3(0.36, 0.07, 0.28) if item_id != "kings_rag" and item_id != "knuckle_wraps" else Vector3(0.26, 0.04, 0.18)
+			cloth.size = Vector3(0.36, 0.07, 0.28) if item_id not in ["kings_rag", "knuckle_wraps", "work_gloves"] else Vector3(0.26, 0.04, 0.18)
 			material.roughness = 1.0
 			material.metallic = 0.0
 			mesh = cloth
