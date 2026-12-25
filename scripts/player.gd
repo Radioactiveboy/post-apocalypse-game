@@ -196,6 +196,7 @@ func _build_body() -> void:
 	_model.model_path = MODEL_PATH
 	_model.extra_clips_path = COMBAT_CLIPS_PATH
 	_model.can_crouch = true
+	_model.render_layer = CharacterModel.PLAYER_LAYER
 	add_child(_model)
 
 	_fists = Fists.new()
@@ -274,6 +275,7 @@ func _build_flashlight() -> void:
 	flashlight.name = "Flashlight"
 	add_child(flashlight)
 	flashlight.bind(inventory, _camera, _model)
+	flashlight.follow(gun)
 	flashlight.message.connect(message.emit)
 	stats.died.connect(flashlight.switch_off)
 	equipment.changed.connect(func() -> void:

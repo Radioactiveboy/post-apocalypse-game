@@ -95,6 +95,10 @@ in the backpack.
   points it where you're looking, over whatever the legs are doing.
 - `gun_fx.gd`, `gun_sounds.gd` and `scripts/ui/gun_sight.gd`: the flash, tracers
   and holes; the synthesised sounds; the crosshair and the ammunition plate.
+- The flashlight's beam passes over the player and whatever they hold
+  (`CharacterModel.PLAYER_LAYER`), or the gun would burn out white and shade
+  half the view. Its small "spill" light lights them instead: see
+  `scripts/flashlight/flashlight.gd`.
 - `scripts/character/body_armour.gd` (`BodyArmour`): the vests, which bend with
   the back, and the helmet.
 

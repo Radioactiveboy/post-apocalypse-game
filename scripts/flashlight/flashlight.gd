@@ -2,7 +2,12 @@ class_name Flashlight
 extends Node3D
 ## The player's flashlight (item "flashlight"): F switches it on and off while
 ## it's in the backpack. It hangs on the chest, so both hands stay free, and
-## its beam goes where the camera looks.
+## its beam goes where the camera looks, or where a raised gun points.
+##
+## The lamp sits right behind the hands and whatever's in them, so the beam
+## itself passes over the player (CharacterModel.PLAYER_LAYER): lit by it, a
+## gun burns out white and throws a shadow over half the view. A small, soft
+## light of its own, the spill, lights the arms and the gun instead.
 ##
 ## A set of batteries (item "batteries") lasts LIFE seconds of light. Below LOW
 ## percent the beam dims, below FLICKER it stutters, more and more often, and
@@ -35,13 +40,30 @@ const ENERGY := 22.0
 const RANGE := 30.0
 const ANGLE := 36.0
 const COLOR := Color(1.0, 0.9, 0.72)
+## The web renderer adds the beam on top of a finished picture, which makes it
+## brighter and its edge harder, so there it's weaker, and falls off faster
+## towards the edge (the higher, the softer).
+const WEB_ENERGY := 17.0
+const EDGE := 1.6
+const WEB_EDGE := 5.0
+## Lights only the player: how strong and how far (m).
+const SPILL_ENERGY := 0.35
+const SPILL_RANGE := 1.6
+## Where the spill is from the lamp: out to the right and ahead, so it catches the
+## side of the gun that the camera sees.
+const SPILL_AT := Vector3(0.35, 0.0, -0.2)
 ## Weak batteries burn yellower.
 const WEAK_COLOR := Color(1.0, 0.68, 0.36)
 ## Where the beam starts: chest height, just clear of the body (m).
 const HEIGHT := 1.4
+const CROUCHED_HEIGHT := 0.95
+## How quickly it gets from one to the other (m/s).
+const CROUCH_SPEED := 2.2
 const FORWARD := 0.3
 ## The beam meets the middle of the view this far out from the camera (m).
 const AIM_DISTANCE := 14.0
+## With a gun raised it meets what that's pointed at, no nearer than this from the lamp (m).
+const AIM_NEAREST := 3.0
 ## How quickly the beam catches up with the view.
 const AIM_SPEED := 16.0
 const SOUND_DIR := "res://assets/audio/sfx/"
@@ -52,6 +74,10 @@ var is_on := false
 var _inventory: Inventory
 var _camera: Camera3D
 var _light: SpotLight3D
+var _spill: OmniLight3D
+var _energy := ENERGY
+var _gun: Gun
+var _height := HEIGHT
 var _model: FlashlightModel
 var _sound: AudioStreamPlayer
 ## Counts down while the batteries are being changed.
@@ -70,14 +96,28 @@ func _ready() -> void:
 	_light.name = "Beam"
 	_light.spot_range = RANGE
 	_light.spot_angle = ANGLE
-	_light.spot_angle_attenuation = 1.6
+	_light.spot_angle_attenuation = EDGE
 	_light.spot_attenuation = 0.8
 	_light.light_specular = 0.4
 	_light.light_volumetric_fog_energy = 1.5
 	_light.shadow_enabled = true
 	_light.shadow_bias = 0.05
+	_light.light_cull_mask &= ~CharacterModel.PLAYER_LAYER
+	_light.shadow_caster_mask &= ~CharacterModel.PLAYER_LAYER
 	_light.visible = false
 	add_child(_light)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_energy = WEB_ENERGY
+		_light.spot_angle_attenuation = WEB_EDGE
+	_spill = OmniLight3D.new()
+	_spill.name = "Spill"
+	_spill.position = SPILL_AT
+	_spill.omni_range = SPILL_RANGE
+	_spill.light_specular = 0.3
+	_spill.light_volumetric_fog_energy = 0.0
+	_spill.light_cull_mask = CharacterModel.PLAYER_LAYER
+	_spill.visible = false
+	add_child(_spill)
 	_sound = AudioStreamPlayer.new()
 	_sound.bus = &"SFX"
 	_sound.volume_db = -8.0
@@ -92,6 +132,11 @@ func bind(inventory: Inventory, camera: Camera3D, body: CharacterModel) -> void:
 	_model.wear(body)
 	inventory.changed.connect(_on_inventory_changed)
 	_on_inventory_changed()
+
+
+## The beam goes where this gun points while it's raised.
+func follow(gun: Gun) -> void:
+	_gun = gun
 
 
 ## Moves it out to sit on armour `depth` metres thick.
@@ -189,12 +234,15 @@ func _process(delta: float) -> void:
 		lit = is_on
 	var level := brightness(charge) * _flicker(delta) if lit else 0.0
 	_light.visible = level > 0.0
+	_spill.visible = _light.visible
 	if _model:
 		_model.set_glow(level)
 	if level <= 0.0:
 		return
-	_light.light_energy = ENERGY * level
+	_light.light_energy = _energy * level
+	_spill.light_energy = SPILL_ENERGY * level
 	_light.light_color = WEAK_COLOR.lerp(COLOR, clampf(charge / LOW, 0.0, 1.0))
+	_spill.light_color = _light.light_color
 	_aim(delta)
 
 
@@ -232,8 +280,13 @@ func _aim(delta: float) -> void:
 	var forward := -_camera.global_basis.z
 	var body := get_parent() as Node3D
 	var flat := Vector3(forward.x, 0.0, forward.z).normalized()
-	global_position = body.global_position + Vector3.UP * HEIGHT + flat * FORWARD
+	_height = move_toward(_height, CROUCHED_HEIGHT if Crouch.is_crouching(body) else HEIGHT, CROUCH_SPEED * delta)
+	global_position = body.global_position + Vector3.UP * _height + flat * FORWARD
 	var target := _camera.global_position + forward * AIM_DISTANCE
+	if _gun and _gun.is_up():
+		var eye := _camera.global_position
+		var nearest := eye.distance_to(global_position) + AIM_NEAREST
+		target = eye + forward * maxf(eye.distance_to(_gun.aim_point()), nearest)
 	var wanted := Basis.looking_at(target - global_position).get_rotation_quaternion()
 	global_basis = Basis(global_basis.get_rotation_quaternion().slerp(wanted, 1.0 - exp(-AIM_SPEED * delta)))
 
