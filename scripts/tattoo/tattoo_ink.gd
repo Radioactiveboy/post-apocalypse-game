@@ -44,6 +44,8 @@ static func _ink(part: MeshInstance3D, surface: int, design: String, done: float
 		skin.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 		skin.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
 		skin.detail_albedo = texture(design) if design != "" else null
+		# Scars go in the same layer; these are inked over.
+		skin.detail_normal = null
 	skin.detail_mask = null if done >= 1.0 else _mask(skin.detail_mask, done)
 
 
