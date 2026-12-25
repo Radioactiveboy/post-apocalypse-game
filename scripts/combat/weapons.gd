@@ -120,6 +120,13 @@ static func damage_range(id: String) -> Vector2:
 	return Vector2(low, high)
 
 
+## The kind of damage it does (see Armour): its "kind" if it has one, else
+## what its sound says. Blunt for bare fists ("").
+static func kind(id: String) -> String:
+	var def: Dictionary = DEFS.get(id, {})
+	return def.get("kind", Armour.BLADE if def.get("sound", "") == "blade" else Armour.BLUNT)
+
+
 static func reach(id: String) -> float:
 	var best := 0.0
 	for move: Dictionary in DEFS.get(id, {}).get("moves", {}).values():

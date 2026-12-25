@@ -19,17 +19,38 @@ const SLOT_BONES := {
 	"weapon": ["hand_r", "RightHand", "mixamorig:RightHand", "DEF-hand.R"],
 }
 ## Items worn as a recolour of one of the model's own clothing meshes:
-## item id -> the mesh/material name part it recolours (tints in ThugLook).
+## item id -> the mesh/material name part it recolours. The colour's in TINTS,
+## or else it's the thug's (ThugLook.TINTS).
 const CLOTHES := {
 	"stained_sweater": "sweater",
 	"patched_trousers": "pants",
 	"knuckle_wraps": "gloves",
 	"hobnail_boots": "boots",
+	"quilted_jacket": "sweater",
+	"work_gloves": "gloves",
+	"plated_trousers": "pants",
 }
+## Item id -> colour multiplied into the model's own.
+const TINTS := {
+	"work_gloves": Color(1.9, 1.4, 0.75),
+	"plated_trousers": Color(1.3, 1.2, 0.95),
+}
+## Item id -> its own cloth, in place of the model's: [texture, normal map,
+## how often it repeats]. It covers the holes torn in the survivor's too.
+const FABRICS := {
+	"quilted_jacket": ["res://assets/characters/quilted_jacket.png", "res://assets/characters/quilted_jacket_normal.png", 3.0],
+}
+## The bones of the two shins, for the plates on the plated trousers.
+const SHIN_BONES: Array[String] = ["calf_l", "calf_r"]
 ## Where to put gear when the model has no skeleton (the capsule stand-in).
 const FALLBACK_OFFSETS := {"head": Vector3(0.0, 1.8, 0.0), "weapon": Vector3(-0.35, 0.95, 0.0)}
 ## Offset from the head bone's origin (the top of the neck) to the hat's band.
 const HAT_OFFSET := Vector3(0.0, 0.1, 0.0)
+const HELMET_PATH := "res://assets/characters/helmet/miners_helmet.glb"
+## The middle of its rim from the head bone: down to the brow, over the hair.
+const HELMET_OFFSET := Vector3(0.0, 0.07, 0.016)
+## Tipped back a little, off the eyes.
+const HELMET_TILT := -5.0
 ## Marks a surface override material as one of our recolours.
 const TINT_META := &"gear_tint"
 
@@ -37,6 +58,7 @@ var _model: Node3D
 var _equipment: Equipment
 var _skeleton: Skeleton3D
 var _attached := {}  # slot -> Node3D
+var _shins: Array[BoneAttachment3D] = []
 ## Curls the right hand's fingers while a weapon is held.
 var _grip: GripModifier
 
@@ -85,6 +107,12 @@ static func make_straw_hat() -> Node3D:
 	return hat
 
 
+## A miner's steel pit helmet, life size: the middle of its rim at the origin,
+## facing +Z like the survivor (tools/character/helmet.py).
+static func make_miners_helmet() -> Node3D:
+	return (load(HELMET_PATH) as PackedScene).instantiate() as Node3D
+
+
 func _refresh() -> void:
 	if _skeleton == null:
 		# The model loads its body when it enters the tree; it may not have yet.
@@ -108,9 +136,64 @@ func _refresh() -> void:
 		visual.set_meta("item_id", id)
 		_attach(slot, visual)
 		_attached[slot] = visual
+	_plate_shins(_equipment.get_item("legs") == "plated_trousers")
 	if _grip:
 		var held := _equipment.get_item("weapon")
 		_grip.active = Weapons.is_weapon(held) or Guns.is_gun(held)
+
+
+## Straps the trousers' plates on, or takes them off.
+func _plate_shins(on: bool) -> void:
+	if on == not _shins.is_empty() or _skeleton == null:
+		return
+	for attachment in _shins:
+		attachment.queue_free()
+	_shins.clear()
+	if not on:
+		return
+	for bone_name in SHIN_BONES:
+		var bone := _skeleton.find_bone(bone_name)
+		if bone == -1:
+			continue
+		var attachment := BoneAttachment3D.new()
+		attachment.bone_name = bone_name
+		_skeleton.add_child(attachment)
+		var plate := _shin_plate()
+		# Set out in the model's own space, as it stands at rest, facing +Z.
+		var rest := _skeleton.get_bone_global_rest(bone)
+		plate.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, rest.origin + Vector3(0.0, -0.17, 0.0))
+		attachment.add_child(plate)
+		_shins.append(attachment)
+
+
+## A bent strip of ducting and the two straps that hold it on.
+static func _shin_plate() -> Node3D:
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.4, 0.37, 0.33)
+	steel.roughness = 0.5
+	steel.metallic = 0.7
+	var strap := StandardMaterial3D.new()
+	strap.albedo_color = Color(0.1, 0.075, 0.055)
+	strap.roughness = 0.85
+	var holder := Node3D.new()
+	holder.name = "ShinPlate"
+	# Three flats, folded round the front of the shin.
+	for side: int in [-1, 0, 1]:
+		var flat := BoxMesh.new()
+		flat.size = Vector3(0.048, 0.25, 0.006)
+		flat.material = steel
+		var piece := _mesh(flat, Vector3(side * 0.042, 0.0, 0.078 - absf(side) * 0.016))
+		piece.rotation.y = side * 0.75
+		holder.add_child(piece)
+	for height: float in [-0.08, 0.08]:
+		var band := CylinderMesh.new()
+		band.top_radius = 0.072
+		band.bottom_radius = 0.072
+		band.height = 0.022
+		band.radial_segments = 16
+		band.material = strap
+		holder.add_child(_mesh(band, Vector3(0.0, height, 0.008)))
+	return holder
 
 
 func _add_grip() -> void:
@@ -132,6 +215,13 @@ func _make_visual(id: String) -> Node3D:
 			var holder := Node3D.new()
 			holder.add_child(hat)
 			return holder
+		"miners_helmet":
+			var helmet := make_miners_helmet()
+			helmet.position = HELMET_OFFSET
+			helmet.rotation_degrees.x = HELMET_TILT
+			var head_holder := Node3D.new()
+			head_holder.add_child(helmet)
+			return head_holder
 		"kings_rag":
 			return ThugLook.face_rag()
 		"scrap_pauldron":
@@ -157,10 +247,13 @@ func _make_visual(id: String) -> Node3D:
 ## rest back to the model's own colours.
 func _recolour_clothes() -> void:
 	var tints := {}  # mesh name part -> tint
+	var wearing := {}  # mesh name part -> item id
 	for slot: String in Equipment.SLOTS:
-		var part: String = CLOTHES.get(_equipment.get_item(slot), "")
+		var id := _equipment.get_item(slot)
+		var part: String = CLOTHES.get(id, "")
 		if part != "":
-			tints[part] = ThugLook.TINTS.get(part, Color.WHITE)
+			tints[part] = TINTS.get(id, ThugLook.TINTS.get(part, Color.WHITE))
+			wearing[part] = id
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh == null:
@@ -177,12 +270,28 @@ func _recolour_clothes() -> void:
 				if not tints.has(part):
 					if current and current.has_meta(TINT_META):
 						mesh_instance.set_surface_override_material(i, null)
-				elif current == null or current.get_meta(TINT_META, "") != part:
+				elif current == null or current.get_meta(TINT_META, "") != wearing[part]:
 					var material := source.duplicate() as BaseMaterial3D
 					material.albedo_color = source.albedo_color * tints[part]
-					material.set_meta(TINT_META, part)
+					if FABRICS.has(wearing[part]):
+						_change_cloth(material, FABRICS[wearing[part]])
+					material.set_meta(TINT_META, wearing[part])
 					mesh_instance.set_surface_override_material(i, material)
 				break
+
+
+static func _change_cloth(material: BaseMaterial3D, fabric: Array) -> void:
+	material.albedo_color = Color(0.72, 0.72, 0.72)
+	material.albedo_texture = load(fabric[0])
+	material.normal_enabled = true
+	material.normal_texture = load(fabric[1])
+	material.uv1_scale = Vector3.ONE * float(fabric[2])
+	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	material.grow = true
+	material.grow_amount = 0.003  # Hangs outside the trousers.
+	material.roughness_texture = null
+	material.roughness = 0.9
+	material.metallic = 0.0
 
 
 func _attach(slot: String, visual: Node3D) -> void:

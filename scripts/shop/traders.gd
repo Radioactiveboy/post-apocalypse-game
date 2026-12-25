@@ -67,7 +67,7 @@ const DEFS := {
 		"title": "Grue's Pawn Brokers",
 		"kicker": "Through the glass",
 		"keeper": "Silas Grue",
-		"stock": {"wrist_chrono": 1, "data_slate": 1, "brass_lighter": 2, "lockpick": 6, "medkit": 1, "bandage_roll": 3, "canned_food": 2, "shiv": 2, "lead_pipe": 1, "meat_cleaver": 1},
+		"stock": {"wrist_chrono": 1, "data_slate": 1, "brass_lighter": 2, "lockpick": 6, "medkit": 1, "bandage_roll": 3, "canned_food": 2, "shiv": 2, "lead_pipe": 1, "meat_cleaver": 1, "work_gloves": 2, "plated_trousers": 1, "miners_helmet": 1, "quilted_jacket": 1},
 		"markup": 1.4,
 		"buys": ["all"],
 		"rate": 0.4,
@@ -196,6 +196,11 @@ static func load_state(state: Dictionary) -> void:
 		for id: String in items:
 			if Items.DEFS.has(id):
 				_stock[trader][id] = items[id]
+		# Sold out is kept as a 0, so anything missing is new since the save.
+		var usual: Dictionary = DEFS[trader].get("stock", {})
+		for id: String in usual:
+			if not items.has(id):
+				_stock[trader][id] = usual[id]
 
 
 static func title(trader: String) -> String:

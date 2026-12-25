@@ -218,6 +218,11 @@ func provoke() -> void:
 		_round_on_player()
 
 
+## For Armour: it's all teeth.
+func attack_kind() -> String:
+	return Armour.BITE
+
+
 func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	if state == State.DEAD:
 		return
