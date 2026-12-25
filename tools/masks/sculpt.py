@@ -666,6 +666,24 @@ def save(name, data, quality=88):
     Image.fromarray((np.clip(data, 0, 1) * 255 + 0.5).astype(np.uint8)).save(OUT / f"{name}.jpg", quality=quality, subsampling=0)
 
 
+def aged(paint, ao, seed):
+    """Years over candles in hive air: yellowed varnish, soot in the hollows
+    and down from the brow, runs, thumbprints and craze lines."""
+    out = paint * np.array([0.7, 0.57, 0.38])
+    grime = np.clip((1.0 - ao) * 1.5, 0, 1) * 0.75
+    grime = np.maximum(grime, np.clip(noise(seed, 14) * 0.45 - 0.05, 0, 0.6))
+    runs = gaussian_filter(noise(seed + 1, 1.6), (26, 0))
+    runs = np.clip(runs / runs.std() - 1.1, 0, 1) * np.clip(noise(seed + 2, 20) + 0.5, 0, 1)
+    grime = np.maximum(grime, runs * 0.6)
+    down = np.linspace(0, 1, paint.shape[0])[:, None]
+    grime = np.clip(grime + 0.35 * np.clip(0.3 - down, 0, 1) / 0.3 + 0.3 * np.clip(down - 0.75, 0, 1) / 0.25, 0, 0.85)
+    craze = np.minimum(np.abs(noise(seed + 3, 5)), np.abs(noise(seed + 4, 6)))
+    craze = np.clip(1 - craze / 0.045, 0, 1) * np.clip(noise(seed + 5, 18), 0, 1) * 0.6
+    soot = np.array([0.018, 0.013, 0.009])
+    out = out * (1 - grime[..., None]) + soot * grime[..., None]
+    return out * (1 - craze[..., None])
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or MASKS:
@@ -675,9 +693,10 @@ def main():
         save(f"{name}_normal", normals(m, smooth) * 0.5 + 0.5, 92)
         height = gaussian_filter(m.z, 1.0)
         ao = 1.0 - np.clip((gaussian_filter(height, 12) - height) / 9.0, 0.0, 0.75)
-        rough = np.clip(m.rough + 0.05 * noise(5, 5) + 0.35 * m.holes, 0.08, 1.0)
+        rough = np.clip(m.rough + 0.16 + 0.12 * noise(5, 5) + 0.35 * m.holes, 0.08, 1.0)
         save(f"{name}_orm", np.dstack([ao, rough, m.metal * (1 - m.holes)])[::2, ::2])
         for finish_name, paint in m.finishes.items():
+            paint = aged(paint, ao, 300 + len(finish_name))
             # Colours above are linear; pictures aren't.
             save(f"{name}_{finish_name}", np.where(paint < 0.0031308, paint * 12.92, 1.055 * np.maximum(paint, 1e-6) ** (1 / 2.4) - 0.055))
         print(f"{name}: {count} triangles, {', '.join(m.finishes)}")

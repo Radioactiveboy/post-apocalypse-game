@@ -86,8 +86,8 @@ func _ready() -> void:
 	_concrete = MegablockKit.concrete()
 	_charred = BoozerKit.wood(Color(0.17, 0.145, 0.13), 0.8)
 	_dark = BoozerKit.wood(Color(0.34, 0.24, 0.18), 0.6)
-	_lacquer = MegablockKit.flat(Color(0.2, 0.022, 0.016), 0.32)
-	_gilt = MegablockKit.flat(GOLD * 0.75, 0.35, 0.75)
+	_lacquer = FukuGrime.dirty(Color(0.2, 0.03, 0.02), 0.6)
+	_gilt = FukuGrime.dirty(Color(0.4, 0.26, 0.09), 0.6)
 	# In parts, since the web renderer only lights each mesh with the nearest
 	# few lamps.
 	for part: Array in [["Shell", _build_shell], ["Cladding", _build_cladding], ["Eave", _build_eave], ["Signboard", _build_signboard], ["Room", _build_room], ["BackWall", _build_back], ["Counter", _build_counter], ["Bench", _build_bench], ["Shelves", _build_shelves], ["Window", _build_window]]:
@@ -132,6 +132,10 @@ func _build_cladding(batch: MeshBatch) -> void:
 			bottom = WINDOW_Y.y
 		elif x > DOOR.x - 0.08 and x < DOOR.y + 0.08:
 			bottom = DOOR_HEIGHT
+		if _rng.randf() < 0.07 and bottom == 0.0:
+			# Fallen off, or gone on somebody's fire.
+			x += 0.175
+			continue
 		var short := _rng.randf_range(0.0, 0.25) if _rng.randf() < 0.3 else 0.0
 		var high := top - bottom - short
 		var tone := 0.8 + _rng.randf() * 0.5
@@ -139,9 +143,13 @@ func _build_cladding(batch: MeshBatch) -> void:
 		if bottom == WINDOW_Y.y:
 			batch.box(_charred, Vector3(0.165, WINDOW_Y.x, 0.035), Transform3D(Basis.IDENTITY, Vector3(x, WINDOW_Y.x / 2.0, -0.025)), false, Color(tone, tone, tone))
 		x += 0.175
+	# Tin nailed over what's rotted through.
+	var tin := MegablockKit.rusted_metal()
+	for patch: Array in [[Vector3(-3.25, 1.15, -0.055), Vector2(1.05, 1.5), 0.03], [Vector3(-1.55, 5.75, -0.055), Vector2(1.3, 0.95), -0.05], [Vector3(1.75, 6.95, -0.055), Vector2(1.0, 0.8), 0.07], [Vector3(-1.2, 0.36, -0.06), Vector2(1.5, 0.62), -0.02]]:
+		batch.box(tin, Vector3((patch[1] as Vector2).x, (patch[1] as Vector2).y, 0.012), Transform3D(Basis(Vector3.BACK, patch[2]), patch[0]), false)
 	for y: float in [3.9, 7.62]:
 		batch.box(_dark, Vector3(WIDTH - 0.05, 0.14, 0.12), Transform3D(Basis.IDENTITY, Vector3(0.0, y, -0.06)), false)
-	var red := MegablockKit.flat(VERMILION * 0.7, 0.45)
+	var red := FukuGrime.dirty(Color(0.27, 0.05, 0.03), 0.8)
 	for span: Vector3 in [Vector3(DOOR.x, DOOR.y, 0.0), Vector3(WINDOW.x, WINDOW.y, WINDOW_Y.x)]:
 		var high := DOOR_HEIGHT if span.z == 0.0 else WINDOW_Y.y
 		for px: float in [span.x + 0.04, span.y - 0.04]:
@@ -204,13 +212,13 @@ func _build_signboard(batch: MeshBatch) -> void:
 	for k in 40:
 		var a := TAU * k / 40.0
 		var b := TAU * (k + 1) / 40.0
-		batch.rod(dead if k in [5, 6, 7] else tube, 0.028, centre + Vector3(cos(a), sin(a), 0.0) * 1.22, centre + Vector3(cos(b), sin(b), 0.0) * 1.22)
+		batch.rod(dead if k in [5, 6, 7, 8, 21, 22, 30, 31, 32, 33] else tube, 0.028, centre + Vector3(cos(a), sin(a), 0.0) * 1.22, centre + Vector3(cos(b), sin(b), 0.0) * 1.22)
 	batch.cylinder(_lacquer, 1.12, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), centre + Vector3(0.0, 0.0, 0.08)), true, false, 40)
 	for x: float in [-0.5, 0.5]:
 		batch.rod(FurnitureKit.black_iron(), 0.03, Vector3(x, 6.6, 0.0), Vector3(x * 0.6, 6.6, -0.55), true)
 	# Tall banners either side.
 	for side: float in [-1.0, 1.0]:
-		var cloth := FurnitureKit.cloth(VERMILION * 0.75 if side > 0.0 else Color(0.07, 0.06, 0.07))
+		var cloth := FukuGrime.dirty(Color(0.32, 0.05, 0.03) if side > 0.0 else Color(0.07, 0.06, 0.06), 1.0)
 		var x := side * 2.95
 		batch.rod(FurnitureKit.black_iron(), 0.02, Vector3(x - 0.55, 7.35, -0.3), Vector3(x + 0.55, 7.35, -0.3), true)
 		for px: float in [x - 0.4, x + 0.4]:
@@ -264,8 +272,8 @@ func _build_room(batch: MeshBatch) -> void:
 		batch.box(plaster, Vector3(span.y - span.x, CEILING, 0.02), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, CEILING / 2.0, FRONT_WALL + 0.01)), false)
 	batch.box(plaster, Vector3(HALF * 2.0, CEILING - DOOR_HEIGHT, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, (CEILING + DOOR_HEIGHT) / 2.0, FRONT_WALL + 0.01)), false)
 	# A long red runner, from the door to the wall of them.
-	var runner := FurnitureKit.cloth(Color(0.2, 0.025, 0.02))
-	var border := FurnitureKit.cloth(Color(0.34, 0.24, 0.09))
+	var runner := FukuGrime.dirty(Color(0.15, 0.03, 0.025), 1.0)
+	var border := FukuGrime.dirty(Color(0.2, 0.14, 0.07), 1.0)
 	batch.box(runner, Vector3(1.05, 0.012, 6.2), Transform3D(Basis.IDENTITY, Vector3(1.05, 0.022, 4.1)), false)
 	for x: float in [0.56, 1.54]:
 		batch.box(border, Vector3(0.05, 0.014, 6.2), Transform3D(Basis.IDENTITY, Vector3(x, 0.023, 4.1)), false)
@@ -475,7 +483,7 @@ func _build_window(batch: MeshBatch) -> void:
 	for k in 4:
 		batch.box(_charred, Vector3(0.03, size.y, 0.06), Transform3D(Basis.IDENTITY, Vector3(WINDOW.x + size.x * (0.03 + k * 0.313), mid.y, z)), false)
 	# A stepped stand draped in red, and a black screen behind it.
-	var red := FurnitureKit.cloth(VERMILION * 0.55)
+	var red := FukuGrime.dirty(Color(0.24, 0.04, 0.025), 1.0)
 	for step in 2:
 		batch.box(red, Vector3(size.x - 0.1, 0.8 + step * 0.32, 0.3), Transform3D(Basis.IDENTITY, Vector3(mid.x, (0.8 + step * 0.32) / 2.0, FRONT_WALL + 0.2 + step * 0.3)), false)
 	batch.add_solid(Vector3(size.x, 1.1, 0.75), Transform3D(Basis.IDENTITY, Vector3(mid.x, 0.55, FRONT_WALL + 0.38)))
@@ -576,12 +584,17 @@ func _build_signs() -> void:
 
 func _build_dressing() -> void:
 	for at: Array in [[Vector3(-2.55, 3.15, -0.92), 0.62, "面"], [Vector3(2.3, 3.15, -0.92), 0.62, "屋"], [Vector3(-3.35, 3.2, -0.86), 0.5, "狐"]]:
-		_lantern(at[0], at[1], Color(1.0, 0.8, 0.55), at[2], 180.0)
+		_lantern(at[0], at[1], Color(0.8, 0.5, 0.24), at[2], 180.0)
 	_lantern(Vector3(1.05, 3.55, 2.0), 0.5, Color(1.0, 0.24, 0.1), "面", 180.0)
 	_lantern(Vector3(1.05, 3.75, 5.0), 0.42, Color(1.0, 0.24, 0.1), "面", 180.0)
 	for stain: Array in [
 		["leak", Vector3(-3.4, 1.7, -0.045), Vector2(1.0, 2.8), 180.0], ["leak", Vector3(1.4, 6.4, -0.045), Vector2(1.4, 2.2), 180.0],
-		["rust_streak", Vector3(-1.5, 6.3, -0.045), Vector2(0.9, 2.4), 180.0], ["dirt", Vector3(-3.0, 0.5, -0.045), Vector2(1.7, 0.9), 180.0],
+		["rust_streak", Vector3(-1.5, 6.3, -0.045), Vector2(0.9, 2.4), 180.0], ["dirt", Vector3(-3.0, 0.5, -0.07), Vector2(1.7, 0.9), 180.0],
+		["graffiti_2", Vector3(-3.2, 1.25, -0.075), Vector2(1.25, 0.7), 180.0], ["rust_streak", Vector3(3.1, 4.3, -0.045), Vector2(0.9, 1.6), 180.0],
+		["scorch", Vector3(-1.2, 2.75, -0.05), Vector2(2.4, 1.0), 180.0],
+		["leak", Vector3(HALF - 0.035, 2.9, 1.5), Vector2(1.4, 2.4), -90.0], ["dirt", Vector3(HALF - 0.035, 2.2, 6.9), Vector2(2.4, 2.4), -90.0],
+		["leak", Vector3(-HALF + 0.035, 2.9, 1.6), Vector2(1.6, 2.6), 90.0], ["scorch", Vector3(-HALF + 0.035, 2.9, 7.3), Vector2(2.0, 2.0), 90.0],
+		["scorch", Vector3(-1.1, 1.5, DEPTH - 0.055), Vector2(2.2, 2.0), 180.0], ["scorch", Vector3(1.2, 1.4, DEPTH - 0.055), Vector2(2.0, 1.8), 180.0],
 	]:
 		MegablockKit.wall_decal(self, stain[0], stain[1], stain[2], stain[3])
 	for stain: Array in [
@@ -589,6 +602,11 @@ func _build_dressing() -> void:
 		["dirt", Vector3(1.0, 0.03, 1.4), Vector3(2.2, 0.0, 1.8), 80.0], ["dirt", Vector3(0.6, 0.03, 6.7), Vector3(3.0, 0.0, 1.8), 15.0],
 	]:
 		MegablockKit.decal(self, stain[0], stain[1], stain[2], stain[3])
+	MegablockKit.litter(self, Vector3(-1.6, 0.0, -1.3), 2.2, 26, 5151)
+	MegablockKit.litter(self, Vector3(0.9, 0.03, 1.5), 1.1, 9, 5152)
+	MegablockKit.litter(self, Vector3(-0.6, 0.03, 7.0), 1.3, 9, 5153)
+	GrimeKit.model(self, "trashbag", Vector3(-2.75, 0.0, -0.55), 70.0, 0.85)
+	GrimeKit.model(self, "exterior_aircon_unit", Vector3(-1.75, 6.75, -0.32), 180.0, 0.85, false, "rusted")
 	MegablockKit.pipe_run(self, Vector3(-3.9, 0.0, -0.1), Vector3(-3.9, 7.6, -0.1), 0.06)
 	MegablockKit.cable_run(self, Vector3(3.8, 7.75, -0.1), Vector3(-3.8, 7.7, -0.1), 0.25, 3)
 	MegablockKit.cable_run(self, Vector3(0.9, 5.6, -0.12), Vector3(3.9, 7.4, -0.1), 0.3, 2)
