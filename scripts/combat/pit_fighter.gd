@@ -21,9 +21,10 @@ const NPC_CLIPS := "res://assets/characters/npc_clips.glb"
 const LEVELS := Vector2i(2, 14)
 const FIGHTER_HEALTH_BUILD := 1.35
 const FIGHTER_DAMAGE_BUILD := 1.15
+## The number on his singlet's his own.
 const LOOK := {
-	"outfit": ["toigo_basic_tucked_t-shirt", "rehmanpolanski_viking_pants", "learning_mma_fighting_gloves"],
-	"top": Color(0.62, 0.36, 0.12), "hair": Color(0.16, 0.12, 0.09), "height": 1.06, "build": 1.2,
+	"outfit": ["gym_singlet", "gym_trunks", "trainers", "learning_mma_fighting_gloves"], "prints": {"gym_singlet": "number", "gym_trunks": "stripes"},
+	"top": Color(0.95, 0.5, 0.14), "legs": Color(0.15, 0.15, 0.16), "hair": Color(0.16, 0.12, 0.09), "height": 1.06, "build": 1.2,
 	"gear": [["headband", Color(0.45, 0.08, 0.07)]],
 }
 const FACE := {"seed": 5711, "age": 0.28}
@@ -101,7 +102,7 @@ func _build_navigation() -> void:
 
 func _apply_look(character: Node3D) -> void:
 	if character is CharacterModel:
-		var look := LOOK.duplicate()
+		look = LOOK.duplicate()
 		look["face"] = NpcCast.face_for(FACE)
 		NpcLook.apply(character as CharacterModel, look)
 

@@ -4,8 +4,12 @@ extends SceneTree
 ## wardrobe.glb's meshes as Godot imported them (matched by rest position),
 ## along with the body vertices each wardrobe item hides (wardrobe_hides.json).
 ## godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
+##
+## With "add" after the folder it leaves what's baked alone and only adds the
+## items in gymwear.glb and gear.glb (from extract_faces.py --wardrobe gymwear.json).
 
 const MODELS: Array[String] = ["res://assets/characters/player.glb", "res://assets/characters/wardrobe.glb"]
+const ADDED: Array[String] = ["res://assets/characters/gymwear.glb", "res://assets/characters/gear.glb"]
 const WARDROBE_BODY := "survivor_npcbody"
 const OUT := "res://assets/characters/face_shapes.res"
 ## Deltas below this (metres) are dropped.
@@ -23,10 +27,13 @@ func _init() -> void:
 	var data := {}
 	var body_users := {}
 	var nodes: Array[Node] = []
-	for model in MODELS:
+	var adding := "add" in args
+	for model: String in ([MODELS[1]] + ADDED if adding else MODELS):
 		if ResourceLoader.exists(model):
 			for node in (load(model) as PackedScene).instantiate().find_children("*", "MeshInstance3D", true, false):
 				if model == MODELS[0] and str(node.name) in SKIP:
+					continue
+				if adding and model == MODELS[1] and str(node.name) != WARDROBE_BODY:
 					continue
 				# The wardrobe body goes first: its items are keyed to it.
 				if str(node.name) == WARDROBE_BODY:
@@ -64,6 +71,9 @@ func _init() -> void:
 				users[matched[i]].append(i)
 			if mi.name == WARDROBE_BODY and s == 0:
 				body_users = users
+				if adding:
+					surfaces.clear()
+					break
 			if entry.has("ref") and str(mi.name).begins_with("survivor_") and not body_users.is_empty() and mi.owner != null and _from_wardrobe(mi):
 				var ref_src := blob.slice(int(entry["ref"]["idx"]), int(entry["ref"]["idx"]) + int(entry["count"]) * 12).to_int32_array()
 				var ref_w := blob.slice(int(entry["ref"]["w"]), int(entry["ref"]["w"]) + int(entry["count"]) * 12).to_float32_array()
@@ -95,9 +105,10 @@ func _init() -> void:
 				if out_idx.size() > 0:
 					shapes[shape] = [out_idx, out_d]
 			surfaces.append(shapes)
-		data[str(mi.name)] = surfaces
-	var res := FaceShapes.new()
-	res.meshes = data
+		if not (adding and mi.name == WARDROBE_BODY):
+			data[str(mi.name)] = surfaces
+	var res := (load(OUT) as FaceShapes) if adding else FaceShapes.new()
+	res.meshes.merge(data, true)
 	var hides_path := dir.path_join("wardrobe_hides.json")
 	if FileAccess.file_exists(hides_path):
 		var hides: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hides_path))
@@ -107,8 +118,28 @@ func _init() -> void:
 				for u: int in body_users.get(int(v), PackedInt32Array()):
 					ids.append(u)
 			res.hides[item] = ids
+	if adding:
+		_bare_wrists(res)
 	print("save ", ResourceSaver.save(res, OUT, ResourceSaver.FLAG_COMPRESS))
 	quit()
+
+
+## The fighting gloves are open at the cuff and across the back of the wrist,
+## so the skin has to carry on inside them, as far as the hand.
+func _bare_wrists(res: FaceShapes) -> void:
+	const GLOVES := "learning_mma_fighting_gloves"
+	const WRIST := Vector3(0.525, 1.157, 0.22)
+	const FOREARM := Vector3(0.504, -0.482, 0.717)
+	var body: ArrayMesh = null
+	for node in (load(MODELS[1]) as PackedScene).instantiate().find_children(WARDROBE_BODY, "MeshInstance3D", true, false):
+		body = (node as MeshInstance3D).mesh
+	var verts: PackedVector3Array = body.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var kept := PackedInt32Array()
+	for v: int in res.hides[GLOVES]:
+		if (Vector3(absf(verts[v].x), verts[v].y, verts[v].z) - WRIST).dot(FOREARM) > 0.012:
+			kept.append(v)
+	print("gloves hide ", kept.size(), " of ", res.hides[GLOVES].size())
+	res.hides[GLOVES] = kept
 
 
 func _vectors(blob: PackedByteArray, offset: int, count: int) -> PackedVector3Array:
@@ -154,4 +185,4 @@ func _nearest(grid: Dictionary, points: PackedVector3Array, p: Vector3) -> int:
 
 
 func _from_wardrobe(node: Node) -> bool:
-	return node.owner.scene_file_path.ends_with("wardrobe.glb") or str(node.owner.name) == "wardrobe"
+	return node.owner.scene_file_path.get_file() in ["wardrobe.glb", "gymwear.glb", "gear.glb"] or str(node.owner.name) in ["wardrobe", "gymwear", "gear"]
