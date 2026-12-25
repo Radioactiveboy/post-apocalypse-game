@@ -13,8 +13,9 @@ extends Node
 ## Fold on Floor 1, see Laundrette), "baseline_boozer" (the bar on the south
 ## concourse, see BaselineBoozer), "boozer_toilets" (out the back of it, see
 ## BoozerToilets), "underhive_sewers" (down the hole in those, see Sewers),
-## "dagbore_depot" and "shaft_7" (out through the transit
-## gate, see DagboreShift). AreaDoor calls travel(). One interior can lead to
+## "dagbore_depot" and "shaft_7" (out through the transit gate, see
+## DagboreShift), "foundry_9" (through the depot's foundry door, see
+## FoundryShift). AreaDoor calls travel(). One interior can lead to
 ## another.
 ## Other interiors are handed to enter() ready-made, with where leaving puts
 ## the player (the first-floor flats, see ApartmentDoor).
@@ -88,6 +89,8 @@ func travel(area: String) -> void:
 			enter(area, DagboreDepot.new(), DagboreDepot.TITLE, DagboreDepot.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
 		MineWorkings.AREA:
 			enter(area, MineWorkings.today(), MineWorkings.TITLE, MineWorkings.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
+		FoundryFloor.AREA:
+			enter(area, FoundryFloor.new(), FoundryFloor.TITLE, FoundryFloor.SUBTITLE, TransitGate.set_down(), "Back through the transit gate")
 		BoozerToilets.AREA:
 			var toilets := BoozerToilets.new()
 			toilets.name = "BoozerToilets"

@@ -32,6 +32,7 @@ func _ready() -> void:
 	_add_area_loader()
 	_add_atrium_events()
 	_add_dagbore_shift()
+	_add_foundry_shift()
 	_add_tipsy()
 	_add_glimmer()
 	_add_pause_menu()
@@ -119,6 +120,14 @@ func _add_atrium_events() -> void:
 func _add_dagbore_shift() -> void:
 	var shift := DagboreShift.new()
 	shift.name = "DagboreShift"
+	add_child(shift)
+	shift.bind($Player, $Player.quests, $QuestTracker, $AreaLoader)
+
+
+## And for hands on the foundry line, what they do from the depot on (FoundryShift).
+func _add_foundry_shift() -> void:
+	var shift := FoundryShift.new()
+	shift.name = "FoundryShift"
 	add_child(shift)
 	shift.bind($Player, $Player.quests, $QuestTracker, $AreaLoader)
 

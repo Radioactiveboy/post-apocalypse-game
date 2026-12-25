@@ -6,11 +6,14 @@ extends RefCounted
 ##
 ## The record is kept in DialogueState.flags, so conversations can test
 ## ENROLLED like any other flag and anything that saves the flags saves it.
-## The work itself is DagboreShift's: signing on starts it.
+## The work itself is DagboreShift's, and FoundryShift's for the foundry line:
+## signing on starts it.
 
 const ENROLLED := "dagbore_enrolled"
 const CARD := "dagbore_card"
 const LEAD := "dagbore_signed"
+## Set while the line signed on to is the foundry, for conversations to test.
+const FOUNDRY := "dagbore_foundry"
 
 ## The lines you can sign on to. "pay" is Kin a shift, "hazard" is out of
 ## five, "vacancies" is where the board's count starts. Only the ones in
@@ -45,7 +48,7 @@ const LINES: Array[Dictionary] = [
 
 ## The lines there's work on so far. Add a line's id here once it has a site
 ## to send people to.
-const OPEN_LINES: Array[String] = ["shaft"]
+const OPEN_LINES: Array[String] = ["shaft", "foundry"]
 const PENDING := "Pending open vacancies"
 
 ## The aptitude test. Each answer leans toward one of the LINES.
@@ -177,7 +180,7 @@ static func aptitude() -> String:
 
 static func enrol(line_id: String, suited_to: String) -> void:
 	DialogueState.set_flag(ENROLLED)
-	DialogueState.flags["dagbore:line"] = line_id
+	transfer(line_id)
 	DialogueState.flags["dagbore:aptitude"] = suited_to
 	if number() == "":
 		DialogueState.flags["dagbore:number"] = "DI-14-%04d" % randi_range(4100, 9899)
@@ -193,6 +196,10 @@ static func place_on_open_line() -> bool:
 
 static func transfer(line_id: String) -> void:
 	DialogueState.flags["dagbore:line"] = line_id
+	if line_id == "foundry":
+		DialogueState.set_flag(FOUNDRY)
+	else:
+		DialogueState.clear_flag(FOUNDRY)
 
 
 ## The line most of the answers lean to; the first answer settles a tie.
