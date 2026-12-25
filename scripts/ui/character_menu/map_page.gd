@@ -174,6 +174,9 @@ class MapView:
 					title = "RUNETECH"
 				if FukuBuns.takes_slot(side, slot):
 					title = "FUKU-MAN BUNS"
+				if GachaAlley.takes_slot(side, slot):
+					open = true
+					title = "GACHA ALLEY"
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.22) if open else Color(line, 0.06))
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.9) if open else Color(line, 0.45), false, 1.2)
 				_label_box(rect.grow(-3.0), title, 8, OPEN_COLOR if open else Color(line, 0.65))

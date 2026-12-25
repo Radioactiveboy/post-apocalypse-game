@@ -234,6 +234,9 @@ month: right now, the Kronos Kings.
   His nephew Tetsu washes the pots. He wrestled up on nine as the Dumpling,
   until he hurt somebody, and he sleeps in the kitchen because he doesn't fit
   in his uncle's flat *(placeholder)*.
+- Next to that is the gacha alley, one Kin a go. Nobody's ever seen who fills
+  the machines or takes the Kin out, and somebody up there knows everyone in
+  the Heights well enough to make a toy of them *(placeholder)*.
 - Between the pawnbroker and the Boozer is **Nigori Mizu** ("cloudy water"),
   in what used to be Water Credits, an exchange that sold paper promising you
   water. Genzo Shimizu sells the water: recycled out of gutters, baths and

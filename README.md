@@ -556,6 +556,29 @@ knows you did it he never serves you again.
 
     godot --headless --path . --script res://tools/food/check.gd      # or with shots=, see the script
 
+## Gacha alley
+
+ガチャ横丁, a room of capsule machines next to Fuku-Man with nobody minding it
+and no front to shut, so it's open after curfew
+(`scripts/gacha/gacha_alley.gd`, `GachaAlley`). Six machines work
+(`GachaMachine`), each playing its own tune in time with the rest. A turn's one
+Kin for something out of that machine's set of six: neighbours from the
+Heights, creatures from the drain, badges, picture cards and charms.
+
+- What you've had goes on show in the cabinet at the back (`GachaCabinet`), not
+  in your backpack. Look in it for the whole collection (`GachaAlbum`).
+- Each set has a rare one. Finishing a set pays 10 Kin, and all six another 50.
+- The machine by the cabinet swaps five spares for something you haven't got.
+
+The sets, their odds and their descriptions are in `gacha_sets.gd`, the models
+are built in code in `gacha_toys.gd`, and what you own is in
+`GachaCollection`. `tools/gacha/print.py` prints the badges, cards and
+lettering, `tools/gacha/thumbs.gd` photographs the toys for the menus and
+`tools/audio/gacha_sounds.py` renders the tunes. Its lettering is Mochiy Pop One
+(SIL Open Font License, see `assets/fonts/OFL-MochiyPopOne.txt`).
+
+    godot --headless --path . --script res://tools/gacha/check.gd      # or with shots=, see the script
+
 ## The Midnight
 
 真夜中, a squat in the old free clinic behind Arata Denki, across the service

@@ -66,6 +66,10 @@ const DEFS := {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
 		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],
 	},
+	"capsules": {
+		"task": "gacha",
+		"ask": ["Not another Grue. Please.", "One more. Then I'm stopping.", "It rattles different when it's a good one.", "That's my lunch, that was.", "I had this one. I've had four of this one."],
+	},
 	"pod": {
 		"task": "pod_desk", "keeper": "crake", "bed": true,
 		"ask": ["One sleep. Somewhere near the bottom.", "Same drawer as last night, if it's going.", "Ten Kin. Count it.", "Just wake me for first shift."],
