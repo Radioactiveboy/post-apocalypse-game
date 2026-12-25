@@ -6,7 +6,7 @@ extends SceneTree
 ##     godot --path . --fixed-fps 30 --write-movie people.avi --script res://tools/character/npc_stage.gd
 ##
 ## With --headless and --fixed-fps 60 it prints how far planted feet slide.
-## "part=walks" or "part=tasks" runs one of them. "shots=/folder" saves a picture every
+## "body=heavy" gives everybody that sort of body (BodyShape). "part=walks" or "part=tasks" runs one of them. "shots=/folder" saves a picture every
 ## other second instead of filming.
 
 const WALK_TIME := 13.0
@@ -15,6 +15,7 @@ const LOW := 0.05
 
 var _part := ""
 var _shots := ""
+var _body := ""
 var _stage: Node3D
 var _camera: Camera3D
 var _people: Array[Npc] = []
@@ -25,6 +26,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("part="):
 			_part = arg.trim_prefix("part=")
+		elif arg.begins_with("body="):
+			_body = arg.trim_prefix("body=")
 		elif arg.begins_with("shots="):
 			_shots = arg.trim_prefix("shots=")
 			DirAccess.make_dir_recursive_absolute(_shots)
@@ -112,7 +115,9 @@ func _tasks() -> void:
 func _person(entry: Dictionary, at: Vector3) -> Npc:
 	var person := Npc.new()
 	person.npc_id = entry["id"]
-	person.look = entry["look"]
+	person.look = (entry["look"] as Dictionary).duplicate()
+	if _body != "":
+		person.look["body"] = _body
 	person.idle = entry.get("idle", "")
 	person.faction = entry.get("faction", person.faction)
 	if "walk" in person:

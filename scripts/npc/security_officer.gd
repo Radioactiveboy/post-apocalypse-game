@@ -112,7 +112,7 @@ func _init() -> void:
 	voice = {"pitch": 76.0, "vowels": "aou", "rasp": 0.55, "rate": 0.8}
 	look = {
 		# Big: a head taller and much broader than anyone else in the atrium.
-		"height": 1.13, "build": 1.3,
+		"height": 1.13, "build": 1.3, "body": BodyShape.NONE,  # The plates are cut to it.
 		"outfit": ["male_worksuit01", "rehmanpolanski_viking_boots", "toigo_gloves_short"],
 		"top": Color(0.17, 0.17, 0.19), "boots": Color(0.3, 0.29, 0.28), "wraps": Color(0.22, 0.22, 0.22),
 		"bald": true,

@@ -24,7 +24,7 @@ const FIGHTER_DAMAGE_BUILD := 1.15
 ## The number on his singlet's his own.
 const LOOK := {
 	"outfit": ["gym_singlet", "gym_trunks", "trainers", "learning_mma_fighting_gloves"], "prints": {"gym_singlet": "number", "gym_trunks": "stripes"},
-	"top": Color(0.95, 0.5, 0.14), "legs": Color(0.15, 0.15, 0.16), "hair": Color(0.16, 0.12, 0.09), "height": 1.06, "build": 1.2,
+	"top": Color(0.95, 0.5, 0.14), "legs": Color(0.15, 0.15, 0.16), "hair": Color(0.16, 0.12, 0.09), "height": 1.06, "build": 1.2, "body": "bruiser", "sweat": true,
 	"gear": [["headband", Color(0.45, 0.08, 0.07)]],
 }
 const FACE := {"seed": 5711, "age": 0.28}

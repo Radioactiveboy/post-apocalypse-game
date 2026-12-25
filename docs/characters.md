@@ -44,6 +44,22 @@ in `assets/characters/npc_clips.glb`, from the same two libraries
 The 100STYLE takes are by Ian Mason, CC BY 4.0: keep them credited in
 `scripts/menu/credits_panel.gd`.
 
+What only the player does is captured too, and kept in its own file,
+`assets/characters/player_moves.glb` (built by `tools/character/player_moves.py`,
+played by `scripts/character/player_moves.gd`):
+
+| Clip | Take | Used for |
+|---|---|---|
+| Creep, Creep_Ahead/Left/Right/Back, Creep_Turn_Left/Right | 100STYLE Crouched | crouching, and stepping any way while crouched |
+| Aim, Aim_Ahead/Left/Right/Back | 100STYLE Swat | squared up behind a raised gun or a raised two-handed weapon |
+| Leap, Leap_Air, Leap_Land | CMU 13_41 | jumping from a standstill or a walk, and landing |
+| Stride_Leap, Stride_Leap_Air | CMU 127_21 | jumping at a run |
+| Dodge_Roll | CMU 127_23 | dodging, timed to `Defence` |
+
+Creeping and aiming are each a `LocoStance` (`scripts/character/loco_stance.gd`):
+a still pose and a step each way, blended over the ordinary locomotion with
+`CharacterModel.add_stance()`. Its speeds are the ones `player_moves.py` prints.
+
 The rest are hand-animated clips from Quaternius' Universal Animation Library
 (CC0), retargeted by `tools/character/retarget.py` and stored in `player.glb`
 itself. Its Idle, Walk and Run are still in there but no longer play:
@@ -54,10 +70,10 @@ itself. Its Idle, Walk and Run are still in there but no longer play:
 | Walk | Walk_Loop | walking (1.12 m/s at 1x) |
 | Run | Jog_Fwd_Loop, calmed (smaller arm swing and stride, more upright, less bounce) | sprinting (about 5.4 m/s at 1x) |
 | Sprint | Sprint_Loop | not used yet |
-| Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | take-off, in the air, landing from a standstill |
-| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | the player crouched (`CharacterModel.can_crouch`), chest lifted by `crouch_pose.gd` |
+| Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | NPCs' jumps (the player has captured ones, above) |
+| Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | `CharacterModel.can_crouch`, chest lifted by `crouch_pose.gd`; the player creeps instead (above) |
 | Hit, Death | Hit_Chest, Death01 | taking a punch, being knocked out (player and thug) |
-| Roll | Roll | dodging (`Defence`) |
+| Roll | Roll | not used now: the player has Dodge_Roll |
 | Pick_Up, Interact | PickUp_Table, Interact | not used yet |
 | Punch_Jab, Punch_Cross | Punch_Jab, Punch_Cross | left-click punches (in `player_combat.glb`, see below) |
 
@@ -127,6 +143,43 @@ subsurface scattering and red transmittance on skin (Forward+ only), glossy
 clear-coated eyes, soft-edged double-sided hair and brows, and a light rim on
 everything. The eyes' cornea shell is removed at build time; it used to render
 as a pale film over the iris.
+
+## Bodies
+
+Everybody but the player has one of six bodies, or a mix (`BodyShape`,
+`scripts/npc/body_shape.gd`): `bruiser`, `cut`, `heavy`, `wiry`, `slight` and
+`old`. Each is a MakeHuman body rebuilt from its sliders and stored as how far
+every vertex and normal moves, in `face_shapes.res` next to the faces.
+`NpcFace` mixes them in when somebody's dressed, and clothes and fitted gear
+follow the skin under them, a little further out so it can't poke through.
+
+- A look's `build`, `height` and face `age` choose the body. `"body"` in the
+  look overrides that with a name, a mix (`{"heavy": 0.6, "old": 0.4}`) or
+  `"none"`. Use `"none"` under `SecurityArmour`, whose plates are cut to the
+  survivor's own body.
+- **The skeleton doesn't change**: the joints' movement is taken out of each
+  body when it's made, so clips, grips and foot placement work on all of them.
+  Only the shoulders are set wider or narrower (`BodyShape.set_frame`).
+- Somebody with no `outfit` still wears the player's rags and body.
+- The recipes are `BODIES` in `tools/character/extract_faces.py`. After changing
+  one, run that, `gear.py` and both bakes as in `tools/character/README.md`.
+
+## Skin
+
+`CharacterLook.skin_surface()` gives skin its relief from
+`assets/characters/skins/`: `detail_lean`, `detail_soft` and `detail_old`
+(muscle, pores, creases) as normal maps and `sheen` or `sheen_wet` as roughness.
+`NpcLook` picks them from the body and age; `"sweat": true` wets the skin and
+`"scars": 1` to `3` adds a set of scars. Scars use the material's detail layer,
+which tattoos use too, so whichever is put on last shows. All of it is made by
+`tools/character/skin_maps.py` from Mindfront's CC0 skin in MakeHuman's
+skins02 pack, on the same UV layout as every other skin.
+
+To film the same people before and after a change:
+
+```sh
+godot --path . --script res://tools/character/film.gd -- out=/tmp/film take=line   # or skin, walk
+```
 
 ## The thug
 
