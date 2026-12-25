@@ -15,6 +15,8 @@ var _rim: DirectionalLight3D
 ## Optional: dresses the model as someone else once it's loaded, and again
 ## whenever the equipment changes. Called as dress.call(model, equipment).
 var dress: Callable
+## Optional: whoever this is a picture of, to show their Wounds.
+var wounds_of: Node
 
 
 func _init(model_path: String, equipment: Equipment, view_size: Vector2i) -> void:
@@ -76,6 +78,8 @@ func _ready() -> void:
 	if dress.is_valid():
 		_redress()
 		_equipment.changed.connect(_redress)
+	if wounds_of:
+		Wounds.mirror(wounds_of, _model)
 
 
 ## Recolours the key and rim lights (a body gets a colder, bloodier light).

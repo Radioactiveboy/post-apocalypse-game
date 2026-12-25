@@ -62,6 +62,9 @@ python3 npc_skins.py ../../assets/characters/skins             # weathered 1.5K 
 - The whole-body shapes (`BODIES`) are made here too: see docs/characters.md.
 - `skin_maps.py`: pores, muscle, creases, sweat and scars for every skin. Needs
   `skins02_cc0.zip` and scipy: `/tmp/bpyvenv/bin/python skin_maps.py ../../assets/characters/skins`.
+- `wound_maps.py`: bruises, cuts, holes, burns, bites and floor blood, painted from
+  noise alone. Needs numpy, scipy and pillow: `python3 tools/character/wound_maps.py assets/characters/wounds`.
+- `bake_body_points.gd`: the spots on the body a blow can land on (`body_points.res`).
 - `npc_skins.py`: MakeHuman's young/middle-aged/old African, Asian and
   Caucasian male skins plus bearded and tattooed ones, with the survivor's
   grime, evened out in tone (CC0 packs).

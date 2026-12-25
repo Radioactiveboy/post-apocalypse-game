@@ -174,6 +174,41 @@ To film the same people before and after a change:
 godot --path . --script res://tools/character/film.gd -- out=/tmp/film take=line   # or skin, walk
 ```
 
+## Wounds and blood
+
+`scripts/character/wounds.gd` marks people where they're hit: bruises, cuts,
+slashes, bullet and pellet holes, burns and bites, on skin and through clothes.
+Anything that hurts somebody should go through it rather than calling
+`take_hit()` itself:
+
+```gdscript
+Wounds.strike(target, damage, attacker, direction)               # the weapon decides the mark
+Wounds.strike(target, damage, attacker, direction, "burn")       # or say which it is
+Wounds.strike(target, damage, attacker, direction, "", contact)  # and where it landed
+```
+
+It calls `take_hit()` and leaves a mark only if health was lost, so a blocked
+blow leaves none. A blow without a contact point finds one on the body from
+`assets/characters/wounds/body_points.res` (`tools/character/bake_body_points.gd`
+makes it from `player.glb`: bake it again if the body's shape changes).
+
+A body carries up to twelve wounds. Each is held in the space of the bones
+under it, and one see-through layer (`shaders/wounds.gdshader`, the
+`material_overlay` of only the meshes it falls on) draws them all. It never
+changes a skin or outfit material, so any new outfit works without extra
+textures. The pictures are painted by `tools/character/wound_maps.py`.
+
+Bruises redden, go purple, then yellow. Blood runs, soaks in and dries. Wounds
+close as health comes back, and Baseline Boozer's wash basin takes the blood
+off. `BloodFx` does the spray, drips, stains and pools, and `BloodScreen` what
+you see when it's you. `mirror()` copies wounds onto the figures in menus and
+the portrait.
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/combat/check_wounds.gd
+godot --path . --script res://tools/character/wounds_stage.gd -- shots=/tmp/wounds   # only=faces,bodies,stripped,moving,cost
+```
+
 ## The thug
 
 The back-alley thug (`scripts/combat/thug.gd`) is the same `player.glb` and
