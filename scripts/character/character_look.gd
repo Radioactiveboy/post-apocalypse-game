@@ -15,6 +15,12 @@ const HAIR_PARTS: Array[String] = ["short", "long", "hair", "ponytail", "bob", "
 const BROW_PARTS: Array[String] = ["eyebrow", "eyelash"]
 const MOUTH_PARTS: Array[String] = ["teeth", "tongue"]
 
+## The skin's surface (tools/character/skin_maps.py): muscle, pores and lines as
+## normal maps, and how oily or wet it is.
+const SKIN_DIR := "res://assets/characters/skins/"
+const DETAILS: Array[String] = ["lean", "soft", "old"]
+const SCAR_SETS := 3
+
 ## Imported materials are shared by every instance of the model, so each one is
 ## only changed once.
 const DONE_META := &"character_look_done"
@@ -69,6 +75,30 @@ static func _skin(m: BaseMaterial3D) -> void:
 	m.rim_enabled = true
 	m.rim = 0.2
 	m.rim_tint = 0.6
+	skin_surface(m, "lean", 0.6)
+
+
+## Gives skin its relief: `detail` is one of DETAILS and `strength` how deep it
+## goes. `sweat` wets it.
+static func skin_surface(m: BaseMaterial3D, detail: String, strength: float, sweat := false) -> void:
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.normal_enabled = true
+	m.normal_texture = load(SKIN_DIR + "detail_%s.jpg" % detail) as Texture2D
+	m.normal_scale = strength
+	m.roughness = 1.0
+	m.roughness_texture = load(SKIN_DIR + ("sheen_wet.jpg" if sweat else "sheen.jpg")) as Texture2D
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.metallic_specular = 0.5 if sweat else 0.4
+
+
+## Lays one of the SCAR_SETS (from 1) over skin. It takes the material's detail
+## layer, which is also where tattoos go: whichever comes last shows.
+static func scars(m: BaseMaterial3D, set_number: int) -> void:
+	m.detail_enabled = true
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
+	m.detail_albedo = load(SKIN_DIR + "scars_%d.webp" % set_number) as Texture2D
+	m.detail_normal = load(SKIN_DIR + "scars_%d_detail.webp" % set_number) as Texture2D
 
 
 static func _eyes(m: BaseMaterial3D) -> void:
