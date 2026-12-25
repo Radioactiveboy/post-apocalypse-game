@@ -15,6 +15,9 @@ const Q := "quarter"
 const S := "stair"
 const W := "world"
 const SHOTS: Array = [
+	["00-arrival", Q, Vector3(-6.4, 2.1, -20.0), Vector3(0.6, 1.5, -17.6)],
+	["00-landing", Q, Vector3(-3.6, 1.8, -19.2), Vector3(4.0, 1.7, -19.2)],
+	["00-over", Q, Vector3(-3.6, 1.9, -18.2), Vector3(-0.6, 2.4, 17.0)],
 	["01-breach", Q, Vector3(18.1, 1.8, -1.6), Vector3(23.0, 1.3, -8.0)],
 	["02-barrack", Q, Vector3(22.6, 2.2, 7.6), Vector3(33.0, 1.0, -10.0)],
 	["03-barrack-fire", Q, Vector3(29.4, 1.8, -6.4), Vector3(25.0, 0.8, -10.4)],
@@ -123,6 +126,7 @@ func _front_showing() -> bool:
 
 func _check_place() -> void:
 	_check(not _front_showing(), "and open once you're up")
+	_check(_in_view_on_arrival() >= 2, "there are Kings in plain sight as you come out of the doors")
 	# Nobody's floating, sunk or inside anything.
 	var space := _floor.get_world_3d().direct_space_state
 	for person: Node3D in (_crew.guards as Array) + (_crew.people as Array):
@@ -162,6 +166,22 @@ func _check_place() -> void:
 		if not await _in_reach(box):
 			_check(false, "%s in reach at %s" % [box.name, _local(box.global_position)])
 	_check(_boxes().size() >= 12, "%d places to search" % _boxes().size())
+
+
+## Kings near the doors, ahead of the way you're facing, with nothing between.
+func _in_view_on_arrival() -> int:
+	var arrival := _floor.arrival()
+	var eye := arrival.origin + Vector3.UP * 1.6
+	var seen := 0
+	for guard in _crew.guards:
+		var to := guard.global_position + Vector3.UP * 1.5 - eye
+		if to.length() > 9.0 or (-arrival.basis.z).angle_to(to) > deg_to_rad(50.0):
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(eye, eye + to)
+		ray.exclude = [guard.get_rid(), (_player as CollisionObject3D).get_rid()]
+		if _floor.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			seen += 1
+	return seen
 
 
 func _check_walk(map: RID, from: Vector3, to: Vector3, what: String, near := 1.2) -> void:

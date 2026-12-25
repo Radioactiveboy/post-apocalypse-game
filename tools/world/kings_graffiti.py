@@ -132,6 +132,17 @@ def kings_court():
     layers("kings_court", size, [(black * .93, (17, 14, 12)), (red, (196, 28, 20))])
 
 
+def kings_way():
+    """On the plate over the gallery outside their stair: straight on."""
+    size = (1536 * SS, 484 * SS)
+    strokes = g.write("BUNKS", 300 * SS, 205 * SS, 150 * SS, slope=-.01, wobble=.9, spread=1.2)
+    gold = g.write("THE COURT", 300 * SS, 425 * SS, 160 * SS, slope=-.01, wobble=.9, spread=1.1)
+    arrow = [at([(150, 430), (150, 70)]), at([(150, 65), (60, 180)]), at([(150, 65), (240, 180)])]
+    coats = [(np.clip(g.brush(size, strokes, 24 * SS, .05, 60 * SS), 0, 1), BONE)]
+    coats.append((np.clip(g.spray(size, gold + arrow, 23 * SS, .08, 60 * SS), 0, 1), (196, 28, 20)))
+    layers("kings_way", size, coats)
+
+
 def layers(name, size, coats):
     """Several colours over each other, first to last, each worn a bit."""
     w, h = size
@@ -202,7 +213,7 @@ def kings_scrawl_2():
     ])
 
 
-ALL = {f.__name__: f for f in (kings_crown, kings_two, kings_skinnies, kings_tax, kings_count, kings_three, kings_court, kings_scrawl_1, kings_scrawl_2)}
+ALL = {f.__name__: f for f in (kings_crown, kings_two, kings_skinnies, kings_tax, kings_count, kings_three, kings_court, kings_way, kings_scrawl_1, kings_scrawl_2)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

@@ -36,6 +36,7 @@ const BARRACK := "kings_two_barrack"
 const HALLS := "kings_two_halls"
 const STILL := "kings_two_still"
 const STAIR := "kings_two_stair"
+const LANDING := "kings_two_landing"
 
 const JUNKIE_OUTFITS: Array = [
 	["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
@@ -46,6 +47,12 @@ const JUNKIE_OUTFITS: Array = [
 
 ## [post, name, at, looks at, armed, face seed].
 const GUARDS: Array = [
+	# Outside the stair doors, the first you see of them (KingsLanding).
+	[LANDING, "LandingMan", Vector3(0.3, 0.0, -20.3), Vector3(-3.6, 0.0, -19.4), true, 6012],
+	[LANDING, "LandingFire", Vector3(1.1, 0.0, -19.5), Vector3(-2.6, 0.0, -19.4), false, 6023],
+	# On the corner, and by the fire outside the barrack.
+	[LANDING, "CornerMan", Vector3(18.6, 0.0, -17.9), Vector3(6.0, 0.0, -19.0), true, 6034],
+	[BARRACK, "BreachFire", Vector3(18.9, 0.0, -10.6), Vector3(17.4, 0.0, -9.6), false, 6045],
 	# On the distillery's gate, out on the gallery.
 	[STILL, "GateLeft", Vector3(-3.5, 0.0, 20.2), Vector3(-3.5, 0.0, 10.0), true, 6101],
 	[STILL, "GateRight", Vector3(2.3, 0.0, 20.2), Vector3(2.3, 0.0, 10.0), true, 6112],
@@ -76,6 +83,7 @@ const GUARD_LINES := {
 	STILL: ["Hands where I can count 'em.", "King's in.", "Don't breathe the steam. That's ours.", "Doc says don't touch the glass. So don't.", "Two hundred pins by shift end. Or eleventy. Whatever's more."],
 	BARRACK: ["Kings' floor. Walk small.", "You lift, bro?", "Nobody touch my bunk.", "Whose turn is it on the bench? Mine. It's mine.", "Skinny on the floor."],
 	HALLS: ["Rents are due.", "Keep walking.", "Seen Tannis? Nobody's seen Tannis.", "Doors stay open. King's rule."],
+	LANDING: ["You're on two now. Two's ours.", "Court's across the way. Don't go in the Court.", "Bunks are straight round. Wipe your feet. Joke. Don't.", "Toll's downstairs. Up here you just behave."],
 	STAIR: ["Hear that? That's three.", "Hold it. Hold it... nah. Pipes.", "They were on the landing again last night.", "King says a week. King said a week last week."],
 }
 const JUNKIE_LINES: Array = ["Got a pin? Half a pin?", "It's loud. Is it loud?", "I used to lift. I did.", "Just till Friday.", "He said if I carry the crates. He said.", "Cold. Cold, cold, cold."]
@@ -450,6 +458,9 @@ func _add_junkies() -> void:
 	_junkie(2, Vector3(27.1, 0.0, -15.2), Vector3(25.8, 0.0, -14.8), 0.0)
 	_junkie(3, Vector3(33.0, 0.0, -14.2), Vector3(34.6, 0.0, -16.2), -1.0)
 	_junkie(4, Vector3(11.1, 0.0, 34.6), Vector3(13.0, 0.0, 34.6), 0.0)
+	# Waiting outside the stair doors for somebody to be generous.
+	_junkie(5, Vector3(-6.9, 0.0, -20.6), Vector3(-6.4, 0.0, -17.0), 0.0)
+	_junkie(6, Vector3(-7.9, 0.0, -18.6), Vector3(-4.0, 0.0, -19.0), -1.0)
 	# And the ones who've had theirs. The last three are Kings.
 	for entry: Array in [[Vector3(22.6, 0.2, -17.4), 0.1], [Vector3(27.6, 0.2, -17.2), 0.2], [Vector3(29.6, 0.2, -14.4), 1.2], [Vector3(22.3, 0.2, 11.8), PI / 2.0], [Vector3(22.3, 0.2, 14.8), PI / 2.0]]:
 		var k := people.size()

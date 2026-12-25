@@ -96,7 +96,8 @@ can happen after curfew, `"day": false` if it only happens then). Its people and
 
 Everything the event adds goes with it, and dialogue flags and words that
 start with `event_` are cleared. It can be called off at any point (you go
-indoors), so check `alive()` after waiting.
+indoors), so check `alive()` after waiting. One that should carry on through a
+loading screen, like the blackout, returns true from `goes_with_you()`.
 
     godot --headless --fixed-fps 60 --path . --script res://tools/events/check.gd
 

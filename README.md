@@ -7,6 +7,8 @@ A 3D survival game set in the hive cities of Ichiro Prime, built in [Godot 4.8](
 Every push to `main` builds Web, Windows and Linux versions with GitHub Actions
 (see the Actions tab, artifact **builds**). Once itch.io is set up, builds
 are also uploaded to a private itch.io page.
+The main menu shows the build's number in the bottom right corner (v0.1.316 is
+run 316 in the Actions tab); v0.1.0 means it was run from the project folder.
 
 ## Run locally
 
@@ -485,7 +487,8 @@ It's well looked after:
   shutter comes down over the front and three bars lock across it
   (`RuneShutter`) until morning. The vault door round the back has no way in.
 
-**Guns** go in the weapon slot and start empty: ammunition's sold separately.
+**Guns** go in the weapon slot and start empty: ammunition's sold separately,
+by the box (ten 9 mm rounds or five shells, a full pistol or shotgun).
 Left click fires, right click aims, R reloads, and the plate bottom right
 counts what's in it. A gun with nothing left for it leaves you your fists.
 Numbers and how it all fits together are in [docs/weapons.md](docs/weapons.md#guns).
@@ -938,7 +941,8 @@ till five others have:
   somebody's short. Pay it, tell on them, or see the Kings off.
 - **A blackout**: the PA warns you, then every lamp, sign and screen goes dead
   bar the fires, Morami's own supply and red emergency lamps. Get your
-  flashlight out.
+  flashlight out. It goes with you up to Floor 2 and into the gym, laundrette,
+  bar and flats; places off the block have their own power.
 - **Something falls** down the shaft: junk, or a person. People scream, gather
   round and talk about it. A body can be searched, and the Recycler Crew come
   for it.

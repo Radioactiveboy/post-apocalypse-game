@@ -232,10 +232,10 @@ static func listing(trader: String) -> Array:
 	return result
 
 
-## Kin to buy one from the trader.
+## Kin to buy one from the trader, or a box of them (Items.box).
 static func buy_price(trader: String, id: String) -> int:
 	var markup: float = DEFS.get(trader, {}).get("markup", 1.0)
-	return maxi(1, ceili(Items.value(id) * markup))
+	return maxi(1, ceili(Items.value(id) * Items.box(id) * markup))
 
 
 ## Kin the trader pays for one, or 0 if they won't take it.
@@ -273,7 +273,8 @@ static func kind(id: String) -> String:
 	return "goods"
 
 
-## Buys `amount` from the trader. Returns how many the player got; `why`
+## Buys `amount` from the trader (in boxes, for what comes in them: see
+## Items.box). Returns how many of those the player got; `why`
 ## (if given) gets "broke", "full" or "sold_out" when it's fewer.
 static func buy(trader: String, id: String, amount: int, inventory: Inventory, why: Array = []) -> int:
 	var items := stock(trader)
@@ -289,14 +290,15 @@ static func buy(trader: String, id: String, amount: int, inventory: Inventory, w
 	if affordable < amount:
 		amount = affordable
 		why.append("broke")
-	var fits := inventory.how_many_fit(id, amount)
+	var box := Items.box(id)
+	var fits := inventory.how_many_fit(id, amount * box) / box
 	if fits < amount:
 		amount = fits
 		why.append("full")
 	if amount <= 0:
 		return 0
 	inventory.remove(KIN, price * amount)
-	inventory.add(id, amount)
+	inventory.add(id, amount * box)
 	if have > 0:
 		items[id] = have - amount
 	return amount

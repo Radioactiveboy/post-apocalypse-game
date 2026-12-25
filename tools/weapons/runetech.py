@@ -602,7 +602,7 @@ def _carton(size, art: str):
 
 
 def build_pistol_rounds(paths):
-    parts = _carton((0.105, 0.062, 0.05), _label("rune_9mm", "9 MM", "50 ROUNDS. MOST OF THEM GO OFF."))
+    parts = _carton((0.08, 0.034, 0.04), _label("rune_9mm", "9 MM", "10 ROUNDS. MOST OF THEM GO OFF."))
     case, tip = render.brass("Case", 0.12, 200.0), Mat("Copper").set(Base_Color=(0.75, 0.3, 0.14, 1), Metallic=1.0, Roughness=0.3).mat
 
     def cartridge(at, rot=(0, 0, 0)):
@@ -612,16 +612,18 @@ def build_pistol_rounds(paths):
             place(o, at, rot)
             assign(o, m)
         return [body, nose]
-    for i in range(7):
-        for j in range(4):
-            parts += cartridge((-0.0435 + i * 0.0145, -0.021 + j * 0.014, 0.024))
-    for at, turn in (((-0.05, -0.062, 0.0056), 0.5), ((0.012, -0.056, 0.0056), 1.35), ((0.062, -0.045, 0.0056), -0.6)):
+    # Ten in all: a pistol's magazine.
+    for i in range(5):
+        for j in range(2):
+            if j == 1 or i not in (1, 4):
+                parts += cartridge((-0.03 + i * 0.015, -0.0075 + j * 0.015, 0.016))
+    for at, turn in (((-0.036, -0.04, 0.0056), 0.5), ((0.022, -0.036, 0.0056), 1.35)):
         parts += cartridge(at, (0, math.radians(90), turn))
     return parts
 
 
 def build_shotgun_shells(paths):
-    parts = _carton((0.12, 0.075, 0.062), _label("rune_12", "12 BORE", "25 SHELLS. POINT AWAY FROM FACE."))
+    parts = _carton((0.124, 0.03, 0.062), _label("rune_12", "12 BORE", "5 SHELLS. POINT AWAY FROM FACE."))
     hull_mat = Mat("Hull").set(Base_Color=(0.55, 0.035, 0.02, 1), Roughness=0.42).mat
     cap = render.brass("HullBrass", 0.12, 200.0)
 
@@ -633,10 +635,10 @@ def build_shotgun_shells(paths):
             assign(o, m)
         return [base, hull]
     # Brass end up, the way they come.
-    for i in range(5):
-        for j in range(3):
-            parts += shell((-0.046 + i * 0.023, -0.023 + j * 0.023, 0.066), (math.radians(180), 0, 0))
-    for at, turn in (((-0.058, -0.082, 0.0112), 0.35), ((0.03, -0.074, 0.0112), 1.0)):
+    # Five in all: what the Thurs holds.
+    for i in range(4):
+        parts += shell((-0.047 + i * 0.0235, 0.0, 0.066), (math.radians(180), 0, 0))
+    for at, turn in (((0.03, -0.052, 0.0112), 0.35),):
         parts += shell(at, (0, math.radians(90), turn))
     return parts
 
