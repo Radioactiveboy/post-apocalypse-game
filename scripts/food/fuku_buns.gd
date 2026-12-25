@@ -217,7 +217,7 @@ func _stick_up(player: Node) -> void:
 
 ## He knows it was you. `robbed`: and it was more than talk.
 func _bar(player: Node, robbed: bool) -> void:
-	if DialogueState.has_flag("food_barred"):
+	if DialogueState.has_flag("food_barred") or Disguise.fooled("food", player):
 		return
 	DialogueState.set_flag("food_barred")
 	(player.get("relations") as Relations).change("heights_dwellers", STANDING if robbed else STANDING / 3)
@@ -230,7 +230,7 @@ func _on_guard_engaged(engaged: bool) -> void:
 		return
 	if hours.is_open:
 		_bar(_find_player(), true)
-	else:
+	elif not Disguise.fooled("food", _find_player()):
 		DialogueState.set_flag("food_seen")
 
 

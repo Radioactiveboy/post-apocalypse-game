@@ -267,6 +267,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			electrics.position = Vector3(ArataDenki.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(electrics)
 			continue
+		if MenYa.takes_slot(side, slot):
+			var masks := MenYa.new()
+			masks.name = "MenYa"
+			masks.position = Vector3(MenYa.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(masks)
+			continue
 		if MoramiPharmacy.takes_slot(side, slot):
 			# One unit across both its slots.
 			if slot == MoramiPharmacy.SLOTS[0]:
@@ -458,6 +464,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor under Fukuda's awning.
 		if FukuBuns.covers(side, spot.x):
 			continue
+		# Nor on the mask maker's step.
+		if MenYa.covers(side, spot.x):
+			continue
 		# Nor where RuneTech's guard stands.
 		if RuneTech.covers(side, spot.x):
 			continue
@@ -499,7 +508,7 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var tall := kind == "leak" or kind == "rust_streak"
 		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
-		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0):
+		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0) or (tall and MenYa.covers(side, px)):
 			continue
 		if tall:
 			# The Boozer's sign is up there, or Arata's, or Fukuda's.
@@ -529,7 +538,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or MenYa.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -568,7 +577,7 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
-		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5):
+		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or MenYa.covers(side, px, 0.5):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)

@@ -55,7 +55,9 @@ const LINES := {
 const CONVERSATIONS := {
 	"water_seller": {
 		"openings": [
+			{"if": "water_that_mask", "next": "that_mask"},
 			{"if": "water_barred", "next": "barred"},
+			{"if": "water_masked", "unless": "water_masked_told", "next": "masked"},
 			{"if": "water_robbed", "unless": "water_told", "next": "burgled"},
 			{"if": "water_forced", "unless": "water_told", "next": "forced"},
 		],
@@ -156,6 +158,16 @@ const CONVERSATIONS := {
 		"out": {"text": "And don't drip on the curtain!"},
 
 		# Afterwards.
+		# Whoever it was had a mask on (Disguise).
+		"that_mask": {
+			"text": "Oh, it's the {water_mask}! Come back for the bucket, have you? I'd know that thing at the bottom of a tank. Forty-five Kin, or I find out if it floats.",
+			"choices_from": "barred",
+		},
+		"masked": {
+			"text": "Been done over, I have. By a {water_mask}. Stood just there, dripping on my drips. I said to it, I'll know you again. And I will, too. It's the face I'll know. Haven't a clue who was in it.",
+			"set": "water_masked_told",
+			"choices_from": "menu",
+		},
 		"barred": {
 			"text": "Not you. I know that face, I've had a hose on it. Forty-five Kin for what you did, or you can go and lick a wall.",
 			"choices": [

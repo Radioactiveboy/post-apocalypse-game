@@ -9,7 +9,9 @@ const CONVERSATIONS := {
 	"bun_seller": {
 		"openings": [
 			{"if": ["food_barred", "food_tetsu_dead"], "next": "barred_for_good"},
+			{"if": "food_that_mask", "next": "that_mask"},
 			{"if": "food_barred", "next": "barred"},
+			{"if": "food_masked", "unless": "food_masked_told", "next": "masked"},
 			{"if": "food_tetsu_dead", "unless": "food_mourned", "next": "mourning"},
 			{"if": "food_robbed", "unless": "food_told", "next": "burgled"},
 			{"if": "food_forced", "unless": "food_told", "next": "forced"},
@@ -97,6 +99,16 @@ const CONVERSATIONS := {
 		},
 
 		# Afterwards.
+		# Whoever it was had a mask on (Disguise).
+		"that_mask": {
+			"text": "That's the face! The {food_mask}! In here, in daylight, wanting BUNS? Sixty Kin's worth of sorry, this minute, or I take it off you with a ladle!",
+			"choices_from": "barred",
+		},
+		"masked": {
+			"text": "We had trouble. A person with the face of a {food_mask}. Tetsu says it wasn't a real face. I said, Tetsu, I know it wasn't a real face. If you see one, you shout. And eat something.",
+			"set": "food_masked_told",
+			"choices_from": "menu",
+		},
 		"barred": {
 			"text": "Oh, no. No, no. You don't get a bun. You get sixty Kin's worth of sorry on this counter, and then we'll see about a bun.",
 			"choices": [

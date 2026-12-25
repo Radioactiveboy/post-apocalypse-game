@@ -106,6 +106,18 @@ const ATRIUM := [
 		"voice": {"pitch": 134.0, "vowels": "aeu", "rasp": 0.15, "rate": 1.25},
 	},
 	{
+		# At his bench in Men-ya, east side. He goes home at curfew (MenYa).
+		"id": "kure", "idle": "Idle_Hands_Behind", "name": "Isamu Kure", "role": "Mask maker", "dialogue": "mask_maker", "post": "masks",
+		"face": {"seed": 73, "race": "asian", "age": 0.78},
+		"look": {
+			"outfit": ["donitz_monk_robe", "shoes03", "rehmanpolanski_moustache_viking"],
+			"hair": Color(2.3, 2.5, 2.9), "top": Color(0.42, 0.46, 0.62),
+			"height": 0.95, "build": 0.84,
+			"gear": [["apron", Color(0.3, 0.05, 0.035)]],
+		},
+		"voice": {"pitch": 104.0, "vowels": "oau", "rasp": 0.25, "rate": 0.78},
+	},
+	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"likes": ["scavenge", "scavenge", "scavenge", "browse", "warm"], "wander": 0.35,
 		# Lives off what falls down the shaft.
@@ -132,7 +144,7 @@ const ATRIUM := [
 	{
 		"id": "aske", "idle": "Idle_Hands_Behind", "name": "Brother Aske", "role": "Devotee", "dialogue": "devotee",
 		"likes": ["pray", "pray", "pray", "squat", "watch"], "wander": 0.15,
-		"day": [{"at": 8.6, "do": "snack"}, {"at": 11.2, "do": "buy_water"}, {"at": 13.8, "do": "noodles"}, {"at": 19.0, "do": "noodles"}],
+		"day": [{"at": 8.6, "do": "snack"}, {"at": 11.2, "do": "buy_water"}, {"at": 13.8, "do": "noodles"}, {"at": 16.0, "do": "buy_mask"}, {"at": 19.0, "do": "noodles"}],
 		"face": {"seed": 9, "race": "caucasian", "age": 0.85, "skin": "old_bearded"},
 		"look": {
 			"outfit": ["donitz_monk_robe", "donitz_monk_robe_hood", "shoes03", "rehmanpolanski_beard_viking"],
@@ -205,8 +217,8 @@ const DRIFTERS := 4
 ## A day each, in turn. The drifters have no hab to go home to at curfew, so
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
-	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 12.9, "do": "buy_mask"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 14.4, "do": "buy_mask"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
 	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]

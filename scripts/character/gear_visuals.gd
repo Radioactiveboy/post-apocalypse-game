@@ -207,6 +207,8 @@ func _add_grip() -> void:
 
 
 func _make_visual(id: String) -> Node3D:
+	if MaskKit.is_mask(id):
+		return MaskKit.make_worn(id, _skeleton)
 	match id:
 		"straw_hat":
 			var hat := make_straw_hat()

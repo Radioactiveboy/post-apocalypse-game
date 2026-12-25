@@ -4,7 +4,7 @@ extends RefCounted
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
+## RuneLines, Floor 2's in FloorTwoLines, Isamu Kure's in MaskLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1532,6 +1532,7 @@ const CONVERSATIONS := {
 
 ## Short lines an NPC calls out when the player walks past, by dialogue id.
 const BARKS := {
+	"mask_maker": ["Hold still. No, not you.", "Who moved the maiden?", "First time in? Mind the step.", "Smaller. The smile wants to be smaller."],
 	"cook": ["Noodles! Hot noodles!", "Bowl for three Kin!", "Fresh broth! Fresh-ish!"],
 	"scavenger": ["Finders keepers!", "Ooh, what's this...", "Rats got here first again."],
 	"mechanic": ["Come on, you old wreck...", "Who took my spanner?", "Mind the repulsors."],
@@ -1556,7 +1557,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, MaskLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}
