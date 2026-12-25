@@ -4,11 +4,11 @@ extends Node3D
 ## wherever they're wanted. Loaded as its own area behind the carrier ride
 ## (DagboreShift). A long concrete muster hall: the carrier bay by the way
 ## in, the stores cage on the left, the head of Deep Shaft 7 at the far end,
-## and down the right-hand wall the doors to Dagbore's other sites, which
-## are waiting on vacancies.
+## and down the right-hand wall the doors to Dagbore's other sites: Foundry 9
+## (FoundryShift), which is taking hands, and the rest waiting on vacancies.
 ##
 ## Rurik Vetch (CrewBoss) meets you off the carrier and walks you to the
-## stores for a pick, then on to the cage.
+## stores for a pick, then on to the cage (or an apron, and the foundry door).
 ##
 ## Local layout, in metres: x ±HALF, z 0 (the way in) to -DEPTH.
 
@@ -27,6 +27,8 @@ const STORES_X := -7.6
 const CAGE_AT := Vector3(0.0, 0.0, -30.4)
 const BOSS_AT_STORES := Vector3(-5.2, 0.0, -14.0)
 const BOSS_AT_CAGE := Vector3(-2.3, 0.0, -26.6)
+const BOSS_AT_FOUNDRY := Vector3(8.6, 0.0, -4.9)
+const FOUNDRY_DOOR := Vector3(HALF - 1.0, 0.0, -7.0)
 ## The other sites: [line id, z, what's on the door].
 const DOORS: Array = [["foundry", -7.0, "FOUNDRY 9"], ["haulage", -13.0, "CARGO SPINE"], ["slag", -19.0, "TIP 40"], ["watch", -25.0, "GATES & STORES"]]
 
@@ -34,6 +36,7 @@ var boss: CrewBoss
 var stores: DagboreSpot
 var cage: DagboreSpot
 var ride_home: DagboreSpot
+var foundry: DagboreSpot
 
 var _shift: DagboreShift
 
@@ -60,7 +63,9 @@ func _ready() -> void:
 
 
 func arrival() -> Transform3D:
-	# Off the carrier, or out of the cage.
+	# Off the carrier, or out of the foundry or the cage.
+	if FoundryShift.flag("foundry_up"):
+		return global_transform * Transform3D(Basis(Vector3.UP, PI / 2.0), FOUNDRY_DOOR + Vector3(-1.4, 0.1, 0.0))
 	if DagboreShift.flag("shaft_up"):
 		return global_transform * Transform3D(Basis(Vector3.UP, PI), CAGE_AT + Vector3(0.0, 0.1, 2.6))
 	return global_transform * Transform3D(Basis(Vector3.UP, -0.35), ARRIVAL)
@@ -69,7 +74,9 @@ func arrival() -> Transform3D:
 ## Vetch walks on to wherever you're wanted next.
 func escort() -> void:
 	var points: Array[Vector3] = []
-	if DagboreShift.flag("shaft_kit"):
+	if FoundryShift.flag("foundry_kit"):
+		points = [to_global(Vector3(1.0, 0.0, -9.0)), to_global(BOSS_AT_FOUNDRY)]
+	elif DagboreShift.flag("shaft_kit"):
 		points = [to_global(Vector3(-3.0, 0.0, -20.0)), to_global(BOSS_AT_CAGE)]
 	else:
 		points = [to_global(BOSS_AT_STORES)]
@@ -78,6 +85,10 @@ func escort() -> void:
 
 ## Where to go next (world space), for the quest's waypoint.
 func next_position() -> Vector3:
+	if FoundryShift.on_line():
+		if FoundryShift.flag("foundry_paid"):
+			return ride_home.marker_position()
+		return foundry.marker_position() if FoundryShift.flag("foundry_kit") else stores.marker_position()
 	if DagboreShift.owes_word():
 		return boss.global_position + Vector3.UP * 1.5
 	return cage.marker_position() if DagboreShift.flag("shaft_kit") else stores.marker_position()
@@ -197,15 +208,19 @@ func _build_stores() -> void:
 	stores = DagboreSpot.new()
 	stores.name = "StoresHatch"
 	stores.verb = "Draw"
-	stores.label = "Lamp and pick"
+	stores.label = "Apron and gloves" if FoundryShift.on_line() else "Lamp and pick"
 	stores.size = Vector3(1.8, 2.2, 2.4)
 	stores.position = Vector3(STORES_X + 1.2, 0.0, STORES_Z)
 	stores.marker = Vector3(-0.9, 1.3, 0.0)
-	stores.use = func(player: Node) -> void: _shift.draw_kit(player)
+	stores.use = func(player: Node) -> void:
+		if FoundryShift.on_line():
+			FoundryShift.find(get_tree()).draw_kit(player)
+		else:
+			_shift.draw_kit(player)
 	add_child(stores)
 
 
-## Doors to the sites that aren't taking anyone.
+## Doors to the other sites. The lamp's green over one you can go through.
 func _build_doors() -> void:
 	var steel := MegablockKit.metal_panel(Color(0.3, 0.3, 0.29))
 	var leaf := MegablockKit.metal_panel(Color(0.38, 0.27, 0.17))
@@ -218,8 +233,14 @@ func _build_doors() -> void:
 		for s: float in [-1.0, 1.0]:
 			batch.box(steel, Vector3(0.5, 3.5, 0.3), _at(HALF - 0.2, 1.75, z + s * 1.55), false)
 		batch.box(steel, Vector3(0.5, 0.35, 3.4), _at(HALF - 0.2, 3.4, z), false)
-		batch.box(MegablockKit.glow(Color(1.0, 0.16, 0.06), 3.0), Vector3(0.06, 0.12, 0.5), _at(HALF - 0.47, 3.4, z), false)
+		var hiring := DagboreLabour.is_open(door[0])
+		var lit := hiring and FoundryShift.on_line()
+		batch.box(MegablockKit.glow(Color(0.3, 1.0, 0.3) if lit else Color(1.0, 0.16, 0.06), 3.0), Vector3(0.06, 0.12, 0.5), _at(HALF - 0.47, 3.4, z), false)
 		_sign(door[2], Vector3(HALF - 0.04, 4.35, z), -90.0, 80)
+		if hiring:
+			_sign("HANDS WANTED", Vector3(HALF - 0.04, 3.88, z), -90.0, 34, Color(0.5, 1.0, 0.45))
+			_build_foundry_door()
+			continue
 		_sign(DagboreLabour.PENDING.to_upper(), Vector3(HALF - 0.04, 3.88, z), -90.0, 34, Color(1.0, 0.34, 0.14))
 		var way := AreaDoor.new()
 		way.name = "Way_" + door[0]
@@ -229,6 +250,18 @@ func _build_doors() -> void:
 		way.size = Vector3(1.4, 2.4, 2.6)
 		add_child(way)
 	batch.build(self, "SiteDoors", false)
+
+
+func _build_foundry_door() -> void:
+	foundry = DagboreSpot.new()
+	foundry.name = "FoundryDoor"
+	foundry.verb = "Go through to"
+	foundry.label = "Foundry 9"
+	foundry.size = Vector3(1.8, 2.4, 2.6)
+	foundry.position = FOUNDRY_DOOR
+	foundry.marker = Vector3(0.6, 1.5, 0.0)
+	foundry.use = func(player: Node) -> void: FoundryShift.find(get_tree()).go_in(player)
+	add_child(foundry)
 
 
 ## The head of the shaft: the cage under its frame, the wheel turning over
@@ -346,8 +379,10 @@ func _add_people() -> void:
 	boss.name = "Vetch"
 	boss.dialogue_id = "crew_boss_depot"
 	boss.position = BOSS_AT_CAGE + Vector3(-0.4, 0.0, 1.2) if DagboreShift.flag("shaft_up") else (BOSS_AT_CAGE if DagboreShift.flag("shaft_kit") else BOSS)
+	if FoundryShift.flag("foundry_kit"):
+		boss.position = BOSS_AT_FOUNDRY
 	add_child(boss)
-	boss.face(to_global(CAGE_AT if DagboreShift.flag("shaft_up") else ARRIVAL))
+	boss.face(to_global(FOUNDRY_DOOR) if FoundryShift.flag("foundry_kit") else to_global(CAGE_AT if DagboreShift.flag("shaft_up") else ARRIVAL))
 	# The storeman, behind his hatch.
 	var storeman := _person("depot_pike", "Ambrose Pike", "Storeman", "depot_stores", Vector3(-9.0, 0.0, STORES_Z), Vector3(0.0, 1.5, STORES_Z), 404, 0.75)
 	storeman.idle = "Idle_Hands_On_Hips"

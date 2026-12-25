@@ -14,6 +14,9 @@ extends Node
 ## each time: QUOTA pieces of ore out of the walls. Vetch weighs in what's in
 ## your pack, and you can try keeping the alien metals back to sell yourself.
 ##
+## Hands on the foundry line come out the same way, and are FoundryShift's
+## from the depot on.
+##
 ## Everything's kept in DialogueState.flags, so conversations can test it and
 ## it's saved with them:
 ##
@@ -133,7 +136,7 @@ func _process(delta: float) -> void:
 	_check_in = CHECK_TIME
 	if DagboreLabour.place_on_open_line():
 		_player.message.emit("Dagbore have moved you to Deep Shaft 7. Your old line is pending open vacancies")
-	if _quests.stage(QUEST) == "":
+	if _quests.stage(QUEST) == "" and not FoundryShift.on_line():
 		_quests.start(QUEST)
 	if _boss == null:
 		_post_boss()
@@ -156,7 +159,7 @@ func _post_boss() -> void:
 
 
 func _waypoint() -> Variant:
-	if not _quests.is_active(QUEST):
+	if not _quests.is_active(QUEST) or FoundryShift.on_line():
 		return null
 	match _loader.current:
 		"megablock":
@@ -175,7 +178,7 @@ func _on_area_changed(area: String) -> void:
 	match area:
 		"megablock":
 			_clock_off()
-		DagboreDepot.AREA:
+		DagboreDepot.AREA when not FoundryShift.on_line():
 			_move_quest("kit")
 			if not flag("shaft_up") and not owes_word():
 				DagboreDepot.find(get_tree()).escort()
@@ -284,7 +287,9 @@ func draw_kit(player: Node) -> void:
 
 
 func ride_down(player: Node) -> void:
-	if owes_word() and is_story():
+	if FoundryShift.on_line():
+		player.emit_signal("message", "The wardens look at your card and don't move. You're foundry. It's the door on the right-hand wall")
+	elif owes_word() and is_story():
 		player.emit_signal("message", "Vetch is waiting to hear from you first")
 	elif flag("shaft_paid"):
 		player.emit_signal("message", "You've done your shift. The carrier home is by the roll door")
@@ -309,7 +314,8 @@ func ride_home(player: Node) -> void:
 	_riding = true
 	var gate := TransitGate.find(get_tree())
 	gate.set_open(true)
-	_pass_time(HOURS_WORKED if flag("shaft_paid") else HOURS_OUT)
+	var worked := FoundryShift.HOURS if flag("foundry_paid") else HOURS_OUT
+	_pass_time(HOURS_WORKED if flag("shaft_paid") else worked)
 	await _loader.leave(RideScreen.carrier(false))
 	await get_tree().create_timer(0.6).timeout
 	await gate.close()
