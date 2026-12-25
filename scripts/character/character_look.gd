@@ -50,6 +50,8 @@ static func _style(m: BaseMaterial3D, name: String) -> void:
 		_hair(m)
 	elif _matches(name, MOUTH_PARTS):
 		m.roughness = 0.4
+		# No light gets far into a mouth, whatever the renderer thinks.
+		m.albedo_color *= Color(0.62, 0.54, 0.46)
 	else:
 		_cloth(m)
 

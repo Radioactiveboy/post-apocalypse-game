@@ -123,6 +123,8 @@ var _anim: AnimationPlayer
 var _tree: AnimationTree
 var _tree_root: AnimationNodeBlendTree
 var _rig: CharacterRig
+## Blinks, looks about, talks and winces. Null for the capsule stand-in.
+var face: CharacterFace
 var _clips := {}  # "idle"/"walk"/"run"/"air" -> clip name in _anim
 var _current := ""
 ## Stride -> ground speed it was made at.
@@ -363,6 +365,22 @@ func is_acting() -> bool:
 	return _current != LOCO
 
 
+## The key of the action playing, or LOCO while they stand or stride. One that's
+## over can still be here for a moment: see is_action_done().
+func current_action() -> String:
+	return _current
+
+
+## True while they're walking or running rather than standing about.
+func is_moving() -> bool:
+	return _current == LOCO and _move > 0.3
+
+
+## The point they were told to look at (look_at_point), or Vector3.INF.
+func look_goal() -> Vector3:
+	return _rig.look_goal() if _rig else Vector3.INF
+
+
 ## True if the model has a clip for this action key (see ACTION_NAMES).
 func has_action(key: String) -> bool:
 	return _clips.has(key)
@@ -493,6 +511,10 @@ func _load_model() -> void:
 		_rig.name = "Rig"
 		add_child(_rig)
 		_rig.setup(self, skeleton)
+		face = CharacterFace.new()
+		face.name = "Face"
+		add_child(face)
+		face.setup(self, skeleton)
 
 
 ## Builds the AnimationTree that plays the model:
