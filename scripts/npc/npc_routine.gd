@@ -666,9 +666,10 @@ func _run_task(delta: float) -> void:
 			_next_gesture = randf_range(every.x, every.y)
 			npc.play_action(_task["repeat"])
 			_gesturing = true
-	if hold != "" and _gesturing and npc.is_action_done():
+	if _gesturing and npc.is_action_done():
 		_gesturing = false
-		npc.play_action(hold)
+		if hold != "":
+			npc.play_action(hold)
 	var chatty: float = _task.get("mutter", 0.0)
 	if chatty > 0.0:
 		_next_mutter -= delta
