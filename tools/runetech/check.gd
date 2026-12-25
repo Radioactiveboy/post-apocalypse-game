@@ -245,11 +245,14 @@ func _take_shots() -> void:
 	await _physics(30)
 	for shot: Array in [
 		["01-front", Vector3(-1.6, 1.9, -9.0), Vector3(0.0, 3.4, 0.0)],
+		["01b-open", Vector3(2.0, 1.7, -3.0), Vector3(2.25, 3.0, -0.5)],
 		["02-window", Vector3(-1.2, 1.7, -2.6), Vector3(-1.2, 1.5, 0.6)],
 		["03-inside", Vector3(2.9, 1.9, 0.75), Vector3(-1.4, 1.4, 4.8)],
 		["04-counter", Vector3(0.6, 1.65, 2.7), Vector3(0.1, 1.45, 5.4)],
 		["04b-thole", Vector3(0.45, 1.68, 4.45), Vector3(0.2, 1.66, 5.15)],
 		["05-cases", Vector3(1.7, 1.9, 3.9), Vector3(-3.4, 1.0, 1.6)],
+		["05b-safe", Vector3(-0.4, 1.8, 2.2), Vector3(-3.7, 2.4, 2.2)],
+		["05c-safer", Vector3(0.6, 1.8, 2.75), Vector3(4.0, 2.4, 2.75)],
 		["06-guard", Vector3(2.6, 1.6, -3.6), Vector3(3.6, 1.25, -1.0)],
 		["07-vault", Vector3(1.4, 1.7, 11.2), Vector3(-0.6, 1.4, 8.8)],
 		["08-scanner", Vector3(0.4, 1.6, 3.6), Vector3(2.4, 1.7, 0.6)],
