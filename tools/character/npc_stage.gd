@@ -6,11 +6,11 @@ extends SceneTree
 ##     godot --path . --fixed-fps 30 --write-movie people.avi --script res://tools/character/npc_stage.gd
 ##
 ## With --headless and --fixed-fps 60 it prints how far planted feet slide.
-## "part=walks" or "part=tasks" runs one of them. "shots=/folder" saves a picture every second
-## instead of filming.
+## "part=walks" or "part=tasks" runs one of them. "shots=/folder" saves a picture every
+## other second instead of filming.
 
-const WALK_TIME := 11.0
-const TASK_TIME := 16.0
+const WALK_TIME := 13.0
+const TASK_TIME := 26.0
 const LOW := 0.05
 
 var _part := ""
@@ -18,6 +18,7 @@ var _shots := ""
 var _stage: Node3D
 var _camera: Camera3D
 var _people: Array[Npc] = []
+var _aim := Vector3.ZERO  # What the camera is following
 
 
 func _initialize() -> void:
@@ -47,8 +48,6 @@ func _run() -> void:
 
 ## Eight of the cast come down the street, turn and go back.
 func _walks() -> void:
-	_camera.position = Vector3(5.2, 1.7, 7.4)
-	_camera.look_at(Vector3(0.0, 0.85, 0.0))
 	var cast := NpcCast.atrium()
 	var ids := ["pip", "dunmore", "aske", "rook", "grue", "drifter", "drifter", "drifter"]
 	var lane := 0
@@ -56,10 +55,10 @@ func _walks() -> void:
 		for entry: Dictionary in cast:
 			if String(entry["id"]).begins_with(id):
 				cast.erase(entry)
-				var person := _person(entry, Vector3(-4.6 + (lane % 4) * 1.1, 0.0, -3.4 + lane * 0.85))
+				var person := _person(entry, Vector3(-6.0 + lane * 0.95, 0.0, -0.45 if lane % 2 == 0 else 0.45))
 				person.model.rotation.y = -PI * 0.5
-				person.walk_to(Vector3(3.4, 0.0, person.position.z))
-				var back := Vector3(-5.0, 0.0, person.position.z)
+				person.walk_to(person.position + Vector3(6.0, 0.0, 0.0))
+				var back := person.position - Vector3(3.0, 0.0, 0.0)
 				person.arrived.connect(func() -> void: person.walk_to(back), CONNECT_ONE_SHOT)
 				lane += 1
 				break
@@ -68,24 +67,22 @@ func _walks() -> void:
 
 ## The same people busy at the atrium's tasks, by themselves.
 func _tasks() -> void:
-	_camera.position = Vector3(0.0, 2.2, 8.2)
-	_camera.look_at(Vector3(0.0, 0.75, 0.0))
 	var town := Townsfolk.new()  # Never added: only hands out the pair's turns.
 	var cast := NpcCast.atrium()
-	var jobs := [["ozzo", "cook", -4.0], ["dunmore", "fix", -2.6], ["drifter", "warm", -1.3], ["drifter", "chat", 0.0], ["drifter", "chat", 1.1], ["rook", "lean", 2.4], ["drifter", "sit", 3.9],
-		["oster", "eat", -3.3], ["pip", "scavenge", -1.9], ["aske", "pray", 0.5]]
+	var jobs := [["drifter", "chat"], ["drifter", "chat"], ["rook", "lean"], ["drifter", "sit"], ["ozzo", "cook"],
+		["oster", "eat"], ["pip", "scavenge"], ["aske", "pray"], ["dunmore", "fix"], ["drifter", "warm"]]
 	for i in jobs.size():
 		var job: Array = jobs[i]
-		var front := i >= 7
+		var along := i * 1.5
 		for entry: Dictionary in cast:
 			if not String(entry["id"]).begins_with(job[0]):
 				continue
 			cast.erase(entry)
 			var spot := Marker3D.new()
-			var at := Vector3(job[2], 0.0, 2.0 if front else -0.6)
+			var at := Vector3(along, 0.0, 0.0)
 			var toward := at + Vector3(0.35, 0.0, 1.0)
 			if job[1] == "chat":
-				toward = Vector3(0.55 + (0.55 if job[2] < 0.5 else -0.55) , 0.0, at.z + 0.15)
+				toward = Vector3(1.5 - along, 0.0, 0.3)
 			spot.position = at
 			spot.set_meta("task", job[1])
 			spot.set_meta("face", toward)
@@ -139,7 +136,8 @@ func _film(time: float, part: String, measure: bool) -> void:
 			balls[person].append(ball)
 	for tick in int(time * 60.0):
 		await physics_frame
-		if _shots != "" and tick % 60 == 59:
+		_follow(tick / 60.0 / time, part)
+		if _shots != "" and tick % 120 == 59:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [_shots, part, tick / 60], 0.9)
 		if not measure:
@@ -157,6 +155,23 @@ func _film(time: float, part: String, measure: bool) -> void:
 		var list: Array = slide[person]
 		print("%-18s %-18s planted foot slides %.2f m/s, still %d%% of the time" % [person.npc_id, person.get("walk"),
 			list.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / list.size(), 100 * list.filter(func(v: float) -> bool: return v < 0.15).size() / list.size()])
+
+
+## Walkers are followed side on, by the middle of the group; the busy are passed
+## slowly from one end of the row to the other.
+func _follow(done: float, part: String) -> void:
+	if part == "walks":
+		var middle := Vector3.ZERO
+		for person in _people:
+			middle += person.position / _people.size()
+		_aim = middle if done == 0.0 else _aim.lerp(middle, 0.05)
+		_camera.fov = 38.0
+		_camera.position = Vector3(_aim.x + 1.6, 1.5, 8.2)
+	else:
+		_aim.x = lerpf(1.2, 12.3, clampf(done * 1.1 - 0.05, 0.0, 1.0))
+		_camera.fov = 38.0
+		_camera.position = Vector3(_aim.x, 1.5, 5.2)
+	_camera.look_at(Vector3(_aim.x, 0.85, 0.0))
 
 
 func _block(parent: Node3D, size: Vector3, back: float) -> void:

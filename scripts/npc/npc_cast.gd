@@ -121,7 +121,7 @@ const ATRIUM := [
 	},
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
-		"walk": "Walk_Heavy", "likes": ["fix", "fix", "fix", "warm", "eat", "lean"], "wander": 0.1,
+		"walk": "Walk_Heavy", "likes": ["fix", "fix", "fix", "haul", "warm", "eat", "lean"], "wander": 0.1,
 		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "buy_parts"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {

@@ -688,7 +688,10 @@ func _change_hold(delta: float) -> void:
 		return
 	_next_hold = randf_range(HOLD_SPELL.x, HOLD_SPELL.y)
 	var holds: Array = _task["holds"]
-	_hold = holds.pick_random()
+	# Something else each time, so nobody starts by standing about.
+	var others := holds.filter(func(hold: String) -> bool: return hold != _hold)
+	if not others.is_empty():
+		_hold = others.pick_random()
 	if _hold == "":
 		npc.stop_action()
 	else:
@@ -717,7 +720,7 @@ func _chat() -> void:
 		return
 	npc.attention = other.global_position + Vector3.UP * 1.6
 	var mine := 0 if npc.get_instance_id() < other.get_instance_id() else 1
-	var beat := int(Time.get_ticks_msec() / (TALK_TURN * 1000.0))
+	var beat := int(Engine.get_physics_frames() / (TALK_TURN * Engine.physics_ticks_per_second))
 	if beat == _turn:
 		return
 	_turn = beat
@@ -800,6 +803,7 @@ func _notice_body(body: Node3D, distance: float) -> void:
 	_body = body
 	_was = _state
 	npc.stop_action()
+	npc.attention = Vector3.INF
 	if not npc.anchored and post == null and town.witness_count(body) == 0 and distance < BODY_APPROACH:
 		var spot := _spot_by(body)
 		if spot != Vector3.INF:
