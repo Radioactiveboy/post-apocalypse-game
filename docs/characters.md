@@ -121,6 +121,43 @@ clear-coated eyes, soft-edged double-sided hair and brows, and a light rim on
 everything. The eyes' cornea shell is removed at build time; it used to render
 as a pale film over the iris.
 
+## Bodies
+
+Everybody but the player has one of six bodies, or a mix (`BodyShape`,
+`scripts/npc/body_shape.gd`): `bruiser`, `cut`, `heavy`, `wiry`, `slight` and
+`old`. Each is a MakeHuman body rebuilt from its sliders and stored as how far
+every vertex and normal moves, in `face_shapes.res` next to the faces.
+`NpcFace` mixes them in when somebody's dressed, and clothes and fitted gear
+follow the skin under them, a little further out so it can't poke through.
+
+- A look's `build`, `height` and face `age` choose the body. `"body"` in the
+  look overrides that with a name, a mix (`{"heavy": 0.6, "old": 0.4}`) or
+  `"none"`. Use `"none"` under `SecurityArmour`, whose plates are cut to the
+  survivor's own body.
+- **The skeleton doesn't change**: the joints' movement is taken out of each
+  body when it's made, so clips, grips and foot placement work on all of them.
+  Only the shoulders are set wider or narrower (`BodyShape.set_frame`).
+- Somebody with no `outfit` still wears the player's rags and body.
+- The recipes are `BODIES` in `tools/character/extract_faces.py`. After changing
+  one, run that, `gear.py` and both bakes as in `tools/character/README.md`.
+
+## Skin
+
+`CharacterLook.skin_surface()` gives skin its relief from
+`assets/characters/skins/`: `detail_lean`, `detail_soft` and `detail_old`
+(muscle, pores, creases) as normal maps and `sheen` or `sheen_wet` as roughness.
+`NpcLook` picks them from the body and age; `"sweat": true` wets the skin and
+`"scars": 1` to `3` adds a set of scars. Scars use the material's detail layer,
+which tattoos use too, so whichever is put on last shows. All of it is made by
+`tools/character/skin_maps.py` from Mindfront's CC0 skin in MakeHuman's
+skins02 pack, on the same UV layout as every other skin.
+
+To film the same people before and after a change:
+
+```sh
+godot --path . --script res://tools/character/film.gd -- out=/tmp/film take=line   # or skin, walk
+```
+
 ## The thug
 
 The back-alley thug (`scripts/combat/thug.gd`) is the same `player.glb` and
