@@ -170,6 +170,37 @@ const MUGGER := {
 	},
 }
 
+const HIGHWAYMAN := {
+	"id": "vex", "faction": "local_thugs", "name": "Vex", "role": "Curfew mugger",
+	"look": {"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "toigo_ankle_boots_male"], "top": Color(0.2, 0.22, 0.2), "legs": Color(0.24, 0.22, 0.22), "bald": true, "height": 1.04, "build": 1.08, "gear": [["scarf", Color(0.16, 0.2, 0.15)]]},
+	"face": {"seed": 8702, "race": "caucasian", "age": 0.4, "skin": "tattooed"},
+	"voice": {"pitch": 100.0, "vowels": "aei", "rasp": 0.55, "rate": 1.0},
+	"temper": "fight", "level": 3, "health": 0.8, "damage": 0.75, "speed": 3.6, "cooldown": Vector2(0.9, 1.7), "combo": 0.4,
+	"examine": "He's smiling, and he's stood where the lamp doesn't reach.",
+	"body": "", "loot": {}, "wear": {}, "bribe": 0,
+	"lines": {
+		"fight": ["Hold still, this is the easy part!", "Hobb! Round the back of him!", "Should've paid!"],
+		"hurt": ["Agh!", "He's a biter!", "That's my good eye!"],
+		"win": ["Go through his pockets. Mind the blood.", "Curfew's a dangerous time to be out."],
+		"yield": ["Enough! Keep your money!", "Hobb! HOBB! We're off!"],
+	},
+}
+const HIGHWAYMAN_MATE := {
+	"id": "hobb", "faction": "local_thugs", "name": "Hobb", "role": "Curfew mugger",
+	"look": {"outfit": ["toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "shoes02"], "top": Color(0.3, 0.2, 0.17), "legs": Color(0.26, 0.27, 0.24), "hair": Color(0.3, 0.24, 0.18), "height": 0.98, "build": 0.95, "gear": [["hood_wrap", Color(0.2, 0.17, 0.14)]]},
+	"face": {"seed": 8713, "race": "african", "age": 0.25},
+	"voice": {"pitch": 136.0, "vowels": "eiu", "rasp": 0.3, "rate": 1.3},
+	"temper": "fight", "level": 2, "health": 0.75, "damage": 0.65, "speed": 3.8, "cooldown": Vector2(1.1, 2.1), "combo": 0.25,
+	"examine": "He's the one behind you. There's always one behind you.",
+	"body": "", "loot": {}, "wear": {}, "bribe": 0,
+	"lines": {
+		"fight": ["I've got him! I've got him!", "Mind my hood!"],
+		"hurt": ["Ow! Vex!", "Not the face!"],
+		"win": ["Did we do it? We did it!"],
+		"yield": ["I've not got him! I've not got him!", "I only do the standing behind!"],
+	},
+}
+
 # --- Said out loud -----------------------------------------------------------------
 
 const LINES := {
@@ -183,6 +214,13 @@ const LINES := {
 	"victim_thanks": ["I thought nobody was going to... Thank you. Here. It isn't much.", "Emperor bless you. Take this. Better you than them."],
 	"shakedown_crowd": ["Don't look. Just don't look.", "Somebody ought to do something.", "Every day. Every single day."],
 	"brawl_crowd": ["Hit him!", "In the KIDNEYS!", "Get up! I've got two Kin on you!", "Ooh, that's a tooth.", "Kings! Kings! Kings!", "Come ON, Dock Seven!"],
+	"stickup": ["Evening. Don't turn round.", "Bit late to be out, isn't it?", "There's a fellow. Just the fellow."],
+	"turf_kings": ["This is Kings' floor. Has been since your mum was on it.", "You lot haven't even got a NAME."],
+	"turf_thugs": ["Shutters are down. It's nobody's floor now.", "We don't need a name. We've got Mott."],
+	"turf_thugs_won": ["What are YOU looking at?", "Oi. There's one left over."],
+	"turf_kings_won": ["KINGS! Go home, rat. Show's over.", "And tell people. Tell them who sweeps up round here."],
+	"turf_kings_thanks": ["You hit like a rat. Right side of it, though. Here."],
+	"turf_thugs_thanks": ["You're all right, you. Here. We never saw each other."],
 	"brawl_draw": ["Knees! Use your knees!", "My gran hits harder!"],
 	"sermon": [
 		"Citizens! Lift up your eyes! What do you see? PIPES! And above the pipes? HIM!",
@@ -240,6 +278,20 @@ const KEEPER_THANKS := {
 # --- Conversations -------------------------------------------------------------------
 
 const CONVERSATIONS := {
+	"event_stickup": {
+		"start": {
+			"text": ["Curfew rates. Fifteen Kin and you walk home on both legs. That's Hobb behind you, by the way. Say hello, Hobb.", "Nobody about, is there? Just you, me, and Hobb. Fifteen Kin, and we'll all say it was a lovely evening."],
+			"choices": [
+				{"text": "Fine. Take it.", "do": "event_pay", "next": "paid", "cost": {"imperial_kin": 15}},
+				{"text": "I haven't got anything.", "do": "event_empty", "next": "empty"},
+				{"text": "There's two of you? That's not enough.", "do": "event_fight", "next": "fight"},
+			],
+		},
+		"paid": {"text": "See, Hobb? Manners. Off you go, citizen. Mind the dark, it's full of criminals."},
+		"empty": {"text": "Is that right? Let's have a listen. Jump up and down for me."},
+		"poor": {"text": "...Throne. He's telling the truth. Hobb, he's worse off than you. Go home, you're bringing the area down."},
+		"fight": {"text": "Ooh. Hobb, he's done SUMS."},
+	},
 	"event_pickpocket": {
 		"start": {
 			"text": ["All right, all right! You've got quick feet for somebody with such loose pockets. Here. Your Kin. Every bit. Can I go?", "You've got me. Take it, take it! I've got three brothers and none of them can run either."],
