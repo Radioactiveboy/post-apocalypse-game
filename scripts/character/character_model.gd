@@ -348,9 +348,11 @@ func _pick_state(horizontal_speed: float, on_floor: bool, _run_speed: float, ver
 		if _current not in ["jump", "air"] and vertical_speed > 0.5 and _clips.has("jump"):
 			return "jump"
 		return "air" if _clips.has("air") else _current
-	if _current in ["jump", "air"] and horizontal_speed < LAND_MAX_SPEED and _clips.has("land"):
+	# Going into a crouch, or behind a gun, cuts a landing short.
+	var landing := horizontal_speed < LAND_MAX_SPEED and not _stances.any(func(stance: LocoStance) -> bool: return stance.goal > 0.0)
+	if _current in ["jump", "air"] and landing and _clips.has("land"):
 		return "land"
-	if _current == "land" and horizontal_speed < LAND_MAX_SPEED and not clip_done:
+	if _current == "land" and landing and not clip_done:
 		return "land"
 	return LOCO
 
