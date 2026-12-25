@@ -182,7 +182,7 @@ month: right now, the Kronos Kings.
   heavy that night and passed inspection. A hand who's dead leaves his debts to
   his next of kin, and a hand who's only late doesn't.
 - The **hab lift lobby** on the north side leads up into the tower; the lifts
-  are down for now. The survivor's family lives up on **Floor 15**, and the
+  are down for now (see the lift works, below). The survivor's family lives up on **Floor 15**, and the
   first quest, *Get home*, starts with them back from a shift at the Dagbore
   foundry, finding the lifts dead and having to climb.
 - Most shop units are shuttered and locked. A few can be opened; they have
@@ -240,6 +240,17 @@ month: right now, the Kronos Kings.
   machines through three settling tanks, or siphoned off Morami's Dispensary
   Main 2 by way of a stopcock in his back room. An eel called Unagi does the
   second tank *(placeholder)*.
+- Past the alley from the lift lobby is the **lift works** (昇降機), where the
+  block's three lifts are run from: a control room with a lamp for each of the
+  forty-eight floors, and a machine hall behind it with a **shrine to the
+  lifts** between the winding machines. Dagbore gave the lifts' feeder to the
+  floors that pay, and the rest went for scrap a piece at a time. **Yone
+  Kuramoto** has been the attendant on Lift 2 for forty-one years. They let the
+  attendants go by letter, sent up to the top floor by lift, so Yone hasn't had
+  it and is still on shift *(placeholder)*. Lift 1 is seized. Lift 3 went down
+  one night with nobody in it and was never heard to land *(placeholder)*.
+  Mended, Lift 2 goes to the ground floor, 1 and 2. The attendant calls every
+  floor, including the ones it can't stop at.
 - On the west side is a branch of **RuneTech**, one of nine hundred
   *(placeholder)*: a middling corporation that sells protection by the unit.
   Its goods are named after runes because a focus group felt safer. Magnus

@@ -67,6 +67,8 @@ func _ready() -> void:
 	_steel = MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	for side in 4:
 		_build_side(side)
+	# Lift 2's landing, for when it's running (LiftService).
+	add_child(LiftFront.make(2, 1))
 	var backways := FirstFloorBackways.new()
 	backways.name = "Backways"
 	add_child(backways)

@@ -83,6 +83,8 @@ const DEFS := {
 	"courier_parcel": {"name": "Courier's parcel", "opens": "parcel", "color": Color(0.5, 0.34, 0.19), "weight": 0.8, "stack": 1, "short": "Parcel", "description": "Brown paper, good string, URGENT stamped on it in red. For somebody up on Floor 31. It rattles."},
 	# From Crake at the sleep pods, to mend his lights (BadWiringQuest).
 	"cable_loom": {"name": "Armoured cable", "color": Color(0.85, 0.4, 0.12), "weight": 0.6, "stack": 4, "short": "Cable", "description": "A metre of orange armoured cable with a brass clip crimped on each end, coiled and tied. Too tough for a rat. Probably."},
+	# For Lift 2's gearbox (LiftWorks), from Foundry 9 or out of Lift 1's.
+	"lift_gear": {"name": "Bronze worm wheel", "color": Color(0.72, 0.46, 0.2), "weight": 6.0, "stack": 1, "short": "Wheel", "description": "Sixty bronze teeth on a wheel as wide as your chest, cast to sit in the gearbox of a hab lift. It rings if you knock it. People look round, as if a door's about to open."},
 	# Printed by the sign-up terminals in the Dagbore Employment Centre.
 	"dagbore_card": {"name": "Dagbore labour card", "color": Color(0.74, 0.50, 0.26), "weight": 0.02, "stack": 1, "short": "Card", "description": "A stamped card with your face on it, a number, and a bronze bull that seems pleased about something. Property of Dagbore Industries. So, it turns out, are you."},
 	"brass_lighter": {"name": "Brass lighter", "color": Color(0.8, 0.62, 0.3), "weight": 0.08, "value": 8, "stack": 1, "short": "Light", "description": "A heavy flip-top lighter, the aquila worn off the lid by somebody's thumb."},
