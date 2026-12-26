@@ -81,6 +81,10 @@ static func random(rng: RandomNumberGenerator, options := {}) -> Dictionary:
 ## body's new shape through their fitting weights. `body` is the rest of him
 ## (BodyShape.of).
 static func apply(model: Node3D, face: Dictionary, body := {}) -> void:
+	# The meshes have to be their own, not the ones that move, to be reshaped.
+	var moving := CharacterFace.of(model)
+	if moving:
+		moving.reset()
 	var weights: Dictionary = face.get("shapes", {}).merged(body)
 	if weights.is_empty():
 		return

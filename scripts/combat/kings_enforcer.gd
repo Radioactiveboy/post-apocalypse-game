@@ -30,6 +30,10 @@ const ENFORCER_HEALTH_BUILD := 1.91
 const ENFORCER_DAMAGE_BUILD := 1.43
 const POLE_REACH := 1.15
 const POLE_RADIUS := 0.6
+## How much further than his fist he fights with it, and the punches that
+## swing it.
+const POLE_HELD := 0.3
+const POLE_COMBOS: Array[Array] = [["punch_cross", "punch_haymaker"], ["punch_haymaker", "punch_cross"], ["punch_body_cross", "punch_haymaker"]]
 const POLE_COLOR := Color(0.42, 0.4, 0.38)
 ## The pole, either side of the grip: the coupler end in front, the butt
 ## behind (the scaffold_pole weapon's model).
@@ -66,6 +70,9 @@ var _hand_bone := -1
 var _grip_in_bone := Vector3.ZERO
 ## 0 leaning on the pole, 1 holding it out on guard.
 var _guard_blend := 0.0
+var _left_hand := -1
+## Where it points on guard, eased.
+var _pole_guard := Vector3.ZERO
 ## Who he's turned to talk to (face_toward()), and for how much longer.
 var _attend: Node3D
 var _attend_left := 0.0
@@ -102,6 +109,11 @@ func _ready() -> void:
 	_model.use_clip("idle", "Idle_Tough")
 	_fists.reach = POLE_REACH
 	_fists.hit_radius = POLE_RADIUS
+	if _pole:
+		# Everything with the hand the pole's in.
+		_fists.held_reach = POLE_HELD
+		_fists.combos = POLE_COMBOS
+		_kicks = false
 	engaged_changed.connect(_on_engaged_changed)
 	if dialogue_id != "":
 		var zone := NpcTalkZone.new()
@@ -160,14 +172,15 @@ func _call_crew() -> void:
 ## the end. It isn't fixed to the hand bone (the punch clips would swing it
 ## about like a baton): it follows the right fist, and is aimed each frame
 ## (_aim_pole). Off guard he leans on it like a staff, its end on the floor
-## beside his boot; in a fight he holds it out at you, low, and drives it
-## forward with every punch.
+## beside his boot; in a fight he holds it across both fists with the end in
+## your face, and thrusts or swings it with every punch.
 func _attach_pole(skeleton: Skeleton3D) -> void:
 	var bone := skeleton.find_bone("hand_r")
 	if bone == -1 or _pole != null:
 		return
 	_skeleton = skeleton
 	_hand_bone = bone
+	_left_hand = skeleton.find_bone("hand_l")
 	# The grip in the hand bone's own space, from the rest pose: through the
 	# curled fingers, a little toward the thumb.
 	var index := skeleton.get_bone_global_rest(skeleton.find_bone("index_01_r")).origin
@@ -279,8 +292,18 @@ func _aim_pole(delta: float) -> void:
 	_guard_blend = move_toward(_guard_blend, 1.0 if fighting else 0.0, delta * 4.0)
 	# Off guard: straight down beside the boot, leaning out a touch.
 	var staff := (Vector3.DOWN + facing * 0.12 + right * 0.1).normalized()
-	# On guard: out in front, low, angled a little across the body.
-	var guard := (facing * 0.85 + Vector3.DOWN * 0.38 - right * 0.12).normalized()
+	# On guard: across both fists, its end out in front of him at your face.
+	var guard := (facing * 0.85 - right * 0.4 + Vector3.UP * 0.12).normalized()
+	if _left_hand >= 0:
+		var left := _skeleton.global_transform * _skeleton.get_bone_global_pose(_left_hand).origin
+		var across := left - grip
+		if across.length() > 0.1 and across.dot(facing) > 0.0:
+			guard = (across.normalized() + facing * 0.35 + Vector3.UP * 0.1).normalized()
+	_pole_guard = _pole_guard.slerp(guard, 1.0 - exp(-14.0 * delta)) if _pole_guard != Vector3.ZERO else guard
+	guard = _pole_guard
+	if _fists and _fists.is_swinging():
+		guard = _swung(_fists.move_name(), _fists.move_time(), guard, facing, right)
+		_pole_guard = guard
 	var axis := staff.slerp(guard, smoothstep(0.0, 1.0, _guard_blend))
 	if state == State.DOWN:
 		axis = (facing + Vector3.DOWN * 0.1).normalized()
@@ -291,6 +314,22 @@ func _aim_pole(delta: float) -> void:
 		var to_floor := (grip.y - global_position.y - 0.03) / -axis.y
 		origin -= axis * maxf(POLE_FRONT - to_floor, 0.0)
 	_pole.global_transform = Transform3D(_basis_along(axis), origin)
+
+
+## Where the pole points through a swing: a thrust with a cross, and with a
+## haymaker cocked back over the shoulder and brought round.
+func _swung(move: String, time: float, from: Vector3, facing: Vector3, right: Vector3) -> Vector3:
+	var lands: float = Fists.MOVES[move]["impact"] if Fists.MOVES.has(move) else 0.3
+	var aim := (facing - right * 0.05 + Vector3.UP * (-0.25 if move == "punch_body_cross" else 0.05)).normalized()
+	if move != "punch_haymaker":
+		return from.slerp(aim, smoothstep(0.0, lands, time)).normalized()
+	var cocked := (Vector3.UP * 0.75 - facing * 0.45 + right * 0.55).normalized()
+	if time < lands * 0.55:
+		return _pole_guard.slerp(cocked, smoothstep(0.0, lands * 0.55, time)).normalized()
+	var around := (facing * 0.6 - right * 0.8).normalized()
+	if time < lands:
+		return cocked.slerp(aim, smoothstep(lands * 0.55, lands, time)).normalized()
+	return aim.slerp(around, smoothstep(lands, lands + 0.2, time)).normalized()
 
 
 ## Which way he's squared up: at the player in a fight, else where he's

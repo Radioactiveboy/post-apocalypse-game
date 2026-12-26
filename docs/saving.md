@@ -26,6 +26,8 @@ builds anything, the player is restored next, and once the level is up
 - **A `static var`**: add it to `_capture_statics()` and `_apply_statics()` in
   `save_game.gd`. The second also clears it for a new run.
 - **Something about the survivor**: `save_state()` and `load_state()` in `player.gd`.
+- **Wounds**: the survivor's and those on bodies left lying are saved, through
+  `Wounds.save_of()` and `load_onto()`. Blood on the floor isn't.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`
