@@ -481,6 +481,8 @@ func _use_verb(id: String) -> String:
 		return "Fit"
 	if def.has("opens"):
 		return "Open"
+	if def.has("read"):
+		return "Read"
 	if id == Flashlight.ITEM and _flashlight:
 		if _flashlight.is_flat():
 			return "Change batteries"

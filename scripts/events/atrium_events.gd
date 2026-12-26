@@ -122,6 +122,11 @@ func _ready() -> void:
 	_forget_temporary()
 
 
+## What's gone on here lately, oldest first (for the paper: NewsDesk).
+func recent() -> Array[String]:
+	return _recent
+
+
 func town() -> Townsfolk:
 	return get_parent().get_node_or_null("Townsfolk") as Townsfolk
 

@@ -287,6 +287,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			water.position = Vector3(NigoriMizu.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(water)
 			continue
+		if NewsShop.takes_slot(side, slot):
+			var news := NewsShop.new()
+			news.name = "NewsShop"
+			news.position = Vector3(NewsShop.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(news)
+			continue
 		if BoozerFront.takes_slot(side, slot):
 			var boozer := BoozerFront.new()
 			boozer.name = "BaselineBoozer"
@@ -455,6 +461,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor where Shimizu keeps his drums and basin.
 		if side == NigoriMizu.SIDE and absf(spot.x - NigoriMizu.center_x()) < 4.6:
 			continue
+		# Nor in among Fude's papers.
+		if NewsShop.covers(side, spot.x, 0.6):
+			continue
 		# Nor under Fukuda's awning.
 		if FukuBuns.covers(side, spot.x):
 			continue
@@ -531,6 +540,8 @@ func _tag_spots(side: int) -> Array[Vector3]:
 			continue
 		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
+		if NewsShop.takes_slot(side, slot):
+			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
 			# The thug's alley has its own tag on the left (BackOfHouse.mark_turf).
@@ -547,6 +558,8 @@ func _tag_spots(side: int) -> Array[Vector3]:
 ## `px` along a side, or comes within `margin` metres of it.
 func _behind_sign(side: int, px: float, margin: float) -> bool:
 	if side == BoozerFront.SIDE and absf(px - BoozerFront.center_x()) < SLOT_WIDTH / 2.0 + margin:
+		return true
+	if NewsShop.covers(side, px, margin):
 		return true
 	if side == NigoriMizu.SIDE and absf(px - NigoriMizu.center_x()) < SLOT_WIDTH / 2.0 + margin:
 		return true
