@@ -13,19 +13,20 @@ extends Node3D
 signal swung(move: String)
 signal landed(target: Node3D, damage: float)
 
-## Per move: damage, stamina cost, when it connects (seconds into the clip),
+## Per move: damage (before what it's worth where it lands, see HitZones: most
+## of these are for the head), stamina cost, when it connects (seconds into the clip),
 ## when the next one may start, and the whole swing's length, all in clip time
 ## (real time is divided by PLAYBACK); then what does the hitting, how far
 ## ahead of the hips it gets (m), and where it's meant for (AIMS). The clips
 ## are motion capture; tools/character/fight_clips.py prints the timings.
 const MOVES := {
-	"punch_jab": {"damage": 8.0, "stamina": 7.0, "impact": 0.17, "chain": 0.35, "length": 0.7, "limb": "hand_l", "ahead": 0.99, "aim": "face"},
-	"punch_cross": {"damage": 13.0, "stamina": 11.0, "impact": 0.23, "chain": 0.47, "length": 0.87, "limb": "hand_r", "ahead": 1.04, "aim": "face"},
-	"punch_hook": {"damage": 12.0, "stamina": 10.0, "impact": 0.27, "chain": 0.5, "length": 0.83, "limb": "hand_l", "ahead": 0.87, "aim": "cheek_l"},
-	"punch_haymaker": {"damage": 13.0, "stamina": 11.0, "impact": 0.37, "chain": 0.67, "length": 1.03, "limb": "hand_r", "ahead": 0.89, "aim": "cheek_r"},
-	"punch_uppercut": {"damage": 15.0, "stamina": 13.0, "impact": 0.27, "chain": 0.55, "length": 0.9, "limb": "hand_r", "ahead": 0.68, "aim": "chin"},
-	"punch_body": {"damage": 11.0, "stamina": 9.0, "impact": 0.27, "chain": 0.5, "length": 0.83, "limb": "hand_l", "ahead": 0.83, "aim": "ribs"},
-	"punch_body_cross": {"damage": 12.0, "stamina": 10.0, "impact": 0.33, "chain": 0.55, "length": 0.9, "limb": "hand_r", "ahead": 0.99, "aim": "ribs"},
+	"punch_jab": {"damage": 6.5, "stamina": 7.0, "impact": 0.17, "chain": 0.35, "length": 0.7, "limb": "hand_l", "ahead": 0.99, "aim": "face"},
+	"punch_cross": {"damage": 10.5, "stamina": 11.0, "impact": 0.23, "chain": 0.47, "length": 0.87, "limb": "hand_r", "ahead": 1.04, "aim": "face"},
+	"punch_hook": {"damage": 9.5, "stamina": 10.0, "impact": 0.27, "chain": 0.5, "length": 0.83, "limb": "hand_l", "ahead": 0.87, "aim": "cheek_l"},
+	"punch_haymaker": {"damage": 10.5, "stamina": 11.0, "impact": 0.37, "chain": 0.67, "length": 1.03, "limb": "hand_r", "ahead": 0.89, "aim": "cheek_r"},
+	"punch_uppercut": {"damage": 11.0, "stamina": 13.0, "impact": 0.27, "chain": 0.55, "length": 0.9, "limb": "hand_r", "ahead": 0.68, "aim": "chin"},
+	"punch_body": {"damage": 9.0, "stamina": 9.0, "impact": 0.27, "chain": 0.5, "length": 0.83, "limb": "hand_l", "ahead": 0.83, "aim": "ribs"},
+	"punch_body_cross": {"damage": 10.0, "stamina": 10.0, "impact": 0.33, "chain": 0.55, "length": 0.9, "limb": "hand_r", "ahead": 0.99, "aim": "ribs"},
 	"kick_front": {"damage": 14.0, "stamina": 14.0, "impact": 0.3, "chain": 0.7, "length": 1.0, "limb": "foot_l", "ahead": 1.28, "aim": "chest", "reach": 1.1},
 }
 ## The order they come in; a fresh combo takes one of these at random.
@@ -36,7 +37,7 @@ const COMBOS: Array[Array] = [
 ]
 const COMBO: Array[String] = ["punch_jab", "punch_cross", "punch_hook", "punch_uppercut"]
 ## Blows at least this hard sound it.
-const HEAVY := 12.0
+const HEAVY := 9.5
 ## A little quicker than they were thrown for the camera.
 const PLAYBACK := 1.1
 ## Where a blow is meant for: a bone of the other body, how far from it towards
@@ -69,6 +70,8 @@ const HIT_HEIGHT := 1.35
 const LOW_HEIGHT := 0.45
 const LOW_REACH := 0.9
 const LOW_RADIUS := 0.55
+## Fists come down on those with all your weight behind them.
+const LOW_DAMAGE := 1.25
 ## A punch thrown with one of those this close (m) and roughly ahead (radians)
 ## goes after it: it bends down to it (Stoop), keeps turning with it (radians
 ## a second) and steps in on it until the blow lands, since they never keep
@@ -482,11 +485,12 @@ func _clear_down_to(target: Node3D) -> bool:
 
 func _land_hit(damage: float, move_reach: float, radius: float) -> void:
 	var move := _move  # A knockout can call the swing off as it lands.
-	var caught := _catch_quarry(damage, move_reach, radius)
+	var low_damage := damage * (LOW_DAMAGE if weapon == "" else 1.0)
+	var caught := _catch_quarry(low_damage, move_reach, radius)
 	var struck := caught or _strike(damage, HIT_HEIGHT, move_reach, radius, false)
 	if caught or not struck:
 		# A wide swing takes in any others down there with it.
-		struck = _strike(damage, LOW_HEIGHT, maxf(move_reach, LOW_REACH), maxf(radius, LOW_RADIUS), true, _quarry if caught else null) or struck
+		struck = _strike(low_damage, LOW_HEIGHT, maxf(move_reach, LOW_REACH), maxf(radius, LOW_RADIUS), true, _quarry if caught else null) or struck
 	if struck:
 		(_hit_sounds[move] as AudioStreamPlayer3D).play()
 
@@ -510,7 +514,16 @@ func _strike(damage: float, height: float, out: float, radius: float, low: bool,
 				continue
 			# A guard makes its own sound.
 			var guarded: bool = target.has_method("guards_against") and target.call("guards_against", _body, _forward)
-			Wounds.strike(target, damage, _body, _forward, "", _contact())
+			var at := _contact()
+			var zones := {}
+			if weapon == "" and target == _mark and _mark_skeleton:
+				# A fist goes where it was meant to, past their arms.
+				at = _aim_point()
+				var zone := HitZones.at_point(target, at, _forward, false)
+				if zone == HitZones.FACE and _moves[_move]["aim"] == "chin":
+					zone = HitZones.JAW  # However far they've tucked it in.
+				zones[zone] = damage
+			Wounds.strike(target, damage, _body, _forward, "", at, zones)
 			landed.emit(target, damage)
 			struck = struck or not guarded
 	return struck

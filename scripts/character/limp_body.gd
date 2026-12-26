@@ -64,6 +64,9 @@ var _shove := Vector3.ZERO
 var _shape := SphereShape3D.new()
 ## Lying as it did in a save: the points in the skeleton's own space.
 var _kept := PackedVector3Array()
+## Bone -> how it was last shown, in the skeleton's space. Between frames the
+## skeleton only knows how the clip has it.
+var _shown := {}
 
 
 func setup(skeleton: Skeleton3D) -> bool:
@@ -104,6 +107,14 @@ func stop() -> void:
 	active = false
 	_started = false
 	_kept.clear()
+	_shown.clear()
+
+
+## How `bone` of a skeleton is really lying, in its own space: as the body on
+## the floor has it, or whatever clip is playing.
+static func pose_of(skeleton: Skeleton3D, bone: int) -> Transform3D:
+	var limp := skeleton.get_node_or_null("LimpBody") as LimpBody
+	return limp._shown[bone] if limp and limp.active and limp._shown.has(bone) else skeleton.get_bone_global_pose(bone)
 
 
 func is_still() -> bool:
@@ -300,6 +311,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		from.append(into * _clip[i])
 		to.append(into * _clip[i].lerp(_was[i].lerp(_now[i], part), weight))
 	_pose(skeleton, from, to)
+	for bone in _index + _spine:
+		_shown[bone] = skeleton.get_bone_global_pose(bone)
 
 
 ## Moves the bones from where the clip has the points to where they are.

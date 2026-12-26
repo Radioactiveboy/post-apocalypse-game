@@ -28,6 +28,8 @@ const EXAMINE := "A slab of a man sealed in thick orange plate, WESLAND and his 
 const LEVEL := 25
 const MAX_HEALTH := 1000.0
 const FIST_SHARE := 0.03
+## The rubber seal at his neck is the one place there isn't any.
+const THROAT_SHARE := 0.15
 ## His baton: damage of the first blow (which also stuns) and how long the
 ## stun locks you up; any blow that would finish you knocks you out instead.
 const BATON_DAMAGE := 70.0
@@ -170,7 +172,7 @@ func start_fight(foe: Node3D) -> void:
 ## A punch (or anything else) landing on him. Barely scratches the plate,
 ## and starts a fight if there wasn't one.
 func take_hit(damage: float, attacker: Node3D, _direction: Vector3) -> void:
-	var through := damage * FIST_SHARE
+	var through := damage * (THROAT_SHARE if HitZones.struck == HitZones.THROAT else FIST_SHARE)
 	_health = maxf(_health - through, 1.0)
 	CombatText.popup(self, "%d" % roundi(through), Color(0.7, 0.7, 0.72), 1.0, 2.1)
 	if _fight == Fight.NONE or _fight == Fight.RETURN:
