@@ -150,6 +150,11 @@ func look_ahead() -> void:
 	_look_goal = Vector3.INF
 
 
+## The point the head was told to turn to, or Vector3.INF for none.
+func look_goal() -> Vector3:
+	return _look_goal
+
+
 ## Called every frame by CharacterModel. `planted` is false while the
 ## character is in the air or lying dead.
 func update(delta: float, planted: bool) -> void:

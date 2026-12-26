@@ -196,7 +196,7 @@ func _land() -> void:
 		if away.length() < 22.0:
 			player.shake(lerpf(3.0, 0.6, away.length() / 22.0))
 		if away.length() < SPLASH and up < 2.0:
-			player.take_hit(DAMAGE, self, away)
+			Wounds.strike(player, DAMAGE, self, away, "graze")
 	hit_floor.emit()
 
 

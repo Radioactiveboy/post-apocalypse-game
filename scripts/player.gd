@@ -475,6 +475,7 @@ func _build_weapon_arms() -> void:
 		_weapon_arms.free()
 		_weapon_arms = null
 		return
+	_fists.weapon_stances = true
 	skeleton.add_child(_weapon_arms)
 	skeleton.move_child(_weapon_arms, 0)
 	_weapon_hand = GripModifier.new()
@@ -682,6 +683,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	_shake_left = SHAKE_TIME
 	if Defence.is_fighter(attacker):
 		_ready_left = STAY_READY
+		_fists.put_up()
 	_defence.end_dodge()
 	if not _defence_hinted and not stats.dead and Defence.is_fighter(attacker):
 		_defence_hinted = true
@@ -882,6 +884,7 @@ func save_state(stand_at: Variant = null) -> Dictionary:
 		"journal": journal.save_state(), "quests": quests.save_state(), "relations": relations.save_state(),
 		"progression": progression.save_state(), "karma": karma.save_state(),
 		"flashlight": flashlight.save_state(), "gun": gun.save_state(), "defence_hinted": _defence_hinted,
+		"wounds": Wounds.save_of(self),
 	}
 
 
@@ -906,6 +909,7 @@ func load_state(state: Dictionary) -> void:
 	flashlight.load_state(state.get("flashlight", {}))
 	gun.load_state(state.get("gun", {}))
 	_defence_hinted = state.get("defence_hinted", false)
+	Wounds.load_onto(self, state.get("wounds", []))
 	global_position = state.get("position", _spawn)
 	_pivot.rotation.y = state.get("yaw", 0.0)
 	_boom.rotation.x = clampf(state.get("pitch", 0.0), MIN_PITCH, MAX_PITCH)
@@ -926,6 +930,7 @@ func _respawn() -> void:
 	flashlight.reset()
 	gun.reset()
 	stats.reset()
+	Wounds.load_onto(self, [])
 	_fists.cancel()
 	_defence.reset()
 	_crouch.reset()

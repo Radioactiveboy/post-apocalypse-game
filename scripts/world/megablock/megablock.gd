@@ -878,7 +878,7 @@ func _cafe_table(parent: Node3D, pos: Vector3, index: int) -> void:
 	MegablockKit.litter(parent, pos, 1.3, 10, 820 + index)
 
 
-## Worn benches round the memorial, facing the tree: split seats, a missing
+## Worn benches round the memorial, backs to the tree: split seats, a missing
 ## slat or two, and a torn bedroll on one where someone sleeps.
 func _build_benches() -> void:
 	var batch := MeshBatch.new()
@@ -890,7 +890,7 @@ func _build_benches() -> void:
 		var a := deg_to_rad(angles[i])
 		var r := FOUNTAIN_RADIUS + 2.6
 		var pos := Vector3(cos(a) * r, 0.0, sin(a) * r)
-		# Local -Z faces the tree.
+		# Local -Z faces out, away from the tree.
 		var xform := Transform3D(Basis(Vector3.UP, -a - PI / 2.0), pos)
 		for x: float in [-1.0, 1.0]:
 			batch.box(frame, Vector3(0.08, 0.45, 0.5), xform * Transform3D(Basis.IDENTITY, Vector3(x * 0.95, 0.225, 0.0)), false)
@@ -924,6 +924,9 @@ func _build_atrium_clutter() -> void:
 	_hauler(Vector3(10.0, 0.0, 9.0), -35.0)
 	# Crates stacked by the east concourse.
 	for c: Array in [[Vector3(14.0, 0.0, -2.0), 10.0], [Vector3(15.3, 0.0, -1.5), -5.0], [Vector3(14.6, 1.0, -1.8), 30.0], [Vector3(13.6, 0.0, -3.4), 45.0]]:
+		MegablockKit.crate(_props, c[0], c[1])
+	# Where they get carried to (the "haul" spots), by the west planter.
+	for c: Array in [[Vector3(-13.75, 0.0, 6.1), 6.0], [Vector3(-13.8, 0.0, 7.3), -11.0]]:
 		MegablockKit.crate(_props, c[0], c[1])
 	_clear(1, Vector3(-1.8, 0.0, 14.5), 2.5)
 	# Things that have fallen down the shaft.
@@ -1135,6 +1138,22 @@ func _add_townsfolk() -> void:
 	for pair: Array in [[Vector3(-4.0, 0.0, 23.5), Vector3(-2.8, 0.0, 24.2)], [Vector3(6.0, 0.0, -7.6), Vector3(7.1, 0.0, -6.9)], [Vector3(23.5, 0.0, 4.0), Vector3(24.4, 0.0, 5.0)]]:
 		_npc_spot(spots, "chat", pair[0], pair[1] + Vector3(0.0, 1.6, 0.0))
 		_npc_spot(spots, "chat", pair[1], pair[0] + Vector3(0.0, 1.6, 0.0))
+	# On the benches (_build_benches), two to a seat, but for the one with the bedroll.
+	for degrees: float in [20.0, 100.0, 205.0, 330.0]:
+		var a := deg_to_rad(degrees)
+		var out := Vector3(cos(a), 0.0, sin(a))
+		for side: float in [-0.5, 0.5]:
+			var seat := out * (FOUNTAIN_RADIUS + 2.6 + 0.47) + out.cross(Vector3.UP) * side
+			Townsfolk.add_perch(spots, "sit", seat, seat + out)
+	# Against the pillars, looking in at the atrium.
+	for side in 4:
+		var frame := side_frame(side)
+		for px: float in [-8.0, 8.0]:
+			var feet := Vector3(px, 0.0, PILLAR_Z - 0.63 - 0.33)
+			Townsfolk.add_perch(spots, "lean", frame * feet, frame * (feet + Vector3.FORWARD))
+	# Shifting crates between the stack by the east concourse and the west planter.
+	_npc_spot(spots, "haul", Vector3(12.9, 0.0, -1.4), Vector3(14.0, 0.5, -2.0))
+	_npc_spot(spots, "haul", Vector3(-12.6, 0.0, 6.4), Vector3(-14.2, 0.5, 6.2))
 	# Watching the gate, and the shaft.
 	_npc_spot(spots, "watch", Vector3(2.5, 0.0, 17.0), Vector3(0.0, 1.6, 40.0))
 	_npc_spot(spots, "watch", Vector3(-17.0, 0.0, -2.0), Vector3(0.0, 1.6, -2.0))

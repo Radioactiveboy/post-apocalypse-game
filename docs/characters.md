@@ -37,6 +37,10 @@ every character on this skeleton shares:
 | Turn_Left, Turn_Right | 100STYLE Neutral_TR1 | stepping round on the spot |
 | Walk_Casual, Idle_Talk, Idle_Tough, Idle_Hands_On_Hips, Idle_Check_Watch, Idle_Smoke | 104_19, 18_08, 137_41, 80_28 | NPCs (see docs/npcs.md) |
 
+The townsfolk's own walks, sitting, leaning, eating, chatting and working are
+in `assets/characters/npc_clips.glb`, from the same two libraries
+(`tools/character/npc_motion.py` lists which take is which). Only NPCs load it.
+
 The 100STYLE takes are by Ian Mason, CC BY 4.0: keep them credited in
 `scripts/menu/credits_panel.gd`.
 
@@ -71,11 +75,13 @@ itself. Its Idle, Walk and Run are still in there but no longer play:
 | Hit, Death | Hit_Chest, Death01 | taking a punch, being knocked out (player and thug) |
 | Roll | Roll | not used now: the player has Dodge_Roll |
 | Pick_Up, Interact | PickUp_Table, Interact | not used yet |
-| Punch_Jab, Punch_Cross | Punch_Jab, Punch_Cross | left-click punches (in `player_combat.glb`, see below) |
 
 Fighting clips live in their own small file, `assets/characters/player_combat.glb`
-(just the skeleton and its clips), built by `tools/character/combat.py` from
-`player.glb` and UAL. `CharacterModel.extra_clips_path` loads it into the
+(just the skeleton and its clips), built by `tools/character/fight_clips.py`:
+guard, guard steps, punches, a kick, slips and taunts, all motion capture of a
+martial artist from Ohio State University's ACCAD Motion Lab ("Male2", CC BY
+3.0: keep it credited in `scripts/menu/credits_panel.gd`). It needs building
+again if the skeleton's rest pose changes. `CharacterModel.extra_clips_path` loads it into the
 model's AnimationPlayer as the `extra` library and points each track at the
 skeleton by bone name, so new moves can be added without re-exporting the
 whole character.
@@ -100,10 +106,30 @@ AnimationTree it builds in code (the AnimationPlayer only holds the clips):
   don't skate.
 - Turning on the spot steps round (`Turn_Left`, `Turn_Right`) as fast as the
   body turns.
+- Clips are fitted to the skeleton once and shared between everyone on it
+  (`_fitted`), so don't write a clip's `loop_mode`: use `_set_loop()`, which
+  gives the one character its own copy.
 - Standing blends into the stride over the first 0.9 m/s, so starting and
   stopping ease in and out. NPCs crossfade between ways of standing.
 - Actions (punches, hits, death, jumps, NPC tasks) play in three slots that
   crossfade into each other and back to locomotion.
+
+- Fighters stand side-on with their fists up while `CharacterModel.fighting`
+  is set (`Fists` does it, in a fight and for 4 s after a swing or a knock).
+  `enable_guard()` puts `GuardStance` (`guard_stance.gd`) into the tree over
+  the locomotion: short guard steps by direction up to about 2.9 m/s, and only
+  the hands up when going faster, turning on the spot or crouched.
+
+### Landing blows
+
+`Fists.MOVES` says when each blow connects, how far ahead of the hips it gets
+and what it's aimed at (`AIMS`: face, chin, ribs...). While it's on its way the
+fighter steps in, or gives a little ground, so that it reaches, and
+`StrikeReach` (a skeleton modifier) bends the arm or leg the last few
+centimetres onto the spot. `GuardPose` puts bare fists either side of the chin
+for blocking and covering up. `tools/combat/fight_stage.gd` throws every move
+and stages fights in front of a fixed camera, and prints how near blows land
+and how much feet slide.
 
 ### Rig adjustments: `CharacterRig`
 
@@ -136,6 +162,43 @@ subsurface scattering and red transmittance on skin (Forward+ only), glossy
 clear-coated eyes, soft-edged double-sided hair and brows, and a light rim on
 everything. The eyes' cornea shell is removed at build time; it used to render
 as a pale film over the iris.
+
+## Faces that move
+
+`CharacterFace` (`scripts/character/character_face.gd`) makes everyone blink,
+look about, talk, scowl, wince and go slack. `CharacterModel` adds one to every
+model (`model.face`), the player included. It uses blend shapes mixed from
+MakeHuman's CC0 face units and visemes, kept in
+`assets/characters/face_expressions.res`.
+
+- **It works things out for itself**: `mood` in a fight (`engaged_changed`, or
+  `model.fighting`), a wince from `Vocals.hurt()` or a "hit" clip, effort from
+  a punch or a swing, dead from `stats.dead`, asleep when the "death" pose is
+  used by somebody without `stats`. Everyone's resting face differs a little,
+  by their `npc_id`.
+- **To tell it something**: `CharacterFace.of(node)` finds the face of whoever
+  `node` belongs to, or null. Set `mood` to a key of `MOODS` ("scared") and
+  back to "" after; call `wince()`, or `talk(text)` for a line with no voice.
+- **Mouths follow the sound**: each `DialogueVoice` syllable carries which
+  consonant and vowels it's made of, and `DialogueVoice.speak()` passes it to
+  the face the player node belongs to.
+- **Eyes** go to whatever `look_at_point()` was given, before and after the
+  head gets there, with glances away; with nothing to look at they wander and
+  settle on people nearby.
+- **Only near faces move** (`WAKE`, and `MOST` at once; fewer on the web). When
+  the camera comes near, the head's meshes are swapped for copies with the
+  shapes in, built over a few frames, and swapped back afterwards. The face's
+  skin becomes its own mesh, `FaceSkin`, so the body doesn't carry the shapes.
+  It copies the body's material each frame, so put tattoos, scars and overlays
+  on the body as usual. Code that replaces a head mesh should go through
+  `NpcLook.apply()`, or call `face.reset()` first.
+- Soft things worn on the face move with it (`WORN` in `bake_expressions.gd`);
+  anything over the mouth makes it move less (`MUFFLES`).
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/character/check_faces.gd
+godot --path . --script res://tools/character/face_stage.gd -- out=/tmp/faces take=shapes   # or idle, talk, fight
+```
 
 ## Bodies
 
@@ -172,6 +235,41 @@ To film the same people before and after a change:
 
 ```sh
 godot --path . --script res://tools/character/film.gd -- out=/tmp/film take=line   # or skin, walk
+```
+
+## Wounds and blood
+
+`scripts/character/wounds.gd` marks people where they're hit: bruises, cuts,
+slashes, bullet and pellet holes, burns and bites, on skin and through clothes.
+Anything that hurts somebody should go through it rather than calling
+`take_hit()` itself:
+
+```gdscript
+Wounds.strike(target, damage, attacker, direction)               # the weapon decides the mark
+Wounds.strike(target, damage, attacker, direction, "burn")       # or say which it is
+Wounds.strike(target, damage, attacker, direction, "", contact)  # and where it landed
+```
+
+It calls `take_hit()` and leaves a mark only if health was lost, so a blocked
+blow leaves none. A blow without a contact point finds one on the body from
+`assets/characters/wounds/body_points.res` (`tools/character/bake_body_points.gd`
+makes it from `player.glb`: bake it again if the body's shape changes).
+
+A body carries up to twelve wounds. Each is held in the space of the bones
+under it, and one see-through layer (`shaders/wounds.gdshader`, the
+`material_overlay` of only the meshes it falls on) draws them all. It never
+changes a skin or outfit material, so any new outfit works without extra
+textures. The pictures are painted by `tools/character/wound_maps.py`.
+
+Bruises redden, go purple, then yellow. Blood runs, soaks in and dries. Wounds
+close as health comes back, and Baseline Boozer's wash basin takes the blood
+off. `BloodFx` does the spray, drips, stains and pools, and `BloodScreen` what
+you see when it's you. `mirror()` copies wounds onto the figures in menus and
+the portrait.
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/combat/check_wounds.gd
+godot --path . --script res://tools/character/wounds_stage.gd -- shots=/tmp/wounds   # only=faces,bodies,stripped,moving,cost
 ```
 
 ## The thug
@@ -248,7 +346,7 @@ skin magenta so it shows wherever it pokes through.
 |---|---|---|---|
 | Triangles | 30-50k | 15-25k | 3-5k LOD |
 | Textures | 2K body, 2K head, 2K outfit | 1-2K atlased | shared 512 |
-| Bones | ~65 (no face bones on web) | same skeleton | same |
+| Bones | ~65 (faces use blend shapes, not bones) | same skeleton | same |
 
 Desktop can use 4K textures and the full face rig; web should get the LODs and
 2K textures via an export filter.
