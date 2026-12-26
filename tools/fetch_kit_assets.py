@@ -83,6 +83,13 @@ MODELS = [
 	"wicker_basket_01",
 	"WetFloorSign_01",
 	"wall_clock",
+	# Kasuga the tailor's (KasugaTailor).
+	"chinese_screen_panels",
+	"small_wooden_table_01",
+	"wooden_bucket_02",
+	"folding_wooden_stool",
+	"ornate_mirror_01",
+	"vintage_wooden_drawer_01",
 ]
 
 # Every furniture piece above uses 512 px maps too: rooms are small and the

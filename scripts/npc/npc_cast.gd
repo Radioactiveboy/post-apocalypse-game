@@ -81,6 +81,19 @@ const ATRIUM := [
 		"voice": {"pitch": 124.0, "vowels": "eia", "rasp": 0.1, "rate": 1.0},
 	},
 	{
+		# Behind Dagbore's grille at Kasuga the tailor's, west side. At curfew the
+		# shutter comes down on her too (KasugaTailor).
+		"id": "orie", "idle": "Idle_Arms_Crossed", "name": "Orie Kasuga", "role": "Tailor", "dialogue": "tailor", "post": "tailor",
+		"face": {"seed": 27, "race": "asian", "age": 0.66},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03"],
+			"hair": Color(1.5, 1.5, 1.6), "top": Color(0.3, 0.4, 0.75), "legs": Color(0.25, 0.27, 0.36),
+			"height": 0.88, "build": 0.82, "body": {"slight": 0.75, "old": 0.25},
+			"gear": [["hood_wrap", Color(0.13, 0.2, 0.42)]],
+		},
+		"voice": {"pitch": 178.0, "vowels": "eoa", "rasp": 0.12, "rate": 0.95},
+	},
+	{
 		# Behind the taps at Nigori Mizu, south side by the Boozer. At curfew he
 		# goes up to his bunk in the back (NigoriMizu).
 		"id": "shimizu", "idle": "Idle_Hands_On_Hips", "name": "Genzo Shimizu", "role": "Water seller", "dialogue": "water_seller", "post": "water",
@@ -133,7 +146,7 @@ const ATRIUM := [
 	{
 		"id": "aske", "idle": "Idle_Hands_Behind", "name": "Brother Aske", "role": "Devotee", "dialogue": "devotee",
 		"walk": "Walk_Stick", "likes": ["pray", "pray", "pray", "sit", "watch"], "wander": 0.15,
-		"day": [{"at": 8.6, "do": "snack"}, {"at": 11.2, "do": "buy_water"}, {"at": 13.8, "do": "noodles"}, {"at": 19.0, "do": "noodles"}],
+		"day": [{"at": 8.6, "do": "snack"}, {"at": 11.2, "do": "buy_water"}, {"at": 13.8, "do": "noodles"}, {"at": 16.4, "do": "mending"}, {"at": 19.0, "do": "noodles"}],
 		"face": {"seed": 9, "race": "caucasian", "age": 0.85, "skin": "old_bearded"},
 		"look": {
 			"outfit": ["donitz_monk_robe", "donitz_monk_robe_hood", "shoes03", "rehmanpolanski_beard_viking"],
@@ -206,8 +219,8 @@ const DRIFTERS := 4
 ## A day each, in turn. The drifters have no hab to go home to at curfew, so
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
-	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 13.0, "do": "mending"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 14.6, "do": "mending"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
 	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]

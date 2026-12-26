@@ -15,6 +15,9 @@ static var icons := {}  # item id -> Texture2D
 
 func _ready() -> void:
 	for id: String in Items.DEFS:
+		if Tailoring.is_made(id):
+			icons[id] = Tailoring.icon(id)
+			continue
 		var path := ART_PATH % id
 		icons[id] = load(path) as Texture2D if ResourceLoader.exists(path) else _render(id)
 

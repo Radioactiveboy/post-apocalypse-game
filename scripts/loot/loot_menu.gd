@@ -503,9 +503,10 @@ func _refresh_window() -> void:
 		var stack := inventory.get_slot(slot.key)
 		slot.set_item(stack.get("id", ""), stack.get("count", 0))
 	var weight := inventory.total_weight()
+	_weight_bar.max_value = inventory.max_weight()
 	_weight_bar.value = weight
-	_weight_label.text = "%.1f / %.0f kg" % [weight, Inventory.MAX_WEIGHT]
-	var ratio := weight / Inventory.MAX_WEIGHT
+	_weight_label.text = "%.1f / %.0f kg" % [weight, inventory.max_weight()]
+	var ratio := weight / inventory.max_weight()
 	(_weight_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.85, 0.3, 0.25) if ratio > 0.9 else (Color(0.85, 0.7, 0.3) if ratio > 0.7 else Color(0.45, 0.65, 0.35))
 
 

@@ -100,17 +100,18 @@ func refresh() -> void:
 		_equipment_names[id].add_theme_color_override("font_color", UiStyle.TEXT if item != "" else UiStyle.TEXT_DIM)
 	_refresh_protection()
 	var weight := _inventory.total_weight()
-	var ratio := weight / Inventory.MAX_WEIGHT
+	var ratio := weight / _inventory.max_weight()
 	var fill_color := Color(0.45, 0.65, 0.35)
 	if ratio > 0.9:
 		fill_color = Color(0.85, 0.3, 0.25)
 	elif ratio > 0.7:
 		fill_color = Color(0.85, 0.7, 0.3)
 	for bar in _weight_bars:
+		bar.max_value = _inventory.max_weight()
 		bar.value = weight
 		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = fill_color
 	for label in _weight_labels:
-		label.text = "%.1f / %.0f kg" % [weight, Inventory.MAX_WEIGHT]
+		label.text = "%.1f / %.0f kg" % [weight, _inventory.max_weight()]
 	_refresh_stats()
 
 
@@ -426,7 +427,8 @@ func _on_dropped(target: ItemSlot, data: Dictionary) -> void:
 		elif not _equipment.unequip(_inventory, data["key"], target.key):
 			_flash_full()
 	elif data["kind"] == "backpack":
-		_equipment.equip_from(_inventory, data["key"], target.key)
+		if not _equipment.equip_from(_inventory, data["key"], target.key) and Items.equip_slot(data.get("id", "")) == target.key:
+			_flash_full()
 
 
 ## Left click opens the action menu; shift+click splits a stack; right-click
@@ -443,7 +445,8 @@ func _on_clicked(slot: ItemSlot, button: MouseButton, shift: bool) -> void:
 		if not _equipment.unequip(_inventory, slot.key):
 			_flash_full()
 	elif Items.equip_slot(slot.item_id) != "":
-		_equipment.equip_from(_inventory, slot.key)
+		if not _equipment.equip_from(_inventory, slot.key):
+			_flash_full()
 	elif Items.is_usable(slot.item_id):
 		use_requested.emit(slot.key)
 
@@ -461,7 +464,9 @@ func _open_actions(slot: ItemSlot) -> void:
 				_flash_full()])
 	else:
 		if Items.equip_slot(id) != "":
-			actions.append(["Wield" if Weapons.is_weapon(id) or Guns.is_gun(id) else "Equip", func() -> void: _equipment.equip_from(_inventory, key)])
+			actions.append(["Wield" if Weapons.is_weapon(id) or Guns.is_gun(id) else "Equip", func() -> void:
+				if not _equipment.equip_from(_inventory, key):
+					_flash_full()])
 		if Items.is_usable(id):
 			actions.append([_use_verb(id), func() -> void: use_requested.emit(key)])
 		if int(_inventory.get_slot(key).get("count", 0)) > 1:

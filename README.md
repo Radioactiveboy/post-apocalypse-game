@@ -495,6 +495,30 @@ Numbers and how it all fits together are in [docs/weapons.md](docs/weapons.md#gu
 
     godot --headless --fixed-fps 60 --path . --script res://tools/runetech/check.gd      # or with only= or shots=, see the script
 
+## Kasuga Tailor
+
+仕立屋, on the west concourse (`scripts/tailor/kasuga_tailor.gd`,
+`KasugaTailor`). Dagbore repossessed the shop with Orie Kasuga still in it, so
+she works through a gap in the grille. What she says is in `tailor_lines.gd`.
+
+- **Sewing** (`TailorWindow`): quilt a lining into a garment, sew in plates
+  (that takes scrap), add pockets, or dye it one of six colours. A garment
+  keeps every job done to it, and each shows on you and on its icon. What each
+  does and costs is at the top of `tailoring.gd`.
+- **Carry weight**: pockets and the porter's pack she sells raise what you can
+  carry (`Inventory.max_weight()`). You can't take off something whose room
+  you're using.
+- **The cage**: she owes 160 Kin. Pay it at the padlock, 20 at a time or all
+  at once, or pick the padlock, which Dagbore holds against you. Either way the
+  gate opens for good, the lamps are lit, she sells more and sews for a quarter
+  less, and there's a coat in it for you.
+- At curfew the shutter comes down, with her inside.
+
+The cloths, the pack, the sound and the cut-down fonts are made by the scripts
+in `tools/tailor/`.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/tailor/check.gd      # or with only= or shots=, see the script
+
 ## Nigori Mizu
 
 濁り水, "cloudy water", between the Pawn Brokers and the Baseline Boozer

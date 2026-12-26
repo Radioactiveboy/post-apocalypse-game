@@ -52,6 +52,11 @@ const DEFS := {
 		"buy": ["pistol_rounds", "shotgun_shells"], "take": "bag",
 		"ask": ["Box of nines. The ones that go off.", "It's for rats.", "Do you do gift wrap?", "Last lot jammed. Same again."],
 	},
+	"mending": {
+		"task": "tailor_counter", "place": "tailor", "keeper": "orie", "trader": "tailor",
+		"buy": ["patched_trousers", "work_gloves", "straw_hat"], "take": "bag",
+		"ask": ["Can you take these in? Again?", "Is it ready? It's my good one.", "Same as this, but without the hole.", "Don't you get lonely in there, Orie?"],
+	},
 	"buy_water": {
 		"task": "water_counter", "place": "water", "keeper": "shimizu", "trader": "water",
 		"buy": ["recycled_water", "siphoned_water"], "take": "bag",

@@ -111,6 +111,21 @@ const DEFS := {
 		"closed": "Stoves are off. Curfew! Fresh batch at first shift.",
 	},
 	# Batteries and bits, next to the sleep pods (ArataDenki).
+	"tailor": {
+		"title": "Kasuga the Tailor",
+		"kicker": "Second-hand, and better for it",
+		"keeper": "Orie Kasuga",
+		"stock": {"patched_trousers": 3, "stained_sweater": 2, "work_gloves": 3, "straw_hat": 3, "quilted_jacket": 1},
+		"markup": 1.15,
+		"buys": ["clothes"],
+		"rate": 0.55,
+		"greeting": "It's all been somebody's. I've got most of the somebody out.",
+		"bought": ["Wear it in. It's shy.", "Cold wash. If you find any water.", "That'll see you out. I mean that nicely."],
+		"sold": ["There's a good yard of cloth in that.", "I'll boil it first.", "I sewed this. I remember the elbow."],
+		"refuse": "I can't thread a needle through that, dear. Clothes.",
+		"broke": "Not on tick. You've seen what happens.",
+		"closed": "Shutter's down. I'm still in here. It's just that I'm shut.",
+	},
 	"electrics": {
 		"title": "Arata Denki",
 		"kicker": "Parts, cells and repairs",

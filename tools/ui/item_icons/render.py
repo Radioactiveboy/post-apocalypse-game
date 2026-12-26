@@ -30,6 +30,7 @@ sys.path.insert(0, HERE)
 import armour  # noqa: E402
 import den  # noqa: E402
 import electrics  # noqa: E402
+import tailor  # noqa: E402
 import water_shop  # noqa: E402
 import flashlight  # noqa: E402
 import food  # noqa: E402
@@ -1989,6 +1990,7 @@ BUILDERS.update(den.builders(sys.modules[__name__]))
 
 # Work clothes that stop a blow.
 BUILDERS.update(armour.builders(sys.modules[__name__]))
+BUILDERS.update(tailor.builders(sys.modules[__name__]))
 
 # Out of the walls of Deep Shaft 7.
 BUILDERS.update(ores.builders(sys.modules[__name__]))

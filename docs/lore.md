@@ -252,6 +252,12 @@ month: right now, the Kronos Kings.
 - Not every unit on the concourse is just shuttered. Some are boarded up,
   one or two are burnt out, Dagbore has caged and repossessed others, and a
   few have someone selling scraps off a table under a torn awning.
+- One of the caged ones, on the west side, still has its tailor in it.
+  Dagbore repossessed 仕立屋, **Kasuga Tailor**, over 160 Kin, with "shop,
+  fittings, stock and contents" on the notice. **Orie Kasuga** counts as
+  contents. She went on working, and passes clothes out through a gap she cut
+  in the bars. The debt can be paid at the padlock in bits, or the padlock can
+  be picked, which Dagbore minds and the Heights don't *(placeholder)*.
 - The Kings keep a lookout in the service alley just west of the gate hall,
   under a red lamp and their name sprayed on the wall.
 - On the first-floor gallery, across the atrium from the east stair, the
