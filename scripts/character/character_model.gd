@@ -19,6 +19,12 @@ const LAND_NAMES: Array[String] = ["jump_land", "land", "landing"]
 const ACTION_NAMES := {
 	"punch_jab": ["punch_jab", "jab"],
 	"punch_cross": ["punch_cross", "cross", "punch"],
+	"punch_hook": ["punch_hook"],
+	"punch_haymaker": ["punch_haymaker"],
+	"punch_uppercut": ["punch_uppercut"],
+	"punch_body": ["punch_body"],
+	"punch_body_cross": ["punch_body_cross"],
+	"kick_front": ["kick_front"],
 	"hit": ["hit", "hit_chest", "hit_reaction"],
 	"death": ["death", "death01", "dying"],
 }
@@ -150,9 +156,13 @@ var _finishing := {}
 ## Down low: locomotion uses the crouched clips. Needs `can_crouch`.
 var crouched := false
 var _crouch := 0.0
+## On guard: fists up, side-on, moving in guard steps. Needs enable_guard().
+var fighting := false
+var _guard: GuardStance
 ## Ways of standing and stepping added with add_stance().
 var _stances: Array[LocoStance] = []
-## The node locomotion comes out of, into the first input of "top".
+## The node locomotion comes out of, into the first input of "top". A stance
+## blended over all of it takes this one in and puts its own here.
 var _loco_out := "move"
 
 
@@ -200,6 +210,8 @@ func update_locomotion(horizontal_speed: float, on_floor: bool, run_speed: float
 		return
 	_on_floor = on_floor
 	_drive_crouch(horizontal_speed)
+	if _guard:
+		_guard.drive(horizontal_speed, get_physics_process_delta_time())
 	_drive_stances()
 	if (ACTION_NAMES.has(_current) or _finishing.has(_current)) and not is_action_done():
 		return  # Let a punch (or other one-shot) finish.
@@ -301,6 +313,14 @@ func _drive_turn(speed: float, delta: float) -> void:
 		_tree.set("parameters/turn_speed/scale", clampf(absf(_turn_speed) / float(TURN_CLIP_SPEEDS[way]), MIN_PLAYBACK, MAX_PLAYBACK))
 
 
+## Gives the character a fighting stance (see `fighting` and GuardStance), any
+## time after the model's up. False if it hasn't the clips (player_combat.glb).
+func enable_guard() -> bool:
+	if _guard == null and _tree != null:
+		_guard = GuardStance.build(self)
+	return _guard != null
+
+
 ## True while the crouched stance is what's playing, not an action over it.
 func shows_crouch() -> bool:
 	return can_crouch and crouched and _current == LOCO
@@ -319,6 +339,11 @@ func add_stance(stance: LocoStance) -> bool:
 		_stances.append(stance)
 	_tree_root.connect_node("top", 0, _loco_out)
 	return out != ""
+
+
+## True while one of the ways of standing from add_stance() is wanted.
+func in_stance() -> bool:
+	return _stances.any(func(stance: LocoStance) -> bool: return stance.goal > 0.0)
 
 
 func _drive_stances() -> void:
@@ -349,7 +374,7 @@ func _pick_state(horizontal_speed: float, on_floor: bool, _run_speed: float, ver
 			return "jump"
 		return "air" if _clips.has("air") else _current
 	# Going into a crouch, or behind a gun, cuts a landing short.
-	var landing := horizontal_speed < LAND_MAX_SPEED and not _stances.any(func(stance: LocoStance) -> bool: return stance.goal > 0.0)
+	var landing := horizontal_speed < LAND_MAX_SPEED and not in_stance()
 	if _current in ["jump", "air"] and landing and _clips.has("land"):
 		return "land"
 	if _current == "land" and landing and not clip_done:

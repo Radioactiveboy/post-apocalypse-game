@@ -6,7 +6,8 @@ extends SceneTree
 ##     godot --headless --fixed-fps 60 --path . --script res://tools/character/motion_stage.gd
 ##
 ## prints how far planted feet slide in each part. To film it instead, leave out --headless
-## and add --write-movie course.avi. "only=walk,back" picks parts.
+## and add --write-movie course.avi. "only=walk,back" picks parts. "guard" does
+## a course of their own with the fists up (GuardStance).
 
 ## Name, seconds, speed (m/s), way of travel and way of facing: "ahead" the
 ## same, "circle" round the middle facing it, or degrees off the facing.
@@ -23,10 +24,22 @@ const PARTS: Array[Array] = [
 	["sprint", 2.0, 6.5, 0.0],
 	["pull_up", 1.5, 0.0, 0.0],
 ]
+const GUARD_PARTS: Array[Array] = [
+	["stand", 2.0, 0.0, 0.0],
+	["edge_in", 2.0, 0.65, 0.0],
+	["advance", 2.0, 2.1, 0.0],
+	["rush", 1.5, 2.9, 0.0],
+	["edge_back", 2.0, 0.65, 180.0],
+	["retreat", 2.0, 2.2, 180.0],
+	["circle_left", 3.0, 1.3, 90.0],
+	["circle_right", 3.0, 1.3, -90.0],
+	["turn", 2.4, 0.0, "spin"],
+]
 ## A foot may be carrying them with its ball this low (m).
 const LOW := 0.03
 
 var _only: PackedStringArray = []
+var _on_guard := false
 var _body: CharacterBody3D
 var _model: CharacterModel
 var _camera: Camera3D
@@ -38,6 +51,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("only="):
 			_only = arg.trim_prefix("only=").split(",")
+		elif arg == "guard":
+			_on_guard = true
 	_run.call_deferred()
 
 
@@ -46,7 +61,7 @@ func _run() -> void:
 	for i in 10:
 		await physics_frame
 	var facing := Vector3.FORWARD
-	for part in PARTS:
+	for part in GUARD_PARTS if _on_guard else PARTS:
 		if not _only.is_empty() and not String(part[0]) in _only:
 			continue
 		_label.text = String(part[0]).replace("_", " ")
@@ -151,7 +166,11 @@ func _build() -> void:
 	_body.add_child(capsule)
 	_model = CharacterModel.new()
 	_model.model_path = "res://assets/characters/player.glb"
+	_model.extra_clips_path = "res://assets/characters/player_combat.glb"
 	_body.add_child(_model)
+	if _on_guard:
+		_model.enable_guard()
+		_model.fighting = true
 	stage.add_child(_body)
 	for side: String in ["l", "r"]:
 		var ball := BoneAttachment3D.new()
