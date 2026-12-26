@@ -13,6 +13,8 @@ extends RefCounted
 ## see SurvivalStats.add_boost(), which also has "overdose" and "after".
 ## "protect" is the share of each kind of damage it takes off when worn, and
 ## "bulk" how much more stamina running in it takes: see Armour.
+## "hides" is a mask nobody knows you in (Disguise), and "filter" how well it
+## cleans bad air, 0 to 1 (BadAir).
 ## "narcotic" keeps respectable shops from buying it (Traders). "effect" says what that does in a tooltip.
 ## "foul" is the chance, 0 to 1, that it turns your stomach
 ## (SurvivalStats.upset_stomach()).
@@ -40,6 +42,13 @@ const DEFS := {
 	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "value": 3, "stack": 1, "equip": "legs", "protect": {"blunt": 0.03, "blade": 0.02, "bite": 0.08}, "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
 	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "value": 6, "stack": 1, "equip": "back", "protect": {"blunt": 0.07, "blade": 0.1, "bullet": 0.04}, "bulk": 0.04, "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
 	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "value": 6, "stack": 1, "equip": "feet", "protect": {"blunt": 0.03, "blade": 0.02, "bite": 0.18}, "bulk": 0.02, "short": "Boots", "description": "Heavy, studded, still warm inside."},
+	# Isamu Kure's masks (MenYa): what they hide is Disguise's, and what they
+	# filter is BadAir's.
+	"blank_mask": {"name": "Blank mask", "color": Color(0.88, 0.85, 0.76), "weight": 0.3, "value": 14, "stack": 1, "equip": "face", "hides": true, "protect": {"blunt": 0.02}, "short": "Blank", "description": "White lacquer over cypress, with nobody on it. Broken once and mended with gold. People look at it and remember nothing."},
+	"fox_mask": {"name": "Fox mask", "color": Color(0.9, 0.86, 0.78), "weight": 0.5, "value": 28, "stack": 1, "equip": "face", "hides": true, "filter": 0.6, "protect": {"blunt": 0.03}, "short": "Fox", "description": "A white fox with red whiskers, smiling. Two filter cans under the jaw, and a mesh behind the teeth."},
+	"old_man_mask": {"name": "Old man mask", "color": Color(0.8, 0.72, 0.56), "weight": 0.7, "value": 36, "stack": 1, "equip": "face", "hides": true, "filter": 1.0, "protect": {"blunt": 0.03}, "short": "Okina", "description": "An old man laughing, tied at the jaw. The beard's real, Kure won't say whose. Behind it is the best filter he makes."},
+	"demon_mask": {"name": "Demon mask", "color": Color(0.62, 0.08, 0.05), "weight": 1.0, "value": 44, "stack": 1, "equip": "face", "hides": true, "filter": 0.4, "protect": {"blunt": 0.06, "blade": 0.08, "bullet": 0.02}, "bulk": 0.02, "short": "Demon", "description": "Red lacquer over steel plate, brass teeth, two good horns. It was made to be hit."},
+	"fool_mask": {"name": "Fool's mask", "color": Color(0.85, 0.74, 0.6), "weight": 0.4, "value": 20, "stack": 1, "equip": "face", "hides": true, "filter": 0.8, "protect": {"blunt": 0.02}, "short": "Fool", "description": "A man whistling through a crooked spout, with a spotted cloth round his head. Kure's own, from before he sold them. You breathe through the whistle."},
 	# Work clothes that happen to stop things: off Grue's shelf, or off
 	# somebody's back.
 	"miners_helmet": {"name": "Miner's helmet", "color": Color(0.72, 0.47, 0.1), "weight": 0.9, "value": 20, "stack": 1, "equip": "head", "protect": {"blunt": 0.12, "blade": 0.08, "bullet": 0.03}, "bulk": 0.02, "short": "Helmet", "description": "A Dagbore pit helmet in chipped yellow, a dent in the crown the shape of a good day. The lamp's been sold. The dent came free."},
@@ -200,6 +209,10 @@ static func describe(id: String) -> String:
 		lines.append(Guns.fits(id))
 	elif def.has("equip"):
 		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
+	if def.get("hides", false):
+		lines.append("Hides your face: rob someone and they'll only know the mask")
+	if def.has("filter"):
+		lines.append("Filter %d%%: work is easier in sewers, shafts and foundries" % roundi(float(def["filter"]) * 100.0))
 	if Armour.describe(id) != "":
 		lines.append("Protects: %s" % Armour.describe(id))
 	if Armour.bulk_of_item(id) > 0.0:

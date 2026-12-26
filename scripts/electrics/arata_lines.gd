@@ -8,7 +8,9 @@ extends RefCounted
 const CONVERSATIONS := {
 	"electrician": {
 		"openings": [
+			{"if": "electrics_that_mask", "next": "that_mask"},
 			{"if": "electrics_barred", "next": "barred"},
+			{"if": "electrics_masked", "unless": "electrics_masked_told", "next": "masked"},
 			{"if": "electrics_robbed", "unless": "electrics_told", "next": "burgled"},
 			{"if": "electrics_forced", "unless": "electrics_told", "next": "forced"},
 		],
@@ -94,6 +96,16 @@ const CONVERSATIONS := {
 		},
 
 		# Afterwards.
+		# Whoever it was had a mask on (Disguise).
+		"that_mask": {
+			"text": "That mask. The {electrics_mask}. I've had it in front of my eyes every night since. You didn't even change it? Seventy Kin, whoever you are under there.",
+			"choices_from": "barred",
+		},
+		"masked": {
+			"text": "I was robbed. By a mask! A {electrics_mask}. I told the Kings, look for a {electrics_mask}. They said, which one? The hive is full of them. So. If you see it, don't sell it anything.",
+			"set": "electrics_masked_told",
+			"choices_from": "menu",
+		},
 		"barred": {
 			"text": "You. No. I know that face, and I know what it did. Seventy Kin for the damage, on the counter, or you can buy your cells from the Tree.",
 			"choices": [

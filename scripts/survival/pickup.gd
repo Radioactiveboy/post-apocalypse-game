@@ -45,6 +45,8 @@ func prompt() -> String:
 static func build_visual(item_id: String) -> Node3D:
 	if item_id == "straw_hat":
 		return GearVisuals.make_straw_hat()
+	if MaskKit.is_mask(item_id):
+		return MaskKit.make_pickup(item_id)
 	if item_id == "miners_helmet":
 		return GearVisuals.make_miners_helmet()
 	if (Weapons.is_weapon(item_id) or Guns.is_gun(item_id)) and Weapons.mesh(item_id):

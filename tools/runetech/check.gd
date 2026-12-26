@@ -155,7 +155,7 @@ func _check_shots() -> void:
 	await _seconds(6.0)
 	_check(_shop.to_local(_player.global_position).z < 0.0 and not _player.stats.dead and not _player.input_locked, "again, and you wake up on the concourse")
 	var openings: Array = DialogueLibrary.get_conversation("rune_clerk")["openings"]
-	_check(openings[0]["if"] == "runetech_barred" and _shop.scanner.barred, "Thole won't serve you")
+	_check(openings.any(func(o: Dictionary) -> bool: return o["if"] is String and o["if"] == "runetech_barred" and o["next"] == "barred") and _shop.scanner.barred, "Thole won't serve you")
 	_shop.dialogue_action("runetech_reinstate", _player)
 	_check(not DialogueState.has_flag("runetech_barred") and not _shop.scanner.barred, "till you've paid")
 

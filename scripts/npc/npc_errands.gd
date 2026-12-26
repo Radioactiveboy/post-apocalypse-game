@@ -4,7 +4,7 @@ extends RefCounted
 ## when, NpcRoutine does the walking): a bowl of noodles at Ozzo's, selling
 ## what they've found or buying odds and ends at Grue's, something from the
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
-## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu, a drawer at Crake's Sleep Pods.
+## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu, a mask at Men-ya, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -61,6 +61,11 @@ const DEFS := {
 		"task": "buns_counter", "place": "buns", "keeper": "fukuda", "trader": "buns",
 		"buy": ["steamed_bun", "steamed_bun", "rice_ball", "grilled_skewer", "barley_tea"], "take": "bag",
 		"ask": ["Two buns. Lucky ones.", "What's the surprise today?", "One of those. No, the fat one.", "Rice ball, Haru. I'm late for shift."],
+	},
+	"buy_mask": {
+		"task": "mask_counter", "place": "masks", "keeper": "kure", "trader": "masks",
+		"buy": ["blank_mask", "fox_mask"], "take": "bag",
+		"ask": ["It's for a party. There isn't a party.", "New filter in the old one, please. It whistles.", "Has that one always been there?", "Something my landlord won't know me in."],
 	},
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",

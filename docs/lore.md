@@ -245,6 +245,13 @@ month: right now, the Kronos Kings.
   Its goods are named after runes because a focus group felt safer. Magnus
   Thole is the Branch Associate, and has been at three others that didn't have
   glass *(placeholder)*.
+- On the east side, between the old ration depot and the augmetics shop, is
+  **Men-ya** ("mask shop"). Isamu Kure carves foxes, demons and old men, with
+  filters behind the teeth, for people who work in bad air and people who'd
+  rather not be known. He can't remember a face, and never could, so he made
+  some that stay put *(placeholder)*. There are fifty-five on his back wall.
+  Whenever somebody leaves and comes back, one of them has changed. He says he
+  doesn't do it *(placeholder)*.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Water

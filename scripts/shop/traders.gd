@@ -126,6 +126,22 @@ const DEFS := {
 		"broke": "No Kin, no current. Even the Tree has to be plugged in.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
 	},
+	# Masks, and the filters behind their teeth, on the east side (MenYa).
+	"masks": {
+		"title": "Men-ya",
+		"kicker": "Masks, carved and filtered",
+		"keeper": "Isamu Kure",
+		"stock": {"blank_mask": 4, "fox_mask": 3, "old_man_mask": 2, "demon_mask": 2},
+		"markup": 1.2,
+		"buys": ["blank_mask", "fox_mask", "old_man_mask", "demon_mask", "kings_rag"],
+		"rate": 0.5,
+		"greeting": "Pick whoever you like. I'll believe you.",
+		"bought": ["It suits you. I think. I'd have to take your word for it.", "Tie it above the ears. Now, have we met?", "Good. That one was getting restless."],
+		"sold": ["Welcome home, you.", "Ah, I know this one. It's the people I can't do.", "Somebody's been crying in this. I'll air it."],
+		"refuse": "That hasn't got a face. I only know what to do with faces.",
+		"broke": "No Kin? Then you'll have to go out as yourself. I'm sorry.",
+		"closed": "Shut for curfew. They need the dark to settle.",
+	},
 	# Cheap guns behind thick glass, on the west concourse (RuneTech).
 	"runetech": {
 		"title": "RuneTech",

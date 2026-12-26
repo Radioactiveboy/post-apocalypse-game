@@ -556,6 +556,43 @@ knows you did it he never serves you again.
 
     godot --headless --path . --script res://tools/food/check.gd      # or with shots=, see the script
 
+## Men-ya
+
+面屋, the mask maker's on the east side, where FILTER MASKS was
+(`scripts/masks/men_ya.gd`, `MenYa`): a dark, narrow shop with a wall of masks
+looking at the door. Isamu Kure sells four and gives one away (`Traders`,
+"masks"). He can't tell faces apart, so he's always meeting you for the first
+time, unless you're wearing a mask. His lines are in `mask_lines.gd`. He shuts
+at curfew.
+
+They go in the Face slot:
+
+| Mask | Hides you | Filter | Also |
+| --- | --- | --- | --- |
+| Blank | yes | none | the cheapest |
+| Fox | yes | 60% | |
+| Old man | yes | 100% | |
+| Demon | yes | 40% | turns fists and blades a little |
+| Fool | yes | 80% | not for sale |
+
+- **Hiding** (`Disguise`): rob Arata, Fukuda, Shimizu or RuneTech in a mask and
+  they don't know it was you, so you aren't barred and nobody thinks less of
+  you. It's still on your karma. They remember the mask: talk to them in the
+  same one and they know. If they'd barred you before, a mask doesn't help. A
+  shop's "he knows it was you" function should ask `Disguise.fooled()` first.
+- **Filters** (`BadAir`): in the sewers, Shaft 7 and Foundry 9 a filter makes
+  work cost up to 25% less stamina, and it comes back up to 60% faster. Without
+  one nothing's worse than it was.
+- **The wall** (`MaskWall`): each time you leave and come back, one mask is
+  upside down, looking aside, weeping, repainted or gone. Look closely at the
+  right one on three visits and Kure has something for you.
+
+The masks are carved and painted by `tools/masks/sculpt.py`, their icons by
+`tools/masks/icons.gd`, and the shop's sign fonts are cut by
+`tools/masks/fonts.py`.
+
+    godot --headless --path . --script res://tools/masks/check.gd      # or with shots=, see the script
+
 ## The Midnight
 
 真夜中, a squat in the old free clinic behind Arata Denki, across the service

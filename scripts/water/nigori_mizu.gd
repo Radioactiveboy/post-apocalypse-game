@@ -211,7 +211,7 @@ func _stick_up(player: Node) -> void:
 
 ## He knows it was you. `robbed`: and it was more than talk.
 func bar(player: Node, robbed: bool) -> void:
-	if DialogueState.has_flag("water_barred"):
+	if DialogueState.has_flag("water_barred") or Disguise.fooled("water", player):
 		return
 	DialogueState.set_flag("water_barred")
 	(player.get("relations") as Relations).change("heights_dwellers", STANDING if robbed else STANDING / 3)
