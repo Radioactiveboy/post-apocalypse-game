@@ -556,6 +556,35 @@ knows you did it he never serves you again.
 
     godot --headless --path . --script res://tools/food/check.gd      # or with shots=, see the script
 
+## Unclaimed Effects
+
+無縁品, Dagbore's office for what dead hands had on them, next to Fuku-Man
+(`scripts/unclaimed/unclaimed_office.gd`, `UnclaimedOffice`). Nobody minds it
+and it never shuts, so it's open after curfew. Six dispensers
+(`UnclaimedDispenser`), one to a site, sell sealed tins at one Kin each. A tin
+holds one of six things that belonged to somebody who died there, or only
+something Dagbore issued.
+
+- What you find goes on the memorial rack at the back (`UnclaimedRack`), not in
+  your backpack. Look at the rack to go through it all (`UnclaimedBook`).
+- Nothing turns up twice, and the hidden things tend to turn up last. Finding
+  all of somebody's things closes their file: you learn what happened, a candle
+  is lit on their shelf and Dagbore pays 10 Kin. All six pay another 50.
+- The hopper by the rack takes five pieces of issue for something of somebody's.
+
+The dead, their things and the odds are in `unclaimed_files.gd`, the models are
+built in code in `unclaimed_things.gd`, and what you've found is in
+`UnclaimedLedger`. `tools/unclaimed/portraits.gd` photographs the dead from the
+game's own character models, `tools/unclaimed/print.py` ages them and prints the
+papers, photographs and lettering, `tools/unclaimed/thumbs.gd` photographs the
+things for the menus and `tools/audio/unclaimed_sounds.py` renders the sounds.
+Its lettering is Yuji Boku and Saira Stencil One (SIL Open Font License) and
+Special Elite (Apache
+License); see `assets/fonts/OFL-YujiBoku.txt`, `OFL-SairaStencilOne.txt` and
+`LICENSE-SpecialElite.txt`.
+
+    godot --headless --path . --script res://tools/unclaimed/check.gd      # or with shots=, see the script
+
 ## The Midnight
 
 真夜中, a squat in the old free clinic behind Arata Denki, across the service

@@ -66,6 +66,10 @@ const DEFS := {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
 		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],
 	},
+	"look_for_name": {
+		"task": "unclaimed",
+		"ask": ["They said ninety days. It's only been eighty.", "He had a watch. It might be in one of these.", "It's not alphabetical. It's not anything.", "Third time I've been through this row.", "Just the boots. I'd settle for the boots."],
+	},
 	"pod": {
 		"task": "pod_desk", "keeper": "crake", "bed": true,
 		"ask": ["One sleep. Somewhere near the bottom.", "Same drawer as last night, if it's going.", "Ten Kin. Count it.", "Just wake me for first shift."],
