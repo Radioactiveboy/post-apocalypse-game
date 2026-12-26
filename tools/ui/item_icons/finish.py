@@ -26,7 +26,8 @@ ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", 
          "kings_rag", "stained_sweater", "knuckle_wraps", "patched_trousers", "scrap_pauldron", "hobnail_boots",
          "miners_helmet", "quilted_jacket", "work_gloves", "plated_trousers",
          "shiv", "lead_pipe", "meat_cleaver", "pipe_wrench", "nail_bat", "scaffold_pole",
-         "rune_pistol", "rune_smg", "rune_shotgun", "pistol_rounds", "shotgun_shells", "rune_baton", "padded_vest", "plate_vest", "ballistic_helmet"]
+         "rune_pistol", "rune_smg", "rune_shotgun", "pistol_rounds", "shotgun_shells", "rune_baton", "padded_vest", "plate_vest", "ballistic_helmet",
+         "dag_bento", "mystery_rice", "overtime_can"]
 NAMES = {
     "glim": "Glim",
     "canned_food": "Canned beans",
@@ -98,6 +99,9 @@ NAMES = {
     "padded_vest": "Padded vest",
     "plate_vest": "Plate vest",
     "ballistic_helmet": "Ballistic helmet",
+    "dag_bento": "Dag-Bento",
+    "mystery_rice": "Mystery rice ball",
+    "overtime_can": "Overtime",
 }
 SIZE = 256
 
