@@ -192,7 +192,8 @@ class Take:
 		least `turning` degrees a second (+ to its left). These takes are
 		walked in curves, so the curve is straightened out. `speed` picks
 		strides close to that many leg lengths a second. `arms` is the side
-		whose arm swing both arms should have (Clip.match_arms)."""
+		whose arm swing both arms should have (Clip.match_arms). `upright`
+		below 1 keeps that much less of the back straightened (a stoop)."""
 		face, hips = self._facing(), self.pos["Hips"]
 		c, s = np.cos(-face), np.sin(-face)
 		def local(v):
@@ -270,7 +271,7 @@ class Take:
 				best = (float(cost[i]), a, b0 + i)
 		return best
 
-	def cycle(self, shortest=0.8, longest=1.5, start=0.3, end=None):
+	def cycle(self, shortest=0.8, longest=1.5, start=0.3, end=None, upright=1.0):
 		"""The stride of a walk or run that repeats best, as a Clip that stays
 		in place. `clip.speed` is the ground speed it was walked at."""
 		cost, a, b = self._best(shortest, longest, start, end, travel=0.9)
@@ -284,27 +285,28 @@ class Take:
 			a, b = first, first + (b - a)
 		elif first - (b - a) >= 0:
 			a, b = first - (b - a), first
-		clip = Clip(self, a, b, heading=math.atan2(travel[0], -travel[1]))
+		clip = Clip(self, a, b, heading=math.atan2(travel[0], -travel[1]), upright=upright)
 		clip.speed = float(np.linalg.norm(travel)) / self.leg / ((b - a) / FPS)
 		clip.remove_travel()
 		clip.direction = math.degrees(math.atan2(clip.travel[0], -clip.travel[1]))
 		print("CYCLE %s frames %d-%d (%.2fs) cost %.3f" % (self.path.split("/")[-1], a, b, (b - a) / FPS, cost))
 		return clip
 
-	def window(self, shortest=5.0, longest=10.0, start=0.5, end=None):
-		"""The stretch of a standing take that ends closest to how it began."""
+	def window(self, shortest=5.0, longest=10.0, start=0.5, end=None, stand=None, upright=1.0):
+		"""The stretch of a standing take that ends closest to how it began.
+		`stand` is for one that isn't spent upright (see Clip)."""
 		cost, a, b = self._best(shortest, longest, start, end)
 		fwd = np.array([Quaternion(q) @ Vector((0, -1, 0)) for q in self.rot["Hips"][a:b + 1]]).mean(0)
-		clip = Clip(self, a, b, heading=math.atan2(fwd[0], -fwd[1]))
+		clip = Clip(self, a, b, heading=math.atan2(fwd[0], -fwd[1]), upright=upright, stand=stand)
 		clip.centre()
 		print("WINDOW %s frames %d-%d (%.2fs) cost %.3f" % (self.path.split("/")[-1], a, b, (b - a) / FPS, cost))
 		return clip
 
-	def span(self, start, end):
+	def span(self, start, end, stand=None, upright=1.0):
 		"""Seconds start..end as they are, for one-shot clips."""
 		a, b = int(start * FPS), min(self.frames - 1, int(end * FPS))
 		fwd = np.array([Quaternion(q) @ Vector((0, -1, 0)) for q in self.rot["Hips"][a:b + 1]]).mean(0)
-		clip = Clip(self, a, b, heading=math.atan2(fwd[0], -fwd[1]), loop=False)
+		clip = Clip(self, a, b, heading=math.atan2(fwd[0], -fwd[1]), loop=False, upright=upright, stand=stand)
 		clip.centre()
 		return clip
 
@@ -316,14 +318,16 @@ class Clip:
 	The T-pose CMU added to each take has every joint at zero, which is not
 	how the actor really stood, so a torso copied from it slouches. `upright`
 	takes out that much of the torso's average tilt over the clip, leaving
-	the movement around it."""
+	the movement around it. Somebody bent over, crouched or sitting has a tilt
+	that belongs there: for them `stand` gives seconds (from, to) of the same
+	take where the actor stands straight, and what's wrong is measured there."""
 	TORSO = ("Hips", "LowerBack", "Spine", "Spine1", "Neck", "Neck1", "Head")
 
 	LEGS = ("LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg")
 	# Degrees the hips sit ahead of the ankles, on average, once calibrated.
 	LEG_LEAN = 1.5
 
-	def __init__(self, take, a, b, heading, loop=True, upright=1.0, spin=0.0):
+	def __init__(self, take, a, b, heading, loop=True, upright=1.0, spin=0.0, stand=None):
 		self.take = take
 		self.speed = 0.0
 		# Way of travel in degrees (0 ahead, 90 to the left).
@@ -339,11 +343,15 @@ class Clip:
 		legs = _power(Quaternion((1, 0, 0), math.radians(self.LEG_LEAN) - math.atan2(-rise[1], rise[2])), upright)
 		print("  legs leaned %.1f deg in the take" % math.degrees(math.atan2(-rise[1], rise[2])))
 		self.rot = {}
+		fixes = self._standing_fixes(take, stand, upright) if stand else {}
 		for j, q in take.rot.items():
 			qs = [turn @ Quaternion((0, 0, 1), -spin * (i - (n - 1) / 2)) @ Quaternion(v) for i, v in enumerate(q[a:b + 1])]
-			if j in self.LEGS and upright:
+			if stand:
+				if j in fixes:
+					qs = [v @ fixes[j] for v in qs]
+			elif j in self.LEGS and upright:
 				qs = [legs @ v for v in qs]
-			if j in self.TORSO and upright:
+			if j in self.TORSO and upright and not stand:
 				undo = take.tpose_rot[j].inverted().to_quaternion()
 				up = Vector()
 				for v in qs:
@@ -364,6 +372,27 @@ class Clip:
 		self.tpose_hips_z = take.tpose_pos["Hips"].z
 		self.travel = self.hips[-1] - self.hips[0]
 		self._close_hips()
+
+	def _standing_fixes(self, take, stand, upright):
+		"""For each joint of the back and legs, the turn (in its own axes) that
+		sets the actor straight between `stand` seconds of the take."""
+		a, b = int(stand[0] * FPS), min(take.frames - 1, int(stand[1] * FPS))
+		fwd = np.array([Quaternion(q) @ Vector((0, -1, 0)) for q in take.rot["Hips"][a:b + 1]]).mean(0)
+		turn = Quaternion((0, 0, 1), -math.atan2(fwd[0], -fwd[1]))
+		rise = (take.pos["Hips"][a:b + 1] - 0.5 * (take.pos["LeftFoot"][a:b + 1] + take.pos["RightFoot"][a:b + 1])).mean(0) @ np.array(turn.to_matrix()).T
+		legs = _power(Quaternion((1, 0, 0), math.radians(self.LEG_LEAN) - math.atan2(-rise[1], rise[2])), upright)
+		fixes = {}
+		for j in self.TORSO + self.LEGS:
+			if j not in take.rot:
+				continue
+			mean = take.rot[j][a:b + 1].mean(0)
+			own = turn @ Quaternion(mean / np.linalg.norm(mean))
+			fix = legs
+			if j in self.TORSO:
+				up = own @ take.tpose_rot[j].inverted().to_quaternion() @ Vector((0, 0, 1))
+				fix = _power(Vector((0, 0, 1)).rotation_difference(up), -upright)
+			fixes[j] = own.inverted() @ fix @ own
+		return fixes
 
 	def _close_hips(self):
 		if self.loop:
