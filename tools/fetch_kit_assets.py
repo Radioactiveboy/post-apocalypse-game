@@ -83,6 +83,20 @@ MODELS = [
 	"wicker_basket_01",
 	"WetFloorSign_01",
 	"wall_clock",
+	# The Residents' Association (scripts/residents/).
+	"vintage_electric_kettle",
+	"desk_lamp_arm_01",
+	"binder_notebook",
+	"chinese_tea_table",
+	"painted_wooden_cabinet",
+	"painted_wooden_bench",
+	"korean_fire_extinguisher_01",
+	"hanging_picture_frame_01",
+	"potted_plant_04",
+	"folding_wooden_stool",
+	"modified_thermos",
+	"wooden_bookshelf_worn",
+	"Megaphone_01",
 ]
 
 # Every furniture piece above uses 512 px maps too: rooms are small and the

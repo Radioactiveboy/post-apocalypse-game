@@ -34,7 +34,7 @@ const PARTS := {
 }
 const PRINT_DIR := "res://assets/characters/prints/"
 ## Gear that covers the head; the hair is hidden under it.
-const HIDES_HAIR: Array[String] = ["beanie", "cap", "hood_wrap"]
+const HIDES_HAIR: Array[String] = ["beanie", "cap", "hood_wrap", "hair_bun"]
 
 
 ## Applies `look` to a CharacterModel whose model has loaded.

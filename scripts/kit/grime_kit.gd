@@ -27,6 +27,11 @@ const MODEL_IDS: Array[String] = [
 	"hanging_industrial_lamp", "industrial_wall_lamp", "portable_searchlight",
 	"worn_metal_rack", "metal_tool_chest", "drawer_cabinet", "standing_chalkboard_01",
 	"street_rat", "portable_generator", "ceiling_fan", "tool_cart",
+	# The Residents' Association.
+	"vintage_electric_kettle", "desk_lamp_arm_01", "binder_notebook", "chinese_tea_table",
+	"painted_wooden_cabinet", "painted_wooden_bench", "korean_fire_extinguisher_01",
+	"hanging_picture_frame_01", "potted_plant_04", "folding_wooden_stool", "modified_thermos",
+	"wooden_bookshelf_worn", "Megaphone_01",
 ]
 
 ## Scans that hold more than one version side by side. model() keeps the

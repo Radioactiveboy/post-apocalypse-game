@@ -68,7 +68,6 @@ const SHOP_SIGNS: Array = [
 ]
 ## Units that can be opened, by side and slot, with what's left inside.
 const OPEN_SHOPS := {
-	Vector2i(0, 1): {"interior": "counter", "stash": {"canned_food": 1, "water": 1}},
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
 	Vector2i(1, 5): {"interior": "counter", "stash": {}},
 	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
@@ -281,6 +280,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			guns.position = Vector3(RuneTech.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(guns)
 			continue
+		if Residents.takes_slot(side, slot):
+			var residents := Residents.new()
+			residents.name = "Residents"
+			residents.position = Vector3(Residents.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(residents)
+			continue
 		if NigoriMizu.takes_slot(side, slot):
 			var water := NigoriMizu.new()
 			water.name = "NigoriMizu"
@@ -427,7 +432,7 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 	MegablockKit.cable_run(root, Vector3(4.0, CEILING - 0.3, 28.0), Vector3(30.0, CEILING - 0.2, 27.0), 1.1, 2)
 	# Vents over the shop row, one blowing steam.
 	# (Not through the Morami crest.)
-	if not MoramiPharmacy.keeps_clear(side, -16.0):
+	if not MoramiPharmacy.keeps_clear(side, -16.0) and not Residents.covers(side, -16.0):
 		MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT), 180.0, true, 1.4)
 	if not RuneTech.covers(side, 20.0):
 		MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT), 180.0, false, 1.2)
@@ -460,6 +465,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 			continue
 		# Nor where RuneTech's guard stands.
 		if RuneTech.covers(side, spot.x):
+			continue
+		# Nor on the Residents' Association's step.
+		if Residents.covers(side, spot.x):
 			continue
 		# Morami has its front swept.
 		if MoramiPharmacy.keeps_clear(side, spot.x, 1.2):
@@ -499,7 +507,7 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var tall := kind == "leak" or kind == "rust_streak"
 		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
-		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0):
+		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0) or Residents.covers(side, px, 1.0):
 			continue
 		if tall:
 			# The Boozer's sign is up there, or Arata's, or Fukuda's.
@@ -529,7 +537,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or Residents.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -568,7 +576,7 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
-		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5):
+		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or Residents.covers(side, px, 0.5):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)

@@ -243,7 +243,7 @@ static func sell_price(trader: String, id: String) -> int:
 	if not buys(trader, id):
 		return 0
 	var rate: float = DEFS.get(trader, {}).get("rate", 0.5)
-	return maxi(1, floori(Items.value(id) * rate))
+	return maxi(1, floori(Items.value(id) * rate * ResidentsPermits.trade_bonus(trader)))
 
 
 static func buys(trader: String, id: String) -> bool:

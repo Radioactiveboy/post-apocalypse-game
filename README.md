@@ -530,6 +530,34 @@ Its sounds are rendered by `tools/audio/water_sounds.py`, and its signs, graffit
 and mould are painted by `tools/water/grime.py`, stroke by stroke rather than in
 a font.
 
+## The Residents' Association
+
+町内会, the block's permit office, on the side with the gate hall
+(`scripts/residents/residents.gd`, `Residents`). Kiku Hanada runs it from
+window 1 until curfew, and the Kings ignore all of it. What she and her one
+regular say is in `residents_lines.gd`.
+
+- **Odd jobs** (`ResidentsErrands`): go on the register, then take a slip off
+  the board. There are six kinds (notices, meters, rubbish, post, a fuse, and
+  fetching something for the office), five slips up at a time, and fresh ones
+  every day. A slip on the HUD counts what's left, a green marker shows the
+  nearest place, and Hanada pays a little Kin and Dweller standing. One at a
+  time. The notices you put up are gone by morning.
+- **Permits** (`ResidentsPermits`) are pages in one permit book. A trader's
+  permit gets you a fifth more for what you sell in the ground floor's shops. A
+  curfew pass does nothing. A toll exemption gives you something to say to the
+  Kings on the stair. The lift plant permit is for the lift quest: set
+  `lift_permit_wanted` and she'll offer it, and `permit_lift_works` says it's
+  been granted, with a key.
+- There's a complaints book, a ticket machine, a pot of tea on the mats once a
+  day, and a board of missing persons outside.
+
+    godot --headless --path . --script res://tools/residents/check.gd      # or with only= or shots=, see the script
+
+Its signs, notices and slips are painted by `tools/residents/make_papers.py`,
+which also cuts its two fonts down to the characters in use: run it again after
+writing any new Japanese there.
+
 ## Fuku-Man
 
 福まん, a steamed bun shop under a torn awning next to Arata Denki, where

@@ -107,6 +107,30 @@ const ATRIUM := [
 		"voice": {"pitch": 134.0, "vowels": "aeu", "rasp": 0.15, "rate": 1.25},
 	},
 	{
+		# At window 1 in the Residents' Association, south side by the alley.
+		# She goes home at curfew (Residents), and so does Tull.
+		"id": "hanada", "idle": "Idle", "name": "Kiku Hanada", "role": "Association chairwoman", "dialogue": "residents_chair", "post": "residents",
+		"face": {"seed": 81, "race": "asian", "age": 0.97},
+		"look": {
+			"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
+			"hair": Color(1.5, 1.52, 1.58), "skin": Color(0.72, 0.7, 0.68), "top": Color(0.5, 0.3, 0.42), "legs": Color(0.3, 0.3, 0.34),
+			"height": 0.86, "build": 0.8,
+			"gear": [["hair_bun", Color(0.5, 0.5, 0.53)], ["spectacles", Color(0.6, 0.45, 0.2)]],
+		},
+		"voice": {"pitch": 208.0, "vowels": "aei", "rasp": 0.3, "rate": 0.95},
+	},
+	{
+		"id": "tull", "idle": "Idle_Check_Watch", "name": "Osbert Tull", "role": "Next in the queue", "dialogue": "residents_regular", "post": "residents_wait",
+		"face": {"seed": 6, "race": "caucasian", "age": 0.66},
+		"look": {
+			"outfit": ["male_casualsuit05", "shoes03", "rehmanpolanski_moustache_viking"],
+			"hair": Color(0.9, 0.85, 0.8), "top": Color(0.62, 0.5, 0.36),
+			"height": 0.96, "build": 1.05,
+			"gear": [["cap", Color(0.27, 0.22, 0.16)]],
+		},
+		"voice": {"pitch": 118.0, "vowels": "oua", "rasp": 0.25, "rate": 1.0},
+	},
+	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"walk": "Walk_Rushed", "likes": ["scavenge", "scavenge", "scavenge", "browse", "warm", "sit"], "wander": 0.35,
 		# Lives off what falls down the shaft.
@@ -122,7 +146,7 @@ const ATRIUM := [
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"walk": "Walk_Heavy", "likes": ["fix", "fix", "fix", "haul", "warm", "eat", "lean"], "wander": 0.1,
-		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "buy_parts"}],
+		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 16.8, "do": "permit"}, {"at": 18.3, "do": "buy_parts"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
@@ -207,9 +231,9 @@ const DRIFTERS := 4
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
 	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 10.9, "do": "permit"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
-	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
+	[{"at": 10.0, "do": "buy_supplies"}, {"at": 12.2, "do": "permit"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray", "sit", "sit", "sit", "lean", "haul"]
 ## How each of the drifters walks, in turn.
