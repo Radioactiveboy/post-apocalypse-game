@@ -69,6 +69,23 @@ python3 npc_skins.py ../../assets/characters/skins             # weathered 1.5K 
   Caucasian male skins plus bearded and tattooed ones, with the survivor's
   grime, evened out in tone (CC0 packs).
 
+## Faces that move
+
+```sh
+# faceunits01.zip and visemes02.zip from MakeHuman's functional asset packs (CC0), unzipped into PACKS_DIR
+/tmp/bpyvenv/bin/python extract_expressions.py -- /tmp/expressions/ PACKS_DIR
+godot --headless --path . -s res://tools/character/bake_expressions.gd -- /tmp/expressions/
+```
+
+- `extract_expressions.py`: mixes the packs' 52 face shapes and mouth shapes
+  down to the game's 29 (`SHAPES`), carries them to the eyes, brows, lashes,
+  teeth and tongue, turns the eyeballs, and adds a shape that keeps half-shut
+  lids outside the eye.
+- `bake_expressions.gd` keys them to the imported meshes and to beards and
+  masks, in `assets/characters/face_expressions.res`. Run it again after
+  `bake_face_shapes.gd`.
+- `face_stage.gd` films them; `check_faces.gd` checks them.
+
 ## NPC wardrobe
 
 ```sh

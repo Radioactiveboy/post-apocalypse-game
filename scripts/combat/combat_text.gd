@@ -23,6 +23,9 @@ static func popup(parent: Node3D, text: String, color: Color, size := 1.0, heigh
 ## A line shouted in a fight. Replaces the last one said by the same speaker.
 static func say(speaker: Node3D, text: String, seconds := 2.2) -> void:
 	OverheardLines.hear(speaker, text, seconds)
+	var face := CharacterFace.of(speaker)
+	if face:
+		face.talk(text)
 
 
 static func _label(text: String, color: Color, pixel_size: float) -> Label3D:
