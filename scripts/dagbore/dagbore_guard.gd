@@ -209,6 +209,7 @@ func _strike(to_foe: Vector3) -> void:
 	_sparks.restart()
 	# The charge first, then the shove; only the shove knocks him about.
 	thug.stats.damage(THUG_DAMAGE - THUG_SHOVE)
+	Wounds.mark(thug, THUG_DAMAGE - THUG_SHOVE, self, to_foe.normalized(), "burn")
 	if not thug.stats.dead:
 		thug.take_hit(THUG_SHOVE, self, to_foe.normalized())
 	ShockJolt.play(thug, baton_color, JOLT_TIME)

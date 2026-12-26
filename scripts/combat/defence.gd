@@ -116,12 +116,15 @@ func update(delta: float, wants_guard: bool) -> void:
 	else:
 		_down_for = 0.0 if is_raised else _down_for + delta
 	is_raised = up
+	if up:
+		_fists.put_up()
 	_stats.guard_regen = GUARD_REGEN if up else 1.0
 	if _pose:
 		_pose.goal = 1.0 if up else 0.0
 		_pose.armed = _fists.weapon != ""
+	# Stood up, the guard's own clip has the fists closed.
 	for hand in _hands:
-		hand.active = up
+		hand.active = up and _model.crouched
 
 
 # --- Dodging ------------------------------------------------------------------------

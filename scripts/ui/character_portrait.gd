@@ -17,11 +17,14 @@ const CAMERA_DISTANCE := 0.62
 ## Turns the camera off the model's front for a three-quarter view.
 const CAMERA_YAW := deg_to_rad(18.0)
 const CAMERA_FOV := 30.0
+## Milliseconds between redraws while wounds change.
+const WOUNDS_EVERY := 1500
 
 var _camera: Camera3D
 var _model: Node3D
 var _equipment: Equipment
 var _gear: GearVisuals
+var _wounds_drawn := -WOUNDS_EVERY
 
 
 func _init() -> void:
@@ -83,6 +86,24 @@ func set_equipment(equipment: Equipment) -> void:
 		equipment.changed.connect(refresh)
 	_bind_gear()
 	refresh()
+
+
+## Shows `who`'s Wounds on it, and redraws as they change: a moment after, once
+## the blood's run.
+func set_wounds_of(who: Node) -> void:
+	if _model == null:
+		return
+	var shown := Wounds.mirror(who, _model)
+	if shown:
+		shown._source.changed.connect(_on_wounds_changed)
+		refresh()
+
+
+func _on_wounds_changed() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _wounds_drawn > WOUNDS_EVERY:
+		_wounds_drawn = now
+		refresh()
 
 
 ## Draws the portrait again on the next frame.

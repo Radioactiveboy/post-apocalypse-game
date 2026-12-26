@@ -80,6 +80,7 @@ func bind(inventory: Inventory, equipment: Equipment, stats: SurvivalStats, mode
 	if flashlight:
 		flashlight.changed.connect(_on_flashlight_changed)
 	_preview = CharacterPreview.new(model_path, equipment, PREVIEW_SIZE)
+	_preview.wounds_of = get_tree().get_first_node_in_group("player") if is_inside_tree() else null
 	_preview_holder.add_child(_preview)
 	inventory.changed.connect(refresh)
 	equipment.changed.connect(refresh)
