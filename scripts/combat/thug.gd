@@ -108,10 +108,8 @@ const CREEP_AHEAD := 4.5
 ## A blow from a crouch, from behind someone who hasn't noticed you, does
 ## this much more.
 const SNEAK_DAMAGE := 2.0
-const KNOCKBACK := 2.4
-## No blow shoves harder than this many times that, not even a shotgun's.
+## No blow shoves harder than this many times an ordinary one, not even a shotgun's.
 const MAX_SHOVE := 3.0
-const KNOCKBACK_DECAY := 8.0
 ## After this many hits close together he ignores stagger for ARMOR_TIME.
 const HITS_TO_ARMOR := 2
 const HIT_MEMORY := 2.0
@@ -203,7 +201,11 @@ var _model: CharacterModel
 var _vocals: Vocals
 var _fists: Fists
 var _rng := RandomNumberGenerator.new()
-var _knockback := Vector3.ZERO
+## How he takes a blow, and goes down.
+var _reactions: Reactions
+## The last one: what it did, and which way it went.
+var _last_damage := 0.0
+var _last_way := Vector3.ZERO
 var _timer := 0.0
 var _cooldown := 0.0
 var _windup := -1.0
@@ -296,6 +298,7 @@ func _ready() -> void:
 	add_child(_fists)
 	_fists.bind(self, stats, _model)
 	_fists.damage_scale = damage_scale
+	_reactions = Reactions.on(self, _model)
 	_model.add_action("slip_left", ["slip_left"], false, true)
 	_model.add_action("slip_right", ["slip_right"], false, true)
 	_model.add_action("taunt", ["taunt"])
@@ -458,12 +461,15 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 		damage *= COVER_THROUGH
 		_cover.jolt()
 		_thud.play()
+	_last_damage = damage
+	_last_way = direction
 	stats.damage(damage)
 	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
 	health_changed.emit(stats.health, max_health)
 	if stats.dead:
 		return  # _on_died takes it from here.
 	if covered:
+		_reactions.flinch(damage, direction)
 		return  # Rides it out, and comes back at you.
 	_vocals.hurt()
 	_turn_on(attacker)
@@ -471,17 +477,23 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 		_engage()
 	_recent_hits = _recent_hits + 1 if _since_hit < HIT_MEMORY else 1
 	_since_hit = 0.0
-	if _armor_left > 0.0:
-		return  # Shrugs it off.
-	direction.y = 0.0
-	_knockback = direction.normalized() * KNOCKBACK * minf(damage / 10.0, MAX_SHOVE)
+	if _armor_left > 0.0 or Reactions.is_floored(self):
+		_reactions.flinch(damage * 0.6, direction)
+		return  # Shrugs it off, or he's on the floor already.
 	_stop_attack()
-	_model.play_action("hit")
+	# What he was doing with his feet, he isn't now.
+	velocity *= Vector3(0.2, 1.0, 0.2)
 	state = State.STAGGER
-	_timer = STAGGER_TIME
+	if _reactions.should_fall(damage, stats.health / max_health, _rng):
+		_reactions.knock_down(damage, direction)
+		_recent_hits = 0
+		_cooldown = 0.3
+		_set_plan(Plan.CIRCLE)
+		return
+	_timer = maxf(_reactions.hit(damage, direction), STAGGER_TIME)
 	if _recent_hits >= HITS_TO_ARMOR:
 		# Had enough of being pushed around: soak the next few and hit back.
-		_armor_left = STAGGER_TIME + ARMOR_TIME
+		_armor_left = _timer + ARMOR_TIME
 		_recent_hits = 0
 		_cooldown = 0.0
 		_haymaker = _rng.randf() < 0.5
@@ -511,10 +523,12 @@ func slip(_attacker: Node3D) -> void:
 
 ## His punch met a perfect block: he's wide open.
 func parried(_by: Node3D) -> void:
-	if state == State.DOWN:
+	if state == State.DOWN or Reactions.is_floored(self):
 		return
 	_stop_attack()
-	_model.play_action("hit")
+	velocity *= Vector3(0.2, 1.0, 0.2)
+	_reactions.flinch(8.0, _model.global_basis.z)
+	_reactions.stagger("stagger_back")
 	state = State.STAGGER
 	_timer = PARRIED_TIME
 	_armor_left = 0.0
@@ -587,7 +601,7 @@ func _set_ray_exclude() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _rival_gone():
+	if _rival_gone() and not Reactions.is_floored(self):
 		if state == State.DOWN:
 			_drop_rival()
 		else:
@@ -623,7 +637,10 @@ func _physics_process(delta: float) -> void:
 			wanted = _dodge(delta)
 		State.STAGGER:
 			_timer -= delta
-			if _timer <= 0.0:
+			if Reactions.is_floored(self):
+				if _reactions.advance(delta):
+					state = State.FIGHT
+			elif _timer <= 0.0:
 				state = State.FIGHT
 		State.RETURN:
 			wanted = _return_home(delta)
@@ -636,11 +653,10 @@ func _physics_process(delta: float) -> void:
 		var accel := (GUARD_ACCELERATION if state == State.FIGHT else ACCELERATION) * maxf(wanted.length(), WALK_SPEED) * delta
 		velocity.x = move_toward(velocity.x, wanted.x, accel)
 		velocity.z = move_toward(velocity.z, wanted.z, accel)
-	var push := _knockback + _fists.lunge + _give_room()
+	var push := _reactions.push(delta) + _fists.lunge + _give_room()
 	velocity += push
 	move_and_slide()
 	velocity -= push
-	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
 	_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor(), RUN_CLIP_SPEED, velocity.y)
 
 
@@ -805,14 +821,14 @@ func _throw(facing: Vector3) -> void:
 ## Nobody stands inside anybody else: too close, and he's shoved off them, on
 ## top of not pressing any further in.
 func _give_room() -> Vector3:
-	if not _engaged or not is_instance_valid(_player):
+	if not _engaged or not is_instance_valid(_player) or Reactions.is_floored(self) or Reactions.is_floored(_player):
 		return Vector3.ZERO
 	var away := _flat(global_position - _player.global_position)
 	var gap := away.length()
 	if gap >= ELBOW_ROOM or gap < 0.001 or absf(global_position.y - _player.global_position.y) > 1.5:
 		return Vector3.ZERO
 	away /= gap
-	var into := velocity.dot(-away) + (_knockback + _fists.lunge).dot(-away)
+	var into := velocity.dot(-away) + _fists.lunge.dot(-away)
 	return away * (maxf(into, 0.0) + (ELBOW_ROOM - gap) * 8.0)
 
 
@@ -1003,8 +1019,7 @@ func _on_died() -> void:
 	state = State.DOWN
 	_drop_rival()
 	_stop_attack()
-	$Collision.set_deferred("disabled", true)
-	_model.play_action("death")
+	_reactions.die(_last_damage, _last_way)
 	_vocals.death()
 	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
 	_body.active = true
@@ -1060,7 +1075,7 @@ func save_state() -> Dictionary:
 	return {
 		"carted": false, "position": global_position, "facing": _model.rotation.y,
 		"contents": _body.contents.duplicate(), "worn": _body.equipment.save_state(), "searched": _body.searched,
-		"wounds": Wounds.save_of(self),
+		"wounds": Wounds.save_of(self), "lies": _reactions.save_state(),
 	}
 
 
@@ -1078,7 +1093,7 @@ func load_state(saved: Dictionary) -> void:
 		return
 	global_position = saved["position"]
 	_model.rotation.y = saved["facing"]
-	_model.hold_end("death")
+	_reactions.load_state(saved.get("lies", {}))
 	_body.contents = (saved["contents"] as Dictionary).duplicate()
 	_body.equipment.load_state(saved["worn"])
 	_body.searched = saved["searched"]
@@ -1118,7 +1133,7 @@ func _unstick(wanted: Vector3, delta: float) -> Vector3:
 		return _unstick_dir * WALK_SPEED * 1.3
 	var trying := wanted.length() > 1.0 and state in [State.CHASE, State.FIGHT, State.RETURN] and not _fists.is_swinging()
 	var moving := Vector2(velocity.x, velocity.z).length() > wanted.length() * 0.3
-	_stuck_for = _stuck_for + delta if trying and not moving and _knockback.length() < 0.1 else 0.0
+	_stuck_for = _stuck_for + delta if trying and not moving else 0.0
 	if _stuck_for < STUCK_TIME:
 		return wanted
 	_stuck_for = 0.0

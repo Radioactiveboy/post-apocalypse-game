@@ -316,7 +316,7 @@ func _pick_mark() -> void:
 	var nearest := NOTICE
 	for result in _body.get_world_3d().direct_space_state.intersect_shape(params, 32):
 		var target := result["collider"] as Node3D
-		if target == null or target == spare or not target is CharacterBody3D or not target.has_method("take_hit") or target.has_meta(SubRat.LOW_TARGET):
+		if target == null or target == spare or not target is CharacterBody3D or not target.has_method("take_hit") or target.has_meta(SubRat.LOW_TARGET) or Reactions.is_floored(target):
 			continue
 		var away := target.global_position - _body.global_position
 		away.y = 0.0
