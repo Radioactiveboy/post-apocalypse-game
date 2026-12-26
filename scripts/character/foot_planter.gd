@@ -5,6 +5,10 @@ extends SkeletonModifier3D
 ## leg IK targets (a TwoBoneIK3D placed after this modifier) so each foot sits
 ## that much higher or lower than the animation put it. On a flat floor the
 ## targets are exactly where the animation has the feet, so nothing changes.
+##
+## A foot that carries weight is also held to its spot on the ground while the
+## body moves over it, taking up what's left of a slide (blending between
+## clips, setting off, stopping, turning).
 
 ## Furthest a foot is moved up or down to meet the floor (m).
 const MAX_UP := 0.4
@@ -16,6 +20,14 @@ const PROBE_DOWN := 0.6
 const MIN_NORMAL_Y := 0.55
 ## How quickly the offsets follow the ground (per second).
 const FOLLOW := 14.0
+## A foot's planted while its ball is this close to its lowest (m) and slower
+## over the ground than this (m/s), and let go of once it's been pulled this
+## far (m) or is lifted.
+const PLANT_HEIGHT := 0.045
+const PLANT_SPEED := 0.9
+const PLANT_REACH := 0.16
+## How quickly a foot that's let go of catches up with the animation (per second).
+const PLANT_RELEASE := 11.0
 ## Where the knees are told to point: this far ahead of the knee (m).
 const POLE_AHEAD := 0.6
 
@@ -36,6 +48,14 @@ var _foot_world: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _ground: Array[float] = [NAN, NAN]
 var _offsets: Array[float] = [0.0, 0.0]
 var _drop := 0.0
+var _balls: Array[int] = []
+var _ball_rest: Array[float] = [0.0, 0.0]
+var _ball_was: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _planted: Array[bool] = [false, false]
+## Where the ball of a planted foot is held, and how far off the animation
+## each foot is being kept (level, in the world).
+var _spots: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _slips: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
 ## Bone names are the MPFB game_engine rig's. Returns false if the skeleton
@@ -55,6 +75,10 @@ func setup(ik: TwoBoneIK3D, targets: Array[Node3D], poles: Array[Node3D]) -> boo
 			return false
 		_knees.append(knee)
 		_feet.append(foot)
+		var ball := skeleton.find_bone("ball_" + side)
+		if ball >= 0:
+			_balls.append(ball)
+			_ball_rest[i] = skeleton.get_bone_global_rest(ball).origin.y
 		ik.set_root_bone(i, thigh)
 		ik.set_middle_bone(i, knee)
 		ik.set_end_bone(i, foot)
@@ -101,11 +125,15 @@ func _process_modification_with_delta(delta: float) -> void:
 		_offsets[i] = lerpf(_offsets[i], wanted, follow)
 	_drop = minf(minf(_offsets[0], _offsets[1]), 0.0)
 
+	if _balls.size() == 2:
+		for i in 2:
+			_hold(i, to_world * skeleton.get_bone_global_pose(_balls[i]).origin, floor_y, delta)
+
 	var forward := -character.global_basis.z
 	for i in 2:
 		var knee := to_world * skeleton.get_bone_global_pose(_knees[i]).origin
 		_poles[i].global_position = knee + forward * POLE_AHEAD + Vector3(0.0, _drop, 0.0)
-		_targets[i].global_position = animated[i] + Vector3(0.0, _offsets[i], 0.0)
+		_targets[i].global_position = animated[i] + Vector3(0.0, _offsets[i], 0.0) + _slips[i]
 
 	if absf(_drop) > 0.0005:
 		# Lower the hips in world space, expressed in the pelvis' parent space.
@@ -114,3 +142,28 @@ func _process_modification_with_delta(delta: float) -> void:
 		if parent >= 0:
 			down = skeleton.get_bone_global_pose(parent).basis.inverse() * down
 		skeleton.set_bone_pose_position(_pelvis, skeleton.get_bone_pose_position(_pelvis) + down)
+
+
+## Works out how far foot `i`, whose ball the animation has at `ball`, is to
+## be kept from there to stay on its spot.
+func _hold(i: int, ball: Vector3, floor_y: float, delta: float) -> void:
+	var was := _ball_was[i]
+	_ball_was[i] = ball
+	if delta <= 0.0 or was == Vector3.INF:
+		return
+	var flat := Vector3(1.0, 0.0, 1.0)
+	var speed := ((ball - was) * flat).length() / delta
+	var size := character.global_basis.get_scale().y
+	var low := ball.y - floor_y < (_ball_rest[i] + PLANT_HEIGHT) * size
+	if weight < 0.99 or speed > 20.0:  # In the air, or put somewhere else.
+		_planted[i] = false
+	elif _planted[i]:
+		_planted[i] = low and ((_spots[i] - ball) * flat).length() < PLANT_REACH * size and speed < PLANT_SPEED * 2.0
+	elif low and speed < PLANT_SPEED:
+		_planted[i] = true
+		# From where it's seen now, so it doesn't jump.
+		_spots[i] = ball + _slips[i]
+	if _planted[i]:
+		_slips[i] = (_spots[i] - ball) * flat
+	else:
+		_slips[i] *= exp(-PLANT_RELEASE * delta)

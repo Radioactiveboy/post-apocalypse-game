@@ -114,6 +114,17 @@ static func add_spot(shop: Node3D, task: String, pos: Vector3, look: Vector3) ->
 	return spot
 
 
+## Somewhere to sit or lean, in `level`'s space: `at` is where their feet go
+## (Npc.perch), `toward` what they face. They walk up to `reach` metres in
+## front of it, then back on to it.
+static func add_perch(level: Node3D, task: String, at: Vector3, toward: Vector3, reach := 0.45) -> Marker3D:
+	var out := toward - at
+	out.y = 0.0
+	var spot := add_spot(level, task, at + out.normalized() * reach, toward)
+	spot.set_meta("perch", level.to_global(at))
+	return spot
+
+
 func _doors_on_mesh() -> void:
 	var map := get_world_3d().navigation_map
 	for door in HOME_DOORS:
@@ -187,6 +198,10 @@ func routine_of(id: String) -> NpcRoutine:
 	return null
 
 
+func routines() -> Array[NpcRoutine]:
+	return _routines
+
+
 func nearest_door(from: Vector3) -> Vector3:
 	var doors := _doors if not _doors.is_empty() else HOME_DOORS
 	var best := doors[0]
@@ -196,12 +211,12 @@ func nearest_door(from: Vector3) -> Vector3:
 	return best
 
 
-## Claims a free spot whose task is one of `tasks` (repeats weigh more).
-## Returns null if they're all taken.
-func claim_spot(tasks: Array[String], npc: Npc) -> Marker3D:
+## Claims a free spot whose task is one of `tasks` (repeats weigh more), but
+## not `but_not`. Returns null if they're all taken.
+func claim_spot(tasks: Array[String], npc: Npc, but_not: Marker3D = null) -> Marker3D:
 	var free: Array[Marker3D] = []
 	for spot in _spots:
-		if _claims.has(spot):
+		if _claims.has(spot) or spot == but_not:
 			continue
 		var task: String = spot.get_meta("task", "")
 		for i in tasks.count(task):
@@ -330,6 +345,7 @@ func _spawn(people: Array) -> void:
 		npc.faction = entry.get("faction", npc.faction)
 		npc.look = entry.get("look", {})
 		npc.idle = entry.get("idle", "")
+		npc.walk = entry.get("walk", "")
 		npc.voice = entry.get("voice", {})
 		var routine := NpcRoutine.new()
 		routine.name = "Routine"

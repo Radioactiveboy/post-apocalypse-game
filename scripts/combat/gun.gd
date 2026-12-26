@@ -239,6 +239,7 @@ func _fire() -> void:
 	_fx.flash(muzzle, ahead[1], 1.8 if int(_def["pellets"]) > 1 else 1.0)
 	# Added up, so a cloud of shot is one blow to each of whoever it hits.
 	var hurt := {}  # Node3D -> damage
+	var landed_at := {}  # Node3D -> where the first of it went in
 	for pellet in int(_def["pellets"]):
 		var line := _sight(spread())
 		var hit := _trace(line[0], line[1])
@@ -252,9 +253,11 @@ func _fire() -> void:
 			_fx.impact(to, hit["normal"], not person)
 		if target and target.has_method("take_hit"):
 			var on_head := person and to.y - target.global_position.y > Guns.HEAD_HEIGHT
+			if not landed_at.has(target):
+				landed_at[target] = to
 			hurt[target] = float(hurt.get(target, 0.0)) + float(_def["damage"]) * (Guns.HEAD_DAMAGE if on_head else 1.0)
 	for target: Node3D in hurt:
-		target.take_hit(hurt[target], _player, ahead[1])
+		Wounds.strike(target, hurt[target], _player, ahead[1], "shot" if int(_def["pellets"]) > 1 else "bullet", landed_at[target])
 		landed.emit(target, hurt[target])
 	_bloom = minf(_bloom + float(_def["bloom"]), BLOOM_MAX)
 	kicked.emit(deg_to_rad(float(_def["kick"])) * randf_range(0.8, 1.1), deg_to_rad(float(_def["kick"])) * randf_range(-0.35, 0.35))

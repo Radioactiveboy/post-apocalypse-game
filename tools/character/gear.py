@@ -339,6 +339,90 @@ frame = [front + Vector((x, y, z)) for x, y, z in ((-0.026, 0.002, -0.021), (0.0
 belt.tube([frame[k].lerp(frame[(k + 1) % 4], t) for k in range(4) for t in (0.0, 0.33, 0.67)], 0.0036, "iron", closed=True, sides=6)
 belt.tube([front + Vector((-0.024, -0.003, 0)), front + Vector((0.03, -0.003, 0))], 0.0026, "iron", sides=6)
 
+def settle(p, trees, gap):
+    """Down onto the skin, then out till it's clear of every shirt."""
+    at, n, _, _ = skin.find_nearest(p)
+    q = at + n * gap
+    for _ in range(3):
+        for tree in trees:
+            hit = tree.ray_cast(at + n * 0.09, -n, 0.09)[0]
+            if hit is not None and (hit - at).dot(n) + gap > (q - at).dot(n):
+                q = at + n * ((hit - at).dot(n) + gap)
+    return q
+
+
+# An apron: a bib on a neck strap, a skirt to above the knee, tied behind. Hung
+# off a hull, so it falls straight from the chest and belly like stiff cloth.
+apron = piece("apron")
+APRON_SHIRTS = SHIRTS + [worn[n] for n in ("toigo_basic_tucked_t-shirt", "male_casualsuit01")]
+BIB_TOP, WAIST, HEM = 1.375, 1.09, 0.62
+front = [p for p in bco if HEM - 0.1 < p.z < BIB_TOP + 0.06 and p.y < 0.03 and abs(p.x) < 0.2]
+for h in steps(HEM, BIB_TOP + 0.04, 24):
+    for x in steps(-0.16, 0.16, 17):
+        for tree in APRON_SHIRTS + [worn["toigo_wool_pants"]]:
+            hit = tree.ray_cast(Vector((x, -0.5, h)), Vector((0, 1, 0)), 0.55)[0]
+            if hit is not None:
+                front.append(hit)
+fall = hull(front)
+
+
+def apron_at(x, h):
+    hit = fall.ray_cast(Vector((x, -0.6, h)), Vector((0, 1, 0)), 0.7)[0]
+    # Past the hull's edge it wraps on round him.
+    y = hit.y if hit is not None else 0.02
+    return Vector((x, y - 0.008, h))
+
+
+def apron_half(h):
+    if h > WAIST:
+        return 0.105 + 0.085 * ((BIB_TOP - h) / (BIB_TOP - WAIST)) ** 2.2
+    return 0.19 + 0.012 * (WAIST - h) / (WAIST - HEM)
+
+
+grid = []
+for h in steps(BIB_TOP, HEM, 22):
+    half = apron_half(h)
+    row = []
+    for j in range(21):
+        u = -1 + 2 * j / 20
+        p = apron_at(half * u * 0.93, h)
+        # The sides fold back round the hips, and the skirt hangs in soft pleats.
+        if h < WAIST + 0.03:
+            p.y += 0.055 * max(0.0, abs(u) - 0.55) / 0.45
+            p.y -= 0.024 * min(1.0, max(0.0, WAIST - h) / 0.12)
+            p.y -= 0.005 * sin(u * 9.5) * min(1.0, (WAIST - h + 0.03) / 0.3)
+        row.append(p)
+    grid.append(row)
+smooth(grid, 5)
+apron.sheet(grid, "cloth", 0.0035, out=away(0.0, 0.1), roll=0.0015)
+band = around([skin] + APRON_SHIRTS + [worn["toigo_wool_pants"]], MIDDLE, steps(WAIST - 0.014, WAIST + 0.014, 3), 0.011, 64)
+apron.sheet(smooth(band, 5, True), "dark", 0.003, round_u=True, out=away(*MIDDLE))
+for side in (-1, 1):  # the neck strap, up from the bib's corners and round behind
+    path = [apron_at(side * 0.09, BIB_TOP - 0.02) + Vector((0, -0.003, 0))]
+    for z in steps(BIB_TOP + 0.02, 1.47, 5):
+        at = Vector((side * (0.09 - 0.12 * (z - BIB_TOP)), 0.0, z))
+        path.append(at + Vector((0, -1, 0)) * (reach([skin] + APRON_SHIRTS, at, Vector((0, -1, 0)), 0.3) + 0.009))
+    for a in steps(radians(52), radians(180), 12):
+        way = Vector((side * sin(a), -cos(a), 0))
+        at = Vector((0, 0, 1.56)) + way * 0.085
+        path.append(settle(Vector((at.x, at.y, 1.61 - 0.03 * max(cos(a), 0))), APRON_SHIRTS, 0.007))
+    for _ in range(3):
+        path[1:-1] = [path[k] * 0.5 + (path[k - 1] + path[k + 1]) * 0.25 for k in range(1, len(path) - 1)]
+    apron.tube(path, 0.0085, "dark", sides=6, flat=0.4)
+# The pocket.
+pocket = [[apron_at(x, h) + Vector((0, -0.032, 0)) for x in steps(-0.075, 0.075, 7)] for h in steps(0.99, 0.87, 5)]
+apron.sheet(smooth(pocket, 2), "dark", 0.002, out=away(0.0, 0.1))
+
+# Below the waist it hangs from the belly and is pushed along by both legs,
+# so it doesn't split into a pair of trousers.
+apron.follow = {}
+for n, p in enumerate(apron.verts):
+    if p.z < WAIST - 0.02:
+        down = (WAIST - 0.02 - p.z) / (WAIST - 0.02 - HEM)
+        left = min(max(0.5 + p.x / 0.26, 0.0), 1.0)
+        apron.rides[n] = {"pelvis": 1 - 0.7 * down, "thigh_l": 0.7 * down * left, "thigh_r": 0.7 * down * (1 - left)}
+        apron.follow[n] = Vector((p.x, p.y, max(p.z, WAIST - 0.06)))
+
 # --- Heads ---------------------------------------------------------------------
 HEAD = (0.0, -0.058)
 head = [p for i, p in enumerate(bco) if on(i, "head", "neck_01") > 0.5]
@@ -581,18 +665,6 @@ over_shirts = [skin] + [worn[n] for n in ("gym_singlet", "gym_stringer", "gym_te
 over_wool = over_shirts + [worn[n] for n in worn if any(k in n for k in ("sweater", "t-shirt", "casualsuit01"))]
 
 
-def settle(p, trees, gap):
-    """Down onto the skin, then out till it's clear of every shirt."""
-    at, n, _, _ = skin.find_nearest(p)
-    q = at + n * gap
-    for _ in range(3):
-        for tree in trees:
-            hit = tree.ray_cast(at + n * 0.09, -n, 0.09)[0]
-            if hit is not None and (hit - at).dot(n) + gap > (q - at).dot(n):
-                q = at + n * ((hit - at).dot(n) + gap)
-    return q
-
-
 def draped(p, trees, gap, ends, wide, material, thick):
     """A length of cloth round the back of the neck with both ends down his
     front; `ends` is how low each hangs."""
@@ -767,8 +839,8 @@ for p in pieces:
     o.modifiers.new("Armature", 'ARMATURE').object = arm
     # How each point follows a face: with the nearest bit of skin.
     ids, ws = [], []
-    for v in p.verts:
-        at, _, f, _ = skin_tris.find_nearest(v)
+    for n, v in enumerate(p.verts):
+        at, _, f, _ = skin_tris.find_nearest(getattr(p, "follow", {}).get(n, v))
         ids += tri[f]
         ws += list(corners(at, tri[f]))
     header[name] = {"count": len(p.verts), "pos": put([(v.x, v.z, -v.y) for v in p.verts], np.float32), "shapes": {}, "ref": {"idx": put(ids, np.int32), "w": put(ws, np.float32)}}

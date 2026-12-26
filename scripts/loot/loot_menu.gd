@@ -409,6 +409,7 @@ func _build_body_panel(corpse: Corpse) -> Control:
 	frame.add_child(wall)
 	var preview := CharacterPreview.new(corpse.model_path, corpse.equipment, BODY_PREVIEW)
 	preview.dress = corpse.look
+	preview.wounds_of = corpse.get_parent()
 	preview.set_mood(Color(1.0, 0.55, 0.45), Color(0.45, 0.5, 0.7))
 	frame.add_child(preview)
 	body.add_child(frame)
