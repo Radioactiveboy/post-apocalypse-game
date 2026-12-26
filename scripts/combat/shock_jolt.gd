@@ -102,7 +102,9 @@ func _start(skeleton: Skeleton3D, color: Color, seconds: float) -> void:
 			var mesh := node as MeshInstance3D
 			if mesh.material_overlay == null:
 				mesh.material_overlay = _material
-				_meshes.append(mesh)
+			elif mesh.material_overlay.next_pass == null:
+				mesh.material_overlay.next_pass = _material  # Over their wounds.
+			_meshes.append(mesh)
 	_material.set_shader_parameter("color", color)
 	_light.light_color = color
 
@@ -139,8 +141,12 @@ func _process_modification_with_delta(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	for mesh in _meshes:
-		if is_instance_valid(mesh) and mesh.material_overlay == _material:
+		if not is_instance_valid(mesh) or mesh.material_overlay == null:
+			continue
+		if mesh.material_overlay == _material:
 			mesh.material_overlay = null
+		elif mesh.material_overlay.next_pass == _material:
+			mesh.material_overlay.next_pass = null
 	_meshes.clear()
 	if is_instance_valid(_light):
 		_light.queue_free()

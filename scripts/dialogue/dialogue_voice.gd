@@ -27,6 +27,8 @@ const MIX_RATE := 22050
 const SYLLABLES := 14
 ## Syllables built per frame while a bank fills (see warm_up).
 const BUILD_PER_FRAME := 1
+## On each syllable: its sounds and how long they last, for the speaker's face.
+const MOUTH_META := &"mouth"
 const DEFAULT := {"pitch": 125.0, "vowels": "aeiou", "rasp": 0.15, "rate": 1.0, "wobble": 0.3}
 ## Vowel -> F1, F2, F3 (Hz), averaged adult speech (Peterson & Barney).
 const VOWELS := {
@@ -100,10 +102,12 @@ static func warm_up(voice: Dictionary) -> void:
 
 ## Plays syllable `id` (any int; the same id is the same sound) of a voice on
 ## `player` (an AudioStreamPlayer or AudioStreamPlayer3D), `pitch` times its
-## natural pitch and `volume_db` louder than the player's own volume.
-static func speak(player: Node, voice: Dictionary, id: int, pitch := 1.0, volume_db := 0.0) -> void:
+## natural pitch and `volume_db` louder than the player's own volume. If
+## `player` belongs to a character their mouth moves with it; for one that
+## doesn't (the conversation window's), the syllable is returned for that.
+static func speak(player: Node, voice: Dictionary, id: int, pitch := 1.0, volume_db := 0.0) -> AudioStream:
 	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
-		return
+		return null
 	var bank := _bank(voice)
 	if bank.is_empty():
 		_grow(voice)
@@ -117,6 +121,11 @@ static func speak(player: Node, voice: Dictionary, id: int, pitch := 1.0, volume
 		player.set_meta(&"voice_base_db", player.get("volume_db"))
 	player.set("volume_db", float(player.get_meta(&"voice_base_db")) + volume_db)
 	player.call("play")
+	var said := player.get("stream") as AudioStream
+	var face := CharacterFace.of(player)
+	if face:
+		face.speak(said, pitch, volume_db)
+	return said
 
 
 ## One random syllable at a natural pitch.
@@ -309,10 +318,14 @@ static func _syllable(settings: Dictionary, index: int, rng: RandomNumberGenerat
 		kind = spec[0]
 		locus = spec[1]
 		noise_hz = spec[2]
-	var vowel_a: Vector3 = VOWELS.get(vowels[(index + rng.randi() % 2) % vowels.length()], VOWELS["a"])
-	var vowel_b := vowel_a
+	var letter_a := vowels[(index + rng.randi() % 2) % vowels.length()]
+	if not VOWELS.has(letter_a):
+		letter_a = "a"
+	var letter_b := letter_a
 	if rng.randf() < 0.22:
-		vowel_b = VOWELS["iuei@"[rng.randi() % 5]]
+		letter_b = "iuei@"[rng.randi() % 5]
+	var vowel_a: Vector3 = VOWELS[letter_a]
+	var vowel_b: Vector3 = VOWELS[letter_b]
 	var coda := rng.randf() < 0.22
 
 	# Segment lengths (seconds).
@@ -511,6 +524,8 @@ static func _syllable(settings: Dictionary, index: int, rng: RandomNumberGenerat
 	wav.mix_rate = MIX_RATE
 	wav.stereo = false
 	wav.data = data
+	# What a mouth does to say it (CharacterFace).
+	wav.set_meta(MOUTH_META, {"onset": onset, "vowel": letter_a, "to": letter_b, "coda": coda, "onset_len": onset_len, "vowel_len": vowel_len})
 	return wav
 
 

@@ -75,7 +75,7 @@ const KITS: Array[Dictionary] = [
 	},
 	{  # Big, shaved, inked, sleeves off.
 		"outfit": ["cutoff_sweatshirt", "cortu_cargo_pants", "toigo_ankle_boots_male", "learning_mma_fighting_gloves"],
-		"tops": [OXBLOOD, SOOT], "bottoms": [SOOT, OLIVE], "wraps": MUD, "bald": true, "height": 1.05, "build": 1.17, "skin_texture": "tattooed",
+		"tops": [OXBLOOD, SOOT], "bottoms": [SOOT, OLIVE], "wraps": MUD, "bald": true, "height": 1.05, "build": 1.17, "skin_texture": "tattooed", "body": "bruiser",
 		"gear": [["pauldron", RAG_COLOR]],
 		"wear": {"back": ["scrap_pauldron", "pauldron"], "hands": ["knuckle_wraps", "learning_mma_fighting_gloves"], "legs": ["patched_trousers", "cortu_cargo_pants"], "feet": ["hobnail_boots", "toigo_ankle_boots_male"]},
 	},
@@ -133,6 +133,10 @@ static func kitted(k: int) -> Dictionary:
 	look["height"] = look.get("height", 1.0) + randf_range(-0.03, 0.03)
 	look["build"] = look.get("build", 1.0) + randf_range(-0.04, 0.05)
 	look["boots"] = Color.WHITE * randf_range(0.55, 0.9)
+	# Most of them don't eat regularly, and most have lost a fight or two.
+	if not look.has("body") and look["build"] < 1.05:
+		look["body"] = "slight" if look.get("young", false) else ["wiry", "wiry", "cut"].pick_random()
+	look["scars"] = randi_range(0, CharacterLook.SCAR_SETS)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var face := NpcFace.random(rng, {"age": randf_range(0.05, 0.25) if look.get("young", false) else randf_range(0.2, 0.75)})
