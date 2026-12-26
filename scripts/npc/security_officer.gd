@@ -320,7 +320,7 @@ func _strike(to_foe: Vector3) -> void:
 	# The flinch and shove of an ordinary blow; the rest is the charge.
 	var blow := minf(FLINCH_DAMAGE, damage)
 	if _foe.has_method("take_hit"):
-		_foe.take_hit(blow, self, to_foe.normalized())
+		Wounds.strike(_foe, blow, self, to_foe.normalized(), "burn")
 	stats.damage(damage - blow)
 	ShockJolt.play(_foe, baton_color, STUN_TIME)
 	if knockout:

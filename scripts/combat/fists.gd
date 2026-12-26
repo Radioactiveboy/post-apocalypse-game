@@ -469,7 +469,7 @@ func _catch_quarry(damage: float, move_reach: float, radius: float) -> bool:
 		return false
 	if not _clear_down_to(_quarry):
 		return false
-	_quarry.take_hit(damage, _body, _forward)
+	Wounds.strike(_quarry, damage, _body, _forward, "", _quarry.global_position + Vector3.UP * 0.15)
 	landed.emit(_quarry, damage)
 	return true
 
@@ -510,10 +510,35 @@ func _strike(damage: float, height: float, out: float, radius: float, low: bool,
 				continue
 			# A guard makes its own sound.
 			var guarded: bool = target.has_method("guards_against") and target.call("guards_against", _body, _forward)
-			target.take_hit(damage, _body, _forward)
+			Wounds.strike(target, damage, _body, _forward, "", _contact())
 			landed.emit(target, damage)
 			struck = struck or not guarded
 	return struck
+
+
+## Where the blow gets to: whichever fist (or foot) is furthest out in front,
+## or what's in the right hand, a little short of its reach.
+func _contact() -> Vector3:
+	var middle := _body.global_position + Vector3.UP * HIT_HEIGHT + _forward * float(_moves.get(_move, {}).get("reach", reach))
+	var skeleton := _model.get_skeleton()
+	if skeleton == null:
+		return middle
+	var best := middle
+	var furthest := 0.15
+	for bone_name: String in ["hand_r"] if weapon != "" else ["hand_l", "hand_r", "ball_l", "ball_r"]:
+		var bone := skeleton.find_bone(bone_name)
+		if bone == -1:
+			continue
+		var at := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		var out := (at - _body.global_position).dot(_forward)
+		# A foot on the floor isn't kicking.
+		if out > furthest and at.y > _body.global_position.y + 0.6:
+			furthest = out
+			best = at
+	if weapon != "":
+		# Anywhere the end of it might come down.
+		best = middle.lerp(best, 0.35) + Vector3(randf_range(-0.16, 0.16), randf_range(-0.22, 0.32), randf_range(-0.16, 0.16))
+	return best
 
 
 func _make_player(stream: AudioStream, volume_db: float) -> AudioStreamPlayer3D:

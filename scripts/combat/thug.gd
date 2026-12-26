@@ -1060,6 +1060,7 @@ func save_state() -> Dictionary:
 	return {
 		"carted": false, "position": global_position, "facing": _model.rotation.y,
 		"contents": _body.contents.duplicate(), "worn": _body.equipment.save_state(), "searched": _body.searched,
+		"wounds": Wounds.save_of(self),
 	}
 
 
@@ -1082,6 +1083,7 @@ func load_state(saved: Dictionary) -> void:
 	_body.equipment.load_state(saved["worn"])
 	_body.searched = saved["searched"]
 	_body.active = true
+	Wounds.load_onto(self, saved.get("wounds", []))
 	set_meta("died_at", Time.get_ticks_msec())
 	add_to_group(BODY_GROUP)
 
