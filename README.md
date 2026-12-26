@@ -556,6 +556,45 @@ knows you did it he never serves you again.
 
     godot --headless --path . --script res://tools/food/check.gd      # or with shots=, see the script
 
+## The Hall of Names
+
+慰霊堂, a memorial hall next door to the Dagbore Employment Centre, where the
+GRILL was (`scripts/names/hall_of_names.gd`, `HallOfNames`; the front is
+`HallFront`, the inside `HallRoom`, and the leaks, soot and patches
+`HallGrime`). It has no door and never shuts. Ren Sogabe
+writes up the names nobody's paid for, and townsfolk drop in on their rounds.
+What people say there is in `names_lines.gd`.
+
+- **The offering box.** Light incense (1 Kin), which helps the next fortune
+  you draw. Pay for a name (5 Kin) and it goes up on the rack by the altar.
+  Both are good deeds once a day. The lid can be forced once, for 18 Kin and a
+  Great Curse; you can pay it back.
+- **The fortune drawers.** 1 Kin for a paper fortune (`FortuneSlip`), one of
+  six from Great Blessing to Great Curse, good for a day. Which one leans on
+  your karma. A bad one can be tied to the wire, which halves it.
+- **Names.** Once you've settled what to say at Foundry 9, Emric Sallow's tag
+  can go up. If you've met Crew 41, you can tell Ren, and Harl Quill, whose boy
+  is one of them.
+
+The fortune is your **luck** (`scripts/names/luck.gd`, `Luck`). It shows under
+the health card and on the Karma page. To make a chance feel it, pass it
+through `Luck.bad(chance)` or `Luck.good(chance)`; with no fortune drawn they
+hand it back as it was. At its best or worst it moves a chance by half. So far
+it touches:
+
+- bad water, and Vetch's look in your boots
+- being caught skimming at the Midnight, or robbed asleep there
+- Kenta's second go with the dice
+- how often a thug slips a punch
+- a little extra Kin in things you search (good luck only)
+
+`tools/names/names_art.py` paints the tags, sign, tablets and paper strips, and
+cuts the hall's own font down to the characters `scripts/names/` uses: run it
+again after adding Japanese there. `tools/audio/names_sounds.py` makes the bell
+and the sticks.
+
+    godot --headless --path . --script res://tools/names/check.gd     # or with shots=, see the script
+
 ## The Midnight
 
 真夜中, a squat in the old free clinic behind Arata Denki, across the service

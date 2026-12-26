@@ -239,7 +239,7 @@ func _weigh_in(player: Node, all: bool, docked := 0) -> void:
 ## The odd metal stays in your boots, unless they look. The node to go to.
 func _hold_back(player: Node) -> String:
 	var kept := Ores.carried(player.get("inventory") as Inventory, true)
-	if randf() >= SEARCHED + SEARCHED_PIECE * kept:
+	if randf() >= Luck.bad(SEARCHED + SEARCHED_PIECE * kept):
 		_weigh_in(player, false)
 		return "kept"
 	var inventory := player.get("inventory") as Inventory

@@ -887,7 +887,7 @@ func _on_player_swung(move: String) -> void:
 		chance *= 0.5  # Caught setting his feet.
 	if stats.stamina < DODGE_STAMINA * 2.0:
 		chance *= 0.3
-	if _rng.randf() >= chance:
+	if _rng.randf() >= Luck.bad(chance):
 		return
 	var facing := to_player.normalized()
 	_beckoning = 0.0

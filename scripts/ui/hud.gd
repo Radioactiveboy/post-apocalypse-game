@@ -100,7 +100,7 @@ func _process(delta: float) -> void:
 
 ## "NUMBREL  2:14", a line each, in the medicine's own colour.
 func _show_boosts(below_stim: bool) -> void:
-	_boost_label.visible = _stats != null and not _stats.boosts.is_empty()
+	_boost_label.visible = _stats != null and (not _stats.boosts.is_empty() or Luck.has_fortune())
 	if not _boost_label.visible:
 		return
 	_boost_label.position = Vector2(24, 16 + CharacterCard.CARD_SIZE.y + (28 if below_stim else 6))
@@ -108,6 +108,8 @@ func _show_boosts(below_stim: bool) -> void:
 	for id: String in _stats.boosts:
 		var left := ceili(_stats.boosts[id]["left"])
 		lines.append("[color=#%s]%s  %d:%02d[/color]" % [Items.color(id).lightened(0.15).to_html(false), String(_stats.boosts[id].get("label", Items.display_name(id))).to_upper(), left / 60, left % 60])
+	if Luck.has_fortune():
+		lines.append(Luck.hud_line())
 	_boost_label.text = "\n".join(lines)
 
 

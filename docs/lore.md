@@ -245,6 +245,14 @@ month: right now, the Kronos Kings.
   Its goods are named after runes because a focus group felt safer. Magnus
   Thole is the Branch Associate, and has been at three others that didn't have
   glass *(placeholder)*.
+- Next to the Employment Centre is the **Hall of Names** (慰霊堂): wooden tags
+  for the block's dead workers, hung to the beams, round a shard of the Tree
+  that was there first. It was a grill. **Ren Sogabe**, who used to paint shop
+  signs, writes a tag for five Kin, and does the ones nobody pays for at night
+  *(placeholder)*. A paper fortune there is good for a day, and people swear
+  the decent ones go to decent people. Crew 41 have a board of forty tags, and
+  **Harl Quill**, retired from the lifts, stands in front of it most days for
+  his boy Tam, who set the wedges *(placeholder)*.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Water

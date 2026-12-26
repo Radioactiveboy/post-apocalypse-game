@@ -107,6 +107,29 @@ const ATRIUM := [
 		"voice": {"pitch": 134.0, "vowels": "aeu", "rasp": 0.15, "rate": 1.25},
 	},
 	{
+		# At the desk in the Hall of Names, west side by the Employment Centre.
+		"id": "sogabe", "idle": "Idle_Hands_Behind", "name": "Ren Sogabe", "role": "Keeper of names", "dialogue": "name_keeper", "post": "names_desk",
+		"face": {"seed": 104, "race": "asian", "age": 0.46},
+		"look": {
+			"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
+			"hair": Color(0.32, 0.3, 0.33), "top": Color(0.3, 0.32, 0.42), "legs": Color(0.3, 0.29, 0.31),
+			"height": 0.94, "build": 0.86,
+			"gear": [["headband", Color(0.74, 0.7, 0.6)], ["apron", Color(0.36, 0.05, 0.035)]],
+		},
+		"voice": {"pitch": 140.0, "vowels": "eoa", "rasp": 0.12, "rate": 0.85},
+	},
+	{
+		# In front of Crew 41's board, most of the day and most of the night.
+		"id": "quill", "idle": "Idle", "name": "Harl Quill", "role": "Lift hand, retired", "dialogue": "name_mourner", "post": "names_board",
+		"face": {"seed": 77, "race": "caucasian", "age": 0.9},
+		"look": {
+			"outfit": ["male_casualsuit03", "toigo_ankle_boots_male", "jujube_newsboy_cap", "rehmanpolanski_moustache_viking"],
+			"hair": Color(2.2, 2.2, 2.25), "top": Color(0.5, 0.46, 0.4), "hat": Color(0.42, 0.38, 0.34),
+			"height": 0.93, "build": 0.94,
+		},
+		"voice": {"pitch": 110.0, "vowels": "oae", "rasp": 0.3, "rate": 0.8, "wobble": 0.4},
+	},
+	{
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"walk": "Walk_Rushed", "likes": ["scavenge", "scavenge", "scavenge", "browse", "warm", "sit"], "wander": 0.35,
 		# Lives off what falls down the shaft.
@@ -122,7 +145,7 @@ const ATRIUM := [
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"walk": "Walk_Heavy", "likes": ["fix", "fix", "fix", "haul", "warm", "eat", "lean"], "wander": 0.1,
-		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "buy_parts"}],
+		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 16.8, "do": "pay_respects"}, {"at": 18.3, "do": "buy_parts"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
@@ -133,7 +156,7 @@ const ATRIUM := [
 	{
 		"id": "aske", "idle": "Idle_Hands_Behind", "name": "Brother Aske", "role": "Devotee", "dialogue": "devotee",
 		"walk": "Walk_Stick", "likes": ["pray", "pray", "pray", "sit", "watch"], "wander": 0.15,
-		"day": [{"at": 8.6, "do": "snack"}, {"at": 11.2, "do": "buy_water"}, {"at": 13.8, "do": "noodles"}, {"at": 19.0, "do": "noodles"}],
+		"day": [{"at": 8.6, "do": "snack"}, {"at": 11.2, "do": "buy_water"}, {"at": 13.8, "do": "noodles"}, {"at": 16.0, "do": "pay_respects"}, {"at": 19.0, "do": "noodles"}],
 		"face": {"seed": 9, "race": "caucasian", "age": 0.85, "skin": "old_bearded"},
 		"look": {
 			"outfit": ["donitz_monk_robe", "donitz_monk_robe_hood", "shoes03", "rehmanpolanski_beard_viking"],
@@ -206,8 +229,8 @@ const DRIFTERS := 4
 ## A day each, in turn. The drifters have no hab to go home to at curfew, so
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
-	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 16.2, "do": "pay_respects"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 14.5, "do": "pay_respects"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
 	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
