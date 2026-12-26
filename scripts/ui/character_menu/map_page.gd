@@ -161,6 +161,13 @@ class MapView:
 						draw_rect(wide, Color(OPEN_COLOR, 0.9), false, 1.2)
 						_label_box(wide.grow(-1.5), "MORAMI PHARMACY", 8, OPEN_COLOR)
 					continue
+				if LiftWorksFront.takes_slot(side, slot):
+					if slot == LiftWorksFront.SLOTS[0]:
+						var works := _side_rect(basis, x0, x0 + LiftWorksFront.WIDTH, Megablock.SHOP_FRONT, Megablock.OUTER).grow(-1.5)
+						draw_rect(works, Color(OPEN_COLOR, 0.22))
+						draw_rect(works, Color(OPEN_COLOR, 0.9), false, 1.2)
+						_label_box(works.grow(-1.5), "LIFT WORKS", 8, OPEN_COLOR)
+					continue
 				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot)
 				var index := Megablock.shop_index(side, slot)
 				var title: String = "PAWN BROKERS" if PawnBrokers.takes_slot(side, slot) else Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]
@@ -221,9 +228,12 @@ class MapView:
 		draw_rect(lobby.grow(-1.5), Color(line, 0.6), false, 1.2)
 		for i in 3:
 			var lift := Vector2(lerpf(lobby.position.x + 12, lobby.end.x - 12, i / 2.0), lobby.position.y + 6)
-			draw_rect(Rect2(lift - Vector2(6, 0), Vector2(12, 8)), Color(SEALED_COLOR, 0.8 if i == 1 else 0.35))
+			draw_rect(Rect2(lift - Vector2(6, 0), Vector2(12, 8)), Color(OPEN_COLOR if i == 1 and LiftService.is_running() else SEALED_COLOR, 0.8 if i == 1 else 0.35))
 		_label(lobby.get_center() + Vector2(0, 0), "HAB LIFTS 1-3", 9, Color(line, 0.9))
-		_label(lobby.get_center() + Vector2(0, 14), "NO POWER", 9, SEALED_COLOR)
+		if LiftService.is_running():
+			_label(lobby.get_center() + Vector2(0, 14), "LIFT 2 RUNNING", 9, OPEN_COLOR)
+		else:
+			_label(lobby.get_center() + Vector2(0, 14), "NO POWER", 9, SEALED_COLOR)
 
 		# Outer walls.
 		var outer := Rect2(to_map(Vector3(-Megablock.BACK_OUTER, 0, -Megablock.BACK_OUTER)), Vector2.ONE * Megablock.BACK_OUTER * 2.0 * _scale)

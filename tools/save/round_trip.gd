@@ -34,7 +34,7 @@ func _run() -> void:
 	SaveGame.prepare_new()
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
-	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
+	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty() and LiftWorks.state.is_empty(), "a new run starts with untouched flats")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
 
@@ -45,7 +45,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA, LiftWorks.AREA]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
@@ -93,6 +93,10 @@ func _run() -> void:
 			_check(player.quests.stage("kings_trial") == "report" and DialogueState.has_flag("kings_trial_won"), "Eleventy's still beaten")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
+		if area == LiftWorks.AREA:
+			var works := LiftWorks.find(self)
+			_check(LiftWorks.next_job() == "rope" and works.winders[1].get("_gear") != null and (works.rats[0] as SubRat).is_dead() != (works.rats[1] as SubRat).is_dead(), "Lift 2 has its wheel, one haul of its rope, and one rat fewer")
+			_check((works._stashes["rigger"] as Stash).searched, "the rigger's chest has been gone through")
 		if area == Sewers.AREA:
 			var sewers := Sewers.find(self)
 			_check(sewers.wheels["filter"].is_open and not sewers.wheels["pumps"].is_open and is_equal_approx(sewers.water_level(), Sewers.LEVELS[1]), "one sluice is open and the main's half empty")
@@ -317,6 +321,12 @@ func _play(main: Node) -> void:
 	FloorTwo.state["enemy:F2PinMan"] = {"carted": true}
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
 	Sewers.state["wheels"] = {"filter": true}
+	# Half way through mending Lift 2.
+	for flag: String in ["told", "gate", "fuses", "power", "parts", "relays", "geared", "slung"]:
+		DialogueState.set_flag("lift_" + flag)
+	LiftWorks.state["hauls"] = 1
+	LiftWorks.state["dead"] = {"SwitchRat1": {"position": Vector3(-22.0, -2.95, -14.0), "facing": Vector3.LEFT, "faded": false}}
+	LiftWorks.state["stashes"] = {"rigger": {"contents": {"lockpick": 1}, "locked": false, "searched": true, "picked": false}}
 	Sewers.state["dead"] = {"FilterRat1": {"position": Vector3(-7.0, 0.0, -25.0), "facing": Vector3.LEFT, "faded": false}}
 	Sewers.state["stashes"] = {"filter": {"contents": {"kaff_can": 2}, "locked": false, "searched": true, "picked": false}}
 	# Half way through robbing Arata Denki, the alarm pipping.

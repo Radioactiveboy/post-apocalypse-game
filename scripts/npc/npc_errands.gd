@@ -4,7 +4,7 @@ extends RefCounted
 ## when, NpcRoutine does the walking): a bowl of noodles at Ozzo's, selling
 ## what they've found or buying odds and ends at Grue's, something from the
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
-## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu, a drawer at Crake's Sleep Pods.
+## at Fuku-Man, a box of rounds at RuneTech, asking after the lifts at the lift works, something wet at Nigori Mizu, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -61,6 +61,10 @@ const DEFS := {
 		"task": "buns_counter", "place": "buns", "keeper": "fukuda", "trader": "buns",
 		"buy": ["steamed_bun", "steamed_bun", "rice_ball", "grilled_skewer", "barley_tea"], "take": "bag",
 		"ask": ["Two buns. Lucky ones.", "What's the surprise today?", "One of those. No, the fat one.", "Rice ball, Haru. I'm late for shift."],
+	},
+	"ask_lifts": {
+		"task": "lift_notice",
+		"ask": ["Still says under adjustment.", "Hello? Is it today?", "Nineteen years I've been going to be fifteen minutes late.", "I can hear something in there. Somebody's humming."],
 	},
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",

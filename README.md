@@ -277,6 +277,7 @@ Floor 15. It comes up a few seconds into the game and points at the hab
 lifts in the north lobby. Trying any of the three (`LiftCallPanel`) finds
 them dead and sends you to the east stair; reaching the first floor moves it
 on to "Keep climbing to Floor 15", where it waits for the floors above.
+Lift 2 can be mended: see [The lift works](#the-lift-works).
 
 ## The Dagbore Employment Centre
 
@@ -717,6 +718,45 @@ through on foot:
 python3 tools/underhive/textures.py
 python3 tools/audio/sewer_sounds.py
 godot --headless --fixed-fps 60 --path . --script res://tools/underhive/check.gd
+```
+
+## The lift works
+
+The hab lifts are run from the double unit past the alley from their lobby
+(`LiftWorksFront`), a loading door into **the lift works** (`LiftWorks`,
+`scripts/lifts/`): a control room, a machine hall a floor down with three
+winding machines and a shrine, a substation and a rope store. The quest is
+"Going up" (`LiftQuest`). Dunmore starts it, or you do by walking in.
+
+1. Talk to **Yone Kuramoto**, the last attendant (`LiftLines`).
+2. Get through the machine hall gate, with a permit (the flag
+   `permit_lift_works`) or by picking a level 2 lock.
+3. Put two fuse packs in the board, then switch a feeder over. It has to be
+   somebody's: the Kings' gym, Dagbore's sign or the heating. Each costs you
+   standing with whoever loses it, and the lights come on. Two Sub-Rats live in
+   the substation and one in the rope store.
+4. Mend Lift 2's relays: two copper coils, a circuit board and a circuit to
+   turn into line (`RelayBoard`, laid out so there's always an answer).
+5. Fit a bronze wheel. Berta Kolvane at Foundry 9 casts one for four scrap and
+   fifteen Kin, or you can lever the one out of Lift 1.
+6. Sling the new rope on the crane and haul it on.
+7. Test it from the desk (`LevellingGame`): stop level at each floor.
+
+After that Lift 2 is **quick travel**. Its panel (`FloorPanel`) has a button for
+each of the forty-eight floors, and the ones in `LiftService.STOPS` light up:
+the ground floor, Floor 1, and Floor 2 once the Kings' toll's been paid. To add
+a floor, give it a line in `STOPS`, a height in `LiftFront.frame()` and a
+`LiftFront` to step out of, and if it's an area of its own, a case in
+`LiftService._set_off()`. The ride is filmed by `LiftRide` in a `RideScreen`.
+
+What's been done is in the `lift_` flags and `LiftWorks.state`, and is saved.
+The fonts and sounds are made by scripts, and a third plays the whole thing
+through on foot:
+
+```sh
+python3 tools/ui/lift_fonts.py DelaGothicOne-Regular.ttf YujiBoku-Regular.ttf
+python3 tools/audio/lift_sounds.py
+godot --headless --fixed-fps 60 --path . --script res://tools/lifts/check.gd
 ```
 
 ## Character menu

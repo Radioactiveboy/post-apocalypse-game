@@ -28,6 +28,8 @@ const SUBTITLE := "Kronos Kings territory"
 ## KingsDistillery.BACK_KEY. Saved and cleared for a new run by SaveGame.
 static var state := {}
 
+## The player's coming up in Lift 2 and not by the stair (LiftService).
+var by_lift := false
 var quarter: KingsQuarter
 var stair: FloorThreeStair
 var crew: KingsCrew
@@ -42,6 +44,7 @@ func _ready() -> void:
 	var gallery := SecondFloor.new()
 	gallery.name = "Gallery"
 	add_child(gallery)
+	add_child(LiftFront.make(2, 2))
 	quarter = KingsQuarter.new()
 	quarter.name = "Quarter"
 	add_child(quarter)
@@ -90,6 +93,8 @@ func loading_line() -> String:
 ## Where the player appears: on the gallery outside the stair doors, facing
 ## the Kings' post along it (KingsLanding), the Court over the atrium beside it.
 func arrival() -> Transform3D:
+	if by_lift:
+		return LiftService.landing(2)
 	var top := global_transform * KingsStair.frame()
 	var local := Vector3(_door_mid(), KingsStair.TOP_Y + 0.1, KingsStair.FACADE_Z - 2.0)
 	return Transform3D(Basis.looking_at(top.basis * Vector3(-1.0, 0.0, -0.45).normalized()), top * local)

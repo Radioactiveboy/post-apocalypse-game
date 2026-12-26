@@ -4,7 +4,7 @@ extends RefCounted
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
+## RuneLines, the lift works' in LiftLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -318,6 +318,8 @@ const CONVERSATIONS := {
 			"choices": [
 				{"text": "Who are you?", "next": "who"},
 				{"text": "Why are the lifts down?", "next": "lifts"},
+				{"text": "Could anybody mend the lifts?", "next": "lift_works", "if": "asked_lifts", "unless": ["lift_told", "lift_running"]},
+				{"text": "Lift 2's running.", "next": "lift_runs", "if": "lift_running"},
 				{"text": "Can this hauler be fixed?", "next": "hauler"},
 				{"text": "Need a hand?", "next": "job", "if": "asked_lifts"},
 				{"text": "Take care.", "next": "bye"},
@@ -331,6 +333,15 @@ const CONVERSATIONS := {
 		"lifts": {
 			"text": "Power's routed to the upper floors. The corp rerouted it when they pulled out, and nobody down here has the codes. Up there they've got light and heat. Down here we've got the shaft.",
 			"set": "asked_lifts",
+			"choices_from": "menu",
+		},
+		"lift_works": {
+			"text": "Codes are only for the front door. Go round the back and it's fuses, relays and grease, same as anything. Lift works is on the north concourse, past the alley. There's an old girl in there who never went home. Ask her what's wrong with them. Bring a flask.",
+			"quest": ["going_up", "look_in"],
+			"choices_from": "menu",
+		},
+		"lift_runs": {
+			"text": "I heard the bell. Thought I was having a turn. Four years I've told people it couldn't be done, and I'd be obliged if you'd not go round proving things.",
 			"choices_from": "menu",
 		},
 		"hauler": {
@@ -1556,12 +1567,12 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, LiftLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}
 
 
 static func random_bark(id: String) -> String:
-	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, []))
+	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, LiftLines.BARKS.get(id, [])))
 	return lines.pick_random() if not lines.is_empty() else ""
