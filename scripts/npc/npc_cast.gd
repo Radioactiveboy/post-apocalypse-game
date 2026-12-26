@@ -70,6 +70,18 @@ const ATRIUM := [
 		"voice": {"pitch": 116.0, "vowels": "aoi", "rasp": 0.3, "rate": 0.9},
 	},
 	{
+		# Behind the prize counter at Tengoku, east side by the Boozer. He never
+		# goes home that anyone's seen (TengokuParlour).
+		"id": "banri", "idle": "Idle_Hands_Behind", "name": "Banri", "role": "Parlour manager", "dialogue": "pachinko_manager", "post": "pachinko",
+		"face": {"seed": 74, "race": "asian", "age": 0.52},
+		"look": {
+			"outfit": ["male_casualsuit05", "shoes03", "toigo_gloves_short", "rehmanpolanski_moustache_viking"],
+			"hair": Color(0.16, 0.15, 0.17), "top": Color(0.62, 0.16, 0.2), "legs": Color(0.24, 0.2, 0.24),
+			"height": 0.98, "build": 0.94,
+		},
+		"voice": {"pitch": 132.0, "vowels": "eio", "rasp": 0.08, "rate": 1.12},
+	},
+	{
 		# Behind the glass at RuneTech, west side. He goes home at curfew (RuneTech).
 		"id": "magnus", "idle": "Idle_Hands_Behind", "name": "Magnus Thole", "role": "RuneTech branch associate", "dialogue": "rune_clerk", "post": "runetech",
 		"face": {"seed": 68, "race": "caucasian", "age": 0.5},
@@ -110,7 +122,7 @@ const ATRIUM := [
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"walk": "Walk_Rushed", "likes": ["scavenge", "scavenge", "scavenge", "browse", "warm", "sit"], "wander": 0.35,
 		# Lives off what falls down the shaft.
-		"day": [{"at": 7.4, "do": "snack"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 13.0, "do": "buy_buns"}, {"at": 14.8, "do": "buy_water"}, {"at": 17.0, "do": "sell_finds"}, {"at": 19.6, "do": "noodles"}],
+		"day": [{"at": 7.4, "do": "snack"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 13.0, "do": "buy_buns"}, {"at": 14.8, "do": "buy_water"}, {"at": 17.0, "do": "sell_finds"}, {"at": 18.2, "do": "pachinko"}, {"at": 19.6, "do": "noodles"}],
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
 		"look": {
 			"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "aethelraed_unraed_cloche_hat"],
@@ -122,7 +134,7 @@ const ATRIUM := [
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"walk": "Walk_Heavy", "likes": ["fix", "fix", "fix", "haul", "warm", "eat", "lean"], "wander": 0.1,
-		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "buy_parts"}],
+		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 16.6, "do": "pachinko"}, {"at": 18.3, "do": "buy_parts"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
@@ -206,8 +218,8 @@ const DRIFTERS := 4
 ## A day each, in turn. The drifters have no hab to go home to at curfew, so
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
-	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 7.6, "do": "noodles"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 12.6, "do": "pachinko"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 14.6, "do": "pachinko"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
 	[{"at": 10.0, "do": "buy_supplies"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
