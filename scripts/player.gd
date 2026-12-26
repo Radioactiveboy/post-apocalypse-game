@@ -36,6 +36,10 @@ const MODEL_PATH := "res://assets/characters/player.glb"
 const COMBAT_CLIPS_PATH := "res://assets/characters/player_combat.glb"
 ## Share of normal speed while throwing a punch.
 const PUNCH_MOVE_FACTOR := 0.3
+## And swinging a weapon, which steps where the blow does (Weapons.step_speed).
+const SWING_MOVE_FACTOR := 0.12
+## A weapon stays up this long after a blow, thrown or taken (s).
+const STAY_READY := 4.0
 ## And behind a raised guard.
 const GUARD_MOVE_FACTOR := 0.65
 ## Share of a blow's shove that comes through a guard.
@@ -75,9 +79,6 @@ const AIM_CAMERA_DISTANCE := 1.9
 const AIM_ZOOM := 1.35
 const AIM_TIME := 0.18
 const AIM_SPEED := 0.8
-## With a gun up the legs go the way you're walking, up to this far round
-## from where it points, and past that they walk backwards.
-const AIM_LEGS := deg_to_rad(55.0)
 
 ## Standing with the flashlight on, the body turns to follow the beam once
 ## it's this far round, until it's within the second angle.
@@ -133,6 +134,13 @@ var _shake_left := 0.0
 var _model: CharacterModel
 var _vocals: Vocals
 var _fists: Fists
+var _moves: PlayerMoves
+## The swing under way, and how far into its clip (s).
+var _swing := ""
+var _swing_time := 0.0
+var _weapon_arms: WeaponArms
+var _weapon_hand: GripModifier
+var _ready_left := 0.0
 ## The gun in the weapon slot, if it is one.
 var gun: Gun
 ## 0 to 1 as the camera comes in to aim.
@@ -195,7 +203,6 @@ func _build_body() -> void:
 	_model.name = "Model"
 	_model.model_path = MODEL_PATH
 	_model.extra_clips_path = COMBAT_CLIPS_PATH
-	_model.can_crouch = true
 	_model.render_layer = CharacterModel.PLAYER_LAYER
 	add_child(_model)
 
@@ -207,6 +214,7 @@ func _build_body() -> void:
 	_defence.name = "Defence"
 	add_child(_defence)
 	_defence.bind(stats, _model, _fists)
+	_moves = PlayerMoves.new(_model)
 
 	var footsteps := Footsteps.new()
 	footsteps.name = "Footsteps"
@@ -228,6 +236,7 @@ func _build_body() -> void:
 	gear.name = "Gear"
 	add_child(gear)
 	gear.bind(_model, equipment)
+	_build_weapon_arms()
 	# A weapon in the hand changes what the attack button swings.
 	equipment.changed.connect(func() -> void: _fists.arm(equipment.get_item("weapon")))
 
@@ -344,6 +353,7 @@ func _physics_process(delta: float) -> void:
 			_crouch.stand()  # Up on their feet first.
 		elif stats.use_stamina(JUMP_STAMINA * Armour.stamina_scale(equipment)):
 			velocity.y = JUMP_VELOCITY
+			_moves.leap(Vector2(velocity.x, velocity.z).length())
 
 	var input := Vector2.ZERO
 	if not stats.dead and not input_locked:
@@ -358,6 +368,7 @@ func _physics_process(delta: float) -> void:
 	var moving := direction.length_squared() > 0.0
 	var punching := _fists.is_swinging()
 	_handle_gun(delta, punching)
+	_handle_weapon(delta, punching)
 	if not punching:
 		_sneak_attack = false
 	var sprinting := moving and not input_locked and not punching and not dodging and not guarding and not gun.is_up() and Input.is_action_pressed("sprint") and stats.can_sprint() and _crouch.stand()
@@ -366,7 +377,7 @@ func _physics_process(delta: float) -> void:
 	var speed := SPRINT_SPEED if sprinting else (Crouch.WALK_SPEED if _crouch.is_down else WALK_SPEED)
 	speed *= 1.0 + progression.bonus("agility")
 	if punching:
-		speed *= PUNCH_MOVE_FACTOR
+		speed *= PUNCH_MOVE_FACTOR if _fists.weapon == "" else SWING_MOVE_FACTOR
 	elif gun.is_up():
 		speed *= AIM_SPEED
 	elif guarding:
@@ -379,15 +390,14 @@ func _physics_process(delta: float) -> void:
 		velocity.x = roll.x
 		velocity.z = roll.z
 	# The step in on something low is on top, like being shoved.
-	var push := _knockback + _fists.lunge
+	var push := _knockback + _fists.lunge + _swing_step(delta, punching)
 	var own := velocity
 	velocity += push
 
-	_model.backwards = false
 	if dodging:
 		pass  # Turned the way of the roll already.
 	elif gun.is_up() and not punching and not stats.dead:
-		_face_aim(direction, delta)
+		_face_aim(delta)
 	elif guarding:
 		_model.face_direction(-_pivot.global_basis.z, delta * 1.6)
 	elif moving and not punching:
@@ -403,6 +413,7 @@ func _physics_process(delta: float) -> void:
 	_update_shake(delta)
 	_update_camera(delta)
 	if not stats.dead:  # Leave the death fall where it lands.
+		_moves.update(_crouch.is_down, (gun.is_up() and not punching) or _is_squaring_up())
 		_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor(), SPRINT_SPEED, velocity.y)
 		# The head turns to where the camera looks (it lets go when the
 		# camera swings round to the face).
@@ -424,21 +435,61 @@ func _handle_gun(delta: float, punching: bool) -> void:
 	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_field_of_view) / 2.0) / zoom))
 
 
-## Keeps the body behind the gun: square to it standing, and walking with the
-## hips turned the way they're going as far as the back can make up for
-## (GunArms), or backwards.
-func _face_aim(direction: Vector3, delta: float) -> void:
-	var ahead := -_pivot.global_basis.z
-	ahead.y = 0.0
-	ahead = ahead.normalized()
-	var off := 0.0
-	if direction != Vector3.ZERO:
-		off = ahead.signed_angle_to(direction, Vector3.UP)
-		if absf(off) > deg_to_rad(100.0):
-			_model.backwards = true
-			off = wrapf(off + PI, -PI, PI)
-		off = clampf(off, -AIM_LEGS, AIM_LEGS)
-	_model.face_direction(ahead.rotated(Vector3.UP, off), delta * 1.6)
+## Says how a melee weapon should be held: over the shoulder, or up in a fight.
+func _handle_weapon(delta: float, punching: bool) -> void:
+	_ready_left = STAY_READY if punching or _defence.is_raised else maxf(_ready_left - delta, 0.0)
+	if _weapon_arms == null:
+		return
+	# Nobody runs with it up.
+	var running := Vector2(velocity.x, velocity.z).length() > WALK_SPEED * 1.5 and not punching
+	_weapon_arms.raised = _ready_left > 0.0 and not running
+	_weapon_arms.hold = 0.0 if stats.dead or _model.is_acting() or _defence.is_raised else 1.0
+	_weapon_hand.influence = _weapon_arms.left_on()
+	_weapon_hand.active = _weapon_hand.influence > 0.0
+
+
+## On guard with a melee weapon: knees bent, one foot ahead of the other.
+func _is_squaring_up() -> bool:
+	return _weapon_arms != null and _weapon_arms.raised and _fists.weapon != ""
+
+
+## How fast the blow being swung steps forward.
+func _swing_step(delta: float, punching: bool) -> Vector3:
+	if not punching or _fists.weapon == "":
+		return Vector3.ZERO
+	var playback: float = Weapons.DEFS[_fists.weapon]["playback"]
+	var speed := Weapons.step_speed(_fists.weapon, _swing, _swing_time) * playback
+	_swing_time += delta * playback
+	return -_model.global_basis.z * speed
+
+
+func _build_weapon_arms() -> void:
+	_fists.swung.connect(func(move: String) -> void:
+		_swing = move
+		_swing_time = 0.0)
+	var skeleton := _model.get_skeleton()
+	if skeleton == null:
+		return
+	_weapon_arms = WeaponArms.new()
+	_weapon_arms.name = "WeaponArms"
+	if not _weapon_arms.setup(skeleton):
+		_weapon_arms.free()
+		_weapon_arms = null
+		return
+	_fists.weapon_stances = true
+	skeleton.add_child(_weapon_arms)
+	skeleton.move_child(_weapon_arms, 0)
+	_weapon_hand = GripModifier.new()
+	_weapon_hand.name = "WeaponGripL"
+	skeleton.add_child(_weapon_hand)
+	_weapon_hand.setup(skeleton, "l")
+	_weapon_hand.active = false
+	equipment.changed.connect(func() -> void: _weapon_arms.take(equipment.get_item("weapon")))
+
+
+## Keeps the body square behind the gun, whichever way the feet go.
+func _face_aim(delta: float) -> void:
+	_model.face_direction(-_pivot.global_basis.z, delta * 1.6)
 
 
 ## Standing still, turns the body round after the flashlight's beam so it isn't
@@ -631,6 +682,9 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 		_shake_left = SHAKE_TIME * 0.4
 		return
 	_shake_left = SHAKE_TIME
+	if Defence.is_fighter(attacker):
+		_ready_left = STAY_READY
+		_fists.put_up()
 	_defence.end_dodge()
 	if not _defence_hinted and not stats.dead and Defence.is_fighter(attacker):
 		_defence_hinted = true
@@ -831,6 +885,7 @@ func save_state(stand_at: Variant = null) -> Dictionary:
 		"journal": journal.save_state(), "quests": quests.save_state(), "relations": relations.save_state(),
 		"progression": progression.save_state(), "karma": karma.save_state(),
 		"flashlight": flashlight.save_state(), "gun": gun.save_state(), "defence_hinted": _defence_hinted,
+		"wounds": Wounds.save_of(self),
 	}
 
 
@@ -855,6 +910,7 @@ func load_state(state: Dictionary) -> void:
 	flashlight.load_state(state.get("flashlight", {}))
 	gun.load_state(state.get("gun", {}))
 	_defence_hinted = state.get("defence_hinted", false)
+	Wounds.load_onto(self, state.get("wounds", []))
 	global_position = state.get("position", _spawn)
 	_pivot.rotation.y = state.get("yaw", 0.0)
 	_boom.rotation.x = clampf(state.get("pitch", 0.0), MIN_PITCH, MAX_PITCH)
@@ -875,6 +931,7 @@ func _respawn() -> void:
 	flashlight.reset()
 	gun.reset()
 	stats.reset()
+	Wounds.load_onto(self, [])
 	_fists.cancel()
 	_defence.reset()
 	_crouch.reset()

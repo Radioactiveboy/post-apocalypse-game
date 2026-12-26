@@ -109,6 +109,11 @@ func set_model(model_path: String, equipment: Equipment = null) -> void:
 	_portrait.set_equipment(equipment)
 
 
+## Their Wounds show on the headshot too.
+func set_wounds_of(who: Node) -> void:
+	_portrait.set_wounds_of(who)
+
+
 ## Redraws the headshot. Gear changes already redraw it on their own.
 func refresh_portrait() -> void:
 	_portrait.refresh()

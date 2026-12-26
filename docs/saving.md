@@ -30,6 +30,8 @@ builds anything, the player is restored next, and once the level is up
   starts. `SaveGame` saves the list of them and makes them again before
   anything that holds items is loaded.
 - **Something about the survivor**: `save_state()` and `load_state()` in `player.gd`.
+- **Wounds**: the survivor's and those on bodies left lying are saved, through
+  `Wounds.save_of()` and `load_onto()`. Blood on the floor isn't.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`

@@ -425,6 +425,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_near_said = maxf(_near_said - delta, 0.0)
+	_fists.wary = mood == Mood.FIGHT or mood == Mood.STAGGER
 	var wanted := Vector3.ZERO
 	match mood:
 		Mood.CALM:
@@ -440,9 +441,10 @@ func _physics_process(delta: float) -> void:
 	var accel := ACCELERATION * 1.5 * delta
 	velocity.x = move_toward(velocity.x, wanted.x, accel * maxf(wanted.length(), 2.0))
 	velocity.z = move_toward(velocity.z, wanted.z, accel * maxf(wanted.length(), 2.0))
-	velocity += _knockback
+	var push := _knockback + _fists.lunge
+	velocity += push
 	move_and_slide()
-	velocity -= _knockback
+	velocity -= push
 	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
 	_look_at_player()
 	if _crouched:

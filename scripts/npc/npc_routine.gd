@@ -31,29 +31,36 @@ extends Node
 
 ## What each task looks like: how long it lasts (seconds), a clip held
 ## throughout ("crouch"), a clip repeated every so often, and how chatty.
+## "holds" are several to hold in turn (Npc.ACTIONS; "" stands about for a
+## bit), swapped every HOLD_SPELL seconds.
 const TASKS := {
-	"warm": {"time": Vector2(18.0, 40.0), "repeat": "interact", "every": Vector2(9.0, 16.0), "mutter": 0.15},
-	"eat": {"time": Vector2(15.0, 30.0), "repeat": "interact", "every": Vector2(4.0, 7.0), "mutter": 0.1},
+	"warm": {"time": Vector2(18.0, 40.0), "holds": ["warm", "warm_rub", "warm", "warm_blow", ""], "mutter": 0.15},
+	"eat": {"time": Vector2(15.0, 30.0), "holds": ["eat"], "mutter": 0.1},
 	"browse": {"time": Vector2(8.0, 18.0), "repeat": "interact", "every": Vector2(3.5, 7.0), "mutter": 0.2},
-	"scavenge": {"time": Vector2(12.0, 25.0), "hold": "crouch", "repeat": "pick_up", "every": Vector2(5.0, 8.0)},
-	"fix": {"time": Vector2(20.0, 40.0), "hold": "crouch", "repeat": "interact", "every": Vector2(4.0, 7.0), "mutter": 0.1},
-	"pray": {"time": Vector2(15.0, 30.0), "hold": "crouch", "mutter": 0.3},
-	"squat": {"time": Vector2(15.0, 35.0), "hold": "crouch"},
-	"chat": {"time": Vector2(15.0, 30.0), "repeat": "interact", "every": Vector2(6.0, 12.0), "mutter": 0.6},
+	"scavenge": {"time": Vector2(12.0, 25.0), "holds": ["rummage"], "repeat": "pick_up", "every": Vector2(5.0, 8.0)},
+	"fix": {"time": Vector2(20.0, 40.0), "holds": ["screw", "hammer", "crouch", "hammer"], "mutter": 0.1},
+	"pray": {"time": Vector2(15.0, 30.0), "holds": ["kneel"], "mutter": 0.3},
+	"squat": {"time": Vector2(15.0, 35.0), "holds": ["sit_ground"]},
+	"chat": {"time": Vector2(15.0, 30.0), "chat": true},
 	"watch": {"time": Vector2(8.0, 18.0)},
-	"cook": {"time": Vector2(6.0, 12.0), "repeat": "interact", "every": Vector2(2.5, 5.0)},
-	"pawn": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(5.0, 9.0), "mutter": 0.1},
-	"electrics": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(4.0, 8.0), "mutter": 0.15},
-	"water": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(4.0, 8.0), "mutter": 0.15},
-	"buns": {"time": Vector2(6.0, 12.0), "repeat": "interact", "every": Vector2(2.5, 5.0), "mutter": 0.1},
+	"cook": {"time": Vector2(6.0, 12.0), "holds": ["stir", "chop", "stir", "counter"]},
+	"pawn": {"time": Vector2(8.0, 16.0), "holds": ["counter", ""], "mutter": 0.1},
+	"electrics": {"time": Vector2(8.0, 16.0), "holds": ["screw", "counter", ""], "mutter": 0.15},
+	"water": {"time": Vector2(8.0, 16.0), "holds": ["counter", ""], "mutter": 0.15},
+	"buns": {"time": Vector2(6.0, 12.0), "holds": ["counter", "chop", "counter"], "mutter": 0.1},
+	# On a bench, or against a wall (Townsfolk.add_perch).
+	"sit": {"time": Vector2(35.0, 90.0), "perch": ["sit", "sit_forward"], "mutter": 0.05},
+	"lean": {"time": Vector2(25.0, 70.0), "perch": ["lean", "lean_foot"], "mutter": 0.05},
+	# Shifting crates from one stack to another.
+	"haul": {"time": Vector2(1.6, 1.8), "repeat": "pick_up", "every": Vector2(9.0, 9.0)},
 	# At the Dagbore Employment Centre: the clerk, and the people queueing.
-	"jobs": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(4.0, 8.0), "mutter": 0.15},
+	"jobs": {"time": Vector2(8.0, 16.0), "holds": ["type", ""], "mutter": 0.15},
 	"jobs_line": {"time": Vector2(20.0, 45.0), "mutter": 0.2},
 	# Errands (NpcErrands).
 	"pawn_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},
-	"tailor": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(3.0, 6.0), "mutter": 0.15},
+	"tailor": {"time": Vector2(8.0, 16.0), "holds": ["counter", ""], "mutter": 0.15},
 	"tailor_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
-	"runetech": {"time": Vector2(8.0, 16.0), "repeat": "interact", "every": Vector2(5.0, 9.0), "mutter": 0.1},
+	"runetech": {"time": Vector2(8.0, 16.0), "holds": ["type", "counter", ""], "mutter": 0.1},
 	"rune_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.2},
 	"electrics_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"water_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
@@ -63,6 +70,12 @@ const TASKS := {
 	# Stood watching something going on (Townsfolk.loiter_point).
 	"wander": {"time": Vector2(6.0, 14.0), "mutter": 0.1},
 }
+const HOLD_SPELL := Vector2(7.0, 16.0)
+## People at a "chat" spot take turns: how long each talks (seconds), and how
+## near the other has to be.
+const TALK_TURN := 6.5
+const CHAT_REACH := 2.2
+const TALKING: Array[String] = ["talk", "explain", "talk", "argue"]
 const NOTICE_RANGE := 3.2
 const GLANCE_TIME := 3.0
 const BARK_RANGE := 4.0
@@ -151,6 +164,13 @@ var _next_bark := 0.0
 var _turned_away := 0.0
 ## True while a repeated gesture interrupts a held pose.
 var _gesturing := false
+## Seconds till the next of the task's "holds", and which one it's on.
+var _next_hold := 0.0
+var _hold := ""
+## Whose turn it is to talk, as last seen (-1 nobody's).
+var _turn := -1
+## The stack they've just picked a crate up from, or put one down at.
+var _hauled: Marker3D
 var _next_body_check := 0.0
 var _seen_bodies := {}  # Node3D -> true
 ## Seconds left staring at a body; the body itself while walking over.
@@ -349,7 +369,7 @@ func _set_out() -> bool:
 	_serve_in = -1.0
 	_spot = spot
 	_state = "walk"
-	NpcCarry.give(npc.model, NpcErrands.def(id).get("bring", ""))
+	npc.carry(NpcErrands.def(id).get("bring", ""))
 	npc.walk_to(spot.global_position)
 	return true
 
@@ -384,7 +404,9 @@ func _wait_to_be_served(delta: float) -> void:
 		day.finish(_errand)
 	var machine: VendingMachine = _spot.get_meta("machine") if _spot.has_meta("machine") else null
 	NpcErrands.trade(_errand_id, machine)
-	NpcCarry.give(npc.model, errand.get("take", ""))
+	npc.carry(errand.get("take", ""))
+	if machine == null:
+		npc.play_action("pay")
 	_play_in_shop(WHIRR if machine else CLINK)
 	var answer := NpcErrands.reply(_errand_id)
 	if keeper and answer != "":
@@ -487,8 +509,9 @@ func _out_of_sight() -> bool:
 ## (disabling the Npc also stops this routine) till come_back().
 func _vanish() -> void:
 	_state = "away"
-	NpcCarry.give(npc.model, "")
+	npc.carry("")
 	npc.stop()
+	npc.forget_perch()
 	npc.hide()
 	# Not at once: this can be in the middle of the Npc's own physics step.
 	npc.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
@@ -506,8 +529,10 @@ func _choose_next() -> void:
 		return
 	if _set_out():
 		return
-	if randf() >= wander_chance and not likes.is_empty():
-		var spot := town.claim_spot(likes, npc)
+	var hauling := npc.carried() == "crate"
+	if hauling or (randf() >= wander_chance and not likes.is_empty()):
+		var what: Array[String] = ["haul"]
+		var spot := town.claim_spot(what if hauling else likes, npc, _hauled if hauling else null)
 		if spot:
 			_spot = spot
 			_state = "walk"
@@ -575,8 +600,7 @@ func _on_talk_ended() -> void:
 	elif _state == "task":
 		if _task_face() != Vector3.INF:
 			npc.face(_task_face())
-		if _task.has("hold"):
-			npc.play_action(_task["hold"])
+		_resume_hold()
 	elif _state == "walk":
 		_leave_spot()
 		_wait(0.5)
@@ -594,10 +618,17 @@ func _start_task(kind: String, mid_way := false) -> void:
 	_gesturing = false
 	if _errand != -1:
 		_ask()
-	elif day and not mid_way:
-		NpcCarry.give(npc.model, "")  # Put the shopping down.
-	if _task.has("hold"):
-		npc.play_action(_task["hold"])
+	elif kind != "haul" and not mid_way:
+		npc.carry("")  # Put the shopping down.
+	if _task.has("perch") and _spot and _spot.has_meta("perch"):
+		var ways: Array = _task["perch"]
+		npc.perch(_spot.get_meta("perch"), _task_face(), ways.pick_random(), mid_way)
+	if kind == "haul":
+		npc.play_action("pick_up")
+		_next_gesture = 99.0
+	_next_hold = 0.0
+	_turn = -1
+	_resume_hold()
 
 
 func _run_task(delta: float) -> void:
@@ -622,7 +653,13 @@ func _run_task(delta: float) -> void:
 		_turned_away -= delta
 		if _turned_away <= 0.0 and _task_face() != Vector3.INF:
 			npc.face(_task_face())
-	var hold: String = _task.get("hold", "")
+	_change_hold(delta)
+	if _task.get("chat", false):
+		_chat()
+	if _task == TASKS["haul"] and npc.is_action_done() and _hauled != _spot:
+		_hauled = _spot
+		npc.carry("" if npc.carried() == "crate" else "crate")
+	var hold := _hold
 	if _task.has("repeat"):
 		_next_gesture -= delta
 		# A held pose is interrupted; otherwise wait for the last gesture to end.
@@ -631,9 +668,10 @@ func _run_task(delta: float) -> void:
 			_next_gesture = randf_range(every.x, every.y)
 			npc.play_action(_task["repeat"])
 			_gesturing = true
-	if hold != "" and _gesturing and npc.is_action_done():
+	if _gesturing and npc.is_action_done():
 		_gesturing = false
-		npc.play_action(hold)
+		if hold != "":
+			npc.play_action(hold)
 	var chatty: float = _task.get("mutter", 0.0)
 	if chatty > 0.0:
 		_next_mutter -= delta
@@ -643,10 +681,74 @@ func _run_task(delta: float) -> void:
 				npc.mutter(randi_range(4, 12))
 
 
+## Moves on to the next of the task's "holds" when it's time. Not while
+## they're turned to the customers, being served or in the middle of something.
+func _change_hold(delta: float) -> void:
+	if not _task.has("holds"):
+		return
+	_next_hold -= delta
+	if _next_hold > 0.0 or _gesturing or _turned_away > 0.0:
+		return
+	_next_hold = randf_range(HOLD_SPELL.x, HOLD_SPELL.y)
+	var holds: Array = _task["holds"]
+	# Something else each time, so nobody starts by standing about.
+	var others := holds.filter(func(hold: String) -> bool: return hold != _hold)
+	if not others.is_empty():
+		_hold = others.pick_random()
+	if _hold == "":
+		npc.stop_action()
+	else:
+		npc.play_action(_hold)
+
+
+## Back to the held pose after something else took over.
+func _resume_hold() -> void:
+	_hold = _task.get("hold", "")
+	if _task.has("holds"):
+		_next_hold = 0.0
+	elif _hold != "":
+		npc.play_action(_hold)
+
+
+## Takes turns with whoever's at the other spot of the pair: one talks with
+## their hands, the other listens. The clock says whose turn it is, so the two
+## agree without asking each other.
+func _chat() -> void:
+	var other := _partner()
+	if other == null:
+		if _turn != -1:
+			_turn = -1
+			npc.stop_action()
+			npc.attention = Vector3.INF
+		return
+	npc.attention = other.global_position + Vector3.UP * 1.6
+	var mine := 0 if npc.get_instance_id() < other.get_instance_id() else 1
+	var beat := int(Engine.get_physics_frames() / (TALK_TURN * Engine.physics_ticks_per_second))
+	if beat == _turn:
+		return
+	_turn = beat
+	if beat % 2 == mine:
+		npc.play_action(TALKING.pick_random())
+		npc.mutter(randi_range(8, 18))
+	else:
+		npc.stop_action()
+
+
+## Whoever's chatting at the spot next to this one, or null.
+func _partner() -> Npc:
+	if town == null or _spot == null:
+		return null
+	for other in town.routines():
+		if other != self and is_instance_valid(other) and other._state == "task" and other._spot and other._task.get("chat", false) \
+			and not other.npc.in_conversation and other._spot.global_position.distance_to(_spot.global_position) < CHAT_REACH:
+			return other.npc
+	return null
+
+
 ## A stall keeper turns to the counter for a bit between jobs.
 func _turn_to_customers() -> void:
 	var facing: Vector3 = post.get_meta("customers", npc.global_position + Vector3.BACK)
-	npc.face(facing)
+	npc.stop_action()
 	_turned_away = randf_range(3.0, 6.0)
 	_start_task(post.get_meta("task", "watch"))
 	npc.face(facing)
@@ -657,7 +759,7 @@ func _watch_player(delta: float) -> void:
 	if player == null:
 		return
 	var distance := npc.global_position.distance_to(player.global_position)
-	if _state == "task" and not _task.has("hold") and distance < NOTICE_RANGE:
+	if _state == "task" and not _task.has("hold") and not _task.has("holds") and not npc.is_perched() and not _task.get("chat", false) and distance < NOTICE_RANGE:
 		if _glance <= 0.0 and randf() < delta * 2.0:
 			_glance = GLANCE_TIME
 		if _glance > 0.0:
@@ -704,6 +806,7 @@ func _notice_body(body: Node3D, distance: float) -> void:
 	_body = body
 	_was = _state
 	npc.stop_action()
+	npc.attention = Vector3.INF
 	if not npc.anchored and post == null and town.witness_count(body) == 0 and distance < BODY_APPROACH:
 		var spot := _spot_by(body)
 		if spot != Vector3.INF:
@@ -808,8 +911,7 @@ func _react(delta: float) -> void:
 		_state = "task"
 		if _task_face() != Vector3.INF:
 			npc.face(_task_face())
-		if _task.has("hold"):
-			npc.play_action(_task["hold"])
+		_resume_hold()
 	else:
 		_leave_spot()
 		_wait(randf_range(0.5, 1.5))
@@ -830,6 +932,7 @@ func _wait(seconds: float) -> void:
 
 func _leave_spot() -> void:
 	_loiter_look = Vector3.INF
+	npc.attention = Vector3.INF
 	if _pod:
 		_leave_pod()
 	_drop_errand()
