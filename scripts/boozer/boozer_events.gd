@@ -35,7 +35,7 @@ const COLLECTOR := {
 	"id": "boozer_collector", "name": "Rusk", "role": "Kings' collector", "dialogue": "boozer_collector", "idle": "Idle_Tough", "faction": "kronos_kings",
 	"examine": "A Kronos King with a ledger. The ledger looks tiny in his hand. He's licking a pencil.",
 	"face": {"seed": 7820, "race": "caucasian", "age": 0.42, "skin": "face_tattoos"},
-	"look": {"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots"], "hair": Color(0.3, 0.28, 0.26), "bald": true, "height": 1.1, "build": 1.3, "gear": [["pauldron", Color(0.8, 0.12, 0.1)]]},
+	"look": {"outfit": ["sweatshirt", "joggers", "trainers"], "prints": {"sweatshirt": "stripes", "joggers": "stripes"}, "top": Color(0.6, 0.09, 0.075), "legs": Color(0.6, 0.09, 0.075), "hair": Color(0.3, 0.28, 0.26), "bald": true, "height": 1.1, "build": 1.3, "gear": [["headband", Color(1.0, 0.96, 0.88)]]},
 	"voice": {"pitch": 84.0, "vowels": "aou", "rasp": 0.5, "rate": 0.85},
 }
 
@@ -278,12 +278,14 @@ func _darts_brawl() -> void:
 	await pub.wait(2.0)
 	pair[0].face(pair[1].global_position)
 	pair[1].face(pair[0].global_position)
+	for player in pair:
+		player.model.enable_guard()
+		player.model.fighting = true
 	await pub.wait(0.7)
 	for blow in 6:
 		var hitter := pair[blow % 2] if _rng.randf() < 0.8 else pair[(blow + 1) % 2]
 		var other := pair[1] if hitter == pair[0] else pair[0]
-		hitter.play_action("punch_jab" if _rng.randf() < 0.5 else "punch_cross")
-		await pub.wait(0.28)
+		await pub.wait(Spar.swing(hitter.model, other.model))
 		other.play_action("hit")
 		other.mutter(2)
 		if blow == 2:
@@ -292,6 +294,8 @@ func _darts_brawl() -> void:
 		await pub.wait(0.65)
 	pub.landlord.say("ENOUGH! Outside, or I fetch the iron bar!", 4.0)
 	await pub.wait(1.6)
+	for player in pair:
+		player.model.fighting = false
 	pair[0].settle_gently()
 	pair[1].settle_gently()
 	await pub.wait(1.2)

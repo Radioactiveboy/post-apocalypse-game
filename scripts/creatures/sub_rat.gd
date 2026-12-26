@@ -429,7 +429,7 @@ func _in_the_air(delta: float) -> void:
 			_teeth.stream = WorldSounds.takes("sub_rat_bite", 3)
 			_teeth.play()
 			var scale_by := EnemyLevel.damage(level) / EnemyLevel.damage(1)
-			_player.call("take_hit", (NIP_DAMAGE if _nip else BITE_DAMAGE) * scale_by, self, _facing)
+			Wounds.strike(_player, (NIP_DAMAGE if _nip else BITE_DAMAGE) * scale_by, self, _facing, "bite", global_position + Vector3.UP * randf_range(0.2, 0.55))
 			_spring *= 0.25
 			_timer = minf(_timer, 0.12)
 	if _timer <= 0.0 and (is_on_floor() or _timer < -0.6):

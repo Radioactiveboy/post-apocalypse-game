@@ -56,12 +56,18 @@ func _init() -> void:
 	loot = NIGHT_LOOT
 	ambush_lines = NIGHT_AMBUSH_LINES
 	win_lines = NIGHT_WIN_LINES
+	look = ThugLook.random()
 
 
 func _ready() -> void:
 	super._ready()
 	# They go about together, and don't stand inside each other.
 	collision_mask = 1 | 2
+
+
+## Something nobody in `others` has on. Before he's added.
+func dress_unlike(others: Array) -> void:
+	look = ThugLook.random(others.filter(func(other: Thug) -> bool: return other != null and is_instance_valid(other)).map(func(other: Thug) -> Dictionary: return other.look))
 
 
 ## There's a fresh crew every night, so they aren't saved.

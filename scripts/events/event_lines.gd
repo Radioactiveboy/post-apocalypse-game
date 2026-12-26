@@ -68,7 +68,7 @@ const COURIER := {
 
 const THUG := {
 	"id": "skiv", "faction": "local_thugs", "name": "Skiv", "role": "Shakedown artist",
-	"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "toigo_ankle_boots_male"], "top": Color(0.42, 0.24, 0.2), "legs": Color(0.32, 0.32, 0.36), "bald": true, "height": 1.02, "build": 1.12},
+	"look": {"outfit": ["toigo_fisherman_sweater", "joggers", "trainers", "ball_cap"], "top": Color(0.42, 0.24, 0.2), "legs": Color(0.32, 0.32, 0.36), "hat": Color(0.3, 0.3, 0.34), "boots": Color(0.7, 0.68, 0.64), "bald": true, "height": 1.02, "build": 1.12},
 	"face": {"seed": 8810, "race": "caucasian", "age": 0.35, "skin": "tattooed"},
 	"voice": {"pitch": 110.0, "vowels": "aei", "rasp": 0.5, "rate": 1.1},
 	"temper": "fight", "level": 2, "health": 0.8, "damage": 0.7, "speed": 3.6, "cooldown": Vector2(0.9, 1.8), "combo": 0.35,
@@ -98,7 +98,7 @@ const THUG_MATE := {
 }
 const KING := {
 	"id": "tusk", "faction": "kronos_kings", "name": "Tusk", "role": "Kronos King",
-	"look": {"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves"], "bald": true, "wraps": Color(0.8, 0.25, 0.2), "height": 1.08, "build": 1.25, "gear": [["pauldron", Color(0.8, 0.12, 0.1)]]},
+	"look": {"outfit": ["gym_stringer", "gym_trunks", "trainers", "learning_mma_fighting_gloves"], "prints": {"gym_stringer": "crown", "gym_trunks": "stripes"}, "top": Color(0.15, 0.15, 0.16), "legs": Color(0.6, 0.09, 0.075), "bald": true, "wraps": Color(0.8, 0.25, 0.2), "height": 1.08, "build": 1.25, "gear": [["pauldron", Color(0.8, 0.12, 0.1)]]},
 	"face": {"seed": 8932, "race": "caucasian", "age": 0.38, "skin": "face_tattoos"},
 	"voice": {"pitch": 86.0, "vowels": "aou", "rasp": 0.5, "rate": 0.95},
 	"temper": "fight", "level": 4, "health": 0.85, "damage": 0.85, "speed": 3.0, "cooldown": Vector2(0.9, 1.8), "combo": 0.4,
@@ -128,7 +128,7 @@ const LOADER := {
 }
 const COLLECTOR := {
 	"id": "rusk", "faction": "kronos_kings", "name": "Rusk", "role": "Kings' collector", "dialogue": "event_collector",
-	"look": {"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots"], "hair": Color(0.3, 0.28, 0.26), "bald": true, "height": 1.1, "build": 1.3, "gear": [["pauldron", Color(0.8, 0.12, 0.1)]]},
+	"look": {"outfit": ["sweatshirt", "joggers", "trainers"], "prints": {"sweatshirt": "stripes", "joggers": "stripes"}, "top": Color(0.6, 0.09, 0.075), "legs": Color(0.6, 0.09, 0.075), "hair": Color(0.3, 0.28, 0.26), "bald": true, "height": 1.1, "build": 1.3, "gear": [["headband", Color(1.0, 0.96, 0.88)]]},
 	"face": {"seed": 7820, "race": "caucasian", "age": 0.42, "skin": "face_tattoos"},
 	"voice": {"pitch": 84.0, "vowels": "aou", "rasp": 0.5, "rate": 0.85},
 	"temper": "fight", "level": 5, "health": 0.9, "damage": 0.85, "speed": 3.0, "cooldown": Vector2(0.9, 1.7), "combo": 0.45,
@@ -143,7 +143,7 @@ const COLLECTOR := {
 }
 const MUSCLE := {
 	"id": "dreg", "faction": "kronos_kings", "name": "Dreg", "role": "Kings' muscle",
-	"look": {"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves"], "hair": Color(0.4, 0.3, 0.2), "wraps": Color(0.8, 0.25, 0.2), "height": 1.06, "build": 1.28},
+	"look": {"outfit": ["cutoff_sweatshirt", "joggers", "trainers", "scrap_helm", "learning_mma_fighting_gloves"], "prints": {"cutoff_sweatshirt": "crown", "scrap_helm": "stripe"}, "top": Color(0.3, 0.3, 0.32), "legs": Color(0.15, 0.15, 0.16), "hair": Color(0.4, 0.3, 0.2), "wraps": Color(0.8, 0.25, 0.2), "height": 1.06, "build": 1.28},
 	"face": {"seed": 7831, "race": "african", "age": 0.3, "skin": "tattooed"},
 	"voice": {"pitch": 78.0, "vowels": "ou", "rasp": 0.45, "rate": 0.75},
 	"temper": "fight", "level": 4, "health": 0.85, "damage": 0.8, "speed": 3.0, "cooldown": Vector2(1.1, 2.0), "combo": 0.3,

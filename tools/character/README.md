@@ -3,8 +3,9 @@
 These rebuild `assets/characters/player.glb` from MPFB 2 (MakeHuman for
 Blender) with no Blender clicking, using Blender as a Python module.
 
-Everything here and the assets used are CC0 (MPFB, MakeHuman assets, and
-Quaternius' Universal Animation Library).
+The scripts and most of what they use are CC0 (MPFB, MakeHuman assets, and
+Quaternius' Universal Animation Library). The motion capture isn't: see
+`docs/characters.md` for whose it is and what credit it needs.
 
 ```sh
 python3 -m venv /tmp/bpyvenv && /tmp/bpyvenv/bin/pip install bpy==5.3.1
@@ -20,9 +21,9 @@ python3 weather.py                                     # grimy, patched, holed r
 # https://quaternius.com/packs/universalanimationlibrary.html and unzip it
 /tmp/bpyvenv/bin/python finish.py -- survivor.blend survivor_anim.blend survivor.glb \
     "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb"
-# Fighting clips only (no MPFB needed; REPO is this repository's path)
-/tmp/bpyvenv/bin/python combat.py -- $REPO/assets/characters/player.glb $REPO/assets/characters/player_combat.glb \
-    "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb"
+# Fighting clips only (no MPFB needed; REPO is this repository's path; the
+# captures are downloaded into the folder in the middle if it's empty)
+/tmp/bpyvenv/bin/python fight_clips.py -- $REPO/assets/characters/player.glb /tmp/accad $REPO/assets/characters/player_combat.glb
 /tmp/bpyvenv/bin/python render.py -- survivor_anim.blend preview.png 8 Walk   # optional preview
 ```
 
@@ -33,8 +34,10 @@ python3 weather.py                                     # grimy, patched, holed r
 - `finish.py`: simplifies materials for glTF, tears the jumper's hem and
   sleeves, shrinks clothing textures to 1K, removes the eyes' cornea shell,
   retargets the UAL clips listed in `CLIPS`, and exports the .glb.
-- `combat.py`: retargets the UAL punches onto the rig read from `player.glb`
-  and exports `player_combat.glb` (skeleton and clips only).
+- `fight_clips.py`: cuts guards, steps, blows and slips out of ACCAD's captures
+  (read by `accad.py`, put on the rig by `mocap.py`) and exports
+  `player_combat.glb` (skeleton and clips only). It prints the timings and
+  speeds that `Fists.MOVES` and `GuardStance.STEPS` need.
 - `retarget.py`: copies UAL's T-pose mannequin animation onto the A-pose MPFB
   rig bone by bone in world space, so limbs point where the clip says despite
   different rest poses and proportions.
@@ -48,7 +51,7 @@ mixed into a copy of the head meshes at spawn (`scripts/npc/npc_face.gd`).
 ```sh
 /tmp/bpyvenv/bin/python extract_faces.py -- /tmp/faceshapes/   # sparse deltas, glTF coordinates
 godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
-python3 npc_skins.py ../../assets/characters/skins             # weathered 1K skins
+python3 npc_skins.py ../../assets/characters/skins             # weathered 1.5K skins
 ```
 
 - `extract_faces.py`: rebuilds the survivor (from `survivor.json`), loads each
@@ -59,9 +62,32 @@ python3 npc_skins.py ../../assets/characters/skins             # weathered 1K sk
 - `bake_face_shapes.gd`: matches those vertices to player.glb's imported
   meshes by rest position and saves `assets/characters/face_shapes.res`.
   Re-run both after rebuilding player.glb.
+- The whole-body shapes (`BODIES`) are made here too: see docs/characters.md.
+- `skin_maps.py`: pores, muscle, creases, sweat and scars for every skin. Needs
+  `skins02_cc0.zip` and scipy: `/tmp/bpyvenv/bin/python skin_maps.py ../../assets/characters/skins`.
+- `wound_maps.py`: bruises, cuts, holes, burns, bites and floor blood, painted from
+  noise alone. Needs numpy, scipy and pillow: `python3 tools/character/wound_maps.py assets/characters/wounds`.
+- `bake_body_points.gd`: the spots on the body a blow can land on (`body_points.res`).
 - `npc_skins.py`: MakeHuman's young/middle-aged/old African, Asian and
   Caucasian male skins plus bearded and tattooed ones, with the survivor's
   grime, evened out in tone (CC0 packs).
+
+## Faces that move
+
+```sh
+# faceunits01.zip and visemes02.zip from MakeHuman's functional asset packs (CC0), unzipped into PACKS_DIR
+/tmp/bpyvenv/bin/python extract_expressions.py -- /tmp/expressions/ PACKS_DIR
+godot --headless --path . -s res://tools/character/bake_expressions.gd -- /tmp/expressions/
+```
+
+- `extract_expressions.py`: mixes the packs' 52 face shapes and mouth shapes
+  down to the game's 29 (`SHAPES`), carries them to the eyes, brows, lashes,
+  teeth and tongue, turns the eyeballs, and adds a shape that keeps half-shut
+  lids outside the eye.
+- `bake_expressions.gd` keys them to the imported meshes and to beards and
+  masks, in `assets/characters/face_expressions.res`. Run it again after
+  `bake_face_shapes.gd`.
+- `face_stage.gd` films them; `check_faces.gd` checks them.
 
 ## NPC wardrobe
 
@@ -82,6 +108,33 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes
   clothes, 512 for small pieces), heavy meshes decimated, and the list of body
   vertices under each item (MPFB's delete groups plus a ray test along the
   skin's normals), then exports a full body and all items on the survivor rig.
+
+## Gym kit and head coverings
+
+The Kings' sportswear, and the thugs' ski masks and caps, are cut out of whole
+MakeHuman clothes (CC0) and painted from scratch. Needs `hats02_cc0.zip`
+installed with `packs.py` as well, and `pip install numpy scipy pillow` in the
+Blender venv.
+
+```sh
+/tmp/bpyvenv/bin/python extract_faces.py -- /tmp/gymshapes/ --wardrobe gymwear.json
+/tmp/bpyvenv/bin/python gymwear.py -- /tmp/gymshapes/wardrobe.blend gymwear.json \
+    /tmp/gymshapes/gymwear.glb /tmp/gymshapes/wardrobe_hides.json /tmp/gymshapes/tex \
+    ../../assets/characters/prints
+cp /tmp/gymshapes/gymwear.glb ../../assets/characters/
+/tmp/bpyvenv/bin/python gear.py -- /tmp/gymshapes/wardrobe.blend /tmp/gymshapes/gymwear.glb \
+    ../../assets/characters/wardrobe.glb ../../assets/characters/gear.glb /tmp/gymshapes/
+godot --headless --import
+godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/gymshapes/ add
+```
+
+- `gymwear.json`: each item, the MakeHuman piece it's cut from, its cut and paint.
+- `gymwear.py`: cuts the shape, lifts the cloth clear of the skin and trousers, exports.
+- `gymwear_tex.py`: paints the cloth, and the prints as see-through PNGs.
+- `gear.py`: belts, plates, helmets, scarves and so on (`NpcGear.FITTED`), wrapped
+  round the body and whatever's worn under them. `NpcGear` paints them.
+- `add` merges these items into `face_shapes.res` and keeps what's there. Baking
+  the main wardrobe without it drops them, so run this again afterwards.
 
 ## Everyday movement (motion capture)
 
@@ -105,12 +158,46 @@ downloaded from https://github.com/una-dinosauria/cmu-mocap.
   fingers are given a relaxed curl (CMU captured none); the lower foot is
   kept on the floor. Every stride starts on the left foot so walk, jog and
   run can be swapped mid-stride.
+- Steps to other sides (`step`) come from the 100STYLE dataset (Ian Mason,
+  CC BY 4.0), which is walked in curves: the curve is straightened out. Takes
+  are read out of its zip on Zenodo a piece at a time.
+- Every clip's planted feet are pinned to the ground (`_plant`), bending the
+  legs to suit.
 - `mocap_clips.py` lists which take becomes which clip (`CLIPS`) and prints
   each walk's and run's ground speed, which goes in
   `CharacterModel.MOTION_SPEEDS`.
 
 `CharacterModel` loads motion.glb for every character; its `Idle`, `Walk`,
 `Jog` and `Run` replace the model's own.
+
+## The player's own moves (motion capture)
+
+```sh
+/tmp/bpyvenv/bin/python player_moves.py -- ../../assets/characters/player.glb TAKES_DIR ../../assets/characters/player_moves.glb
+```
+
+Crouching, aiming, jumping, landing and rolling, from CMU and 100STYLE takes
+(downloaded as above). It prints how fast each step goes over the ground, which
+goes in `PlayerMoves`. To see or measure them on the real player, with every
+weapon, use `player_stage.gd` (its comments say how).
+
+## The townsfolk's movements (motion capture)
+
+```sh
+/tmp/bpyvenv/bin/python npc_motion.py -- ../../assets/characters/player.glb CMU_DIR OLD_NPC_CLIPS.glb ../../assets/characters/npc_clips.glb
+```
+
+Personal walks (100STYLE) and everything people do in the hive: sitting,
+leaning, eating, warming their hands, talking, cooking, mending (CMU, and a
+few from 100STYLE). `WALKS` and `CLIPS` list the takes and what's done to
+them. Clips it doesn't make are kept from the old file (a copy of npc_clips.glb); `only=Sit,Eat`
+makes just those. A new walk's printed speed goes in
+`CharacterModel.MOTION_SPEEDS`, and its pace in `NpcGait.WALKS`.
+
+- `clip_gallery.gd` takes pictures of each clip from the front and side.
+- `npc_stage.gd` films a street of walkers and a row of people busy, for
+  before and after, and prints how far planted feet slide.
+- `atrium_check.gd` watches the real atrium for people getting stuck.
 
 ## NPC-only poses
 
@@ -123,5 +210,7 @@ is written as directions for each bone in world space (`POSES`), breathing
 over six seconds, and `Idle_Arms_Crossed` is `Idle_FoldArms_Loop` from
 Quaternius' Universal Animation Library 2 (Standard, CC0), with the legs,
 back and head held in our standing pose.
+
+This writes the file afresh: run `npc_motion.py` after it.
 
 NPCs load them through `CharacterModel.extra_clips_path` and `use_clip()`.

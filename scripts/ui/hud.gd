@@ -9,6 +9,7 @@ var _marker: InteractMarker
 var _message_label: Label
 var _death_screen: DeathScreen
 var _hurt_flash: ColorRect
+var _blood: BloodScreen
 var _message_time := 0.0
 ## While a stim (Kronos) lasts: its timer under the card and an amber pulse
 ## round the screen edge.
@@ -68,6 +69,10 @@ func _ready() -> void:
 	_boost_label.visible = false
 	root.add_child(_boost_label)
 
+	_blood = BloodScreen.new()
+	root.add_child(_blood)
+	root.move_child(_blood, 0)
+
 	_hurt_flash = ColorRect.new()
 	_hurt_flash.color = Color(0.6, 0.02, 0.0, 0.0)
 	_hurt_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -109,12 +114,14 @@ func _show_boosts(below_stim: bool) -> void:
 func bind(stats: SurvivalStats) -> void:
 	_stats = stats
 	_card.bind(stats)
+	_blood.bind(stats)
 	_death_screen.bind(stats)
 
 
 ## Pins the interact prompt to whatever the player can reach (InteractMarker).
 func bind_player(player: Node) -> void:
 	_marker.bind(player)
+	_card.set_wounds_of.call_deferred(player)
 
 
 ## Shows this model's headshot, wearing this equipment, on the character card.
@@ -129,6 +136,7 @@ func set_prompt(text: String) -> void:
 ## A red flash over the screen when the player takes a blow; harder hits flash
 ## brighter.
 func flash_hurt(damage: float) -> void:
+	_blood.splash(damage)
 	_hurt_flash.color.a = clampf(0.12 + damage * 0.015, 0.0, 0.35)
 	var tween := _hurt_flash.create_tween()
 	tween.tween_property(_hurt_flash, "color:a", 0.0, 0.35).set_ease(Tween.EASE_OUT)
