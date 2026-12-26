@@ -4,7 +4,7 @@ extends RefCounted
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
+## RuneLines, Sumire Onda's in SumiLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1556,7 +1556,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, SumiLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}

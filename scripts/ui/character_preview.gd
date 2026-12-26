@@ -82,6 +82,13 @@ func _ready() -> void:
 		Wounds.mirror(wounds_of, _model)
 
 
+## Tattoos them with `design` (Tattoos.DEFS), or "" for bare skin.
+func show_ink(design: String) -> void:
+	if not is_node_ready():
+		await ready
+	TattooInk.apply(_model, design)
+
+
 ## Recolours the key and rim lights (a body gets a colder, bloodier light).
 func set_mood(key_color: Color, rim_color: Color) -> void:
 	_key.light_color = key_color

@@ -172,6 +172,9 @@ class MapView:
 					title = "ARATA DENKI"
 				if RuneTech.takes_slot(side, slot):
 					title = "RUNETECH"
+				if SumiBa.takes_slot(side, slot):
+					open = true
+					title = "SUMI-BA TATTOOS"
 				if FukuBuns.takes_slot(side, slot):
 					title = "FUKU-MAN BUNS"
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.22) if open else Color(line, 0.06))

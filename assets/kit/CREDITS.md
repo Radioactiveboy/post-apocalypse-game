@@ -75,3 +75,8 @@ Re-download with `python3 tools/fetch_kit_assets.py` from the repository root.
 - [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01)
 - [WetFloorSign_01](https://polyhaven.com/a/WetFloorSign_01)
 - [wall_clock](https://polyhaven.com/a/wall_clock)
+- [chinese_cabinet](https://polyhaven.com/a/chinese_cabinet)
+- [chinese_tea_table](https://polyhaven.com/a/chinese_tea_table)
+- [chinese_stool](https://polyhaven.com/a/chinese_stool)
+- [wooden_lantern_01](https://polyhaven.com/a/wooden_lantern_01)
+- [ceramic_vase_01](https://polyhaven.com/a/ceramic_vase_01)

@@ -466,6 +466,35 @@ switch, a steel mat and Dozer next door.
 
     godot --headless --path . --script res://tools/electrics/check.gd      # or with shots=, see the script
 
+## The Sumi-ba
+
+墨場 ("ink place"), Sumire Onda's tattoo room on the west side between RuneTech
+and the corner (`scripts/tattoo/sumi_ba.gd`, `SumiBa`). She puts one tattoo on
+you, by hand, for good. It covers your back and both arms, and gives a small
+lasting benefit (`Tattoos`). The colour is ground from the strange metals out
+of [Deep Shaft 7](#a-shift-down-deep-shaft-7):
+
+| Design | Costs | Gives |
+| --- | --- | --- |
+| Rising dragon | 4 veyrite, 40 Kin | +8% punch damage |
+| Carp upstream | 3 lachrym, 40 Kin | +16% stamina recovery |
+| Old tortoise | 3 ossium, 40 Kin | -5% damage taken |
+| The Kings' crown | 2 of each, 60 Kin | +15 max health, and standing: Kronos Kings +10, dwellers -6. Only for a Rep of the Kings |
+
+It takes five hours on the mat (`TattooSession`), so she won't start after a
+quarter to five. From then on it shows on your skin wherever your clothes
+don't cover it (`TattooInk`), on the equipment page, and in the mirror by her
+mats, which shows you the whole back whenever you like. `Progression.ink` holds
+which one you have and adds its benefit to the skills; it's saved with them.
+
+The tattoos and the flash on the walls are made by `tools/tattoo/ink.py` from
+Japanese paintings and prints in the Smithsonian's open collections (see
+`assets/tattoo/CREDITS.md`). The room has its own cut of the two Japanese
+fonts: after writing new Japanese in `scripts/tattoo/`, run
+`tools/tattoo/fonts.py`.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/tattoo/check.gd      # or with only= or shots=, see the script
+
 ## RuneTech
 
 "Adequate protection. Affordable price." A middling corporation's gun shop on
@@ -1047,6 +1076,7 @@ player uses it.
 - `scripts/` GDScript (`character/` models, `npc/` townsfolk, `dialogue/` conversations, `survival/` stats and items, `ui/` HUD, `kit/` props kit)
 - `assets/characters/` character models (`.glb`)
 - `assets/kit/` CC0 textures, models and decals for the grime props kit (see [docs/props-kit.md](docs/props-kit.md))
+- `assets/tattoo/` the tattoos, flash and folding screen of the Sumi-ba, from CC0 Smithsonian pictures
 - `docs/` design notes
 - `export_presets.cfg` Web (single-threaded, no special headers needed), Windows, Linux
 - `.github/workflows/build.yml` CI build and itch.io upload
