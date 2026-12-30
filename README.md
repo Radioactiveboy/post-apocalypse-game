@@ -641,7 +641,7 @@ They go in the Face slot:
 | Blank | yes | none | the cheapest |
 | Fox | yes | 60% | |
 | Old man | yes | 100% | |
-| Demon | yes | 40% | turns fists and blades a little |
+| Demon | yes | 40% | steel: decent armour for the face and jaw |
 | Fool | yes | 80% | not for sale |
 
 - **Hiding** (`Disguise`): rob Arata, Fukuda, Shimizu or RuneTech in a mask and
@@ -661,6 +661,42 @@ The masks are carved and painted by `tools/masks/sculpt.py`, their icons by
 `tools/masks/fonts.py`.
 
     godot --headless --path . --script res://tools/masks/check.gd      # or with shots=, see the script
+
+## Tengoku
+
+天国 ("heaven"), a pachinko parlour in the burnt-out Augmetic Repairs unit next
+to the Boozer (`scripts/pachinko/tengoku_parlour.gd`, `TengokuParlour`). It
+stays open through curfew. The machines came out of Dagbore's old welfare halls
+and look it. `Tengoku` keeps the books, which are saved with the run.
+
+- **Play:** 10 Kin buys a tray of 100 steel balls, from Banri at the prize
+  counter or at the machine. Every ball, pin and pocket is simulated
+  (`PachinkoBoard`); you only have the dial. Around 40 drops balls toward the
+  middle pocket, which spins the reels. Three alike opens the big gate on the
+  right: turn the dial right up. Hold Space or the mouse button to shoot, A and D
+  or the wheel turn the dial, and C wedges it with a coin. Arrows on the board
+  show which way to aim, and the card beside it (`PachinkoGuide`) lights the step
+  you're on and nicks the dial where your last balls went in.
+- **Machines:** Thousand Cranes wins often and pays little, Dragon Gate is in
+  between, and Raijin hardly ever wins. A machine that has paid you 1500 balls
+  shuts until morning.
+- **Nails:** Banri taps the pins each morning. One machine a day is set to pay
+  back slightly more than it takes, and Old Hachi at No. 8 knows which.
+- **Kin:** balls only buy prizes. A Heaven plaque sells for Kin at the unmarked
+  hatch behind the shop, on the service corridor (`PrizeHatch`), less a fifth
+  for the Kings, or a twentieth if you're a Rep.
+
+- **The minder:** Bench (`TengokuMinder`, a `PodGuard` with a pipe wrench), a
+  Kronos King, stands on the step. He sees off thugs who come near, and comes in
+  after you if you fire a gun inside. Kill him and he stays dead.
+
+What Banri, Bench and the regulars say is in `tengoku_lines.gd`. The parlour's Japanese
+has a font of its own: after writing new characters in `scripts/pachinko/`, run
+`tools/pachinko/font.py`. `tools/pachinko/art.js` paints the machines,
+`weather.py` ages them and `faces.gd` photographs them for the 3D ones.
+
+    godot --headless --path . --script res://tools/pachinko/check.gd      # or with only= or shots=, see the script
+    godot --headless --path . --script res://tools/pachinko/odds.gd       # what each machine pays back
 
 ## The Midnight
 
