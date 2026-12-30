@@ -78,6 +78,11 @@ var _attend: Node3D
 var _attend_left := 0.0
 ## Where he looks during a conversation (face()).
 var _face_point := Vector3.INF
+## Still to walk through, going on or off shift (GuardRota).
+var _legs: Array[Vector3] = []
+var _leg_stuck := 0.0
+var _post_note := ""
+var _tired := false
 
 
 func _init() -> void:
@@ -262,6 +267,108 @@ func _return_home(delta: float) -> Vector3:
 func face_toward(target: Node3D, seconds := 8.0) -> void:
 	_attend = target
 	_attend_left = seconds
+
+
+# --- Shifts (what GuardRota asks of a guard) -----------------------------------------
+
+## Within this of a point on the way, he makes for the next.
+const LEG_REACHED := 0.35
+const SHIFT_PACE := 1.45
+const LEG_STUCK := 1.2
+
+
+func report_in(at: Vector3, facing: Vector3) -> void:
+	turn_out(at)
+	home = at
+	lurk_facing = facing
+	_model.snap_facing(facing)
+	if _post_note != "":
+		nameplate_detail = _post_note
+
+
+func turn_out(at: Vector3) -> void:
+	_legs.clear()
+	home = at
+	global_position = at
+	velocity = Vector3.ZERO
+	state = State.LURK
+	process_mode = Node.PROCESS_MODE_INHERIT
+	show()
+	add_to_group(crew)
+	add_to_group(GameMusic.ENEMY_GROUP)
+
+
+func turn_in() -> void:
+	_legs.clear()
+	tire(false)
+	remove_from_group(crew)
+	remove_from_group(GameMusic.ENEMY_GROUP)
+	hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func set_off(points: Array[Vector3], note: String) -> void:
+	if _post_note == "":
+		_post_note = nameplate_detail
+	nameplate_detail = note if note != "" else _post_note
+	_legs = points.duplicate()
+	_leg_stuck = 0.0
+	_attend_left = 0.0
+
+
+func is_on_the_way() -> bool:
+	return not _legs.is_empty()
+
+
+func is_spoken_for() -> bool:
+	return in_conversation or _engaged or state != State.LURK
+
+
+func is_lost() -> bool:
+	return state == State.DOWN
+
+
+func tire(tired: bool) -> void:
+	if tired == _tired:
+		return
+	_tired = tired
+	_model.use_clip("idle", "npc/Idle_Weary" if tired else "Idle_Tough")
+
+
+func _lurk() -> Vector3:
+	return super._lurk() if _legs.is_empty() else _walk_on()
+
+
+## Along the way to wherever he's been sent. A fight on the way has him come
+## back to where it started, and carry on from there.
+func _walk_on() -> Vector3:
+	home = global_position
+	var way := _flat(_legs[0] - global_position)
+	while way.length() < LEG_REACHED:
+		_legs.remove_at(0)
+		if _legs.is_empty():
+			return Vector3.ZERO
+		way = _flat(_legs[0] - global_position)
+	if in_conversation or not _way_is_clear():
+		_leg_stuck = 0.0
+		return Vector3.ZERO
+	# Somebody stood in the way: round them by whichever side there's room.
+	var delta := get_physics_process_delta_time()
+	_leg_stuck = _leg_stuck + delta if Vector2(velocity.x, velocity.z).length() < SHIFT_PACE * 0.3 else 0.0
+	if _leg_stuck > LEG_STUCK:
+		_leg_stuck = 0.0
+		var side := way.normalized().cross(Vector3.UP)
+		if _room(side, 1.5) < _room(-side, 1.5):
+			side = -side
+		_unstick_dir = (side - way.normalized() * 0.3).normalized()
+		_unstick_left = UNSTICK_TIME
+	lurk_facing = way.normalized()
+	return lurk_facing * SHIFT_PACE
+
+
+## Something of theirs he has to have opened for him first.
+func _way_is_clear() -> bool:
+	return true
 
 
 func _physics_process(delta: float) -> void:

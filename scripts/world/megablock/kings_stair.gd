@@ -87,6 +87,11 @@ var _dark: Material
 var _gate: Array[AnimatableBody3D] = []
 var _gate_open := false
 var _guards: Array[KingsEnforcer] = []
+## One of theirs is on his way through the gate (let_by()): it's open for him
+## and nobody else.
+var _through: Node3D
+var _ajar := 0.0
+var _keep_out: CollisionShape3D
 
 
 func _ready() -> void:
@@ -453,16 +458,88 @@ func open_gate() -> void:
 	if _gate_open:
 		return
 	_gate_open = true
+	_through = null
+	if _keep_out:
+		_keep_out.set_deferred("disabled", true)
 	var half := (OPENING.y - OPENING.x) / 2.0
 	var tween := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in _gate.size():
 		var side := -1.0 if i == 0 else 1.0
 		tween.tween_property(_gate[i], "position:x", side * (half / 2.0 + half - 0.12), 2.2)
+	_gate_sound()
+
+
+func _gate_sound() -> void:
 	var sound := WorldSounds.emitter(self, -4.0, FLOOR_Y + 1.5, 30.0)
 	sound.position.z = GATE_Z - 0.4
 	sound.stream = WorldSounds.one("shutter_up")
 	sound.play()
 	sound.finished.connect(sound.queue_free)
+
+
+## Where the Kings walk, from the gallery outside the gate up to the doors out
+## onto Floor 2 (world space).
+func way_up() -> Array[Vector3]:
+	var a := (A_X.x + A_X.y) / 2.0
+	var b := (B_X.x + B_X.y) / 2.0
+	var way: Array[Vector3] = []
+	for point: Vector3 in [
+		Vector3(0.0, FLOOR_Y, 19.3), Vector3(0.0, FLOOR_Y, INNER_Z + 0.9), Vector3(a, FLOOR_Y, FOOT_Z - 0.3),
+		Vector3(a, MID_Y, LANDING_Z + 0.9), Vector3(b, MID_Y, LANDING_Z + 0.9), Vector3(b, TOP_Y, FOOT_Z - 0.3),
+		Vector3((F2_DOOR.x + F2_DOOR.y) / 2.0, TOP_Y, INNER_Z + 0.5),
+	]:
+		way.append(to_global(point))
+	return way
+
+
+## The gate for one of their own, on his way in or out: it opens as he comes
+## up to it and shuts behind him. True once there's nothing in his way. You
+## can't follow him through (_keep_out); that's still twenty Kin.
+func let_by(who: Node3D) -> bool:
+	if _gate_open or not _at_the_gate(who):
+		return true
+	if _through == null:
+		_through = who
+		if _keep_out == null:
+			_build_keep_out()
+		_keep_out.set_deferred("disabled", false)
+		_gate_sound()
+	return _ajar >= 0.85
+
+
+func _at_the_gate(who: Node3D) -> bool:
+	var at := to_local(who.global_position)
+	return absf(at.y - FLOOR_Y) < 1.5 and absf(at.x) < 2.2 and absf(at.z - GATE_Z) < 2.0
+
+
+func _physics_process(delta: float) -> void:
+	if _gate_open or (_through == null and _ajar <= 0.0):
+		return
+	if _through and (not is_instance_valid(_through) or not _through.is_visible_in_tree() or not _at_the_gate(_through)):
+		_through = null
+	var was := _ajar
+	_ajar = move_toward(_ajar, 1.0 if _through else 0.0, delta / 1.4)
+	var half := (OPENING.y - OPENING.x) / 2.0
+	var slid := smoothstep(0.0, 1.0, _ajar) * (half - 0.12)
+	for i in _gate.size():
+		_gate[i].position.x = (-1.0 if i == 0 else 1.0) * (half / 2.0 + slid)
+	if _ajar <= 0.0 and was > 0.0:
+		_keep_out.set_deferred("disabled", true)
+
+
+## Stops you and not them: it's on the enemies' layer, which they don't mind.
+func _build_keep_out() -> void:
+	var body := StaticBody3D.new()
+	body.name = "KeepOut"
+	body.collision_layer = 2
+	body.collision_mask = 0
+	_keep_out = CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(OPENING.y - OPENING.x, GATE_HEIGHT, 0.2)
+	_keep_out.shape = shape
+	_keep_out.position = Vector3(0.0, FLOOR_Y + GATE_HEIGHT / 2.0, GATE_Z)
+	body.add_child(_keep_out)
+	add_child(body)
 
 
 # --- Dressing ---------------------------------------------------------------

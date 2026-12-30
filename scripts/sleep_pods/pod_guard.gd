@@ -1,7 +1,7 @@
 class_name PodGuard
 extends KingsEnforcer
-## The Kronos King Crake pays to stand outside the sleep pod shop (SleepPods)
-## with a bat, so nobody robs people with their boots off. The toll gate's
+## One of the Kronos Kings Crake pays to stand outside the sleep pod shop
+## (SleepPods) with a bat, so nobody robs people with their boots off. The toll gate's
 ## fighting brain in a leaner body: he hits hard but he can be beaten, if
 ## you're ready for him.
 ##
@@ -11,6 +11,10 @@ extends KingsEnforcer
 ## him away; only you can do that. While he's at it his bat goes round you, and
 ## he'll put up with being clipped by you CLIPS times. PodRaid sends him some
 ## every night.
+##
+## There are three of them (PEOPLE) and they take it in turns (GuardRota): Dozer
+## has the nights. Off shift they walk back to the Kings' stair, which is
+## opened for them, and up to Floor 2, where KingsCrew has them sat about.
 ##
 ## The bat is brandished: held up in front of him, tapping, off guard; swung
 ## round at you in a fight. Press the interact key to talk to him, look him over
@@ -34,8 +38,43 @@ const STRAY := 13.0
 ## Thugs can't take him below this much of his health.
 const LAST_LEGS := 0.25
 const CLIPS := 2
+## The others besides Dozer, by what's different about them, and when each
+## starts. The names are the nodes', which saves know the dead by.
+const PEOPLE: Array[Dictionary] = [
+	{
+		"node": "PodGuard", "from": 19.0, "kit": 3,
+		"look": {"hair": Color(0.16, 0.13, 0.12), "height": 1.06, "build": 1.22}, "face": {"seed": 73, "race": "african", "age": 0.35},
+	},
+	{
+		"node": "PodGuardRivet", "from": 3.0, "kit": 5,
+		"look": {"hair": Color(0.45, 0.24, 0.12), "height": 1.0, "build": 1.3}, "face": {"seed": 5209, "race": "caucasian", "age": 0.3},
+		"set": {
+			"display_name": "Rivet", "npc_id": "pod_rivet", "dialogue_id": "pod_guard_rivet",
+			"examine": "Short for a King, which nobody mentions twice. As wide as he's tall, near enough, and he bounces on his toes while he stands there. The bat's got a new nail in it. He put it in himself and he'd like you to notice.",
+			"voice": {"pitch": 104.0, "vowels": "eai", "rasp": 0.35, "rate": 1.15}, "voice_pitch": 0.86,
+			"body_description": "Rivet, the Kronos King who had the early shift at the sleep pods. He's stopped bouncing.",
+			"taunt_lines": ["Come on, come ON!", "I've been stood still for HOURS!", "This is the best bit!"],
+			"win_lines": ["Did you see that? Did anyone see that?", "Told them I could do it."],
+		},
+	},
+	{
+		"node": "PodGuardGantry", "from": 11.0, "kit": 6,
+		"look": {"hair": Color(0.5, 0.48, 0.45), "height": 1.13, "build": 1.16}, "face": {"seed": 5342, "race": "asian", "age": 0.62},
+		"set": {
+			"display_name": "Gantry", "npc_id": "pod_gantry", "dialogue_id": "pod_guard_gantry",
+			"examine": "The oldest King you've seen still on his feet, and the tallest. Long arms, bad knees, a bat he leans on when he thinks the street's empty. He's looked at everybody who's gone past today and he could tell you what they had on.",
+			"voice": {"pitch": 72.0, "vowels": "oau", "rasp": 0.65, "rate": 0.75}, "voice_pitch": 0.7,
+			"body_description": "Gantry, the Kronos King who had the day shift at the sleep pods. He'd have been the first King to retire.",
+			"taunt_lines": ["I was doing this before you were born.", "Mind my knees.", "You'll want to sit down after."],
+			"win_lines": ["Every time.", "Now I've got to stand up straight again."],
+		},
+	},
+]
 const RUFFIAN_LINES: Array[String] = ["Not at MY pods.", "Oi! People are SLEEPING!", "Wrong door, lads. Matron says hello.", "Keep it down. I'll help you."]
 const CLIP_LINES: Array[String] = ["Mind it! Other side!", "Him, not me!", "Watch where you're swinging."]
+
+## The Kings' stair, which is his way home.
+var stair: KingsStair
 
 var _watch := 0.0
 var _clipped := 0
@@ -70,26 +109,90 @@ func _init() -> void:
 	give_up_lines = ["Yeah, off you trot.", "Don't wake them on the way out."]
 
 
-## Puts him on his post by the shop's door: `at` and `facing` in the shop's
-## frame. Returns null with no player to guard it from.
-static func post(shop: Node3D, at: Vector3, facing: Vector3) -> PodGuard:
+## The rota for the post by the shop's door: `at` and `facing` in the shop's
+## frame. Null outside a Megablock. Add it to the tree once it's been listened to.
+static func post(shop: Node3D, at: Vector3, facing: Vector3) -> GuardRota:
 	var level := shop.get_parent()
 	while level and not level is Megablock:
 		level = level.get_parent()
 	if level == null:
 		return null
-	var result := PodGuard.new()
-	result.name = "PodGuard"
-	result.look = KingsLook.guard(3, {"hair": Color(0.16, 0.13, 0.12), "height": 1.06, "build": 1.22, "face": NpcCast.face_for({"seed": 73, "race": "african", "age": 0.35})})
-	result.home = shop.to_global(at)
-	result.lurk_facing = (shop.global_basis * facing).normalized()
-	result.position = result.home
-	result.add_to_group(GameMusic.ENEMY_GROUP)
-	level.add_child(result)
+	var rota := GuardRota.new()
+	rota.name = "PodGuardRota"
+	rota.id = "sleep_pods"
+	rota.post = shop.to_global(at)
+	rota.facing = (shop.global_basis * facing).normalized()
+	rota.grumbles = GuardLines.KINGS_GRUMBLES
+	rota.handovers = GuardLines.KINGS_HANDOVERS
+	rota.note_on = "On his way to the pods"
+	rota.note_off = "Off shift, going up"
 	var player := shop.get_tree().get_first_node_in_group("player") as Node3D
-	if player:
-		result.bind(player, player.get("stats"))
-	return result
+	var first: PodGuard
+	for who in PEOPLE:
+		var result := PodGuard.new()
+		result.name = who["node"]
+		var look: Dictionary = (who["look"] as Dictionary).duplicate()
+		look["face"] = NpcCast.face_for(who["face"])
+		result.look = KingsLook.guard(who["kit"], look)
+		GuardCast.recast(result, who.get("set", {}))
+		result.home = rota.post
+		result.lurk_facing = rota.facing
+		result.position = result.home
+		result.mate = first
+		result.stair = level.get_node_or_null("KingsStair") as KingsStair
+		level.add_child(result)
+		if player:
+			result.bind(player, player.get("stats"))
+		if first == null:
+			first = result
+		rota.members.append(result)
+		rota.hours.append(who["from"])
+	return rota
+
+
+## The PEOPLE who are up on Floor 2 with their feet up, by node name.
+static func off_shift(tree: SceneTree) -> Array[PodGuard]:
+	var resting: Array[PodGuard] = []
+	for node in tree.get_nodes_in_group(Nameplates.GROUP):
+		var man := node as PodGuard
+		if man and man.state != State.DOWN and man.process_mode == PROCESS_MODE_DISABLED:
+			resting.append(man)
+	return resting
+
+
+## The way from the post to the doors out onto Floor 2: by the east stair and
+## the first-floor gallery to the Kings' gate, along his navigation mesh, then
+## up their own stair. Ask once he knows_the_way().
+func way_home() -> Array[Vector3]:
+	var way: Array[Vector3] = []
+	if stair == null:
+		return way
+	var up := stair.way_up()
+	var path := NavigationServer3D.map_get_path(_nav_map, home, up[0], true)
+	if path.is_empty() or _flat(path[-1] - up[0]).length() > 1.0:
+		push_warning("No way from the sleep pods to the Kings' stair")
+		return way
+	for i in range(1, path.size()):
+		if way.is_empty() or _flat(path[i] - way[-1]).length() > 0.4 or i == path.size() - 1:
+			way.append(path[i])
+	way.append_array(up)
+	return way
+
+
+## His navigation's ready to be asked.
+func knows_the_way() -> bool:
+	return _nav_map.is_valid() and NavigationServer3D.map_get_iteration_id(_nav_map) > 0 and not NavigationServer3D.map_get_path(_nav_map, home, home + Vector3.FORWARD, true).is_empty()
+
+
+## All the way to the Kings' stair, as he walks it.
+func _bake() -> NavigationMesh:
+	var half := Megablock.OUTER + 1.0
+	return NpcNavigation.bake_mesh(get_parent(), AABB(Vector3(-half, -0.5, -half), Vector3(half * 2.0, KingsStair.FLOOR_Y + 4.0, half * 2.0)))
+
+
+## The Kings' gate opens for their own.
+func _way_is_clear() -> bool:
+	return stair == null or stair.let_by(self)
 
 
 func _ready() -> void:
@@ -115,7 +218,7 @@ func _return_home(delta: float) -> Vector3:
 ## Goes for the nearest ruffian in sight of the door, if there is one.
 func _look_out() -> bool:
 	_watch -= get_physics_process_delta_time()
-	if _watch > 0.0 or in_conversation:
+	if _watch > 0.0 or in_conversation or is_on_the_way():
 		return false
 	_watch = WATCH_TIME
 	var nearest: Node3D = null
