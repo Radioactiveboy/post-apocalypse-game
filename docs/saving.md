@@ -25,6 +25,10 @@ builds anything, the player is restored next, and once the level is up
   messages or rewards. `Stash` and `Thug` are examples.
 - **A `static var`**: add it to `_capture_statics()` and `_apply_statics()` in
   `save_game.gd`. The second also clears it for a new run.
+- **Clothes the tailor's worked on** are items made up as they're needed
+  (`Tailoring.make()`), so their ids aren't in `Items.DEFS` when the game
+  starts. `SaveGame` saves the list of them and makes them again before
+  anything that holds items is loaded.
 - **Something about the survivor**: `save_state()` and `load_state()` in `player.gd`.
 - **Wounds**: the survivor's and those on bodies left lying are saved, through
   `Wounds.save_of()` and `load_onto()`. Blood on the floor isn't.
