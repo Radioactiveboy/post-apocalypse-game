@@ -264,6 +264,9 @@ func _return_home(delta: float) -> Vector3:
 	# A fight on his way may have left him the wrong side of a gate.
 	if in_conversation or (is_on_the_way() and not _way_is_clear()):
 		return Vector3.ZERO
+	# Nor may he be able to stand just where it began: under the gate, say.
+	if is_on_the_way() and global_position.distance_to(home) < LEG_NEAR:
+		home = global_position
 	return super._return_home(delta)
 
 
