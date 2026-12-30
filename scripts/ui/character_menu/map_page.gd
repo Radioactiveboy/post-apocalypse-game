@@ -181,6 +181,9 @@ class MapView:
 					title = "RUNETECH"
 				if FukuBuns.takes_slot(side, slot):
 					title = "FUKU-MAN BUNS"
+				if UnclaimedOffice.takes_slot(side, slot):
+					open = true
+					title = "UNCLAIMED EFFECTS"
 				if HallOfNames.takes_slot(side, slot):
 					title = "HALL OF NAMES"
 				if KasugaTailor.takes_slot(side, slot):

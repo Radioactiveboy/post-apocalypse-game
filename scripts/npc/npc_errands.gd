@@ -82,6 +82,10 @@ const DEFS := {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
 		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],
 	},
+	"look_for_name": {
+		"task": "unclaimed",
+		"ask": ["They said ninety days. It's only been eighty.", "He had a watch. It might be in one of these.", "It's not alphabetical. It's not anything.", "Third time I've been through this row.", "Just the boots. I'd settle for the boots."],
+	},
 	"pay_respects": {
 		"task": "pay_respects", "keeper": "sogabe",
 		"ask": ["Is he still on the top row? He liked a view.", "Only passing. I thought I'd say hello.", "I've got two Kin toward keeping her on.", "You've spelt her right. Nobody ever did."],
