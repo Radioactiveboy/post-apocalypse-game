@@ -238,6 +238,17 @@ const ATRIUM := [
 		},
 		"voice": {"pitch": 150.0, "vowels": "eia", "rasp": 0.05, "rate": 1.2},
 	},
+	{
+		# At the company outlet out the back (CompanyOutlet).
+		"id": "pell", "idle": "Idle_Hands_On_Hips", "name": "Orrin Pell", "role": "Outlet storeman", "faction": "dagbore", "dialogue": "outlet_clerk", "post": "outlet",
+		"face": {"seed": 36, "race": "african", "age": 0.74},
+		"look": {
+			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "wdg_scruffy_beard"],
+			"hair": Color(0.5, 0.53, 0.57), "top": Color(0.62, 0.36, 0.2),
+			"height": 0.97, "build": 1.02,
+		},
+		"voice": {"pitch": 96.0, "vowels": "oae", "rasp": 0.45, "rate": 0.85},
+	},
 ]
 ## Drifters fill out the crowd: random looks and names, shared lines.
 const DRIFTERS := 4

@@ -14,6 +14,13 @@ extends RefCounted
 const MODELS_PATH := "res://assets/weapons/weapons.glb"
 ## What RuneTech sells: guns, ammunition, armour and the baton (tools/weapons/export_runetech.py).
 const RUNETECH_PATH := "res://assets/weapons/runetech.glb"
+## The tools from Dagbore's outlet (tools/weapons/export_dagbore.py).
+const DAGBORE_PATH := "res://assets/weapons/dagbore.glb"
+## Things that are another's model in different metal: id -> [whose, tint].
+const RETINTED := {
+	"tempered_pick": ["dagbore_pick", Color(0.62, 0.74, 1.05)],
+	"site_plate": ["plate_vest", Color(1.75, 1.05, 0.5)],
+}
 const CLIPS_PATH := "res://assets/characters/weapon_clips.glb"
 const CLIP_LIBRARY := "weapons"
 ## Where the grip sits in a closed fist, from the knuckles: into the palm and
@@ -92,6 +99,41 @@ const DEFS := {
 		"two_handed": true,
 		"second_grip": -0.38,
 	},
+	# From Dagbore's outlet: the bat's and the pipe's moves. A pick's point goes
+	# in like a blade does.
+	"dagbore_pick": {
+		"hold": "bat",
+		"moves": {
+			"Bat_Overhead": {"damage": 36.0, "stamina": 21.0, "impact": 0.5, "chain": 0.72, "length": 1.1, "reach": 1.1, "radius": 0.45},
+			"Bat_Swing": {"damage": 29.0, "stamina": 19.0, "impact": 0.44, "chain": 0.64, "length": 1.05, "reach": 1.1, "radius": 0.6, "step": 0.35},
+		},
+		"playback": 1.0,
+		"sound": "heavy",
+		"kind": Armour.BLADE,
+		"two_handed": true,
+		"second_grip": -0.1,
+	},
+	"tempered_pick": {
+		"hold": "bat",
+		"moves": {
+			"Bat_Overhead": {"damage": 44.0, "stamina": 19.0, "impact": 0.5, "chain": 0.7, "length": 1.1, "reach": 1.1, "radius": 0.45},
+			"Bat_Swing": {"damage": 35.0, "stamina": 17.0, "impact": 0.44, "chain": 0.62, "length": 1.05, "reach": 1.1, "radius": 0.6, "step": 0.35},
+		},
+		"playback": 1.1,
+		"sound": "heavy",
+		"kind": Armour.BLADE,
+		"two_handed": true,
+		"second_grip": -0.1,
+	},
+	"pry_bar": {
+		"hold": "club",
+		"moves": {
+			"Pipe_Swing": {"damage": 22.0, "stamina": 12.0, "impact": 0.42, "chain": 0.58, "length": 0.95, "reach": 1.0, "radius": 0.55, "step": 0.15},
+			"Pipe_Backhand": {"damage": 20.0, "stamina": 11.0, "impact": 0.4, "chain": 0.56, "length": 0.9, "reach": 1.0, "radius": 0.55, "step": 0.2},
+		},
+		"playback": 1.12,
+		"sound": "blunt",
+	},
 	# RuneTech's telescopic baton: a pipe's moves, quicker and lighter.
 	"rune_baton": {
 		"hold": "club",
@@ -162,7 +204,7 @@ static func step_speed(id: String, move: String, time: float) -> float:
 ## isn't one.
 static func mesh(id: String) -> Mesh:
 	if _meshes.is_empty():
-		for path: String in [MODELS_PATH, RUNETECH_PATH]:
+		for path: String in [MODELS_PATH, RUNETECH_PATH, DAGBORE_PATH]:
 			var scene := load(path) as PackedScene if ResourceLoader.exists(path) else null
 			if scene == null:
 				continue
@@ -170,7 +212,19 @@ static func mesh(id: String) -> Mesh:
 			for node in root.find_children("*", "MeshInstance3D", true, false):
 				_meshes[String(node.name)] = (node as MeshInstance3D).mesh
 			root.free()
+		for made: String in RETINTED:
+			if _meshes.has(RETINTED[made][0]):
+				_meshes[made] = _retint(_meshes[RETINTED[made][0]], RETINTED[made][1])
 	return _meshes.get(id)
+
+
+static func _retint(source: Mesh, tint: Color) -> Mesh:
+	var copy := source.duplicate() as Mesh
+	for i in copy.get_surface_count():
+		var material := copy.surface_get_material(i).duplicate() as BaseMaterial3D
+		material.albedo_color *= tint
+		copy.surface_set_material(i, material)
+	return copy
 
 
 ## A MeshInstance3D of the weapon in its grip frame (the grip at the origin).
