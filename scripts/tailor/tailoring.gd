@@ -6,11 +6,12 @@ extends RefCounted
 ## are added to Items.DEFS when they're made (make()), so everything that takes
 ## an item id takes them too, and saved as a list of ids (save_state()).
 
-## Work -> what it does to a jacket. "protect" and "weight" are less on
-## trousers and gloves (SHARE).
+## Work -> what it does. It protects whatever the garment covers just as well
+## (Armour); "weight" and the rest are for a jacket, less on trousers and
+## gloves (SHARE).
 const WORKS := {
-	"lined": {"name": "Quilt a lining", "short": "lined", "kin": 12, "scrap": 0, "protect": {"blunt": 0.05, "bite": 0.05}, "weight": 0.4, "says": "Three layers, stitched in diamonds. Softens a fist, and gives teeth something to get lost in."},
-	"plated": {"name": "Sew in plates", "short": "plated", "kin": 18, "scrap": 3, "protect": {"blade": 0.08, "blunt": 0.04, "bullet": 0.05}, "weight": 1.4, "bulk": 0.04, "says": "Your scrap, cut to cards and stitched between the layers. Turns a blade. Slows a bullet."},
+	"lined": {"name": "Quilt a lining", "short": "lined", "kin": 12, "scrap": 0, "protect": {"blunt": 0.12, "bite": 0.12}, "weight": 0.4, "says": "Three layers, stitched in diamonds. Softens a fist, and gives teeth something to get lost in."},
+	"plated": {"name": "Sew in plates", "short": "plated", "kin": 18, "scrap": 3, "protect": {"blade": 0.16, "blunt": 0.08, "bullet": 0.1}, "weight": 1.4, "bulk": 0.04, "says": "Your scrap, cut to cards and stitched between the layers. Turns a blade. Slows a bullet."},
 	"pockets": {"name": "Add pockets", "short": "pockets", "kin": 15, "scrap": 0, "weight": 0.2, "carry": 4.0, "says": "Bellows pockets, double-sewn. You carry more, and it hangs off your shoulders and not your hands."},
 }
 ## Dye -> its name, the colour of the swatch, and what a garment's own
@@ -24,7 +25,8 @@ const DYES := {
 	"bone": {"name": "Bone", "color": Color(0.74, 0.69, 0.57)},
 }
 const DYE_KIN := 5
-## How much of a jacket each is: of the cloth, the plate and the price.
+## How much of a jacket each is: of the cloth, the plate, the pockets and
+## the price.
 const SHARE := {"torso": 1.0, "legs": 0.7, "hands": 0.4}
 ## What she can do to what. Anything not here, she won't touch.
 const GARMENTS := {
@@ -120,7 +122,7 @@ static func definition(id: String) -> Dictionary:
 		var does: Dictionary = WORKS[work]
 		words.append(does["short"])
 		for kind: String in does.get("protect", {}):
-			protect[kind] = snappedf(float(protect.get(kind, 0.0)) + float(does["protect"][kind]) * share, 0.01)
+			protect[kind] = snappedf(float(protect.get(kind, 0.0)) + float(does["protect"][kind]), 0.01)
 		def["weight"] = snappedf(float(def.get("weight", 0.0)) + float(does["weight"]) * share, 0.05)
 		if does.has("bulk"):
 			def["bulk"] = snappedf(float(def.get("bulk", 0.0)) + float(does["bulk"]) * share, 0.01)

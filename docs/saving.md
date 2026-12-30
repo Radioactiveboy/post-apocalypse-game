@@ -32,6 +32,8 @@ builds anything, the player is restored next, and once the level is up
 - **Something about the survivor**: `save_state()` and `load_state()` in `player.gd`.
 - **Wounds**: the survivor's and those on bodies left lying are saved, through
   `Wounds.save_of()` and `load_onto()`. Blood on the floor isn't.
+- **How a body lies**: `Reactions.save_state()` and `load_state()`, in with the
+  rest of whoever it is. Older saves without it use the old death pose.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`

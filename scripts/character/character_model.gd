@@ -84,6 +84,8 @@ const MOVE_FADE := 0.25
 const JUMP_START_SKIP := 0.15
 ## Landing plays only from a standstill; moving off cuts it short.
 const LAND_MAX_SPEED := 0.5
+## Of the clips' own account of how far they go (_travels), a second.
+const TRAVEL_RATE := 30.0
 ## Locomotion (standing, walking, jogging, running) as one blended state.
 const LOCO := "loco"
 const CROUCH_NAMES: Array[String] = ["crouch"]
@@ -133,6 +135,9 @@ static var _fitted := {}
 ## Copies of shared animations that don't loop (they're made looping):
 ## Animation -> its copy.
 static var _unlooped := {}
+## How far clips that carry it move the body and turn it, a thirtieth of a
+## second apart: clip name -> X and Z against where they face, with Y the turn.
+static var _travels := {}
 
 var _anim: AnimationPlayer
 ## Plays everything: an idle and a speed-blended walk/jog/run, and action
@@ -155,6 +160,7 @@ var _last_yaw := NAN
 var _turn := 0.0
 var _turn_speed := 0.0
 var _lean: MomentumLean
+var _flinch: Flinch
 var _last_velocity := Vector3.ZERO
 var _on_floor := true
 var _idle_input := 0
@@ -426,9 +432,47 @@ func has_action(key: String) -> bool:
 ## `speed` times normal, from `skip` seconds in. Locomotion takes over again
 ## once it ends.
 func play_action(key: String, speed := 1.0, skip := 0.0) -> void:
+	if key == "hit" and _flinch:
+		flinch()
+		return
 	if _tree == null or not _clips.has(key):
 		return
 	_start_action(key, speed, ACTION_BLEND, skip)
+
+
+## Gives where a blow going `direction` lands (`at`, in the world), over
+## whatever they're doing. Left out, it came from in front. See Reactions for
+## being sent back by it as well.
+func flinch(direction := Vector3.ZERO, at := Vector3.INF, force := 0.9) -> void:
+	if _flinch:
+		_flinch.hit(direction, at, force)
+	if face:
+		face.wince()
+
+
+## How far into clip `key` has moved the body by `time` seconds, and turned it
+## (_travels). Nothing for a clip that stays put.
+func travel_at(key: String, time: float) -> Vector3:
+	var travel: PackedVector3Array = _travels.get(String(_clips.get(key, "")).get_file(), PackedVector3Array())
+	if travel.is_empty():
+		return Vector3.ZERO
+	var at := clampf(time * TRAVEL_RATE, 0.0, travel.size() - 1.0)
+	var low := int(at)
+	return travel[low].lerp(travel[mini(low + 1, travel.size() - 1)], at - low)
+
+
+## How long the action playing is, at its own speed (s).
+func action_length() -> float:
+	return _action_length
+
+
+## Lets locomotion have the body back now, however much of the action is left.
+func end_action() -> void:
+	if _current != LOCO:
+		_action_time = _action_length
+		_action_loops = false
+		if _rig:
+			_rig.restep()
 
 
 ## Goes straight to the end of a one-shot action and holds it (a body that
@@ -469,7 +513,8 @@ func _process(delta: float) -> void:
 	if _current != LOCO:
 		_action_time += delta * _action_speed
 	if _rig:
-		var planted := _on_floor and _current not in ["jump", "air", "death", "roll"]
+		var planted := _on_floor and _current not in ["jump", "air", "death", "roll"] and not _current.begins_with("fall_") and not _current.begins_with("get_up_")
+		_rig.set_stepping(_current == "hit_step" or _current.begins_with("stagger_") or _current.begins_with("stumble_"))
 		_rig.update(delta, planted)
 
 
@@ -541,6 +586,14 @@ func _load_model() -> void:
 		_lean.name = "MomentumLean"
 		_lean.character = self
 		skeleton.add_child(_lean)
+		# Before the feet are seen to.
+		_flinch = Flinch.new()
+		_flinch.name = "Flinch"
+		_flinch.character = self
+		skeleton.add_child(_flinch)
+		if not _flinch.setup(skeleton):
+			_flinch.queue_free()
+			_flinch = null
 		_rig = CharacterRig.new()
 		_rig.name = "Rig"
 		add_child(_rig)
@@ -721,6 +774,7 @@ static func _fit_clips(clips_path: String, skeleton: Skeleton3D, skeleton_path: 
 		var source_anim := players[0] as AnimationPlayer
 		for clip in source_anim.get_animation_list():
 			var animation := source_anim.get_animation(clip).duplicate(true) as Animation
+			_take_travel(animation, clip.get_file())
 			for track in range(animation.get_track_count() - 1, -1, -1):
 				var path := animation.track_get_path(track)
 				# Bone tracks name the bone after ":"; a skeleton imported as plain
@@ -737,6 +791,33 @@ static func _fit_clips(clips_path: String, skeleton: Skeleton3D, skeleton_path: 
 				fitted[clip.get_slice("/", clip.get_slice_count("/") - 1)] = animation
 	source.free()
 	return fitted
+
+
+## Takes how far a clip goes out of it (hit_clips.py puts that on the bone
+## "Root") and into _travels, so the body can be moved by it instead.
+static func _take_travel(animation: Animation, clip: String) -> void:
+	var moves := -1
+	var turns := -1
+	for track in animation.get_track_count():
+		if animation.track_get_path(track).get_concatenated_subnames() == "Root":
+			if animation.track_get_type(track) == Animation.TYPE_POSITION_3D:
+				moves = track
+			elif animation.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				turns = track
+	if moves == -1:
+		return
+	var travel := PackedVector3Array()
+	var upright := animation.rotation_track_interpolate(turns, 0.0).inverse() if turns != -1 else Quaternion.IDENTITY
+	for i in ceili(animation.length * TRAVEL_RATE) + 1:
+		var time := minf(i / TRAVEL_RATE, animation.length)
+		var at := animation.position_track_interpolate(moves, time)
+		var turn := Basis(animation.rotation_track_interpolate(turns, time) * upright).get_euler().y if turns != -1 else 0.0
+		# The model faces the other way from the character (yaw_offset).
+		travel.append(Vector3(-at.x, turn, -at.z))
+	_travels[clip] = travel
+	animation.remove_track(maxi(moves, turns))
+	if turns != -1:
+		animation.remove_track(mini(moves, turns))
 
 
 ## Makes `clip` loop, or not, for this character. Clips from files of their
