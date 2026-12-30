@@ -357,7 +357,7 @@ func _build_back_of_house(root: Node3D, side: int) -> void:
 	if side == EastStair.SIDE:
 		# Bare under the stair's landing bridge (cable trays would cross it).
 		gaps.append(Vector2(EastStair.SLOT_X0, EastStair.SLOT_X1))
-	_back.build_corridor(root, side, gaps, BackOfHouse.corridor_doors())
+	_back.build_corridor(root, side, gaps, BackOfHouse.corridor_doors(side))
 	var lights: Array[float] = []
 	for key in ALLEY_SLOTS:
 		if key.x == side:

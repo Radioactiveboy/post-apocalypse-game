@@ -12,7 +12,8 @@ extends RefCounted
 ##
 ## Behind the corridor's back wall (44..44.6) is a row of back rooms
 ## (44.6..53), x -44.6..44.6, cut into three blocks by two cross alleys.
-## Most rooms are sealed; two per side can be walked into. Behind them the
+## Most rooms are sealed; two per side can be walked into (and on the west
+## side Dagbore's CompanyOutlet, between the middle DIVIDERS). Behind them the
 ## back lane (53..58) runs right round the block to the outer wall
 ## (58..58.6), turning through a corner yard (x and z 44.6..58) that this
 ## side owns, like the corner room.
@@ -271,8 +272,10 @@ static func room_center(east: bool) -> float:
 
 ## Where the corridor wall has openings: the cross alleys and the doors into
 ## the walk-in rooms. For the corridor dressing to keep clear of.
-static func corridor_doors() -> Array[float]:
+static func corridor_doors(side: int) -> Array[float]:
 	var doors: Array[float] = []
+	if side == EmploymentCentre.SIDE:
+		doors.append(CompanyOutlet.DOOR_X)
 	doors.append_array(CROSS_X)
 	doors.append(room_center(false) + ROOM_DOOR_IN)
 	doors.append(room_center(true) + ROOM_DOOR_IN)
@@ -292,6 +295,8 @@ func build_corridor_wall(root: Node3D, side: int) -> void:
 	if side == 0:
 		# The transit gate's doors fill this one, and slide back into the wall.
 		openings.append(Vector3(-TransitGate.OPENING.x, TransitGate.OPENING.x, TransitGate.OPENING.y))
+	if side == EmploymentCentre.SIDE:
+		openings.append(Vector3(CompanyOutlet.DOOR_X - DOOR_WIDTH / 2.0, CompanyOutlet.DOOR_X + DOOR_WIDTH / 2.0, DOOR_HEIGHT))
 	openings.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
 	_wall(batch, -Megablock.OUTER, Megablock.OUTER + 0.6, Megablock.OUTER + 0.3, 0.6, openings)
 	batch.build(root, "CorridorWall")
@@ -631,7 +636,7 @@ func build_back_lane(root: Node3D, side: int) -> void:
 	if side == GATE_SIDE:
 		_gate_bulkheads(batch, root)
 	else:
-		_cargo_door(batch, steel, frame)
+		_cargo_door(batch, steel, side)
 	# Dumpsters against the outer wall, rubbish along the rooms.
 	var spots: Array[float] = [-37.0, -9.0, 9.5, 30.0]
 	for i in spots.size():
@@ -681,7 +686,7 @@ static func gate_blocks(side: int, x: float, margin: float) -> bool:
 
 
 ## The big sealed cargo door in the middle of a side's outer wall.
-func _cargo_door(batch: MeshBatch, steel: Material, frame: Transform3D) -> void:
+func _cargo_door(batch: MeshBatch, steel: Material, side: int) -> void:
 	batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(7.0, 5.6, 0.3), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.8, LANE_END - 0.1)), false)
 	batch.box(MegablockKit.metal_panel(Color(0.38, 0.35, 0.3)), Vector3(6.0, 5.0, 0.2), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.5, LANE_END - 0.3)))
 	for k in 5:
@@ -689,7 +694,9 @@ func _cargo_door(batch: MeshBatch, steel: Material, frame: Transform3D) -> void:
 	batch.box(MegablockKit.hazard_stripes(), Vector3(6.0, 0.5, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.25, LANE_END - 0.44)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(7.0, 0.4, 0.34), Transform3D(Basis.IDENTITY, Vector3(0.0, 5.6, LANE_END - 0.27)), false)
 	batch.box(MegablockKit.glow(Color(1.0, 0.25, 0.1), 2.5), Vector3(0.3, 0.3, 0.1), Transform3D(Basis.IDENTITY, Vector3(4.0, 5.0, LANE_END - 0.35)), false)
-	level.add_hook("atmo_beacon", frame * Vector3(4.0, 5.0, LANE_END - 0.5), {"color": Color(1.0, 0.25, 0.1)})
+	if side != EmploymentCentre.SIDE:
+		# (There it would shine through the wall into the CompanyOutlet.)
+		level.add_hook("atmo_beacon", Megablock.side_frame(side) * Vector3(4.0, 5.0, LANE_END - 0.5), {"color": Color(1.0, 0.25, 0.1)})
 
 
 ## The two bulkheads across the gate side's lane, either side of the transit
