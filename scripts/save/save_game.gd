@@ -218,6 +218,7 @@ static func _capture_statics() -> Dictionary:
 		"trader_stock": Traders.save_state(),
 		"terminal": TerminalShift.save_state(),
 		"residents": ResidentsErrands.state.duplicate(true),
+		"tengoku": Tengoku.state.duplicate(true),
 		"news": NewsDesk.save_state(),
 	}
 
@@ -233,6 +234,7 @@ static func _apply_statics(state: Dictionary) -> void:
 	Traders.load_state(state.get("trader_stock", {}))
 	TerminalShift.load_state(state.get("terminal", {}))
 	ResidentsErrands.load_state(state.get("residents", {}))
+	Tengoku.state = (state.get("tengoku", {}) as Dictionary).duplicate(true)
 	NewsDesk.load_state(state.get("news", {}))
 
 

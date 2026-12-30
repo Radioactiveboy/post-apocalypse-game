@@ -50,6 +50,7 @@ const TASKS := {
 	"buns": {"time": Vector2(6.0, 12.0), "holds": ["counter", "chop", "counter"], "mutter": 0.1},
 	"residents": {"time": Vector2(8.0, 16.0), "holds": ["counter", "", "counter"], "mutter": 0.15},
 	"residents_wait": {"time": Vector2(20.0, 45.0), "mutter": 0.2},
+	"pachinko": {"time": Vector2(8.0, 16.0), "holds": ["counter", ""], "mutter": 0.15},
 	# On a bench, or against a wall (Townsfolk.add_perch).
 	"sit": {"time": Vector2(35.0, 90.0), "perch": ["sit", "sit_forward"], "mutter": 0.05},
 	"lean": {"time": Vector2(25.0, 70.0), "perch": ["lean", "lean_foot"], "mutter": 0.05},
@@ -67,6 +68,7 @@ const TASKS := {
 	"water_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"buns_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"residents_counter": {"time": Vector2(12.0, 18.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
+	"pachinko_play": {"time": Vector2(28.0, 50.0), "repeat": "interact", "every": Vector2(3.0, 5.0), "mutter": 0.35},
 	"news": {"time": Vector2(8.0, 16.0), "holds": ["counter", "explain", ""], "mutter": 0.2},
 	"news_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},
 	"vend": {"time": Vector2(7.0, 10.0), "repeat": "interact", "every": Vector2(2.5, 4.0)},
