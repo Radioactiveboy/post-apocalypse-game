@@ -35,6 +35,8 @@ const PARTS := {
 const PRINT_DIR := "res://assets/characters/prints/"
 ## Gear that covers the head; the hair is hidden under it.
 const HIDES_HAIR: Array[String] = ["beanie", "cap", "hood_wrap", "hair_bun"]
+## Gear that goes round the waist, over the top.
+const TIED: Array[String] = ["apron", "weight_belt"]
 
 
 ## Applies `look` to a CharacterModel whose model has loaded.
@@ -43,7 +45,7 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	_undress(model)
 	var outfit: Array = look.get("outfit", [])
 	if not outfit.is_empty():
-		NpcOutfit.dress(model, outfit)
+		NpcOutfit.dress(model, outfit, look.get("gear", []).any(func(gear: Array) -> bool: return gear[0] in TIED))
 	# Before the face goes on: hats and masks have to follow it.
 	var skeleton := model.get_skeleton()
 	for gear: Array in look.get("gear", []):
@@ -60,12 +62,14 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	for gear: Array in look.get("gear", []):
 		if gear[0] in HIDES_HAIR:
 			bald = true
+	var restyled := NpcOutfit.has_hair(outfit)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
 		var key: String = mesh_instance.get_meta("look_key", _part_key(mesh_instance.name.to_lower()))
 		if key == "":
 			continue
-		if (key == "hair" and bald and mesh_instance.name.to_lower().contains("short02")) or (key == "wraps" and look.get("bare_hands", false)):
+		var hairstyle := NpcOutfit.slot_of(str(mesh_instance.name).trim_prefix(NpcOutfit.PREFIX)) == "hair"
+		if (bald and hairstyle) or ((bald or restyled) and mesh_instance.name.to_lower().contains("short02")) or (key == "wraps" and look.get("bare_hands", false)):
 			mesh_instance.visible = false
 			continue
 		if key == "skin":
