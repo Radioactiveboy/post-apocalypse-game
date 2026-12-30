@@ -15,7 +15,8 @@ extends Node
 ## BoozerToilets), "underhive_sewers" (down the hole in those, see Sewers),
 ## "dagbore_depot" and "shaft_7" (out through the transit gate, see
 ## DagboreShift), "foundry_9" (through the depot's foundry door, see
-## FoundryShift). AreaDoor calls travel(). One interior can lead to
+## FoundryShift), "lift_works" (where the lifts are run from, on the north
+## concourse, see LiftWorks). AreaDoor calls travel(). One interior can lead to
 ## another.
 ## Other interiors are handed to enter() ready-made, with where leaving puts
 ## the player (the first-floor flats, see ApartmentDoor).
@@ -100,6 +101,8 @@ func travel(area: String) -> void:
 			enter(area, toilets, BoozerToilets.TITLE, BoozerToilets.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
 		Sewers.AREA:
 			enter(area, Sewers.new(), Sewers.TITLE, Sewers.SUBTITLE, BoozerFront.outside(), "Back out into the hive")
+		LiftWorks.AREA:
+			enter(area, LiftWorks.new(), LiftWorks.TITLE, LiftWorks.SUBTITLE, LiftWorksFront.outside(), "Back out onto the north concourse")
 		"megablock":
 			leave()
 
@@ -210,6 +213,33 @@ func leave(ride: RideScreen = null) -> void:
 	_leave_interior()
 	await card.progress(1.0, ride.seconds if ride else 0.7)
 	await _arrive("megablock", card)
+
+
+## Back out to the megablock at `outside` and not where the player went in (up
+## or down a lift, see LiftService), with `leaving` on the card.
+func leave_by(outside: Transform3D, leaving: String, ride: RideScreen = null) -> void:
+	if not _busy and current != "megablock":
+		_outside = outside
+		_leaving = leaving
+	leave(ride)
+
+
+## From one part of the block to another, behind a card (or a `ride`): between
+## floors by lift.
+func carry(to: Transform3D, title: String, subtitle: String, ride: RideScreen = null) -> void:
+	if _busy or player == null:
+		if ride:
+			ride.free()
+		return
+	_busy = true
+	player.set("input_locked", true)
+	var card := _card_for(ride)
+	await card.show_card(title, subtitle)
+	moving.emit()
+	_place_player(to)
+	await get_tree().physics_frame
+	await card.progress(1.0, ride.seconds if ride else MIN_LOAD_TIME)
+	await _arrive(current, card)
 
 
 func _arrive(area: String, card: LoadingScreen) -> void:

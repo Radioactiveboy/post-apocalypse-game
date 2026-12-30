@@ -215,6 +215,7 @@ static func _capture_statics() -> Dictionary:
 		"boozer_toilets": BoozerToilets.state.duplicate(true),
 		"floor_two": FloorTwo.state.duplicate(true),
 		"sewers": Sewers.state.duplicate(true),
+		"lift_works": LiftWorks.state.duplicate(true),
 		"tailored": Tailoring.save_state(),
 		"luck": Luck.state.duplicate(true),
 		"hall_ledger": HallLedger.state.duplicate(true),
@@ -233,6 +234,7 @@ static func _apply_statics(state: Dictionary) -> void:
 	BoozerToilets.state = (state.get("boozer_toilets", {}) as Dictionary).duplicate(true)
 	FloorTwo.state = (state.get("floor_two", {}) as Dictionary).duplicate(true)
 	Sewers.state = (state.get("sewers", {}) as Dictionary).duplicate(true)
+	LiftWorks.state = (state.get("lift_works", {}) as Dictionary).duplicate(true)
 	Tailoring.load_state(state.get("tailored", []))  # Before anything that holds clothes.
 	Luck.state = (state.get("luck", {}) as Dictionary).duplicate(true)
 	HallLedger.state = (state.get("hall_ledger", {}) as Dictionary).duplicate(true)

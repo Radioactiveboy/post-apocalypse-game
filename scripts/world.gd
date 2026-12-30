@@ -188,6 +188,10 @@ func _add_first_quest() -> void:
 	below_baseline.name = "BelowBaselineQuest"
 	add_child(below_baseline)
 	below_baseline.bind(player.quests, tracker)
+	var going_up := LiftQuest.new()
+	going_up.name = "LiftQuest"
+	add_child(going_up)
+	going_up.bind(player.quests, tracker)
 
 
 func _add_level() -> void:
