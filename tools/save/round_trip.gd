@@ -341,6 +341,9 @@ func _play(main: Node) -> void:
 	# Minato's till, and two of his bento.
 	DagMart.find(self).dialogue_action("dagmart_till", player)
 	Traders.stock("dagmart")["dag_bento"] = 6
+	DagMart.find(self).back_door.enter()
+	DagMart.find(self).flat.write_offs.searched = true
+	DagMart.find(self).flat.write_offs.take("mystery_rice", 2, player.inventory)
 	# And Fuku-Man's kitchen, with Tetsu lying dead in it.
 	var buns := FukuBuns.find(self)
 	buns.hours._process(1.0)
@@ -401,6 +404,9 @@ func _check_world(main: Node) -> void:
 	_check(int(water.shelves.contents["barley_tea"]) == 4 and int(water.shelves.contents["recycled_water"]) == 3 and int(Traders.stock("water")["barley_tea"]) == 4, "and he's three bottles short")
 	_check(DialogueState.has_flag("water_robbed"), "which he'll notice")
 	_check(DialogueState.has_flag("dagmart_till") and DialogueState.has_flag("dagmart_night") and int(Traders.stock("dagmart")["dag_bento"]) == 6, "Minato's been docked, it's night in the Dag-Mart, and he's two bento short")
+	var mart := DagMart.find(self)
+	_check(mart.back_door.is_open() and DialogueState.has_flag("dagmart_snuck") and int(mart.flat.write_offs.contents["mystery_rice"]) == 1, "the staff door's been forced, and somebody's been at the write-offs upstairs")
+	_check(mart.shutters.all(func(s: RollerShutter) -> bool: return not s.is_open), "and its windows are shuttered")
 	var buns := FukuBuns.find(self)
 	_check(not buns.hours.is_open and buns.back_door.is_open() and not buns.keeper.visible, "Fuku-Man's shut and its kitchen door's open")
 	_check(int(buns.cold_store.contents["rice_ball"]) == 6 and int(Traders.stock("buns")["rice_ball"]) == 6 and DialogueState.has_flag("food_tonight"), "and Fukuda's four rice balls short")

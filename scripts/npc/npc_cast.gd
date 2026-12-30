@@ -120,6 +120,18 @@ const ATRIUM := [
 		"voice": {"pitch": 148.0, "vowels": "iea", "rasp": 0.12, "rate": 0.8, "wobble": 0.4},
 	},
 	{
+		# Upstairs from him, frying something: his relief (DagMartFlat).
+		"id": "minato_relief", "idle": "Idle", "name": "Minato", "role": "Dag-Mart trainee (relief)", "faction": "dagbore", "dialogue": "dagmart_relief", "post": "dagmart_flat",
+		"face": {"seed": 58, "race": "asian", "age": 0.42},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "shoes02"],
+			"hair": Color(0.22, 0.2, 0.19), "top": Color(0.62, 0.58, 0.48), "legs": Color(0.3, 0.28, 0.25),
+			"height": 1.03, "build": 1.1,
+			"gear": [["cap", Color(0.7, 0.34, 0.05)]],
+		},
+		"voice": {"pitch": 118.0, "vowels": "aou", "rasp": 0.25, "rate": 0.85},
+	},
+	{
 		# At the counter of the Kawaraban, west side by the Employment Centre,
 		# solder on the apron. Gone at curfew; Granny isn't (NewsShop).
 		"id": "fude", "idle": "Idle_Hands_On_Hips", "name": "Fude", "role": "News seller", "dialogue": "news_seller", "post": "news",

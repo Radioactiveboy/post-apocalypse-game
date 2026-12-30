@@ -37,14 +37,13 @@ static func dress_front(shop: Node3D) -> void:
 static func dress_inside(shop: Node3D) -> void:
 	var left := DagMart.LEFT + 0.028
 	var right := DagMart.RIGHT - 0.028
-	var back := DagMart.DEPTH - 0.028
 	var chiller := DagMart.LEFT + DagMart.CHILLER_DEPTH + 0.02
 	var counter := DagMart.COUNTER_X - 0.012
 	for stain: Array in [
 		# Damp down the walls, and black mould where it gets to.
 		["leak", Vector3(left, 1.9, 7.1), Vector2(1.1, 2.6), 90.0], ["water_mould", Vector3(left, 0.7, 7.1), Vector2(1.1, 1.3), 90.0], ["leak", Vector3(left, 1.9, 0.95), Vector2(0.9, 2.6), 90.0],
-		["leak", Vector3(right, 1.8, 1.1), Vector2(1.1, 2.8), -90.0], ["leak", Vector3(right, 1.7, 7.0), Vector2(1.7, 3.0), -90.0], ["water_mould", Vector3(right, 0.8, 7.5), Vector2(1.6, 1.5), -90.0], ["dirt", Vector3(right, 0.8, 5.9), Vector2(1.5, 1.4), -90.0],
-		["leak", Vector3(3.55, 1.6, back), Vector2(0.8, 2.6), 180.0], ["water_mould", Vector3(3.5, 0.6, back), Vector2(0.9, 1.1), 180.0], ["dirt", Vector3(2.6, 1.0, back - 0.045), Vector2(0.85, 1.4), 180.0],
+		["leak", Vector3(right, 1.8, 1.1), Vector2(1.1, 2.8), -90.0], ["leak", Vector3(right, 1.7, 7.6), Vector2(1.6, 3.0), -90.0], ["water_mould", Vector3(right, 0.8, 7.5), Vector2(1.6, 1.5), -90.0], ["dirt", Vector3(right, 0.8, 5.6), Vector2(1.5, 1.4), -90.0],
+		["leak", Vector3(3.45, 1.6, DagMart.HALL.y - 0.028), Vector2(0.9, 2.6), 180.0], ["dirt", Vector3(DagMart.HALL.x - 0.075, 1.0, 7.08), Vector2(0.85, 1.4), -90.0],
 		# Knees and boots along the chiller and the counter.
 		["dirt", Vector3(chiller, 0.22, 2.6), Vector2(1.9, 0.4), 90.0], ["leak", Vector3(chiller, 0.22, 4.1), Vector2(1.3, 0.4), 90.0], ["dirt", Vector3(chiller, 0.22, 5.5), Vector2(1.8, 0.4), 90.0],
 		["dirt", Vector3(counter, 0.42, 2.4), Vector2(1.5, 0.75), -90.0], ["leak", Vector3(counter, 0.5, 3.5), Vector2(1.2, 0.8), -90.0], ["dirt", Vector3(counter, 0.4, 4.6), Vector2(1.7, 0.75), -90.0], ["graffiti_1", Vector3(counter, 0.42, 5.5), Vector2(1.1, 0.55), -90.0],
@@ -55,7 +54,7 @@ static func dress_inside(shop: Node3D) -> void:
 		["dirt", Vector3(1.0, floor_y, 1.5), Vector2(2.2, 2.0), 20.0], ["dirt", Vector3(1.6, floor_y, 3.6), Vector2(1.3, 2.6), 0.0], ["oil", Vector3(1.6, floor_y, 5.6), Vector2(1.3, 1.6), 80.0],
 		["dirt", Vector3(-2.25, floor_y, 3.4), Vector2(1.2, 3.2), 0.0], ["puddle", Vector3(-2.3, floor_y, 5.6), Vector2(1.0, 1.6), 0.0], ["dirt", Vector3(-0.35, floor_y, 4.3), Vector2(1.1, 3.2), 180.0],
 		["dirt", Vector3(-1.8, floor_y, 7.0), Vector2(3.0, 1.3), 5.0], ["sewer_tide", Vector3(0.7, floor_y, 7.0), Vector2(2.4, 1.3), 0.0], ["oil", Vector3(3.4, floor_y, 3.4), Vector2(0.9, 2.2), 0.0],
-		["puddle", Vector3(-2.3, floor_y + 0.002, 7.15), Vector2(1.3, 0.9), 60.0], ["dirt", Vector3(3.2, floor_y, 7.4), Vector2(1.6, 1.8), 40.0], ["dirt", Vector3(-1.6, floor_y, 1.6), Vector2(2.8, 1.4), 185.0],
+		["puddle", Vector3(-2.3, floor_y + 0.002, 7.15), Vector2(1.3, 0.9), 60.0], ["dirt", Vector3(3.05, floor_y, 7.55), Vector2(1.5, 1.7), 0.0], ["dirt", Vector3(-1.6, floor_y, 1.6), Vector2(2.8, 1.4), 185.0],
 	]:
 		GrimeKit.decal(shop, stain[0], stain[1], stain[2], stain[3])
 	# Brown rings on the ceiling.
@@ -68,7 +67,7 @@ static func dress_inside(shop: Node3D) -> void:
 	GrimeKit.litter(shop, Vector3(1.6, floor_y, 5.6), 1.0, 14, 27)
 	GrimeKit.litter(shop, Vector3(-1.2, floor_y, 6.9), 1.4, 18, 28)
 	GrimeKit.model(shop, "trashbag", Vector3(DagMart.LEFT + 0.4, 0.0, 7.05), 75.0, 0.85)
-	GrimeKit.model(shop, "trashbag", Vector3(3.6, 0.0, 6.6), 200.0, 0.7, false)
+	GrimeKit.model(shop, "trashbag", Vector3(3.6, 0.0, 5.95), 200.0, 0.7, false)
 	# Under the drip.
 	GrimeKit.model(shop, "pot_enamel_01", Vector3(-2.15, 0.0, 7.3), 30.0, 1.0, false)
 

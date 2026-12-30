@@ -244,7 +244,11 @@ month: right now, the Kronos Kings.
   Dagbore's convenience store. By law nothing on its shelves is food. The
   clerk, Minato, is on his ninth shift in a row; his relief is also called
   Minato, and has the same phone number *(placeholder)*. It doesn't shut for
-  curfew, and the men who come out at night don't like the light.
+  curfew, and the men who come out at night don't like the light. Upstairs, up a
+  ladder from the staff door, is where the Minatos live: four bunks between
+  three of them. At night the windows are shuttered and two conscripts of the
+  **Dagbore Militia**, Private Osk and Lance-Private Bray, walk round the
+  place with scaffold poles, for the sake of the shutters *(placeholder)*.
 - On the west side, between Dagbore's Employment Centre and RuneTech, is the
   **Kawaraban** ("tile print"), a news den in a burnt-out print shop.
   The old shop printed forms and ration slips until one night it printed

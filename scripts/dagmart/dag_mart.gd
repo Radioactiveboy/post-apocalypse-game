@@ -11,6 +11,11 @@ extends Node3D
 ## place as such: ask him for the till and he hands it over, and it comes off
 ## his wages. The delivery comes as curfew lifts, and fills up what's sold.
 ##
+## Through curfew the windows are shuttered (the door isn't), and two of the
+## Dagbore Militia walk round the place (MilitiaPatrol). The staff door's on
+## the service corridor (DagMartBackDoor): behind it a ladder (DagMartLadder)
+## goes up to where the people who look after the shop live (DagMartFlat).
+##
 ## The packets, posters and signs are DagMartKit's, the sliding doors are
 ## DagMartDoors, the filth is DagMartGrime's, and what he says is in
 ## DagMartLines.
@@ -18,7 +23,8 @@ extends Node3D
 ## DialogueState flags: "met_dagmart", "dagmart_night" (it's curfew, for his
 ## greeting), "heard_dagmart_shifts", "dagmart_fed" (you brought him real
 ## food), "dagmart_till" (you took it), "met_dagmart_docked" (he's told you
-## what it cost him), "dagmart_squared" (you gave it back).
+## what it cost him), "dagmart_squared" (you gave it back),
+## "dagmart_snuck" (you got in the back without being asked).
 
 const GROUP := "dag_mart"
 ## Which side and shop slot of the megablock it takes (Megablock skips the shop there).
@@ -34,6 +40,14 @@ const SIDE_WALL := Shop.SIDE_WALL
 const LEFT := -WIDTH / 2.0 + SIDE_WALL
 const RIGHT := WIDTH / 2.0
 const HEIGHT := 3.3
+
+## The corner by the staff door is walled off from the shop: from here (X and
+## Z) to the back wall and the right.
+const HALL := Vector2(2.0, 6.45)
+const HALL_WALL := 0.1
+const BACK_DOOR_X := 3.05
+const BACK_DOOR_SIZE := Vector2(1.34, 2.35)
+const LADDER := Vector3(2.62, 0.0, 6.55)
 
 const DOOR := Vector2(0.1, 2.0)
 const WINDOWS: Array[Vector2] = [Vector2(-3.65, 0.0), Vector2(2.1, 3.65)]
@@ -70,11 +84,19 @@ const DEAD_FRIDGE := 4
 const FED_KARMA := 4
 const TILL_KARMA := -5
 const SQUARE_KARMA := 5
+## What's lit in the shop itself, and off while you're out the back.
+const SHOP_LIGHTS: Array[String] = ["FrontLight", "TillLight", "AisleLight", "StaffLight", "ColdLight"]
 
 @export var frontage_height := Megablock.CEILING
 
 var doors: DagMartDoors
+var back_door: DagMartBackDoor
+var flat: DagMartFlat
+var shutters: Array[RollerShutter] = []
+var patrol: MilitiaPatrol
 
+var _player: Node3D
+var _out_back := false
 var _concrete: Material
 var _rng := RandomNumberGenerator.new()
 
@@ -104,7 +126,7 @@ func _ready() -> void:
 	_concrete = MegablockKit.concrete()
 	# In parts, since the web renderer only lights each mesh with the nearest
 	# few lamps.
-	for part: Array in [["Front", _build_frontage], ["Canopy", _build_canopy], ["Shell", _build_shell], ["Ceiling", _build_ceiling], ["Chiller", _build_chiller], ["Island0", _build_island.bind(0)], ["Island1", _build_island.bind(1)], ["Fridges", _build_fridges], ["Counter", _build_counter], ["BackShelf", _build_back_shelf], ["Magazines", _build_magazines], ["Posters", _build_posters], ["Spilt", _build_spilt], ["Smears", DagMartGrime.smear_glass]]:
+	for part: Array in [["Front", _build_frontage], ["Canopy", _build_canopy], ["Shell", _build_shell], ["Hall", _build_hall], ["Ceiling", _build_ceiling], ["Chiller", _build_chiller], ["Island0", _build_island.bind(0)], ["Island1", _build_island.bind(1)], ["Fridges", _build_fridges], ["Counter", _build_counter], ["BackShelf", _build_back_shelf], ["Magazines", _build_magazines], ["Posters", _build_posters], ["Spilt", _build_spilt], ["Smears", DagMartGrime.smear_glass]]:
 		var batch := MeshBatch.new()
 		(part[1] as Callable).call(batch)
 		batch.build(self, part[0], not part[0] in ["Posters", "Smears"])
@@ -114,7 +136,100 @@ func _ready() -> void:
 	_build_sounds()
 	_build_notices()
 	_place_keeper()
+	_build_shutters()
+	_build_out_back()
 	_bind_clock.call_deferred()
+	_add_patrol.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+		if _player == null:
+			return
+	var there := DagMartFlat.in_view(to_local(_player.global_position))
+	if there != _out_back:
+		_show_out_back(there)
+
+
+# --- Out the back -------------------------------------------------------------------
+
+## Only one of the shop and the rooms out the back is ever in sight, so only
+## one's lit: neither shines through the other's floor.
+func _show_out_back(there: bool) -> void:
+	_out_back = there
+	flat.visible = there
+	(get_node("HallLight") as OmniLight3D).visible = there
+	for lamp in SHOP_LIGHTS:
+		(get_node(lamp) as OmniLight3D).visible = not there
+
+
+func _build_out_back() -> void:
+	back_door = DagMartBackDoor.new()
+	back_door.name = "BackDoor"
+	back_door.position = Vector3(BACK_DOOR_X, 0.0, DEPTH + BACK_WALL / 2.0)
+	back_door.rotation.y = PI
+	add_child(back_door)
+	back_door.opened.connect(_on_back_door_opened)
+	flat = DagMartFlat.new()
+	flat.name = "Flat"
+	flat.position.y = DagMartFlat.FLOOR
+	add_child(flat)
+	_lamp("HallLight", Vector3(3.3, 2.5, 7.5), Color(1.0, 0.74, 0.42), 1.1, 3.2)
+	var up := DagMartLadder.new()
+	up.name = "LadderUp"
+	up.label = "Climb up"
+	up.position = LADDER + Vector3(0.0, 0.0, 0.3)
+	add_child(up)
+	up.exit = to_global(Vector3(0.0, DagMartFlat.FLOOR, 0.0) + DagMartFlat.LANDING)
+	var down := DagMartLadder.new()
+	down.name = "LadderDown"
+	down.label = "Climb down"
+	down.position = Vector3(LADDER.x, DagMartFlat.FLOOR, LADDER.z)
+	add_child(down)
+	down.exit = to_global(LADDER + Vector3(0.25, 0.05, 1.15))
+	_show_out_back(false)
+
+
+## You're only welcome if you've been asked.
+func _on_back_door_opened() -> void:
+	if DialogueState.has_flag("dagmart_fed"):
+		return
+	DialogueState.set_flag("dagmart_snuck")
+	if patrol:
+		patrol.notice(back_door.global_position)
+
+
+func _add_patrol() -> void:
+	var level := get_parent()
+	while level and not level is Megablock:
+		level = level.get_parent()
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if level == null or player == null:
+		return
+	patrol = MilitiaPatrol.new()
+	patrol.name = "MilitiaPatrol"
+	add_child(patrol)
+	patrol.bind(self, level as Node3D, player)
+
+
+# --- Curfew ---------------------------------------------------------------------------
+
+## Down over the glass at curfew. The door stays open: that's the rule.
+func _build_shutters() -> void:
+	for i in WINDOWS.size():
+		var window := WINDOWS[i]
+		var shutter := RollerShutter.new()
+		shutter.name = "WindowShutter%d" % i
+		shutter.scripted = true
+		shutter.start_open = true
+		shutter.width = window.y - window.x
+		shutter.height = HEAD - SILL + 0.02
+		shutter.locked_message = "Down till morning. There's a sticker: WE ARE OPEN. USE THE DOOR."
+		shutter.position = Vector3((window.x + window.y) / 2.0, SILL - 0.04, -0.06)
+		shutter.rotation.y = PI
+		add_child(shutter)
+		shutters.append(shutter)
 
 
 # --- Trade ------------------------------------------------------------------------
@@ -126,9 +241,12 @@ func dialogue_action(action: String, player: Node) -> String:
 		"dagmart_fed":
 			DialogueState.set_flag("dagmart_fed")
 			karma.record("Fed the clerk at the Dag-Mart", FED_KARMA)
+			Apartments.state_of(DagMartBackDoor.UNIT)["unlocked"] = true
 		"dagmart_till":
 			DialogueState.set_flag("dagmart_till")
 			karma.record("Took the Dag-Mart's till, and Minato's wages", TILL_KARMA)
+			if patrol:
+				patrol.notice(to_global(Vector3(COUNTER_X, 0.0, TILL_Z)), false)  # (It rings.)
 		"dagmart_square":
 			DialogueState.set_flag("dagmart_squared")
 			karma.record("Paid Minato back", SQUARE_KARMA)
@@ -140,7 +258,7 @@ func _bind_clock() -> void:
 	if clock == null:
 		return
 	clock.curfew_changed.connect(_on_curfew_changed)
-	_note_night(clock.curfew)
+	_note_night(clock.curfew, false)
 
 
 func _on_curfew_changed(curfew: bool) -> void:
@@ -149,7 +267,10 @@ func _on_curfew_changed(curfew: bool) -> void:
 		restock()
 
 
-func _note_night(night: bool) -> void:
+func _note_night(night: bool, animate := true) -> void:
+	for shutter in shutters:
+		shutter.set_open(not night, animate)
+	(get_node("WindowLight") as OmniLight3D).visible = not night
 	if night:
 		DialogueState.set_flag("dagmart_night")
 	else:
@@ -241,11 +362,15 @@ func _build_shell(batch: MeshBatch) -> void:
 	var mid_x := (LEFT + RIGHT) / 2.0
 	var across := RIGHT - LEFT
 	batch.box(_concrete, Vector3(SIDE_WALL, frontage_height, run), _at(LEFT - SIDE_WALL / 2.0, frontage_height / 2.0, mid_z))
-	batch.box(_concrete, Vector3(WIDTH, frontage_height, BACK_WALL), _at(0.0, frontage_height / 2.0, DEPTH + BACK_WALL / 2.0))
-	batch.box(_concrete, Vector3(WIDTH, 0.3, DEPTH), _at(0.0, Shop.INSIDE_HEIGHT + 0.15, DEPTH / 2.0), false)
+	# The back wall, round the staff door.
+	var gap := Vector2(BACK_DOOR_X - BACK_DOOR_SIZE.x / 2.0, BACK_DOOR_X + BACK_DOOR_SIZE.x / 2.0)
+	for part: Array in [[-WIDTH / 2.0, gap.x, 0.0], [gap.y, WIDTH / 2.0, 0.0], [gap.x, gap.y, BACK_DOOR_SIZE.y]]:
+		var high: float = frontage_height - float(part[2])
+		batch.box(_concrete, Vector3(float(part[1]) - float(part[0]), high, BACK_WALL), _at((float(part[0]) + float(part[1])) / 2.0, float(part[2]) + high / 2.0, DEPTH + BACK_WALL / 2.0))
 	# Wipe-clean walls, with the three bands running round.
 	var white := DagMartKit.enamel()
-	for wall: Array in [[_at(LEFT + 0.012, 0.0, mid_z, FACING_RIGHT), run], [_at(RIGHT - 0.012, 0.0, mid_z, FACING_LEFT), run], [_at(mid_x, 0.0, DEPTH - 0.012, FACING_STREET), across], [_at(mid_x, 0.0, FRONT_WALL + 0.012), 0.0]]:
+	for wall: Array in [[_at(LEFT + 0.012, 0.0, mid_z, FACING_RIGHT), run], [_at(RIGHT - 0.012, 0.0, (FRONT_WALL + HALL.y) / 2.0, FACING_LEFT), HALL.y - FRONT_WALL], [_at((LEFT + HALL.x) / 2.0, 0.0, DEPTH - 0.012, FACING_STREET), HALL.x - LEFT],
+		[_at(HALL.x - 0.012, 0.0, (HALL.y + DEPTH) / 2.0, FACING_LEFT), DEPTH - HALL.y], [_at((HALL.x + RIGHT) / 2.0, 0.0, HALL.y - 0.012, FACING_STREET), RIGHT - HALL.x], [_at(mid_x, 0.0, FRONT_WALL + 0.012), 0.0]]:
 		var on: Transform3D = wall[0]
 		var length: float = wall[1]
 		if length == 0.0:
@@ -269,22 +394,50 @@ func _build_shell(batch: MeshBatch) -> void:
 	batch.box(FurnitureKit.bright_metal(), Vector3(DOOR.y - DOOR.x, 0.018, FRONT_WALL), _at((DOOR.x + DOOR.y) / 2.0, 0.005, FRONT_WALL / 2.0), false)
 	batch.box(FurnitureKit.vinyl(Color(0.05, 0.05, 0.05)), Vector3(1.6, 0.03, 0.8), _at(1.05, 0.012, -0.75), false)
 	DagMartKit.sign_quad(batch, "mat", 1.56, Transform3D(Basis(Vector3.UP, FACING_STREET) * Basis(Vector3.RIGHT, -PI / 2.0), Vector3(1.05, 0.031, -0.75)))
-	# The way through to the stockroom, which is shut.
-	batch.box(DagMartKit.enamel(Color(0.5, 0.52, 0.5)), Vector3(0.95, 2.1, 0.05), _at(2.6, 1.05, DEPTH - 0.04), false)
-	batch.box(FurnitureKit.bright_metal(), Vector3(0.95, 0.3, 0.01), _at(2.6, 0.2, DEPTH - 0.07), false)
-	batch.cylinder(FurnitureKit.bright_metal(), 0.03, 0.09, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(2.95, 1.02, DEPTH - 0.1)))
+	# The staff's way through, which is shut.
+	var staff := _at(HALL.x - 0.04, 0.0, 7.08, FACING_LEFT)
+	batch.box(DagMartKit.enamel(Color(0.5, 0.52, 0.5)), Vector3(0.95, 2.1, 0.05), staff * _at(0.0, 1.05, 0.0), false)
+	batch.box(FurnitureKit.bright_metal(), Vector3(0.95, 0.3, 0.01), staff * _at(0.0, 0.2, 0.03), false)
+	batch.cylinder(FurnitureKit.bright_metal(), 0.03, 0.09, staff * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(-0.36, 1.02, 0.06)))
 	# Round the back: a delivery hatch on the service corridor.
 	batch.box(MegablockKit.hazard_stripes(), Vector3(1.7, 0.14, 0.08), _at(-1.6, 2.28, DEPTH + BACK_WALL + 0.03), false)
 	DagMartKit.sign_quad(batch, "receiving", 1.9, _at(-1.6, 2.72, DEPTH + BACK_WALL + 0.02))
 
 
+## The corner behind the staff door: partitions, a ladder, and bare plaster on
+## the side the customers don't see.
+func _build_hall(batch: MeshBatch) -> void:
+	var white := DagMartKit.enamel()
+	var top := DagMartFlat.FLOOR - DagMartFlat.SLAB - 0.02
+	batch.box(white, Vector3(HALL_WALL, top, DEPTH - HALL.y), _at(HALL.x + HALL_WALL / 2.0, top / 2.0, (HALL.y + DEPTH) / 2.0))
+	batch.box(white, Vector3(RIGHT - HALL.x, top, HALL_WALL), _at((HALL.x + RIGHT) / 2.0, top / 2.0, HALL.y + HALL_WALL / 2.0))
+	var plaster := DagMartKit.enamel(DagMartFlat.WALL)
+	var x0 := HALL.x + HALL_WALL
+	var z0 := HALL.y + HALL_WALL
+	batch.box(plaster, Vector3(DEPTH - z0, top, 0.012), _at(x0 + 0.007, top / 2.0, (z0 + DEPTH) / 2.0, FACING_RIGHT), false)
+	batch.box(plaster, Vector3(DEPTH - z0, top, 0.012), _at(RIGHT - 0.007, top / 2.0, (z0 + DEPTH) / 2.0, FACING_LEFT), false)
+	batch.box(plaster, Vector3(RIGHT - x0, top, 0.012), _at((x0 + RIGHT) / 2.0, top / 2.0, z0 + 0.007), false)
+	batch.box(plaster, Vector3(RIGHT - x0, top - BACK_DOOR_SIZE.y, 0.012), _at((x0 + RIGHT) / 2.0, (top + BACK_DOOR_SIZE.y) / 2.0, DEPTH - 0.007, FACING_STREET), false)
+	# The other side of the staff door, with a bolt on it.
+	var staff := _at(x0 + 0.03, 0.0, 7.55, FACING_RIGHT)
+	batch.box(DagMartKit.enamel(Color(0.36, 0.38, 0.35)), Vector3(0.95, 2.1, 0.04), staff * _at(0.0, 1.05, 0.0), false)
+	batch.rod(FurnitureKit.black_iron(), 0.016, staff * Vector3(-0.42, 1.3, 0.04), staff * Vector3(-0.1, 1.3, 0.04))
+	# Up through the ceiling, with the sides carried on up to hold on to.
+	SewerKit.rungs(batch, LADDER, Vector3.BACK, DagMartFlat.FLOOR + 0.05)
+	for side: float in [-0.22, 0.22]:
+		batch.rod(FurnitureKit.black_iron(), 0.02, LADDER + Vector3(side, 0.1, 0.17), LADDER + Vector3(side, DagMartFlat.FLOOR + 0.95, 0.17))
+	batch.box(MegablockKit.glow(Color(1.0, 0.74, 0.42), 1.6), Vector3(0.05, 0.14, 0.26), _at(RIGHT - 0.04, 2.55, 7.5), false)
+	DagMartKit.sign_quad(batch, "rota", 0.42, _at(3.5, 1.55, z0 + 0.016))
+
+
 ## White tiles on a grid, with panels of light in it. One's gone.
 func _build_ceiling(batch: MeshBatch) -> void:
-	var mid_z := (DEPTH + FRONT_WALL) / 2.0
-	batch.box(DagMartKit.enamel(Color(0.62, 0.63, 0.6)), Vector3(RIGHT - LEFT, 0.04, DEPTH - FRONT_WALL), _at((LEFT + RIGHT) / 2.0, HEIGHT + 0.02, mid_z))
+	var tile := DagMartKit.enamel(Color(0.62, 0.63, 0.6))
+	batch.box(tile, Vector3(RIGHT - LEFT, 0.04, HALL.y - FRONT_WALL), _at((LEFT + RIGHT) / 2.0, HEIGHT + 0.02, (HALL.y + FRONT_WALL) / 2.0))
+	batch.box(tile, Vector3(HALL.x - LEFT, 0.04, DEPTH - HALL.y), _at((LEFT + HALL.x) / 2.0, HEIGHT + 0.02, (HALL.y + DEPTH) / 2.0))
 	# Tiles that have come down, and what's up there.
 	var dark := MegablockKit.flat(Color(0.012, 0.012, 0.011), 1.0)
-	for gap: Array in [[1, 11], [2, 11], [2, 10], [5, 3], [8, 8], [9, 8], [9, 9]]:
+	for gap: Array in [[1, 11], [2, 11], [2, 10], [5, 3], [8, 8], [9, 8]]:
 		batch.box(dark, Vector3(0.58, 0.01, 0.58), _at(LEFT + 0.55 + int(gap[0]) * 0.6, HEIGHT - 0.007, FRONT_WALL + 0.55 + int(gap[1]) * 0.6), false)
 	for flap: Array in [[Vector3(LEFT + 2.05, HEIGHT - 0.2, FRONT_WALL + 7.45), 0.75], [Vector3(LEFT + 3.55, HEIGHT - 0.13, FRONT_WALL + 2.55), 0.45]]:
 		batch.box(DagMartKit.enamel(Color(0.42, 0.37, 0.27)), Vector3(0.57, 0.02, 0.57), Transform3D(Basis(Vector3.RIGHT, flap[1]), flap[0]), false)
@@ -293,11 +446,17 @@ func _build_ceiling(batch: MeshBatch) -> void:
 		batch.rod(MegablockKit.flat(Color(0.04, 0.035, 0.03), 0.7), 0.008, hung, hung + Vector3(0.08, -float(wire[2]), 0.05))
 	var grid := MegablockKit.flat(Color(0.3, 0.3, 0.29), 0.6)
 	for i in 13:
-		batch.box(grid, Vector3(0.02, 0.012, DEPTH - FRONT_WALL), _at(LEFT + i * 0.6 + 0.25, HEIGHT - 0.004, mid_z), false)
+		var x := LEFT + i * 0.6 + 0.25
+		var end := DEPTH if x < HALL.x else HALL.y
+		batch.box(grid, Vector3(0.02, 0.012, end - FRONT_WALL), _at(x, HEIGHT - 0.004, (end + FRONT_WALL) / 2.0), false)
 	for j in 14:
-		batch.box(grid, Vector3(RIGHT - LEFT, 0.012, 0.02), _at((LEFT + RIGHT) / 2.0, HEIGHT - 0.004, FRONT_WALL + 0.25 + j * 0.6), false)
+		var z := FRONT_WALL + 0.25 + j * 0.6
+		var end := RIGHT if z < HALL.y else HALL.x
+		batch.box(grid, Vector3(end - LEFT, 0.012, 0.02), _at((LEFT + end) / 2.0, HEIGHT - 0.004, z), false)
 	for i in 4:
 		for j in 4:
+			if i == 3 and j == 3:
+				continue  # (That's the hall.)
 			var lit := not (Vector2i(i, j) in DEAD_PANELS)
 			var panel: Material = MegablockKit.glow(DAYLIGHT, 0.95) if lit else MegablockKit.flat(Color(0.2, 0.21, 0.2), 0.4)
 			batch.box(panel, Vector3(0.56, 0.02, 1.16), _at(LEFT + 0.85 + i * 1.8, HEIGHT - 0.012, 1.55 + j * 1.8), false)
@@ -565,14 +724,14 @@ func _build_posters(batch: MeshBatch) -> void:
 	for bill: Array in [["rice", -0.6, 1.95], ["overtime", -1.85, 1.95], ["hiring", -3.05, 2.0], ["law", 3.25, 1.95], ["overtime", 2.5, 1.95]]:
 		DagMartKit.sign_quad(batch, bill[0], 0.62, _at(bill[1], bill[2], z, FACING_STREET), 0.28)
 		batch.quad(paper, Vector2(0.62, 0.86), _at(bill[1], bill[2], z + 0.004))
-	DagMartKit.sign_quad(batch, "law", 0.6, _at(3.5, 1.65, DEPTH - 0.028, FACING_STREET))
-	DagMartKit.sign_quad(batch, "staff", 0.4, _at(2.6, 1.6, DEPTH - 0.068, FACING_STREET))
+	DagMartKit.sign_quad(batch, "law", 0.6, _at(2.36, 1.65, HALL.y - 0.028, FACING_STREET))
+	DagMartKit.sign_quad(batch, "staff", 0.4, _at(HALL.x - 0.068, 1.6, 7.08, FACING_LEFT))
 	DagMartKit.sign_quad(batch, "hiring", 0.55, _at(LEFT + 0.03, 1.7, 7.1, FACING_RIGHT))
 
 
 ## What's come off the shelves and stayed down.
 func _build_spilt(batch: MeshBatch) -> void:
-	for spot: Array in [[-2.35, 2.2, 5], [-2.3, 5.2, 6], [-0.35, 3.4, 5], [-0.3, 5.6, 4], [1.55, 4.9, 5], [1.45, 6.7, 4], [-1.9, 6.9, 5], [3.4, 6.9, 3]]:
+	for spot: Array in [[-2.35, 2.2, 5], [-2.3, 5.2, 6], [-0.35, 3.4, 5], [-0.3, 5.6, 4], [1.55, 4.9, 5], [1.45, 6.7, 4], [-1.9, 6.9, 5], [3.4, 5.5, 3]]:
 		for i in int(spot[2]):
 			var cell := Vector2i(_rng.randi() % 8, _rng.randi() % 7)
 			var at := Vector3(float(spot[0]) + _rng.randf_range(-0.42, 0.42), 0.03, float(spot[1]) + _rng.randf_range(-0.6, 0.6))
@@ -593,13 +752,13 @@ func _build_doors() -> void:
 func _place_props() -> void:
 	GrimeKit.model(self, "WetFloorSign_01", Vector3(-0.35, 0.0, 7.4), 200.0)
 	GrimeKit.decal(self, "puddle", Vector3(-0.2, 0.022, 7.2), Vector2(1.5, 0.8), 20.0)
-	GrimeKit.model(self, "wall_clock", Vector3(3.5, 2.45, DEPTH - 0.05), 180.0, 1.0, false)
+	GrimeKit.model(self, "wall_clock", Vector3(3.4, 2.45, HALL.y - 0.05), 180.0, 1.0, false)
 	GrimeKit.security_camera(self, Vector3(LEFT + 0.06, 2.75, 7.2), 90.0)
 	GrimeKit.security_camera(self, Vector3(RIGHT - 0.06, 2.75, 1.0), -90.0)
 	# The delivery, as far as he's got with it.
-	GrimeKit.model(self, "plastic_crate_03", Vector3(3.45, 0.0, 7.0), 8.0)
-	GrimeKit.model(self, "cardboard_box_01", Vector3(3.5, 0.0, 7.75), -12.0)
-	GrimeKit.model(self, "multi_cleaner_5_litre", Vector3(2.05, 0.0, 8.2), 30.0, 1.0, false)
+	GrimeKit.model(self, "plastic_crate_03", Vector3(3.68, 0.0, 6.85), 4.0)
+	GrimeKit.model(self, "cardboard_box_01", Vector3(3.66, 0.32, 6.86), -12.0, 1.0, false)
+	GrimeKit.model(self, "multi_cleaner_5_litre", Vector3(2.25, 0.0, 8.3), 30.0, 1.0, false)
 	# Round the back.
 	var hatch := GrimeKit.shutter(1.5, 2.2)
 	hatch.position = Vector3(-1.6, 0.0, DEPTH + BACK_WALL + 0.03)
@@ -617,7 +776,7 @@ func _place_props() -> void:
 func _build_lights() -> void:
 	for lamp: Array in [
 		["FrontLight", Vector3(-1.9, 2.3, 2.2), DAYLIGHT, 0.95, 5.5], ["TillLight", Vector3(1.75, 2.3, 3.0), DAYLIGHT, 1.35, 5.5],
-		["AisleLight", Vector3(-0.35, 2.3, 5.4), DAYLIGHT, 0.95, 5.5], ["StaffLight", Vector3(3.2, 2.2, 6.4), DAYLIGHT, 1.1, 4.0],
+		["AisleLight", Vector3(-0.35, 2.3, 5.4), DAYLIGHT, 0.95, 5.5], ["StaffLight", Vector3(3.2, 2.2, 5.7), DAYLIGHT, 1.1, 4.0],
 		["ColdLight", Vector3(-1.0, 1.5, 6.95), Color(0.6, 0.85, 1.0), 0.9, 3.2],
 		["StepLight", Vector3(1.0, 2.7, -1.5), DAYLIGHT, 2.6, 6.5], ["WindowLight", Vector3(-2.2, 2.4, -1.5), DAYLIGHT, 2.0, 6.0],
 	]:
@@ -652,8 +811,9 @@ func _build_sounds() -> void:
 
 
 func _build_notices() -> void:
-	_notice("Read the notice", "NOTHING SOLD HERE IS FOOD, AS DEFINED BY THE FOOD (DEFINITION OF) DECREE. ENJOY YOUR MEAL.", Vector3(3.5, 0.0, DEPTH - 0.3), Vector3(0.7, 2.2, 0.7))
-	_notice("Try the staff door", "Staff only, and under it, in biro: Minato.", Vector3(2.6, 0.0, DEPTH - 0.3), Vector3(0.9, 2.2, 0.7))
+	_notice("Read the notice", "NOTHING SOLD HERE IS FOOD, AS DEFINED BY THE FOOD (DEFINITION OF) DECREE. ENJOY YOUR MEAL.", Vector3(2.25, 0.0, HALL.y - 0.2), Vector3(0.5, 2.2, 0.5))
+	_notice("Try the staff door", "Staff only, and under it, in biro: Minato. It's bolted from the other side. There'll be another way in, round the back.", Vector3(HALL.x - 0.2, 0.0, 7.08), Vector3(0.6, 2.2, 0.9))
+	_notice("Try the bolt", "Rusted into the frame. He goes all the way round, then, every time.", Vector3(HALL.x + 0.3, 0.0, 7.95), Vector3(0.4, 2.2, 0.7))
 	_notice("Look at the magazines", "Weekly Lifts (WHEN WILL THEY MEND THEM? Plus: stairs, a special). Miner (this month's rock). And Sky, a book of photographs, sealed.", Vector3(-1.8, 0.0, 0.9), Vector3(2.8, 1.6, 0.8))
 
 

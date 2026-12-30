@@ -619,6 +619,17 @@ too. What's been sold is topped up when curfew lifts.
 - Ask for the till and he'll hand it over. It comes out of his wages, and he
   still has to serve you. You can pay it back. What he says is in
   `dagmart_lines.gd`.
+- Through curfew the windows are shuttered, but the door still opens.
+- Two of the Dagbore Militia's lowest walk round it at night: along the front,
+  down the alley, up the service corridor to the staff door and back
+  (`MilitiaPatrol`, `MilitiaMan`). They leave you alone unless you start on one,
+  take the till, or force the staff door where they can see it. There's a new
+  pair the next night if anything happens to them.
+- The staff door's on the service corridor (`DagMartBackDoor`): pick it, or feed
+  Minato and he'll leave it off the latch. Behind it a ladder (`DagMartLadder`)
+  goes up to the flat over the shop (`DagMartFlat`), with four bunks, a locker
+  to pick and Minato's relief, Minato. The flat's only drawn and lit while
+  you're up there, and the shop's lamps are off meanwhile.
 
     godot --headless --fixed-fps 60 --path . --script res://tools/dagmart/check.gd      # or with shots=, see the script
 

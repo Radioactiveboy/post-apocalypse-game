@@ -65,6 +65,7 @@ const TASKS := {
 	"buns_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"dagmart": {"time": Vector2(9.0, 18.0), "repeat": "interact", "every": Vector2(5.0, 10.0), "mutter": 0.12},
 	"dagmart_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
+	"dagmart_flat": {"time": Vector2(10.0, 22.0), "holds": ["stir", "stir", ""], "mutter": 0.12},
 	"news": {"time": Vector2(8.0, 16.0), "holds": ["counter", "explain", ""], "mutter": 0.2},
 	"news_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},
 	"vend": {"time": Vector2(7.0, 10.0), "repeat": "interact", "every": Vector2(2.5, 4.0)},
