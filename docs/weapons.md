@@ -76,7 +76,15 @@ godot --path . --rendering-method gl_compatibility --script res://tools/weapons/
 
 The grip numbers (`GRIP_PALM`, `GRIP_BACK`, `GRIP_TILT`) and the finger curl
 are kept the same in `animate.py`, `weapons.gd` and `grip_modifier.gd`;
-change them together and rebuild the clips.
+change them together and rebuild the clips. All three tell which way the palm
+faces from the tip of the thumb (`thumb_03`): its first joint lies level with
+the knuckles and says nothing.
+
+Between swings `scripts/character/weapon_arms.gd` (`WeaponArms`) holds the
+weapon, by its `hold` in `weapons.gd`: the bat and pole rest over the shoulder
+till there's trouble, then come up in both hands. A move's `step` is how far (m)
+it carries him forward, planted; `animate.py` steps the feet to match, so
+rebuild the clips after changing it.
 
 ## Guns
 
@@ -85,14 +93,15 @@ shotgun. They're weapon-slot items like the rest, and rounds are ordinary items
 in the backpack.
 
 - `scripts/combat/guns.gd` (`Guns.DEFS`): damage, pellets, spread from the hip
-  and aimed, rate of fire, magazine, reload time and range. Head shots do 1.75
-  times as much.
+  and aimed, rate of fire, magazine, reload time and range. Where a round
+  goes in counts for a lot (`HitZones`, see the README).
 - `scripts/combat/gun.gd` (`Gun`, the player's `gun`): firing, reloading and
   what's left in each gun, which is saved. It hits anything with `take_hit()`,
   won't fire at an `Npc` that has none, and calls `heard_shot(at, shooter)` on
   the group `Gun.HEARS_SHOTS`.
 - `scripts/character/gun_arms.gd` (`GunArms`): puts both hands on the gun and
-  points it where you're looking, over whatever the legs are doing.
+  points it where you're looking, with the chest side-on behind a stock. The
+  legs square up and step with it (the aim stance in docs/characters.md).
 - `gun_fx.gd`, `gun_sounds.gd` and `scripts/ui/gun_sight.gd`: the flash, tracers
   and holes; the synthesised sounds; the crosshair and the ammunition plate.
 - The flashlight's beam passes over the player and whatever they hold

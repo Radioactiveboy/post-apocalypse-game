@@ -1,7 +1,7 @@
 extends Control
 ## Title screen for "Hive City - The Thirteenth Son": animated hive-city
 ## backdrop, the menu theme on the Music bus, and Continue (the latest save,
-## when there is one) / New Game / Load Game / Options / Quit.
+## when there is one) / New Game / Load Game / Options / Credits / Quit.
 
 const MUSIC_PATH := "res://assets/audio/music/hive_city_theme.ogg"
 const HOVER_PATH := "res://assets/audio/ui/hover.ogg"
@@ -17,9 +17,11 @@ var _menu: VBoxContainer
 var _buttons: Array[Button] = []
 var _options: OptionsPanel
 var _saves: SavePanel
+var _credits: CreditsPanel
 var _continue: Button
 var _load_button: Button
 var _options_button: Button
+var _credits_button: Button
 var _fade: ColorRect
 var _loading: Label
 var _title_layers: Array[Label] = []
@@ -121,6 +123,7 @@ func _add_title_and_menu() -> void:
 	_add_button("NEW GAME", _on_new_game)
 	_load_button = _add_button("LOAD GAME", _on_load)
 	_options_button = _add_button("OPTIONS", _on_options)
+	_credits_button = _add_button("CREDITS", _on_credits)
 	if not OS.has_feature("web"):
 		_add_button("QUIT", _on_quit)
 	_set_menu_enabled(true)
@@ -205,6 +208,14 @@ func _add_options() -> void:
 	_saves.closed.connect(_on_saves_closed)
 	_saves.chosen.connect(_load_slot)
 	add_child(_saves)
+	_credits = CreditsPanel.new()
+	_credits.hide()
+	_credits.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_credits.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_credits.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_credits.offset_right = -90
+	_credits.closed.connect(_on_credits_closed)
+	add_child(_credits)
 
 
 func _add_fade() -> void:
@@ -340,6 +351,21 @@ func _on_options_closed() -> void:
 	_set_menu_enabled(true)
 	create_tween().tween_property(_menu, "modulate:a", 1.0, 0.15)
 	_options_button.grab_focus()
+
+
+func _on_credits() -> void:
+	_confirm.play()
+	_set_menu_enabled(false)
+	create_tween().tween_property(_menu, "modulate:a", 0.35, 0.15)
+	_credits.modulate.a = 0.0
+	_credits.open()
+	create_tween().tween_property(_credits, "modulate:a", 1.0, 0.2)
+
+
+func _on_credits_closed() -> void:
+	_set_menu_enabled(true)
+	create_tween().tween_property(_menu, "modulate:a", 1.0, 0.15)
+	_credits_button.grab_focus()
 
 
 func _on_quit() -> void:

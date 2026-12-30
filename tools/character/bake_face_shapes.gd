@@ -14,6 +14,8 @@ const WARDROBE_BODY := "survivor_npcbody"
 const OUT := "res://assets/characters/face_shapes.res"
 ## Deltas below this (metres) are dropped.
 const MIN_DELTA := 0.0003
+## Body vertices past this are MakeHuman's helper shapes, not skin.
+const SKIN_VERTICES := 13380
 ## player.glb meshes NPCs swap for wardrobe ones; no shapes needed.
 const SKIP: Array[String] = ["survivor_body", "survivor_toigo_fisherman_sweater", "survivor_rehmanpolanski_viking_pants",
 	"survivor_rehmanpolanski_viking_boots", "survivor_learning_mma_fighting_gloves"]
@@ -59,7 +61,7 @@ func _init() -> void:
 			matched.resize(verts.size())
 			var worst := 0.0
 			for i in verts.size():
-				var found := _nearest(grid, source, verts[i])
+				var found := _nearest(grid, source, verts[i], 24)
 				matched[i] = found
 				worst = maxf(worst, verts[i].distance_to(source[found]))
 			print(mi.name, " surface ", s, ": ", verts.size(), " verts, worst matched ", worst)
@@ -70,7 +72,7 @@ func _init() -> void:
 					users[matched[i]] = PackedInt32Array()
 				users[matched[i]].append(i)
 			if mi.name == WARDROBE_BODY and s == 0:
-				body_users = users
+				body_users = _with_helpers(users, source)
 				if adding:
 					surfaces.clear()
 					break
@@ -90,10 +92,13 @@ func _init() -> void:
 				continue
 			var shapes := {}
 			for shape: String in entry["shapes"]:
+				var is_body := shape.begins_with("body-")
 				var sd: Dictionary = entry["shapes"][shape]
 				var n := int(sd["n"])
 				var idx := blob.slice(int(sd["idx"]), int(sd["idx"]) + n * 4).to_int32_array()
 				var deltas := _vectors(blob, int(sd["d"]), n)
+				var turns := _vectors(blob, int(sd["dn"]), n) if sd.has("dn") else PackedVector3Array()
+				var out_n := PackedVector3Array()
 				var out_idx := PackedInt32Array()
 				var out_d := PackedVector3Array()
 				for j in n:
@@ -102,8 +107,11 @@ func _init() -> void:
 					for v: int in users[idx[j]]:
 						out_idx.append(v)
 						out_d.append(deltas[j])
+						if is_body:
+							out_n.append(turns[j])
 				if out_idx.size() > 0:
-					shapes[shape] = [out_idx, out_d]
+					# Bodies also turn the surface: how each normal changes.
+					shapes[shape] = [out_idx, out_d, out_n] if is_body else [out_idx, out_d]
 			surfaces.append(shapes)
 		if not (adding and mi.name == WARDROBE_BODY):
 			data[str(mi.name)] = surfaces
@@ -115,6 +123,8 @@ func _init() -> void:
 		for item: String in hides:
 			var ids := PackedInt32Array()
 			for v in hides[item]:
+				if int(v) >= SKIN_VERTICES:
+					continue
 				for u: int in body_users.get(int(v), PackedInt32Array()):
 					ids.append(u)
 			res.hides[item] = ids
@@ -122,6 +132,24 @@ func _init() -> void:
 		_bare_wrists(res)
 	print("save ", ResourceSaver.save(res, OUT, ResourceSaver.FLAG_COMPRESS))
 	quit()
+
+
+## MakeHuman fits clothes partly to helper shapes that aren't in the game's
+## mesh (a tights and a skirt layer just off the skin). Each of those points
+## follows the skin nearest to it instead.
+func _with_helpers(users: Dictionary, source: PackedVector3Array) -> Dictionary:
+	var skin := PackedVector3Array()
+	var ids: Array = users.keys()
+	for v: int in ids:
+		skin.append(source[v])
+	var grid := _grid(skin)
+	var all := users.duplicate()
+	for v in source.size():
+		if not all.has(v):
+			var near := _nearest(grid, skin, source[v], 24)
+			if near >= 0:
+				all[v] = users[ids[near]]
+	return all
 
 
 ## The fighting gloves are open at the cuff and across the back of the wrist,
@@ -164,11 +192,11 @@ func _grid(points: PackedVector3Array) -> Dictionary:
 	return grid
 
 
-func _nearest(grid: Dictionary, points: PackedVector3Array, p: Vector3) -> int:
+func _nearest(grid: Dictionary, points: PackedVector3Array, p: Vector3, reach := 4) -> int:
 	var c := Vector3i((p / CELL).floor())
 	var best := -1
 	var best_d := INF
-	for r in 4:
+	for r in reach:
 		for x in range(-r, r + 1):
 			for y in range(-r, r + 1):
 				for z in range(-r, r + 1):

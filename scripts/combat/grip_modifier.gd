@@ -22,7 +22,7 @@ var _poses := {}
 ## skeleton has no such hand.
 func setup(skeleton: Skeleton3D, side: String) -> bool:
 	_poses.clear()
-	var names: Array[String] = ["hand", "index_01", "pinky_01", "middle_01", "thumb_01", "thumb_02"]
+	var names: Array[String] = ["hand", "index_01", "pinky_01", "middle_01", "thumb_01", "thumb_02", "thumb_03"]
 	var at := {}
 	for part in names:
 		var bone := skeleton.find_bone("%s_%s" % [part, side])
@@ -33,13 +33,20 @@ func setup(skeleton: Skeleton3D, side: String) -> bool:
 	var along_hand: Vector3 = (at["middle_01"] - at["hand"]).normalized()
 	var knuckles: Vector3 = (at["index_01"] + at["pinky_01"]) / 2.0
 	var palm := lateral.cross(along_hand)
-	if palm.dot(at["thumb_01"] - knuckles) < 0.0:
+	# The thumb's tip lies to the palm's side; its root is level with the knuckles.
+	if palm.dot(at["thumb_03"] - knuckles) < 0.0:
 		palm = -palm
 	# Turning about `axis` swings a finger towards the palm.
 	var axis := lateral if lateral.cross(along_hand).dot(palm) > 0.0 else -lateral
 	for finger in FINGERS:
+		# Each finger about its own hinge, as they fan out.
+		var root := skeleton.get_bone_global_rest(skeleton.find_bone("%s_01_%s" % [finger, side])).origin
+		var tip := skeleton.get_bone_global_rest(skeleton.find_bone("%s_03_%s" % [finger, side])).origin
+		var hinge := (tip - root).normalized().cross(palm).normalized()
+		if hinge.dot(axis) < 0.0:
+			hinge = -hinge
 		for joint: String in CURL:
-			_add(skeleton, "%s_%s_%s" % [finger, joint, side], axis, CURL[joint])
+			_add(skeleton, "%s_%s_%s" % [finger, joint, side], hinge, CURL[joint])
 	var thumb_axis: Vector3 = (at["thumb_02"] - at["thumb_01"]).normalized().cross(palm).normalized()
 	if thumb_axis.dot(axis) < 0.0:
 		thumb_axis = -thumb_axis

@@ -69,6 +69,9 @@ func _check_all() -> void:
 	(thug.get_node("Fists") as Fists).arm("shiv")
 	_check(Armour.kind_of(thug) == Armour.BLADE, "a shiv in them isn't")
 	_check(Armour.kind_of(rat) == Armour.BITE and Armour.kind_of(shooter) == Armour.BULLET and Armour.kind_of(null) == Armour.BLUNT, "rats bite, guns shoot, and falling things are blunt")
+	_player.equipment.wear("weapon", "rune_pistol")
+	_check(Armour.kind_of(_player) == Armour.BULLET, "so does the player with a pistol")
+	_player.equipment.clear_slot("weapon")
 
 	worn.clear()
 	for attacker: Node3D in [thug, rat, shooter, null]:
@@ -77,13 +80,11 @@ func _check_all() -> void:
 		worn.wear(slot, WORK_CLOTHES[slot])
 	for attacker: Node3D in [thug, rat, shooter, null]:
 		var kind := Armour.kind_of(attacker)
-		var share := 0.0
-		for slot: String in WORK_CLOTHES:
-			share += float(Items.DEFS[WORK_CLOTHES[slot]].get("protect", {}).get(kind, 0.0))
+		var share := float(Items.DEFS["quilted_jacket"]["protect"].get(kind, 0.0))
 		var got := _hit(attacker)
-		_check(share > 0.0 and absf(got - 20.0 * (1.0 - share)) < 0.01, "work clothes: 20 of %s is %.1f" % [kind, got])
+		_check(share > 0.0 and absf(got - 20.0 * (1.0 - share)) < 0.01, "work clothes: 20 of %s from nowhere in particular is %.1f" % [kind, got])
 	_player.stats.add_boost("numbrel", Items.DEFS["numbrel"]["boost"])
-	_check(absf(_hit(null) - 20.0 * 0.65 * (1.0 - Armour.total(worn, Armour.BLUNT))) < 0.01, "a painkiller works on top")
+	_check(absf(_hit(null) - 20.0 * 0.65 * (1.0 - Armour.at(worn, HitZones.CHEST, Armour.BLUNT))) < 0.01, "a painkiller works on top")
 	_player.stats.boosts.clear()
 
 	var heavy := Armour.stamina_scale(worn)
@@ -91,16 +92,16 @@ func _check_all() -> void:
 	var pile := Equipment.new()
 	for slot: String in Equipment.SLOTS:
 		pile.wear(slot, "plated_trousers")
-	_check(Armour.total(pile, Armour.BITE) == Armour.MAX, "there's a limit to it")
+	_check(Armour.at(pile, HitZones.LEG, Armour.BITE) == Armour.MAX and Armour.at(pile, HitZones.HEAD, Armour.BITE) == 0.0, "there's a limit to it")
 
 	var pages := current_scene.find_children("*", "GearPages", true, false)[0] as GearPages
-	_check((pages._guard_values[Armour.BLUNT] as Label).text == "%d%%" % roundi(Armour.total(worn, Armour.BLUNT) * 100.0), "the Equipment tab adds it up")
-	_check(Items.describe("miners_helmet").contains("Protects: Blunt 12%, blades 8%, bullets 3%"), "the tooltip says what it does")
-	_check(not Items.describe("straw_hat").contains("Protects"), "a straw hat is a straw hat")
+	_check((pages._guard_values["Head"][Armour.BLUNT] as Label).text == "40%" and (pages._guard_values["Face"][Armour.BLUNT] as Label).text == "-", "the Equipment tab says what's covered")
+	_check(Items.describe("miners_helmet").contains("Decent protection for the head\nStops: Blunt 40%, blades 35%, bites 40%, bullets 10%"), "the tooltip says what it does")
+	_check(not Items.describe("straw_hat").contains("protection"), "a straw hat is a straw hat")
 
 	var saved: Dictionary = _player.save_state()
 	worn.clear()
-	_check(Armour.total(worn, Armour.BLUNT) == 0.0, "taken off, it does nothing")
+	_check(Armour.at(worn, HitZones.CHEST, Armour.BLUNT) == 0.0, "taken off, it does nothing")
 	_player.load_state(saved)
 	_check(worn.save_state() == WORK_CLOTHES and Armour.stamina_scale(worn) == heavy, "it's still on after a load")
 

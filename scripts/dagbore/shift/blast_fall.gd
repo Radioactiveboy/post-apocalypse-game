@@ -123,7 +123,10 @@ func _blow(player: Node) -> void:
 	if away < REACH:
 		# It hurts. It won't be what kills you.
 		var stats := player.stats as SurvivalStats
-		stats.damage(minf(HURT * (1.2 - away / REACH), stats.health - 1.0))
+		var hurt := minf(HURT * (1.2 - away / REACH), stats.health - 1.0)
+		stats.damage(hurt)
+		for i in 2:
+			Wounds.mark(player as Node3D, hurt * 0.5, self, (player as Node3D).global_position - global_position, "graze")
 		player.message.emit("That was well inside \"well back\"")
 	blown.emit()
 	cleared.emit()

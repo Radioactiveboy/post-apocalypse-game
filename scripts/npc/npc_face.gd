@@ -32,6 +32,13 @@ const FEATURES := [
 	["head-fat-incr", "head-fat-decr", 0.6], ["neck-scale-horiz-incr", "neck-scale-horiz-decr", 0.6],
 ]
 
+## How much further than the skin under it cloth goes when a body fills out,
+## so the skin doesn't come through between its coarser points.
+const SLACK := 1.12
+## The same for whatever's worn over something else that has filled out too.
+const OVER_SLACK := 1.22
+const OVER: Array[String] = ["top", "full", "neck"]
+
 static var _shapes: FaceShapes
 
 
@@ -71,9 +78,14 @@ static func random(rng: RandomNumberGenerator, options := {}) -> Dictionary:
 ## Reshapes the head meshes of `model` (a CharacterModel whose model has
 ## loaded, dressed by NpcOutfit first if it's going to be). Each mesh gets its
 ## own copy; materials stay as they were. Wardrobe items follow the wardrobe
-## body's new shape through their fitting weights.
-static func apply(model: Node3D, face: Dictionary) -> void:
-	var weights: Dictionary = face.get("shapes", {})
+## body's new shape through their fitting weights. `body` is the rest of him
+## (BodyShape.of).
+static func apply(model: Node3D, face: Dictionary, body := {}) -> void:
+	# The meshes have to be their own, not the ones that move, to be reshaped.
+	var moving := CharacterFace.of(model)
+	if moving:
+		moving.reset()
+	var weights: Dictionary = face.get("shapes", {}).merged(body)
 	if weights.is_empty():
 		return
 	if _shapes == null:
@@ -85,28 +97,36 @@ static func apply(model: Node3D, face: Dictionary) -> void:
 	# The wardrobe body first: its per-vertex moves drive the clothes.
 	instances.sort_custom(func(a: Node, b: Node) -> bool: return str(a.name).ends_with(NpcOutfit.BODY) and not str(b.name).ends_with(NpcOutfit.BODY))
 	var body_moves := PackedVector3Array()
+	var body_turns := PackedVector3Array()
 	for node in instances:
 		var mesh_instance := node as MeshInstance3D
 		var surfaces: Array = _shapes.meshes.get(mesh_instance.get_meta("shaped_as", str(mesh_instance.name)), [])
 		if surfaces.is_empty() or not mesh_instance.mesh is ArrayMesh:
 			continue
 		var moves := PackedVector3Array()
+		var turns := PackedVector3Array()
+		var slot := NpcOutfit.slot_of(str(mesh_instance.name).trim_prefix(NpcOutfit.PREFIX))
+		var slack := OVER_SLACK if slot in OVER or mesh_instance.has_meta(NpcGear.META) else SLACK
 		# Always from the shape it came in, however many times this is called.
 		if not mesh_instance.has_meta("unshaped"):
 			mesh_instance.set_meta("unshaped", mesh_instance.mesh)
-		mesh_instance.mesh = _reshaped(mesh_instance.get_meta("unshaped") as ArrayMesh, surfaces, weights, body_moves, moves)
+		mesh_instance.mesh = _reshaped(mesh_instance.get_meta("unshaped") as ArrayMesh, surfaces, weights, body_moves, body_turns, moves, turns, slack)
 		if str(mesh_instance.name).ends_with(NpcOutfit.BODY):
 			body_moves = moves
+			body_turns = turns
 
 
 ## `body_moves`: how far each wardrobe body vertex moved, for "__ref"
-## surfaces. `moves` is filled with this mesh's first surface's moves.
-static func _reshaped(source: ArrayMesh, surfaces: Array, weights: Dictionary, body_moves: PackedVector3Array, moves: PackedVector3Array) -> ArrayMesh:
+## surfaces, and `body_turns` how far each of its normals did (only a body
+## moves enough for that to show; empty for a face alone). `moves` and `turns`
+## are filled with this mesh's first surface's.
+static func _reshaped(source: ArrayMesh, surfaces: Array, weights: Dictionary, body_moves: PackedVector3Array, body_turns: PackedVector3Array, moves: PackedVector3Array, turns: PackedVector3Array, slack: float) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for s in source.get_surface_count():
 		var arrays := source.surface_get_arrays(s)
 		if s < surfaces.size():
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var shapes: Dictionary = surfaces[s]
 			if shapes.has("__ref"):
 				if body_moves.is_empty():
@@ -115,7 +135,13 @@ static func _reshaped(source: ArrayMesh, surfaces: Array, weights: Dictionary, b
 				var ws: PackedFloat32Array = shapes["__ref"][1]
 				for i in vertices.size():
 					var k := i * 3
-					vertices[i] += body_moves[ids[k]] * ws[k] + body_moves[ids[k + 1]] * ws[k + 1] + body_moves[ids[k + 2]] * ws[k + 2]
+					var move := body_moves[ids[k]] * ws[k] + body_moves[ids[k + 1]] * ws[k + 1] + body_moves[ids[k + 2]] * ws[k + 2]
+					# Stretched over more of him, cloth stands off a little further.
+					vertices[i] += move * slack if move.dot(normals[i]) > 0.0 else move
+				if not body_turns.is_empty():
+					for i in normals.size():
+						var k := i * 3
+						normals[i] = (normals[i] + body_turns[ids[k]] * ws[k] + body_turns[ids[k + 1]] * ws[k + 1] + body_turns[ids[k + 2]] * ws[k + 2]).normalized()
 			else:
 				var track := s == 0
 				if track:
@@ -131,7 +157,18 @@ static func _reshaped(source: ArrayMesh, surfaces: Array, weights: Dictionary, b
 						vertices[ids[j]] += deltas[j] * weight
 						if track:
 							moves[ids[j]] += deltas[j] * weight
+					if (shapes[shape] as Array).size() < 3:
+						continue
+					var turned: PackedVector3Array = shapes[shape][2]
+					if turns.is_empty():
+						turns.resize(vertices.size())
+						turns.fill(Vector3.ZERO)
+					for j in ids.size():
+						turns[ids[j]] += turned[j] * weight
+				for i in turns.size():
+					normals[i] = (normals[i] + turns[i]).normalized()
 			arrays[Mesh.ARRAY_VERTEX] = vertices
+			arrays[Mesh.ARRAY_NORMAL] = normals
 		var flags := source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		# Only vertices move, so the simpler versions' triangles still fit.
 		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], NpcOutfit.lods_of(source, s), flags)

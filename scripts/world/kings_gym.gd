@@ -635,9 +635,7 @@ func _fighter(id: String, face_seed: int, pos: Vector3, face: Vector3) -> Npc:
 		"look": KingsLook.gym(_kings, {"height": _rng.randf_range(1.02, 1.1), "build": _rng.randf_range(1.15, 1.3)}),
 		"voice": {"pitch": _rng.randf_range(85.0, 110.0), "vowels": "aoe", "rasp": 0.4, "rate": 1.0},
 	}, pos, face)
-	npc.model.add_clip_library(Occupant.COMBAT_CLIPS, "combat")
-	npc.model.add_action("punch_jab", ["punch_jab", "jab"])
-	npc.model.add_action("punch_cross", ["punch_cross", "cross", "punch"])
+	Spar.ready(npc.model)
 	return npc
 
 
@@ -676,7 +674,7 @@ func _person(spec: Dictionary, pos: Vector3, face: Vector3) -> Npc:
 	return npc
 
 
-## The sparring: one of each pair throws a jab or a cross every second or
+## The sparring: one of each pair throws a punch every second or
 ## so; now and then the other one takes it.
 func _spar(delta: float) -> void:
 	for i in _pairs.size():
@@ -687,9 +685,9 @@ func _spar(delta: float) -> void:
 		var pair: Array = _pairs[i]
 		var hitter: Npc = pair[_rng.randi() % 2]
 		var other: Npc = pair[0] if hitter == pair[1] else pair[1]
-		hitter.play_action("punch_jab" if _rng.randf() < 0.6 else "punch_cross")
+		var lands := Spar.swing(hitter.model, other.model)
 		if _rng.randf() < 0.35:
-			get_tree().create_timer(0.25).timeout.connect(func() -> void:
+			get_tree().create_timer(lands).timeout.connect(func() -> void:
 				if is_instance_valid(other):
 					other.play_action("hit"))
 

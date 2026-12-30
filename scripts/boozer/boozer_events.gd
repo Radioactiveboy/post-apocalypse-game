@@ -278,12 +278,14 @@ func _darts_brawl() -> void:
 	await pub.wait(2.0)
 	pair[0].face(pair[1].global_position)
 	pair[1].face(pair[0].global_position)
+	for player in pair:
+		player.model.enable_guard()
+		player.model.fighting = true
 	await pub.wait(0.7)
 	for blow in 6:
 		var hitter := pair[blow % 2] if _rng.randf() < 0.8 else pair[(blow + 1) % 2]
 		var other := pair[1] if hitter == pair[0] else pair[0]
-		hitter.play_action("punch_jab" if _rng.randf() < 0.5 else "punch_cross")
-		await pub.wait(0.28)
+		await pub.wait(Spar.swing(hitter.model, other.model))
 		other.play_action("hit")
 		other.mutter(2)
 		if blow == 2:
@@ -292,6 +294,8 @@ func _darts_brawl() -> void:
 		await pub.wait(0.65)
 	pub.landlord.say("ENOUGH! Outside, or I fetch the iron bar!", 4.0)
 	await pub.wait(1.6)
+	for player in pair:
+		player.model.fighting = false
 	pair[0].settle_gently()
 	pair[1].settle_gently()
 	await pub.wait(1.2)

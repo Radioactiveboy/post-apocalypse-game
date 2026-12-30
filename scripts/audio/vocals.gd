@@ -30,6 +30,9 @@ func hurt() -> void:
 	if now - _last_hurt < HURT_GAP:
 		return
 	_last_hurt = now
+	var face := CharacterFace.of(self)
+	if face:
+		face.wince()
 	_play(_hurt, HURT_DB)
 
 

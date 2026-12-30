@@ -46,6 +46,8 @@ WEAPONS = os.path.join(ROOT, "assets", "weapons", "weapons.glb")
 OUT = os.path.join(ROOT, "assets", "characters", "weapon_clips.glb")
 MIRROR = "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/%03d/%s.bvh"
 FPS = 30
+## The rig's leg, hip to ankle (metres).
+OUR_LEG = 0.93
 
 ## Finger curl round a grip, in degrees per joint (see grip_modifier.gd).
 CURL = {"01": 62.0, "02": 88.0, "03": 55.0}
@@ -74,7 +76,9 @@ FOREARM_TWIST = 0.7
 ## right (negative is towards the butt); "turn": extra degrees to face, on
 ## top of pointing the weapon hand's reach at the blow straight ahead;
 ## "aim": a thrust, the weapon kept pointing this way (-Y is ahead);
-## "carry": which way the weapon tips when the hand is slow.
+## "carry": which way the weapon tips when the hand is slow;
+## "step": how far the blow steps forward (metres). The game moves the player
+## that far as it's thrown (Weapons.step_speed()), so the feet stay put.
 MOVES = {
 	"shiv": [
 		# Subject 2's straight strikes from the hip: a thrust at chest height
@@ -84,12 +88,12 @@ MOVES = {
 	],
 	"lead_pipe": [
 		# Subject 2's one-handed sword cuts: forehand across, then backhand.
-		("Pipe_Swing", "02_08", (3.5, 4.5, 5.3), (0.42, 0.95), {}),
-		("Pipe_Backhand", "02_09", (1.3, 2.15, 3.0), (0.4, 0.9), {}),
+		("Pipe_Swing", "02_08", (3.5, 4.5, 5.3), (0.42, 0.95), {"step": 0.15}),
+		("Pipe_Backhand", "02_09", (1.3, 2.15, 3.0), (0.4, 0.9), {"step": 0.2}),
 	],
 	"meat_cleaver": [
 		("Cleaver_Chop", "02_08", (7.2, 7.9, 8.15), (0.46, 0.95), {}),
-		("Cleaver_Hack", "02_08", (1.3, 2.1, 3.0), (0.34, 0.85), {}),
+		("Cleaver_Hack", "02_08", (1.3, 2.1, 3.0), (0.34, 0.85), {"step": 0.2}),
 	],
 	"pipe_wrench": [
 		# Subject 79 chopping wood: both hands, up over the head and down.
@@ -98,7 +102,7 @@ MOVES = {
 	],
 	"nail_bat": [
 		# Subject 124's baseball swing, and subject 2's two-handed sword cut.
-		("Bat_Swing", "124_07", (2.3, 2.9, 3.6), (0.44, 1.05), {"two_hands": -0.1}),
+		("Bat_Swing", "124_07", (2.3, 2.9, 3.6), (0.44, 1.05), {"two_hands": -0.1, "step": 0.35}),
 		("Bat_Overhead", "02_07", (0.3, 1.6, 2.2), (0.5, 1.1), {"two_hands": -0.1}),
 	],
 	"scaffold_pole": [
@@ -124,7 +128,7 @@ def grip_frame(bones, side: str) -> Matrix:
 	idx = bones["index_01_" + side].head_local
 	pky = bones["pinky_01_" + side].head_local
 	mid = bones["middle_01_" + side].head_local
-	thumb = bones["thumb_01_" + side].head_local
+	thumb = bones["thumb_03_" + side].head_local  # The root is level with the knuckles.
 	along = (idx - pky).normalized()
 	knuckles = (idx + pky) / 2
 	d = (mid - h)
@@ -168,15 +172,20 @@ def curl_axes(bones, side: str):
 	lateral = (idx - pky).normalized()
 	d = (bones["middle_01_" + side].head_local - h).normalized()
 	palm = lateral.cross(d)
-	if palm.dot(thumb - (idx + pky) / 2) < 0:
+	if palm.dot(bones["thumb_03_" + side].head_local - (idx + pky) / 2) < 0:
 		palm = -palm
 	# Turning about `axis` swings the finger (along d) towards the palm.
 	axis = lateral if lateral.cross(d).dot(palm) > 0 else -lateral
 	out = {}
 	for f in FINGERS:
+		# Each finger about its own hinge, as they fan out.
+		way = (bones[f"{f}_03_{side}"].head_local - bones[f"{f}_01_{side}"].head_local).normalized()
+		hinge = way.cross(palm).normalized()
+		if hinge.dot(axis) < 0:
+			hinge = -hinge
 		for j, angle in CURL.items():
 			name = f"{f}_{j}_{side}"
-			out[name] = (rest_rot(bones, name).inverted() @ axis, math.radians(angle))
+			out[name] = (rest_rot(bones, name).inverted() @ hinge, math.radians(angle))
 	# The thumb folds across the palm about its own hinge.
 	t_dir = (bones["thumb_02_" + side].head_local - thumb).normalized()
 	t_axis = t_dir.cross(palm).normalized()
@@ -266,6 +275,10 @@ def load_take(name: str, folder: str):
 	return _takes[name]
 
 
+## Over what part of the time to the blow a step is taken. Same in weapons.gd.
+STEP_FROM, STEP_TO = 0.15, 1.35
+
+
 def cut(take, span, timing, options):
 	"""The stretch of `take` as a mocap.Clip, retimed so its blow lands at
 	timing[0] of timing[1] seconds, facing the blow."""
@@ -294,6 +307,10 @@ def cut(take, span, timing, options):
 		clip.rot[j] = [qs[a].slerp(qs[a + 1], float(w)) for a, w in zip(lo, u)]
 	hips = whole.hips[lo] * (1 - u[:, None]) + whole.hips[lo + 1] * u[:, None]
 	hips[:, :2] -= hips[0, :2]
+	if "step" in options:
+		# The way forward the game goes, in the actor's own leg lengths.
+		share = np.clip((t / blow - STEP_FROM) / (STEP_TO - STEP_FROM), 0.0, 1.0)
+		hips[:, 1] += options["step"] / OUR_LEG * take.leg * share * share * (3 - 2 * share)
 	# Walk the hips back to where they began over the recovery.
 	back = np.clip((t - blow) / (length - blow), 0.0, 1.0)
 	back = back * back * (3 - 2 * back)

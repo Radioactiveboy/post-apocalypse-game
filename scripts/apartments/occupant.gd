@@ -38,8 +38,6 @@ const SEES_CREEP := 5.0
 const CREEP_VIEW := 0.4
 const LOOK_EVERY := Vector2(7.0, 12.0)
 const LOOK_ROUND := 2.2
-const KNOCKBACK := 2.2
-const KNOCKBACK_DECAY := 8.0
 ## Comes in close enough that she shouts at you.
 const NEAR := 2.0
 ## Gives up on you this far away (you've left the flat).
@@ -215,7 +213,10 @@ var _body: Corpse
 var _zone: NpcTalkZone
 var _foe: Node3D
 var _rng := RandomNumberGenerator.new()
-var _knockback := Vector3.ZERO
+## How they take a blow, and go down; and the last one.
+var _reactions: Reactions
+var _last_damage := 0.0
+var _last_way := Vector3.ZERO
 var _timer := 0.0
 var _cooldown := 0.0
 var _combo_in := -1.0
@@ -281,6 +282,7 @@ func _ready() -> void:
 	_fists.name = "Fists"
 	add_child(_fists)
 	_fists.bind(self, stats, model)
+	_reactions = Reactions.on(self, model)
 	_fists.damage_scale = EnemyLevel.damage(level, _spec["damage"])
 	_zone = NpcTalkZone.new()
 	_zone.name = "TalkZone"
@@ -385,6 +387,8 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	if _creeper != null and Thug.struck_unseen(self, model, attacker):
 		damage *= Thug.SNEAK_DAMAGE
 	_creeper = null
+	_last_damage = damage
+	_last_way = direction
 	stats.damage(damage)
 	CombatText.popup(self, "%d" % roundi(damage), Color(1.0, 0.85, 0.4))
 	health_changed.emit(stats.health, max_health)
@@ -394,13 +398,17 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 		start_fight(attacker)
 	elif _rng.randf() < 0.35:
 		_say("hurt", 1.5)
-	direction.y = 0.0
-	_knockback = direction.normalized() * KNOCKBACK * minf(damage / 10.0, Thug.MAX_SHOVE)
+	if Reactions.is_floored(self):
+		_reactions.flinch(damage * 0.6, direction)
+		return
 	_fists.cancel()
 	_combo_in = -1.0
-	model.play_action("hit")
+	velocity *= Vector3(0.2, 1.0, 0.2)
 	mood = Mood.STAGGER
-	_timer = STAGGER_TIME
+	if _reactions.should_fall(damage, stats.health / max_health, _rng):
+		_reactions.knock_down(damage, direction)
+		return
+	_timer = maxf(_reactions.hit(damage, direction), STAGGER_TIME)
 
 
 ## Their punch met a perfect block.
@@ -409,7 +417,9 @@ func parried(_by: Node3D) -> void:
 		return
 	_fists.cancel()
 	_combo_in = -1.0
-	model.play_action("hit")
+	velocity *= Vector3(0.2, 1.0, 0.2)
+	_reactions.flinch(8.0, model.global_basis.z)
+	_reactions.stagger("stagger_back")
 	mood = Mood.STAGGER
 	_timer = PARRIED_TIME
 
@@ -425,6 +435,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_near_said = maxf(_near_said - delta, 0.0)
+	_fists.wary = mood == Mood.FIGHT or mood == Mood.STAGGER
 	var wanted := Vector3.ZERO
 	match mood:
 		Mood.CALM:
@@ -435,15 +446,18 @@ func _physics_process(delta: float) -> void:
 			wanted = _fight(delta)
 		Mood.STAGGER:
 			_timer -= delta
-			if _timer <= 0.0:
+			if Reactions.is_floored(self):
+				if _reactions.advance(delta):
+					mood = Mood.FIGHT
+			elif _timer <= 0.0:
 				mood = Mood.FIGHT
 	var accel := ACCELERATION * 1.5 * delta
 	velocity.x = move_toward(velocity.x, wanted.x, accel * maxf(wanted.length(), 2.0))
 	velocity.z = move_toward(velocity.z, wanted.z, accel * maxf(wanted.length(), 2.0))
-	velocity += _knockback
+	var push := _reactions.push(delta) + _fists.lunge
+	velocity += push
 	move_and_slide()
-	velocity -= _knockback
-	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
+	velocity -= push
 	_look_at_player()
 	if _crouched:
 		return  # Holding the crouch.
@@ -611,12 +625,9 @@ func _on_died() -> void:
 	mood = Mood.DOWN
 	_fists.cancel()
 	_stand_up()
-	for child in get_children():
-		if child is CollisionShape3D:
-			(child as CollisionShape3D).set_deferred("disabled", true)
 	if is_instance_valid(_zone):
 		_zone.queue_free()
-	model.play_action("death")
+	_reactions.die(_last_damage, _last_way)
 	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
 	_body.active = true
 	_remember("dead")

@@ -150,6 +150,23 @@ func look_ahead() -> void:
 	_look_goal = Vector3.INF
 
 
+## The point the head was told to turn to, or Vector3.INF for none.
+func look_goal() -> Vector3:
+	return _look_goal
+
+
+## Whether the feet are being thrown about: they're picked up, not dragged.
+func set_stepping(on: bool) -> void:
+	if _feet:
+		_feet.stepping = on
+
+
+## Steps to wherever the feet go next instead of sliding there.
+func restep() -> void:
+	if _feet:
+		_feet.restep()
+
+
 ## Called every frame by CharacterModel. `planted` is false while the
 ## character is in the air or lying dead.
 func update(delta: float, planted: bool) -> void:

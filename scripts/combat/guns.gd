@@ -37,9 +37,6 @@ const DEFS := {
 		"muzzle": Vector3(0.0, 0.097, 0.61), "support": Vector3(0.0, 0.05, 0.33), "wraps": false, "stock": 0.36, "sound": "shotgun",
 	},
 }
-## A round that lands this high up somebody (m) lands on their head.
-const HEAD_HEIGHT := 1.5
-const HEAD_DAMAGE := 1.75
 
 
 static func is_gun(id: String) -> bool:

@@ -30,9 +30,12 @@ const GRIP_TILT := 35.0
 ## seconds), and its reach and hit radius (metres). `playback` speeds the
 ## clips up; `sound` is the kind of blow ("blade", "blunt" or "heavy");
 ## `two_handed` brings the left hand onto it too; `second_grip` is how far up
-## the shaft (+Y) the left hand holds, as animate.py keys it.
+## the shaft (+Y) the left hand holds, as animate.py keys it. `step` is how
+## far the body steps into the blow (m), and `hold` how it's carried about
+## (WeaponArms.HOLDS).
 const DEFS := {
 	"shiv": {
+		"hold": "knife",
 		"moves": {
 			"Shiv_Stab": {"damage": 14.0, "stamina": 6.0, "impact": 0.3, "chain": 0.44, "length": 0.7, "reach": 0.85, "radius": 0.4},
 			"Shiv_Rip": {"damage": 18.0, "stamina": 8.0, "impact": 0.3, "chain": 0.44, "length": 0.75, "reach": 0.8, "radius": 0.5},
@@ -41,22 +44,25 @@ const DEFS := {
 		"sound": "blade",
 	},
 	"lead_pipe": {
+		"hold": "club",
 		"moves": {
-			"Pipe_Swing": {"damage": 20.0, "stamina": 12.0, "impact": 0.42, "chain": 0.58, "length": 0.95, "reach": 1.0, "radius": 0.55},
-			"Pipe_Backhand": {"damage": 18.0, "stamina": 11.0, "impact": 0.4, "chain": 0.56, "length": 0.9, "reach": 1.0, "radius": 0.55},
+			"Pipe_Swing": {"damage": 20.0, "stamina": 12.0, "impact": 0.42, "chain": 0.58, "length": 0.95, "reach": 1.0, "radius": 0.55, "step": 0.15},
+			"Pipe_Backhand": {"damage": 18.0, "stamina": 11.0, "impact": 0.4, "chain": 0.56, "length": 0.9, "reach": 1.0, "radius": 0.55, "step": 0.2},
 		},
 		"playback": 1.1,
 		"sound": "blunt",
 	},
 	"meat_cleaver": {
+		"hold": "club",
 		"moves": {
 			"Cleaver_Chop": {"damage": 24.0, "stamina": 12.0, "impact": 0.46, "chain": 0.6, "length": 0.95, "reach": 0.9, "radius": 0.45},
-			"Cleaver_Hack": {"damage": 20.0, "stamina": 10.0, "impact": 0.34, "chain": 0.5, "length": 0.85, "reach": 0.9, "radius": 0.5},
+			"Cleaver_Hack": {"damage": 20.0, "stamina": 10.0, "impact": 0.34, "chain": 0.5, "length": 0.85, "reach": 0.9, "radius": 0.5, "step": 0.2},
 		},
 		"playback": 1.1,
 		"sound": "blade",
 	},
 	"pipe_wrench": {
+		"hold": "heavy",
 		"moves": {
 			"Wrench_Slam": {"damage": 34.0, "stamina": 20.0, "impact": 0.6, "chain": 0.8, "length": 1.25, "reach": 0.95, "radius": 0.45},
 			"Wrench_Hook": {"damage": 28.0, "stamina": 17.0, "impact": 0.46, "chain": 0.66, "length": 1.1, "reach": 0.95, "radius": 0.55},
@@ -65,8 +71,9 @@ const DEFS := {
 		"sound": "heavy",
 	},
 	"nail_bat": {
+		"hold": "bat",
 		"moves": {
-			"Bat_Swing": {"damage": 30.0, "stamina": 18.0, "impact": 0.44, "chain": 0.62, "length": 1.05, "reach": 1.15, "radius": 0.65},
+			"Bat_Swing": {"damage": 30.0, "stamina": 18.0, "impact": 0.44, "chain": 0.62, "length": 1.05, "reach": 1.15, "radius": 0.65, "step": 0.35},
 			"Bat_Overhead": {"damage": 34.0, "stamina": 20.0, "impact": 0.5, "chain": 0.7, "length": 1.1, "reach": 1.1, "radius": 0.5},
 		},
 		"playback": 1.05,
@@ -75,6 +82,7 @@ const DEFS := {
 		"second_grip": -0.1,
 	},
 	"scaffold_pole": {
+		"hold": "pole",
 		"moves": {
 			"Pole_Thrust": {"damage": 22.0, "stamina": 14.0, "impact": 0.38, "chain": 0.55, "length": 0.95, "reach": 1.5, "radius": 0.45},
 			"Pole_Sweep": {"damage": 26.0, "stamina": 18.0, "impact": 0.5, "chain": 0.72, "length": 1.2, "reach": 1.3, "radius": 0.8},
@@ -86,14 +94,19 @@ const DEFS := {
 	},
 	# RuneTech's telescopic baton: a pipe's moves, quicker and lighter.
 	"rune_baton": {
+		"hold": "club",
 		"moves": {
-			"Pipe_Swing": {"damage": 19.0, "stamina": 8.0, "impact": 0.42, "chain": 0.52, "length": 0.95, "reach": 1.05, "radius": 0.5},
-			"Pipe_Backhand": {"damage": 17.0, "stamina": 7.0, "impact": 0.4, "chain": 0.5, "length": 0.9, "reach": 1.05, "radius": 0.5},
+			"Pipe_Swing": {"damage": 19.0, "stamina": 8.0, "impact": 0.42, "chain": 0.52, "length": 0.95, "reach": 1.05, "radius": 0.5, "step": 0.15},
+			"Pipe_Backhand": {"damage": 17.0, "stamina": 7.0, "impact": 0.4, "chain": 0.5, "length": 0.9, "reach": 1.05, "radius": 0.5, "step": 0.2},
 		},
 		"playback": 1.35,
 		"sound": "blunt",
 	},
 }
+
+## Over what part of the time to the blow a step is taken. Same as animate.py.
+const STEP_FROM := 0.15
+const STEP_TO := 1.35
 
 static var _meshes := {}  # weapon id -> Mesh
 
@@ -134,6 +147,17 @@ static func reach(id: String) -> float:
 	return best
 
 
+## How fast the body steps forward `time` seconds of clip into a move (m a
+## second of clip). The clips are made to stay under it.
+static func step_speed(id: String, move: String, time: float) -> float:
+	var def: Dictionary = DEFS.get(id, {}).get("moves", {}).get(move, {})
+	if not def.has("step"):
+		return 0.0
+	var span: float = float(def["impact"]) * (STEP_TO - STEP_FROM)
+	var share := (time - float(def["impact"]) * STEP_FROM) / span
+	return float(def["step"]) * 6.0 * share * (1.0 - share) / span if share > 0.0 and share < 1.0 else 0.0
+
+
 ## The mesh for a weapon, or anything else in runetech.glb; null if there
 ## isn't one.
 static func mesh(id: String) -> Mesh:
@@ -163,7 +187,7 @@ static func make_model(id: String) -> MeshInstance3D:
 ## way the knuckles do. A gun (GunArms) sits square: no tilt. Identity if the skeleton lacks the hand bones.
 static func grip_in_hand(skeleton: Skeleton3D, side := "r", tilt_degrees := GRIP_TILT) -> Transform3D:
 	var bones := {}
-	for part: String in ["hand", "index_01", "pinky_01", "middle_01", "thumb_01"]:
+	for part: String in ["hand", "index_01", "pinky_01", "middle_01", "thumb_03"]:
 		var bone := skeleton.find_bone("%s_%s" % [part, side])
 		if bone == -1:
 			return Transform3D.IDENTITY
@@ -172,12 +196,13 @@ static func grip_in_hand(skeleton: Skeleton3D, side := "r", tilt_degrees := GRIP
 	var index: Vector3 = skeleton.get_bone_global_rest(bones["index_01"]).origin
 	var pinky: Vector3 = skeleton.get_bone_global_rest(bones["pinky_01"]).origin
 	var middle: Vector3 = skeleton.get_bone_global_rest(bones["middle_01"]).origin
-	var thumb: Vector3 = skeleton.get_bone_global_rest(bones["thumb_01"]).origin
+	var thumb: Vector3 = skeleton.get_bone_global_rest(bones["thumb_03"]).origin
 	var along := (index - pinky).normalized()
 	var knuckles := (index + pinky) / 2.0
 	var d := middle - hand
 	var strike := (d - along * d.dot(along)).normalized()
 	var palm := along.cross(strike)
+	# The thumb's tip lies to the palm's side; its root is level with the knuckles.
 	if palm.dot(thumb - knuckles) < 0.0:
 		palm = -palm
 	var origin := knuckles + palm * GRIP_PALM - strike * GRIP_BACK

@@ -157,7 +157,7 @@ func _physics_process(delta: float) -> void:
 	_burn_in = BURN_EVERY
 	FoundryKit.play(self, "sizzle", to_local(player.global_position), 0.0)
 	var side := signf(to_local(player.global_position).x - _pool.position.x)
-	player.call("take_hit", BURN, self, global_basis * Vector3(side if side != 0.0 else 1.0, 0.0, 0.0))
+	Wounds.strike(player, BURN, self, global_basis * Vector3(side if side != 0.0 else 1.0, 0.0, 0.0), "burn", player.global_position + Vector3(randf_range(-0.2, 0.2), randf_range(0.15, 0.6), randf_range(-0.2, 0.2)))
 
 
 ## Whether somebody standing at `point` (world space) is standing in it.
