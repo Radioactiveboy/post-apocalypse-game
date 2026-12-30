@@ -27,6 +27,8 @@ const FURNITURE_MODELS: Array[String] = [
 	"worn_metal_rack", "metal_tool_chest", "drawer_cabinet", "standing_chalkboard_01",
 	"street_rat", "portable_generator", "ceiling_fan", "tool_cart",
 	"bleach_bottle", "multi_cleaner_5_litre", "wicker_basket_01", "WetFloorSign_01", "wall_clock",
+	"chinese_screen_panels", "small_wooden_table_01", "wooden_bucket_02", "folding_wooden_stool",
+	"ornate_mirror_01", "vintage_wooden_drawer_01",
 ]
 
 static var _materials: Dictionary[String, Resource] = {}

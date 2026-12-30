@@ -161,7 +161,7 @@ class MapView:
 						draw_rect(wide, Color(OPEN_COLOR, 0.9), false, 1.2)
 						_label_box(wide.grow(-1.5), "MORAMI PHARMACY", 8, OPEN_COLOR)
 					continue
-				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or NewsShop.takes_slot(side, slot)
+				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or NewsShop.takes_slot(side, slot) or TengokuParlour.takes_slot(side, slot)
 				open = open or DagMart.takes_slot(side, slot)
 				var index := Megablock.shop_index(side, slot)
 				var title: String = "PAWN BROKERS" if PawnBrokers.takes_slot(side, slot) else Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]
@@ -175,6 +175,11 @@ class MapView:
 					title = "RUNETECH"
 				if FukuBuns.takes_slot(side, slot):
 					title = "FUKU-MAN BUNS"
+				if KasugaTailor.takes_slot(side, slot):
+					title = "KASUGA TAILOR"
+					open = true
+				if TengokuParlour.takes_slot(side, slot):
+					title = "TENGOKU PACHINKO"
 				if NewsShop.takes_slot(side, slot):
 					title = "KAWARABAN NEWS"
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.22) if open else Color(line, 0.06))

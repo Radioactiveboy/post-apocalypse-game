@@ -28,7 +28,7 @@ extends RefCounted
 ## What a top with arms in it covers (HitZones).
 const SLEEVED: Array[String] = [HitZones.CHEST, HitZones.BELLY, HitZones.BACK, HitZones.KIDNEYS, HitZones.SHOULDER, HitZones.ARM]
 
-const DEFS := {
+static var DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
 	"water": {"name": "Water bottle", "drink": 45.0, "color": Color(0.35, 0.6, 0.85), "key": "2", "weight": 0.5, "value": 3, "stack": 5, "short": "H2O"},
 	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3", "weight": 0.8, "value": 18, "stack": 3, "short": "+"},
@@ -59,6 +59,10 @@ const DEFS := {
 	"foundry_gauntlets": {"name": "Foundry gauntlets", "color": Color(0.72, 0.72, 0.7), "weight": 0.5, "value": 18, "stack": 1, "equip": "hands", "protect": {"blunt": 0.25, "blade": 0.4, "bite": 0.5}, "effect": "Steadier hands skimming metal at Foundry 9", "short": "Gaunt", "description": "Silvered hide, stitched double, orange at the cuff. You can hold a ladle in these and still have an opinion about it afterwards."},
 	"foreman_coat": {"name": "Foreman's coat", "color": Color(0.6, 0.4, 0.19), "weight": 2.6, "value": 60, "stack": 1, "equip": "torso", "protect": {"blunt": 0.32, "blade": 0.35, "bite": 0.35, "bullet": 0.15}, "covers": SLEEVED, "bulk": 0.03, "short": "Coat", "description": "Black felt, bronze across the shoulders, and thin plate sewn in where a dissatisfied hand might aim. Nobody meets your eye in it."},
 	"site_plate": {"name": "Warden's breastplate", "color": Color(0.7, 0.46, 0.22), "weight": 7.0, "value": 120, "stack": 1, "equip": "torso", "protect": {"blunt": 0.45, "blade": 0.6, "bite": 0.55, "bullet": 0.6}, "bulk": 0.13, "short": "Plate", "description": "Bronzed plate, front and back, the pattern the site wardens wear. Dagbore cast it themselves and it shows: it'll outlast whoever's in it."},
+	# From Orie Kasuga (KasugaTailor). "carry" is how much more you can carry
+	# with it on, in kg. What she makes of other clothes is in Tailoring.
+	"sashiko_coat": {"name": "Sashiko coat", "color": Color(0.16, 0.24, 0.44), "weight": 1.3, "value": 26, "stack": 1, "equip": "torso", "protect": {"blunt": 0.16, "blade": 0.2, "bite": 0.22}, "covers": SLEEVED, "short": "Coat", "description": "Indigo work coat, darned all over in white hemp-leaf stitching until there was more thread than cloth. Firemen wore these once. Soaked, they'd walk into a burning house."},
+	"porters_pack": {"name": "Porter's pack", "color": Color(0.3, 0.26, 0.18), "weight": 1.2, "value": 34, "stack": 1, "equip": "back", "carry": 6.0, "short": "Pack", "description": "A lift porter's canvas pack on a wide strap, patched with whatever was going. Holds a family's washing, or whatever you tell people it is."},
 	# Sold by Ozzo, the vendor machine in the Pawn Brokers, and the broker.
 	"noodle_bowl": {"name": "Synth noodles", "eat": 45.0, "color": Color(0.85, 0.7, 0.45), "weight": 0.5, "value": 3, "stack": 4, "short": "Noodle", "description": "Ozzo's finest: grey noodles in a tin bowl of broth nobody asks about."},
 	"ration_bar": {"name": "Ration bar", "eat": 20.0, "color": Color(0.6, 0.55, 0.35), "weight": 0.15, "value": 2, "stack": 10, "short": "Bar", "description": "Compressed synth-starch in a foil wrap. Tastes of the wrapper."},
@@ -96,6 +100,9 @@ const DEFS := {
 	"renewal_serum": {"name": "Renewal serum", "heal": 100.0, "color": Color(0.3, 1.0, 0.8), "weight": 0.15, "value": 42, "stack": 3, "short": "Renew", "description": "A glass ampoule in a white and gold injector, glowing faintly. The people's edition, says the card: a thousandth part of what keeps the Emperor breathing."},
 	# Cooked by Mama Suda in the squat behind Arata Denki (DrugDen, Glimmer).
 	"glim": {"name": "Glim", "boost": {"seconds": 90.0, "hurt": 0.6, "wind": 1.4, "overdose": 35.0, "after": {"id": "glim_comedown", "label": "Comedown", "seconds": 60.0, "wind": 0.6, "thirst": 12.0}}, "narcotic": true, "effect": "Hits hurt 40% less, stamina comes back 40% faster for 90 s. Then you pay for it. Never take two", "color": Color(0.62, 0.36, 1.0), "weight": 0.05, "value": 9, "stack": 10, "short": "Glim", "description": "The sawn-off end of a light tube, half full of violet dust and stoppered with rag. It shouldn't still be glowing. Nothing hurts, and everything has gold edges, and then it stops."},
+	# Off Tengoku's prize counter (Tengoku), and only worth anything round the back.
+	"heaven_plaque": {"name": "Heaven plaque", "color": Color(0.8, 0.8, 0.84), "weight": 0.1, "value": 20, "stack": 10, "short": "Plaque", "description": "A stamped bar of something silver, sealed in red lacquer. 天国, it says: heaven. A keepsake from the Tengoku prize counter, of no cash value whatever, as they'll tell you twice."},
+	"heaven_plaque_gold": {"name": "Gold Heaven plaque", "color": Color(1.0, 0.72, 0.24), "weight": 0.1, "value": 100, "stack": 10, "short": "Gold", "description": "The same bar in gold, or in a good story about gold, on black lacquer. People have sat still for nineteen hours for one of these. There's a hatch in the service corridor that never asks how you came by it."},
 	# Collected for the Kings from the laundrette on Floor 1 (BraskJob).
 	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
 	# From the atrium's random events (AtriumEvents). "opens" is what's inside.
@@ -229,6 +236,8 @@ static func describe(id: String) -> String:
 		lines.append("Stops: %s" % Armour.describe(id))
 	if Armour.bulk_of_item(id) > 0.0:
 		lines.append("Heavy: sprinting and jumping cost %d%% more stamina" % roundi(Armour.bulk_of_item(id) * 100.0))
+	if def.has("carry"):
+		lines.append("Pockets: carry %d kg more" % roundi(float(def["carry"])))
 	if value(id) > 0:
 		lines.append("Worth about %d Kin" % value(id))
 	lines.append("%.1f kg each, stacks to %d" % [weight(id), max_stack(id)])

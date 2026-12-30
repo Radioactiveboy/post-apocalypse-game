@@ -252,6 +252,19 @@ month: right now, the Kronos Kings.
   three of them. At night the windows are shuttered and two conscripts of the
   **Dagbore Militia**, Private Osk and Lance-Private Bray, walk round the
   place with scaffold poles, for the sake of the shutters *(placeholder)*.
+- On the Boozer's other side, in the burnt-out Augmetic Repairs unit, is
+  **Tengoku** ("heaven"), a pachinko parlour that never shuts. Its machines are
+  out of the welfare halls Dagbore once ran for its hands, so that a man who'd
+  lost his wages would sign on again *(placeholder)*. **Banri** manages it in
+  gloves he doesn't take off, for an owner nobody's met, and tells the fire a
+  different way each time he's asked *(placeholder)*. Gambling for Kin is against
+  Imperial ordinance, so it pays in prizes; a hand in a hatch round the back
+  buys them, and a fifth of that is the Kings'. For it they keep **Bench** on the
+  step, a King with a pipe wrench he calls Refund, who thinks the place burnt
+  down for want of protection *(placeholder)*. **Old Hachi** has No. 8,
+  **Teague** pours slab at the foundry and doesn't go home, and **Mr Isobe** of
+  Morami's accounts comes down only after curfew *(placeholder)*. No. 4 is out
+  of order and always has been.
 - On the west side, between Dagbore's Employment Centre and RuneTech, is the
   **Kawaraban** ("tile print"), a news den in a burnt-out print shop.
   The old shop printed forms and ration slips until one night it printed
@@ -279,6 +292,17 @@ month: right now, the Kronos Kings.
 - Not every unit on the concourse is just shuttered. Some are boarded up,
   one or two are burnt out, Dagbore has caged and repossessed others, and a
   few have someone selling scraps off a table under a torn awning.
+- One of the caged ones, on the west side, still has its tailor in it.
+  Dagbore repossessed 仕立屋, **Kasuga Tailor**, over 160 Kin, with "shop,
+  fittings, stock and contents" on the notice. **Orie Kasuga** counts as
+  contents. She went on working, and passes clothes out through a gap she cut
+  in the bars. The debt can be paid at the padlock in bits, or the padlock can
+  be picked, which Dagbore minds and the Heights don't *(placeholder)*.
+  Her machinists went down as fittings: Sumi, Dov (a customer at the time),
+  Hana, Ilya, Rosa, Yun and Teodor. They sew six hundred overalls a shift
+  against a debt that grows by six hundred and ten, and all eight of them live
+  over the shop in six bunks. Freed, they share what's in the tin
+  *(placeholder)*.
 - The Kings keep a lookout in the service alley just west of the gate hall,
   under a red lamp and their name sprayed on the wall.
 - On the first-floor gallery, across the atrium from the east stair, the

@@ -117,6 +117,21 @@ const DEFS := {
 		"closed": "Stoves are off. Curfew! Fresh batch at first shift.",
 	},
 	# Batteries and bits, next to the sleep pods (ArataDenki).
+	"tailor": {
+		"title": "Kasuga the Tailor",
+		"kicker": "Second-hand, and better for it",
+		"keeper": "Orie Kasuga",
+		"stock": {"patched_trousers": 3, "stained_sweater": 2, "work_gloves": 3, "straw_hat": 3, "quilted_jacket": 1},
+		"markup": 1.15,
+		"buys": ["clothes"],
+		"rate": 0.55,
+		"greeting": "It's all been somebody's. I've got most of the somebody out.",
+		"bought": ["Wear it in. It's shy.", "Cold wash. If you find any water.", "That'll see you out. I mean that nicely."],
+		"sold": ["There's a good yard of cloth in that.", "I'll boil it first.", "I sewed this. I remember the elbow."],
+		"refuse": "I can't thread a needle through that, dear. Clothes.",
+		"broke": "Not on tick. You've seen what happens.",
+		"closed": "Shutter's down. I'm still in here. It's just that I'm shut.",
+	},
 	"electrics": {
 		"title": "Arata Denki",
 		"kicker": "Parts, cells and repairs",
@@ -248,6 +263,39 @@ const DEFS := {
 		"refuse": "Can they swallow it? Then what use is it to me?",
 		"broke": "No. They all say tomorrow. It's never tomorrow in here.",
 		"closed": "Not now.",
+	},
+	# A hatch with no sign on the service corridor, and whoever's behind it
+	# (PrizeHatch): Kin for what Tengoku's counter gives out. The Kings' cut
+	# comes off first, and a smaller one if they know you.
+	"tengoku_hatch": {
+		"title": "A hatch",
+		"kicker": "There's no sign",
+		"keeper": "A gloved hand",
+		"stock": {},
+		"markup": 1.0,
+		"buys": ["heaven_plaque", "heaven_plaque_gold"],
+		"rate": 0.8,
+		"greeting": "The hand turns over and waits, palm up. A fifth of whatever's in it is the Kings'.",
+		"bought": ["The hand slides it across."],
+		"sold": ["The hand weighs it, once, and counts Kin on to the steel.", "The Kin comes out in a neat stack. One in five goes into a red tin first.", "Fingers tap the steel twice. That's a thank you, or a door closing."],
+		"refuse": "The hand pushes it back out with one finger. Heaven, or nothing.",
+		"broke": "The hand waits.",
+		"closed": "The hatch is shut.",
+	},
+	"tengoku_hatch_rep": {
+		"title": "A hatch",
+		"kicker": "There's no sign, but they know you",
+		"keeper": "A gloved hand",
+		"stock": {},
+		"markup": 1.0,
+		"buys": ["heaven_plaque", "heaven_plaque_gold"],
+		"rate": 0.95,
+		"greeting": "The hand sees who it is, and turns the red tin to face the wall.",
+		"bought": ["The hand slides it across."],
+		"sold": ["The hand counts it out, then puts one more on top.", "The red tin stays shut. Mostly.", "Fingers tap the steel twice. Respect, from the wrist down."],
+		"refuse": "The hand pushes it back out with one finger. Heaven, or nothing.",
+		"broke": "The hand waits.",
+		"closed": "The hatch is shut.",
 	},
 }
 

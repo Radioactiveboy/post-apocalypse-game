@@ -37,6 +37,11 @@ const CLIPS := 2
 const RUFFIAN_LINES: Array[String] = ["Not at MY pods.", "Oi! People are SLEEPING!", "Wrong door, lads. Matron says hello.", "Keep it down. I'll help you."]
 const CLIP_LINES: Array[String] = ["Mind it! Other side!", "Him, not me!", "Watch where you're swinging."]
 
+## What another post's guard changes (TengokuMinder), before he's added.
+var weapon := "nail_bat"
+var ruffian_lines := RUFFIAN_LINES
+var clip_lines := CLIP_LINES
+
 var _watch := 0.0
 var _clipped := 0
 var _slap := 0.0
@@ -144,7 +149,7 @@ static func _is_ruffian(node: Node) -> bool:
 func go_for(foe: Node3D) -> void:
 	_clipped = 0
 	var lines := ambush_lines
-	ambush_lines = RUFFIAN_LINES
+	ambush_lines = ruffian_lines
 	super.go_for(foe)
 	ambush_lines = lines
 
@@ -179,7 +184,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	var helping := _quarry != null
 	if helping and _clipped < CLIPS:
 		_clipped += 1
-		_say(CLIP_LINES)
+		_say(clip_lines)
 		return
 	super.take_hit(damage, attacker, direction)
 	if helping:
@@ -215,7 +220,7 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 	_grip.gripped.connect(_hold_bat)
 	for child in _pole.get_children():
 		child.queue_free()
-	_pole.add_child(Weapons.make_model("nail_bat"))
+	_pole.add_child(Weapons.make_model(weapon))
 
 
 ## (Not a pole's: BatGrip's enough for a bat.)

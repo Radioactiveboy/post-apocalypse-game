@@ -273,6 +273,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			electrics.position = Vector3(ArataDenki.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(electrics)
 			continue
+		if TengokuParlour.takes_slot(side, slot):
+			var pachinko := TengokuParlour.new()
+			pachinko.name = "TengokuParlour"
+			pachinko.position = Vector3(TengokuParlour.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(pachinko)
+			continue
 		if MoramiPharmacy.takes_slot(side, slot):
 			# One unit across both its slots.
 			if slot == MoramiPharmacy.SLOTS[0]:
@@ -280,6 +286,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 				pharmacy.name = "MoramiPharmacy"
 				pharmacy.position = Vector3(MoramiPharmacy.center_x(), 0.0, SHOP_FRONT)
 				root.add_child(pharmacy)
+			continue
+		if KasugaTailor.takes_slot(side, slot):
+			var tailor := KasugaTailor.new()
+			tailor.name = "KasugaTailor"
+			tailor.position = Vector3(KasugaTailor.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(tailor)
 			continue
 		if RuneTech.takes_slot(side, slot):
 			var guns := RuneTech.new()
@@ -476,6 +488,12 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor on the Dag-Mart's mat.
 		if DagMart.covers(side, spot.x):
 			continue
+		# Nor where people wait for Orie Kasuga.
+		if KasugaTailor.covers(side, spot.x):
+			continue
+		# Nor under Tengoku's lights.
+		if TengokuParlour.covers(side, spot.x):
+			continue
 		# Nor where RuneTech's guard stands.
 		if RuneTech.covers(side, spot.x):
 			continue
@@ -521,6 +539,10 @@ func _wall_grime(root: Node3D, side: int) -> void:
 			continue
 		if DagMart.covers(side, px, 1.0):
 			continue
+		if KasugaTailor.covers(side, px, 1.0):
+			continue
+		if TengokuParlour.covers(side, px, 1.0):
+			continue
 		if tall:
 			# The Boozer's sign is up there, or Arata's, or Fukuda's.
 			if not _behind_sign(side, px, 1.0) and not FukuBuns.covers(side, px, 1.0):
@@ -549,7 +571,9 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		var cx := -SHOP_FRONT + SLOT_WIDTH * (slot + 0.5)
 		if (side == 0 or side == 2) and slot in HALL_SLOTS:
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or TengokuParlour.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+			continue
+		if KasugaTailor.takes_slot(side, slot):
 			continue
 		if DagMart.takes_slot(side, slot):
 			continue
@@ -596,7 +620,9 @@ func _posters(root: Node3D, side: int) -> void:
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
 		if DagMart.covers(side, px, 0.5):
 			continue
-		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5):
+		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or TengokuParlour.covers(side, px, 0.5):
+			continue
+		if KasugaTailor.covers(side, px, 0.5):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)

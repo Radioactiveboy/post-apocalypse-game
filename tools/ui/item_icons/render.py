@@ -32,12 +32,14 @@ import dagmart  # noqa: E402
 import workwear  # noqa: E402
 import den  # noqa: E402
 import electrics  # noqa: E402
+import tailor  # noqa: E402
 import water_shop  # noqa: E402
 import flashlight  # noqa: E402
 import food  # noqa: E402
 import events  # noqa: E402
 import morami  # noqa: E402
 import ores  # noqa: E402
+import pachinko  # noqa: E402
 import shop_textures  # noqa: E402
 import textures  # noqa: E402
 
@@ -1993,10 +1995,14 @@ BUILDERS.update(den.builders(sys.modules[__name__]))
 
 # Work clothes that stop a blow.
 BUILDERS.update(armour.builders(sys.modules[__name__]))
+BUILDERS.update(tailor.builders(sys.modules[__name__]))
 BUILDERS.update(workwear.builders(sys.modules[__name__]))
 
 # Out of the walls of Deep Shaft 7.
 BUILDERS.update(ores.builders(sys.modules[__name__]))
+
+# Over the prize counter at Tengoku.
+BUILDERS.update(pachinko.builders(sys.modules[__name__]))
 
 
 def add_weapons() -> None:
