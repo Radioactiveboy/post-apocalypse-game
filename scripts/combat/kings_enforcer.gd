@@ -55,7 +55,9 @@ const LOW_THRUST := Vector3(0.13, 0.0, 0.15)
 const COCKED := Vector3(-0.08, 0.26, -0.02)
 const BROUGHT_ROUND := Vector3(0.12, 0.16, 0.3)
 ## How far his fingers go round it: a pole's thicker than a bat.
-const POLE_CURL: Array[float] = [0.75, 1.85, 2.75]
+const POLE_CURL: Array[float] = [0.6, 1.65, 2.6]
+const POLE_PALM := 0.04
+const POLE_THUMB: Array[Vector3] = [Vector3(0.3, 0.95, 0.1), Vector3(0.75, 0.65, 0.0), Vector3(1.0, 0.0, 0.0)]
 ## Clear of the floor by this much as he walks.
 const POLE_LIFT := 0.07
 const NPC_CLIPS := "res://assets/characters/npc_clips.glb"
@@ -235,17 +237,27 @@ func _add_fists(skeleton: Skeleton3D) -> void:
 	_fist.name = "PoleFist"
 	_fist.character = _model
 	_fist.direction = STAFF_ARM.normalized()
-	_fist.curl = POLE_CURL
+	_shape_fist(_fist)
 	skeleton.add_child(_fist)
 	_fist.gripped.connect(_place_pole)
-	var fingers := GripModifier.new()
+	var fingers := BatGrip.new()
 	fingers.name = "PoleFingersL"
-	fingers.setup(skeleton, "l")
+	fingers.character = _model
+	fingers.side = "l"
+	fingers.only_close = true
+	fingers.influence = 0.0
+	_shape_fist(fingers)
 	_left_fist = PoleHand.new()
 	_left_fist.name = "PoleFistL"
 	_left_fist.setup(skeleton, fingers)
 	skeleton.add_child(_left_fist)
 	skeleton.add_child(fingers)
+
+
+static func _shape_fist(fist: BatGrip) -> void:
+	fist.curl = POLE_CURL
+	fist.palm = POLE_PALM
+	fist.thumb = POLE_THUMB
 
 
 func _process(delta: float) -> void:

@@ -24,11 +24,11 @@ var hold := 0.0
 var _bones := {}
 var _grip := Transform3D.IDENTITY
 var _square := Basis.IDENTITY
-var _fingers: GripModifier
+var _fingers: BatGrip
 
 
 ## `fingers` closes the hand, by as much as it's on the pole.
-func setup(skeleton: Skeleton3D, fingers: GripModifier) -> bool:
+func setup(skeleton: Skeleton3D, fingers: BatGrip) -> bool:
 	for bone in ArmIk.BONES:
 		_bones[bone] = skeleton.find_bone(bone)
 		if _bones[bone] == -1:
@@ -37,7 +37,8 @@ func setup(skeleton: Skeleton3D, fingers: GripModifier) -> bool:
 	if middle == -1:
 		return false
 	_fingers = fingers
-	_grip = Weapons.grip_in_hand(skeleton, "l")
+	_grip = Weapons.grip_in_hand(skeleton, "l", 0.0)
+	_grip.origin = fingers.handle_in_hand(skeleton)
 	# Turns a grip so the hand's own way ahead is +X (as WeaponArms has it).
 	var ahead := (_grip.basis.inverse() * skeleton.get_bone_rest(middle).origin).slide(Vector3.UP).normalized()
 	_square = Basis(ahead, Vector3.UP, ahead.cross(Vector3.UP)).inverse()
