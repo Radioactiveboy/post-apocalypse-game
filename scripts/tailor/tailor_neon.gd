@@ -41,10 +41,13 @@ func _build_sign() -> void:
 	# A tube copy of the painted letters, standing off them on pins.
 	var letters := "仕立屋"
 	for i in 3:
-		var at := Vector3(-0.35 + (1 - i) * 1.5, 5.12, -0.4)
-		TailorKit.words(self, letters[i], at + Vector3(0.0, 0.0, 0.055), 180.0, 1.32, Color(0.09, 0.035, 0.05))
-		var halo := TailorKit.words(_lit, letters[i], at + Vector3(0.0, 0.0, 0.03), 180.0, 1.3, Color(0.62, 0.03, 0.2), false)
+		var at := Vector3(-0.35 + (1 - i) * 1.5, 5.12, -0.335)
+		var paint := TailorKit.words(self, letters[i], at + Vector3(0.0, 0.0, 0.026), 180.0, 1.32, Color(0.09, 0.035, 0.05))
+		var halo := TailorKit.words(_lit, letters[i], at + Vector3(0.0, 0.0, 0.013), 180.0, 1.3, Color(0.62, 0.03, 0.2), false)
 		var tube := TailorKit.words(_lit, letters[i], at, 180.0, 1.2, PINK.lerp(Color.WHITE, 0.12) * 1.15, false)
+		for label: Label3D in [paint, halo, tube]:
+			# Leaning back with the board.
+			label.rotation.x = -0.05
 		if i == 2:
 			_failing = [halo, tube]
 	var latin := BoozerKit.text(_lit, "KASUGA TAILOR", Vector3(-0.35, 4.36, -0.37), 180.0, 96, CYAN, true, 0.21 / 96.0)
