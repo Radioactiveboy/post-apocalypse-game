@@ -254,6 +254,19 @@ month: right now, the Kronos Kings.
   one night with nobody in it and was never heard to land *(placeholder)*.
   Mended, Lift 2 goes to the ground floor, 1 and 2. The attendant calls every
   floor, including the ones it can't stop at.
+- On the Boozer's other side, in the burnt-out Augmetic Repairs unit, is
+  **Tengoku** ("heaven"), a pachinko parlour that never shuts. Its machines are
+  out of the welfare halls Dagbore once ran for its hands, so that a man who'd
+  lost his wages would sign on again *(placeholder)*. **Banri** manages it in
+  gloves he doesn't take off, for an owner nobody's met, and tells the fire a
+  different way each time he's asked *(placeholder)*. Gambling for Kin is against
+  Imperial ordinance, so it pays in prizes; a hand in a hatch round the back
+  buys them, and a fifth of that is the Kings'. For it they keep **Bench** on the
+  step, a King with a pipe wrench he calls Refund, who thinks the place burnt
+  down for want of protection *(placeholder)*. **Old Hachi** has No. 8,
+  **Teague** pours slab at the foundry and doesn't go home, and **Mr Isobe** of
+  Morami's accounts comes down only after curfew *(placeholder)*. No. 4 is out
+  of order and always has been.
 - On the west side, between Dagbore's Employment Centre and RuneTech, is the
   **Kawaraban** ("tile print"), a news den in a burnt-out print shop.
   The old shop printed forms and ration slips until one night it printed

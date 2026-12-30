@@ -153,6 +153,13 @@ class MapView:
 					_dashed_rect(rect.grow(-1.5), Color(line, 0.5))
 					_label(rect.get_center(), "ALLEY", 8, Color(line, 0.8))
 					continue
+				if LiftWorksFront.takes_slot(side, slot):
+					if slot == LiftWorksFront.SLOTS[0]:
+						var works := _side_rect(basis, x0, x0 + LiftWorksFront.WIDTH, Megablock.SHOP_FRONT, Megablock.OUTER).grow(-1.5)
+						draw_rect(works, Color(OPEN_COLOR, 0.22))
+						draw_rect(works, Color(OPEN_COLOR, 0.9), false, 1.2)
+						_label_box(works.grow(-1.5), "LIFT WORKS", 8, OPEN_COLOR)
+					continue
 				if MoramiPharmacy.takes_slot(side, slot):
 					# Drawn once, across both its slots.
 					if slot == MoramiPharmacy.SLOTS[0]:
@@ -161,14 +168,7 @@ class MapView:
 						draw_rect(wide, Color(OPEN_COLOR, 0.9), false, 1.2)
 						_label_box(wide.grow(-1.5), "MORAMI PHARMACY", 8, OPEN_COLOR)
 					continue
-				if LiftWorksFront.takes_slot(side, slot):
-					if slot == LiftWorksFront.SLOTS[0]:
-						var works := _side_rect(basis, x0, x0 + LiftWorksFront.WIDTH, Megablock.SHOP_FRONT, Megablock.OUTER).grow(-1.5)
-						draw_rect(works, Color(OPEN_COLOR, 0.22))
-						draw_rect(works, Color(OPEN_COLOR, 0.9), false, 1.2)
-						_label_box(works.grow(-1.5), "LIFT WORKS", 8, OPEN_COLOR)
-					continue
-				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or NewsShop.takes_slot(side, slot)
+				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or NewsShop.takes_slot(side, slot) or TengokuParlour.takes_slot(side, slot)
 				var index := Megablock.shop_index(side, slot)
 				var title: String = "PAWN BROKERS" if PawnBrokers.takes_slot(side, slot) else Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]
 				if EmploymentCentre.takes_slot(side, slot):
@@ -181,6 +181,8 @@ class MapView:
 					title = "RUNETECH"
 				if FukuBuns.takes_slot(side, slot):
 					title = "FUKU-MAN BUNS"
+				if TengokuParlour.takes_slot(side, slot):
+					title = "TENGOKU PACHINKO"
 				if NewsShop.takes_slot(side, slot):
 					title = "KAWARABAN NEWS"
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.22) if open else Color(line, 0.06))
