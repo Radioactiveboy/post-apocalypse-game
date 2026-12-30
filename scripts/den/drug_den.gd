@@ -305,7 +305,7 @@ func _skim(player: Node) -> void:
 		return
 	DialogueState.set_flag("den_skimmed")
 	player.emit_signal("message", "Scraped up a dose of Glim")
-	if not DialogueState.has_flag("den_trusted") and _rng.randf() < CAUGHT:
+	if not DialogueState.has_flag("den_trusted") and _rng.randf() < Luck.bad(CAUGHT):
 		provoke("skim")
 
 
