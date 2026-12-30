@@ -219,6 +219,7 @@ static func _capture_statics() -> Dictionary:
 		"hall_ledger": HallLedger.state.duplicate(true),
 		"trader_stock": Traders.save_state(),
 		"terminal": TerminalShift.save_state(),
+		"tengoku": Tengoku.state.duplicate(true),
 		"news": NewsDesk.save_state(),
 	}
 
@@ -235,6 +236,7 @@ static func _apply_statics(state: Dictionary) -> void:
 	HallLedger.state = (state.get("hall_ledger", {}) as Dictionary).duplicate(true)
 	Traders.load_state(state.get("trader_stock", {}))
 	TerminalShift.load_state(state.get("terminal", {}))
+	Tengoku.state = (state.get("tengoku", {}) as Dictionary).duplicate(true)
 	NewsDesk.load_state(state.get("news", {}))
 
 
