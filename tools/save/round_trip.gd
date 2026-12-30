@@ -40,6 +40,7 @@ func _run() -> void:
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
 	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
+	_check(Tengoku.balls() == 0 and Tengoku.day() == 0, "a new run starts with no pachinko balls")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(Tailoring.save_state().is_empty() and not KasugaTailor.is_free(), "a new run starts with nothing sewn, and the tailor caged")
 	_check(main.get_node("Megablock/AtriumEvents").fallen == null, "a new run starts with nobody on the floor")
@@ -274,6 +275,9 @@ func _play(main: Node) -> void:
 	player.quests.set_stage("kings_trial", "report")
 	DialogueState.set_flag("kings_trial_won")
 	DialogueState.set_flag("pods_job")
+	Tengoku.new_day()
+	Tengoku.add_balls(345)
+	Tengoku.count(5, 60)
 	DialogueState.set_flag("runetech_barred")
 	Traders.stock("runetech")["plate_vest"] = 0
 	for made: String in [SEWN_WORN, SEWN_PACKED, SEWN_SOLD]:
