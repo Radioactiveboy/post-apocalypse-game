@@ -9,6 +9,9 @@ signal changed
 const SLOT_COUNT := 24
 const MAX_WEIGHT := 25.0
 
+## What the clothes of whoever carries this let them carry on top (Equipment).
+var extra_weight := 0.0
+
 var _slots: Array[Dictionary] = []
 
 
@@ -47,7 +50,7 @@ func how_many_fit(id: String, amount: int) -> int:
 	var by_weight := amount
 	var item_weight := Items.weight(id)
 	if item_weight > 0.0:
-		by_weight = int(floor((MAX_WEIGHT - total_weight()) / item_weight + 0.0001))
+		by_weight = int(floor((max_weight() - total_weight()) / item_weight + 0.0001))
 	var by_space := 0
 	for slot in _slots:
 		if slot.is_empty():
@@ -94,7 +97,7 @@ func take_from_slot(index: int, amount: int) -> Dictionary:
 func put_in_slot(index: int, id: String, amount: int) -> bool:
 	if not _slots[index].is_empty() or amount > Items.max_stack(id):
 		return false
-	if total_weight() + Items.weight(id) * amount > MAX_WEIGHT + 0.0001:
+	if total_weight() + Items.weight(id) * amount > max_weight() + 0.0001:
 		return false
 	_slots[index] = {"id": id, "count": amount}
 	changed.emit()
@@ -183,6 +186,11 @@ func ids() -> Array:
 		if not slot.is_empty() and not found.has(slot["id"]):
 			found.append(slot["id"])
 	return found
+
+
+## The most it can hold, in kg.
+func max_weight() -> float:
+	return MAX_WEIGHT + extra_weight
 
 
 func total_weight() -> float:

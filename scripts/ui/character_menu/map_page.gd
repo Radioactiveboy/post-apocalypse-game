@@ -177,6 +177,9 @@ class MapView:
 				if UnclaimedOffice.takes_slot(side, slot):
 					open = true
 					title = "UNCLAIMED EFFECTS"
+				if KasugaTailor.takes_slot(side, slot):
+					title = "KASUGA TAILOR"
+					open = true
 				if TengokuParlour.takes_slot(side, slot):
 					title = "TENGOKU PACHINKO"
 				if NewsShop.takes_slot(side, slot):
