@@ -261,7 +261,10 @@ func stop_action() -> void:
 
 
 func _return_home(delta: float) -> Vector3:
-	return Vector3.ZERO if in_conversation else super._return_home(delta)
+	# A fight on his way may have left him the wrong side of a gate.
+	if in_conversation or (is_on_the_way() and not _way_is_clear()):
+		return Vector3.ZERO
+	return super._return_home(delta)
 
 
 ## Turns to `target` and keeps an eye on them for a while: someone's
