@@ -5,7 +5,7 @@ extends RefCounted
 ## what they've found or buying odds and ends at Grue's, something from the
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
 ## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu,
-## today's news at the Kawaraban, a drawer at Crake's Sleep Pods.
+## a tray of balls at Tengoku, today's news at the Kawaraban, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -53,6 +53,11 @@ const DEFS := {
 		"buy": ["pistol_rounds", "shotgun_shells"], "take": "bag",
 		"ask": ["Box of nines. The ones that go off.", "It's for rats.", "Do you do gift wrap?", "Last lot jammed. Same again."],
 	},
+	"mending": {
+		"task": "tailor_counter", "place": "tailor", "keeper": "orie", "trader": "tailor",
+		"buy": ["patched_trousers", "work_gloves", "straw_hat"], "take": "bag",
+		"ask": ["Can you take these in? Again?", "Is it ready? It's my good one.", "Same as this, but without the hole.", "Don't you get lonely in there, Orie?"],
+	},
 	"buy_water": {
 		"task": "water_counter", "place": "water", "keeper": "shimizu", "trader": "water",
 		"buy": ["recycled_water", "siphoned_water"], "take": "bag",
@@ -76,6 +81,10 @@ const DEFS := {
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
 		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],
+	},
+	"pachinko": {
+		"task": "pachinko_play",
+		"ask": ["One tray. Then home.", "Come on, come on, down the left...", "It's my lucky one, this. They're all my lucky one.", "It nearly went! Did you see that?"],
 	},
 	"pod": {
 		"task": "pod_desk", "keeper": "crake", "bed": true,

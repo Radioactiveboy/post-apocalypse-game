@@ -6,7 +6,7 @@ extends RefCounted
 ## survivor's sweater in his rest pose, so here they only need tying to the
 ## spine.
 
-const VESTS: Array[String] = ["padded_vest", "plate_vest"]
+const VESTS: Array[String] = ["padded_vest", "plate_vest", "site_plate"]
 const HELMET := "ballistic_helmet"
 ## The middle of the skull in the rest pose (the helmet's origin).
 const SKULL := Vector3(0.0, 1.772, 0.055)
@@ -19,7 +19,7 @@ static var _tied := {}  # item id -> ArrayMesh with the spine's weights
 
 
 static func is_vest(id: String) -> bool:
-	return id in VESTS
+	return Tailoring.base(id) in VESTS
 
 
 ## The vest on this skeleton, or null if it hasn't the bones for one. Add it
@@ -29,7 +29,7 @@ static func make_vest(id: String, skeleton: Skeleton3D) -> MeshInstance3D:
 		if skeleton.find_bone(bone) == -1:
 			return null
 	if not _tied.has(id):
-		_tied[id] = _tie(Weapons.mesh(id), skeleton)
+		_tied[id] = _tie(Weapons.mesh(Tailoring.base(id)), skeleton)
 	var vest := MeshInstance3D.new()
 	vest.mesh = _tied[id]
 	vest.skin = skeleton.create_skin_from_rest_transforms()

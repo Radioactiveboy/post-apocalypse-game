@@ -28,7 +28,7 @@ extends RefCounted
 ## What a top with arms in it covers (HitZones).
 const SLEEVED: Array[String] = [HitZones.CHEST, HitZones.BELLY, HitZones.BACK, HitZones.KIDNEYS, HitZones.SHOULDER, HitZones.ARM]
 
-const DEFS := {
+static var DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
 	"water": {"name": "Water bottle", "drink": 45.0, "color": Color(0.35, 0.6, 0.85), "key": "2", "weight": 0.5, "value": 3, "stack": 5, "short": "H2O"},
 	"medkit": {"name": "First aid kit", "heal": 40.0, "color": Color(0.85, 0.2, 0.2), "key": "3", "weight": 0.8, "value": 18, "stack": 3, "short": "+"},
@@ -51,6 +51,18 @@ const DEFS := {
 	"quilted_jacket": {"name": "Quilted jacket", "color": Color(0.26, 0.31, 0.22), "weight": 1.8, "value": 22, "stack": 1, "equip": "torso", "protect": {"blunt": 0.22, "blade": 0.15, "bite": 0.2, "bullet": 0.04}, "covers": SLEEVED, "bulk": 0.03, "short": "Quilt", "description": "Militia winter issue, stuffed with shredded blanket and stitched in fat squares. A fist gets lost in it on the way in."},
 	"work_gloves": {"name": "Rigger's gloves", "color": Color(0.5, 0.34, 0.16), "weight": 0.3, "value": 9, "stack": 1, "equip": "hands", "protect": {"blunt": 0.2, "blade": 0.3, "bite": 0.4}, "short": "Gloves", "description": "Thick hide gloves with a double palm, stiff with somebody else's work. You can catch a cable in these. Or a wrist."},
 	"plated_trousers": {"name": "Plated trousers", "color": Color(0.3, 0.27, 0.22), "weight": 2.2, "value": 18, "stack": 1, "equip": "legs", "protect": {"blunt": 0.25, "blade": 0.3, "bite": 0.5, "bullet": 0.1}, "bulk": 0.04, "short": "Plated", "description": "Canvas trousers with a strip of ducting strapped down each shin. You clank. The rats hate them."},
+	# Dagbore's own, from the company outlet (CompanyOutlet). Which of it they'll
+	# sell you goes by your standing and the shifts you've done (Traders "needs").
+	"dagbore_jacket": {"name": "Dagbore work jacket", "color": Color(0.8, 0.34, 0.07), "weight": 1.7, "value": 26, "stack": 1, "equip": "torso", "protect": {"blunt": 0.2, "blade": 0.2, "bite": 0.25, "bullet": 0.04}, "covers": SLEEVED, "bulk": 0.02, "short": "Jacket", "description": "Charcoal wool with an orange yoke and a band of silver tape, so they can find you. The company's name is across the shoulders, so they can prove it."},
+	"dagbore_trousers": {"name": "Dagbore work trousers", "color": Color(0.33, 0.3, 0.25), "weight": 1.1, "value": 14, "stack": 1, "equip": "legs", "protect": {"blunt": 0.18, "blade": 0.18, "bite": 0.3}, "short": "Trou", "description": "Heavy canvas, orange at the knees where the kneeling goes. The pockets are sewn shut at the factory. Tools have been going missing."},
+	"pit_boots": {"name": "Pit boots", "color": Color(0.35, 0.22, 0.12), "weight": 1.6, "value": 14, "stack": 1, "equip": "feet", "protect": {"blunt": 0.45, "blade": 0.3, "bite": 0.55, "bullet": 0.08}, "bulk": 0.02, "short": "Boots", "description": "Hide boots with a steel cap over the toes, tested by dropping an anvil on them. The tester has asked for a different job."},
+	"foundry_gauntlets": {"name": "Foundry gauntlets", "color": Color(0.72, 0.72, 0.7), "weight": 0.5, "value": 18, "stack": 1, "equip": "hands", "protect": {"blunt": 0.25, "blade": 0.4, "bite": 0.5}, "effect": "Steadier hands skimming metal at Foundry 9", "short": "Gaunt", "description": "Silvered hide, stitched double, orange at the cuff. You can hold a ladle in these and still have an opinion about it afterwards."},
+	"foreman_coat": {"name": "Foreman's coat", "color": Color(0.6, 0.4, 0.19), "weight": 2.6, "value": 60, "stack": 1, "equip": "torso", "protect": {"blunt": 0.32, "blade": 0.35, "bite": 0.35, "bullet": 0.15}, "covers": SLEEVED, "bulk": 0.03, "short": "Coat", "description": "Black felt, bronze across the shoulders, and thin plate sewn in where a dissatisfied hand might aim. Nobody meets your eye in it."},
+	"site_plate": {"name": "Warden's breastplate", "color": Color(0.7, 0.46, 0.22), "weight": 7.0, "value": 120, "stack": 1, "equip": "torso", "protect": {"blunt": 0.45, "blade": 0.6, "bite": 0.55, "bullet": 0.6}, "bulk": 0.13, "short": "Plate", "description": "Bronzed plate, front and back, the pattern the site wardens wear. Dagbore cast it themselves and it shows: it'll outlast whoever's in it."},
+	# From Orie Kasuga (KasugaTailor). "carry" is how much more you can carry
+	# with it on, in kg. What she makes of other clothes is in Tailoring.
+	"sashiko_coat": {"name": "Sashiko coat", "color": Color(0.16, 0.24, 0.44), "weight": 1.3, "value": 26, "stack": 1, "equip": "torso", "protect": {"blunt": 0.16, "blade": 0.2, "bite": 0.22}, "covers": SLEEVED, "short": "Coat", "description": "Indigo work coat, darned all over in white hemp-leaf stitching until there was more thread than cloth. Firemen wore these once. Soaked, they'd walk into a burning house."},
+	"porters_pack": {"name": "Porter's pack", "color": Color(0.3, 0.26, 0.18), "weight": 1.2, "value": 34, "stack": 1, "equip": "back", "carry": 6.0, "short": "Pack", "description": "A lift porter's canvas pack on a wide strap, patched with whatever was going. Holds a family's washing, or whatever you tell people it is."},
 	# Sold by Ozzo, the vendor machine in the Pawn Brokers, and the broker.
 	"noodle_bowl": {"name": "Synth noodles", "eat": 45.0, "color": Color(0.85, 0.7, 0.45), "weight": 0.5, "value": 3, "stack": 4, "short": "Noodle", "description": "Ozzo's finest: grey noodles in a tin bowl of broth nobody asks about."},
 	"ration_bar": {"name": "Ration bar", "eat": 20.0, "color": Color(0.6, 0.55, 0.35), "weight": 0.15, "value": 2, "stack": 10, "short": "Bar", "description": "Compressed synth-starch in a foil wrap. Tastes of the wrapper."},
@@ -84,6 +96,9 @@ const DEFS := {
 	"renewal_serum": {"name": "Renewal serum", "heal": 100.0, "color": Color(0.3, 1.0, 0.8), "weight": 0.15, "value": 42, "stack": 3, "short": "Renew", "description": "A glass ampoule in a white and gold injector, glowing faintly. The people's edition, says the card: a thousandth part of what keeps the Emperor breathing."},
 	# Cooked by Mama Suda in the squat behind Arata Denki (DrugDen, Glimmer).
 	"glim": {"name": "Glim", "boost": {"seconds": 90.0, "hurt": 0.6, "wind": 1.4, "overdose": 35.0, "after": {"id": "glim_comedown", "label": "Comedown", "seconds": 60.0, "wind": 0.6, "thirst": 12.0}}, "narcotic": true, "effect": "Hits hurt 40% less, stamina comes back 40% faster for 90 s. Then you pay for it. Never take two", "color": Color(0.62, 0.36, 1.0), "weight": 0.05, "value": 9, "stack": 10, "short": "Glim", "description": "The sawn-off end of a light tube, half full of violet dust and stoppered with rag. It shouldn't still be glowing. Nothing hurts, and everything has gold edges, and then it stops."},
+	# Off Tengoku's prize counter (Tengoku), and only worth anything round the back.
+	"heaven_plaque": {"name": "Heaven plaque", "color": Color(0.8, 0.8, 0.84), "weight": 0.1, "value": 20, "stack": 10, "short": "Plaque", "description": "A stamped bar of something silver, sealed in red lacquer. 天国, it says: heaven. A keepsake from the Tengoku prize counter, of no cash value whatever, as they'll tell you twice."},
+	"heaven_plaque_gold": {"name": "Gold Heaven plaque", "color": Color(1.0, 0.72, 0.24), "weight": 0.1, "value": 100, "stack": 10, "short": "Gold", "description": "The same bar in gold, or in a good story about gold, on black lacquer. People have sat still for nineteen hours for one of these. There's a hatch in the service corridor that never asks how you came by it."},
 	# Collected for the Kings from the laundrette on Floor 1 (BraskJob).
 	"kings_dues": {"name": "Laundrette takings", "color": Color(0.55, 0.5, 0.42), "weight": 0.4, "stack": 1, "short": "Dues", "description": "A dented steel cash box from the laundrette, heavy with Kin. Three weeks of what Fenn owes the Kronos Kings. Brask is expecting it."},
 	# From the atrium's random events (AtriumEvents). "opens" is what's inside.
@@ -118,6 +133,10 @@ const DEFS := {
 	"pipe_wrench": {"name": "Pipe wrench", "color": Color(0.5, 0.12, 0.08), "weight": 2.4, "value": 15, "stack": 1, "equip": "weapon", "short": "Wrench", "description": "A plumber's pipe wrench as long as your forearm, union red paint mostly worn off. Slow to get going. Hits like a falling hab."},
 	"nail_bat": {"name": "Nail bat", "color": Color(0.42, 0.33, 0.22), "weight": 1.8, "value": 10, "stack": 1, "equip": "weapon", "short": "Bat", "description": "Packing-crate timber whittled to a handle and shot through with nails. Takes both hands. Leaves a mark."},
 	"scaffold_pole": {"name": "Scaffold pole", "color": Color(0.46, 0.46, 0.45), "weight": 3.2, "value": 9, "stack": 1, "equip": "weapon", "short": "Pole", "description": "A snapped length of scaffold tube, a coupler still bolted on the end, taped where the hands go. What the Kronos Kings carry. Keeps trouble at arm's length, and then some."},
+	# From Dagbore's outlet. The picks dig as well: see PickWork.bite().
+	"pry_bar": {"name": "Pry bar", "color": Color(0.6, 0.2, 0.04), "weight": 1.7, "value": 12, "stack": 1, "equip": "weapon", "short": "Pry", "description": "Half a metre of six-sided steel with a claw at one end and a chisel at the other. For opening things. It isn't fussy which things."},
+	"dagbore_pick": {"name": "Miner's pick", "color": Color(0.55, 0.36, 0.18), "weight": 2.8, "value": 26, "stack": 1, "equip": "weapon", "effect": "Digs faster than an issue pick on a shift", "short": "Pick", "description": "Your own pick, with an edge on it. The issue ones have been sharpened by forty people who weren't coming back for them. Takes both hands."},
+	"tempered_pick": {"name": "Tempered pick", "color": Color(0.35, 0.38, 0.46), "weight": 2.6, "value": 62, "stack": 1, "equip": "weapon", "effect": "Has ore out of the wall in one blow on a shift", "short": "T. Pick", "description": "Blue steel, tempered at Foundry 9 by somebody who cared. It goes into rock like it had been invited. Takes both hands."},
 	# From RuneTech (scripts/runetech/). Guns takes it from here for the first three.
 	"rune_pistol": {"name": "T9 pistol", "color": Color(0.3, 0.33, 0.35), "weight": 0.9, "value": 60, "stack": 1, "equip": "weapon", "short": "T9", "description": "A square grey pistol with an arrow on the slide, in case you forget which end. RuneTech make forty thousand a week and test one of them."},
 	"rune_smg": {"name": "Raido machine pistol", "color": Color(0.2, 0.22, 0.24), "weight": 2.6, "value": 130, "stack": 1, "equip": "weapon", "short": "Raido", "description": "Pressed steel, a wire stock and no opinion about where any of it goes. The brochure calls it area reassurance."},
@@ -213,6 +232,8 @@ static func describe(id: String) -> String:
 		lines.append("Stops: %s" % Armour.describe(id))
 	if Armour.bulk_of_item(id) > 0.0:
 		lines.append("Heavy: sprinting and jumping cost %d%% more stamina" % roundi(Armour.bulk_of_item(id) * 100.0))
+	if def.has("carry"):
+		lines.append("Pockets: carry %d kg more" % roundi(float(def["carry"])))
 	if value(id) > 0:
 		lines.append("Worth about %d Kin" % value(id))
 	lines.append("%.1f kg each, stacks to %d" % [weight(id), max_stack(id)])

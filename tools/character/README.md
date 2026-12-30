@@ -109,6 +109,12 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes
   vertices under each item (MPFB's delete groups plus a ray test along the
   skin's normals), then exports a full body and all items on the survivor rig.
 
+## Dagbore workwear
+
+The clothes from Dagbore's company outlet are the survivor's own meshes in
+other cloth: `python workwear_tex.py` (needs numpy, scipy and pillow) paints
+`assets/characters/workwear/`, and `GearVisuals.FABRICS` says what wears it.
+
 ## Gym kit and head coverings
 
 The Kings' sportswear, and the thugs' ski masks and caps, are cut out of whole
@@ -226,3 +232,18 @@ back and head held in our standing pose.
 This writes the file afresh: run `npc_motion.py` after it.
 
 NPCs load them through `CharacterModel.extra_clips_path` and `use_clip()`.
+
+## Longer hair
+
+Hairstyles for the `hair` slot in `NpcOutfit`, from MakeHuman's system assets
+and `hair01_cc0.zip` (CC0; install it with `packs.py`):
+
+```sh
+/tmp/bpyvenv/bin/python extract_faces.py -- /tmp/hairshapes/ --wardrobe hair.json
+/tmp/bpyvenv/bin/python wardrobe.py -- /tmp/hairshapes/wardrobe.blend hair.json \
+    ../../assets/characters/hair.glb /tmp/hairshapes/wardrobe_hides.json /tmp/hairshapes/tex nobody
+godot --headless --import
+godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/hairshapes/ add
+```
+
+What swings in each is a line in `LooseCloth.PIECES`.

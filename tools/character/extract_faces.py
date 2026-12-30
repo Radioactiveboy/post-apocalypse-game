@@ -165,8 +165,8 @@ if WARDROBE:
     from bl_ext.user_default.mpfb.services.humanservice import HumanService as HS
     for item, spec in WARDROBE.items():
         asset = spec.get("asset", item)  # several items can be cut from one asset
-        path = AssetService.find_asset_absolute_path(f"{asset}/{asset}.mhclo", "clothes")
-        HS.add_mhclo_asset(path, body, asset_type="Clothes", subdiv_levels=0, material_type="MAKESKIN")
+        path = AssetService.find_asset_absolute_path(f"{asset}/{asset}.mhclo", spec.get("from", "clothes"))
+        HS.add_mhclo_asset(path, body, asset_type="Hair" if spec.get("from") == "hair" else "Clothes", subdiv_levels=0, material_type="MAKESKIN")
         if asset != item:
             made = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.split(".", 1)[-1] == asset)
             made.name = made.name.split(".", 1)[0] + "." + item

@@ -70,6 +70,18 @@ const ATRIUM := [
 		"voice": {"pitch": 116.0, "vowels": "aoi", "rasp": 0.3, "rate": 0.9},
 	},
 	{
+		# Behind the prize counter at Tengoku, east side by the Boozer. He never
+		# goes home that anyone's seen (TengokuParlour).
+		"id": "banri", "idle": "Idle_Hands_Behind", "name": "Banri", "role": "Parlour manager", "dialogue": "pachinko_manager", "post": "pachinko",
+		"face": {"seed": 74, "race": "asian", "age": 0.52},
+		"look": {
+			"outfit": ["male_casualsuit05", "shoes03", "toigo_gloves_short", "rehmanpolanski_moustache_viking"],
+			"hair": Color(0.16, 0.15, 0.17), "top": Color(0.62, 0.16, 0.2), "legs": Color(0.24, 0.2, 0.24),
+			"height": 0.98, "build": 0.94,
+		},
+		"voice": {"pitch": 132.0, "vowels": "eio", "rasp": 0.08, "rate": 1.12},
+	},
+	{
 		# Behind the glass at RuneTech, west side. He goes home at curfew (RuneTech).
 		"id": "magnus", "idle": "Idle_Hands_Behind", "name": "Magnus Thole", "role": "RuneTech branch associate", "dialogue": "rune_clerk", "post": "runetech",
 		"face": {"seed": 68, "race": "caucasian", "age": 0.5},
@@ -79,6 +91,19 @@ const ATRIUM := [
 			"height": 1.02, "build": 0.9,
 		},
 		"voice": {"pitch": 124.0, "vowels": "eia", "rasp": 0.1, "rate": 1.0},
+	},
+	{
+		# Behind Dagbore's grille at Kasuga the tailor's, west side. At curfew the
+		# shutter comes down on her too (KasugaTailor).
+		"id": "orie", "idle": "Idle_Arms_Crossed", "name": "Orie Kasuga", "role": "Tailor", "dialogue": "tailor", "post": "tailor",
+		"face": {"seed": 27, "race": "asian", "age": 0.66},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03"],
+			"hair": Color(1.5, 1.5, 1.6), "top": Color(0.3, 0.4, 0.75), "legs": Color(0.25, 0.27, 0.36),
+			"height": 0.88, "build": 0.82, "body": {"slight": 0.75, "old": 0.25},
+			"gear": [["hood_wrap", Color(0.13, 0.2, 0.42)]],
+		},
+		"voice": {"pitch": 178.0, "vowels": "eoa", "rasp": 0.12, "rate": 0.95},
 	},
 	{
 		# Behind the taps at Nigori Mizu, south side by the Boozer. At curfew he
@@ -123,7 +148,7 @@ const ATRIUM := [
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"walk": "Walk_Rushed", "likes": ["scavenge", "scavenge", "scavenge", "browse", "warm", "sit"], "wander": 0.35,
 		# Lives off what falls down the shaft.
-		"day": [{"at": 7.4, "do": "snack"}, {"at": 9.0, "do": "buy_news"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 11.8, "do": "feed_pot"}, {"at": 13.0, "do": "buy_buns"}, {"at": 14.8, "do": "buy_water"}, {"at": 17.0, "do": "sell_finds"}, {"at": 19.6, "do": "noodles"}],
+		"day": [{"at": 7.4, "do": "snack"}, {"at": 9.0, "do": "buy_news"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 11.8, "do": "feed_pot"}, {"at": 13.0, "do": "buy_buns"}, {"at": 14.8, "do": "buy_water"}, {"at": 17.0, "do": "sell_finds"}, {"at": 18.2, "do": "pachinko"}, {"at": 19.6, "do": "noodles"}],
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
 		"look": {
 			"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "aethelraed_unraed_cloche_hat"],
@@ -135,7 +160,7 @@ const ATRIUM := [
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"walk": "Walk_Heavy", "likes": ["fix", "fix", "fix", "haul", "warm", "eat", "lean"], "wander": 0.1,
-		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 9.6, "do": "buy_news"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 18.3, "do": "buy_parts"}],
+		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 9.6, "do": "buy_news"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 16.6, "do": "pachinko"}, {"at": 18.3, "do": "buy_parts"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
@@ -146,7 +171,7 @@ const ATRIUM := [
 	{
 		"id": "aske", "idle": "Idle_Hands_Behind", "name": "Brother Aske", "role": "Devotee", "dialogue": "devotee",
 		"walk": "Walk_Stick", "likes": ["pray", "pray", "pray", "sit", "watch"], "wander": 0.15,
-		"day": [{"at": 8.6, "do": "snack"}, {"at": 11.2, "do": "buy_water"}, {"at": 13.8, "do": "noodles"}, {"at": 19.0, "do": "noodles"}],
+		"day": [{"at": 8.6, "do": "snack"}, {"at": 11.2, "do": "buy_water"}, {"at": 13.8, "do": "noodles"}, {"at": 16.4, "do": "mending"}, {"at": 19.0, "do": "noodles"}],
 		"face": {"seed": 9, "race": "caucasian", "age": 0.85, "skin": "old_bearded"},
 		"look": {
 			"outfit": ["donitz_monk_robe", "donitz_monk_robe_hood", "shoes03", "rehmanpolanski_beard_viking"],
@@ -213,14 +238,25 @@ const ATRIUM := [
 		},
 		"voice": {"pitch": 150.0, "vowels": "eia", "rasp": 0.05, "rate": 1.2},
 	},
+	{
+		# At the company outlet out the back (CompanyOutlet).
+		"id": "pell", "idle": "Idle_Hands_On_Hips", "name": "Orrin Pell", "role": "Outlet storeman", "faction": "dagbore", "dialogue": "outlet_clerk", "post": "outlet",
+		"face": {"seed": 36, "race": "african", "age": 0.74},
+		"look": {
+			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "wdg_scruffy_beard"],
+			"hair": Color(0.5, 0.53, 0.57), "top": Color(0.62, 0.36, 0.2),
+			"height": 0.97, "build": 1.02,
+		},
+		"voice": {"pitch": 96.0, "vowels": "oae", "rasp": 0.45, "rate": 0.85},
+	},
 ]
 ## Drifters fill out the crowd: random looks and names, shared lines.
 const DRIFTERS := 4
 ## A day each, in turn. The drifters have no hab to go home to at curfew, so
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
-	[{"at": 7.6, "do": "noodles"}, {"at": 9.3, "do": "buy_news"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 7.6, "do": "noodles"}, {"at": 9.3, "do": "buy_news"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 12.6, "do": "pachinko"}, {"at": 13.8, "do": "mending"}, {"at": 14.8, "do": "snack"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 12.0, "do": "buy_buns"}, {"at": 13.3, "do": "mending"}, {"at": 14.6, "do": "pachinko"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 13.2, "do": "buy_buns"}, {"at": 15.4, "do": "feed_pot"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
 	[{"at": 10.0, "do": "buy_supplies"}, {"at": 12.0, "do": "buy_news"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
@@ -259,9 +295,11 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		hair = HAIRS[4]
 	if face["age"] > 0.75:
 		hair = Color(1.35, 1.3, 1.25)
+	var outfit := random_outfit(rng)
+	outfit.append_array(_hairstyle(rng, face["race"], outfit))
 	return {
 		"face": face,
-		"outfit": random_outfit(rng),
+		"outfit": outfit,
 		"skin": Color(1.0, 1.0, 1.0) * rng.randf_range(0.92, 1.05),
 		"hair": hair,
 		"bald": rng.randf() < 0.2,
@@ -273,6 +311,17 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		"height": rng.randf_range(0.94, 1.04),
 		"build": rng.randf_range(0.92, 1.1),
 	}
+
+
+## Something other than the plain short cut, for about half of those with
+## nothing on their heads. Drawn apart from `rng`, which stays where it was.
+static func _hairstyle(rng: RandomNumberGenerator, race: String, outfit: Array) -> Array:
+	var own := RandomNumberGenerator.new()
+	own.seed = rng.state
+	if own.randf() < 0.45 or NpcOutfit.covers_head(outfit) or outfit.any(func(item: String) -> bool: return NpcOutfit.slot_of(item) == "head"):
+		return []
+	var styles: Array = ["afro01", "afro01", "short04", "ponytail01"] if race == "african" else ["ponytail01", "short04", "o4saken_long01", "sonntag78_junglebook_hair"]
+	return [styles[own.randi() % styles.size()]]
 
 
 ## A random set of wardrobe items (NpcOutfit): either a one-piece outfit or a

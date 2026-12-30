@@ -161,7 +161,8 @@ class MapView:
 						draw_rect(wide, Color(OPEN_COLOR, 0.9), false, 1.2)
 						_label_box(wide.grow(-1.5), "MORAMI PHARMACY", 8, OPEN_COLOR)
 					continue
-				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or NewsShop.takes_slot(side, slot) or RationDepot.takes_slot(side, slot)
+				var open := Megablock.OPEN_SHOPS.has(Vector2i(side, slot)) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or EmploymentCentre.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or NewsShop.takes_slot(side, slot) or TengokuParlour.takes_slot(side, slot)
+				open = open or RationDepot.takes_slot(side, slot)
 				var index := Megablock.shop_index(side, slot)
 				var title: String = "PAWN BROKERS" if PawnBrokers.takes_slot(side, slot) else Megablock.SHOP_SIGNS[index % Megablock.SHOP_SIGNS.size()][0]
 				if EmploymentCentre.takes_slot(side, slot):
@@ -174,6 +175,11 @@ class MapView:
 					title = "RUNETECH"
 				if FukuBuns.takes_slot(side, slot):
 					title = "FUKU-MAN BUNS"
+				if KasugaTailor.takes_slot(side, slot):
+					title = "KASUGA TAILOR"
+					open = true
+				if TengokuParlour.takes_slot(side, slot):
+					title = "TENGOKU PACHINKO"
 				if NewsShop.takes_slot(side, slot):
 					title = "KAWARABAN NEWS"
 				draw_rect(rect.grow(-1.5), Color(OPEN_COLOR, 0.22) if open else Color(line, 0.06))
@@ -197,6 +203,11 @@ class MapView:
 				draw_rect(room.grow(-1.5), Color(OPEN_COLOR, 0.18))
 				draw_rect(room.grow(-1.5), Color(OPEN_COLOR, 0.8), false, 1.0)
 				_label_box(room.grow(-2.5), kind.replace("_", " ").to_upper(), 7, OPEN_COLOR)
+			if side == EmploymentCentre.SIDE:
+				var outlet := _side_rect(basis, BackOfHouse.DIVIDERS[1], BackOfHouse.DIVIDERS[2], BackOfHouse.ROW_START, BackOfHouse.ROW_END)
+				draw_rect(outlet.grow(-1.5), Color(OPEN_COLOR, 0.18))
+				draw_rect(outlet.grow(-1.5), Color(OPEN_COLOR, 0.8), false, 1.0)
+				_label_box(outlet.grow(-2.5), "COMPANY OUTLET", 7, OPEN_COLOR)
 			# Stair core in the corner, crossed out.
 			var core := _side_rect(basis, Megablock.SHOP_FRONT, Megablock.OUTER, Megablock.SHOP_FRONT, Megablock.OUTER)
 			draw_rect(core.grow(-1.5), Color(line, 0.45), false, 1.2)

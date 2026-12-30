@@ -66,6 +66,9 @@ static func open_for(trader: String, player: Node, npc: Npc = null) -> void:
 			var line := Traders.line(trader, "closed")
 			player.emit_signal("message", "%s: \"%s\"" % [keeper, line] if keeper != "" else line)
 		return
+	if Traders.is_barred(trader, player.get("relations") as Relations):
+		player.emit_signal("message", "%s: \"%s\"" % [Traders.DEFS[trader]["keeper"], Traders.line(trader, "barred")])
+		return
 	var window := player.get_tree().get_first_node_in_group(GROUP) as ShopWindow
 	if window == null:
 		window = ShopWindow.new()
@@ -179,6 +182,9 @@ func _build() -> void:
 	var def: Dictionary = Traders.DEFS[_trader]
 	names.add_child(MenuStyle.label(("Trading  ·  " + String(def.get("kicker", ""))).to_upper(), 10, MenuStyle.AMBER_DIM, 700, 4))
 	names.add_child(MenuStyle.label(String(def["title"]).to_upper(), 22, UiStyle.TEXT, 800, 2))
+	if def.has("faction"):
+		var tier := _relations().tier(def["faction"])
+		names.add_child(MenuStyle.label(("Your standing: %s  ·  Shifts worked: %d" % [tier["name"], DagboreLabour.shifts_worked()]).to_upper(), 11, tier["color"], 700, 2))
 	header.add_child(names)
 	header.add_child(_build_kin_plate())
 	column.add_child(header)
@@ -366,7 +372,7 @@ func _small_button(text: String, action: Callable) -> Button:
 func _refresh() -> void:
 	if _window == null:
 		return
-	var listing := Traders.listing(_trader)
+	var listing := _listing()
 	if listing.size() > _ware_slots.size():
 		# More on offer than fits (the player sold a lot): rebuild bigger.
 		var keep := [_side, _item]
@@ -385,11 +391,16 @@ func _refresh() -> void:
 		var count: int = entry[1] if not entry.is_empty() else 0
 		_ware_slots[i].set_item(id, maxi(count, 0))
 		_ware_slots[i].selected = _side == "wares" and id != "" and id == _item
+		_ware_slots[i].modulate = Color.WHITE
 		var tag := _ware_tags[i]
 		if id == "":
 			tag.text = ""
+		elif not Traders.unmet(_trader, id, _relations()).is_empty():
+			_ware_slots[i].modulate = Color(0.55, 0.52, 0.5, 0.6)
+			tag.text = "LOCKED"
+			tag.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 		else:
-			var price := Traders.buy_price(_trader, id)
+			var price := Traders.buy_price(_trader, id, _relations())
 			tag.text = "%d KIN" % price
 			tag.add_theme_color_override("font_color", KIN_COLOR if _kin() >= price else Color(BAD, 0.8))
 	var inventory: Inventory = _player.inventory
@@ -401,12 +412,26 @@ func _refresh() -> void:
 		# What this trader won't take is dimmed.
 		slot.modulate = Color(1, 1, 1, 1) if id == "" or Traders.buys(_trader, id) else Color(0.55, 0.52, 0.5, 0.6)
 	var weight := inventory.total_weight()
+	_weight_bar.max_value = inventory.max_weight()
 	_weight_bar.value = weight
-	_weight_label.text = "%.1f / %.0f kg" % [weight, Inventory.MAX_WEIGHT]
-	var ratio := weight / Inventory.MAX_WEIGHT
+	_weight_label.text = "%.1f / %.0f kg" % [weight, inventory.max_weight()]
+	var ratio := weight / inventory.max_weight()
 	(_weight_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.85, 0.3, 0.25) if ratio > 0.9 else (Color(0.85, 0.7, 0.3) if ratio > 0.7 else Color(0.45, 0.65, 0.35))
 	_update_kin()
 	_update_ticket()
+
+
+func _relations() -> Relations:
+	return _player.get("relations") as Relations if is_instance_valid(_player) else null
+
+
+## The stock, with what they won't sell you yet at the end.
+func _listing() -> Array:
+	var open: Array = []
+	var shut: Array = []
+	for entry: Array in Traders.listing(_trader):
+		(open if Traders.unmet(_trader, entry[0], _relations()).is_empty() else shut).append(entry)
+	return open + shut
 
 
 func _kin() -> int:
@@ -461,10 +486,14 @@ func _update_ticket() -> void:
 	for key: String in ["eat", "drink", "heal"]:
 		if def.has(key):
 			lines.append({"eat": "Food +%d", "drink": "Water +%d", "heal": "Health +%d"}[key] % int(def[key]))
+	if Armour.describe(_item) != "":
+		lines.append("Protects: %s" % Armour.describe(_item))
+	if def.has("carry"):
+		lines.append("Carry %d kg more" % roundi(float(def["carry"])))
 	_ticket_text.text = "\n".join(lines)
 	_amount_label.text = str(_amount)
 	if _side == "wares":
-		var price := Traders.buy_price(_trader, _item)
+		var price := Traders.buy_price(_trader, _item, _relations())
 		var have := int(Traders.stock(_trader).get(_item, 0))
 		var each := "each" if Items.box(_item) == 1 else "for a box of %d" % Items.box(_item)
 		_ticket_price.text = "%d Kin %s  ·  %s" % [price, each, "plenty left" if have < 0 else "%d on the shelf" % have]
@@ -472,6 +501,14 @@ func _update_ticket() -> void:
 		_ticket_total.add_theme_color_override("font_color", KIN_COLOR if _kin() >= price * _amount else BAD)
 		_deal.text = "BUY  %d  [ENTER]" % _amount
 		_deal.disabled = _kin() < price * _amount
+		var unmet := Traders.unmet(_trader, _item, _relations())
+		if not unmet.is_empty():
+			_ticket_text.text += "\n\nThey want to see first:\n" + "\n".join(unmet)
+			_ticket_total.text = "NOT FOR YOU YET"
+			_ticket_total.add_theme_color_override("font_color", BAD)
+			_deal.text = "LOCKED"
+			_deal.disabled = true
+			_amount_row.visible = false
 	else:
 		var price := Traders.sell_price(_trader, _item)
 		if price <= 0:
@@ -512,7 +549,7 @@ func _max_amount() -> void:
 		return
 	var most := _available()
 	if _side == "wares":
-		most = mini(most, _kin() / maxi(Traders.buy_price(_trader, _item), 1))
+		most = mini(most, _kin() / maxi(Traders.buy_price(_trader, _item, _relations()), 1))
 		most = mini(most, _player.inventory.how_many_fit(_item, most * Items.box(_item)) / Items.box(_item))
 	_amount = maxi(most, 1)
 	_play(MOVE_SOUND, -14.0)
@@ -532,14 +569,17 @@ func _deal_ticket() -> void:
 
 func _buy(id: String, amount: int) -> void:
 	var why: Array = []
-	var got := Traders.buy(_trader, id, amount, _player.inventory, why)
+	var got := Traders.buy(_trader, id, amount, _player.inventory, why, _relations())
 	if got > 0:
 		_play(CLINK_SOUND, -4.0)
 		_say(Traders.line(_trader, "bought"))
-		_player.message.emit("Bought %s for %d Kin" % [_count_name(id, got * Items.box(id)), Traders.buy_price(_trader, id) * got])
+		_player.message.emit("Bought %s for %d Kin" % [_count_name(id, got * Items.box(id)), Traders.buy_price(_trader, id, _relations()) * got])
 		_amount = 1
 	if got < amount:
-		if "broke" in why:
+		if "locked" in why:
+			_flash("Not yet: " + ", ".join(Traders.unmet(_trader, id, _relations())))
+			_say(Traders.line(_trader, "locked"))
+		elif "broke" in why:
 			_flash("You can't afford that.")
 			if got == 0:
 				_say(Traders.line(_trader, "broke"))
