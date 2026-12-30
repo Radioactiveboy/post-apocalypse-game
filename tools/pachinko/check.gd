@@ -39,7 +39,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: Array in [["place", _check_place], ["counter", _check_counter], ["machine", _check_machine], ["hatch", _check_hatch], ["night", _check_night]]:
+	for part: Array in [["place", _check_place], ["counter", _check_counter], ["machine", _check_machine], ["minder", _check_minder], ["hatch", _check_hatch], ["night", _check_night]]:
 		if _only == "" or _only == part[0]:
 			print("- ", part[0])
 			await part[1].call()
@@ -130,6 +130,37 @@ func _check_machine() -> void:
 	_check(not machine.is_done(), "till morning")
 
 
+## The Kings' man on the step.
+func _check_minder() -> void:
+	var minder := _parlour.minder
+	_check(minder != null and minder.is_in_group("tengoku_minder"), "there's a King on the step")
+	_put(TengokuMinder.POST + Vector3(-0.2, 0.05, -1.4), PI)
+	await _physics(20)
+	_check(_player.focus_target() != null and _player.focus_target().get_parent() == minder, "you can talk to him (%s)" % _player.focus_target())
+	for id: String in ["pachinko_minder", "pachinko_manager"]:
+		var talk: Dictionary = DialogueLibrary.get_conversation(id)
+		var lost: Array[String] = []
+		for choice: Dictionary in (talk["menu"] as Dictionary)["choices"]:
+			if choice.has("next") and not talk.has(choice["next"]):
+				lost.append(choice["next"])
+		_check(lost.is_empty(), "%s has an answer to everything %s" % [id, lost])
+	# A shot out on the concourse is nobody's business. One indoors is his.
+	_put(Vector3(-1.8, 0.05, 3.2), PI)
+	await _physics(20)
+	_parlour.heard_shot(_parlour.to_global(Vector3(0.0, 1.0, -6.0)), _player)
+	_check(not minder.is_fighting(), "a shot outside doesn't bother him")
+	var before := minder.global_position.distance_to(_player.global_position)
+	_parlour.heard_shot(_player.global_position, _player)
+	_check(minder.is_fighting(), "one inside does")
+	await _seconds(2.5)
+	var after := minder.global_position.distance_to(_player.global_position)
+	_check(after < 2.6, "he comes in after you (%.1f m, then %.1f)" % [before, after])
+	minder.stats.damage(1000.0)
+	await _seconds(0.3)
+	_check(DialogueState.has_flag(TengokuMinder.DEAD_FLAG) and minder.save_state().size() > 0, "killed, he stays dead, and Banri knows")
+	_player.stats.heal(100.0)
+
+
 func _check_hatch() -> void:
 	var bag: Inventory = _player.inventory
 	bag.add("heaven_plaque", 3)
@@ -184,6 +215,7 @@ func _take_shots() -> void:
 	_put(Vector3(-14.0, 0.05, -9.0), 0.0)
 	for shot: Array in [
 		["01-front", Vector3(1.6, 1.8, -9.0), Vector3(-0.2, 3.5, 0.0)],
+		["09-minder", Vector3(-1.5, 1.65, -3.6), Vector3(-0.2, 1.35, 0.0)],
 		["02-door", Vector3(-2.0, 1.65, -3.0), Vector3(-1.0, 1.6, 4.0)],
 		["03-left", Vector3(-1.75, 1.65, 0.7), Vector3(-1.9, 1.35, 6.0)],
 		["04-right", Vector3(2.1, 1.65, 0.7), Vector3(2.2, 1.3, 6.0)],

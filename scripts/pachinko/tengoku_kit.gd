@@ -300,7 +300,7 @@ static func stool(batch: MeshBatch, pos: Vector3, tint: Color, torn := false) ->
 	batch.cylinder(chrome, 0.172, 0.03, at.call(SEAT - 0.075), true, false, 18)
 	batch.lathe(enamel(tint, 0.6), PackedVector2Array([Vector2(0.17, SEAT - 0.06), Vector2(0.182, SEAT - 0.035), Vector2(0.172, SEAT - 0.01), Vector2(0.12, SEAT), Vector2(0.0, SEAT + 0.004)]), Transform3D(Basis.IDENTITY, pos), 18)
 	if torn:
-		batch.box(MegablockKit.flat(Color(0.7, 0.6, 0.38), 1.0), Vector3(0.12, 0.004, 0.03), Transform3D(Basis(Vector3.UP, 0.7), pos + Vector3(0.03, SEAT + 0.003, 0.02)), false)
+		batch.box(MegablockKit.flat(Color(0.3, 0.24, 0.15), 1.0), Vector3(0.16, 0.004, 0.045), Transform3D(Basis(Vector3.UP, 0.7), pos + Vector3(0.03, SEAT + 0.003, 0.02)), false)
 	batch.add_solid(Vector3(0.3, SEAT, 0.3), at.call(SEAT / 2.0))
 
 

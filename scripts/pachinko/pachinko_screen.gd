@@ -1,8 +1,8 @@
 class_name PachinkoScreen
 extends ParlourScreen
 ## Sat at one of Tengoku's pachinko machines (PachinkoMachine): its face on
-## the left (PachinkoFace), and beside it the lamp that tells its fortune, the
-## balls you've got, and somewhere to feed Kin in for more.
+## the left (PachinkoFace), and beside it what to do next and where the dial is
+## (PachinkoGuide), the balls you've got, and somewhere to feed Kin in for more.
 ##
 ## Hold the mouse button or Space to keep the dial's spring firing, and turn it
 ## with A and D, the wheel, or by dragging it round. Wedge a Kin in the dial
@@ -11,8 +11,8 @@ extends ParlourScreen
 
 const GROUP := "pachinko_screen"
 const FACE_SCALE := 0.965
-const FACE_AT := Vector2(118.0, 13.0)
-const PANEL_AT := Rect2(772.0, 40.0, 396.0, 640.0)
+const FACE_AT := Vector2(38.0, 13.0)
+const PANEL_AT := Rect2(684.0, 18.0, 560.0, 684.0)
 ## How far the dial goes round for a tap, and in a second held.
 const NUDGE := 0.01
 const TURN := 0.32
@@ -36,7 +36,7 @@ var _balls: Label
 var _spins: Label
 var _wins: Label
 var _kin: Label
-var _dial: Label
+var _guide: PachinkoGuide
 var _buy: Button
 var _wedge: Button
 
@@ -72,7 +72,7 @@ func start(at: PachinkoMachine, player: Node) -> void:
 		_start_fever()
 	_refresh()
 	if Tengoku.balls() > 0:
-		_say("Hold SPACE or the mouse button to shoot. Find where the balls drop on the middle pocket.")
+		_say("Hold SPACE to shoot. Follow the arrows.")
 	else:
 		_say("The tray's empty. Put some Kin in.")
 
@@ -179,14 +179,14 @@ func _on_happened(what: String, _at: Vector2) -> void:
 		"jackpot":
 			play("jackpot", 0.0)
 			Tengoku.note_jackpot()
-			_say("大当り! JACKPOT. Turn the dial right up and shoot for the gate.", 9.0)
+			_say("大当り! JACKPOT. Turn the dial right up, into the red.", 9.0)
 			_shake()
 		"round":
 			play("round", -5.0)
 			_start_fever()
 		"fever_end":
 			_fever.stop()
-			_say("Heaven Time: for a few spins the odds are kinder and the wings are open. Dial back down to the middle.", 8.0)
+			_say("Heaven Time. Dial back down to the amber.", 8.0)
 		"heaven_end":
 			_say("Heaven's over.")
 
@@ -298,65 +298,73 @@ func _build() -> void:
 	var box := PanelContainer.new()
 	box.position = PANEL_AT.position
 	box.size = PANEL_AT.size
-	box.add_theme_stylebox_override("panel", panel(tone))
+	box.add_theme_stylebox_override("panel", panel(Color(0.36, 0.27, 0.2)))
 	_stage.add_child(box)
 	box.add_child(UiStyle.grunge_overlay())
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 10)
 	box.add_child(column)
 
 	var heading := HBoxContainer.new()
-	var title := kanji(board.model["kanji"], 38, tone.lerp(Color.WHITE, 0.35))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(title)
-	heading.add_child(kanji("%d番" % machine.number, 24, TengokuKit.GOLD))
+	heading.add_theme_constant_override("separation", 14)
+	heading.add_child(kanji(board.model["kanji"], 34, tone.lerp(Color.WHITE, 0.35)))
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", 0)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	names.add_child(MenuStyle.label("%s  -  %s" % [(board.model["name"] as String).to_upper(), board.model["tag"]], 15, PAPER, 800, 1))
+	names.add_child(MenuStyle.label(board.model["about"], 13, PAPER_DIM, 500))
+	heading.add_child(names)
+	heading.add_child(kanji("%d番" % machine.number, 26, TengokuKit.GOLD))
 	column.add_child(heading)
-	var under := HBoxContainer.new()
-	var english := MenuStyle.label((board.model["name"] as String).to_upper(), 14, PAPER, 700, 3)
-	english.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	under.add_child(english)
-	under.add_child(MenuStyle.label(board.model["tag"], 12, tone.lerp(Color.WHITE, 0.3), 800, 3))
-	column.add_child(under)
-	var about := MenuStyle.label("%s  1 in %d." % [board.model["about"], int(board.model["odds"])], 12, PAPER_DIM, 500)
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(about)
 
-	var fortune := HBoxContainer.new()
-	fortune.add_theme_constant_override("separation", 8)
-	var spins := counter("SPINS SINCE", Color(0.4, 1.0, 0.55))
-	var wins := counter("JACKPOTS", Color(1.0, 0.35, 0.3))
-	fortune.add_child(spins[0])
-	fortune.add_child(wins[0])
+	_guide = PachinkoGuide.new()
+	_guide.board = board
+	column.add_child(_guide)
+
+	var figures := HBoxContainer.new()
+	figures.add_theme_constant_override("separation", 8)
+	var balls := counter("BALLS", TengokuKit.GOLD, 40)
+	var kin := counter("KIN ON YOU", PAPER, 40)
+	var spins := counter("SPINS", PAPER_DIM, 26)
+	var wins := counter("JACKPOTS", PachinkoFace.HOT, 26)
+	(balls[0] as Control).size_flags_stretch_ratio = 1.7
+	for figure: Array in [balls, kin, spins, wins]:
+		(figure[1] as Label).size_flags_vertical = Control.SIZE_EXPAND_FILL
+		(figure[1] as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		figures.add_child(figure[0])
+	_balls = balls[1]
+	_kin = kin[1]
 	_spins = spins[1]
 	_wins = wins[1]
-	column.add_child(fortune)
-	var balls := counter("BALLS", TengokuKit.GOLD, 46)
-	_balls = balls[1]
-	column.add_child(balls[0])
-	var purse := HBoxContainer.new()
-	purse.add_theme_constant_override("separation", 8)
-	purse.add_child(KinChit.new(22.0))
-	_kin = MenuStyle.label("0", 16, TengokuKit.GOLD, 700)
-	_kin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	purse.add_child(_kin)
-	_dial = MenuStyle.label("", 16, PAPER, 700, 1)
-	purse.add_child(_dial)
-	column.add_child(purse)
+	column.add_child(figures)
 
-	_message = MenuStyle.label("", 14, PAPER, 600)
+	_message = MenuStyle.label("", 16, PAPER, 600)
 	_message.add_theme_font_override("font", _mixed_font())
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	column.add_child(_message)
 
-	_buy = button("BUY %d BALLS FOR %d KIN  [B]" % [Tengoku.TRAY_BALLS, Tengoku.TRAY_KIN], TengokuKit.GOLD, _buy_tray)
+	_buy = button("[B]  %d KIN FOR %d BALLS" % [Tengoku.TRAY_KIN, Tengoku.TRAY_BALLS], TengokuKit.GOLD, _buy_tray)
+	_buy.add_theme_font_size_override("font_size", 17)
 	column.add_child(_buy)
-	_wedge = button("", tone, _toggle_wedge)
-	column.add_child(_wedge)
-	column.add_child(button("GET UP  [ESC]", Color(0.7, 0.6, 0.55), close))
-	var keys := MenuStyle.label("SPACE or MOUSE  shoot     A / D or WHEEL  dial", 11, PAPER_DIM, 500)
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var others := HBoxContainer.new()
+	others.add_theme_constant_override("separation", 8)
+	_wedge = button("", Color(0.7, 0.6, 0.55), _toggle_wedge)
+	for other: Button in [_wedge, button("[ESC]  GET UP", Color(0.7, 0.6, 0.55), close)]:
+		other.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		others.add_child(other)
+	column.add_child(others)
+	var keys := HBoxContainer.new()
+	keys.alignment = BoxContainer.ALIGNMENT_CENTER
+	keys.add_theme_constant_override("separation", 8)
+	for hint: Array in [[["SPACE"], "hold to shoot"], [["A", "D"], "turn the dial"], [["WHEEL"], "same"]]:
+		for cap: String in hint[0]:
+			keys.add_child(key_cap(cap))
+		var does := MenuStyle.label(hint[1], 14, PAPER, 500)
+		does.custom_minimum_size.x = does.get_minimum_size().x + 12.0
+		keys.add_child(does)
 	column.add_child(keys)
 
 
@@ -380,7 +388,10 @@ func _refresh() -> void:
 	_balls.text = str(Tengoku.balls())
 	_spins.text = str(board.spins)
 	_wins.text = str(board.jackpots)
-	_kin.text = "%d Kin" % kin
-	_dial.text = "DIAL  %d" % roundi(power * 100.0)
+	_kin.text = str(kin)
+	_guide.power = power
 	_buy.disabled = kin < Tengoku.TRAY_KIN
-	_wedge.text = "TAKE THE KIN OUT OF THE DIAL  [C]" if wedged else "WEDGE THE DIAL WITH A KIN  [C]"
+	_wedge.text = "[C]  TAKE THE KIN OUT" if wedged else "[C]  WEDGE THE DIAL"
+	# Nothing left to shoot: what there is to do about it.
+	var empty := Tengoku.balls() == 0 and not _buy.disabled
+	_buy.modulate = Color.WHITE.lerp(Color(1.6, 1.4, 1.1), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)) if empty else Color.WHITE

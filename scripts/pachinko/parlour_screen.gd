@@ -200,6 +200,18 @@ static func button(words: String, tone: Color, action: Callable) -> Button:
 	return made
 
 
+## A key, to press.
+static func key_cap(words: String) -> Control:
+	var cap := PanelContainer.new()
+	var style := UiStyle.box(Color(0.2, 0.16, 0.13), Color(0.6, 0.5, 0.4), 1, 4, 3.0)
+	style.border_width_bottom = 3
+	style.content_margin_left = 9.0
+	style.content_margin_right = 9.0
+	cap.add_theme_stylebox_override("panel", style)
+	cap.add_child(MenuStyle.label(words, 13, PAPER, 800))
+	return cap
+
+
 ## A number lit up in a black window, with what it counts underneath.
 static func counter(under: String, tone: Color, points := 30) -> Array:
 	var box := PanelContainer.new()
@@ -211,7 +223,7 @@ static func counter(under: String, tone: Color, points := 30) -> Array:
 	var number := MenuStyle.label("0", points, tone, 800, 1)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(number)
-	var words := MenuStyle.label(under, 10, PAPER_DIM, 600, 2)
+	var words := MenuStyle.label(under, 11, PAPER_DIM, 600, 1)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(words)
 	return [box, number]

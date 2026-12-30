@@ -152,9 +152,25 @@ static func _doorstep(batch: MeshBatch, shop: Node3D, rng: RandomNumberGenerator
 		var at := Vector3(spec[0], CANOPY_Y.x - 0.02, -0.62)
 		BoozerKit.lantern(shop, at, 0.52, spec[1])
 		TengokuKit.lettering(shop, spec[2], at + Vector3(0.0, -0.26, -0.19), 180.0, 0.17, Color(0.1, 0.02, 0.01))
-	for spec: Array in [[-3.78, Color(0.2, 0.05, 0.04), "新台入替"], [3.86, Color(0.27, 0.19, 0.09), "本日開放"]]:
-		_flag(batch, shop, Vector3(spec[0], 0.0, -1.25), spec[1], spec[2], rng)
+	# Only the one flag: the Boozer's board has the other side of the step.
+	_flag(batch, shop, Vector3(3.86, 0.0, -1.25), Color(0.27, 0.19, 0.09), "本日開放", rng)
+	_kings_corner(batch)
 	_flowers(batch, shop, Vector3(3.05, 0.0, -0.62))
+
+
+## Where the minder stands (TengokuMinder): the Kings' mark on the pier, and
+## something to sit his kaff on.
+static func _kings_corner(batch: MeshBatch) -> void:
+	BrutalistKit.crown_tag(batch, _at(Vector3((DOOR.y + WINDOW.x) / 2.0, 1.62, -0.086), OUT), 0.36)
+	var crate := Vector3(0.38, 0.0, -0.34)
+	batch.bevel_box(TengokuKit.chipped(Color(0.17, 0.15, 0.1)), Vector3(0.52, 0.42, 0.36), _at(crate + Vector3.UP * 0.21, Basis(Vector3.UP, 0.12)), 0.012)
+	batch.box(TengokuKit.rust(), Vector3(0.54, 0.03, 0.38), _at(crate + Vector3.UP * 0.4, Basis(Vector3.UP, 0.12)), false)
+	batch.cylinder(TengokuKit.enamel(Color(0.3, 0.13, 0.05)), 0.033, 0.11, _at(crate + Vector3(0.12, 0.47, 0.03)), true, false, 12)
+	# A plate off the bar, and what he does between customers.
+	batch.cylinder(FurnitureKit.black_iron(), 0.2, 0.045, _at(Vector3(0.88, 0.2, -0.2), Basis(Vector3.RIGHT, PI / 2.0 - 0.22)), true, true, 24)
+	batch.rod(TengokuKit.rust(), 0.018, Vector3(0.62, 0.075, -0.62), Vector3(0.98, 0.075, -0.52), true)
+	for x: float in [0.64, 0.96]:
+		batch.cylinder(FurnitureKit.black_iron(), 0.075, 0.1, _at(Vector3(x, 0.075, -0.62 + (x - 0.62) * 0.28), Basis(Vector3.UP, -0.27) * Basis(Vector3.BACK, PI / 2.0)), true, true, 14)
 
 
 ## A tall narrow cloth on a pole in a concrete foot.

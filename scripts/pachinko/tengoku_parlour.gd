@@ -16,6 +16,8 @@ extends Node3D
 ## hatch that buys the prizes back is through the back wall, on the service
 ## corridor, and has nothing to do with them (PrizeHatch).
 ##
+## The Kings keep a man on the step (TengokuMinder): `minder` is whoever's on.
+##
 ## Tengoku keeps the books. ParlourFront and ParlourBack build the two ends.
 
 const GROUP := "tengoku_parlour"
@@ -53,6 +55,7 @@ const TAKEN: Array[int] = [8, 15, 17]
 
 var machines: Array[PachinkoMachine] = []
 var punters: Array[Punter] = []
+var minder: KingsEnforcer
 
 ## If this is out, so is everything.
 var _witness: Light3D
@@ -100,6 +103,7 @@ static func model_of(number: int) -> Dictionary:
 func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
+	add_to_group(Gun.HEARS_SHOTS)
 	_rng.seed = 1009
 	_build_lights()
 	ParlourFront.build(self, frontage_height)
@@ -114,6 +118,7 @@ func _ready() -> void:
 	_place_machines()
 	_place_people()
 	_start_sounds()
+	_post_minder.call_deferred()
 	var clock := HiveClock.find(get_tree())
 	if clock:
 		clock.curfew_changed.connect(_on_curfew)
@@ -129,6 +134,24 @@ func _part(part_name: String, make: Callable) -> void:
 
 func has_power() -> bool:
 	return _witness == null or _witness.visible
+
+
+func _post_minder() -> void:
+	minder = TengokuMinder.on_the_door(self)
+
+
+## Somebody's fired a gun (Gun tells everyone in Gun.HEARS_SHOTS). In here,
+## that's what the minder's for.
+func heard_shot(at: Vector3, shooter: Node3D) -> void:
+	if shooter == null or not shooter.is_in_group(Npc.PLAYER_GROUP) or not is_inside(at):
+		return
+	if is_instance_valid(minder) and not minder.is_fighting():
+		minder.start_fight(shooter)
+
+
+func is_inside(at: Vector3) -> bool:
+	var here := to_local(at)
+	return here.x > LEFT and here.x < RIGHT and here.z > 0.0 and here.z < DEPTH and absf(here.y) < 3.0
 
 
 ## Called by DialogueBox for a choice with "do".
@@ -462,9 +485,9 @@ func _build_island_ends(batch: MeshBatch) -> void:
 # --- Lights --------------------------------------------------------------------------------
 
 func _build_lights() -> void:
-	_witness = _lamp("LeftAisle", Vector3(-1.8, 2.9, 2.6), SODIUM, 3.2, 6.0)
-	PracticalLight.make(_lamp("RightAisle", Vector3(2.0, 2.9, 2.0), SICKLY, 2.4, 5.5), PracticalLight.Kind.FLUORESCENT)
-	_lamp("CounterLight", Vector3(-1.3, 2.35, 6.35), Color(1.0, 0.68, 0.36), 4.0, 4.5)
+	_witness = _lamp("LeftAisle", Vector3(-1.8, 2.9, 2.6), SODIUM, 4.4, 6.5)
+	PracticalLight.make(_lamp("RightAisle", Vector3(2.0, 2.9, 2.2), SICKLY, 3.6, 6.0), PracticalLight.Kind.FLUORESCENT)
+	_lamp("CounterLight", Vector3(-1.3, 2.35, 6.35), Color(1.0, 0.68, 0.36), 5.0, 4.8)
 	_lamp("StepLight", Vector3(-0.2, 2.35, -0.9), Color(1.0, 0.5, 0.22), 2.4, 6.0)
 	_lamp("SignLight", Vector3(0.2, 5.4, -2.6), Color(1.0, 0.3, 0.12), 3.2, 8.0)
 	# The burnt end has a work lamp somebody never came back for.

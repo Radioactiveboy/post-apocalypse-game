@@ -74,6 +74,7 @@ const FANFARE_TIME := 2.4
 const ROUND_TIME := 9.0
 const ROUND_GAP := 0.7
 const GRID := 24.0
+const MARKS := 8
 
 enum Phase { IDLE, SPIN, REACH, RESULT, FANFARE, FEVER, GAP }
 
@@ -84,6 +85,8 @@ class Ball:
 	var rising := true
 	var age := 0.0
 	var slow := 0.0
+	## Where the dial was when it was shot.
+	var power := 0.0
 	## So that a ball rattling on one pin only sounds once.
 	var last_pin := -1
 
@@ -107,6 +110,11 @@ var mill_speed: Array[float] = [0.0, 0.0]
 ## Since the last jackpot.
 var spins := 0
 var jackpots := 0
+
+## Where the dial stood for the last MARKS balls that went in the start
+## pocket, and in the gate: what somebody sat here has learnt of its spring.
+var start_marks: Array[float] = []
+var gate_marks: Array[float] = []
 
 var model := {}
 ## How strong this machine's own spring is: added to the dial.
@@ -197,6 +205,7 @@ func can_shoot() -> bool:
 func shoot(power: float) -> void:
 	_until_shot = LAUNCH_EVERY
 	var ball := Ball.new()
+	ball.power = power
 	var angle := deg_to_rad(MOUTH_ANGLE)
 	ball.pos = CENTRE + Vector2(-cos(angle), -sin(angle)) * (RADIUS - BALL)
 	var speed := lerpf(SHOT.x, SHOT.y, clampf(power + spring, 0.0, 1.08)) + _rng.randfn(0.0, SHOT_SPREAD)
@@ -347,6 +356,7 @@ func _drops_in(ball: Ball) -> bool:
 	var half := lerpf(START_HALF, WINGS_HALF, wings)
 	var lip := lerpf(START.y, START.y - 34.0, wings)
 	if absf(p.x - START.x) < half and p.y > lip and p.y < START.y + 14.0:
+		_mark(start_marks, ball)
 		happened.emit("start", START)
 		paid.emit(int(model["start_pays"]))
 		if holds < HOLDS and not in_fever():
@@ -358,11 +368,18 @@ func _drops_in(ball: Ball) -> bool:
 			paid.emit(int(model["pocket_pays"]))
 			return true
 	if gate_open > 0.5 and GATE.has_point(p + Vector2(0.0, BALL)):
+		_mark(gate_marks, ball)
 		happened.emit("gate", p)
 		paid.emit(int(model["gate_pays"]))
 		in_gate += 1
 		return true
 	return false
+
+
+static func _mark(marks: Array[float], ball: Ball) -> void:
+	marks.append(ball.power)
+	if marks.size() > MARKS:
+		marks.pop_front()
 
 
 # --- The reels --------------------------------------------------------------------------

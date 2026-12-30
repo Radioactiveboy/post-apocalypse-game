@@ -250,7 +250,9 @@ month: right now, the Kronos Kings.
   gloves he doesn't take off, for an owner nobody's met, and tells the fire a
   different way each time he's asked *(placeholder)*. Gambling for Kin is against
   Imperial ordinance, so it pays in prizes; a hand in a hatch round the back
-  buys them, and a fifth of that is the Kings'. **Old Hachi** has No. 8,
+  buys them, and a fifth of that is the Kings'. For it they keep **Bench** on the
+  step, a King with a pipe wrench he calls Refund, who thinks the place burnt
+  down for want of protection *(placeholder)*. **Old Hachi** has No. 8,
   **Teague** pours slab at the foundry and doesn't go home, and **Mr Isobe** of
   Morami's accounts comes down only after curfew *(placeholder)*. No. 4 is out
   of order and always has been.

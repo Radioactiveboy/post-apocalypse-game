@@ -637,7 +637,9 @@ and look it. `Tengoku` keeps the books, which are saved with the run.
   (`PachinkoBoard`); you only have the dial. Around 40 drops balls toward the
   middle pocket, which spins the reels. Three alike opens the big gate on the
   right: turn the dial right up. Hold Space or the mouse button to shoot, A and D
-  or the wheel turn the dial, and C wedges it with a coin.
+  or the wheel turn the dial, and C wedges it with a coin. Arrows on the board
+  show which way to aim, and the card beside it (`PachinkoGuide`) lights the step
+  you're on and nicks the dial where your last balls went in.
 - **Machines:** Thousand Cranes wins often and pays little, Dragon Gate is in
   between, and Raijin hardly ever wins. A machine that has paid you 1500 balls
   shuts until morning.
@@ -647,7 +649,11 @@ and look it. `Tengoku` keeps the books, which are saved with the run.
   hatch behind the shop, on the service corridor (`PrizeHatch`), less a fifth
   for the Kings, or a twentieth if you're a Rep.
 
-What Banri and the regulars say is in `tengoku_lines.gd`. The parlour's Japanese
+- **The minder:** Bench (`TengokuMinder`, a `PodGuard` with a pipe wrench), a
+  Kronos King, stands on the step. He sees off thugs who come near, and comes in
+  after you if you fire a gun inside. Kill him and he stays dead.
+
+What Banri, Bench and the regulars say is in `tengoku_lines.gd`. The parlour's Japanese
 has a font of its own: after writing new characters in `scripts/pachinko/`, run
 `tools/pachinko/font.py`. `tools/pachinko/art.js` paints the machines,
 `weather.py` ages them and `faces.gd` photographs them for the 3D ones.

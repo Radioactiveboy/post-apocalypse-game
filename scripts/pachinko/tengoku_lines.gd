@@ -13,7 +13,7 @@ const REGULARS: Array[Dictionary] = [
 		"face": {"seed": 83, "race": "asian", "age": 0.9},
 		"look": {
 			"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03", "jujube_newsboy_cap"],
-			"hair": Color(1.5, 1.45, 1.4), "top": Color(1.5, 1.2, 0.75), "legs": Color(0.8, 0.76, 0.7), "hat": Color(0.8, 0.68, 0.5),
+			"hair": Color(2.2, 2.4, 2.7), "top": Color(1.0, 0.84, 0.6), "legs": Color(0.8, 0.76, 0.7), "hat": Color(0.42, 0.36, 0.28),
 			"height": 0.91, "build": 0.86,
 		},
 		"voice": {"pitch": 112.0, "vowels": "aoe", "rasp": 0.45, "rate": 0.8, "wobble": 0.5},
@@ -46,6 +46,11 @@ const REGULARS: Array[Dictionary] = [
 	},
 ]
 
+## What the minder says to nobody much (TengokuMinder), and to anyone going by
+## with a heavy tray.
+const MINDER_IDLE: Array[String] = ["In or out. In's better.", "Forty-one lamps. Or forty.", "No thumping the glass.", "Eyes on your own tray.", "Nobody's robbed it yet. That's me, that is."]
+const MINDER_FLUSH: Array[String] = ["Doing well. I'm standing here. Relax.", "That's a lot of balls, that.", "Nobody'll touch you on this step."]
+
 const BARKS := {
 	"pachinko_manager": ["Heaven's open! Heaven never shuts!", "Trays of a hundred! Ten Kin!", "Gently with the glass, please.", "Congratulations, number twelve! Everyone look at number twelve!"],
 }
@@ -72,6 +77,8 @@ const CONVERSATIONS := {
 				{"text": "You said it was the wiring.", "next": "fire_again", "if": "tengoku_fire", "unless": "tengoku_fire_twice"},
 				{"text": "Which was it, wiring or a cat?", "next": "fire_last", "if": "tengoku_fire_twice"},
 				{"text": "Who sent the flowers?", "next": "flowers"},
+				{"text": "Who's the big one on your step?", "next": "minder", "unless": "tengoku_minder_dead"},
+				{"text": "What happened to your doorman?", "next": "minder_dead", "if": "tengoku_minder_dead"},
 				{"text": "What about curfew?", "next": "curfew"},
 				{"text": "What's wrong with No. 4?", "next": "four"},
 				{"text": "Good luck to you.", "next": "bye"},
@@ -113,6 +120,14 @@ const CONVERSATIONS := {
 			"text": "The Kronos Kings, on our opening day. So thoughtful. They send somebody to water them, every seventh day, and he's never once brought any water. He goes away with something, though. It's a sort of tax on the scent.",
 			"choices_from": "menu",
 		},
+		"minder": {
+			"text": "Bench. He comes with the flowers. I didn't order him, one doesn't, he was simply there one morning, like damp. I will say we've had no trouble since. We'd had none before, but he's very proud of it.",
+			"choices_from": "menu",
+		},
+		"minder_dead": {
+			"text": "He's between engagements. I've written to the Kings for another. They'll be upset, and then they'll be more expensive. If you should meet whoever did it, tell them I'm not cross. Tell them I'm itemising.",
+			"choices_from": "menu",
+		},
 		"curfew": {
 			"text": "Curfew says go indoors. You're indoors! Goro shuts his bar, Ozzo shuts his pot, and heaven stays exactly as it is. Come and be loud with us. Only don't stand on the step looking out. It upsets the ones looking in.",
 			"choices_from": "menu",
@@ -124,6 +139,60 @@ const CONVERSATIONS := {
 		"bye": {
 			"text": ["May it fall your way.", "Heaven's always open. Do wipe your feet on the way out.", "Go gently. Come back quickly."],
 		},
+	},
+	"pachinko_minder": {
+		"start": {
+			"text": "Welcome to heaven. No thumping the glass, no magnets, no robbing the old feller. That's the lot. I had it written on my hand.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["You again. Winning?", "Still open. It's always open. I've checked.", "Mind the step. I'm on it."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What are the Kings doing here?", "next": "job"},
+				{"text": "What's the wrench for?", "next": "wrench"},
+				{"text": "Do you ever play?", "next": "play"},
+				{"text": "Do you get much trouble?", "next": "trouble"},
+				{"text": "Where can I sell a plaque?", "next": "hatch"},
+				{"text": "I'm one of yours, you know.", "next": "rep", "if": "kings_rep"},
+				{"text": "Carry on.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Bench. It's what I press. There was a bench at the gym and I pressed that and all, with a man on it.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"job": {
+			"text": "Protection. Banri gives us a bit, and nothing happens to the place. It burnt down before, see. That was before the protection. So it works.",
+			"choices_from": "menu",
+		},
+		"wrench": {
+			"text": "This is Refund. People come out and say they want one. So I show them, and it turns out they don't.",
+			"choices_from": "menu",
+		},
+		"play": {
+			"text": "Not allowed. I had a go on number four, opening day. It took my tray, so I gave it a tap. He says it's an unlucky number. It was unlucky for the machine.",
+			"choices_from": "menu",
+		},
+		"trouble": {
+			"text": "Lads come sniffing when somebody's been singing on the way out. They don't get past me. You come off a big win with somebody behind you, you stand here. I don't charge. Banri does, probably.",
+			"choices_from": "menu",
+		},
+		"hatch": {
+			"text": "I don't know anything about a hatch. It's round the back, down the service corridor, and I don't know anything about it. I've been told to say that.",
+			"set": "tengoku_hatch_told",
+			"choices_from": "menu",
+		},
+		"rep": {
+			"text": "Yeah, they said. You're skinny for it. Hand round the back knows you, it only keeps a twentieth. Eat something.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Good luck. Somebody has to.", "Go on, then.", "Don't sing on the way home."]},
 	},
 	"pachinko_hachi": {
 		"start": {
