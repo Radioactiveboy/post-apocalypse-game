@@ -194,6 +194,9 @@ month: right now, the Kronos Kings.
 - On the west concourse, opposite the memorial, Dagbore has reopened its
   **Employment Centre**: job lines, noticeboards and terminals that sign you
   up. **Corvin Thrale** does the intake at the only window with a clerk.
+  **Orrin Pell**, thirty years a storeman below until his chest gave out,
+  runs the **company outlet** in the stores room out the back, across the
+  service corridor. Better hands get better kit.
   **Warden Harrow**, in iron plate and a horned helmet, minds the door with a
   riot shield and goes for any thug who comes near it.
 - A noodle stall still trades in the atrium, with a few battered tables,
@@ -240,7 +243,22 @@ month: right now, the Kronos Kings.
   machines through three settling tanks, or siphoned off Morami's Dispensary
   Main 2 by way of a stopcock in his back room. An eel called Unagi does the
   second tank *(placeholder)*.
-- On the west side is a branch of **RuneTech**, one of nine hundred
+- On the west side, between Dagbore's Employment Centre and RuneTech, is the
+  **Kawaraban** ("tile print"), a news den in a burnt-out print shop.
+  The old shop printed forms and ration slips until one night it printed
+  something it shouldn't have, and burned; the two might not be connected.
+  **Fude** ("brush") got one machine out of the fire, calls it Granny, and
+  sends the *Daily Tile* out from it every morning to the **news tiles**
+  people carry: handhelds made of old slates, two Kin a day in the slot.
+  Its serial comes under the shutter at night, in pencil, on real paper,
+  always damp, and nobody knows who writes it. Fude won't put out whose main
+  Nigori Mizu is on, nor what really became of Crew 41 *(all placeholder)*.
+- The **Zone I-22 Administration** governs the Zone, in the sense that it says
+  so. Nobody in the Heights has met anyone from it. It has a gold badge with
+  廿二, twenty-two, on it, and a **newsreel** that comes in on every television
+  and can't be taken off, read by **Vesper Kurosawa**. Whatever has happened,
+  everything is in order *(all placeholder)*.
+- Next door to the Kawaraban is a branch of **RuneTech**, one of nine hundred
   *(placeholder)*: a middling corporation that sells protection by the unit.
   Its goods are named after runes because a focus group felt safer. Magnus
   Thole is the Branch Associate, and has been at three others that didn't have

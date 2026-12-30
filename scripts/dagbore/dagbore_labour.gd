@@ -15,6 +15,14 @@ const LEAD := "dagbore_signed"
 ## Set while the line signed on to is the foundry, for conversations to test.
 const FOUNDRY := "dagbore_foundry"
 
+## What finishing a shift does for your standing with them (Relations), and
+## turning up without filling the quota.
+const FACTION := "dagbore_industries"
+const SHIFT_STANDING := 5
+const SHORT_STANDING := 1
+## The company outlet's Traders id: what it'll sell you goes by all this.
+const OUTLET := "dagbore"
+
 ## The lines you can sign on to. "pay" is Kin a shift, "hazard" is out of
 ## five, "vacancies" is where the board's count starts. Only the ones in
 ## OPEN_LINES are taking hands on; the rest are listed as PENDING.
@@ -209,3 +217,56 @@ static func judge(answers: Array[String]) -> String:
 		if answers.count(id) > answers.count(best):
 			best = id
 	return best
+
+
+# --- What they think of your work ------------------------------------------
+
+## Shifts paid for on "shaft" or "foundry", or on both.
+static func shifts_worked(on := "") -> int:
+	if on == "":
+		return shifts_worked("shaft") + shifts_worked("foundry")
+	return int(DialogueState.flags.get(on + "_shifts", 0))
+
+
+## Puts a paid shift on the player's record and moves their standing. Returns
+## what to tell them about it, to go after what they were paid.
+static func credit_shift(player: Node, on: String, points: int) -> String:
+	var relations := player.get("relations") as Relations
+	var before := Traders.unlocked(OUTLET, relations)
+	var tier: String = relations.tier(FACTION)["name"]
+	var standing := relations.standing(FACTION)
+	DialogueState.flags[on + "_shifts"] = shifts_worked(on) + 1
+	DialogueState.flags["dagbore_credited"] = int(DialogueState.flags.get("dagbore_credited", 0)) + 1
+	relations.change(FACTION, points)
+	return _news(relations, before, tier, standing)
+
+
+## Shifts done before Dagbore kept count (older saves) count too. "" if
+## there's nothing owing.
+static func credit_past(player: Node) -> String:
+	var owing := shifts_worked() - int(DialogueState.flags.get("dagbore_credited", 0))
+	if owing <= 0:
+		return ""
+	var relations := player.get("relations") as Relations
+	var tier: String = relations.tier(FACTION)["name"]
+	var standing := relations.standing(FACTION)
+	DialogueState.flags["dagbore_credited"] = shifts_worked()
+	relations.change(FACTION, owing * SHIFT_STANDING)
+	return "Dagbore have caught up with your record" + _news(relations, Traders.unlocked(OUTLET, relations), tier, standing)
+
+
+static func _news(relations: Relations, before: Array[String], tier: String, standing: int) -> String:
+	var text := ""
+	var moved := relations.standing(FACTION) - standing
+	if moved != 0:
+		text = ". Dagbore standing %+d" % moved
+	var now: String = relations.tier(FACTION)["name"]
+	if now != tier:
+		text += ": you're %s" % now
+	var fresh: PackedStringArray = []
+	for id in Traders.unlocked(OUTLET, relations):
+		if id not in before:
+			fresh.append(Items.display_name(id).to_lower())
+	if not fresh.is_empty():
+		text += "\nThe company outlet will sell you more now: " + ", ".join(fresh)
+	return text

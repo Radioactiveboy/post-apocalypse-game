@@ -2,9 +2,10 @@ class_name DialogueLibrary
 extends RefCounted
 ## Every conversation in the game, by id (the Baseline Boozer's are in
 ## BoozerLines, Jiro Arata's in ArataLines, Fuku-Man's in FukuLines, the
-## squatters' in DenLines, Nigori Mizu's in WaterLines, the sewers' in
+## squatters' in DenLines, Nigori Mizu's in WaterLines, the Kawaraban's in
+## NewsLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
+## RuneLines, Dagbore's outlet's in OutletLines, Floor 2's in FloorTwoLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1542,11 +1543,13 @@ const BARKS := {
 	"pawnbroker": ["Hands where I can see them.", "We buy anything. Almost.", "Don't tap the glass."],
 	"electrician": ["Cells! Fuses! Dead radios raised!", "Don't touch the mat.", "It isn't broken. It's resting."],
 	"water_seller": ["Water! Wet water! One Kin!", "Cloudy, siphoned, boiled!", "It was good enough for the last person!"],
+	"news_seller": ["Daily Tile! Straight to your hand!", "News! It glows!", "Two Kin a day! Cheaper than finding out!", "Extra! Extra! Well, there isn't, but look at it!"],
 	"rune_clerk": ["Adequate protection! Affordable price!", "No shooting in store, please.", "Ask me about helmets."],
 	"rune_guard": ["Mind the scanner.", "In or out.", "No incidents. Yet."],
 	"bun_seller": ["Hot buns! Lucky buns!", "Fresh out of the steamer!", "You! Yes, you! You look hungry!"],
 	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
 	"job_clerk": ["Window two is open.", "New hands this way.", "There is a place for you."],
+	"outlet_clerk": ["Tools, kit, clothing.", "Better hands get better kit.", "That one's foremen only."],
 	"job_docked": ["One shift. That's all I want back.", "That blind's painted on, I swear."],
 	"job_hurt": ["Four-one-one-eight. Any minute.", "The crate shifted."],
 	"job_hopeful": ["Is it moving? I think it's moving.", "Did they call a Wick?"],
@@ -1556,7 +1559,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}
