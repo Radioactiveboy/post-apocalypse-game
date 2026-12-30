@@ -124,6 +124,14 @@ func _check_life() -> void:
 	_check(passed.size() >= 4 and most >= 3, "people pass through")
 	_check(glances > 10, "people look round at each other")
 	_check(stuck.is_empty(), "nobody gets stuck %s" % stuck)
+	# They choose by chance, so two minutes can go by without a chat.
+	for second in int(WATCH * 4.0):
+		if tasks.has("sit") and tasks.has("lean") and tasks.has("chat"):
+			break
+		await _pause(1.0)
+		for routine in _town.routines():
+			if routine.task_name() != "":
+				tasks.get_or_add(routine.task_name(), {})[routine.npc.name] = true
 	for task: String in ["sit", "lean", "chat"]:
 		_check(tasks.has(task), "somebody goes to \"%s\"" % task)
 	_check(worst < 0.1, "they sit and lean where they should (%.2f m off at worst)" % worst)
@@ -200,7 +208,7 @@ func _check_called() -> void:
 	if sat == null:
 		return
 	sat.attend(Vector3(3.0, 0.0, 13.0), Vector3(0.0, 1.0, 13.0))
-	for i in 40:
+	for i in 75:  # The farthest bench is a 48 second walk.
 		await _pause(1.0)
 		if sat.has_joined():
 			break
