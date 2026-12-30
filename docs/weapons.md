@@ -7,6 +7,13 @@ Melee first, then [guns](#guns).
 Seven weapons (RuneTech's baton uses the lead pipe's moves), each a held item (`equip: "weapon"` in `scripts/survival/items.gd`)
 with its own model, icon, two attack animations and fighting numbers.
 
+Dagbore's company outlet sells three more, modelled in
+`tools/weapons/dagbore.py` and baked by `export_dagbore.py` to
+`assets/weapons/dagbore.glb`: a pry bar (the lead pipe's moves), a miner's pick
+and a tempered pick (the bat's). The tempered pick is the plain one in another
+colour, and the warden's breastplate is RuneTech's plate vest in another:
+`Weapons.RETINTED`.
+
 ## In the game
 
 - `scripts/combat/weapons.gd` (`Weapons`): per weapon, its moves in combo order

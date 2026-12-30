@@ -119,16 +119,16 @@ static func build_visual(item_id: String) -> Node3D:
 			material.metallic = 0.7
 			material.roughness = 0.55
 			mesh = shell
-		"hobnail_boots":
+		"hobnail_boots", "pit_boots":
 			var boot := BoxMesh.new()
 			boot.size = Vector3(0.14, 0.2, 0.32)
 			material.metallic = 0.0
 			material.roughness = 0.85
 			mesh = boot
-		"stained_sweater", "patched_trousers", "kings_rag", "knuckle_wraps", "quilted_jacket", "work_gloves", "plated_trousers":
+		"stained_sweater", "patched_trousers", "kings_rag", "knuckle_wraps", "quilted_jacket", "work_gloves", "plated_trousers", "dagbore_jacket", "foreman_coat", "dagbore_trousers", "foundry_gauntlets":
 			# Folded cloth: a soft, flat bundle.
 			var cloth := BoxMesh.new()
-			cloth.size = Vector3(0.36, 0.07, 0.28) if item_id not in ["kings_rag", "knuckle_wraps", "work_gloves"] else Vector3(0.26, 0.04, 0.18)
+			cloth.size = Vector3(0.36, 0.07, 0.28) if item_id not in ["kings_rag", "knuckle_wraps", "work_gloves", "foundry_gauntlets"] else Vector3(0.26, 0.04, 0.18)
 			material.roughness = 1.0
 			material.metallic = 0.0
 			mesh = cloth
