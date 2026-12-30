@@ -12,7 +12,8 @@ extends RefCounted
 ## second), hurt (scale on damage taken), wind (scale on stamina recovery)},
 ## see SurvivalStats.add_boost(), which also has "overdose" and "after".
 ## "protect" is the share of each kind of damage it takes off when worn, and
-## "bulk" how much more stamina running in it takes: see Armour.
+## "bulk" how much more stamina running in it takes: see Armour. "covers" lists the parts of the body
+## it does that for, if not just the usual ones for where it's worn.
 ## "narcotic" keeps respectable shops from buying it (Traders). "effect" says what that does in a tooltip.
 ## "foul" is the chance, 0 to 1, that it turns your stomach
 ## (SurvivalStats.upset_stomach()).
@@ -20,8 +21,12 @@ extends RefCounted
 ## "tool" marks something that's used without being used up, and "fits"
 ## something that goes into another item (its id); Player.use_slot() handles
 ## both. "opens" marks something with something else inside
-## (AtriumEvents.open_package). "box" is how many come in a box, for things
+## (AtriumEvents.open_package), and "read" something to read (NewsReader),
+## which isn't used up either. "box" is how many come in a box, for things
 ## traders only sell by the box: about a magazine's worth of ammunition.
+
+## What a top with arms in it covers (HitZones).
+const SLEEVED: Array[String] = [HitZones.CHEST, HitZones.BELLY, HitZones.BACK, HitZones.KIDNEYS, HitZones.SHOULDER, HitZones.ARM]
 
 const DEFS := {
 	"canned_food": {"name": "Canned beans", "eat": 35.0, "color": Color(0.7, 0.55, 0.3), "key": "1", "weight": 0.4, "value": 4, "stack": 10, "short": "Can"},
@@ -35,17 +40,17 @@ const DEFS := {
 	"lockpick": {"name": "Lockpick", "color": Color(0.7, 0.72, 0.76), "weight": 0.02, "value": 3, "stack": 20, "short": "Pick", "description": "A bent sliver of spring steel. Snaps if you force it."},
 	# What thugs and Kings wear, and what you can strip off them.
 	"kings_rag": {"name": "Blood-red rag", "color": Color(0.45, 0.08, 0.07), "weight": 0.1, "value": 2, "stack": 1, "equip": "face", "short": "Rag", "description": "Blood-red cloth tied over the mouth. Half the bruisers in the Heights wear one. Smells of him."},
-	"stained_sweater": {"name": "Stained knit sweater", "color": Color(0.42, 0.24, 0.2), "weight": 0.9, "value": 3, "stack": 1, "equip": "torso", "protect": {"blunt": 0.04, "blade": 0.03, "bite": 0.03}, "short": "Knit", "description": "Moth-eaten wool, stiff with old blood. Not all of it his."},
-	"knuckle_wraps": {"name": "Knuckle wraps", "color": Color(0.38, 0.33, 0.3), "weight": 0.2, "value": 2, "stack": 1, "equip": "hands", "protect": {"blunt": 0.02, "bite": 0.02}, "short": "Wraps", "description": "Grimy wraps, split across the knuckles from use."},
-	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "value": 3, "stack": 1, "equip": "legs", "protect": {"blunt": 0.03, "blade": 0.02, "bite": 0.08}, "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
-	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "value": 6, "stack": 1, "equip": "back", "protect": {"blunt": 0.07, "blade": 0.1, "bullet": 0.04}, "bulk": 0.04, "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
-	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "value": 6, "stack": 1, "equip": "feet", "protect": {"blunt": 0.03, "blade": 0.02, "bite": 0.18}, "bulk": 0.02, "short": "Boots", "description": "Heavy, studded, still warm inside."},
+	"stained_sweater": {"name": "Stained knit sweater", "color": Color(0.42, 0.24, 0.2), "weight": 0.9, "value": 3, "stack": 1, "equip": "torso", "protect": {"blunt": 0.06, "blade": 0.05, "bite": 0.08}, "covers": SLEEVED, "short": "Knit", "description": "Moth-eaten wool, stiff with old blood. Not all of it his."},
+	"knuckle_wraps": {"name": "Knuckle wraps", "color": Color(0.38, 0.33, 0.3), "weight": 0.2, "value": 2, "stack": 1, "equip": "hands", "protect": {"blunt": 0.15, "bite": 0.1}, "short": "Wraps", "description": "Grimy wraps, split across the knuckles from use."},
+	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "value": 3, "stack": 1, "equip": "legs", "protect": {"blunt": 0.06, "blade": 0.05, "bite": 0.15}, "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
+	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "value": 6, "stack": 1, "equip": "back", "protect": {"blunt": 0.35, "blade": 0.45, "bite": 0.4, "bullet": 0.2}, "bulk": 0.04, "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
+	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "value": 6, "stack": 1, "equip": "feet", "protect": {"blunt": 0.3, "blade": 0.25, "bite": 0.5, "bullet": 0.05}, "bulk": 0.02, "short": "Boots", "description": "Heavy, studded, still warm inside."},
 	# Work clothes that happen to stop things: off Grue's shelf, or off
 	# somebody's back.
-	"miners_helmet": {"name": "Miner's helmet", "color": Color(0.72, 0.47, 0.1), "weight": 0.9, "value": 20, "stack": 1, "equip": "head", "protect": {"blunt": 0.12, "blade": 0.08, "bullet": 0.03}, "bulk": 0.02, "short": "Helmet", "description": "A Dagbore pit helmet in chipped yellow, a dent in the crown the shape of a good day. The lamp's been sold. The dent came free."},
-	"quilted_jacket": {"name": "Quilted jacket", "color": Color(0.26, 0.31, 0.22), "weight": 1.8, "value": 22, "stack": 1, "equip": "torso", "protect": {"blunt": 0.12, "blade": 0.08, "bite": 0.08, "bullet": 0.02}, "bulk": 0.03, "short": "Quilt", "description": "Militia winter issue, stuffed with shredded blanket and stitched in fat squares. A fist gets lost in it on the way in."},
-	"work_gloves": {"name": "Rigger's gloves", "color": Color(0.5, 0.34, 0.16), "weight": 0.3, "value": 9, "stack": 1, "equip": "hands", "protect": {"blunt": 0.03, "blade": 0.05, "bite": 0.06}, "short": "Gloves", "description": "Thick hide gloves with a double palm, stiff with somebody else's work. You can catch a cable in these. Or a wrist."},
-	"plated_trousers": {"name": "Plated trousers", "color": Color(0.3, 0.27, 0.22), "weight": 2.2, "value": 18, "stack": 1, "equip": "legs", "protect": {"blunt": 0.06, "blade": 0.07, "bite": 0.25, "bullet": 0.02}, "bulk": 0.04, "short": "Plated", "description": "Canvas trousers with a strip of ducting strapped down each shin. You clank. The rats hate them."},
+	"miners_helmet": {"name": "Miner's helmet", "color": Color(0.72, 0.47, 0.1), "weight": 0.9, "value": 20, "stack": 1, "equip": "head", "protect": {"blunt": 0.4, "blade": 0.35, "bite": 0.4, "bullet": 0.1}, "bulk": 0.02, "short": "Helmet", "description": "A Dagbore pit helmet in chipped yellow, a dent in the crown the shape of a good day. The lamp's been sold. The dent came free."},
+	"quilted_jacket": {"name": "Quilted jacket", "color": Color(0.26, 0.31, 0.22), "weight": 1.8, "value": 22, "stack": 1, "equip": "torso", "protect": {"blunt": 0.22, "blade": 0.15, "bite": 0.2, "bullet": 0.04}, "covers": SLEEVED, "bulk": 0.03, "short": "Quilt", "description": "Militia winter issue, stuffed with shredded blanket and stitched in fat squares. A fist gets lost in it on the way in."},
+	"work_gloves": {"name": "Rigger's gloves", "color": Color(0.5, 0.34, 0.16), "weight": 0.3, "value": 9, "stack": 1, "equip": "hands", "protect": {"blunt": 0.2, "blade": 0.3, "bite": 0.4}, "short": "Gloves", "description": "Thick hide gloves with a double palm, stiff with somebody else's work. You can catch a cable in these. Or a wrist."},
+	"plated_trousers": {"name": "Plated trousers", "color": Color(0.3, 0.27, 0.22), "weight": 2.2, "value": 18, "stack": 1, "equip": "legs", "protect": {"blunt": 0.25, "blade": 0.3, "bite": 0.5, "bullet": 0.1}, "bulk": 0.04, "short": "Plated", "description": "Canvas trousers with a strip of ducting strapped down each shin. You clank. The rats hate them."},
 	# Sold by Ozzo, the vendor machine in the Pawn Brokers, and the broker.
 	"noodle_bowl": {"name": "Synth noodles", "eat": 45.0, "color": Color(0.85, 0.7, 0.45), "weight": 0.5, "value": 3, "stack": 4, "short": "Noodle", "description": "Ozzo's finest: grey noodles in a tin bowl of broth nobody asks about."},
 	"ration_bar": {"name": "Ration bar", "eat": 20.0, "color": Color(0.6, 0.55, 0.35), "weight": 0.15, "value": 2, "stack": 10, "short": "Bar", "description": "Compressed synth-starch in a foil wrap. Tastes of the wrapper."},
@@ -63,6 +68,9 @@ const DEFS := {
 	"recycled_water": {"name": "Cloudy water", "drink": 30.0, "foul": 0.25, "color": Color(0.42, 0.4, 0.2), "weight": 0.5, "value": 1, "stack": 5, "short": "Cloudy", "description": "Recycled water in a bottle that's been several other bottles. Things turn over in it, slowly. The label says 再生, reborn, which is one word for it."},
 	"siphoned_water": {"name": "Siphoned water", "drink": 40.0, "foul": 0.08, "color": Color(0.4, 0.62, 0.6), "weight": 0.5, "value": 2, "stack": 5, "short": "Siphon", "description": "Drawn off somebody else's main through a rubber hose, and it tastes of both. Nearly clear, if you're quick."},
 	"water_jug": {"name": "Big water jug", "drink": 100.0, "foul": 0.08, "color": Color(0.3, 0.5, 0.6), "weight": 4.0, "value": 4, "stack": 2, "short": "Jug", "description": "Four litres off the siphon in a blue plastic jug with a rope handle. Drink it all at once or don't start."},
+	# From the Kawaraban (NewsShop): the news comes to it every morning, and
+	# using it opens it (NewsReader).
+	"news_tile": {"name": "News tile", "read": true, "color": Color(0.25, 0.88, 0.82), "weight": 0.3, "value": 12, "stack": 1, "short": "Tile", "description": "A scorched handheld slab with a grip like a roof tile, a cracked bright screen and a slot in the side for Kin. The Daily Tile lands on it every morning. 瓦版, says the grip: tile print. Use it to read it."},
 	"bandage_roll": {"name": "Bandage roll", "heal": 15.0, "color": Color(0.85, 0.82, 0.72), "weight": 0.1, "value": 5, "stack": 5, "short": "Band", "description": "A roll of grey gauze, sealed in waxed paper. Probably clean."},
 	"wrist_chrono": {"name": "Wrist chrono", "color": Color(0.75, 0.62, 0.35), "weight": 0.1, "value": 28, "stack": 1, "short": "Chrono", "description": "A wind-up chrono on a cracked leather strap, brass gone green at the edges. Still keeps shift time."},
 	"data_slate": {"name": "Cracked data-slate", "color": Color(0.3, 0.45, 0.4), "weight": 0.6, "value": 12, "stack": 1, "short": "Slate", "description": "A hand-held slate with a spidered screen. It still boots, to a lock screen in someone else's name."},
@@ -117,9 +125,9 @@ const DEFS := {
 	"pistol_rounds": {"name": "9 mm rounds", "color": Color(0.72, 0.5, 0.25), "weight": 0.012, "value": 1, "stack": 60, "box": 10, "short": "9 mm", "description": "Copper noses in brass jackets, loose out of the box. MOST OF THEM GO OFF, says the lid, and it's hard to argue."},
 	"shotgun_shells": {"name": "Shotgun shells", "color": Color(0.7, 0.12, 0.08), "weight": 0.045, "value": 2, "stack": 25, "box": 5, "short": "Shells", "description": "Red card, brass ends, twelve bore. The safety advice is five words long and four of them are POINT AWAY FROM FACE."},
 	"rune_baton": {"name": "Telescopic baton", "color": Color(0.45, 0.47, 0.5), "weight": 0.6, "value": 18, "stack": 1, "equip": "weapon", "short": "Baton", "description": "Three lengths of steel tube that live inside a rubber handle until you flick your wrist. The noise does half the work."},
-	"padded_vest": {"name": "Padded vest", "color": Color(0.3, 0.33, 0.35), "weight": 2.2, "value": 35, "stack": 1, "equip": "torso", "protect": {"blunt": 0.15, "blade": 0.15, "bite": 0.1, "bullet": 0.2}, "short": "Vest", "description": "Quilted panels over something the label calls ballistic-adjacent fibre. Takes the sting out of most things and the edge off the rest."},
-	"plate_vest": {"name": "Plate vest", "color": Color(0.36, 0.4, 0.42), "weight": 7.5, "value": 95, "stack": 1, "equip": "torso", "protect": {"blunt": 0.2, "blade": 0.35, "bite": 0.15, "bullet": 0.45}, "bulk": 0.15, "short": "Plate", "description": "Two pressed plates in a webbing carrier, front and back. Whoever had the sample on the counter was shot twice in it, and only complained about the second."},
-	"ballistic_helmet": {"name": "Ballistic helmet", "color": Color(0.36, 0.4, 0.42), "weight": 1.5, "value": 45, "stack": 1, "equip": "head", "protect": {"blunt": 0.15, "blade": 0.12, "bullet": 0.2}, "bulk": 0.03, "short": "Helmet", "description": "A pot of pressed laminate with a green stripe down the middle. Rated for one good knock. It doesn't say whose."},
+	"padded_vest": {"name": "Padded vest", "color": Color(0.3, 0.33, 0.35), "weight": 2.2, "value": 35, "stack": 1, "equip": "torso", "protect": {"blunt": 0.2, "blade": 0.25, "bite": 0.25, "bullet": 0.35}, "short": "Vest", "description": "Quilted panels over something the label calls ballistic-adjacent fibre. Takes the sting out of most things and the edge off the rest."},
+	"plate_vest": {"name": "Plate vest", "color": Color(0.36, 0.4, 0.42), "weight": 7.5, "value": 95, "stack": 1, "equip": "torso", "protect": {"blunt": 0.35, "blade": 0.55, "bite": 0.5, "bullet": 0.65}, "bulk": 0.15, "short": "Plate", "description": "Two pressed plates in a webbing carrier, front and back. Whoever had the sample on the counter was shot twice in it, and only complained about the second."},
+	"ballistic_helmet": {"name": "Ballistic helmet", "color": Color(0.36, 0.4, 0.42), "weight": 1.5, "value": 45, "stack": 1, "equip": "head", "protect": {"blunt": 0.4, "blade": 0.45, "bite": 0.45, "bullet": 0.5}, "bulk": 0.03, "short": "Helmet", "description": "A pot of pressed laminate with a green stripe down the middle. Rated for one good knock. It doesn't say whose."},
 }
 
 ## The order items show in the HUD and the action that uses each.
@@ -136,7 +144,7 @@ static func display_name(id: String) -> String:
 
 static func is_usable(id: String) -> bool:
 	var def: Dictionary = DEFS.get(id, {})
-	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim") or def.has("tool") or def.has("fits") or def.has("boost") or def.has("opens")
+	return def.has("eat") or def.has("drink") or def.has("heal") or def.has("stim") or def.has("tool") or def.has("fits") or def.has("boost") or def.has("opens") or def.has("read")
 
 
 static func weight(id: String) -> float:
@@ -201,7 +209,8 @@ static func describe(id: String) -> String:
 	elif def.has("equip"):
 		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
 	if Armour.describe(id) != "":
-		lines.append("Protects: %s" % Armour.describe(id))
+		lines.append("%s protection for the %s" % [Armour.grade(id), Armour.describe_cover(id)])
+		lines.append("Stops: %s" % Armour.describe(id))
 	if Armour.bulk_of_item(id) > 0.0:
 		lines.append("Heavy: sprinting and jumping cost %d%% more stamina" % roundi(Armour.bulk_of_item(id) * 100.0))
 	if value(id) > 0:

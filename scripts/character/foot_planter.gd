@@ -28,6 +28,18 @@ const PLANT_SPEED := 0.9
 const PLANT_REACH := 0.16
 ## How quickly a foot that's let go of catches up with the animation (per second).
 const PLANT_RELEASE := 11.0
+## While `stepping`, a foot that goes over the ground faster than this (m/s) is
+## picked up: this much (m) for each m/s more, at most so far, this quickly
+## (per second).
+const LIFT_FROM := 0.7
+const LIFT := 0.045
+const LIFT_MOST := 0.09
+const LIFT_FOLLOW := 60.0
+## restep(): how long a foot takes to get there (s), how high it goes on the
+## way (m), and what's near enough to leave where it is (m).
+const STEP_TIME := 0.27
+const STEP_HEIGHT := 0.085
+const STEP_FROM := 0.02
 ## Where the knees are told to point: this far ahead of the knee (m).
 const POLE_AHEAD := 0.6
 
@@ -38,6 +50,8 @@ var body: CollisionObject3D
 var collision_mask := 1
 ## 0..1: how much the feet follow the ground (0 in the air).
 var weight := 1.0
+## Being sent staggering: no foot is dragged over the ground.
+var stepping := false
 
 var _pelvis := -1
 var _feet: Array[int] = []
@@ -56,6 +70,29 @@ var _planted: Array[bool] = [false, false]
 ## each foot is being kept (level, in the world).
 var _spots: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _slips: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _lifts: Array[float] = [0.0, 0.0]
+## Feet on their way from where they stood to where the animation wants them:
+## where that was, and how long since each set off (s; less than nothing while
+## it waits its turn, INF when it's there).
+var _stood: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _since: Array[float] = [INF, INF]
+
+
+## The animation's about to have the feet somewhere else: they step there from
+## where they are, one after the other, rather than sliding.
+func restep() -> void:
+	if _foot_world[0] == Vector3.INF or not active:
+		return
+	for i in 2:
+		_stood[i] = _foot_world[i] + _slips[i]
+		_planted[i] = false
+	# The one that's further from under the hips goes first.
+	var skeleton := get_skeleton()
+	var hips := skeleton.global_transform * skeleton.get_bone_global_pose(_pelvis).origin
+	var flat := Vector3(1.0, 0.0, 1.0)
+	var first := 0 if ((_stood[0] - hips) * flat).length() > ((_stood[1] - hips) * flat).length() else 1
+	_since[first] = 0.0
+	_since[1 - first] = -STEP_TIME * 0.85
 
 
 ## Bone names are the MPFB game_engine rig's. Returns false if the skeleton
@@ -128,12 +165,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _balls.size() == 2:
 		for i in 2:
 			_hold(i, to_world * skeleton.get_bone_global_pose(_balls[i]).origin, floor_y, delta)
+	for i in 2:
+		if _since[i] != INF:
+			_step(i, animated[i], delta)
 
 	var forward := -character.global_basis.z
 	for i in 2:
 		var knee := to_world * skeleton.get_bone_global_pose(_knees[i]).origin
 		_poles[i].global_position = knee + forward * POLE_AHEAD + Vector3(0.0, _drop, 0.0)
-		_targets[i].global_position = animated[i] + Vector3(0.0, _offsets[i], 0.0) + _slips[i]
+		_targets[i].global_position = animated[i] + Vector3(0.0, _offsets[i] + _lifts[i], 0.0) + _slips[i]
 
 	if absf(_drop) > 0.0005:
 		# Lower the hips in world space, expressed in the pelvis' parent space.
@@ -155,6 +195,8 @@ func _hold(i: int, ball: Vector3, floor_y: float, delta: float) -> void:
 	var speed := ((ball - was) * flat).length() / delta
 	var size := character.global_basis.get_scale().y
 	var low := ball.y - floor_y < (_ball_rest[i] + PLANT_HEIGHT) * size
+	var lift := clampf((speed - LIFT_FROM) * LIFT, 0.0, LIFT_MOST) * size if stepping and low and not _planted[i] and speed < 20.0 else 0.0
+	_lifts[i] = lerpf(_lifts[i], lift, 1.0 - exp(-LIFT_FOLLOW * delta))
 	if weight < 0.99 or speed > 20.0:  # In the air, or put somewhere else.
 		_planted[i] = false
 	elif _planted[i]:
@@ -167,3 +209,16 @@ func _hold(i: int, ball: Vector3, floor_y: float, delta: float) -> void:
 		_slips[i] = (_spots[i] - ball) * flat
 	else:
 		_slips[i] *= exp(-PLANT_RELEASE * delta)
+
+
+## Takes foot `i` on from where it stood towards where the animation has it now.
+func _step(i: int, animated: Vector3, delta: float) -> void:
+	_since[i] += delta
+	var part := clampf(_since[i] / STEP_TIME, 0.0, 1.0)
+	var left := (_stood[i] - animated) * Vector3(1.0, 0.0, 1.0)
+	_planted[i] = false
+	_slips[i] = left * (1.0 - smoothstep(0.0, 1.0, part))
+	var size := character.global_basis.get_scale().y
+	_lifts[i] = sin(part * PI) * STEP_HEIGHT * size * smoothstep(STEP_FROM, 0.14, left.length())
+	if part >= 1.0 or left.length() > 1.2 * size:
+		_since[i] = INF

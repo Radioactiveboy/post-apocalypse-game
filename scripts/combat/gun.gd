@@ -240,6 +240,7 @@ func _fire() -> void:
 	# Added up, so a cloud of shot is one blow to each of whoever it hits.
 	var hurt := {}  # Node3D -> damage
 	var landed_at := {}  # Node3D -> where the first of it went in
+	var zones := {}  # Node3D -> {the part of them (HitZones): damage}
 	for pellet in int(_def["pellets"]):
 		var line := _sight(spread())
 		var hit := _trace(line[0], line[1])
@@ -252,12 +253,14 @@ func _fire() -> void:
 		if pellet < 4:
 			_fx.impact(to, hit["normal"], not person)
 		if target and target.has_method("take_hit"):
-			var on_head := person and to.y - target.global_position.y > Guns.HEAD_HEIGHT
+			var into := HitZones.along(target, line[0], line[1])
 			if not landed_at.has(target):
-				landed_at[target] = to
-			hurt[target] = float(hurt.get(target, 0.0)) + float(_def["damage"]) * (Guns.HEAD_DAMAGE if on_head else 1.0)
+				landed_at[target] = into["at"] if into["zone"] != "" else to
+				zones[target] = {}
+			hurt[target] = float(hurt.get(target, 0.0)) + float(_def["damage"])
+			zones[target][into["zone"]] = float(zones[target].get(into["zone"], 0.0)) + float(_def["damage"])
 	for target: Node3D in hurt:
-		Wounds.strike(target, hurt[target], _player, ahead[1], "shot" if int(_def["pellets"]) > 1 else "bullet", landed_at[target])
+		Wounds.strike(target, hurt[target], _player, ahead[1], "shot" if int(_def["pellets"]) > 1 else "bullet", landed_at[target], zones[target])
 		landed.emit(target, hurt[target])
 	_bloom = minf(_bloom + float(_def["bloom"]), BLOOM_MAX)
 	kicked.emit(deg_to_rad(float(_def["kick"])) * randf_range(0.8, 1.1), deg_to_rad(float(_def["kick"])) * randf_range(-0.35, 0.35))
