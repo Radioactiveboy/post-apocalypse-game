@@ -318,6 +318,11 @@ func is_free() -> bool:
 		and _errand == -1 and _pod == null and _reacting <= 0.0 and town != null and not town.is_out_late(self) and not in_shop()
 
 
+## What they're at (a Townsfolk spot's "task"), or "" for nothing in particular.
+func task_name() -> String:
+	return str(_spot.get_meta("task", "")) if _state == "task" and _spot else ""
+
+
 ## Drops what they're doing and goes to stand at `spot`, looking at `look`,
 ## till dismiss().
 func attend(spot: Vector3, look: Vector3, run := false) -> void:

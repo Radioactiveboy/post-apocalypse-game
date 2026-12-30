@@ -9,8 +9,12 @@ extends PodGuard
 ## Let a gun off in there (TengokuParlour.heard_shot()) and he comes in after
 ## you. Go by him with a good few balls and he'll mention it.
 ##
-## His lines are "pachinko_minder" in TengokuLines. Killed, he stays dead
-## (Thug.save_state()), and DEAD_FLAG has Banri asking for another.
+## Shim relieves him in the small hours (RELIEF, GuardRota), and what's said of
+## Bench above goes for Shim too, but for the wrench.
+##
+## Their lines are "pachinko_minder" and "pachinko_minder_relief" in
+## TengokuLines. Killed, he stays dead
+## (Thug.save_state()), and if it was Bench DEAD_FLAG has Banri asking for another.
 
 const POST := Vector3(-0.42, 0.0, -0.98)
 const FACING := Vector3(-0.25, 0.0, -1.0)
@@ -19,6 +23,26 @@ const REMARK_RANGE := 4.0
 const REMARK_GAP := Vector2(25.0, 50.0)
 ## Balls in hand that he'd call doing well.
 const FLUSH := 250
+## When Bench starts, and when Shim does.
+const HOURS: Array[float] = [14.0, 2.0]
+## What's different about Shim.
+const RELIEF := {
+	"display_name": "Shim", "npc_id": "shim", "dialogue_id": "pachinko_minder_relief",
+	"examine": "A long King, folded slightly to fit under the canopy. The steel helmet's been polished and nothing else has. There's a length of lead pipe down one leg, and a pachinko ball going back and forth across his knuckles. When it drops he looks at you as if you did it.",
+	"voice": {"pitch": 108.0, "vowels": "iea", "rasp": 0.3, "rate": 0.95}, "voice_pitch": 0.82,
+	"weapon": "lead_pipe",
+	"loot": {"imperial_kin": 11, "kronos": 1, "lead_pipe": 1},
+	"body_description": "Shim, the Kronos King who minded Tengoku in the small hours. There's a steel ball by his hand. It's stopped rolling.",
+	"idle_lines": TengokuLines.RELIEF_IDLE, "flush_lines": TengokuLines.RELIEF_FLUSH,
+	"ambush_lines": ["Bad luck.", "That's your last ball.", "You had to, didn't you."],
+	"taunt_lines": ["Odds aren't good.", "I had a feeling about you.", "Seven years, this is."],
+	"haymaker_lines": ["ALL IN!", "THREE SEVENS!"],
+	"win_lines": ["Called it.", "Should've stayed in bed."],
+	"give_up_lines": ["Quit while you're behind.", "Good. Go. Don't look back, it's unlucky."],
+}
+
+var idle_lines: Array[String] = TengokuLines.MINDER_IDLE.duplicate()
+var flush_lines: Array[String] = TengokuLines.MINDER_FLUSH.duplicate()
 
 var _remark_in := 3.0
 
@@ -48,38 +72,38 @@ func _init() -> void:
 	give_up_lines = ["And stay unlucky!", "Run along. We're open all night."]
 	ruffian_lines = ["Not on this step.", "They're PLAYING in there!", "This is a Kings' house, lads.", "Oi! Hands off the punters!"]
 	clip_lines = ["Oi! Him!", "Same side, same side!", "I'll let you have that one."]
+	rest_dialogue = "pachinko_minder_resting"
+	rest_examine = "%s, off shift, with his helmet in his lap. One foot's still tapping to a tune that's two floors down."
+	rest_lines = ["I can still hear it. The music.", "Quiet up here. Don't like it.", "Somebody won. I felt it in the floor."]
 
 
-## Puts him on the step. Returns null outside a Megablock (a preview).
-static func on_the_door(parlour: TengokuParlour) -> TengokuMinder:
-	var level := parlour.get_parent()
-	while level and not level is Megablock:
-		level = level.get_parent()
-	if level == null:
-		return null
-	var minder := TengokuMinder.new()
-	minder.name = "TengokuMinder"
-	minder.home = parlour.to_global(POST)
-	minder.lurk_facing = (parlour.global_basis * FACING).normalized()
-	minder.position = minder.home
-	minder.add_to_group(GameMusic.ENEMY_GROUP)
-	level.add_child(minder)
-	var player := parlour.get_tree().get_first_node_in_group("player") as Node3D
-	if player:
-		minder.bind(player, player.get("stats"))
-	return minder
+## The rota for the step, Bench and then Shim. Null outside a Megablock (a
+## preview). Add it to the tree once it's been listened to.
+static func on_the_door(parlour: TengokuParlour) -> GuardRota:
+	var bench := TengokuMinder.new()
+	bench.name = "TengokuMinder"
+	var shim := TengokuMinder.new()
+	shim.name = "TengokuMinderShim"
+	shim.look = KingsLook.guard(1, {"hair": Color(0.1, 0.09, 0.09), "height": 1.11, "build": 1.14, "face": NpcCast.face_for({"seed": 877, "race": "asian", "age": 0.3})})
+	GuardCast.recast(shim, RELIEF)
+	var rota := PodGuard.take_turns("tengoku", parlour, POST, FACING, [bench, shim] as Array[PodGuard], HOURS.duplicate())
+	if rota:
+		rota.name = "TengokuRota"
+		rota.note_on = "On his way to heaven"
+	return rota
 
 
 func _lurk() -> Vector3:
 	_remark_in -= get_physics_process_delta_time()
-	if _remark_in <= 0.0 and not in_conversation and _player_alive() and not _player.get("input_locked"):
+	if _remark_in <= 0.0 and not is_on_the_way() and not in_conversation and _player_alive() and not _player.get("input_locked"):
 		if _flat(_player.global_position - global_position).length() < REMARK_RANGE and _can_see_player():
 			_remark_in = randf_range(REMARK_GAP.x, REMARK_GAP.y)
 			face_toward(_player, 4.0)
-			_say(TengokuLines.MINDER_FLUSH if Tengoku.balls() >= FLUSH else TengokuLines.MINDER_IDLE)
+			_say(flush_lines if Tengoku.balls() >= FLUSH else idle_lines)
 	return super._lurk()
 
 
 func _on_died() -> void:
 	super._on_died()
-	DialogueState.set_flag(DEAD_FLAG)
+	if npc_id == "bench":
+		DialogueState.set_flag(DEAD_FLAG)

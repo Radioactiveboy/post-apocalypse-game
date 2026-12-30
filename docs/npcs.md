@@ -12,12 +12,14 @@ extra download, and every NPC can use any clip the player has.
 | `scripts/npc/npc_gait.gd` (`NpcGait`) | The walks: how fast each goes, the ways of standing that suit it, and who gets which when the cast doesn't say. |
 | `scripts/npc/npc_face.gd` (`NpcFace`) | Random faces: mixes face shapes into the head (heritage, age, head shape and 7-12 features) and picks a matching weathered skin texture. See tools/character/README.md. |
 | `scripts/character/character_face.gd` (`CharacterFace`) | Blinking, wandering eyes, mouths that move with speech, anger, pain. See docs/characters.md. |
-| `scripts/npc/npc_outfit.gd` (`NpcOutfit`) | Clothing: swaps the player's body and clothes for fitted MakeHuman pieces from `assets/characters/wardrobe.glb` (shirts, jackets, overalls, a robe, trousers, boots, hats, a helmet, a mask, beards, a goatee, gloves), and cuts the skin away under each piece so nothing pokes through. `ITEMS` lists them by slot. Sportswear, caps, ski masks and the scrap helm come from `gymwear.glb`. |
+| `scripts/npc/npc_outfit.gd` (`NpcOutfit`) | Clothing: swaps the player's body and clothes for fitted MakeHuman pieces from `assets/characters/wardrobe.glb` (shirts, jackets, overalls, a robe, trousers, boots, hats, a helmet, a mask, beards, a goatee, gloves), and cuts the skin away under each piece so nothing pokes through. `ITEMS` lists them by slot. Sportswear, caps, ski masks and the scrap helm come from `gymwear.glb`, and longer hair (the `hair` slot) from `hair.glb`. |
 | `scripts/npc/npc_look.gd` (`NpcLook`) | Dresses a model: tints for skin, hair, jumper, trousers, boots and wraps, height and build, scars and sweat, hair or wraps left off, gear, and `prints`: pictures from `assets/characters/prints/` (stripes, crowns, slogans) laid over an item without taking its tint. |
 | `scripts/npc/body_shape.gd` (`BodyShape`) | What sort of body somebody has: bruiser, cut, heavy, wiry, slight or old, or a mix. Picked from their build, height and age unless the look says (`"body": "bruiser"`). See docs/characters.md. |
 | `scripts/npc/npc_gear.gd` (`NpcGear`) | Gear. The ones in `FITTED` (beanie, hood wrap, headband, goggles, respirator, scarf, satchel, pauldron, strap helmet, stewpot helmet, headguard, towel, weight belt, face rag, apron) are meshes shaped to the body and skinned to it, from `gear.glb` (tools/character/gear.py), so they bend with it and follow faces. The rest (cap, backpack, rebar crown) are still primitives on a bone. |
 | `scripts/npc/npc_routine.gd` (`NpcRoutine`) | The townsfolk brain: goes to spots, does the spot's task (holding poses like `warm` or `hammer` in turn and repeating a gesture like `pick_up`), takes turns talking with whoever's at the next spot, wanders in between, glances at the player and calls out lines. |
 | `scripts/npc/townsfolk.gd` (`Townsfolk`) | Added by a level: bakes the navigation mesh from the level's collision at run time, spawns the cast, and hands out spots one person at a time. |
+| `scripts/npc/passers_by.gd` (`PassersBy`) | People passing through by day, alone or in talking pairs: out of one doorway, across the floor, perhaps a stop on the way, and off through another. Eight of them (four on the web) come round again and again, and only when you can't see the doorway. Nothing to say, nothing saved. |
+| `scripts/npc/crowd_sense.gd` (`CrowdSense`) | Has people look round at somebody walking past, watch a fight nearby and back off from one that's too close. |
 | `scripts/npc/npc_day.gd` (`NpcDay`) | Somebody's day: which errands they run and at what hour, by the hive's clock. |
 | `scripts/npc/npc_errands.gd` (`NpcErrands`) | What the errands are: where, who serves them, what's said, what changes hands. |
 | `scripts/npc/npc_bed.gd` (`NpcBed`) | Getting in and out of a drawer at the sleep pods. |
@@ -70,7 +72,8 @@ Add an entry to `NpcCast.ATRIUM`:
   they have somewhere to go.
 
 `tools/character/atrium_check.gd` watches them get on with it for a few
-minutes and fails if anyone gets stuck.
+minutes and fails if anyone gets stuck, nobody passes through or a fight
+doesn't clear a space.
 
 ## Daily rounds
 
@@ -168,5 +171,41 @@ talked to.
 A guard you can talk to and fight is a `KingsEnforcer` (a `Thug`, not an
 `Npc`) with a `dialogue_id`, `npc_id`, `role`, `voice` and `examine`: E opens
 the Talk / Examine / Fight menu (`NpcActionMenu`) and the conversation runs in
-the normal `DialogueBox`. Dozer (`PodGuard`) and the toll gate's two
+the normal `DialogueBox`. Dozer and the others at the pods (`PodGuard`) and the toll gate's two
 (`TollEnforcer`) work this way.
+
+## Guards' shifts
+
+Shop guards take turns on the door. A `GuardRota` (`scripts/npc/guard_rota.gd`)
+holds two or more of them (`members`), the hour each takes over (`hours`), the
+`post` and the `way_home`. Late in a shift the one on flags and grumbles; at
+the hour the next comes walking, they have a word, and the tired one walks
+home. When the clock jumps (you slept, or loaded) nobody walks: whoever should
+be there is.
+
+| Post | Who, and from when | Where they rest |
+|---|---|---|
+| Sleep Pods | Rivet 03:00, Gantry 11:00, Dozer 19:00 | the Kings' floor, up the Kings' stair |
+| Tengoku | Shim 02:00, Bench 14:00 | the same |
+| Wesland | the usual officer 07:30, Pell 19:30 | off the concourse |
+| Dagbore | Tull 06:30, Harrow 18:30 | off the concourse |
+| RuneTech | Lisk 08:30, the usual contractor 20:30 | off the concourse |
+| Morami | the usual warden 09:00, Sato 20:00 | off the concourse |
+
+- **A company's relief** is an entry in `GuardCast.COMPANIES`: the usual guard
+  with some variables changed. `Megablock._post_guards()` makes the rota for
+  any post whose "company" is in there. Their lines are in `GuardLines`.
+- **Another King at the pods** is an entry in `PodGuard.PEOPLE`.
+- **Kings on another door**: `PodGuard.take_turns()`, as `TengokuMinder` does.
+- **Another post altogether**: make the guards (`KingsEnforcer` or
+  `SecurityOfficer`, each with its own `npc_id` and `dialogue_id`), fill in a
+  `GuardRota` and add it to the level. Keep whoever's on duty in one variable
+  and change it on the rota's `changed` signal, so the shop deals with the
+  right one.
+- One who's killed leaves the post empty until the next change; after that
+  the others cover for him.
+- The toll gate's two and the kitchen's Tetsu don't change over.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/world/check_shifts.gd
+
+checks all of it; `-- only=pods,hours` picks parts.

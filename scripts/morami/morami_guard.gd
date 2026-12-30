@@ -1,6 +1,7 @@
 class_name MoramiGuard
 extends SecurityOfficer
-## Morami's own security, on the concourse outside the pharmacy: the same
+## Morami's own security, on the concourse outside the pharmacy (Warden Ito by
+## day, and Warden Sato from the evening, see GuardCast): the same
 ## breed as Wesland's officer (talk, examine, or make a serious mistake) in
 ## spotless white plate with a jade sight.
 
@@ -40,6 +41,9 @@ func _ready() -> void:
 ## inside, where the townsfolk's navigation doesn't go. He takes up his post
 ## at the last, looking toward `facing`. A fight comes first.
 func march(points: Array[Vector3], facing: Vector3) -> void:
+	_legs.clear()
+	stop()
+	_stand_still()
 	_route = points.duplicate()
 	_route_face = facing
 

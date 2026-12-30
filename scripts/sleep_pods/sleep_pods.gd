@@ -8,7 +8,7 @@ extends Node3D
 ## Inside: a bank of fifteen pods (SleepPod) down the right-hand wall, a
 ## counter on the left with Wendel Crake behind it (NpcCast, post "pods"),
 ## and a shutter at the back onto the service corridor. Outside, a Kronos
-## King with a bat minds the door (PodGuard). It never shuts: curfew is when
+## King with a bat minds the door, one of three who take turns (PodGuard). It never shuts: curfew is when
 ## people want a bed.
 ##
 ## Renting: Crake's conversation takes the Kin and calls dialogue_action(),
@@ -68,7 +68,9 @@ var pods: Array[SleepPod] = []
 var rented: SleepPod
 var lights_fixed := false
 var back_shutter: RollerShutter
+## Whoever's on the door just now, or was when it was left empty.
 var guard: PodGuard
+var rota: GuardRota
 
 ## Pods with one of the townsfolk in them (NpcRoutine), who keep them till
 ## they get up.
@@ -549,7 +551,13 @@ func _place_clerk() -> void:
 ## The King on the door goes in the level, so his navigation covers the
 ## concourse outside.
 func _add_guard() -> void:
-	guard = PodGuard.post(self, Vector3(-2.95, 0.0, -0.85), Vector3(0.35, 0.0, -1.0))
+	rota = PodGuard.post(self, Vector3(-2.95, 0.0, -0.85), Vector3(0.35, 0.0, -1.0))
+	if rota == null:
+		return
+	guard = rota.members[0] as PodGuard
+	rota.changed.connect(func(who: Node3D) -> void: guard = who as PodGuard)
+	add_child(rota)
+	PodGuard.lead_home(rota)
 
 
 # --- Helpers --------------------------------------------------------------------------------

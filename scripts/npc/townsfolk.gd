@@ -36,6 +36,8 @@ const HOME_DOORS: Array[Vector3] = [
 	Vector3(-12.0, 0.0, -31.0),
 	Vector3(-31.0, 0.0, -20.0),
 ]
+## The mesh comes at least this near each of them (m).
+const DOOR_NEAR := 3.0
 ## Spread of real seconds over which people set off home, and come back.
 const LEAVE_SPREAD := 50.0
 const RETURN_SPREAD := 70.0
@@ -65,6 +67,8 @@ var _night := false
 var _clock_check := 0.0
 ## HOME_DOORS moved onto the navigation mesh, once it's ready.
 var _doors: Array[Vector3] = []
+var _by_npc := {}  # Npc -> their NpcRoutine
+var _passers: PassersBy
 
 
 func _ready() -> void:
@@ -85,6 +89,14 @@ func _setup() -> void:
 		if node is Marker3D and get_parent().is_ancestor_of(node):
 			_spots.append(node)
 	_spawn(NpcCast.atrium())
+	_passers = PassersBy.new()
+	_passers.name = "PassersBy"
+	_passers.town = self
+	add_child(_passers)
+	var sense := CrowdSense.new()
+	sense.name = "CrowdSense"
+	sense.town = self
+	add_child(sense)
 	_doors_on_mesh.call_deferred()
 
 
@@ -127,8 +139,26 @@ static func add_perch(level: Node3D, task: String, at: Vector3, toward: Vector3,
 
 func _doors_on_mesh() -> void:
 	var map := get_world_3d().navigation_map
+	# Till the new mesh is in the map, everywhere's nearest to nowhere.
+	for i in 300:
+		if NavigationServer3D.map_get_iteration_id(map) > 0 and NavigationServer3D.map_get_closest_point(map, HOME_DOORS[0]).distance_to(HOME_DOORS[0]) < DOOR_NEAR:
+			break
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
 	for door in HOME_DOORS:
-		_doors.append(NavigationServer3D.map_get_closest_point(map, door) if NavigationServer3D.map_get_iteration_id(map) > 0 else door)
+		var point := NavigationServer3D.map_get_closest_point(map, door)
+		_doors.append(point if point.distance_to(door) < DOOR_NEAR else door)
+	_passers.begin(_is_late(HiveClock.find(get_tree())))
+
+
+func _is_late(clock: HiveClock) -> bool:
+	return clock != null and (clock.curfew or clock.hour >= HiveClock.CURFEW_START - HiveClock.WARNING_LEAD)
+
+
+## From the curfew warning till it lifts.
+func is_night() -> bool:
+	return _night
 
 
 func _process(delta: float) -> void:
@@ -138,7 +168,7 @@ func _process(delta: float) -> void:
 	if _clock_check <= 0.0:
 		_clock_check = CLOCK_CHECK
 		var clock := HiveClock.find(get_tree())
-		var night := clock != null and (clock.curfew or clock.hour >= HiveClock.CURFEW_START - HiveClock.WARNING_LEAD)
+		var night := _is_late(clock)
 		if night != _night:
 			_night = night
 			for i in _due.size():
@@ -209,6 +239,21 @@ func nearest_door(from: Vector3) -> Vector3:
 		if door.distance_squared_to(from) < best.distance_squared_to(from):
 			best = door
 	return best
+
+
+## One of the doorways off the concourse, but not one by `but_not`.
+func any_door(but_not := Vector3.INF) -> Vector3:
+	var doors := (_doors if not _doors.is_empty() else HOME_DOORS).duplicate()
+	doors.shuffle()
+	for door: Vector3 in doors:
+		if but_not == Vector3.INF or door.distance_to(but_not) > 6.0:
+			return door
+	return doors[0]
+
+
+## The routine of one of the townsfolk, or null for anybody else.
+func routine_for(npc: Npc) -> NpcRoutine:
+	return _by_npc.get(npc)
 
 
 ## Claims a free spot whose task is one of `tasks` (repeats weigh more), but
@@ -355,6 +400,7 @@ func _spawn(people: Array) -> void:
 		if entry.has("day"):
 			routine.day = NpcDay.new(entry["day"])
 		_routines.append(routine)
+		_by_npc[npc] = routine
 		var spot: Marker3D = null
 		if entry.has("post"):
 			spot = _first_spot(entry["post"])

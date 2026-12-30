@@ -50,6 +50,9 @@ const REGULARS: Array[Dictionary] = [
 ## with a heavy tray.
 const MINDER_IDLE: Array[String] = ["In or out. In's better.", "Forty-one lamps. Or forty.", "No thumping the glass.", "Eyes on your own tray.", "Nobody's robbed it yet. That's me, that is."]
 const MINDER_FLUSH: Array[String] = ["Doing well. I'm standing here. Relax.", "That's a lot of balls, that.", "Nobody'll touch you on this step."]
+## The same from Shim, who has the small hours.
+const RELIEF_IDLE: Array[String] = ["Left foot first. Over the step. Left.", "Number four's looking at me.", "Don't whistle.", "It's always quiet just before. Before what, though."]
+const RELIEF_FLUSH: Array[String] = ["Don't count them out here. They hear you.", "That's a good tray. Say nothing.", "Go straight home. Not under any ladders."]
 
 const BARKS := {
 	"pachinko_manager": ["Heaven's open! Heaven never shuts!", "Trays of a hundred! Ten Kin!", "Gently with the glass, please.", "Congratulations, number twelve! Everyone look at number twelve!"],
@@ -121,7 +124,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"minder": {
-			"text": "Bench. He comes with the flowers. I didn't order him, one doesn't, he was simply there one morning, like damp. I will say we've had no trouble since. We'd had none before, but he's very proud of it.",
+			"text": "Bench. He comes with the flowers. There's a second in the small hours, Shim, who touches the doorframe on his way past. I didn't order them, one doesn't, they were simply there one morning, like damp. I will say we've had no trouble since. We'd had none before, but Bench is very proud of it.",
 			"choices_from": "menu",
 		},
 		"minder_dead": {
@@ -140,6 +143,56 @@ const CONVERSATIONS := {
 			"text": ["May it fall your way.", "Heaven's always open. Do wipe your feet on the way out.", "Go gently. Come back quickly."],
 		},
 	},
+	# Shim: the small hours and the morning on Tengoku's step.
+	"pachinko_minder_relief": {
+		"start": {
+			"text": "Left foot. You came in on your left foot, didn't you? Good. You can stay.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Left foot?", "You again. Was that lucky last time, or not?", "Shh. I'm on four hundred and six."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Go on, then. Not too many. Not four.",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What's the ball for?", "next": "ball"},
+				{"text": "Do you believe in luck?", "next": "luck"},
+				{"text": "What's Bench like?", "next": "bench", "unless": "tengoku_minder_dead"},
+				{"text": "When do you knock off?", "next": "shift"},
+				{"text": "Good luck.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Shim. Thin bit of metal, you put it in where there's a gap. There was a gap between two in the morning and Bench.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"ball": {
+			"text": "Came out of number nine the day it paid. I picked it up and I've not lost a fight since. I've not had one either. That's how good it is.",
+			"choices_from": "menu",
+		},
+		"luck": {
+			"text": "No. Believing in it's unlucky.",
+			"choices_from": "menu",
+		},
+		"bench": {
+			"text": "He counts the lamps. Every shift. If I told him one goes out at three and comes back at five, he'd never sleep again. So I carry that by myself.",
+			"choices_from": "menu",
+		},
+		"shift": {
+			"text": "{relief} takes the step at {relief_at}. I don't say goodbye. You never say goodbye on a doorstep.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Don't say it OUT LOUD.", "Left foot on the way out and all.", "Mind the cracks."]},
+	},
+	# Whichever of them is upstairs, sat down (KingsCrew).
+	"pachinko_minder_resting": {
+		"start": {"text": ["Off shift. Heaven's downstairs. You go past the noodles.", "I'm sat down. It's all still going round, though. Little lights."]},
+		"again": {"text": ["Did number nine pay? Don't tell me.", "Still sat. Still open, down there. It's always open."]},
+	},
+
 	"pachinko_minder": {
 		"start": {
 			"text": "Welcome to heaven. No thumping the glass, no magnets, no robbing the old feller. That's the lot. I had it written on my hand.",
@@ -157,6 +210,7 @@ const CONVERSATIONS := {
 				{"text": "What's the wrench for?", "next": "wrench"},
 				{"text": "Do you ever play?", "next": "play"},
 				{"text": "Do you get much trouble?", "next": "trouble"},
+				{"text": "When do you knock off?", "next": "shift"},
 				{"text": "Where can I sell a plaque?", "next": "hatch"},
 				{"text": "I'm one of yours, you know.", "next": "rep", "if": "kings_rep"},
 				{"text": "Carry on.", "next": "bye"},
@@ -181,6 +235,10 @@ const CONVERSATIONS := {
 		},
 		"trouble": {
 			"text": "Lads come sniffing when somebody's been singing on the way out. They don't get past me. You come off a big win with somebody behind you, you stand here. I don't charge. Banri does, probably.",
+			"choices_from": "menu",
+		},
+		"shift": {
+			"text": "{relief} comes down at {relief_at}. I go up and lie on something. Then I hear the music all night anyway, so I don't know why I bother going.",
 			"choices_from": "menu",
 		},
 		"hatch": {
