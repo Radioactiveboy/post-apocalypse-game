@@ -18,6 +18,8 @@ const NONE := "none"
 ## Build over height that's all bruiser, and that's all wiry.
 const BIG := 1.16
 const THIN := 0.86
+## Anybody shorter is a child.
+const CHILD := 0.8
 ## How much of a "build" is still plain width once the body has changed.
 const WIDTH := 0.4
 ## From what age (NpcFace, 0 to 1) a body starts to go, and by how much.
@@ -81,6 +83,9 @@ static func _guess(look: Dictionary, kind: String) -> Dictionary:
 	var stout: float = look.get("build", 1.0) / look.get("height", 1.0)
 	var age: float = look.get("face", {}).get("age", 0.45)
 	var mix := {}
+	if kind == "" and look.get("height", 1.0) < CHILD:
+		# Wide for that height, not strong.
+		return {"slight": 1.0}
 	if kind != "":
 		# Asked for, so never less than most of the way there.
 		var far := (stout - 1.0) / (THIN - 1.0) if kind in ["wiry", "slight"] else (stout - 1.0) / (BIG - 1.0)
