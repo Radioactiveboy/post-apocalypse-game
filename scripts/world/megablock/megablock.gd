@@ -71,7 +71,6 @@ const OPEN_SHOPS := {
 	Vector2i(0, 1): {"interior": "counter", "stash": {"canned_food": 1, "water": 1}},
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
 	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
-	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
 }
 ## How the locked units look from the concourse (see Shop.front_style);
 ## any not listed are plain shuttered fronts.
@@ -265,6 +264,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			effects.name = "UnclaimedOffice"
 			effects.position = Vector3(UnclaimedOffice.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(effects)
+			continue
+		if HallOfNames.takes_slot(side, slot):
+			var names := HallOfNames.new()
+			names.name = "HallOfNames"
+			names.position = Vector3(HallOfNames.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(names)
 			continue
 		if ArataDenki.takes_slot(side, slot):
 			var electrics := ArataDenki.new()
@@ -487,6 +492,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor across the way into Unclaimed Effects.
 		if UnclaimedOffice.covers(side, spot.x):
 			continue
+		# Nor on the flowers outside the Hall of Names.
+		if HallOfNames.covers(side, spot.x):
+			continue
 		# Nor where people wait for Orie Kasuga.
 		if KasugaTailor.covers(side, spot.x):
 			continue
@@ -539,6 +547,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		# Nor does anything go across Unclaimed Effects' sign.
 		if tall and UnclaimedOffice.covers(side, px, 1.0):
 			continue
+		if tall and HallOfNames.covers(side, px, 1.0):
+			continue
 		if KasugaTailor.covers(side, px, 1.0):
 			continue
 		if TengokuParlour.covers(side, px, 1.0):
@@ -577,7 +587,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 			continue
 		if KasugaTailor.takes_slot(side, slot):
 			continue
-		if NewsShop.takes_slot(side, slot):
+		if NewsShop.takes_slot(side, slot) or HallOfNames.takes_slot(side, slot):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -621,6 +631,8 @@ func _posters(root: Node3D, side: int) -> void:
 		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or TengokuParlour.covers(side, px, 0.5):
 			continue
 		if UnclaimedOffice.covers(side, px, 0.5):
+			continue
+		if HallOfNames.covers(side, px, 0.6):
 			continue
 		if KasugaTailor.covers(side, px, 0.5):
 			continue
@@ -1213,7 +1225,9 @@ func _add_townsfolk() -> void:
 ## A security guard (Wesland's, or Dagbore's or RuneTech's where the "company" meta says so)
 ## at every Marker3D in the guard post group
 ## (SecurityOfficer.GUARD_POST_GROUP): stood on the marker, turned towards its
-## "face" meta (a world point) or along the marker's own forward. Deferred, so
+## "face" meta (a world point) or along the marker's own forward. Each has a
+## second who takes turns with him (GuardRota, GuardCast): off shift they go by
+## the nearest way off the concourse, or the marker's "way_home" (world points). Deferred, so
 ## posts added anywhere in the level while it builds are all found.
 func _post_guards() -> void:
 	for node in get_tree().get_nodes_in_group(SecurityOfficer.GUARD_POST_GROUP):
@@ -1221,22 +1235,38 @@ func _post_guards() -> void:
 		if post == null or not is_ancestor_of(post):
 			continue
 		var guard: SecurityOfficer
-		match post.get_meta("company", ""):
+		var relief: SecurityOfficer
+		var company: String = post.get_meta("company", "wesland")
+		match company:
 			"dagbore":
 				guard = DagboreGuard.new()
+				relief = DagboreGuard.new()
 			"runetech":
 				guard = RuneGuard.new()
+				relief = RuneGuard.new()
 			_:
 				guard = SecurityOfficer.new()
+				relief = SecurityOfficer.new()
 		guard.name = "Guard" + str(post.name).to_pascal_case()
 		add_child(guard, true)
+		relief.name = "Relief" + str(post.name).to_pascal_case()
+		GuardCast.recast(relief, GuardCast.COMPANIES[company]["set"])
+		add_child(relief, true)
 		guard.global_position = post.global_position
 		var facing: Vector3 = post.get_meta("face", post.global_position - post.global_basis.z)
 		var flat := facing - post.global_position
 		flat.y = 0.0
-		if flat.length_squared() > 0.001:
-			guard.model.face_direction(flat, 0.1)  # 10x rate: turn all the way now.
-			guard.face(facing)
+		if flat.length_squared() < 0.001:
+			flat = Vector3.FORWARD
+		var rota := GuardCast.rota(company, guard, relief, post.global_position, flat.normalized())
+		if post.has_meta("way_home"):
+			# Nowhere the townsfolk walk.
+			rota.way_home.assign(post.get_meta("way_home"))
+			guard.walk_direct()
+			relief.walk_direct()
+		else:
+			rota.way_home = [GuardCast.nearest_way_out(post.global_position)] as Array[Vector3]
+		add_child(rota, true)
 
 
 func _npc_spot(parent: Node3D, task: String, pos: Vector3, face: Vector3) -> Marker3D:

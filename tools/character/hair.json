@@ -1,0 +1,10 @@
+{
+ "_comment": "Hairstyles for NpcOutfit's \"hair\" slot, CC0, from MakeHuman's system assets and hair01 packs. Built like wardrobe.json: see README.md.",
+ "items": {
+  "ponytail01": {"slot": "hair", "from": "hair", "tone": null, "grime": 0.0},
+  "o4saken_long01": {"slot": "hair", "from": "hair", "tone": null, "grime": 0.0},
+  "sonntag78_junglebook_hair": {"slot": "hair", "from": "hair", "tone": null, "grime": 0.0},
+  "short04": {"slot": "hair", "from": "hair", "tone": null, "grime": 0.0},
+  "afro01": {"slot": "hair", "from": "hair", "tone": null, "grime": 0.0}
+ }
+}

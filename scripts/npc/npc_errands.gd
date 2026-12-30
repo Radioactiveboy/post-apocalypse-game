@@ -5,7 +5,8 @@ extends RefCounted
 ## what they've found or buying odds and ends at Grue's, something from the
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
 ## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu,
-## a tray of balls at Tengoku, today's news at the Kawaraban, a drawer at Crake's Sleep Pods.
+## a tray of balls at Tengoku, today's news at the Kawaraban, a minute with
+## somebody in the Hall of Names, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -80,6 +81,11 @@ const DEFS := {
 	"look_for_name": {
 		"task": "unclaimed",
 		"ask": ["They said ninety days. It's only been eighty.", "He had a watch. It might be in one of these.", "It's not alphabetical. It's not anything.", "Third time I've been through this row.", "Just the boots. I'd settle for the boots."],
+	},
+	"pay_respects": {
+		"task": "pay_respects", "keeper": "sogabe",
+		"ask": ["Is he still on the top row? He liked a view.", "Only passing. I thought I'd say hello.", "I've got two Kin toward keeping her on.", "You've spelt her right. Nobody ever did."],
+		"reply": ["Second row. Mind the cables.", "Take your time. They do.", "That's kind. They heard you.", "Go on up. It's a quiet night."],
 	},
 	"pachinko": {
 		"task": "pachinko_play",

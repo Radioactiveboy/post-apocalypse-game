@@ -683,6 +683,56 @@ Special Elite (Apache License); see `assets/fonts/OFL-YujiBoku.txt`, `OFL-SairaS
 
     godot --headless --path . --script res://tools/unclaimed/check.gd      # or with shots=, see the script
 
+## The Hall of Names
+
+慰霊堂, where the block keeps its dead, next door to the Dagbore Employment
+Centre, where the GRILL was (`scripts/names/hall_of_names.gd`, `HallOfNames`;
+the front is `HallFront`, the inside `HallRoom`, the keepers' home up the stairs
+`HallLoft`, and the leaks, soot and patches `HallGrime`). Every wall is urn
+drawers, each with a face lit up on it as long as somebody pays. It has no door
+and never shuts. Ren Sogabe runs the desk, Itsuki patches the recordings
+together at the terminal upstairs, and townsfolk drop in on their rounds. What
+people say there is in `names_lines.gd`.
+
+- **Drawers in arrears.** A rack of sixteen under the loft
+  (`scripts/names/hall_ledger.gd`, `HallLedger`). Play one and they stand up
+  over the projector (`HallGhost`) and say what they left. Every two days the
+  one that's owed longest is wiped for good. Pay 5 Kin and they stay lit, a
+  good deed once a day. Or take the recording core out: a bad deed, and
+  Jiro Arata at Arata Denki buys them. A core can be put back.
+- **The offering box.** Light incense (1 Kin), which helps the next fortune
+  you draw. The lid can be forced once, for 18 Kin and a Great Curse; you can
+  pay it back.
+- **The fortune machine.** 1 Kin for a printed fortune (`FortuneSlip`), one of
+  six from Great Blessing to Great Curse, good for a day. Which one leans on
+  your karma. It's broken: kick it and one comes out for nothing, but more
+  likely a bad one. A bad one can be tied to the cables, which halves it.
+- **Names.** Once you've settled what to say at Foundry 9, Emric Sallow's
+  drawer can be lit. If you've met Crew 41, you can tell Ren, and Harl Quill,
+  whose boy is one of them.
+
+The fortune is your **luck** (`scripts/names/luck.gd`, `Luck`). It shows under
+the health card and on the Karma page. To make a chance feel it, pass it
+through `Luck.bad(chance)` or `Luck.good(chance)`; with no fortune drawn they
+hand it back as it was. At its best or worst it moves a chance by half. So far
+it touches:
+
+- bad water, and Vetch's look in your boots
+- being caught skimming at the Midnight, or robbed asleep there
+- Kenta's second go with the dice
+- how often a thug slips a punch
+- a little extra Kin in things you search (good luck only)
+
+The dead are 38 made-up people (`HallFaces`), so the face on a drawer and the
+recording over the projector are the same person. `tools/names/portraits.gd`
+photographs them, and `tools/names/names_art.py` makes the sheet of faces out of
+the photographs, paints the tablets and paper strips, and cuts the hall's fonts
+down to the characters `scripts/names/` uses: run it again after adding
+Japanese there. `tools/names/icon.gd` draws the recording core's icon, and
+`tools/audio/names_sounds.py` makes the sounds.
+
+    godot --headless --path . --script res://tools/names/check.gd     # or with shots=, see the script
+
 ## Tengoku
 
 天国 ("heaven"), a pachinko parlour in the burnt-out Augmetic Repairs unit next
@@ -709,7 +759,8 @@ and look it. `Tengoku` keeps the books, which are saved with the run.
 
 - **The minder:** Bench (`TengokuMinder`, a `PodGuard` with a pipe wrench), a
   Kronos King, stands on the step. He sees off thugs who come near, and comes in
-  after you if you fire a gun inside. Kill him and he stays dead.
+  after you if you fire a gun inside. Kill him and he stays dead. Shim, with a
+  lead pipe, takes over from 02:00 to 14:00.
 
 What Banri, Bench and the regulars say is in `tengoku_lines.gd`. The parlour's Japanese
 has a font of its own: after writing new characters in `scripts/pachinko/`, run
@@ -758,7 +809,10 @@ hours mends you completely, the clock runs on (`HiveClock.sleep()`), and you
 wake a little hungrier and thirstier. You can't sleep with someone after you, and
 climbing out without sleeping keeps the pod yours.
 
-Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Press E
+A Kronos King with a nail bat (`PodGuard`) stands outside: Dozer from
+19:00, Rivet from 03:00, Gantry from 11:00. Each walks down from the Kings' floor
+to relieve the last, who walks back up. The company shops' guards change over
+twice a day too (docs/npcs.md, "Guards' shifts"). Press E
 to talk to him, look him over or start a fight if you must: he's the toll gate's fighter in a leaner
 body, and the Kings will think less of you.
 
