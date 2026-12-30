@@ -1,7 +1,7 @@
 class_name RuneGuard
 extends SecurityOfficer
-## Contractor Bryn Oduya, on RuneTech's door by day and in front of its
-## shutter all night: a SecurityOfficer in RuneTech's gunmetal and green
+## Contractor Bryn Oduya, on RuneTech's door in the evening and in front of its
+## shutter all night (Contractor Lisk has the days, see GuardCast): a SecurityOfficer in RuneTech's gunmetal and green
 ## (SecurityArmour's "runetech" livery) with a shock baton. RuneTech won't
 ## give the guards guns. Staff discount only goes so far.
 ##

@@ -1198,7 +1198,9 @@ func _add_townsfolk() -> void:
 ## A security guard (Wesland's, or Dagbore's or RuneTech's where the "company" meta says so)
 ## at every Marker3D in the guard post group
 ## (SecurityOfficer.GUARD_POST_GROUP): stood on the marker, turned towards its
-## "face" meta (a world point) or along the marker's own forward. Deferred, so
+## "face" meta (a world point) or along the marker's own forward. Each has a
+## second who takes turns with him (GuardRota, GuardCast): off shift they go by
+## the nearest way off the concourse, or the marker's "way_home" (world points). Deferred, so
 ## posts added anywhere in the level while it builds are all found.
 func _post_guards() -> void:
 	for node in get_tree().get_nodes_in_group(SecurityOfficer.GUARD_POST_GROUP):
@@ -1206,22 +1208,38 @@ func _post_guards() -> void:
 		if post == null or not is_ancestor_of(post):
 			continue
 		var guard: SecurityOfficer
-		match post.get_meta("company", ""):
+		var relief: SecurityOfficer
+		var company: String = post.get_meta("company", "wesland")
+		match company:
 			"dagbore":
 				guard = DagboreGuard.new()
+				relief = DagboreGuard.new()
 			"runetech":
 				guard = RuneGuard.new()
+				relief = RuneGuard.new()
 			_:
 				guard = SecurityOfficer.new()
+				relief = SecurityOfficer.new()
 		guard.name = "Guard" + str(post.name).to_pascal_case()
 		add_child(guard, true)
+		relief.name = "Relief" + str(post.name).to_pascal_case()
+		GuardCast.recast(relief, GuardCast.COMPANIES[company]["set"])
+		add_child(relief, true)
 		guard.global_position = post.global_position
 		var facing: Vector3 = post.get_meta("face", post.global_position - post.global_basis.z)
 		var flat := facing - post.global_position
 		flat.y = 0.0
-		if flat.length_squared() > 0.001:
-			guard.model.face_direction(flat, 0.1)  # 10x rate: turn all the way now.
-			guard.face(facing)
+		if flat.length_squared() < 0.001:
+			flat = Vector3.FORWARD
+		var rota := GuardCast.rota(company, guard, relief, post.global_position, flat.normalized())
+		if post.has_meta("way_home"):
+			# Nowhere the townsfolk walk.
+			rota.way_home.assign(post.get_meta("way_home"))
+			guard.walk_direct()
+			relief.walk_direct()
+		else:
+			rota.way_home = [GuardCast.nearest_way_out(post.global_position)] as Array[Vector3]
+		add_child(rota, true)
 
 
 func _npc_spot(parent: Node3D, task: String, pos: Vector3, face: Vector3) -> Marker3D:

@@ -171,5 +171,41 @@ talked to.
 A guard you can talk to and fight is a `KingsEnforcer` (a `Thug`, not an
 `Npc`) with a `dialogue_id`, `npc_id`, `role`, `voice` and `examine`: E opens
 the Talk / Examine / Fight menu (`NpcActionMenu`) and the conversation runs in
-the normal `DialogueBox`. Dozer (`PodGuard`) and the toll gate's two
+the normal `DialogueBox`. Dozer and the others at the pods (`PodGuard`) and the toll gate's two
 (`TollEnforcer`) work this way.
+
+## Guards' shifts
+
+Shop guards take turns on the door. A `GuardRota` (`scripts/npc/guard_rota.gd`)
+holds two or more of them (`members`), the hour each takes over (`hours`), the
+`post` and the `way_home`. Late in a shift the one on flags and grumbles; at
+the hour the next comes walking, they have a word, and the tired one walks
+home. When the clock jumps (you slept, or loaded) nobody walks: whoever should
+be there is.
+
+| Post | Who, and from when | Where they rest |
+|---|---|---|
+| Sleep Pods | Rivet 03:00, Gantry 11:00, Dozer 19:00 | the Kings' floor, up the Kings' stair |
+| Tengoku | Shim 02:00, Bench 14:00 | the same |
+| Wesland | the usual officer 07:30, Pell 19:30 | off the concourse |
+| Dagbore | Tull 06:30, Harrow 18:30 | off the concourse |
+| RuneTech | Lisk 08:30, the usual contractor 20:30 | off the concourse |
+| Morami | the usual warden 09:00, Sato 20:00 | off the concourse |
+
+- **A company's relief** is an entry in `GuardCast.COMPANIES`: the usual guard
+  with some variables changed. `Megablock._post_guards()` makes the rota for
+  any post whose "company" is in there. Their lines are in `GuardLines`.
+- **Another King at the pods** is an entry in `PodGuard.PEOPLE`.
+- **Kings on another door**: `PodGuard.take_turns()`, as `TengokuMinder` does.
+- **Another post altogether**: make the guards (`KingsEnforcer` or
+  `SecurityOfficer`, each with its own `npc_id` and `dialogue_id`), fill in a
+  `GuardRota` and add it to the level. Keep whoever's on duty in one variable
+  and change it on the rota's `changed` signal, so the shop deals with the
+  right one.
+- One who's killed leaves the post empty until the next change; after that
+  the others cover for him.
+- The toll gate's two and the kitchen's Tetsu don't change over.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/world/check_shifts.gd
+
+checks all of it; `-- only=pods,hours` picks parts.

@@ -1,7 +1,7 @@
 class_name DagboreGuard
 extends SecurityOfficer
 ## Site Warden Harrow, the heavy on the door of the Dagbore Employment
-## Centre: a Wesland officer's build and fighting drill in Dagbore's own
+## Centre by night (Warden Tull has the days, see GuardCast): a Wesland officer's build and fighting drill in Dagbore's own
 ## plate (SecurityArmour's "dagbore" livery), with a riot shield on his left
 ## arm (RiotShield, held up by ShieldArm) and a shock baton in his fist.
 ##

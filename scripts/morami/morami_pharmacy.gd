@@ -87,7 +87,9 @@ var _hours: ShopHours
 var _shutters: Array[MoramiShutter] = []
 var _door_shutter: MoramiShutter
 var _field: MoramiField
+## Whichever of the two is on (GuardRota).
 var _guard: MoramiGuard
+var rota: GuardRota
 ## Goes up each time it opens or shuts, so a routine left behind gives up.
 var _shift := 0
 var _scan_line: Node3D
@@ -368,7 +370,7 @@ func _close_up(shift: int) -> void:
 				return
 		_guard.say("Curfew. Morami is closed.", 3.0)
 		await _march_guard(false)
-		if shift != _shift:
+		if shift != _shift or not is_inside_tree():
 			return
 	# Somebody may have slipped in behind him: don't shut them in.
 	while _in_the_way():
@@ -405,7 +407,7 @@ func _march_guard(out: bool) -> void:
 		points.append(to_global(GUARD_SPOT))
 	airlock.hold_open = true
 	_guard.march(points, to_global(_guard_facing(out)))
-	while is_instance_valid(_guard) and _guard.is_marching():
+	while is_inside_tree() and is_instance_valid(_guard) and _guard.is_marching():
 		await get_tree().physics_frame
 	airlock.hold_open = false
 
@@ -444,8 +446,26 @@ func _add_guard() -> void:
 	while level and not level is Megablock:
 		level = level.get_parent()
 	(level if level else get_parent()).add_child(guard)
-	_guard = guard
-	_place_guard(_was_open)
+	var relief := MoramiGuard.new()
+	relief.name = "MoramiNightGuard"
+	GuardCast.recast(relief, GuardCast.COMPANIES["morami"]["set"])
+	(level if level else get_parent()).add_child(relief)
+	var post := to_global(GUARD_SPOT)
+	var facing := to_global(_guard_facing(true)) - post
+	facing.y = 0.0
+	rota = GuardCast.rota("morami", guard, relief, post, facing.normalized())
+	rota.way_home = [GuardCast.nearest_way_out(post)] as Array[Vector3]
+	# Not once he's shut in for the night, or on his way in or out.
+	rota.ready_to_change = func() -> bool: return _was_open and not _guard.is_marching()
+	rota.changed.connect(_on_guard_changed)
+	add_child(rota)
+
+
+## Another of them has the post, which for the night is inside.
+func _on_guard_changed(who: Node3D) -> void:
+	_guard = who as MoramiGuard
+	if not _was_open:
+		_place_guard(false)
 
 
 # --- Front ----------------------------------------------------------------------------
