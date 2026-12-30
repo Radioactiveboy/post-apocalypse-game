@@ -201,7 +201,7 @@ const ATRIUM := [
 		"voice": {"pitch": 150.0, "vowels": "eia", "rasp": 0.05, "rate": 1.2},
 	},
 	{
-		# At the company outlet in its window (CompanyOutlet).
+		# At the company outlet out the back (CompanyOutlet).
 		"id": "pell", "idle": "Idle_Hands_On_Hips", "name": "Orrin Pell", "role": "Outlet storeman", "faction": "dagbore", "dialogue": "outlet_clerk", "post": "outlet",
 		"face": {"seed": 36, "race": "african", "age": 0.74},
 		"look": {

@@ -60,11 +60,11 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"card": {
-			"text": "No. You need Kin. But there's a price for hands and a price for people, and people pay more. The terminals are just there behind you.",
+			"text": "No. You need Kin. But there's a price for hands and a price for people, and people pay more. There's terminals through in the office, the way you came.",
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Orrin Pell, Stores. Thirty years below, handing out lamps through a hatch. They brought me up here for my chest. I can see daylight from this window. Well. I can see the holographic tree.",
+			"text": "Orrin Pell, Stores. Thirty years below, handing out lamps through a hatch. They brought me up here for my chest. It was going to be somewhere with a window. That's a poster.",
 			"intro": true,
 			"choices_from": "menu",
 		},

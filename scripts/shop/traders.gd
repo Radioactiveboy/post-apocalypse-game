@@ -148,7 +148,7 @@ const DEFS := {
 		"broke": "I'm afraid protection's affordable, not free. There is a difference, and it's on the label.",
 		"closed": "RuneTech is closed for curfew. Adequate protection resumes at first shift.",
 	},
-	# In the window of the Dagbore Employment Centre (CompanyOutlet, which tops
+	# Behind the Dagbore Employment Centre (CompanyOutlet, which tops
 	# it up overnight). It keeps the Centre's hours: always open.
 	"dagbore": {
 		"title": "Dagbore Company Outlet",

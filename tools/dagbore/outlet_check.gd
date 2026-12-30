@@ -1,5 +1,6 @@
 extends SceneTree
-## Checks the Dagbore company outlet in the real game scene: what it stocks,
+## Checks the Dagbore company outlet in the real game scene: the way to it from
+## the front doors, what it stocks,
 ## what finished shifts and standing unlock, prices, being barred, the picks,
 ## the overnight restock and what Orrin Pell says. Exits with 1 if anything's
 ## wrong. With a real renderer it can save pictures instead:
@@ -40,6 +41,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
+	await _check_way()
 	_check_stock()
 	_check_locks()
 	_check_work()
@@ -70,6 +72,37 @@ func _stand_at(standing: int) -> void:
 	_relations().change(FACTION, standing - _relations().standing(FACTION))
 
 
+## In at the front doors, past the noticeboards, out the back and up to the
+## counter, on foot.
+func _check_way() -> void:
+	print("- the way there")
+	var centre := _outlet.get_parent() as Node3D
+	var body := CharacterBody3D.new()
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.8
+	shape.shape = capsule
+	shape.position.y = 0.95
+	body.add_child(shape)
+	body.collision_mask = _player.collision_mask
+	current_scene.add_child(body)
+	body.global_position = centre.to_global(Vector3(0.0, 0.05, -2.0))
+	var door := CompanyOutlet.DOOR_X
+	for stop: Vector3 in [Vector3(0.0, 0.05, 2.8), Vector3(-6.75, 0.05, 3.0), Vector3(-6.95, 0.05, 6.0), Vector3(-6.95, 0.05, 10.3), Vector3(door, 0.05, 10.3), Vector3(door, 0.05, 14.0), Vector3(0.0, 0.05, 17.4)]:
+		for i in 240:
+			var to := centre.to_global(stop) - body.global_position
+			to.y = 0.0
+			if to.length() < 0.12:
+				break
+			body.velocity = to.normalized() * 4.0
+			body.move_and_slide()
+			await physics_frame
+		var at := centre.to_local(body.global_position)
+		_check(Vector2(at.x - stop.x, at.z - stop.z).length() < 0.2, "you can walk to %s (got to %s)" % [stop, at])
+	body.queue_free()
+
+
 func _check_stock() -> void:
 	print("- stock")
 	for id: String in Traders.DEFS[OUTLET]["stock"]:
@@ -82,7 +115,7 @@ func _check_stock() -> void:
 	_check(keeper != null, "Pell's at work")
 	if keeper:
 		var at := _outlet.to_local(keeper.global_position)
-		_check(at.z < CompanyOutlet.COUNTER_Z and at.z > 0.4 and at.x > CompanyOutlet.LEFT and at.x < CompanyOutlet.RIGHT, "behind his counter (%s)" % at)
+		_check(at.z < CompanyOutlet.COUNTER_Z and at.z > 0.6 and absf(at.x) < CompanyOutlet.HATCH, "behind his counter (%s)" % at)
 
 
 func _keeper() -> Npc:
@@ -197,21 +230,23 @@ func _take_shots() -> void:
 	_camera.fov = 62.0
 	current_scene.add_child(_camera)
 	_camera.make_current()
-	_put(Vector3(1.4, 0.05, 6.2))
+	var centre := _outlet.get_parent() as Node3D
+	_put(Vector3(4.0, 0.05, 6.9))
 	await _physics(30)
 	root.disable_3d = false
-	await _snap("1-outlet", Vector3(3.4, 1.65, 5.3), Vector3(4.02, 1.5, 1.0))
-	await _snap("2-counter", Vector3(5.2, 1.6, 3.4), Vector3(3.6, 1.35, 0.8))
-	await _snap("3-room", Vector3(-1.2, 1.75, 5.3), Vector3(3.2, 1.6, 0.9))
-	await _snap("4-window", Vector3(5.6, 1.65, -3.0), Vector3(4.4, 2.0, 0.5))
-	await _snap("5-rack", Vector3(4.02, 1.55, 2.6), Vector3(4.02, 1.35, 0.7))
-	await _snap("6-foreman", Vector3(4.55, 1.55, 2.5), Vector3(5.07, 1.1, 0.85))
-	await _snap("7-hall", Vector3(0.2, 1.8, 0.8), Vector3(-1.0, 1.4, 7.0))
-	_player.global_position = _outlet.to_global(Vector3(3.6, 0.05, 3.6))
-	for look: Array in [["8-hand", "dagbore_jacket", "work_gloves", "dagbore_pick"], ["9-foreman-worn", "foreman_coat", "foundry_gauntlets", "tempered_pick"], ["10-plate", "site_plate", "foundry_gauntlets", "pry_bar"]]:
+	await _snap("1-outlet", Vector3(3.6, 1.7, 7.2), Vector3(-0.6, 1.6, 1.5))
+	await _snap("2-counter", Vector3(1.0, 1.65, 4.6), Vector3(-0.1, 1.75, 1.0))
+	await _snap("3-floor", Vector3(1.8, 1.7, 3.4), Vector3(-4.6, 1.0, 5.2))
+	await _snap("4-shelves", Vector3(-3.0, 1.7, 3.6), Vector3(4.6, 1.2, 6.0))
+	await _snap("5-lobby", Vector3(0.6, 1.7, 1.2), Vector3(-6.0, 1.7, 6.0), centre)
+	await _snap("6-way-through", Vector3(-6.7, 1.65, 3.0), Vector3(-6.75, 1.75, 8.0), centre)
+	await _snap("7-corridor", Vector3(-7.0, 1.65, 8.4), Vector3(-5.2, 1.85, 12.0), centre)
+	await _snap("8-back", Vector3(-4.6, 1.65, 12.3), Vector3(-6.6, 1.7, 8.8), centre)
+	await _snap("9-window", Vector3(0.6, 1.7, 5.2), Vector3(4.6, 1.2, 0.6), centre)
+	for look: Array in [["10-hand", "dagbore_jacket", "work_gloves", "dagbore_pick"], ["11-foreman", "foreman_coat", "foundry_gauntlets", "tempered_pick"], ["12-plate", "site_plate", "foundry_gauntlets", "pry_bar"]]:
 		if not _wanted(look[0]):
 			continue
-		_player.global_position = _outlet.to_global(Vector3(-1.0, 0.05, 3.0))
+		_player.global_position = _outlet.to_global(Vector3(2.0, 0.05, 5.6))
 		_player.velocity = Vector3.ZERO
 		_player.equipment.wear("torso", look[1])
 		_player.equipment.wear("hands", look[2])
@@ -227,18 +262,18 @@ func _take_shots() -> void:
 		_camera.look_at_from_position(at - front * 2.1 + Vector3.UP * 1.45 + model.global_basis.x * 0.5, at + Vector3.UP * 0.95)
 		await _frames(3)
 		_save(look[0])
-	if _wanted("11-shop"):
-		_put(Vector3(3.6, 0.05, 3.2))
-		_camera.look_at_from_position(_outlet.to_global(Vector3(3.6, 1.65, 4.6)), _outlet.to_global(Vector3(4.02, 1.4, 1.0)))
+	if _wanted("13-shop"):
+		_put(Vector3(0.0, 0.05, 3.3))
+		_camera.look_at_from_position(_outlet.to_global(Vector3(0.6, 1.65, 4.8)), _outlet.to_global(Vector3(0.0, 1.6, 1.0)))
 		for layer in screens:
 			layer.visible = true
 		ShopWindow.open_for(OUTLET, _player, _keeper())
 		await _frames(10)
-		_save("11-shop")
+		_save("13-shop")
 		var window := get_first_node_in_group(ShopWindow.GROUP) as ShopWindow
 		window._pick("wares", "tempered_pick")
 		await _frames(4)
-		_save("11-shop-locked")
+		_save("13-shop-locked")
 
 
 ## Everything drawn over the game that's showing.
@@ -254,10 +289,10 @@ func _wanted(shot: String) -> bool:
 	return _only == "" or Array(_only.split(",")).any(func(start: String) -> bool: return shot.begins_with(start))
 
 
-func _snap(shot: String, from: Vector3, to: Vector3) -> void:
+func _snap(shot: String, from: Vector3, to: Vector3, space: Node3D = _outlet) -> void:
 	if not _wanted(shot):
 		return
-	_camera.look_at_from_position(_outlet.to_global(from), _outlet.to_global(to))
+	_camera.look_at_from_position(space.to_global(from), space.to_global(to))
 	await _frames(4)
 	_save(shot)
 

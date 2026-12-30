@@ -290,8 +290,10 @@ card for the backpack. Use one again to change line or replace a lost card.
 The noticeboards on the right open `NoticeboardScreen`, where some cards can
 be copied into the journal.
 
-In the left-hand window is the **company outlet** (`CompanyOutlet`,
-`scripts/dagbore/company_outlet.gd`), where Orrin Pell sells tools, kit and
+Past the noticeboards a way out the back, signed and with an orange line to
+follow, crosses the service corridor to the **company outlet**
+(`CompanyOutlet`, `scripts/dagbore/company_outlet.gd`), a stores room of its
+own right behind the office. There Orrin Pell sells tools, kit and
 work clothes (`Traders`, "dagbore"; his lines are in `outlet_lines.gd`). What
 he'll sell you goes by the shifts you've been paid for and your standing with
 Dagbore, which finishing shifts raises (`DagboreLabour.credit_shift`):
