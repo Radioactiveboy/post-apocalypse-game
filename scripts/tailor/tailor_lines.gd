@@ -28,7 +28,8 @@ const CONVERSATIONS := {
 				{"text": "Why not leave?", "if": "tailor_asked", "unless": "tailor_free", "next": "leave"},
 				{"text": "Has Dagbore been round?", "if": "tailor_free", "next": "since"},
 				{"text": "What can you do to a jacket?", "next": "works"},
-				{"text": "Whose kimono is that at the back?", "next": "kimono"},
+				{"text": "Who are all these people?", "next": "crew"},
+				{"text": "Whose kimono is that upstairs?", "if": "tailor_free", "next": "kimono"},
 				{"text": "What happens at curfew?", "next": "curfew"},
 				{"text": "That's all.", "next": "bye"},
 			],
@@ -66,12 +67,32 @@ const CONVERSATIONS := {
 			],
 			"choices_from": "menu",
 		},
+		"crew": {
+			"text": [
+				"Mine. Sumi taught me buttonholes, Dov came in for a pocket, and the rest had nowhere better. The form only had room for one name under contents, so they went down as fittings. They were very hurt.",
+				"Five on the machines, Yun on the press and Teodor on nights. We all live up the stairs, eight of us to six bunks. There's a rota for the beds and a rota for the kettle, and nobody's ever read either.",
+			],
+			"choices": [
+				{"text": "It looks like a sweatshop.", "unless": "tailor_free", "next": "sweatshop"},
+				{"text": "Is it still Dagbore's work?", "if": "tailor_free", "next": "ours"},
+				{"text": "I see.", "next": "again"},
+			],
+		},
+		"sweatshop": {
+			"text": "It is one, love. It didn't use to be. Dagbore put the meters on the machines and the board on the ceiling, and six hundred pieces a shift comes straight off what I owe. The interest goes straight back on. I sew at the front so there's something in here that isn't overalls.",
+			"set": "tailor_asked",
+			"choices_from": "menu",
+		},
+		"ours": {
+			"text": "No. Hana turned the meters round, and we share what's in the tin. We make about a tenth as much and I've had to let two waistbands out. Mine and Dov's.",
+			"choices_from": "menu",
+		},
 		"kimono": {
 			"text": "My grandmother's. Waves at the hem and the sun coming up. Or going down. She never said, and I've never been outside to check. It's not for sale. Dagbore valued it at four Kin, as a curtain.",
 			"choices_from": "menu",
 		},
 		"curfew": {
-			"text": "The shutter comes down over the grille, so I'm locked in twice. I sleep very well. Nobody in this hive is safer than I am.",
+			"text": "The shutter comes down over the grille, so we're locked in twice. We go up, Rosa does the rice, and we count the needles before anyone lies down. Nobody in this hive is safer than we are.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Mind that hem.", "Bring it back if it goes. It won't go.", "Stand up straight. It hangs better."]},

@@ -512,7 +512,13 @@ she works through a gap in the grille. What she says is in `tailor_lines.gd`.
   at once, or pick the padlock, which Dagbore holds against you. Either way the
   gate opens for good, the lamps are lit, she sells more and sews for a quarter
   less, and there's a coat in it for you.
-- At curfew the shutter comes down, with her inside.
+- **The workroom and the loft**: five machinists work behind her counter
+  (`tailor_floor.gd`), on Dagbore's quota until the shop's free and on their own
+  account after. Steel stairs up the back wall go to where they all live
+  (`tailor_loft.gd`). Who they are and what they say is in `tailor_crew.gd`;
+  they're only drawn and run while you're near.
+- The neon, the moving letters and the hologram out front are `tailor_neon.gd`.
+- At curfew the shutter comes down, with everyone inside.
 
 The cloths, the pack, the sound and the cut-down fonts are made by the scripts
 in `tools/tailor/`.

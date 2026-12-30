@@ -8,7 +8,7 @@ extends SceneTree
 ##     godot --path . --script res://tools/tailor/check.gd -- shots=/tmp/tailor-shots
 ##     (and again with --rendering-method gl_compatibility)
 ##
-## only=NAME runs one part (sewing, carrying, shop, paying, picking, curfew), or
+## only=NAME runs one part (sewing, carrying, shop, paying, picking, crew, curfew), or
 ## takes the pictures whose names start with it.
 
 const NIGHT := 23.0
@@ -42,7 +42,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: Array in [["sewing", _check_sewing], ["carrying", _check_carrying], ["shop", _check_shop], ["paying", _check_paying], ["picking", _check_picking], ["curfew", _check_curfew]]:
+	for part: Array in [["sewing", _check_sewing], ["carrying", _check_carrying], ["shop", _check_shop], ["paying", _check_paying], ["picking", _check_picking], ["crew", _check_crew], ["curfew", _check_curfew]]:
 		if _only == "" or _only == part[0]:
 			print("- ", part[0])
 			await _new_game()
@@ -201,6 +201,58 @@ func _check_freed() -> void:
 	_check(String(_player.journal.last_written) == KasugaTailor.NOTE, "and it's in the journal")
 
 
+## Everybody at their machines, and a way up to where they live.
+func _check_crew() -> void:
+	var crew := _shop.get_node("Crew") as TailorCrew
+	_put(Vector3(-2.3, 0.05, 2.0))
+	_camera = Camera3D.new()
+	current_scene.add_child(_camera)
+	_camera.make_current()
+	_camera.global_position = _shop.to_global(Vector3(-2.3, 1.7, 2.0))
+	await _seconds(1.5)
+	for i in TailorFloor.STATIONS.size():
+		if TailorFloor.STATIONS[i] == "":
+			continue
+		var hand := crew.hands[TailorFloor.STATIONS[i]] as TailorHand
+		var skeleton := hand.model.get_skeleton()
+		var hips := _shop.to_local(skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("pelvis")).origin))
+		_check(hand.visible and hand.is_perched() and Vector2(hips.x - TailorFloor.seat(i).x, hips.z - TailorFloor.seat(i).z).length() < 0.2, "%s is sat at a machine" % hand.display_name)
+	for id: String in crew.hands:
+		var hand := crew.hands[id] as TailorHand
+		_check(hand.dialogue_id == "" or not DialogueLibrary.get_conversation(id).is_empty(), "%s has something to say, or is asleep" % hand.display_name)
+	# On foot, from the aisle to the bunks.
+	DialogueState.set_flag("tailor_free")
+	_shop.gate.open(false)
+	_put(Vector3(-2.3, 0.05, -1.0))
+	await _physics(10)
+	for stop: Vector3 in [Vector3(-2.3, 0.0, 1.0), Vector3(-2.6, 0.0, 5.9), Vector3(-3.15, 0.0, 7.0), Vector3(-3.1, 0.0, 7.98), Vector3(1.9, 3.8, 7.98), Vector3(1.75, 3.8, 6.9), Vector3(0.6, 3.8, 5.0), Vector3(1.6, 3.8, 2.6)]:
+		var got := await _walk_to(stop)
+		_check(got, "you can walk to %s" % stop)
+	_check(_player.global_position.y - _shop.global_position.y > TailorLoft.FLOOR - 0.15, "and you're upstairs")
+	_shop._on_hours_changed(false)
+	_check(_shop.to_local(_player.global_position).z < -1.0, "shut, nobody's left up there")
+	_camera.queue_free()
+
+
+## Walks the player there in a straight line, as fast as they walk.
+func _walk_to(stop: Vector3) -> bool:
+	var body := _player as CharacterBody3D
+	body.set_physics_process(false)
+	var to := _shop.to_global(stop)
+	for i in 400:
+		var way := (to - body.global_position) * Vector3(1.0, 0.0, 1.0)
+		if way.length() < 0.12:
+			break
+		body.velocity = way.normalized() * 3.0 + Vector3.UP * (body.velocity.y - 9.8 / 60.0 if not body.is_on_floor() else 0.0)
+		body.move_and_slide()
+		await physics_frame
+	body.set_physics_process(true)
+	var off := _shop.to_local(body.global_position) - stop
+	if off.length() > 0.45:
+		print("    stopped at ", _shop.to_local(body.global_position))
+	return off.length() < 0.45
+
+
 func _check_curfew() -> void:
 	DialogueState.set_flag("tailor_free")
 	_shop.gate.open(false)
@@ -211,6 +263,8 @@ func _check_curfew() -> void:
 	_put(Vector3(-2.3, 0.05, -4.0))
 	await _seconds(3.0)
 	_check(not _shop.hours.is_open and not ShopHours.is_trading(self, "tailor") and not _shop.keeper.visible, "with you out, it shuts")
+	await _seconds(0.6)
+	_check(not (_shop.get_node("Crew") as TailorCrew).hands.values().any(func(h: TailorHand) -> bool: return h.visible), "and nobody's sewing")
 	_check(_blocked(-2.3), "the shutter's down")
 	_put(Vector3(-2.3, 0.05, 3.0))
 	_shop._on_hours_changed(false)
@@ -276,14 +330,21 @@ func _take_shots() -> void:
 	for shot: Array in [
 		["05-freed", Vector3(-1.4, 1.9, -9.0), Vector3(0.0, 3.5, 0.0)],
 		["06-inside", Vector3(-2.3, 1.75, 0.6), Vector3(0.7, 1.15, 6.0)],
-		["07-machine", Vector3(-1.5, 1.6, 1.9), Vector3(0.1, 0.85, 3.4)],
-		["08-cutting", Vector3(0.6, 1.8, 2.5), Vector3(3.6, 1.25, 5.0)],
-		["09-platform", Vector3(0.3, 1.75, 4.6), Vector3(-1.9, 0.9, 8.0)],
-		["10-kimono", Vector3(0.6, 1.6, 5.2), Vector3(1.1, 1.25, 8.4)],
-		["11-dyeing", Vector3(1.3, 1.75, 5.6), Vector3(3.3, 1.15, 7.7)],
+		["07-machine", Vector3(1.3, 1.65, 1.7), Vector3(2.9, 0.85, 2.7)],
+		["08-cutting", Vector3(1.2, 1.8, 3.0), Vector3(3.0, 1.2, 4.7)],
+		["09-benches", Vector3(-2.7, 1.75, 1.9), Vector3(-0.2, 1.0, 4.6)],
+		["10-hands", Vector3(-2.15, 1.35, 2.6), Vector3(-1.2, 0.9, 3.6)],
+		["11-dyeing", Vector3(1.3, 1.75, 5.9), Vector3(3.3, 1.15, 7.7)],
 		["12-bolts", Vector3(-0.9, 1.7, 1.2), Vector3(-3.6, 1.3, 3.6)],
-		["13-back", Vector3(-1.0, 1.75, 6.4), Vector3(0.6, 1.3, 0.4)],
+		["13-back", Vector3(1.4, 1.75, 6.9), Vector3(-0.8, 1.2, 2.4)],
 		["14-orie", Vector3(0.75, 1.62, -0.35), Vector3(0.95, 1.5, 1.5)],
+		["20-stairs", Vector3(-2.75, 1.75, 4.6), Vector3(-1.2, 1.6, 8.2)],
+		["21-loft", Vector3(2.0, 5.5, 7.7), Vector3(-1.2, 4.7, 2.8)],
+		["22-bunks", Vector3(0.6, 5.4, 5.2), Vector3(-3.2, 5.0, 3.4)],
+		["23-dinner", Vector3(1.5, 5.2, 4.6), Vector3(-0.5, 4.4, 2.6)],
+		["24-kitchen", Vector3(0.9, 5.5, 4.1), Vector3(3.4, 5.0, 1.8)],
+		["25-corner", Vector3(0.9, 5.4, 6.9), Vector3(3.5, 4.7, 6.6)],
+		["26-asleep", Vector3(-1.9, 5.3, 5.0), Vector3(-3.3, 4.4, 5.9)],
 	]:
 		await _snap(shot[0], shot[1], shot[2])
 	if _wanted("15-sewing"):

@@ -13,6 +13,9 @@ extends Node3D
 ##  - The padlock (TailorGate) can be picked, or her debt paid off at it, all
 ##    at once or in bits. Either way the gate opens for good, the lamps go on
 ##    in the back, her prices drop and the good stock comes out.
+##  - She isn't alone in there. Five machinists work behind her counter
+##    (TailorFloor) and they all live up the stairs, over the shop
+##    (TailorLoft). TailorCrew is who they are. The front's TailorNeon.
 ##  - She shuts at curfew: a roller shutter comes down over the grille.
 ##
 ## DialogueState flags: "tailor_free" (the gate's open), "tailor_paid_off"
@@ -31,7 +34,8 @@ const DEPTH := Shop.DEPTH
 const FRONT_WALL := Shop.FRONT_WALL
 const BACK_WALL := Shop.BACK_WALL
 const SIDE_WALL := Shop.SIDE_WALL
-const INSIDE_HEIGHT := Shop.INSIDE_HEIGHT
+## Lower than the other shops: there's a floor in it (TailorLoft).
+const INSIDE_HEIGHT := 3.6
 const LEFT := -HALF + SIDE_WALL
 ## The hole in the front, side to side and up, the gate in the grille across
 ## it, and the gap she serves through.
@@ -46,9 +50,7 @@ const COUNTER := Vector2(-0.9, 3.3)
 const COUNTER_Z := 0.66
 const COUNTER_HEIGHT := 1.0
 const ORIE := Vector3(0.9, 0.05, 1.42)
-const MACHINE := Vector3(0.1, 0.0, 3.3)
-const PLATFORM := Rect2(LEFT, 6.1, 3.72, 2.4)
-const PLATFORM_HEIGHT := 0.34
+const MACHINE := Vector3(2.75, 0.0, 2.5)
 
 const NOTE := "tailor_debt"
 const PLACE := "West concourse, ground floor"
@@ -125,12 +127,13 @@ func _ready() -> void:
 	_pale_timber = BoozerKit.wood(Color(0.72, 0.56, 0.4), 0.7)
 	# In parts, since the web renderer only lights each mesh with the nearest
 	# few lamps.
-	for part: Array in [["Front", _build_frontage], ["Eave", _build_eave], ["Shell", _build_shell], ["Back", _build_back], ["Grille", _build_grille], ["Counter", _build_counter], ["Bolts", _build_bolts], ["Workroom", _build_workroom], ["Cutting", _build_cutting], ["Dyeing", _build_dyeing], ["Platform", _build_platform]]:
+	for part: Array in [["Front", _build_frontage], ["Eave", _build_eave], ["Shell", _build_shell], ["Back", _build_back], ["Grille", _build_grille], ["Counter", _build_counter], ["Bolts", _build_bolts], ["Workroom", _build_workroom], ["Cutting", _build_cutting], ["Dyeing", _build_dyeing]]:
 		var batch := MeshBatch.new()
 		(part[1] as Callable).call(batch)
 		batch.build(self, part[0])
 	_build_signs()
 	_build_models()
+	_build_crew()
 	_build_lights()
 	_build_gate()
 	_place_keeper()
@@ -253,7 +256,7 @@ func _process(_delta: float) -> void:
 		set_process(false)
 
 
-## She sleeps on the mats at the back, behind the shutter.
+## She sleeps upstairs with the rest of them, behind the shutter.
 func _keeper_in(here: bool) -> void:
 	if keeper == null:
 		for node in get_tree().get_nodes_in_group("npcs"):
@@ -293,7 +296,7 @@ func _build_hours() -> void:
 	hours.trader = TRADER
 	hours.hurry_message = "Orie Kasuga: \"Curfew. Out you go. One of us has to be allowed to.\""
 	hours.shutters = [shutter]
-	hours.keep_clear = AABB(Vector3(-HALF, -1.0, -0.9), Vector3(WIDTH, 4.0, DEPTH + 0.9))
+	hours.keep_clear = AABB(Vector3(-HALF, -1.0, -0.9), Vector3(WIDTH, 9.0, DEPTH + 0.9))
 	hours.changed.connect(_on_hours_changed)
 	add_child(hours)
 
@@ -334,11 +337,11 @@ func _build_frontage(batch: MeshBatch) -> void:
 			batch.box(indigo, Vector3(0.2, 3.3, 0.035), Transform3D(Basis.IDENTITY, Vector3(side * (3.42 + k * 0.215), 1.65, -0.017)), false)
 		batch.bevel_box(_dark_timber, Vector3(0.16, 3.4, 0.2), Transform3D(Basis.IDENTITY, Vector3(side * 3.93, 1.7, -0.06)), 0.015, false)
 		batch.box(MegablockKit.flat(Color(0.12, 0.115, 0.105), 0.9), Vector3(0.7, 0.22, 0.09), Transform3D(Basis.IDENTITY, Vector3(side * 3.62, 0.11, -0.045)), false)
-	# Paper windows over the eave, lamps out, some sheets gone.
+	# Paper windows over the eave, with somebody living behind them.
 	var lattice_z := -0.03
 	for x: float in [-2.55, 2.55]:
 		batch.box(_dark_timber, Vector3(2.1, 1.75, 0.04), Transform3D(Basis.IDENTITY, Vector3(x, 6.65, -0.015)), false)
-		BoozerKit.lattice(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(x, 6.65, lattice_z - 0.012)), Vector2(1.9, 1.55), Color(0.34, 0.24, 0.12), _dark_timber, 31 + int(x))
+		BoozerKit.lattice(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(x, 6.65, lattice_z - 0.012)), Vector2(1.9, 1.55), Color(0.75, 0.34, 0.12) if x < 0.0 else Color(0.62, 0.14, 0.32), _dark_timber, 31 + int(x))
 	batch.box(indigo, Vector3(WIDTH - 0.1, 0.2, 0.08), Transform3D(Basis.IDENTITY, Vector3(0.0, 7.7, -0.04)), false)
 
 
@@ -369,10 +372,6 @@ func _build_eave(batch: MeshBatch) -> void:
 	batch.bevel_box(FukuGrime.dirty(Color(0.1, 0.145, 0.25), 0.85), Vector3(5.6, 1.62, 0.12), Transform3D(Basis(Vector3.RIGHT, 0.05), Vector3(-0.35, 4.98, -0.24)), 0.03, false)
 	for edge: Array in [[Vector3(5.75, 0.09, 0.18), Vector3(-0.35, 5.8, -0.21)], [Vector3(5.75, 0.09, 0.18), Vector3(-0.35, 4.16, -0.29)], [Vector3(0.09, 1.7, 0.18), Vector3(-3.2, 4.98, -0.25)], [Vector3(0.09, 1.7, 0.18), Vector3(2.5, 4.98, -0.25)]]:
 		batch.bevel_box(_dark_timber, edge[0], Transform3D(Basis(Vector3.RIGHT, 0.05), edge[1]), 0.02, false)
-	# The board that sticks out, for people coming along the row.
-	batch.bevel_box(_pale_timber, Vector3(0.1, 1.75, 0.72), Transform3D(Basis.IDENTITY, Vector3(3.5, 5.05, -0.62)), 0.02, false)
-	for y: float in [4.16, 5.94]:
-		batch.bevel_box(_dark_timber, Vector3(0.15, 0.08, 0.95), Transform3D(Basis.IDENTITY, Vector3(3.5, y, -0.52)), 0.015, false)
 	# The drying pole and its brackets.
 	var cane := MegablockKit.flat(Color(0.32, 0.25, 0.13), 0.7)
 	batch.rod(cane, 0.03, Vector3(-3.75, 7.95, -0.85), Vector3(3.75, 7.87, -0.85), true)
@@ -417,11 +416,6 @@ func _build_grille(batch: MeshBatch) -> void:
 
 
 func _build_signs() -> void:
-	var white := Color(0.66, 0.6, 0.48)
-	TailorKit.words(self, "仕立屋", Vector3(-0.35, 5.12, -0.315), 180.0, 1.12, white)
-	_latin("KASUGA  TAILOR", Vector3(-0.35, 4.36, -0.35), 0.2, white)
-	for side: float in [-1.0, 1.0]:
-		TailorKit.words(self, "春日", Vector3(3.5 + side * 0.056, 5.05, -0.62), side * 90.0, 0.62, Color(0.07, 0.045, 0.035), true, true)
 	for cloth: Array in [[-2.95, 0.72, 1.55, 0], [-2.1, 0.7, 1.9, 2], [-1.2, 0.78, 1.45, 5], [-0.35, 0.66, 2.0, 1], [0.5, 0.74, 1.6, 9], [1.4, 0.76, 1.75, 3]]:
 		var y: float = 7.93 - (cloth[0] + 3.75) * 0.0107
 		TailorKit.slung(self, TailorKit.cloths(), Transform3D(Basis(Vector3.UP, PI), Vector3(cloth[0], y, -0.85)), Vector2(cloth[1], cloth[2]), 0.7, TailorKit.uv(cloth[3]), int(cloth[0] * 10.0))
@@ -464,48 +458,52 @@ func _print(parent: Node3D, text: String, at: Vector3, size: float, color: Color
 	return label
 
 
-func _latin(text: String, at: Vector3, size: float, color: Color) -> void:
-	var label := BoozerKit.text(self, text, at, 180.0, 96, color, true, size / 96.0)
-	label.font = MenuStyle.font(800, 6)
-
-
 # --- Inside ------------------------------------------------------------------------------
 
 func _build_shell(batch: MeshBatch) -> void:
 	var mid_z := (DEPTH + FRONT_WALL) / 2.0
 	var run := DEPTH - FRONT_WALL
 	batch.box(_concrete, Vector3(SIDE_WALL, frontage_height, run), Transform3D(Basis.IDENTITY, Vector3(-HALF + SIDE_WALL / 2.0, frontage_height / 2.0, mid_z)))
-	batch.box(_concrete, Vector3(WIDTH, 0.3, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, INSIDE_HEIGHT + 0.15, DEPTH / 2.0)), false)
-	# Boards on the floor, worn pale down the middle.
+	# Boards behind the counter, for her feet. Concrete for everybody else's.
+	batch.box(MegablockKit.concrete_floor(), Vector3(HALF - LEFT, 0.02, DEPTH), Transform3D(Basis.IDENTITY, Vector3((HALF + LEFT) / 2.0, 0.002, DEPTH / 2.0)), false)
 	var boards: Array[Material] = [FukuGrime.dirty(Color(0.24, 0.17, 0.12), 0.85), FukuGrime.dirty(Color(0.29, 0.21, 0.15), 0.8), FukuGrime.dirty(Color(0.19, 0.14, 0.105), 0.9)]
-	var wide := 0.32
-	for i in int((HALF - LEFT) / wide) + 1:
-		var x := minf(LEFT + wide * (i + 0.5), HALF - wide / 2.0)
-		batch.box(boards[(i * 5) % 3], Vector3(wide - 0.008, 0.02, DEPTH - 0.05), Transform3D(Basis.IDENTITY, Vector3(x, 0.004, DEPTH / 2.0 + 0.02)), false)
-	batch.box(MegablockKit.flat(Color(0.03, 0.025, 0.02), 1.0), Vector3(HALF - LEFT, 0.012, DEPTH), Transform3D(Basis.IDENTITY, Vector3((HALF + LEFT) / 2.0, 0.001, DEPTH / 2.0)), false)
-	var plaster := TailorKit.plaster()
+	for i in 15:
+		batch.box(boards[(i * 5) % 3], Vector3(0.312, 0.02, 1.7), Transform3D(Basis.IDENTITY, Vector3(-0.8 + i * 0.32, 0.008, 1.2)), false)
+	# Where you're allowed to walk.
+	for x: float in [-3.12, -2.06]:
+		batch.box(FukuGrime.dirty(Color(0.55, 0.4, 0.06), 0.8), Vector3(0.07, 0.004, 5.2), Transform3D(Basis.IDENTITY, Vector3(x, 0.014, 4.4)), false)
+	# Sheet steel to the ceiling over tiles to the elbow, all of it older than her.
+	var tiles := BoozerKit.tiles(Color(0.2, 0.3, 0.3), 0.55)
+	var sheet := MegablockKit.metal_panel(Color(0.27, 0.29, 0.31))
+	var steel := TailorKit.iron()
 	for side: float in [-1.0, 1.0]:
 		var wall := LEFT if side < 0.0 else HALF
-		batch.box(plaster, Vector3(0.02, INSIDE_HEIGHT - 0.9, run), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.01, 0.9 + (INSIDE_HEIGHT - 0.9) / 2.0, mid_z)), false)
-		batch.box(_timber, Vector3(0.035, 0.9, run), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.017, 0.45, mid_z)), false)
-		batch.box(_dark_timber, Vector3(0.06, 0.07, run), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.03, 0.92, mid_z)), false)
+		batch.box(sheet, Vector3(0.02, INSIDE_HEIGHT - 1.1, run), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.01, 1.1 + (INSIDE_HEIGHT - 1.1) / 2.0, mid_z)), false)
+		batch.box(tiles, Vector3(0.035, 1.1, run), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.017, 0.55, mid_z)), false)
+		batch.box(steel, Vector3(0.05, 0.06, run), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.025, 1.12, mid_z)), false)
 		for z: float in [0.5, 3.05, 5.7, 8.42]:
-			batch.box(_dark_timber, Vector3(0.12, INSIDE_HEIGHT, 0.14), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.06, INSIDE_HEIGHT / 2.0, z)), false)
-	# Beams across, and one down the middle.
-	for z: float in [1.75, 3.05, 5.7]:
-		batch.bevel_box(_dark_timber, Vector3(HALF - LEFT, 0.2, 0.17), Transform3D(Basis.IDENTITY, Vector3((LEFT + HALF) / 2.0, 3.35, z)), 0.02, false)
-	batch.bevel_box(_dark_timber, Vector3(0.16, 0.16, DEPTH - 1.8), Transform3D(Basis.IDENTITY, Vector3(0.15, 3.52, 1.75 + (DEPTH - 1.8) / 2.0)), 0.02, false)
+			batch.box(steel, Vector3(0.11, INSIDE_HEIGHT, 0.14), Transform3D(Basis.IDENTITY, Vector3(wall - side * 0.055, INSIDE_HEIGHT / 2.0, z)), false)
+	# Girders across, holding everybody up.
+	for z: float in [1.75, 4.35, 7.35]:
+		batch.box(steel, Vector3(HALF - LEFT, 0.22, 0.05), Transform3D(Basis.IDENTITY, Vector3((LEFT + HALF) / 2.0, 3.48, z)), false)
+		batch.box(steel, Vector3(HALF - LEFT, 0.025, 0.17), Transform3D(Basis.IDENTITY, Vector3((LEFT + HALF) / 2.0, 3.37, z)), false)
+	# Ducts, pipes, and the wiring of four other shops.
+	batch.bevel_box(MegablockKit.metal_panel(Color(0.34, 0.35, 0.36)), Vector3(0.5, 0.36, 7.0), Transform3D(Basis.IDENTITY, Vector3(1.6, 3.12, 3.95)), 0.03, false)
+	for z: float in [1.2, 3.0, 4.9, 6.7]:
+		batch.box(steel, Vector3(0.55, 0.41, 0.05), Transform3D(Basis.IDENTITY, Vector3(1.6, 3.12, z)), false)
+	for i in 10:
+		NewsKit.hang(batch, Vector3(LEFT + 0.1, 3.3 - (i % 3) * 0.05, 1.0 + i * 0.6), Vector3(HALF - 0.1, 3.35 - (i % 4) * 0.05, 1.4 + ((i * 7) % 10) * 0.55), 0.16 + 0.07 * (i % 4), 0.011 + 0.005 * (i % 3))
 
 
-## The back wall: paper screens either side of the kimono, and a shelf.
+## The back wall: the stairs go up it.
 func _build_back(batch: MeshBatch) -> void:
 	batch.box(_concrete, Vector3(WIDTH, frontage_height, BACK_WALL), Transform3D(Basis.IDENTITY, Vector3(0.0, frontage_height / 2.0, DEPTH + BACK_WALL / 2.0)))
 	var z := DEPTH - 0.02
-	batch.box(TailorKit.plaster(), Vector3(HALF - LEFT, INSIDE_HEIGHT, 0.02), Transform3D(Basis.IDENTITY, Vector3((LEFT + HALF) / 2.0, INSIDE_HEIGHT / 2.0, z)), false)
-	batch.box(_dark_timber, Vector3(HALF - LEFT, 0.14, 0.1), Transform3D(Basis.IDENTITY, Vector3((LEFT + HALF) / 2.0, 2.6, z - 0.03)), false)
-	BoozerKit.lattice(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(-2.75, 1.5, z - 0.03)), Vector2(1.7, 2.0), Color(0.62, 0.42, 0.2), _dark_timber, 77)
-	for x: float in [-3.62, -1.88, 0.05, 1.98]:
-		batch.box(_dark_timber, Vector3(0.12, INSIDE_HEIGHT, 0.1), Transform3D(Basis.IDENTITY, Vector3(x, INSIDE_HEIGHT / 2.0, z - 0.03)), false)
+	batch.box(MegablockKit.metal_panel(Color(0.25, 0.27, 0.29)), Vector3(HALF - LEFT, INSIDE_HEIGHT, 0.02), Transform3D(Basis.IDENTITY, Vector3((LEFT + HALF) / 2.0, INSIDE_HEIGHT / 2.0, z)), false)
+	for x: float in [-3.62, 1.7]:
+		batch.box(TailorKit.iron(), Vector3(0.12, INSIDE_HEIGHT, 0.1), Transform3D(Basis.IDENTITY, Vector3(x, INSIDE_HEIGHT / 2.0, z - 0.03)), false)
+	# The way up.
+	batch.box(TailorKit.neon(TailorNeon.PINK), Vector3(0.05, 1.5, 0.02), Transform3D(Basis.IDENTITY, Vector3(-3.4, 1.55, z - 0.03)), false)
 
 
 func _build_counter(batch: MeshBatch) -> void:
@@ -589,26 +587,26 @@ func _build_workroom(batch: MeshBatch) -> void:
 	TailorKit.machine(batch, Transform3D(Basis.IDENTITY, MACHINE))
 	batch.add_solid(Vector3(1.05, 1.1, 0.5), Transform3D(Basis.IDENTITY, MACHINE + Vector3(0.0, 0.55, 0.0)))
 	# The lamp's cord and shade.
-	batch.rod(FurnitureKit.black_iron(), 0.007, MACHINE + Vector3(-0.12, 1.82, -0.1), MACHINE + Vector3(-0.12, 3.42, -0.1))
+	batch.rod(FurnitureKit.black_iron(), 0.007, MACHINE + Vector3(-0.12, 1.82, -0.1), MACHINE + Vector3(-0.12, INSIDE_HEIGHT, -0.1))
 	batch.lathe(FurnitureKit.paint(Color(0.05, 0.12, 0.1)), PackedVector2Array([Vector2(0.24, 0.0), Vector2(0.2, 0.05), Vector2(0.07, 0.13), Vector2(0.045, 0.2), Vector2(0.0, 0.21)]), Transform3D(Basis.IDENTITY, MACHINE + Vector3(-0.12, 1.66, -0.1)), 24)
 	batch.lathe(MegablockKit.flat(Color(0.75, 0.68, 0.5), 0.6), PackedVector2Array([Vector2(0.0, 0.19), Vector2(0.065, 0.125), Vector2(0.193, 0.047), Vector2(0.234, 0.0)]), Transform3D(Basis.IDENTITY, MACHINE + Vector3(-0.12, 1.66, -0.1)), 24)
 	# Dress forms, waiting: one plain, one half dressed.
-	TailorKit.form(batch, Vector3(2.35, 0.0, 2.7), 0.78, FurnitureKit.cloth(Color(0.5, 0.43, 0.32)), -0.4)
-	TailorKit.form(batch, Vector3(3.2, 0.0, 2.35), 0.84, TailorKit.sashiko(), 0.3)
-	for at: Vector3 in [Vector3(2.35, 0.7, 2.7), Vector3(3.2, 0.7, 2.35)]:
+	TailorKit.form(batch, Vector3(1.42, 0.0, 2.5), 0.78, FurnitureKit.cloth(Color(0.5, 0.43, 0.32)), -0.4)
+	TailorKit.form(batch, Vector3(3.48, 0.0, 3.45), 0.84, TailorKit.sashiko(), 0.3)
+	for at: Vector3 in [Vector3(1.42, 0.7, 2.5), Vector3(3.48, 0.7, 3.45)]:
 		batch.add_solid(Vector3(0.36, 1.4, 0.36), Transform3D(Basis.IDENTITY, at))
 	var tape := FurnitureKit.paint(Color(0.75, 0.6, 0.15))
 	for side: float in [-1.0, 1.0]:
-		batch.box(tape, Vector3(0.016, 0.42, 0.004), Transform3D(Basis(Vector3.UP, -0.4) * Basis(Vector3.BACK, side * 0.12), Vector3(2.35, 1.26, 2.7) + Basis(Vector3.UP, -0.4) * Vector3(side * 0.075, 0.0, -0.137)), false)
-	# A rail of finished work across the room, under the beam.
-	batch.rod(BoozerKit.brass(), 0.016, Vector3(-2.35, 2.5, 5.7), Vector3(2.0, 2.5, 5.7), true)
-	for x: float in [-2.3, -0.1, 1.95]:
-		batch.rod(FurnitureKit.black_iron(), 0.008, Vector3(x, 2.5, 5.7), Vector3(x, 3.3, 5.7))
+		batch.box(tape, Vector3(0.016, 0.42, 0.004), Transform3D(Basis(Vector3.UP, -0.4) * Basis(Vector3.BACK, side * 0.12), Vector3(1.42, 1.26, 2.5) + Basis(Vector3.UP, -0.4) * Vector3(side * 0.075, 0.0, -0.137)), false)
+	# A rail of finished work across the room, by the stairs.
+	batch.rod(BoozerKit.brass(), 0.016, Vector3(-1.5, 2.5, 6.95), Vector3(1.6, 2.5, 6.95), true)
+	for x: float in [-1.45, 0.05, 1.55]:
+		batch.rod(FurnitureKit.black_iron(), 0.008, Vector3(x, 2.5, 6.95), Vector3(x, INSIDE_HEIGHT, 6.95))
 
 
 ## The big table, a length of cloth half cut on it, and the patterns.
 func _build_cutting(batch: MeshBatch) -> void:
-	var at := Vector3(2.55, 0.0, 4.45)
+	var at := TailorFloor.TABLE
 	var top := 0.86
 	batch.bevel_box(BoozerKit.wood(Color(0.66, 0.48, 0.34), 0.5), Vector3(2.1, 0.06, 1.05), Transform3D(Basis.IDENTITY, at + Vector3(0.0, top, 0.0)), 0.014, false)
 	for x: float in [-0.95, 0.95]:
@@ -662,72 +660,27 @@ func _build_dyeing(batch: MeshBatch) -> void:
 		i += 1
 
 
-## Where she lives: mats on a step, a table, her bed rolled up behind a screen.
-func _build_platform(batch: MeshBatch) -> void:
-	var area := PLATFORM
-	var h := PLATFORM_HEIGHT
-	var middle := area.get_center()
-	batch.box(_timber, Vector3(area.size.x, h - 0.05, area.size.y), Transform3D(Basis.IDENTITY, Vector3(middle.x, (h - 0.05) / 2.0, middle.y)))
-	batch.bevel_box(BoozerKit.wood(Color(0.4, 0.28, 0.2), 0.75), Vector3(area.size.x + 0.06, 0.07, 0.14), Transform3D(Basis.IDENTITY, Vector3(middle.x + 0.03, h - 0.03, area.position.y + 0.04)), 0.015, false)
-	batch.bevel_box(BoozerKit.wood(Color(0.4, 0.28, 0.2), 0.75), Vector3(0.12, 0.07, area.size.y), Transform3D(Basis.IDENTITY, Vector3(area.end.x + 0.0, h - 0.03, middle.y)), 0.015, false)
-	var each := Vector2((area.size.x - 0.08) / 4.0, area.size.y - 0.14)
-	for i in 4:
-		var x := area.position.x + each.x * (i + 0.5) + 0.01
-		batch.quad_from_sheet(TailorKit.tatami(), Vector2(each.x - 0.006, each.y), Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(x, h + 0.004, area.position.y + 0.12 + each.y / 2.0)), Rect2(0.0, 0.0, 1.0, 1.0))
-	# A step up, and her sandals on it.
-	batch.bevel_box(_timber, Vector3(0.9, 0.17, 0.32), Transform3D(Basis.IDENTITY, Vector3(-1.5, 0.085, area.position.y - 0.2)), 0.015)
-	for side: float in [-0.07, 0.07]:
-		batch.bevel_box(MegablockKit.flat(Color(0.35, 0.26, 0.14), 0.9), Vector3(0.095, 0.022, 0.24), Transform3D(Basis(Vector3.UP, side), Vector3(-1.5 + side, 0.185, area.position.y - 0.2)), 0.009, false)
-		batch.rod(FurnitureKit.cloth(Color(0.45, 0.06, 0.05)), 0.006, Vector3(-1.5 + side, 0.215, area.position.y - 0.13), Vector3(-1.53 + side, 0.2, area.position.y - 0.22))
-	# Cushions either side of the table, and tea on it.
-	var table := Vector3(-1.75, h, 7.15)
-	for side: float in [-1.0, 1.0]:
-		batch.bevel_box(TailorKit.sashiko() if side < 0.0 else FurnitureKit.cloth(Color(0.4, 0.07, 0.06)), Vector3(0.5, 0.075, 0.48), Transform3D(Basis(Vector3.UP, side * 0.12), table + Vector3(side * 0.82, 0.04, 0.02)), 0.035, false)
-	var glaze := FurnitureKit.paint(Color(0.1, 0.16, 0.14))
-	# (_build_models puts the table there: this is what's on it.)
-	var up := table + Vector3(0.0, 0.445, 0.0)
-	batch.lathe(glaze, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.055, 0.0), Vector2(0.085, 0.04), Vector2(0.075, 0.085), Vector2(0.035, 0.105), Vector2(0.012, 0.11), Vector2(0.014, 0.125), Vector2(0.0, 0.13)]), Transform3D(Basis.IDENTITY, up + Vector3(-0.12, 0.0, 0.05)), 18)
-	batch.rod(glaze, 0.011, up + Vector3(-0.05, 0.045, 0.05), up + Vector3(0.0, 0.095, 0.05), true)
-	TailorKit._ring(batch, _dark_timber, Transform3D(Basis.IDENTITY, up + Vector3(-0.12, 0.13, 0.05)), 0.055, 0.005)
-	for spot: Vector3 in [Vector3(0.16, 0.0, -0.06), Vector3(0.2, 0.0, 0.12)]:
-		batch.lathe(FurnitureKit.paint(Color(0.45, 0.4, 0.3)), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.025, 0.0), Vector2(0.034, 0.05), Vector2(0.03, 0.05), Vector2(0.022, 0.01), Vector2(0.0, 0.01)]), Transform3D(Basis.IDENTITY, up + spot), 14)
-	# The bed, rolled.
-	for i in 2:
-		TailorKit.bolt(batch, Transform3D(Basis(Vector3.UP, 0.05), Vector3(-3.05, h + 0.17 + i * 0.27, 8.12 - i * 0.03)), 0.95, 0.17 - i * 0.04, [3, 2][i])
-
-
 func _build_models() -> void:
-	var h := PLATFORM_HEIGHT
-	var table := GrimeKit.model(self, "small_wooden_table_01", Vector3(-1.75, h, 7.15), 0.0, 0.85, true)
-	if table:
-		# Whatever height it is, the tea's at 44.5 cm.
-		var bounds := GrimeKit.bounds_of(table)
-		table.scale.y *= 0.44 / maxf(bounds.size.y * table.scale.y, 0.01)
-	GrimeKit.model(self, "chinese_screen_panels", Vector3(-3.0, h, 7.62), 188.0, 0.92, false)
-	TailorKit.age(GrimeKit.model(self, "vintage_wooden_drawer_01", Vector3(-0.42, h, 8.18), 180.0, 1.0, true), Color(0.5, 0.42, 0.36))
 	GrimeKit.model(self, "ornate_mirror_01", Vector3(HALF - 0.09, 0.95, 1.6), -90.0, 1.0, false)
 	GrimeKit.model(self, "folding_wooden_stool", MACHINE + Vector3(0.0, 0.0, 0.62), 0.0, 1.0, true)
-	GrimeKit.model(self, "wicker_basket_01", Vector3(-0.78, 0.0, 3.55), 20.0, 1.3, false)
+	GrimeKit.model(self, "wicker_basket_01", Vector3(3.5, 0.0, 2.75), 20.0, 1.2, false)
 	GrimeKit.model(self, "wooden_bucket_02", Vector3(3.45, 0.055, 6.75), 20.0, 1.0, true)
 	GrimeKit.model(self, "wooden_bucket_02", Vector3(2.75, 0.055, 7.1), 140.0, 0.85, false)
-	GrimeKit.model(self, "wall_clock", Vector3(-0.9, 2.95, DEPTH - 0.05), 180.0, 1.0, false)
 	# Work on the machine, off the back of it, and over the stool.
 	TailorKit.hang(self, TailorKit.cloths(), Transform3D(Basis(Vector3.UP, 0.1), MACHINE + Vector3(-0.2, 0.775, 0.235)), Vector2(0.5, 0.6), TailorKit.uv(2), 0.025, 4)
 	_cloth_on_machine()
-	# The kimono she won't sell.
-	TailorKit.kimono_stand(self, Vector3(1.02, 1.88, DEPTH - 0.45), 180.0)
 	# Finished work, hung along the rail.
-	var jobs: Array[int] = [0, 10, 1, 8, 5]
+	var jobs: Array[int] = [3, 3, 14, 3, 3, 14, 3, 3, 3]
 	for i in jobs.size():
-		TailorKit.hang(self, TailorKit.cloths(), Transform3D(Basis(Vector3.UP, 1.2 + 0.12 * (i % 3)), Vector3(-1.9 + i * 0.27, 2.47, 5.7)), Vector2(0.5, 0.62), TailorKit.uv(jobs[i]), 0.03, i)
+		TailorKit.hang(self, TailorKit.cloths(), Transform3D(Basis(Vector3.UP, 1.2 + 0.12 * (i % 3)), Vector3(-1.3 + i * 0.32, 2.47, 6.95)), Vector2(0.5, 0.62), TailorKit.uv(jobs[i]), 0.03, i)
 	# Drying over the vats.
 	var wet: Array = [[2.35, 6.75, 1.35, 0], [2.95, 6.75, 1.5, 14], [3.6, 6.75, 1.3, 0], [2.6, 7.6, 1.1, 4], [3.35, 7.6, 1.2, 5]]
 	for i in wet.size():
 		var piece: Array = wet[i]
 		TailorKit.slung(self, TailorKit.cloths(), Transform3D(Basis(Vector3.UP, PI), Vector3(piece[0], 2.52, piece[1])), Vector2(0.52, piece[2] * 0.8), 0.6, TailorKit.uv(piece[3]), i * 3)
 	# Long swags over the beams.
-	for swag: Array in [[-1.95, 3.05, 14], [-0.6, 1.75, 2], [2.5, 3.05, 5]]:
-		TailorKit.slung(self, TailorKit.cloths(), Transform3D(Basis(Vector3.UP, PI), Vector3(swag[0], 3.47, swag[1])), Vector2(0.75, 0.75), 0.45, TailorKit.uv(swag[2]), int(swag[0] * 7.0))
+	for swag: Array in [[-0.6, 1.75, 2], [2.9, 4.35, 5]]:
+		TailorKit.slung(self, TailorKit.cloths(), Transform3D(Basis(Vector3.UP, PI), Vector3(swag[0], 3.36, swag[1])), Vector2(0.75, 0.75), 0.45, TailorKit.uv(swag[2]), int(swag[0] * 7.0))
 	# Her curtain goes back up over the gate once it's open.
 	var batch := MeshBatch.new()
 	var curtain := Node3D.new()
@@ -743,6 +696,26 @@ func _build_models() -> void:
 	for stain: Array in [["dirt", Vector3(-1.6, 0.018, 1.8), Vector3(2.4, 0.0, 2.6)], ["puddle", Vector3(2.9, 0.06, 6.9), Vector3(1.3, 0.0, 1.0)], ["dirt", Vector3(0.6, 0.018, 5.2), Vector3(2.6, 0.0, 1.6)], ["dirt", Vector3(0.6, 0.0, -1.1), Vector3(3.2, 0.0, 1.8)]]:
 		MegablockKit.decal(self, stain[0], stain[1], stain[2], (stain[1] as Vector3).x * 40.0)
 	MegablockKit.litter(self, Vector3(-2.4, 0.0, -1.0), 1.1, 10, 5281)
+
+
+## Everyone else, and where they work and live.
+func _build_crew() -> void:
+	var neon := TailorNeon.new()
+	neon.name = "Neon"
+	neon.shop = self
+	add_child(neon)
+	var workroom := TailorFloor.new()
+	workroom.name = "Workroom"
+	workroom.shop = self
+	add_child(workroom)
+	var loft := TailorLoft.new()
+	loft.name = "Loft"
+	loft.shop = self
+	add_child(loft)
+	var crew := TailorCrew.new()
+	crew.name = "Crew"
+	crew.shop = self
+	add_child(crew)
 
 
 ## What years of damp, smoke and no money have done to it.
@@ -767,24 +740,23 @@ func _wear_in() -> void:
 	# Underfoot, and a roof that drips into a bucket.
 	for stain: Array in [
 		["dirt", Vector3(0.4, 0.018, 2.9), Vector3(3.4, 0.0, 2.4)], ["oil", Vector3(-0.9, 0.019, 3.3), Vector3(1.0, 0.0, 0.9)], ["dirt", Vector3(-1.6, 0.02, 4.6), Vector3(2.2, 0.0, 2.2)], ["dirt", Vector3(2.7, 0.02, 4.4), Vector3(2.0, 0.0, 2.2)],
-		["puddle", Vector3(1.15, 0.021, 5.95), Vector3(1.1, 0.0, 0.9)], ["dirt", Vector3(-1.75, PLATFORM_HEIGHT + 0.01, 6.8), Vector3(2.4, 0.0, 1.4)],
+		["puddle", Vector3(1.5, 0.021, 6.35), Vector3(1.1, 0.0, 0.9)], ["dirt", Vector3(-2.9, 0.019, 6.8), Vector3(1.6, 0.0, 1.8)],
 	]:
 		MegablockKit.decal(self, stain[0], stain[1], stain[2], (stain[1] as Vector3).z * 70.0)
-	GrimeKit.model(self, "wooden_bucket_02", Vector3(1.15, 0.015, 6.05), 75.0, 0.8, true)
+	GrimeKit.model(self, "wooden_bucket_02", Vector3(1.55, 0.015, 6.45), 75.0, 0.8, true)
 	# Offcuts and paper nobody's swept, swept into heaps.
 	MegablockKit.litter(self, Vector3(-0.6, 0.02, 3.9), 0.8, 8, 733)
 	MegablockKit.litter(self, Vector3(1.9, 0.02, 5.1), 1.0, 14, 734)
 	# What Dagbore's men had started packing, and never came back for.
-	GrimeKit.model(self, "cardboard_box_01", Vector3(3.35, 0.0, 1.55), 24.0, 1.0, false)
-	TailorKit.age(GrimeKit.model(self, "plastic_crate_03", Vector3(-1.95, 0.0, 5.25), -12.0, 1.0, true), Color(0.45, 0.4, 0.36))
-	# Patches: tin over the plaster, planks over the hole in the floor.
+	GrimeKit.model(self, "cardboard_box_01", Vector3(3.45, 0.0, 1.5), 24.0, 1.0, false)
+	# Patches: tin over the walls, planks over the hole in the floor.
 	var batch := MeshBatch.new()
-	var tin := MegablockKit.rusted_metal()
+	var tin := TailorKit.tin()
 	batch.box(tin, Vector3(0.006, 0.8, 1.05), Transform3D(Basis(Vector3.RIGHT, 0.05), Vector3(LEFT + 0.03, 1.75, 7.35)), false)
 	batch.box(tin, Vector3(0.95, 0.7, 0.006), Transform3D(Basis(Vector3.BACK, -0.06), Vector3(2.75, 3.05, DEPTH - 0.045)), false)
 	batch.box(tin, Vector3(1.1, 0.02, 0.55), Transform3D(Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, 0.04), Vector3(1.45, 3.69, -0.55)), false)
 	for i in 3:
-		batch.box(FukuGrime.dirty(Color(0.36, 0.3, 0.23), 0.9), Vector3(0.95, 0.016, 0.15), Transform3D(Basis(Vector3.UP, 0.06 - i * 0.05), Vector3(0.75, 0.024, 4.35 + i * 0.18)), false)
+		batch.box(FukuGrime.dirty(Color(0.36, 0.3, 0.23), 0.9), Vector3(0.95, 0.016, 0.15), Transform3D(Basis(Vector3.UP, 0.06 - i * 0.05), Vector3(1.35, 0.024, 5.35 + i * 0.18)), false)
 	batch.build(self, "Patches")
 
 
@@ -798,30 +770,43 @@ func _cloth_on_machine() -> void:
 func _build_lights() -> void:
 	# While the front's padlocked: the lamp she sews by, one at the gap, and
 	# what's over the door.
-	_day_lights.append(_lamp("SewingLamp", MACHINE + Vector3(-0.12, 1.62, -0.1), TailorKit.LAMP, 2.6, 5.2))
-	_day_glow.append(_bulb(MACHINE + Vector3(-0.12, 1.72, -0.1), 0.042, 5.0))
-	_day_lights.append(_lamp("GapLamp", Vector3(0.95, 2.3, 0.72), TailorKit.LAMP, 2.2, 3.8))
-	_day_glow.append(_bulb(Vector3(0.95, 2.42, 0.75), 0.03, 4.0))
-	_day_lights.append(_lamp("SignLamp", Vector3(-0.4, 5.3, -2.1), Color(1.0, 0.86, 0.66), 2.4, 6.0))
+	_day_lights.append(add_lamp("SewingLamp", MACHINE + Vector3(-0.12, 1.62, -0.1), TailorKit.LAMP, 2.6, 5.2))
+	_day_glow.append(add_bulb(MACHINE + Vector3(-0.12, 1.72, -0.1), 0.042, 5.0))
+	_day_lights.append(add_lamp("GapLamp", Vector3(0.95, 2.3, 0.72), TailorKit.LAMP, 2.2, 3.8))
+	_day_glow.append(add_bulb(Vector3(0.95, 2.42, 0.75), 0.03, 4.0))
+	_day_lights.append(add_lamp("SignLamp", Vector3(-0.4, 5.3, -2.1), Color(1.0, 0.8, 0.62), 0.7, 6.0))
 	for x: float in [-3.62, 3.62]:
 		var lantern := BoozerKit.lantern(self, Vector3(x, 3.02, -0.72), 0.78, Color(1.0, 0.6, 0.26))
 		for side: float in [1.0, -1.0]:
 			TailorKit.words(lantern, "春日", Vector3(0.0, -0.39, side * 0.276), 0.0 if side > 0.0 else 180.0, 0.22, Color(0.05, 0.015, 0.01), true, true)
 		_day_glow.append(lantern)
-		_day_lights.append(_lamp("LanternLight", Vector3(x * 0.95, 2.6, -1.15), Color(1.0, 0.62, 0.32), 1.5, 4.0))
-	# Once it's open: paper lanterns down the shop, and a lamp for the kimono.
-	for spot: Array in [[Vector3(-1.75, 3.2, 1.9), 0.5], [Vector3(2.45, 3.2, 4.35), 0.55], [Vector3(-1.9, 3.1, 6.6), 0.6]]:
+		_day_lights.append(add_lamp("LanternLight", Vector3(x * 0.95, 2.6, -1.15), Color(1.0, 0.62, 0.32), 1.5, 4.0))
+	# Once it's open: paper lanterns down the shop, and one for the dyes.
+	for spot: Array in [[Vector3(-1.75, 3.2, 1.6), 0.5], [Vector3(2.75, 3.2, 4.45), 0.55], [Vector3(-2.7, 3.2, 6.3), 0.6]]:
 		var paper := BoozerKit.lantern(self, spot[0], spot[1], Color(1.0, 0.74, 0.42))
 		_free_glow.append(paper)
 		var cord := MeshBatch.new()
 		cord.rod(FurnitureKit.black_iron(), 0.006, spot[0], Vector3(spot[0].x, INSIDE_HEIGHT, spot[0].z))
 		cord.build(self, "Cord", false)
-		_free_lights.append(_lamp("Lantern", (spot[0] as Vector3) + Vector3(0.0, -0.75, -0.3), Color(1.0, 0.76, 0.48), 2.3, 5.0))
-	_free_lights.append(_lamp("KimonoLamp", Vector3(1.05, 2.5, 7.0), Color(1.0, 0.88, 0.7), 1.9, 3.4))
-	_free_lights.append(_lamp("DyeLamp", Vector3(2.9, 2.75, 7.2), Color(0.8, 0.88, 1.0), 1.3, 3.2))
+		_free_lights.append(add_lamp("Lantern", (spot[0] as Vector3) + Vector3(0.0, -0.75, -0.3), Color(1.0, 0.76, 0.48), 2.3, 5.0))
+	_free_lights.append(add_lamp("DyeLamp", Vector3(2.9, 2.75, 7.2), Color(0.8, 0.88, 1.0), 1.3, 3.2))
 
 
-func _bulb(at: Vector3, radius: float, strength: float) -> MeshInstance3D:
+## For the parts of the shop that are classes of their own: lit while it's open.
+func add_day_light(light: Light3D) -> void:
+	_day_lights.append(light)
+
+
+func add_day_glow(node: Node3D) -> void:
+	_day_glow.append(node)
+
+
+## Only seen once the shop's hers again (`freed`), or only till then.
+func show_when(node: Node3D, freed: bool) -> void:
+	(_free_glow if freed else _seized).append(node)
+
+
+func add_bulb(at: Vector3, radius: float, strength: float) -> MeshInstance3D:
 	var ball := SphereMesh.new()
 	ball.radius = radius
 	ball.height = radius * 2.4
@@ -837,7 +822,7 @@ func _bulb(at: Vector3, radius: float, strength: float) -> MeshInstance3D:
 	return bulb
 
 
-func _lamp(node_name: String, at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
+func add_lamp(node_name: String, at: Vector3, color: Color, energy: float, reach: float, kind := PracticalLight.Kind.STEADY) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.name = node_name
 	lamp.position = at
@@ -845,7 +830,7 @@ func _lamp(node_name: String, at: Vector3, color: Color, energy: float, reach: f
 	lamp.light_energy = energy
 	lamp.omni_range = reach
 	lamp.shadow_enabled = false
-	PracticalLight.make(lamp, PracticalLight.Kind.STEADY)
+	PracticalLight.make(lamp, kind)
 	add_child(lamp, true)
 	return lamp
 

@@ -273,6 +273,11 @@ month: right now, the Kronos Kings.
   contents. She went on working, and passes clothes out through a gap she cut
   in the bars. The debt can be paid at the padlock in bits, or the padlock can
   be picked, which Dagbore minds and the Heights don't *(placeholder)*.
+  Her machinists went down as fittings: Sumi, Dov (a customer at the time),
+  Hana, Ilya, Rosa, Yun and Teodor. They sew six hundred overalls a shift
+  against a debt that grows by six hundred and ten, and all eight of them live
+  over the shop in six bunks. Freed, they share what's in the tin
+  *(placeholder)*.
 - The Kings keep a lookout in the service alley just west of the gate hall,
   under a red lamp and their name sprayed on the wall.
 - On the first-floor gallery, across the atrium from the east stair, the

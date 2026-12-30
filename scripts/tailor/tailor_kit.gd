@@ -58,6 +58,68 @@ static func sashiko() -> StandardMaterial3D:
 	return _made["sashiko"]
 
 
+## Rusty sheet for patching with, gone dull.
+static func tin() -> StandardMaterial3D:
+	if not _made.has("tin"):
+		var material := MegablockKit.rusted_metal().duplicate() as StandardMaterial3D
+		material.albedo_color = Color(0.55, 0.47, 0.42)
+		_made["tin"] = material
+	return _made["tin"]
+
+
+## Lit tube, in its own colour. (MegablockKit.glow is for lamps: anything
+## that bright comes out white through the grade.)
+static func neon(color: Color) -> StandardMaterial3D:
+	var key := "neon_" + color.to_html()
+	if not _made.has(key):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = color
+		_made[key] = material
+	return _made[key]
+
+
+## A thing made of light, `color` with lines running through it. Unlike
+## MegablockKit.holo_material it keeps its colour in front of a warm wall.
+static func ghost(color: Color, solid := 0.5) -> ShaderMaterial:
+	var key := "ghost_%s_%.2f" % [color.to_html(), solid]
+	if not _made.has(key):
+		var shader := Shader.new()
+		shader.code = """
+shader_type spatial;
+render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec4 tint : source_color;
+uniform float solid;
+varying vec3 at;
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float scan = 0.6 + 0.4 * sin(at.y * 70.0 - TIME * 6.0);
+	float band = smoothstep(0.0, 0.25, fract(at.y * 0.4 - TIME * 0.3));
+	float edge = 1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+	ALBEDO = tint.rgb * (0.7 + 0.5 * edge);
+	ALPHA = clamp(solid * scan * (0.55 + 0.45 * band) + 0.3 * edge * edge, 0.0, 1.0);
+}
+"""
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		material.set_shader_parameter("tint", color)
+		material.set_shader_parameter("solid", solid)
+		_made[key] = material
+	return _made[key]
+
+
+## Rusted steel that's been handled, smoked at and painted over till it's
+## mostly dark.
+static func iron() -> StandardMaterial3D:
+	if not _made.has("iron"):
+		var material := MegablockKit.rusted_metal().duplicate() as StandardMaterial3D
+		material.albedo_color = Color(0.34, 0.27, 0.25)
+		_made["iron"] = material
+	return _made["iron"]
+
+
 ## Old limewash, the colour of tea, and black where the damp gets in.
 static func plaster() -> StandardMaterial3D:
 	if not _made.has("plaster"):
