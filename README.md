@@ -664,7 +664,10 @@ hours mends you completely, the clock runs on (`HiveClock.sleep()`), and you
 wake a little hungrier and thirstier. You can't sleep with someone after you, and
 climbing out without sleeping keeps the pod yours.
 
-Dozer (`PodGuard`), a Kronos King with a nail bat, stands outside. Press E
+A Kronos King with a nail bat (`PodGuard`) stands outside: Dozer from
+19:00, Rivet from 03:00, Gantry from 11:00. Each walks down from the Kings' floor
+to relieve the last, who walks back up. The company shops' guards change over
+twice a day too (docs/npcs.md, "Guards' shifts"). Press E
 to talk to him, look him over or start a fight if you must: he's the toll gate's fighter in a leaner
 body, and the Kings will think less of you.
 
