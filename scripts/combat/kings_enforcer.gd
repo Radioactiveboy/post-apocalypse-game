@@ -45,6 +45,15 @@ const TALK_MARKER_HEIGHT := 1.35
 ## Off guard his forearm's held out this way (his own axes, -Z ahead) with the
 ## pole stood in his fist.
 const STAFF_ARM := Vector3(0.22, -0.4, -0.88)
+## On guard, in WeaponArms.HOLDS' terms: the right hand back by his ribs, and
+## the pole across him to where the left has it (PoleHand).
+const POLE_HOLD := {"ready": [Vector3(-0.23, -0.32, -0.02), Vector3(0.36, 0.2, 0.9), ""], "heft": 1.2}
+## Where the right hand goes from there as a thrust lands, a low one, and a
+## haymaker: cocked, then landing. The left keeps hold throughout.
+const THRUST := Vector3(0.13, 0.08, 0.17)
+const LOW_THRUST := Vector3(0.13, 0.0, 0.15)
+const COCKED := Vector3(-0.08, 0.26, -0.02)
+const BROUGHT_ROUND := Vector3(0.12, 0.16, 0.3)
 ## How far his fingers go round it: a pole's thicker than a bat.
 const POLE_CURL: Array[float] = [0.75, 1.85, 2.75]
 ## Clear of the floor by this much as he walks.
@@ -221,7 +230,7 @@ func _add_fists(skeleton: Skeleton3D) -> void:
 	skeleton.add_child(_pole_arms)
 	if _pole_arms.setup(skeleton):
 		skeleton.move_child(_pole_arms, 0)
-		_pole_arms.take("scaffold_pole")
+		_pole_arms._kind = POLE_HOLD.duplicate(true)
 	_fist = BatGrip.new()
 	_fist.name = "PoleFist"
 	_fist.character = _model
@@ -321,7 +330,7 @@ func _aim_pole(delta: float) -> void:
 	# Off guard: stood up beside him, leaning out a touch.
 	var staff := (Vector3.UP + facing * 0.06 + right * 0.08).normalized()
 	# On guard: across him in both fists, its end out in front at your face.
-	var guard := (facing * 0.95 - right * 0.16 + Vector3.UP * 0.2).normalized()
+	var guard := (facing * 0.9 - right * 0.36 + Vector3.UP * 0.2).normalized()
 	_pole_guard = _pole_guard.slerp(guard, 1.0 - exp(-14.0 * delta)) if _pole_guard != Vector3.ZERO else guard
 	guard = _pole_guard
 	if _fists and _fists.is_swinging():
@@ -336,7 +345,11 @@ func _aim_pole(delta: float) -> void:
 	_left_fist.hold = _guard_blend if state != State.DOWN else 0.0
 	_swing_blend = move_toward(_swing_blend, 1.0 if _fists.is_swinging() else 0.0, delta * 9.0)
 	_pole_arms.raised = fighting
-	_pole_arms.hold = 1.0 if fighting and not _fists.is_swinging() else 0.0
+	_pole_arms.hold = 1.0 if fighting else 0.0
+	# Both hands go with the pole, not with the punch under it.
+	var ready: Array = _pole_arms._kind["ready"]
+	ready[0] = POLE_HOLD["ready"][0] + (_pushed(_fists.move_name(), _fists.move_time()) if _fists.is_swinging() else Vector3.ZERO)
+	ready[1] = POLE_HOLD["ready"][1].normalized().slerp((_skeleton.global_basis.orthonormalized().inverse() * axis).normalized(), _swing_blend)
 
 
 ## `handle` is the hole through his fist. The pole's in it, pointing the way
@@ -357,6 +370,17 @@ func _place_pole(handle: Transform3D) -> void:
 		origin += axis * (POLE_BACK - to_floor) * (1.0 - _guard_blend)
 	_pole.global_transform = Transform3D(_basis_along(axis), origin)
 	_left_fist.shaft = Transform3D(_pole.global_basis, handle.origin)
+
+
+## How far his right hand is from its place on guard, through a swing.
+func _pushed(move: String, time: float) -> Vector3:
+	var lands: float = Fists.MOVES[move]["impact"] if Fists.MOVES.has(move) else 0.3
+	var back := 1.0 - smoothstep(lands + 0.1, lands + 0.42, time)
+	if move != "punch_haymaker":
+		return (LOW_THRUST if move == "punch_body_cross" else THRUST) * smoothstep(lands * 0.3, lands, time) * back
+	if time < lands * 0.55:
+		return COCKED * smoothstep(0.0, lands * 0.55, time)
+	return COCKED.lerp(BROUGHT_ROUND, smoothstep(lands * 0.55, lands, time)) * back
 
 
 ## Where the pole points through a swing: a thrust with a cross, and with a

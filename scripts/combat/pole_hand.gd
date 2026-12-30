@@ -2,15 +2,19 @@ class_name PoleHand
 extends SkeletonModifier3D
 ## Keeps a fighter's left hand on the pole he's got in his right
 ## (KingsEnforcer), through whatever the punch clips do with it: the arm bends
-## to put the fist on the shaft and the fingers shut round it. Out of reach,
-## as at the far end of a wide swing, the hand comes off and goes back to the
+## to put the fist on the shaft, ahead of the right one (he stands left foot
+## forward), and the fingers shut round it. A thrust slides through it. Out of
+## reach, as at the far end of a wide swing, the hand comes off and goes back to the
 ## clip. It has to come after whatever places the pole.
 
-## Where along the pole from the right hand he likes to have it, in m.
-const ALONG := Vector2(-0.42, -0.3)
+## How far up the pole from the right hand it goes, in m: the least, and what
+## he likes if he can reach.
+const ALONG := Vector2(0.13, 0.42)
 const ELBOW := Vector3(0.55, -1.0, 0.1)
 ## Starts to let go this near the arm's full length, in m.
-const SLACK := 0.08
+const SLACK := 0.05
+## From the wrist to the middle of the fist.
+const PALM := 0.07
 
 ## The pole in world space, along +Y, its origin in the right hand.
 var shaft := Transform3D.IDENTITY
@@ -50,8 +54,12 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var at := skeleton.global_transform.affine_inverse() * shaft
 	var way := at.basis.y.normalized()
 	var shoulder := ArmIk.origin(skeleton, _bones, "upperarm_l")
-	var spot := at.origin + way * clampf((shoulder - at.origin).dot(way), ALONG.x, ALONG.y)
-	var arm := shoulder.distance_to(ArmIk.origin(skeleton, _bones, "lowerarm_l")) + ArmIk.origin(skeleton, _bones, "lowerarm_l").distance_to(ArmIk.origin(skeleton, _bones, "hand_l"))
+	var arm := shoulder.distance_to(ArmIk.origin(skeleton, _bones, "lowerarm_l")) + ArmIk.origin(skeleton, _bones, "lowerarm_l").distance_to(ArmIk.origin(skeleton, _bones, "hand_l")) + PALM
+	# As far up it as his arm goes without straightening.
+	var nearest := (shoulder - at.origin).dot(way)
+	var off := shoulder.distance_to(at.origin + way * nearest)
+	var span := sqrt(maxf(pow(arm - SLACK, 2.0) - off * off, 0.0))
+	var spot := at.origin + way * clampf(nearest + span, ALONG.x, ALONG.y)
 	var weight := smoothstep(0.0, 1.0, hold) * smoothstep(0.0, SLACK, arm + SLACK - shoulder.distance_to(spot))
 	_fingers.influence = weight
 	if weight <= 0.001:
