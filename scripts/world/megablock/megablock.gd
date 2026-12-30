@@ -72,7 +72,6 @@ const OPEN_SHOPS := {
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
 	Vector2i(1, 5): {"interior": "counter", "stash": {}},
 	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
-	Vector2i(3, 2): {"interior": "shrine", "stash": {"water": 2}},
 }
 ## How the locked units look from the concourse (see Shop.front_style);
 ## any not listed are plain shuttered fronts.
@@ -260,6 +259,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			buns.name = "FukuBuns"
 			buns.position = Vector3(FukuBuns.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(buns)
+			continue
+		if HallOfNames.takes_slot(side, slot):
+			var names := HallOfNames.new()
+			names.name = "HallOfNames"
+			names.position = Vector3(HallOfNames.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(names)
 			continue
 		if ArataDenki.takes_slot(side, slot):
 			var electrics := ArataDenki.new()
@@ -488,6 +493,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor on the mask maker's step.
 		if MenYa.covers(side, spot.x):
 			continue
+		# Nor on the flowers outside the Hall of Names.
+		if HallOfNames.covers(side, spot.x):
+			continue
 		# Nor where people wait for Orie Kasuga.
 		if KasugaTailor.covers(side, spot.x):
 			continue
@@ -537,6 +545,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
 		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0) or (tall and MenYa.covers(side, px)):
 			continue
+		if tall and HallOfNames.covers(side, px, 1.0):
+			continue
 		if KasugaTailor.covers(side, px, 1.0):
 			continue
 		if TengokuParlour.covers(side, px, 1.0):
@@ -573,7 +583,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 			continue
 		if KasugaTailor.takes_slot(side, slot):
 			continue
-		if NewsShop.takes_slot(side, slot):
+		if NewsShop.takes_slot(side, slot) or HallOfNames.takes_slot(side, slot):
 			continue
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
@@ -615,6 +625,8 @@ func _posters(root: Node3D, side: int) -> void:
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
 		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or TengokuParlour.covers(side, px, 0.5) or MenYa.covers(side, px, 0.5):
+			continue
+		if HallOfNames.covers(side, px, 0.6):
 			continue
 		if KasugaTailor.covers(side, px, 0.5):
 			continue

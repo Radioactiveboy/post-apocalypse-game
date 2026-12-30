@@ -283,6 +283,17 @@ month: right now, the Kronos Kings.
   some that stay put *(placeholder)*. There are fifty-five on his back wall.
   Whenever somebody leaves and comes back, one of them has changed. He says he
   doesn't do it *(placeholder)*.
+- Next to the Employment Centre is the **Hall of Names** (慰霊堂), a shrine to
+  the block's dead, round a shard of the Tree that was there first. It was a
+  grill. Families rent a lit drawer for whoever they've lost, with their ashes,
+  their face and a recording in it. Stop paying and the drawer goes dark; after
+  that it's wiped and let to somebody else *(placeholder)*. **Ren Sogabe**, who
+  used to paint shop signs, runs the desk, and **Itsuki** splices the
+  recordings upstairs, where they live among the servers. A fortune from the
+  machine by the door is good for a day, and people swear the decent ones go to
+  decent people. Crew 41 have a board of forty drawers, and **Harl Quill**,
+  retired from the lifts, stands in front of it most days for his boy Tam, who
+  set the wedges *(placeholder)*.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Water

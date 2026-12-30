@@ -324,6 +324,8 @@ func _open_window() -> void:
 	_mode = "loot"
 	_menu.visible = false
 	_shade.color = Color(0, 0, 0, 0.5)
+	if not _stash.searched:
+		Luck.sweeten(_stash.contents)
 	_stash.searched = true
 	_play_stream(LootSounds.rummage(), -6.0)
 	_clear_window()

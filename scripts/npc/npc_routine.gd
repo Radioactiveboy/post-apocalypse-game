@@ -49,6 +49,10 @@ const TASKS := {
 	"water": {"time": Vector2(8.0, 16.0), "holds": ["counter", ""], "mutter": 0.15},
 	"buns": {"time": Vector2(6.0, 12.0), "holds": ["counter", "chop", "counter"], "mutter": 0.1},
 	"masks": {"time": Vector2(8.0, 16.0), "holds": ["screw", "counter", "screw", ""], "mutter": 0.15},
+	# In the Hall of Names: the keeper, the splicer upstairs, and somebody's father.
+	"names_loft": {"time": Vector2(8.0, 16.0), "holds": ["counter", ""], "mutter": 0.12},
+	"names_desk": {"time": Vector2(8.0, 16.0), "holds": ["counter", ""], "mutter": 0.1},
+	"names_board": {"time": Vector2(20.0, 45.0), "mutter": 0.15},
 	"pachinko": {"time": Vector2(8.0, 16.0), "holds": ["counter", ""], "mutter": 0.15},
 	# On a bench, or against a wall (Townsfolk.add_perch).
 	"sit": {"time": Vector2(35.0, 90.0), "perch": ["sit", "sit_forward"], "mutter": 0.05},
@@ -69,6 +73,7 @@ const TASKS := {
 	"water_counter": {"time": Vector2(10.0, 15.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"buns_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"mask_counter": {"time": Vector2(12.0, 18.0), "repeat": "interact", "every": Vector2(5.0, 8.0), "mutter": 0.25},
+	"pay_respects": {"time": Vector2(12.0, 20.0), "mutter": 0.1},
 	"pachinko_play": {"time": Vector2(28.0, 50.0), "repeat": "interact", "every": Vector2(3.0, 5.0), "mutter": 0.35},
 	"news": {"time": Vector2(8.0, 16.0), "holds": ["counter", "explain", ""], "mutter": 0.2},
 	"news_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},
