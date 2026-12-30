@@ -176,6 +176,9 @@ class MapView:
 					title = "FUKU-MAN BUNS"
 				if HallOfNames.takes_slot(side, slot):
 					title = "HALL OF NAMES"
+				if KasugaTailor.takes_slot(side, slot):
+					title = "KASUGA TAILOR"
+					open = true
 				if TengokuParlour.takes_slot(side, slot):
 					title = "TENGOKU PACHINKO"
 				if NewsShop.takes_slot(side, slot):

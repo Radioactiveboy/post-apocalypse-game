@@ -75,3 +75,12 @@ Re-download with `python3 tools/fetch_kit_assets.py` from the repository root.
 - [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01)
 - [WetFloorSign_01](https://polyhaven.com/a/WetFloorSign_01)
 - [wall_clock](https://polyhaven.com/a/wall_clock)
+
+## Tailor's models (KasugaTailor)
+
+- [chinese_screen_panels](https://polyhaven.com/a/chinese_screen_panels)
+- [small_wooden_table_01](https://polyhaven.com/a/small_wooden_table_01)
+- [wooden_bucket_02](https://polyhaven.com/a/wooden_bucket_02)
+- [folding_wooden_stool](https://polyhaven.com/a/folding_wooden_stool)
+- [ornate_mirror_01](https://polyhaven.com/a/ornate_mirror_01)
+- [vintage_wooden_drawer_01](https://polyhaven.com/a/vintage_wooden_drawer_01)
