@@ -5,7 +5,7 @@ extends RefCounted
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the Kawaraban's in
 ## NewsLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, the lift works' in LiftLines, Dagbore's outlet's in OutletLines, the Residents'
+## RuneLines, the lift works' in LiftLines, the Dag-Mart's in DagMartLines, Dagbore's outlet's in OutletLines, the Residents'
 ## Association's in ResidentsLines, Floor 2's in FloorTwoLines, Kasuga the tailor's in TailorLines, the Hall of Names' in NamesLines, Isamu Kure's in MaskLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
@@ -1586,6 +1586,7 @@ const BARKS := {
 	"rune_clerk": ["Adequate protection! Affordable price!", "No shooting in store, please.", "Ask me about helmets."],
 	"tailor": ["Mending! Through the gap!", "Your hem's down, dear.", "I can see that seam from here."],
 	"rune_guard": ["Mind the scanner.", "In or out.", "No incidents. Yet."],
+	"dagmart_clerk": ["Welcome to Dag-Mart!", "Everything, always.", "Cells by the till.", "Zzz... welcome to Dag-Mart."],
 	"bun_seller": ["Hot buns! Lucky buns!", "Fresh out of the steamer!", "You! Yes, you! You look hungry!"],
 	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
 	"job_clerk": ["Window two is open.", "New hands this way.", "There is a place for you."],
@@ -1599,7 +1600,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return LiftLines.CONVERSATIONS.get(id, {})

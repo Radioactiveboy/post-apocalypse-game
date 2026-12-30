@@ -36,6 +36,14 @@ var axis := Vector3.UP
 var holding := true
 ## How far the finger bones curl; looser round something thicker than a bat.
 var curl: Array[float] = CURL
+## How far the middle of the handle is from the knuckles, out of the palm (m):
+## further for something thicker.
+var palm := HANDLE.y
+var thumb: Array[Vector3] = THUMB
+## The hand it's in. For a left one (PoleHand) set `only_close`: that shuts
+## the fingers, and the arm's left to whatever put it there.
+var side := "r"
+var only_close := false
 
 var _bones := {}
 ## In the hand bone's own space, from the rest pose.
@@ -50,20 +58,28 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if skeleton == null or character == null or (_bones.is_empty() and not _find_bones(skeleton)):
 		return
 	if holding:
-		_raise_arm(skeleton)
-		_turn_fist(skeleton)
+		if not only_close:
+			_raise_arm(skeleton)
+			_turn_fist(skeleton)
 		_close_hand(skeleton)
 	var hand := skeleton.global_transform * skeleton.get_bone_global_pose(_bones["hand"])
 	var up := (hand.basis * _toward_index).normalized()
-	var side := (hand.basis * _out).normalized()
-	gripped.emit(Transform3D(Basis(side, up, side.cross(up)), hand * _handle))
+	var out := (hand.basis * _out).normalized()
+	gripped.emit(Transform3D(Basis(out, up, out.cross(up)), hand * _handle))
+
+
+## Where the middle of the handle is in the hand bone's space.
+func handle_in_hand(skeleton: Skeleton3D) -> Vector3:
+	if _bones.is_empty():
+		_find_bones(skeleton)
+	return _handle
 
 
 func _find_bones(skeleton: Skeleton3D) -> bool:
-	var names := {"elbow": "lowerarm_r", "hand": "hand_r"}
+	var names := {"elbow": "lowerarm_" + side, "hand": "hand_" + side}
 	for finger: String in FINGERS + (["thumb"] as Array[String]):
 		for i in 3:
-			names["%s%d" % [finger, i]] = "%s_0%d_r" % [finger, i + 1]
+			names["%s%d" % [finger, i]] = "%s_0%d_%s" % [finger, i + 1, side]
 	var found := {}
 	for key: String in names:
 		found[key] = skeleton.find_bone(names[key])
@@ -76,8 +92,8 @@ func _find_bones(skeleton: Skeleton3D) -> bool:
 	var knuckles := (index + pinky) / 2.0
 	_toward_index = (index - pinky).normalized()
 	_along = (knuckles - _toward_index * knuckles.dot(_toward_index)).normalized()
-	_out = _toward_index.cross(_along)
-	_handle = knuckles + _along * HANDLE.x + _out * HANDLE.y
+	_out = _toward_index.cross(_along) * (1.0 if side == "r" else -1.0)
+	_handle = knuckles + _along * HANDLE.x + _out * palm
 	return true
 
 
@@ -120,7 +136,7 @@ func _close_hand(skeleton: Skeleton3D) -> void:
 		for i in 3:
 			var bone: int = _bones["%s%d" % [finger, i]]
 			var pose := skeleton.get_bone_global_pose(bone)
-			pose.basis = Basis(hinge, curl[i]) * (hand.basis * hand_rest * skeleton.get_bone_global_rest(bone).basis)
+			pose.basis = Basis(hinge, curl[i] if side == "r" else -curl[i]) * (hand.basis * hand_rest * skeleton.get_bone_global_rest(bone).basis)
 			skeleton.set_bone_global_pose(bone, pose)
 	for i in 3:
 		var bone: int = _bones["thumb%d" % i]
@@ -129,7 +145,7 @@ func _close_hand(skeleton: Skeleton3D) -> void:
 		# the one before.
 		var next := skeleton.get_bone_rest(_bones["thumb%d" % mini(i + 1, 2)]).origin
 		var now := (pose.basis * next).normalized()
-		var way := THUMB[i]
+		var way := thumb[i]
 		var wanted := (hand.basis * (_along * way.x + _out * way.y + _toward_index * way.z)).normalized()
 		pose.basis = Basis(Quaternion(now, wanted)) * pose.basis
 		skeleton.set_bone_global_pose(bone, pose)

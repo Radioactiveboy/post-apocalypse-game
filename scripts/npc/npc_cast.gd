@@ -168,6 +168,31 @@ const ATRIUM := [
 		"voice": {"pitch": 104.0, "vowels": "oau", "rasp": 0.25, "rate": 0.78},
 	},
 	{
+		# On the till at the Dag-Mart, south side by the corner. He doesn't go
+		# home at all (DagMart).
+		"id": "minato", "idle": "Idle", "name": "Minato", "role": "Dag-Mart trainee", "faction": "dagbore", "dialogue": "dagmart_clerk", "post": "dagmart",
+		"face": {"seed": 24, "race": "asian", "age": 0.14},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes02"],
+			"hair": Color(0.3, 0.27, 0.25), "top": Color(1.1, 1.05, 0.95), "legs": Color(0.26, 0.26, 0.29),
+			"height": 0.96, "build": 0.86,
+			"gear": [["cap", Color(0.85, 0.42, 0.05)], ["apron", Color(0.5, 0.05, 0.03)]],
+		},
+		"voice": {"pitch": 148.0, "vowels": "iea", "rasp": 0.12, "rate": 0.8, "wobble": 0.4},
+	},
+	{
+		# Upstairs from him, frying something: his relief (DagMartFlat).
+		"id": "minato_relief", "idle": "Idle", "name": "Minato", "role": "Dag-Mart trainee (relief)", "faction": "dagbore", "dialogue": "dagmart_relief", "post": "dagmart_flat",
+		"face": {"seed": 58, "race": "asian", "age": 0.42},
+		"look": {
+			"outfit": ["toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "shoes02"],
+			"hair": Color(0.22, 0.2, 0.19), "top": Color(0.62, 0.58, 0.48), "legs": Color(0.3, 0.28, 0.25),
+			"height": 1.03, "build": 1.1,
+			"gear": [["cap", Color(0.7, 0.34, 0.05)]],
+		},
+		"voice": {"pitch": 118.0, "vowels": "aou", "rasp": 0.25, "rate": 0.85},
+	},
+	{
 		# At the desk in the Hall of Names, west side by the Employment Centre.
 		"id": "sogabe", "idle": "Idle_Hands_Behind", "name": "Ren Sogabe", "role": "Keeper of names", "dialogue": "name_keeper", "post": "names_desk",
 		"face": {"seed": 104, "race": "asian", "age": 0.46},
@@ -326,10 +351,10 @@ const DRIFTERS := 4
 ## A day each, in turn. The drifters have no hab to go home to at curfew, so
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
-	[{"at": 7.6, "do": "noodles"}, {"at": 9.3, "do": "buy_news"}, {"at": 10.2, "do": "buy_mask"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 12.6, "do": "pachinko"}, {"at": 13.8, "do": "mending"}, {"at": 14.8, "do": "snack"}, {"at": 16.2, "do": "pay_respects"}, {"at": 17.5, "do": "sell_finds"}, {"at": 20.2, "do": "pod", "until": 6.4}],
+	[{"at": 7.6, "do": "noodles"}, {"at": 9.3, "do": "buy_news"}, {"at": 10.2, "do": "buy_mask"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 12.6, "do": "pachinko"}, {"at": 13.8, "do": "mending"}, {"at": 14.8, "do": "snack"}, {"at": 16.2, "do": "pay_respects"}, {"at": 17.5, "do": "sell_finds"}, {"at": 18.8, "do": "buy_basics"}, {"at": 20.2, "do": "pod", "until": 6.4}],
 	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 10.9, "do": "look_for_name"}, {"at": 10.9, "do": "permit"}, {"at": 12.0, "do": "buy_buns"}, {"at": 13.3, "do": "mending"}, {"at": 14.6, "do": "pachinko"}, {"at": 15.7, "do": "pay_respects"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
 	[{"at": 9.3, "do": "sell_finds"}, {"at": 11.2, "do": "buy_mask"}, {"at": 13.2, "do": "buy_buns"}, {"at": 15.6, "do": "ask_lifts"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
-	[{"at": 10.0, "do": "buy_supplies"}, {"at": 12.0, "do": "buy_news"}, {"at": 13.0, "do": "permit"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
+	[{"at": 10.0, "do": "buy_supplies"}, {"at": 12.0, "do": "buy_news"}, {"at": 13.0, "do": "permit"}, {"at": 13.0, "do": "buy_basics"}, {"at": 14.0, "do": "noodles"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray", "sit", "sit", "sit", "lean", "haul"]
 ## How each of the drifters walks, in turn.

@@ -239,6 +239,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			continue
 		if EastStair.takes_slot(side, slot):
 			continue  # The stair hall up to the Wesland Working Terminus.
+		if DagMart.takes_slot(side, slot):
+			var mart := DagMart.new()
+			mart.name = "DagMart"
+			mart.position = Vector3(DagMart.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(mart)
+			continue
 		if PawnBrokers.takes_slot(side, slot):
 			var pawn := PawnBrokers.new()
 			pawn.name = "PawnBrokers"
@@ -513,6 +519,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor on the mask maker's step.
 		if MenYa.covers(side, spot.x):
 			continue
+		# Nor on the Dag-Mart's mat.
+		if DagMart.covers(side, spot.x):
+			continue
 		# Nor on the flowers outside the Hall of Names.
 		if HallOfNames.covers(side, spot.x):
 			continue
@@ -576,7 +585,7 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		# Nor does anything go across Unclaimed Effects' sign.
 		if tall and UnclaimedOffice.covers(side, px, 1.0):
 			continue
-		if tall and HallOfNames.covers(side, px, 1.0):
+		if DagMart.covers(side, px, 1.0) or (tall and HallOfNames.covers(side, px, 1.0)):
 			continue
 		if KasugaTailor.covers(side, px, 1.0):
 			continue
@@ -617,6 +626,8 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		if LiftWorksFront.takes_slot(side, slot):
 			continue
 		if KasugaTailor.takes_slot(side, slot):
+			continue
+		if DagMart.takes_slot(side, slot):
 			continue
 		if NewsShop.takes_slot(side, slot) or HallOfNames.takes_slot(side, slot):
 			continue
@@ -659,6 +670,8 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
+		if DagMart.covers(side, px, 0.5):
+			continue
 		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or TengokuParlour.covers(side, px, 0.5) or Residents.covers(side, px, 0.5) or MenYa.covers(side, px, 0.5):
 			continue
 		if LiftWorksFront.covers(side, px, 0.5):

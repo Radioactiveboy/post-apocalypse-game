@@ -83,6 +83,11 @@ const DEFS := {
 		"buy": ["blank_mask", "fox_mask"], "take": "bag",
 		"ask": ["It's for a party. There isn't a party.", "New filter in the old one, please. It whistles.", "Has that one always been there?", "Something my landlord won't know me in."],
 	},
+	"buy_basics": {
+		"task": "dagmart_counter", "place": "dagmart", "keeper": "minato", "trader": "dagmart",
+		"buy": ["dag_bento", "mystery_rice", "water", "kaff_can", "batteries"], "take": "bag",
+		"ask": ["Bento. Whichever's nearest warm.", "Are you still here?", "Just the cells. No, I haven't got a points card.", "What's in the mystery one? No, don't tell me."],
+	},
 	"buy_news": {
 		"task": "news_counter", "place": "news", "keeper": "fude",
 		"ask": ["Put today's on this. Is there a cat in it?", "Fill her up. What happened with the ferryman?", "Am I in it?", "It's gone dark again. I did hit it.", "Can you take the newsreel off? No? No."],

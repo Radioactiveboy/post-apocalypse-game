@@ -265,6 +265,15 @@ month: right now, the Kronos Kings.
   one night with nobody in it and was never heard to land *(placeholder)*.
   Mended, Lift 2 goes to the ground floor, 1 and 2. The attendant calls every
   floor, including the ones it can't stop at.
+- At the end of the south side is a **Dag-Mart**, "Everything. Always.",
+  Dagbore's convenience store. By law nothing on its shelves is food. The
+  clerk, Minato, is on his ninth shift in a row; his relief is also called
+  Minato, and has the same phone number *(placeholder)*. It doesn't shut for
+  curfew, and the men who come out at night don't like the light. Upstairs, up a
+  ladder from the staff door, is where the Minatos live: four bunks between
+  three of them. At night the windows are shuttered and two conscripts of the
+  **Dagbore Militia**, Private Osk and Lance-Private Bray, walk round the
+  place with scaffold poles, for the sake of the shutters *(placeholder)*.
 - On the Boozer's other side, in the burnt-out Augmetic Repairs unit, is
   **Tengoku** ("heaven"), a pachinko parlour that never shuts. Its machines are
   out of the welfare halls Dagbore once ran for its hands, so that a man who'd
