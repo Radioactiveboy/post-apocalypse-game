@@ -603,23 +603,31 @@ knows you did it he never serves you again.
 
 ## The Hall of Names
 
-慰霊堂, a memorial hall next door to the Dagbore Employment Centre, where the
-GRILL was (`scripts/names/hall_of_names.gd`, `HallOfNames`; the front is
-`HallFront`, the inside `HallRoom`, and the leaks, soot and patches
-`HallGrime`). It has no door and never shuts. Ren Sogabe
-writes up the names nobody's paid for, and townsfolk drop in on their rounds.
-What people say there is in `names_lines.gd`.
+慰霊堂, where the block keeps its dead, next door to the Dagbore Employment
+Centre, where the GRILL was (`scripts/names/hall_of_names.gd`, `HallOfNames`;
+the front is `HallFront`, the inside `HallRoom`, the keepers' home up the stairs
+`HallLoft`, and the leaks, soot and patches `HallGrime`). Every wall is urn
+drawers, each with a face lit up on it as long as somebody pays. It has no door
+and never shuts. Ren Sogabe runs the desk, Itsuki patches the recordings
+together at the terminal upstairs, and townsfolk drop in on their rounds. What
+people say there is in `names_lines.gd`.
 
+- **Drawers in arrears.** A rack of sixteen under the loft
+  (`scripts/names/hall_ledger.gd`, `HallLedger`). Play one and they stand up
+  over the projector (`HallGhost`) and say what they left. Every two days the
+  one that's owed longest is wiped for good. Pay 5 Kin and they stay lit, a
+  good deed once a day. Or take the recording core out: a bad deed, worth
+  selling to Arata at RuneTech's rival counter. A core can be put back.
 - **The offering box.** Light incense (1 Kin), which helps the next fortune
-  you draw. Pay for a name (5 Kin) and it goes up on the rack by the altar.
-  Both are good deeds once a day. The lid can be forced once, for 18 Kin and a
-  Great Curse; you can pay it back.
-- **The fortune drawers.** 1 Kin for a paper fortune (`FortuneSlip`), one of
+  you draw. The lid can be forced once, for 18 Kin and a Great Curse; you can
+  pay it back.
+- **The fortune machine.** 1 Kin for a printed fortune (`FortuneSlip`), one of
   six from Great Blessing to Great Curse, good for a day. Which one leans on
-  your karma. A bad one can be tied to the wire, which halves it.
-- **Names.** Once you've settled what to say at Foundry 9, Emric Sallow's tag
-  can go up. If you've met Crew 41, you can tell Ren, and Harl Quill, whose boy
-  is one of them.
+  your karma. It's broken, so sometimes a kick gets you one for nothing. A bad
+  one can be tied to the cables, which halves it.
+- **Names.** Once you've settled what to say at Foundry 9, Emric Sallow's
+  drawer can be lit. If you've met Crew 41, you can tell Ren, and Harl Quill,
+  whose boy is one of them.
 
 The fortune is your **luck** (`scripts/names/luck.gd`, `Luck`). It shows under
 the health card and on the Karma page. To make a chance feel it, pass it
@@ -633,10 +641,13 @@ it touches:
 - how often a thug slips a punch
 - a little extra Kin in things you search (good luck only)
 
-`tools/names/names_art.py` paints the tags, sign, tablets and paper strips, and
-cuts the hall's own font down to the characters `scripts/names/` uses: run it
-again after adding Japanese there. `tools/audio/names_sounds.py` makes the bell
-and the sticks.
+The dead are 38 made-up people (`HallFaces`), so the face on a drawer and the
+recording over the projector are the same person. `tools/names/portraits.gd`
+photographs them, and `tools/names/names_art.py` makes the sheet of faces out of
+the photographs, paints the tablets and paper strips, and cuts the hall's fonts
+down to the characters `scripts/names/` uses: run it again after adding
+Japanese there. `tools/names/icon.gd` draws the recording core's icon, and
+`tools/audio/names_sounds.py` makes the sounds.
 
     godot --headless --path . --script res://tools/names/check.gd     # or with shots=, see the script
 

@@ -119,6 +119,18 @@ const ATRIUM := [
 		"voice": {"pitch": 140.0, "vowels": "eoa", "rasp": 0.12, "rate": 0.85},
 	},
 	{
+		# Up in the loft of the Hall of Names, at the terminal, day and night.
+		"id": "itsuki", "idle": "Idle", "name": "Itsuki Sogabe", "role": "Ghost splicer", "dialogue": "name_splicer", "post": "names_loft",
+		"face": {"seed": 61, "race": "asian", "age": 0.16},
+		"look": {
+			"outfit": ["sweatshirt", "cortu_cargo_pants", "trainers"],
+			"hair": Color(0.5, 0.75, 0.8), "top": Color(0.2, 0.22, 0.26), "legs": Color(0.3, 0.29, 0.28),
+			"height": 0.91, "build": 0.82,
+			"gear": [["goggles", Color(0.2, 0.18, 0.16)]],
+		},
+		"voice": {"pitch": 176.0, "vowels": "iea", "rasp": 0.08, "rate": 1.2},
+	},
+	{
 		# In front of Crew 41's board, most of the day and most of the night.
 		"id": "quill", "idle": "Idle", "name": "Harl Quill", "role": "Lift hand, retired", "dialogue": "name_mourner", "post": "names_board",
 		"face": {"seed": 77, "race": "caucasian", "age": 0.9},

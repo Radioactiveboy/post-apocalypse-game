@@ -110,7 +110,7 @@ func _refresh() -> void:
 
 ## The paper fortune you're carrying (Luck), which karma had a hand in.
 func _show_fortune() -> void:
-	_fortune.text = "No fortune drawn today. The Hall of Names has a drawer of them, a Kin each. The scales lean on which one comes out."
+	_fortune.text = "No fortune drawn today. There's a machine in the Hall of Names that prints them, a Kin each. The scales lean on which one comes out."
 	_fortune.add_theme_color_override("font_color", Luck.color() if Luck.has_fortune() else UiStyle.TEXT_DIM)
 	if Luck.has_fortune():
 		_fortune.text = "Fortune: %s, %d hours left. %s" % [Luck.title(), Luck.hours_left(), Luck.effect()]

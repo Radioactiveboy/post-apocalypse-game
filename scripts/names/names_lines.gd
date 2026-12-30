@@ -10,11 +10,11 @@ const CONVERSATIONS := {
 			{"if": ["names_robbed"], "unless": ["names_squared"], "next": "robbed"},
 		],
 		"start": {
-			"text": "Shoes are fine. Everybody asks. Mind the wires, and don't blow anything out.",
+			"text": "Shoes are fine. Everybody asks. Mind the cables, and if somebody lights up and talks to you, let them finish.",
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Hold on. I'm in the middle of somebody. ...There. That's them done.", "Evening. Or morning. There's no window, it's a lamp behind some paper.", "Come in. It's only us. Well."],
+			"text": ["Hold on. I'm in the middle of somebody. ...There. That's them running.", "Evening. Or morning. There's no window, it's a sign off a bathhouse.", "Come in. It's only us. Well."],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -23,17 +23,18 @@ const CONVERSATIONS := {
 				{"text": "Who are you?", "next": "who"},
 				{"text": "What is this place?", "next": "place"},
 				{"text": "Who are they all?", "next": "names"},
-				{"text": "Who pays for it?", "next": "pays"},
-				{"text": "What are the drawers for?", "next": "fortunes"},
+				{"text": "What happens if nobody pays?", "next": "pays"},
+				{"text": "I took somebody's core.", "next": "core_back", "do": "names_core_tell", "if": ["names_core_taken"], "unless": ["names_core_told"]},
+				{"text": "What's that machine by the door?", "next": "fortunes"},
 				{"text": "What's it like next door to Dagbore?", "next": "dagbore"},
-				{"text": "Is my name up here?", "next": "mine"},
+				{"text": "Is my name in here?", "next": "mine"},
 				{"text": "What's the blue thing?", "next": "shard"},
 				{"text": "Emric Sallow. He's not late.", "next": "sallow", "if": ["foundry_tally", "foundry_kept"], "unless": ["names_sallow_wall", "names_sallow_out"]},
-				{"text": "Have you got a tag for Emric Sallow?", "next": "sallow_known", "if": ["foundry_tally", "foundry_handed"], "unless": ["names_sallow_out"]},
-				{"text": "Turn Emric's name round the right way.", "next": "sallow_turned", "do": "names_sallow_turn", "if": ["names_sallow_wall"]},
+				{"text": "Have you got a drawer for Emric Sallow?", "next": "sallow_known", "if": ["foundry_tally", "foundry_handed"], "unless": ["names_sallow_out"]},
+				{"text": "Put Emric's face back on.", "next": "sallow_turned", "do": "names_sallow_turn", "if": ["names_sallow_wall"]},
 				{"text": "Crew 41 aren't dead.", "next": "crew", "if": ["shaft_found"], "unless": ["shaft_reported", "names_crew_told"]},
 				{"text": "What happens to Crew 41's board now?", "next": "crew_taken", "if": ["shaft_reported"]},
-				{"text": "I'll let you write.", "next": "bye"},
+				{"text": "I'll let you work.", "next": "bye"},
 			],
 		},
 		"who": {
@@ -42,19 +43,19 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"place": {
-			"text": "It was a grill. It shut, and somebody left a lump of the Tree in here with nine candles round it. Then somebody left a name. I only came in to straighten it.",
+			"text": "It was a grill. It shut, and somebody left a lump of the Tree in here with nine candles round it. Then somebody left a name, on a bit of wood. Then somebody left a voice on a vox, and the lump of Tree started playing it. That's when we got the drawers in.",
 			"choices_from": "menu",
 		},
 		"names": {
-			"text": "Anybody who worked in this block and stopped. Pits, foundry, lifts, the laundry. A few cats. The basket by my foot is the ones nobody's paid for. I do those at night, when the ink's cheaper.",
+			"text": "Anybody who worked in this block and stopped. Pits, foundry, lifts, the laundry. A few cats. There's a face, and a name, and about nine seconds each. You'd be surprised what people do with nine seconds. Mostly it's directions.",
 			"choices_from": "menu",
 		},
 		"pays": {
-			"text": "Five Kin a name, in the box. Mostly it's a wife, or a bunkmate. Dagbore gave us a quote for doing them in bulk. I think they thought we were a supplier.",
+			"text": "Blue's paid. Amber's owing. Red, I'm sorry about. There's a rack of them at the back with nobody left to pay, and I need the drawers, so every second day I wipe one. I play them once first. It's five Kin to stop me.",
 			"choices_from": "menu",
 		},
 		"fortunes": {
-			"text": ["One Kin. Shake the box, a stick falls out, the stick's got a number, the number's got a drawer. It's good for a day. If it's bad, tie it on the wire and leave some of it here.", "Can't promise you a good one. People who've been decent seem to get them. People who've been otherwise say it's rigged."],
+			"text": ["It sold drinks. Now it sells the future, a Kin a go. It's good for a day. If it's a bad one, tie it on the cables and leave some of it here.", "Can't promise you a good one. People who've been decent seem to get them. People who've been otherwise kick it. It does work if you kick it. It just isn't very pleased."],
 			"choices_from": "menu",
 		},
 		"dagbore": {
@@ -62,78 +63,133 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"mine": {
-			"text": "Not yet. I looked, when you walked in. I always look. Don't take it personally.",
+			"text": "Not yet. I looked, when you walked in. I always look. If you want to do your nine seconds now, while you've got the face for it, Itsuki's upstairs.",
 			"choices_from": "menu",
 		},
 		"shard": {
-			"text": "A bit of the Tree. It was here first, so it gets the good shelf. It hums on the hour. Brother Aske says that's a hymn. I say it's five past.",
+			"text": "A bit of the Tree. It was here first, so it gets the good shelf. Everything's plugged into it. I didn't plug it into anything. Brother Aske says it's remembering them. I say it's a hundred and ten volts.",
+			"choices_from": "menu",
+		},
+		"core_back": {
+			"text": "I know. It clicks when one comes out. I hear it in bed. If you've still got it, put it back in the drawer. If you've sold it, somebody's got a very cheap lamp now, and it used to be a person.",
 			"choices_from": "menu",
 		},
 
 		# Emric Sallow, who went in the ladle at Foundry 9 and owed Dagbore 400
 		# Kin that his mother will owe if they find out.
 		"sallow": {
-			"text": "...No. I didn't think he was. His mum came in Tuesday. She didn't ask me anything. She asked if I was busy. What do you want me to do?",
+			"text": "...No. I didn't think he was. His mum came in Tuesday. She'd got him on an old vox, asking if there was any soup. She didn't ask me anything. She asked if I was busy. What do you want me to do?",
 			"choices": [
-				{"text": "Hang him. Face to the wall, so nobody next door reads it.", "next": "sallow_wall", "do": "names_sallow_wall"},
-				{"text": "Hang him with the rest, where people can see.", "next": "sallow_out", "do": "names_sallow_out"},
+				{"text": "Light him with no face and no name, so nobody next door can read it.", "next": "sallow_wall", "do": "names_sallow_wall"},
+				{"text": "Light him with the rest, where people can see.", "next": "sallow_out", "do": "names_sallow_out"},
 				{"text": "Nothing yet.", "next": "sallow_wait"},
 			],
 		},
 		"sallow_wall": {
-			"text": "There. That's a blank bit of wood to Dagbore, and four hundred Kin she doesn't owe. I'll tell her which one it is. She'll know which way round to hold it.",
+			"text": "There. NO SIGNAL. That's a faulty drawer to Dagbore, and four hundred Kin she doesn't owe. I'll tell her which one it is. If she puts her ear to it, he still asks about the soup.",
 			"choices_from": "menu",
 		},
 		"sallow_out": {
-			"text": "Right you are. It's a good hook. Clerk comes past at noon for his bun, and he reads everything. I suppose somebody would have told her in the end.",
+			"text": "Right you are. It's a good drawer. Clerk comes past at noon for his bun, and he reads everything. I suppose somebody would have told her in the end.",
 			"choices_from": "menu",
 		},
 		"sallow_wait": {"text": "Then I haven't heard it. I'm very deaf, on some days.", "choices_from": "menu"},
 		"sallow_known": {
-			"text": "Dagbore sent her the bill, so I expect she knows. I wrote him up that night. I couldn't think where he'd want to go. You worked his spot. You do it.",
+			"text": "Dagbore sent her the bill, so I expect she knows. I've had him ready since that night. I couldn't think where he'd want to go. You worked his spot. You do it.",
 			"choices": [
-				{"text": "Give it here. By the light.", "next": "sallow_hung", "do": "names_sallow_late"},
+				{"text": "Give it here. By your lamp.", "next": "sallow_hung", "do": "names_sallow_late"},
 				{"text": "I can't.", "next": "sallow_wait_known"},
 			],
 		},
 		"sallow_hung": {"text": "He'd have complained about the draught. That's how you know it's right.", "choices_from": "menu"},
 		"sallow_wait_known": {"text": "No. Well, he isn't going anywhere.", "choices_from": "menu"},
-		"sallow_turned": {"text": "If you're sure. She did say she was tired of whispering at a plank.", "choices_from": "menu"},
+		"sallow_turned": {"text": "If you're sure. She did say she was tired of talking to a fault.", "choices_from": "menu"},
 
 		# Crew 41, who buried their own way in and are walking home from Shaft 7.
 		"crew": {
-			"text": "Forty tags. That board took me nine days. ...How many are walking about?",
+			"text": "Forty drawers. That board took me nine days. ...How many are walking about?",
 			"choices": [
 				{"text": "Nearly all of them. They're going home a few at a time.", "next": "crew_four", "do": "names_crew_tell"},
 				{"text": "Forget I said it.", "next": "crew_forget"},
 			],
 		},
 		"crew_four": {
-			"text": "That explains the hats. Four men this week, hats right down, read one tag each and went out smiling. Then it stays up. Best place to hide a man is under his own name. I'll put red thread on the ones who've been in, and if anybody asks, it's the fashion. Harl's over there. That's Tam's father. It ought to be you that says it.",
+			"text": "That explains the hats. Four men this week, hats right down, looked at one drawer each and went out smiling. Then it stays lit. Best place to hide a man is behind his own face. I'll tie red thread on the ones who've been in, and if anybody asks, it's the fashion. Harl's over there. That's Tam's father. It ought to be you that says it.",
 			"choices_from": "menu",
 		},
 		"crew_forget": {"text": "Forgotten. I'll just sit here and be calm about it.", "choices_from": "menu"},
 		"crew_taken": {
-			"text": "Dagbore went down for the last of them. They've been reassigned. I asked where. It was a form. The ones who'd got home have stopped coming in to read their tags.",
+			"text": "Dagbore went down for the last of them. They've been reassigned. I asked where. It was a form. The ones who'd got home have stopped coming in to look at themselves.",
 			"choices_from": "menu",
 		},
 
 		# The offering box.
 		"robbed": {
-			"text": "I heard the lid. Everybody in here heard the lid. That was lamp oil, and a boy called Yutaka.",
+			"text": "I heard the lid. Everybody in here heard the lid. That was the current for the top two rows, and a boy called Yutaka.",
 			"choices": [
 				{"text": "Here. What I took, and I'm sorry.", "next": "squared", "do": "names_square", "cost": {Traders.KIN: 18}},
 				{"text": "Prove it.", "next": "prove"},
 				{"text": "I'll go.", "next": "robbed_bye"},
 			],
 		},
-		"prove": {"text": "I don't need to. Draw a fortune, see what they think."},
+		"prove": {"text": "I don't need to. Ask the machine what sort of day you're having."},
 		"robbed_bye": {"text": "The way out's the same as the way in. It is for everybody."},
 		"squared": {
-			"text": "Eighteen. You counted it, then. I'll do Yutaka tonight. Go and light something. They don't hold a grudge for long. They haven't got the hands for it.",
+			"text": "Eighteen. You counted it, then. Go and light something. They don't hold a grudge for long. They've only got nine seconds.",
 			"choices_from": "menu",
 		},
-		"bye": {"text": ["Mind how you go. I mean that professionally.", "Go carefully. I'm nearly out of wood.", "Come back on your feet."]},
+		"bye": {"text": ["Mind how you go. I mean that professionally.", "Go carefully. I'm nearly out of drawers.", "Come back on your feet."]},
+	},
+
+	# Itsuki Sogabe, Ren's brother's child, up in the loft, who cleans up the
+	# recordings and has started filling in the gaps.
+	"name_splicer": {
+		"start": {
+			"text": "You came up the stairs. People don't come up the stairs. Mind the washing.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Shh. She's about to sneeze. ...There. I leave those in.", "If you smell burning, that's rack four. If you smell soup, that's Ren.", "Sit down if you like. Not on the bed, that's Ren's. Not on that bed, that's backups."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Mm?",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What are you doing?", "next": "doing"},
+				{"text": "You live up here?", "next": "live"},
+				{"text": "Do they know they're dead?", "next": "know"},
+				{"text": "Can you make them say anything?", "next": "anything"},
+				{"text": "What are the cores worth?", "next": "cores"},
+				{"text": "I'll leave you to it.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "Itsuki. Ren's my uncle's... Ren's family. Ren does the names and I do the breathing. You need a bit of breathing before the words or it sounds like an advert.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"doing": {
+			"text": "Taking the coughs out. They come in off voxes, lift alarms, somebody's door chime. One of them's only the end of an argument about a chair. I got nine seconds out of it. He sounds lovely now. He really wasn't.",
+			"choices_from": "menu",
+		},
+		"live": {
+			"text": "It's warm. The racks never go off. Ren sleeps like a plank and I've got four thousand people downstairs who can't interrupt. I've had worse flatmates. I've had Ren's brother.",
+			"choices_from": "menu",
+		},
+		"know": {
+			"text": "They're recordings. It's nine seconds and then it's the same nine seconds. ...One of them said good night to me on Thursday. I checked the file. It's not in the file. I said good night back. You would.",
+			"choices_from": "menu",
+		},
+		"anything": {
+			"text": "I could. Dagbore asked. They wanted them to say it was nobody's fault. I said I'd need a bigger rack. They sent one. That's the rack you're leaning on.",
+			"choices_from": "menu",
+		},
+		"cores": {
+			"text": "To you? Twelve, fifteen Kin, at Arata's, if you don't tell him where it's from. He'll know where it's from. To whoever's in it, it's a bit more than that.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Duck. Everyone forgets the pipe.", "Tell Ren the soup's on. Ren won't hear me, I'm always talking.", "Night. That's to you. They get their own."]},
 	},
 
 	# Harl Quill, at Crew 41's board, whose boy Tam is one of the four.
@@ -143,11 +199,11 @@ const CONVERSATIONS := {
 			{"if": ["names_quill_told"], "next": "told_again"},
 		],
 		"start": {
-			"text": "Third row down. T. Quill. They've done the Q lovely.",
+			"text": "Third row down. T. Quill. They've got his ears just right.",
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["I bring him a bun. Then I eat the bun. He'd want me to.", "Still here. So's he.", "They dusted. Somebody's dusted him. That's nice."],
+			"text": ["I bring him a bun. Then I eat the bun. He'd want me to.", "Still here. So's he.", "He flickers when the lift goes past. He never could sit still."],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -188,32 +244,41 @@ const CONVERSATIONS := {
 		"reported": {
 			"text": ["They found him, you know. He was alive the whole time. Then somebody told them where. I hope it was good money.", "They've reassigned him. That's what it says. I liked it better when he was only dead."],
 		},
-		"bye": {"text": ["Ta. Mind the candles.", "That's kind. He'd have said something rude."]},
+		"bye": {"text": ["Ta. Mind the cables.", "That's kind. He'd have said something rude."]},
 	},
 }
 
 const BARKS := {
-	"name_keeper": ["...and two dots on the end. There.", "Who's next? No, not you.", "Don't blow. Never blow."],
-	"name_mourner": ["Third row down.", "Evening, son.", "Somebody's dusted."],
+	"name_keeper": ["...and two dots on the end. There.", "Who's next? No, not you.", "Nine seconds. Go on, then. What did you want to say?"],
+	"name_splicer": ["Breathe... and in. There.", "Who left a cough in this?", "Ren! Rack four's humming again!"],
+	"name_mourner": ["Third row down.", "Evening, son.", "You're flickering, lad."],
 }
 
-## People whose tags are waiting for somebody to pay for them, in the order
-## they get done: which tag on the sheet (HallKit.any_tag()), and who it was.
+## People with nobody left to pay for their drawer, in the order they'll be
+## wiped (HallLedger): which face (HallFaces), their name, and what they left.
 const UNPAID: Array[Array] = [
-	[22, "Yutaka Ishikawa. Laundry boy, floor 3. He could fold a sheet on his own."],
-	[29, "T. Voss, lift winder. Went up to look at a noise."],
-	[4, "Mitsu Ito. Packed ration bars for forty years and never ate one."],
-	[28, "R. Okoro, rigger. Lent people things. Still has most of our ladders, somewhere."],
-	[0, "Shoichi Tanaka, Shaft 7. His mates say he was a terrible singer, and that it's very quiet."],
-	[31, "K. Adeyemi, pump hand. Kept a fern alive down there for two years."],
-	[19, "Fumi Mori. Swept the west concourse. Nobody asked her to."],
-	[26, "A. Holland, crane driver. Afraid of heights the entire time."],
-	[13, "Susumu Matsumoto, night watch. Slept through it, which is what he'd have wanted."],
-	[32, "P. Grell, slag end. Owed everybody a pint. Everybody came anyway."],
-	[1, "Hana Sato. Ran the soup kitchen till it was only her in the queue."],
-	[30, "B. Lindqvist, fitter. Fixed the big fan. It's the reason you can hear it."],
-	[3, "Kiyoshi Takahashi, shot-firer. Very good at it. Very nearly always."],
-	[27, "J. Marchetti, clerk. Found a mistake in the accounts and mentioned it."],
-	[20, "Masaru Ikeda, hauler. Beat the lift to floor 9 once, on the stairs, for a bet."],
-	[33, "S. Novak. Nobody knows what S. did. S. was on every list."],
+	[22, "Yutaka Ishikawa", "Hello? Is it going? Mum, I folded a double on my own today. Nobody held the other end. Hello?"],
+	[29, "T. Voss", "This is Voss, on the winder. There's a noise up top. I'm just going to have a look. Put the kettle on."],
+	[4, "Mitsu Ito", "Forty years I've packed those bars. I'll tell you what's in them. Come closer. No, closer."],
+	[28, "R. Okoro", "Whoever's got my long ladder, keep it. Whoever's got my short ladder, I know who you are."],
+	[0, "Shoichi Tanaka", "They say I can't sing. This is for the lads on Seven. Ahem. ...No, you've put me off now."],
+	[31, "K. Adeyemi", "The fern's under pump two. It likes the steam. Half a cup, no more. And talk to it, it's not proud."],
+	[19, "Fumi Mori", "I've done the west side. If anyone's looking for me I'll be doing it again, because look at it."],
+	[26, "A. Holland", "Twenty-six years in the crane. Do you want to know the secret? Don't look at anything. Anything at all."],
+	[13, "Susumu Matsumoto", "All quiet. All... quiet. ...What? I was resting them. My eyes. All quiet."],
+	[32, "P. Grell", "I owe Tommo a pint, I owe Big Sana two, I owe the Boozer eleven. Write that down. No, don't write it down."],
+	[1, "Hana Sato", "There's plenty. Sit. You've not eaten, I can tell. There's always plenty, I only say there isn't."],
+	[30, "B. Lindqvist", "Hear that? No. Exactly. That's the big fan, that is. I did that."],
+	[3, "Kiyoshi Takahashi", "You light it, you count nine, you walk. You don't run. Never seen a good shot-firer run. One..."],
+	[27, "J. Marchetti", "It's only a small mistake. It's in the third column. I've mentioned it to the Associate. He was very interested."],
+	[20, "Masaru Ikeda", "Nine floors! Ha! Tell the lift! Tell the lift I... give me a minute. Tell the lift."],
+	[33, "S. Novak", "You won't know me. I was on the list, though. I was on every list. Could you say it once? Just say it. Novak."],
 ]
+
+
+## What to call whoever's up on the projector (HallFaces).
+static func name_of(who: int) -> String:
+	for entry in UNPAID:
+		if entry[0] == who:
+			return entry[1]
+	return {HallFaces.BRANNICK: "D. Brannick", HallFaces.QUILL: "Tam Quill", HallFaces.SALLOW: "Emric Sallow"}.get(who, "A recording")

@@ -75,8 +75,8 @@ const DEFS := {
 	},
 	"pay_respects": {
 		"task": "pay_respects", "keeper": "sogabe",
-		"ask": ["Is he still by the window? He liked a window.", "Only passing. I thought I'd say hello.", "I've got two Kin toward the next one.", "You've spelt her right. Nobody ever did."],
-		"reply": ["Second row. Mind the wires.", "Take your time. They do.", "That's kind. They heard you.", "Go on up. It's a quiet night."],
+		"ask": ["Is he still on the top row? He liked a view.", "Only passing. I thought I'd say hello.", "I've got two Kin toward keeping her on.", "You've spelt her right. Nobody ever did."],
+		"reply": ["Second row. Mind the cables.", "Take your time. They do.", "That's kind. They heard you.", "Go on up. It's a quiet night."],
 	},
 	"pod": {
 		"task": "pod_desk", "keeper": "crake", "bed": true,

@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Paints the Hall of Names' lettering (scripts/names) and cuts its font.
+"""Makes the Hall of Names' pictures (scripts/names) and cuts its fonts.
 
     pip install fonttools numpy pillow
-    python3 tools/names/names_art.py YujiBoku-Regular.ttf ShipporiMincho-Bold.ttf
+    python3 tools/names/names_art.py YujiBoku-Regular.ttf ShipporiMincho-Bold.ttf DotGothic16-Regular.ttf DelaGothicOne-Regular.ttf
 
 Writes into assets/names:
-  tags.png    a sheet of COLS x ROWS wooden name tags (HallKit)
-  sign.png    the painted board over the door
+  faces.png   a sheet of COLS x ROWS screens, one for each drawer: a face out
+              of tools/names/photos (portraits.gd takes them) over a name
+  tags.png    the same names on the wooden tags that were there before
   tablets.png four black lacquer memorial tablets, side by side
   slips.png   eight paper strips with a few words brushed on, side by side
-and assets/fonts/YujiBoku-Names.ttf, the brush font with only the characters
-the scripts in scripts/names use. Run it again after writing new Japanese
-there. The brush has no English worth reading, so that's in the second font.
-Both are under the SIL Open Font License, from https://github.com/google/fonts
-(ofl/yujiboku and ofl/shipporimincho).
+and the brush, dot and block fonts in assets/fonts (*-Names.ttf) with only the
+characters the scripts in scripts/names use. Run it again after writing new
+Japanese there. The brush has no English worth reading, so that's in the
+second font. All are under the SIL Open Font License, from
+https://github.com/google/fonts (ofl/yujiboku, shipporimincho, dotgothic16
+and delagothicone).
 """
 
 import sys
@@ -29,6 +31,7 @@ RNG = np.random.default_rng(4141)
 
 COLS, ROWS = 10, 4
 TAG = (96, 240)
+SCREEN = (128, 176)
 KANJI = [
 	"田中正一", "佐藤ハナ", "鈴木健", "高橋清", "伊藤ミツ", "渡辺弘", "山本千代", "中村勇", "小林トメ", "加藤実",
 	"吉田誠", "山田菊", "佐々木茂", "松本進", "井上キヨ", "木村博", "林光男", "清水春", "山崎守", "森フミ",
@@ -105,21 +108,42 @@ def tags(face: str, latin: str) -> Image.Image:
 	return sheet
 
 
-def sign(face: str, latin: str) -> Image.Image:
-	w, h = 1200, 330
-	board = wood(w, h, (66, 48, 38), 14, across=True)
-	mask = Image.new("L", (w, h), 0)
-	draw = ImageDraw.Draw(mask)
-	for i, char in enumerate("慰霊堂"):
-		draw.text((w / 2 + (i - 1) * 270, 128), char, font=ImageFont.truetype(face, 218), fill=255, anchor="mm")
-	small = ImageFont.truetype(latin, 54)
-	words = "HALL OF NAMES"
-	for i, char in enumerate(words):
-		draw.text((w / 2 + (i - (len(words) - 1) / 2) * 50, 288), char, font=small, fill=255, anchor="mm")
-	shade = mask.filter(ImageFilter.GaussianBlur(5))
-	board.paste((18, 11, 8), (4, 6), shade)
-	board.paste((224, 212, 184), (0, 0), dried(mask, 0.45))
-	return board
+def faces(dots: str) -> Image.Image:
+	"""Brightness only: HallKit's shader gives each drawer its colour."""
+	w, h = SCREEN
+	sheet = Image.new("L", (COLS * w, ROWS * h))
+	names = KANJI + LATIN
+	for i in range(COLS * ROWS):
+		screen = Image.new("L", SCREEN, 6)
+		draw = ImageDraw.Draw(screen)
+		if i < len(names):
+			photo = Image.open(ROOT / f"tools/names/photos/{i:02d}.jpg").convert("L")
+			photo = photo.crop((8, 24, 248, 282)).resize((w, h - 38), Image.LANCZOS)
+			level = np.asarray(photo, dtype=np.float32) / 255
+			low, high = np.percentile(level, (4, 99.3))
+			level = np.clip((level - low) / (high - low), 0, 1) ** 0.8
+			# What a cheap recorder does: lines torn sideways, and grain.
+			for _ in range(RNG.integers(1, 5)):
+				y, deep = RNG.integers(0, h - 50), RNG.integers(2, 8)
+				level[y:y + deep] = np.roll(level[y:y + deep], RNG.integers(-14, 15), axis=1)
+			level = np.clip(level * 0.94 + RNG.normal(0, 0.03, level.shape) + 0.03, 0, 1)
+			screen.paste(Image.fromarray((level * 255).astype(np.uint8)), (0, 0))
+			words, size = names[i], 32 if i < len(KANJI) else 24
+			font = ImageFont.truetype(dots, size)
+			while font.getlength(words) > w - 8:
+				size -= 1
+				font = ImageFont.truetype(dots, size)
+			draw.rectangle((0, h - 38, w, h - 37), fill=200)
+			draw.text((w / 2, h - 18), words, font=font, fill=255, anchor="mm")
+		elif i == len(names):
+			level = RNG.random((h // 2, w // 2)) ** 3
+			screen.paste(Image.fromarray((level * 150).astype(np.uint8)).resize(SCREEN, Image.NEAREST), (0, 0))
+			draw.rectangle((0, h // 2 - 26, w, h // 2 + 26), fill=10)
+			draw.text((w / 2, h / 2), "通信不能", font=ImageFont.truetype(dots, 30), fill=255, anchor="mm")
+		else:
+			draw.text((w / 2, h / 2), "空き", font=ImageFont.truetype(dots, 40), fill=190, anchor="mm")
+		sheet.paste(screen, ((i % COLS) * w, (i // COLS) * h))
+	return sheet
 
 
 def tablets(face: str, _latin: str) -> Image.Image:
@@ -146,7 +170,7 @@ def slips(face: str, _latin: str) -> Image.Image:
 	return sheet
 
 
-def cut_font(face: str) -> None:
+def cut_font(face: str, name: str) -> None:
 	used = {chr(c) for c in range(0x20, 0x7F)}
 	for script in (ROOT / "scripts/names").glob("*.gd"):
 		used |= {c for c in script.read_text(encoding="utf-8") if ord(c) > 0x2E7F}
@@ -154,19 +178,21 @@ def cut_font(face: str) -> None:
 	font = subset.load_font(face, options)
 	missing = sorted(c for c in used if ord(c) not in font.getBestCmap())
 	if missing:
-		sys.exit("not in the font: " + "".join(missing))
+		sys.exit(f"not in {name}: " + "".join(missing))
 	cutter = subset.Subsetter(options)
 	cutter.populate(text="".join(used))
 	cutter.subset(font)
-	subset.save_font(font, str(ROOT / "assets/fonts/YujiBoku-Names.ttf"), options)
+	subset.save_font(font, str(ROOT / f"assets/fonts/{name}-Names.ttf"), options)
 
 
 def main() -> None:
-	face, latin = sys.argv[1:3]
+	face, latin, dots, block = sys.argv[1:5]
 	OUT.mkdir(exist_ok=True)
-	for name, paint in {"tags": tags, "sign": sign, "tablets": tablets, "slips": slips}.items():
+	for name, paint in {"tags": tags, "tablets": tablets, "slips": slips}.items():
 		paint(face, latin).save(OUT / f"{name}.png")
-	cut_font(face)
+	faces(dots).save(OUT / "faces.png")
+	for path, name in ((face, "YujiBoku"), (dots, "DotGothic16"), (block, "DelaGothicOne")):
+		cut_font(path, name)
 
 
 if __name__ == "__main__":

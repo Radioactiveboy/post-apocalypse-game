@@ -1,16 +1,16 @@
 class_name FortuneSlip
 extends CanvasLayer
-## The paper fortune you've drawn (Luck), unrolled over the screen: its
-## number, how good it is, a verse and what it does. A bad one can be tied to
-## the wire from here. The player can't move while it's open.
+## The fortune the machine's printed you (Luck), run out over the screen on
+## till paper: its number, how good it is, a verse and what it does. A bad one
+## can be tied to the cables from here. The player can't move while it's open.
 ##
 ## Keys: A/D or arrows to move, E, Enter or Space to choose, Esc to keep it.
 
 const GROUP := "fortune_slip"
 const SIZE := Vector2(380.0, 610.0)
-const PAPER := Color(0.87, 0.82, 0.71)
-const INK := Color(0.13, 0.09, 0.08)
-const FADED := Color(0.13, 0.09, 0.08, 0.66)
+const PAPER := Color(0.8, 0.81, 0.76)
+const INK := Color(0.1, 0.1, 0.14)
+const FADED := Color(0.1, 0.1, 0.14, 0.7)
 const SEAL := Color(0.68, 0.12, 0.08)
 const NUMERALS := "〇一二三四五六七八九"
 const RUSTLE := "res://assets/audio/ui/dialogue_open.ogg"
@@ -64,9 +64,10 @@ func _ready() -> void:
 	var frame := PanelContainer.new()
 	var rule := StyleBoxFlat.new()
 	rule.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	rule.border_color = SEAL
-	rule.set_border_width_all(2)
-	rule.set_content_margin_all(18.0)
+	rule.border_color = Color(INK, 0.55)
+	rule.border_width_top = 2
+	rule.border_width_bottom = 2
+	rule.set_content_margin_all(14.0)
 	frame.add_theme_stylebox_override("panel", rule)
 	_paper.add_child(frame)
 	var column := VBoxContainer.new()
@@ -77,7 +78,7 @@ func _ready() -> void:
 
 func _fill(column: VBoxContainer) -> void:
 	var fortune := Luck.fortune()
-	column.add_child(_line("慰霊堂御籤", 24, SEAL, true))
+	column.add_child(_line("慰霊堂 御籤機 04", 22, INK, true))
 	column.add_child(_line("第%s番" % numeral(int(Luck.state.get("number", 1))), 22, INK, true))
 	column.add_child(_line(fortune["kanji"], 118, SEAL if float(fortune["value"]) > 0.0 else INK, true))
 	column.add_child(_line(String(fortune["name"]).to_upper(), 22, INK))
@@ -100,8 +101,25 @@ func _fill(column: VBoxContainer) -> void:
 	column.add_child(row)
 	_add_button(row, "KEEP IT", _close)
 	if Luck.can_tie():
-		_add_button(row, "TIE IT TO THE WIRE", _tie_it)
+		_add_button(row, "TIE IT TO THE CABLES", _tie_it)
 	_show_selected()
+	var code := TillMarks.new()
+	code.custom_minimum_size = Vector2(0.0, 30.0)
+	column.add_child(code)
+
+
+## The bars along the foot, and bands across where the head's worn out.
+class TillMarks extends Control:
+	func _draw() -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(Luck.state.get("number", 1))
+		var x := 0.0
+		while x < size.x - 6.0:
+			var wide := float(rng.randi_range(1, 5))
+			draw_rect(Rect2(x, 6.0, wide, size.y - 6.0), INK)
+			x += wide + rng.randi_range(2, 5)
+		for i in 3:
+			draw_rect(Rect2(size.x * rng.randf(), -520.0, rng.randf_range(1.0, 3.0), 555.0), Color(PAPER, 0.75))
 
 
 func _line(words: String, font_size: int, color: Color, brush := false) -> Label:
@@ -110,7 +128,7 @@ func _line(words: String, font_size: int, color: Color, brush := false) -> Label
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_font_override("font", load(HallKit.FONT) if brush else MenuStyle.font(600, 1))
+	label.add_theme_font_override("font", load(HallKit.DOTS) if brush else load(HallKit.TECH))
 	if not brush:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = SIZE.x - 92.0
@@ -170,7 +188,7 @@ func _unroll(wait: float) -> void:
 func _tie_it() -> void:
 	if _tie.is_valid():
 		_tie.call()
-	_player.emit_signal("message", "Tied to the wire. Half of it stays here.")
+	_player.emit_signal("message", "Tied to the cables. Half of it stays here.")
 	_close()
 
 

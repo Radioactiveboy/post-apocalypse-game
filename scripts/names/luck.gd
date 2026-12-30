@@ -1,6 +1,6 @@
 class_name Luck
 extends RefCounted
-## The survivor's luck: the paper fortune they last drew in the Hall of Names
+## The survivor's luck: the fortune the machine in the Hall of Names last printed them
 ## (HallOfNames), good or bad, for a day by the hive's clock. Which one comes
 ## out leans on their karma (Karma.tilt()), and a little further on a stick of
 ## incense lit beforehand.
@@ -13,8 +13,7 @@ extends RefCounted
 ##   "fortune"  which of FORTUNES was drawn     "left"     hours it has left
 ##   "tied"     it's been tied up in the hall   "number"   printed on the slip
 ##   "verse"    which of its verses             "grace"    lean on the next draw
-##   "incense", "name"  hours till lighting incense or paying for a name counts again
-##   "paid"     how many names you've paid for, ever
+##   "incense", "name"  hours till lighting a joss stick or paying for somebody counts again
 
 const DAY := 24.0
 ## "value" runs from 1, the best, to -1, the worst. "weight" is how many of
@@ -45,7 +44,7 @@ const PULL := 1.4
 const INCENSE_GRACE := 0.3
 ## What the best or worst luck does to a chance, either way.
 const REACH := 0.5
-## Tying a bad fortune to the wire leaves this much of it with you.
+## Tying a bad fortune to the cables leaves this much of it with you.
 const TIED := 0.5
 ## With the best luck, how often something you search has Kin in it you'd have
 ## missed, and the most there can be.
