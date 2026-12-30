@@ -5,7 +5,8 @@ extends RefCounted
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the Kawaraban's in
 ## NewsLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, the lift works' in LiftLines, Dagbore's outlet's in OutletLines, Floor 2's in FloorTwoLines, Kasuga the tailor's in TailorLines, the Hall of Names' in NamesLines). An NPC's `dialogue_id` picks one.
+## RuneLines, the lift works' in LiftLines, Dagbore's outlet's in OutletLines, the Residents'
+## Association's in ResidentsLines, Floor 2's in FloorTwoLines, Kasuga the tailor's in TailorLines, the Hall of Names' in NamesLines). An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -672,6 +673,7 @@ const CONVERSATIONS := {
 			"choices": [
 				{"text": "Here's your toll.", "next": "paid", "do": "kings_toll_pay", "cost": {"imperial_kin": 20}, "unless": "kings_toll_paid", "relation": {"kronos_kings": 3}},
 				{"text": "Ten's all I've got.", "next": "haggle", "unless": "kings_toll_paid"},
+				{"text": "I've got an exemption. It's been stamped.", "next": "exempt", "if": "permit_toll", "unless": "kings_toll_paid"},
 				{"text": "Who's Brask?", "next": "brask", "if": "kings_toll_paid"},
 				{"text": "What's up there?", "next": "upstairs", "unless": "kings_toll_paid"},
 				{"text": "What's in the gym?", "next": "gym", "if": "kings_toll_paid"},
@@ -687,6 +689,11 @@ const CONVERSATIONS := {
 		},
 		"haggle": {
 			"text": "Ha! Ten gets you half way up, and then we throw you back down. Twenty. Come back with twenty.",
+			"choices_from": "menu",
+		},
+		# With Kiku Hanada's toll exemption (ResidentsPermits).
+		"exempt": {
+			"text": "Give it here. \"The bearer need not pay.\" It's got a little sun on it. Aw. Hang on. There. Now it's got a crown on it as well. Twenty Kin. Say hello to Mrs Hanada, she taught me my letters.",
 			"choices_from": "menu",
 		},
 		"brask": {
@@ -1591,7 +1598,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return LiftLines.CONVERSATIONS.get(id, {})
@@ -1600,5 +1607,5 @@ static func get_conversation(id: String) -> Dictionary:
 static func random_bark(id: String) -> String:
 	if LiftLines.BARKS.has(id):
 		return (LiftLines.BARKS[id] as Array).pick_random()
-	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, NamesLines.BARKS.get(id, TengokuLines.BARKS.get(id, []))))
+	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, NamesLines.BARKS.get(id, TengokuLines.BARKS.get(id, ResidentsLines.BARKS.get(id, [])))))
 	return lines.pick_random() if not lines.is_empty() else ""
