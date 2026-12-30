@@ -472,6 +472,7 @@ func is_action_done() -> bool:
 ## Looks at the player when they come close (CharacterRig keeps the turn
 ## within the neck's reach and lets go of a player behind them).
 func _look_at_player() -> void:
+	_glance_left -= get_physics_process_delta_time()
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(PLAYER_GROUP) as Node3D
 		if _player == null:
@@ -523,7 +524,6 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_glance_left -= delta
 	if anchored:
 		_turn_and_animate(Vector3.ZERO, delta)
 		return

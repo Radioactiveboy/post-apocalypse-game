@@ -34,6 +34,8 @@ const PARTS := {
 }
 const PRINT_DIR := "res://assets/characters/prints/"
 ## Gear that covers the head; the hair is hidden under it.
+## Gear that goes round the waist, over the top.
+const TIED: Array[String] = ["apron", "weight_belt"]
 const HIDES_HAIR: Array[String] = ["beanie", "cap", "hood_wrap"]
 
 
@@ -43,7 +45,7 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	_undress(model)
 	var outfit: Array = look.get("outfit", [])
 	if not outfit.is_empty():
-		NpcOutfit.dress(model, outfit)
+		NpcOutfit.dress(model, outfit, look.get("gear", []).any(func(gear: Array) -> bool: return gear[0] in TIED))
 	# Before the face goes on: hats and masks have to follow it.
 	var skeleton := model.get_skeleton()
 	for gear: Array in look.get("gear", []):

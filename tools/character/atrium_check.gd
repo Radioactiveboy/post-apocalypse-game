@@ -77,6 +77,9 @@ func _check_life() -> void:
 	var worst := 0.0
 	var passed := {}
 	var most := 0
+	var far := {}  # Passer-by -> how far they've gone
+	for i in _town._doors.size():
+		_check(_town._doors[i].distance_to(Townsfolk.HOME_DOORS[i]) < Townsfolk.DOOR_NEAR, "doorway %d can be reached" % i)
 	var glances := 0
 	for routine in _town.routines():
 		routine.npc.blocked.connect(func() -> void: blocked[0] += 1)
@@ -88,7 +91,10 @@ func _check_life() -> void:
 			if npc.is_glancing():
 				glances += 1
 		for npc in passers:
-			passed[npc] = true
+			if was.has(npc):
+				far[npc] = far.get(npc, 0.0) + npc.global_position.distance_to(was[npc])
+			if far.get(npc, 0.0) > 15.0:
+				passed[npc] = true
 			if npc.is_walking() and was.has(npc) and npc.global_position.distance_to(was[npc]) < 0.05:
 				still[npc] = still.get(npc, 0) + 1
 				if still[npc] >= STUCK:

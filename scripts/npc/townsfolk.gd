@@ -36,6 +36,8 @@ const HOME_DOORS: Array[Vector3] = [
 	Vector3(-12.0, 0.0, -31.0),
 	Vector3(-31.0, 0.0, -20.0),
 ]
+## The mesh comes at least this near each of them (m).
+const DOOR_NEAR := 3.0
 ## Spread of real seconds over which people set off home, and come back.
 const LEAVE_SPREAD := 50.0
 const RETURN_SPREAD := 70.0
@@ -137,8 +139,16 @@ static func add_perch(level: Node3D, task: String, at: Vector3, toward: Vector3,
 
 func _doors_on_mesh() -> void:
 	var map := get_world_3d().navigation_map
+	# Till the new mesh is in the map, everywhere's nearest to nowhere.
+	for i in 300:
+		if NavigationServer3D.map_get_iteration_id(map) > 0 and NavigationServer3D.map_get_closest_point(map, HOME_DOORS[0]).distance_to(HOME_DOORS[0]) < DOOR_NEAR:
+			break
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
 	for door in HOME_DOORS:
-		_doors.append(NavigationServer3D.map_get_closest_point(map, door) if NavigationServer3D.map_get_iteration_id(map) > 0 else door)
+		var point := NavigationServer3D.map_get_closest_point(map, door)
+		_doors.append(point if point.distance_to(door) < DOOR_NEAR else door)
 	_passers.begin(_is_late(HiveClock.find(get_tree())))
 
 

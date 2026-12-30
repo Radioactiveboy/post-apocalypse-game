@@ -45,10 +45,11 @@ const CROPPED := {
 ## Tops altered at the bottom, over the height given, so they meet any trousers
 ## in any pose: "lift" is how much further out they hang (over a waistband,
 ## not in it) and "drop" how much longer they are (tucked in, with no skin
-## showing above low trousers). Metres.
+## showing above low trousers). "behind" is how much further out again at the
+## back. Metres.
 const ALTERED := {
 	"toigo_fisherman_sweater": {"from": 1.2, "to": 1.08, "lift": 0.014, "drop": 0.0},
-	"toigo_basic_tucked_t-shirt": {"from": 1.22, "to": 1.13, "lift": 0.009, "drop": 0.115},
+	"toigo_basic_tucked_t-shirt": {"from": 1.22, "to": 1.13, "lift": 0.024, "drop": 0.15, "behind": 0.05},
 }
 ## The neck, in the rest pose: its middle, how far round that it goes and how
 ## far down. Skin that a collar covers here stays on, drawn in by NECK_TUCK so it
@@ -68,6 +69,7 @@ const REPLACED: Array[String] = ["survivor_body", "sweater", "pants", "boots", "
 
 static var _meshes := {}
 static var _skins := {}
+static var _as_made := {}  # What's in ALTERED, before it was.
 ## [mesh instance id, surface] -> LOD index arrays, see lods_of().
 static var _lods := {}
 
@@ -81,7 +83,9 @@ static func slot_of(item: String) -> String:
 
 
 ## Swaps the model's body and clothes for `outfit`. Call before NpcFace.apply.
-static func dress(model: CharacterModel, outfit: Array) -> void:
+## `tied` is for something tied over the top (an apron, a belt): the top stays
+## close, as it was made, or it'd come through.
+static func dress(model: CharacterModel, outfit: Array, tied := false) -> void:
 	var skeleton := model.get_skeleton()
 	if skeleton == null or not _load():
 		return
@@ -96,7 +100,7 @@ static func dress(model: CharacterModel, outfit: Array) -> void:
 		if not _meshes.has(item):
 			push_warning("NpcOutfit: no wardrobe item " + item)
 			continue
-		var part := _add(skeleton, item)
+		var part := _add(skeleton, item, tied)
 		part.set_meta("look_key", SLOT_TINT.get(slot_of(item), ""))
 		if shapes != null:
 			for v: int in shapes.hides.get(item, PackedInt32Array()):
@@ -160,6 +164,7 @@ static func _load() -> bool:
 				CharacterLook.apply_to(mi.mesh)
 		root.free()
 	for item: String in ALTERED:
+		_as_made[item] = _meshes[item]
 		_meshes[item] = _altered(_meshes[item] as ArrayMesh, ALTERED[item])
 	for item: String in TRIMMED:
 		var whole: String = TRIMMED[item][0]
@@ -199,7 +204,7 @@ static func _altered(source: ArrayMesh, how: Dictionary) -> ArrayMesh:
 			if at.y < how["from"] and absf(at.x) < 0.3:
 				var much := smoothstep(0.0, 1.0, inverse_lerp(how["from"], how["to"], at.y))
 				var out := Vector3(at.x, 0.0, at.z - NECK.y).normalized()
-				vertices[v] = at + out * float(how["lift"]) * much + Vector3.DOWN * float(how["drop"]) * much
+				vertices[v] = at + out * (float(how["lift"]) + float(how.get("behind", 0.0)) * maxf(-out.z, 0.0)) * much + Vector3.DOWN * float(how["drop"]) * much
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], lods_of(source, s), source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		mesh.surface_set_material(s, source.surface_get_material(s))
@@ -233,14 +238,14 @@ static func _replaced(mesh_name: String) -> bool:
 	return false
 
 
-static func _add(skeleton: Skeleton3D, item: String) -> MeshInstance3D:
+static func _add(skeleton: Skeleton3D, item: String, tied := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = PREFIX + item
 	if TRIMMED.has(item):
 		mi.set_meta("shaped_as", PREFIX + str(TRIMMED[item][0]))
 	elif CROPPED.has(item):
 		mi.set_meta("shaped_as", PREFIX + str(CROPPED[item][0]))
-	mi.mesh = _meshes[item]
+	mi.mesh = _as_made[item] if tied and _as_made.has(item) else _meshes[item]
 	mi.skin = _skins[item]
 	skeleton.add_child(mi)
 	mi.skeleton = mi.get_path_to(skeleton)
