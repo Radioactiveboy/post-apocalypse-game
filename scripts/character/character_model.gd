@@ -108,6 +108,17 @@ const PLAYER_LAYER := 1 << 2
 ## teeth alone are thousands of triangles).
 const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard", "goatee"]
 
+## How far off people move every second frame, and every fourth (m).
+const MIDDLING := 16.0
+const MIDDLING_EVERY := 2
+const FAR := 30.0
+const FAR_EVERY := 4
+## Out of view, and no nearer than this: they might step into it, or their
+## shadow might be.
+const OUT_OF_VIEW_FROM := 6.0
+const OUT_OF_VIEW_EVERY := 8
+const VIEW_MARGIN := 2.5
+
 @export_file("*.glb", "*.gltf", "*.tscn") var model_path := ""
 ## Extra clips for the same skeleton, kept in their own file (such as the
 ## fighting moves in player_combat.glb) so they can be rebuilt without
@@ -172,6 +183,13 @@ var _action_loops := false
 ## Action keys added with add_action(..., finish = true): like the punches in
 ## ACTION_NAMES, locomotion waits for them to end (a weapon's swings).
 var _finishing := {}
+## Moved every frame however far off they are, such as a figure in a menu.
+var always_smooth := false
+## The tree's only moved when _pace_animation() says; how much time it's owed,
+## and which of every few frames is theirs.
+var _by_hand := false
+var _owed := 0.0
+var _turn_to_move := hash(get_instance_id()) % 64
 ## Down low: locomotion uses the crouched clips. Needs `can_crouch`.
 var crouched := false
 var _crouch := 0.0
@@ -510,6 +528,7 @@ func look_ahead() -> void:
 
 
 func _process(delta: float) -> void:
+	_pace_animation(delta)
 	if _current != LOCO:
 		_action_time += delta * _action_speed
 	if _rig:
@@ -602,6 +621,9 @@ func _load_model() -> void:
 		face.name = "Face"
 		add_child(face)
 		face.setup(self, skeleton)
+		for node in skeleton.get_children():
+			if node is MeshInstance3D:
+				LooseCloth.apply(skeleton, node as MeshInstance3D)
 
 
 ## Builds the AnimationTree that plays the model:
@@ -751,7 +773,8 @@ func _load_clips(model: Node3D, clips_path: String, library_name: String) -> voi
 	var skeleton_path := String(_anim.get_node(_anim.root_node).get_path_to(skeleton))
 	var bones := PackedStringArray()
 	for bone in skeleton.get_bone_count():
-		bones.append(skeleton.get_bone_name(bone))
+		if not LooseCloth.is_loose_bone(skeleton.get_bone_name(bone)):
+			bones.append(skeleton.get_bone_name(bone))
 	var key := "%s|%s|%d" % [clips_path, skeleton_path, ",".join(bones).hash()]
 	if not _fitted.has(key):
 		_fitted[key] = _fit_clips(clips_path, skeleton, skeleton_path)
@@ -992,3 +1015,56 @@ func scatter_phase() -> void:
 		return
 	var length := _anim.get_animation(_clips["idle"]).length
 	_tree.advance(randf() * length)
+
+
+## Moves people less often the less it shows: everybody close by every frame,
+## those further off every second or fourth, and anyone out of view
+## only now and then. Nothing's skipped for the player or in a fight, where a
+## hand or a head has to be where it looks.
+func _pace_animation(delta: float) -> void:
+	if _tree == null or always_smooth:
+		return
+	var camera := get_viewport().get_camera_3d()
+	var every := 1
+	if camera and not fighting and not is_acting_in_a_fight():
+		var to_me := global_position + Vector3.UP - camera.global_position
+		var distance := to_me.length()
+		if distance > OUT_OF_VIEW_FROM and (to_me.dot(-camera.global_basis.z) < -1.0 or not _in_view(camera)):
+			every = OUT_OF_VIEW_EVERY
+		elif distance > FAR:
+			every = FAR_EVERY
+		elif distance > MIDDLING:
+			every = MIDDLING_EVERY
+		if OS.has_feature("web") and distance > MIDDLING * 0.6:
+			every = mini(every * 2, OUT_OF_VIEW_EVERY)
+	if every == 1:
+		if _by_hand:
+			_by_hand = false
+			_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+			_tree.advance(_owed)
+			_owed = 0.0
+		return
+	if not _by_hand:
+		_by_hand = true
+		_owed = 0.0
+		_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_owed += delta
+	# Each on a different frame from the next, so they don't all come at once.
+	if (Engine.get_process_frames() + _turn_to_move) % every == 0:
+		_tree.advance(_owed)
+		_owed = 0.0
+
+
+## Being knocked about, or knocking somebody about.
+func is_acting_in_a_fight() -> bool:
+	return _current != LOCO and (ACTION_NAMES.has(_current) or _finishing.has(_current) or _current.begins_with("stagger_") or _current.begins_with("stumble_") \
+		or _current.begins_with("fall_") or _current.begins_with("get_up_") or _current == "hit_step")
+
+
+## Whether any of them could be on the screen, or their shadow near its edge.
+func _in_view(camera: Camera3D) -> bool:
+	var middle := global_position + Vector3.UP
+	for plane in camera.get_frustum():
+		if plane.distance_to(middle) > VIEW_MARGIN:
+			return false
+	return true

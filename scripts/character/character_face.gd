@@ -717,7 +717,7 @@ func _add_part(instance: MeshInstance3D, surfaces: Array) -> void:
 		_jobs.append(func() -> void: given["arrays"] = source.surface_get_arrays(s))
 		_queue_shapes(given, surfaces[s] if s < surfaces.size() else {}, names)
 		_jobs.append(func() -> void:
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, given["arrays"], given["shapes"], NpcOutfit.lods_of(plain, s))
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, given["arrays"], given["shapes"], NpcOutfit.lods_of(plain, s), source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			mesh.surface_set_material(s, source.surface_get_material(s))
 			mesh.surface_set_name(s, source.surface_get_name(s)))
 	_swapped.append([instance, source, mesh])

@@ -8,7 +8,7 @@ extends Node3D
 ## the armoured glass.
 ##
 ## For a shop full of guns it's well looked after:
-##  - a contractor on the door, day and night (RuneGuard);
+##  - a contractor on the door, day and night, two of them by turns (RuneGuard);
 ##  - a scanner arch inside it (RuneScanner). Being armed is no crime in here;
 ##  - two turrets (MoramiTurret, in RuneTech's colours) that punish() anyone
 ##    who fires a shot inside. If that would finish you, you're put out on
@@ -256,7 +256,7 @@ func _alert(on: bool) -> void:
 
 func _guard() -> RuneGuard:
 	for node in get_tree().get_nodes_in_group("npcs"):
-		if node is RuneGuard:
+		if node is RuneGuard and (node as RuneGuard).visible:
 			return node
 	return null
 

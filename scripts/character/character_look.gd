@@ -11,7 +11,7 @@ extends RefCounted
 
 const SKIN_PARTS: Array[String] = ["body"]
 const EYE_PARTS: Array[String] = ["high-poly", "low-poly", "eye"]
-const HAIR_PARTS: Array[String] = ["short", "long", "hair", "ponytail", "bob", "braid"]
+const HAIR_PARTS: Array[String] = ["short", "long", "hair", "ponytail", "bob", "braid", "afro"]
 const BROW_PARTS: Array[String] = ["eyebrow", "eyelash"]
 const MOUTH_PARTS: Array[String] = ["teeth", "tongue"]
 
@@ -35,6 +35,15 @@ static func apply(root: Node) -> void:
 			var material := mesh_instance.mesh.surface_get_material(i) as BaseMaterial3D
 			if material == null or material.has_meta(DONE_META):
 				continue
+			material.set_meta(DONE_META, true)
+			_style(material, material.resource_name.to_lower())
+
+
+## The same for a mesh that isn't on anybody yet, such as a hairstyle.
+static func apply_to(mesh: Mesh) -> void:
+	for i in mesh.get_surface_count():
+		var material := mesh.surface_get_material(i) as BaseMaterial3D
+		if material and not material.has_meta(DONE_META):
 			material.set_meta(DONE_META, true)
 			_style(material, material.resource_name.to_lower())
 

@@ -38,6 +38,7 @@ func _init(model_path: String, equipment: Equipment, view_size: Vector2i) -> voi
 	_viewport.add_child(_turntable)
 	_model = CharacterModel.new()
 	_model.model_path = model_path
+	_model.always_smooth = true
 	_turntable.add_child(_model)
 	_equipment = equipment
 
