@@ -4,7 +4,8 @@ extends RefCounted
 ## when, NpcRoutine does the walking): a bowl of noodles at Ozzo's, selling
 ## what they've found or buying odds and ends at Grue's, something from the
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
-## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu, a drawer at Crake's Sleep Pods.
+## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu,
+## today's news at the Kawaraban, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -67,6 +68,11 @@ const DEFS := {
 		"task": "tattoo_counter", "place": "sumi_ba", "keeper": "sumire",
 		"ask": ["Still thinking about the carp.", "How long would the dragon take? Still?", "My cousin says it doesn't hurt.", "Do you do small ones?", "Is that one new?"],
 		"reply": ["Think slower.", "Look with your eyes.", "Come back when you've stopped asking.", "No small ones. No names.", "Your cousin cried."],
+	},
+	"buy_news": {
+		"task": "news_counter", "place": "news", "keeper": "fude",
+		"ask": ["Put today's on this. Is there a cat in it?", "Fill her up. What happened with the ferryman?", "Am I in it?", "It's gone dark again. I did hit it.", "Can you take the newsreel off? No? No."],
+		"reply": ["There. Don't sit on it.", "It's on. Page two's the good one. I say that every day.", "Two Kin. Cheaper than finding out for yourself.", "Mind the glass. That crack's older than you."],
 	},
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",

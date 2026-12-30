@@ -65,6 +65,8 @@ const TASKS := {
 	"buns_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"tattoo": {"time": Vector2(10.0, 20.0), "repeat": "interact", "every": Vector2(6.0, 11.0), "mutter": 0.08},
 	"tattoo_counter": {"time": Vector2(12.0, 20.0), "mutter": 0.25},
+	"news": {"time": Vector2(8.0, 16.0), "holds": ["counter", "explain", ""], "mutter": 0.2},
+	"news_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},
 	"vend": {"time": Vector2(7.0, 10.0), "repeat": "interact", "every": Vector2(2.5, 4.0)},
 	"pod_desk": {"time": Vector2(8.0, 10.0), "repeat": "interact", "every": Vector2(4.0, 6.0)},
 	# Stood watching something going on (Townsfolk.loiter_point).

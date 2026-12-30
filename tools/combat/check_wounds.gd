@@ -280,7 +280,7 @@ func _kinds(who: Node) -> Array:
 
 
 func _head(who: Node) -> Vector3:
-	var skeleton := Wounds._skeleton_of(who)
+	var skeleton := Wounds.skeleton_of(who)
 	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("head")).origin
 
 
