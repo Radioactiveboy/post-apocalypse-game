@@ -43,10 +43,9 @@ const STAY_READY := 4.0
 ## And behind a raised guard.
 const GUARD_MOVE_FACTOR := 0.65
 ## Share of a blow's shove that comes through a guard.
-const GUARD_KNOCKBACK := 0.6
 ## Shove from a 10-damage punch, in m/s, and how fast it dies away.
-const KNOCKBACK := 2.2
-const KNOCKBACK_DECAY := 9.0
+## Sent staggering, how much of your own pace you keep.
+const REELING_PACE := 0.35
 ## Camera shake when hit: metres of offset and how long it lasts.
 const SHAKE_AMOUNT := 0.06
 const SHAKE_TIME := 0.25
@@ -129,7 +128,8 @@ var _camera_hold := 0.0
 ## How much of the way out to the shoulder the camera's boom starts.
 var _shoulder_share := 1.0
 var _camera: Camera3D
-var _knockback := Vector3.ZERO
+## How you take a blow, and go down.
+var _reactions: Reactions
 var _shake_left := 0.0
 var _model: CharacterModel
 var _vocals: Vocals
@@ -210,6 +210,8 @@ func _build_body() -> void:
 	_fists.name = "Fists"
 	add_child(_fists)
 	_fists.bind(self, stats, _model)
+	_reactions = Reactions.on(self, _model)
+	_reactions.can_be_floored = false
 	_defence = Defence.new()
 	_defence.name = "Defence"
 	add_child(_defence)
@@ -383,6 +385,8 @@ func _physics_process(delta: float) -> void:
 	elif guarding:
 		speed *= GUARD_MOVE_FACTOR
 	var target := direction * speed
+	if _reactions.is_reeling():
+		target *= REELING_PACE
 	velocity.x = move_toward(velocity.x, target.x, ACCELERATION * speed * delta)
 	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * speed * delta)
 	if dodging:
@@ -390,7 +394,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = roll.x
 		velocity.z = roll.z
 	# The step in on something low is on top, like being shoved.
-	var push := _knockback + _fists.lunge + _swing_step(delta, punching)
+	var push := _reactions.push(delta) + _fists.lunge + _swing_step(delta, punching)
 	var own := velocity
 	velocity += push
 
@@ -409,7 +413,6 @@ func _physics_process(delta: float) -> void:
 	# Not `velocity -= push`: a wall may have stopped the push already.
 	if push != Vector3.ZERO:
 		velocity = Vector3(own.x, velocity.y, own.z)
-	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
 	_update_shake(delta)
 	_update_camera(delta)
 	if not stats.dead:  # Leave the death fall where it lands.
@@ -654,6 +657,7 @@ func _dodge() -> void:
 		return
 	var ahead := -_pivot.global_basis.z
 	ahead.y = 0.0
+	_reactions.stop()
 	_defence.dodge(_heading(Input.get_vector("move_left", "move_right", "move_forward", "move_back")), ahead.normalized())
 
 
@@ -673,12 +677,11 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 			return
 		guarded = _defence.is_raised  # Not if that broke it.
 	damage *= (1.0 - progression.bonus("toughness")) * stats.boost_scale("hurt")
-	damage *= Armour.let_through(equipment, attacker)
+	damage *= Armour.let_through(equipment, attacker, HitZones.struck)
 	stats.damage(damage)
-	direction.y = 0.0
-	_knockback = direction.normalized() * KNOCKBACK * damage / 10.0
 	if guarded and not stats.dead:
-		_knockback = direction.normalized() * KNOCKBACK * GUARD_KNOCKBACK
+		# Behind the guard you only give a little.
+		_reactions.flinch(damage * 0.5, direction)
 		_shake_left = SHAKE_TIME * 0.4
 		return
 	_shake_left = SHAKE_TIME
@@ -691,7 +694,12 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 		message.emit("Hold right click to block, press [Q] to dodge")
 	if stats.dead or not (attacker is SubRat and _fists.is_swinging()):
 		_fists.cancel()
-		_model.play_action("death" if stats.dead else "hit")
+		if stats.dead:
+			_reactions.die(damage, direction, true)
+		elif attacker is SubRat or attacker is SecurityOfficer:
+			_reactions.flinch(damage, direction)
+		else:
+			_reactions.hit(damage, direction)
 	if not stats.dead:
 		_vocals.hurt()
 	hurt.emit(damage)
@@ -700,8 +708,20 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 ## Knocked out cold, but not dead (KingsBout).
 func go_down() -> void:
 	_fists.cancel()
-	_model.play_action("death")
+	_reactions.die(Reactions.GOOD_PUNCH, _model.global_basis.z, true)
 	_vocals.death()
+
+
+## Back on their feet at once, while nobody's looking.
+func stand_up() -> void:
+	_reactions.reset()
+
+
+## Comes round on the floor and gets up. Await it; keep input_locked till then.
+func come_round() -> void:
+	_reactions.come_round()
+	while not _reactions.advance(get_physics_process_delta_time()):
+		await get_tree().physics_frame
 
 
 ## Something heavy landed nearby: the camera jolts, `times` as hard as a punch.
@@ -937,5 +957,5 @@ func _respawn() -> void:
 	_crouch.reset()
 	global_position = _spawn
 	velocity = Vector3.ZERO
-	_knockback = Vector3.ZERO
+	_reactions.reset()
 	_model.update_locomotion(0.0, true, SPRINT_SPEED)

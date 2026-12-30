@@ -28,6 +28,8 @@ const EXAMINE := "A slab of a man sealed in thick orange plate, WESLAND and his 
 const LEVEL := 25
 const MAX_HEALTH := 1000.0
 const FIST_SHARE := 0.03
+## The rubber seal at his neck is the one place there isn't any.
+const THROAT_SHARE := 0.15
 ## His baton: damage of the first blow (which also stuns) and how long the
 ## stun locks you up; any blow that would finish you knocks you out instead.
 const BATON_DAMAGE := 70.0
@@ -170,7 +172,7 @@ func start_fight(foe: Node3D) -> void:
 ## A punch (or anything else) landing on him. Barely scratches the plate,
 ## and starts a fight if there wasn't one.
 func take_hit(damage: float, attacker: Node3D, _direction: Vector3) -> void:
-	var through := damage * FIST_SHARE
+	var through := damage * (THROAT_SHARE if HitZones.struck == HitZones.THROAT else FIST_SHARE)
 	_health = maxf(_health - through, 1.0)
 	CombatText.popup(self, "%d" % roundi(through), Color(0.7, 0.7, 0.72), 1.0, 2.1)
 	if _fight == Fight.NONE or _fight == Fight.RETURN:
@@ -348,6 +350,9 @@ func _knock_out() -> void:
 	_say(ko_lines)
 	_knocked_out = true
 	foe.set("input_locked", true)
+	if foe.has_method("go_down"):
+		# After the blow that did it has had its flinch.
+		foe.call_deferred("go_down")
 	var layer := CanvasLayer.new()
 	layer.layer = 20
 	var shade := ColorRect.new()
@@ -379,10 +384,12 @@ func _knock_out() -> void:
 	tween.tween_property(caption, "modulate:a", 0.0, 0.3)
 	tween.tween_property(shade, "color", Color(0.0, 0.0, 0.0, 0.0), 1.2)
 	tween.tween_callback(func() -> void:
+		layer.queue_free()
+		if is_instance_valid(foe) and foe.has_method("come_round"):
+			await foe.call("come_round")
 		_knocked_out = false
 		if is_instance_valid(foe):
-			foe.set("input_locked", false)
-		layer.queue_free())
+			foe.set("input_locked", false))
 	_fight = Fight.RETURN
 	_foe = null
 
