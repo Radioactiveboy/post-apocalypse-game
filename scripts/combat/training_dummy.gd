@@ -31,6 +31,11 @@ func _ready() -> void:
 	_build()
 
 
+## For HitZones: the sack has a head and a belly, and nothing else to hit.
+func zone_at(at: Vector3) -> String:
+	return HitZones.HEAD if at.y - global_position.y > 1.6 else HitZones.CHEST
+
+
 func take_hit(damage: float, _attacker: Node3D, direction: Vector3) -> void:
 	var push := Vector2(direction.x, direction.z).normalized()
 	_lean_velocity += push * KNOCK * minf(damage / 10.0, Thug.MAX_SHOVE)

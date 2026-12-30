@@ -159,6 +159,23 @@ const DEFS := {
 		"broke": "One Kin. It's ONE Kin. You'd pay more to be spat on.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
 	},
+	# News tiles, from the burnt-out print shop on the west concourse
+	# (NewsShop). The news itself is paid for on the tile (NewsDesk.pay).
+	"news": {
+		"title": "Kawaraban",
+		"kicker": "Home of The Daily Tile",
+		"keeper": "Fude",
+		"stock": {"news_tile": 4, "batteries": 6, "kaff_can": 5, "ration_bar": 4},
+		"markup": 1.0,
+		"buys": ["scrap", "circuit_board", "data_slate", "copper_coil"],
+		"rate": 0.5,
+		"greeting": "Tiles are at the front. Today's is on it already. After that it's two Kin a day, in the slot.",
+		"bought": ["Hold it by the ridge. The other end gets warm.", "If it goes dark, hit it. If it goes darker, bring it back.", "It's true by the time you've read it.", "All of it's true, except the corrections. Those are truer."],
+		"sold": ["That'll be somebody's front page by Thursday.", "There's half a tile in that, if you squint.", "Granny'll eat it."],
+		"refuse": "I can't get a signal out of that.",
+		"broke": "Can't do it for less. You can read the top story off the board for nothing. Everybody does.",
+		"closed": "Shut for curfew. That humming's tomorrow.",
+	},
 	# Mama Suda, in the squat across the corridor from him (DrugDen).
 	"den": {
 		"title": "The Midnight",
@@ -299,6 +316,8 @@ static func buy(trader: String, id: String, amount: int, inventory: Inventory, w
 		return 0
 	inventory.remove(KIN, price * amount)
 	inventory.add(id, amount * box)
+	if id == NewsDesk.DEVICE:
+		NewsDesk.bought()
 	if have > 0:
 		items[id] = have - amount
 	return amount

@@ -5,7 +5,8 @@ extends RefCounted
 ## what they've found or buying odds and ends at Grue's, something from the
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
 ## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu,
-## a form at the Residents' Association, a drawer at Crake's Sleep Pods.
+## today's news at the Kawaraban, a form at the
+## Residents' Association, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -67,6 +68,11 @@ const DEFS := {
 		"task": "residents_counter", "place": "residents", "keeper": "hanada", "take": "bag",
 		"ask": ["It's about the bulb on the stairs.", "I've come about the letter. No, the other letter.", "Is there a form for that?", "They've turned the water off again. Can you write to somebody?", "I'd like to complain about my last complaint."],
 		"reply": ["I'll make a note of it, dear.", "There's a form. There's always a form.", "Oh, I know. I know. Sign here.", "Write to them? I'll write to them twice."],
+	},
+	"buy_news": {
+		"task": "news_counter", "place": "news", "keeper": "fude",
+		"ask": ["Put today's on this. Is there a cat in it?", "Fill her up. What happened with the ferryman?", "Am I in it?", "It's gone dark again. I did hit it.", "Can you take the newsreel off? No? No."],
+		"reply": ["There. Don't sit on it.", "It's on. Page two's the good one. I say that every day.", "Two Kin. Cheaper than finding out for yourself.", "Mind the glass. That crack's older than you."],
 	},
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
