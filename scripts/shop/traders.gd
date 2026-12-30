@@ -159,22 +159,22 @@ const DEFS := {
 		"broke": "One Kin. It's ONE Kin. You'd pay more to be spat on.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
 	},
-	# The Daily Tile, from the burnt-out print shop on the west concourse
-	# (NewsShop, which prints more every morning).
+	# News tiles, from the burnt-out print shop on the west concourse
+	# (NewsShop). The news itself is paid for on the tile (NewsDesk.pay).
 	"news": {
 		"title": "Kawaraban",
-		"kicker": "The Daily Tile, printed here",
+		"kicker": "Home of The Daily Tile",
 		"keeper": "Fude",
-		"stock": {"newspaper": 20, "kaff_can": 5, "ration_bar": 4},
+		"stock": {"news_tile": 4, "batteries": 6, "kaff_can": 5, "ration_bar": 4},
 		"markup": 1.0,
-		"buys": ["scrap", "newspaper"],
+		"buys": ["scrap", "circuit_board", "data_slate", "copper_coil"],
 		"rate": 0.5,
-		"greeting": "Today's is on top. Don't touch the middle, it's still wet.",
-		"bought": ["Mind your cuffs. It comes off.", "Read it before the buns do.", "Page two's the good one. I say that every day.", "All true. Except the corrections. Those are truer."],
-		"sold": ["In the pot. That's tomorrow's headline.", "I can get a whole paragraph out of that.", "Lead? Near enough lead."],
-		"refuse": "I can't print on it and I can't print with it.",
-		"broke": "Two Kin. You can read the front off the board for nothing. Everybody does.",
-		"closed": "Shut for curfew. That thumping's tomorrow.",
+		"greeting": "Tiles are at the front. Today's is on it already. After that it's two Kin a day, in the slot.",
+		"bought": ["Hold it by the ridge. The other end gets warm.", "If it goes dark, hit it. If it goes darker, bring it back.", "It's true by the time you've read it.", "All of it's true, except the corrections. Those are truer."],
+		"sold": ["That'll be somebody's front page by Thursday.", "There's half a tile in that, if you squint.", "Granny'll eat it."],
+		"refuse": "I can't get a signal out of that.",
+		"broke": "Can't do it for less. You can read the top story off the board for nothing. Everybody does.",
+		"closed": "Shut for curfew. That humming's tomorrow.",
 	},
 	# Mama Suda, in the squat across the corridor from him (DrugDen).
 	"den": {
@@ -316,7 +316,7 @@ static func buy(trader: String, id: String, amount: int, inventory: Inventory, w
 		return 0
 	inventory.remove(KIN, price * amount)
 	inventory.add(id, amount * box)
-	if id == NewsDesk.PAPER:
+	if id == NewsDesk.DEVICE:
 		NewsDesk.bought()
 	if have > 0:
 		items[id] = have - amount

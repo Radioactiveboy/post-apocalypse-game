@@ -1,54 +1,77 @@
 class_name NewsKit
 extends RefCounted
-## Paper for the Kawaraban (NewsShop): the printed sheets drawn by
-## tools/news/paper_art.py, and things made out of them.
+## What the Kawaraban's made of (NewsShop): the screens, boards and signs
+## drawn by tools/news/news_art.py, and things made out of them.
 
 const DIR := "res://assets/news/"
 const FONTS := "res://assets/news/fonts/%s.ttf"
-const MINCHO := "ShipporiMincho-News"
+const HEAVY := "DelaGothicOne-News"
 const BRUSH := "YujiBoku-News"
-const BOLD := "OldStandard-Bold"
-const FRAKTUR := "UnifrakturMaguntia"
+const DOTS := "DotGothic16-News"
+const TECH := "ChakraPetch-Bold"
+const TEXT := "ChakraPetch-Medium"
 ## fronts.jpg has six front pages, three by two; strips.jpg eight headlines.
 const FRONTS := 6
 const STRIPS := 8
-## A paper on the counter, folded in half, and one opened out to dry.
-const FOLDED := Vector2(0.3, 0.41)
-const SHEET := Vector2(0.44, 0.605)
 
-## What damp, smoke and hands do to newsprint. Nothing in here's white.
-const STAINS: Array[Color] = [Color(0.72, 0.63, 0.48), Color(0.58, 0.48, 0.34), Color(0.66, 0.6, 0.5), Color(0.4, 0.32, 0.23)]
+const TEAL := Color(0.25, 0.88, 0.82)
+const HOT := Color(1.0, 0.24, 0.13)
+const AMBER := Color(1.0, 0.69, 0.28)
+const NIGHT := Color(0.02, 0.047, 0.058)
+
+## A tile, lying down: how wide, thick and deep.
+const TILE := Vector3(0.36, 0.035, 0.21)
 
 static var _made := {}
 
 
-## A printed picture. `glow` is how much of it shows in the dark.
-static func print_of(file: String, glow := 0.0, both_sides := false, tint := Color.WHITE) -> StandardMaterial3D:
-	var key := "%s_%.2f_%s_%s" % [file, glow, both_sides, tint.to_html()]
+## A picture on something. `glow` is how brightly it's lit from behind; with
+## none it's only ink or paint.
+static func print_of(file: String, glow := 0.0, both_sides := false) -> StandardMaterial3D:
+	var key := "%s_%.2f_%s" % [file, glow, both_sides]
 	if not _made.has(key):
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = load(DIR + file)
-		material.albedo_color = tint
 		material.roughness = 0.95
 		if glow > 0.0:
+			# All its light's its own: glass, with nothing of the room in it.
+			material.albedo_color = Color(0.12, 0.12, 0.12)
+			material.roughness = 0.6
+			material.metallic_specular = 0.15
 			material.emission_enabled = true
 			material.emission_texture = material.albedo_texture
 			material.emission_energy_multiplier = glow
 		if both_sides:
 			material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if file.ends_with(".png"):
+		if file.ends_with(".png") and glow == 0.0:
 			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			material.render_priority = 1
 		_made[key] = material
 	return _made[key]
 
 
-static func newsprint() -> StandardMaterial3D:
-	return MegablockKit.flat(Color(0.36, 0.3, 0.21), 0.98)
+## A front page printed in light on film you can see through.
+static func film() -> StandardMaterial3D:
+	if not _made.has("film"):
+		var material := print_of("fronts.jpg", 0.75, true).duplicate() as StandardMaterial3D
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color(0.5, 0.5, 0.5)
+		material.emission_enabled = false
+		_made["film"] = material
+	return _made["film"]
 
 
-static func string() -> StandardMaterial3D:
-	return MegablockKit.flat(Color(0.5, 0.38, 0.2), 0.95)
+static func casing() -> StandardMaterial3D:
+	return MegablockKit.flat(Color(0.06, 0.065, 0.072), 0.55, 0.3)
+
+
+static func rusty() -> StandardMaterial3D:
+	return FurnitureKit.paint(Color(0.2, 0.095, 0.045))
+
+
+static func cable() -> StandardMaterial3D:
+	return MegablockKit.flat(Color(0.03, 0.03, 0.034), 0.7)
 
 
 static func front_uv(which: int) -> Rect2:
@@ -56,49 +79,41 @@ static func front_uv(which: int) -> Rect2:
 	return Rect2(which % 3 / 3.0, which / 3 / 2.0, 1.0 / 3.0, 0.5)
 
 
-static func strip_uv(which: int) -> Rect2:
-	return Rect2(posmod(which, STRIPS) / float(STRIPS), 0.0, 1.0 / STRIPS, 1.0)
-
-
-## A front page facing +Z of `xform`.
-static func front(batch: MeshBatch, which: int, xform: Transform3D, size := FOLDED, both_sides := false) -> void:
-	batch.quad_from_sheet(print_of("fronts.jpg", 0.0, both_sides, _stain(xform.origin)), size, xform, front_uv(which))
-
-
-## Which of STAINS a sheet has, by where it is.
-static func _stain(at: Vector3) -> Color:
-	return STAINS[posmod(int(at.x * 37.0) + int(at.y * 53.0) + int(at.z * 71.0), STAINS.size())]
-
-
-## A headline bill facing +Z of `xform`, four times as tall as it's wide.
+## A headline down an LED board in its box, facing +Z of `xform`, `height`
+## tall and a quarter of that across.
 static func strip(batch: MeshBatch, which: int, xform: Transform3D, height: float) -> void:
-	batch.quad_from_sheet(print_of("strips.jpg", 0.0, false, _stain(xform.origin)), Vector2(height / 4.0, height), xform, strip_uv(which))
+	var size := Vector2(height / 4.0, height)
+	batch.bevel_box(casing(), Vector3(size.x + 0.08, size.y + 0.08, 0.12), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.065)), 0.015, false)
+	batch.quad_from_sheet(print_of("strips.jpg", 1.25), size, xform, Rect2(posmod(which, STRIPS) / float(STRIPS), 0.0, 1.0 / STRIPS, 1.0))
 
 
-## A stack of folded papers, `height` tall, its foot at `xform` and today's
-## front up. Tied both ways with string if it's a bundle.
-static func stack(batch: MeshBatch, which: int, xform: Transform3D, height: float, tied: bool, rng: RandomNumberGenerator) -> void:
-	# In a few slabs, none of them quite square with the next.
-	var slabs := maxi(int(height / 0.03), 1)
-	for i in slabs:
-		var skew := Transform3D(Basis(Vector3.UP, rng.randf_range(-0.03, 0.03)), Vector3(rng.randf_range(-0.006, 0.006), (i + 0.5) * height / slabs, rng.randf_range(-0.006, 0.006)))
-		batch.box(newsprint() if i % 3 != 1 else MegablockKit.flat(Color(0.27, 0.22, 0.15), 0.98), Vector3(FOLDED.x, height / slabs - 0.005, FOLDED.y), xform * skew, false)
-	front(batch, which, xform * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, height + 0.003, 0.0)))
-	if not tied:
-		return
-	var out := FOLDED / 2.0 + Vector2(0.006, 0.006)
-	var top := height + 0.008
-	for pair: Array in [[Vector3(0.0, 0.0, out.y), Vector3(0.0, 0.0, -out.y)], [Vector3(out.x, 0.0, 0.0), Vector3(-out.x, 0.0, 0.0)]]:
-		var up := Vector3.UP * top
-		batch.rod(string(), 0.005, xform * pair[0], xform * (pair[0] + up))
-		batch.rod(string(), 0.005, xform * (pair[0] + up), xform * (pair[1] + up))
-		batch.rod(string(), 0.005, xform * (pair[1] + up), xform * pair[1])
-	for side: float in [-1.0, 1.0]:
-		batch.rod(string(), 0.005, xform * Vector3(0.0, top, 0.0), xform * Vector3(side * 0.05, top + 0.018, 0.035))
+## A tile stood on its end, facing +Z of `xform`, showing front page `which`,
+## or with its screen off for -1.
+static func tile(batch: MeshBatch, which: int, xform: Transform3D) -> void:
+	var size := Vector2(TILE.z, TILE.x) * 1.15
+	batch.bevel_box(casing(), Vector3(size.x, size.y, TILE.y), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -TILE.y / 2.0)), 0.008, false)
+	# The half-round it's held by, along the bottom this way up.
+	batch.rod(FurnitureKit.paint(Color(0.3, 0.35, 0.42)), 0.024, xform * Vector3(-size.x / 2.0, -size.y / 2.0, -0.014), xform * Vector3(size.x / 2.0, -size.y / 2.0, -0.014), true)
+	var screen := Vector2(size.x - 0.03, size.y - 0.07)
+	var at := xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.012, 0.002))
+	if which < 0:
+		batch.quad(MegablockKit.flat(Color(0.012, 0.016, 0.018), 0.12), screen, at)
+	else:
+		batch.quad_from_sheet(print_of("fronts.jpg", 1.0), screen, at, front_uv(which))
 
 
-## Lettering in one of the paper's own fonts, `size` metres to the character.
-static func words(parent: Node3D, text: String, pos: Vector3, rot_y_deg: float, size: float, color: Color, face := MINCHO, upright := false, glow := false) -> Label3D:
+## A cable hung between two points, in a few straight bits.
+static func hang(batch: MeshBatch, from: Vector3, to: Vector3, sag: float, radius := 0.012, material: Material = null) -> void:
+	var last := from
+	for i in range(1, 9):
+		var t := i / 8.0
+		var next := from.lerp(to, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t)
+		batch.rod(material if material else cable(), radius, last, next)
+		last = next
+
+
+## Lettering in one of the shop's own fonts, `size` metres to the character.
+static func words(parent: Node3D, text: String, pos: Vector3, rot_y_deg: float, size: float, color: Color, face := HEAVY, upright := false, glow := true) -> Label3D:
 	var lines := "\n".join(text.split("")) if upright else text
 	var label := BoozerKit.text(parent, lines, pos, rot_y_deg, 128, color, glow, size / 128.0)
 	label.font = load(FONTS % face)

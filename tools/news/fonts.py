@@ -3,8 +3,8 @@
 Run it again after writing new Japanese in scripts/news/.
 
 All under the SIL Open Font License, from https://github.com/google/fonts:
-ofl/shipporiminchob1 (ExtraBold), ofl/yujiboku, ofl/oldstandardtt (Regular,
-Bold, Italic) and ofl/unifrakturmaguntia.
+ofl/delagothicone, ofl/dotgothic16, ofl/yujiboku and ofl/chakrapetch (Medium
+and Bold).
 
     pip install fonttools
     python3 tools/news/fonts.py <folder with the full .ttf files in>
@@ -20,12 +20,11 @@ OUT = ROOT / "assets/news/fonts"
 LATIN = {chr(c) for c in range(0x20, 0x7F)} | set("·£°—–‘’“”…№")
 # Source (end of its file name): [written as, with the Japanese?]
 FONTS = {
-	"ShipporiMinchoB1-ExtraBold.ttf": ("ShipporiMincho-News.ttf", True),
+	"DelaGothicOne-Regular.ttf": ("DelaGothicOne-News.ttf", True),
+	"DotGothic16-Regular.ttf": ("DotGothic16-News.ttf", True),
 	"YujiBoku-Regular.ttf": ("YujiBoku-News.ttf", True),
-	"OldStandard-Regular.ttf": ("OldStandard-Regular.ttf", False),
-	"OldStandard-Bold.ttf": ("OldStandard-Bold.ttf", False),
-	"OldStandard-Italic.ttf": ("OldStandard-Italic.ttf", False),
-	"UnifrakturMaguntia-Book.ttf": ("UnifrakturMaguntia.ttf", False),
+	"ChakraPetch-Medium.ttf": ("ChakraPetch-Medium.ttf", False),
+	"ChakraPetch-Bold.ttf": ("ChakraPetch-Bold.ttf", False),
 }
 
 

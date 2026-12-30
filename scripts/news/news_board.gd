@@ -1,12 +1,12 @@
 class_name NewsBoard
 extends Area3D
-## The notice board outside the Kawaraban, on two posts under its own little
-## tiled roof, as the Shogun's orders used to be. Fude pastes up today's
-## front page every morning: the headline, large, and its woodcut. Read it
-## and the page opens (NewsReader), but only the front. The rest is two Kin.
+## The public screen outside the Kawaraban, on two posts under its own little
+## tiled roof, where the Shogun's orders used to be nailed up. It has today's
+## top story on it: the headline, large, and its picture. Read it and the page
+## opens (NewsReader), but only the front. The rest is on a tile.
 ## Built facing +Z, its feet at the origin.
 
-const TITLE := "Today's front page"
+const TITLE := "Today's top story"
 const PANEL := Vector2(1.2, 1.12)
 const PANEL_Y := 1.42
 
@@ -33,15 +33,15 @@ func _ready() -> void:
 	batch.box(wood, Vector3(1.6, 0.08, 0.12), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.32, 0.0)), false)
 	NewsShop.tiled_roof(batch, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.68, 0.0)), 1.9, 0.36, 0.46)
 	NewsShop.tiled_roof(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 2.68, 0.0)), 1.9, 0.36, 0.46)
-	# The back gets whatever's left over.
-	var behind := Basis(Vector3.UP, PI)
-	NewsKit.strip(batch, 4, Transform3D(behind * Basis(Vector3.BACK, 0.04), Vector3(0.42, PANEL_Y, -0.03)), 1.1)
-	for i in 3:
-		NewsKit.front(batch, i * 2 + 1, Transform3D(behind * Basis(Vector3.BACK, 0.05 * (i - 1)), Vector3(0.08 - i * 0.24, PANEL_Y + 0.16 - (i % 2) * 0.3, -0.029 - i * 0.002)), NewsKit.SHEET)
+	# The screen's let into the old board, wired down one post.
+	batch.bevel_box(NewsKit.casing(), Vector3(PANEL.x + 0.02, PANEL.y + 0.02, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.0, PANEL_Y, 0.03)), 0.012, false)
+	NewsKit.hang(batch, Vector3(0.55, PANEL_Y - 0.5, -0.03), Vector3(0.72, 0.02, -0.12), 0.02, 0.014)
+	batch.bevel_box(FurnitureKit.paint(Color(0.2, 0.17, 0.1)), Vector3(0.24, 0.32, 0.12), Transform3D(Basis.IDENTITY, Vector3(0.4, PANEL_Y - 0.1, -0.08)), 0.015, false)
+	NewsKit.strip(batch, 4, Transform3D(Basis(Vector3.UP, PI), Vector3(-0.3, PANEL_Y, -0.155)), 1.0)
 	batch.build(self, "Board")
 
 
-## Pastes up an edition's front, over yesterday's.
+## Puts an edition's top story up.
 func paste(edition: Dictionary) -> void:
 	if edition.is_empty() or int(edition["no"]) == _number:
 		return
@@ -53,28 +53,26 @@ func paste(edition: Dictionary) -> void:
 	add_child(_pasted)
 	var lead := NewsDesk.lead(edition)
 	var batch := MeshBatch.new()
-	var z := 0.03
-	# A corner of yesterday's.
-	batch.quad(MegablockKit.flat(Color(0.26, 0.21, 0.14), 0.98), PANEL * 0.97, Transform3D(Basis(Vector3.BACK, 0.035), Vector3(0.01, PANEL_Y - 0.01, z)))
-	batch.quad(MegablockKit.flat(Color(0.5, 0.44, 0.32), 0.98), PANEL * 0.96, Transform3D(Basis(Vector3.BACK, -0.008), Vector3(0.0, PANEL_Y, z + 0.004)))
-	var picture := NewsKit.print_of("cuts/%s.jpg" % lead["art"], 0.0, false, Color(0.78, 0.7, 0.55))
-	batch.quad_from_sheet(picture, Vector2(0.8, 0.6), Transform3D(Basis(Vector3.BACK, -0.008), Vector3(-0.13, PANEL_Y - 0.17, z + 0.008)), Rect2(0.0, 0.0, 1.0, 1.0))
-	batch.box(MegablockKit.flat(Color(0.05, 0.045, 0.04), 0.95), Vector3(0.2, 0.36, 0.002), Transform3D(Basis.IDENTITY, Vector3(0.42, PANEL_Y + 0.33, z + 0.008)), false)
+	var z := 0.058
+	var at := func(x: float, y: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(x, PANEL_Y + y, z))
+	batch.quad(MegablockKit.flat(NewsKit.NIGHT, 0.2), PANEL * 0.96, at.call(0.0, 0.0))
+	batch.quad(MegablockKit.glow(NewsKit.HOT, 0.75), Vector2(PANEL.x * 0.96, 0.15), at.call(0.0, 0.46) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.002)))
+	batch.quad_from_sheet(NewsKit.print_of("cuts/%s.png" % lead["art"], 1.0), Vector2(0.84, 0.56), at.call(-0.13, -0.23) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.002)), Rect2(0.0, 0.06, 1.0, 0.88))
 	batch.build(_pasted, "Page", false)
-	var ink := Color(0.05, 0.04, 0.035)
-	NewsKit.words(_pasted, "瓦版", Vector3(0.42, PANEL_Y + 0.33, z + 0.014), 0.0, 0.16, Color(0.8, 0.75, 0.62), NewsKit.BRUSH, true)
+	var front := z + 0.006
+	NewsKit.words(_pasted, "瓦版", Vector3(-0.42, PANEL_Y + 0.46, front), 0.0, 0.12, NewsKit.NIGHT)
+	NewsKit.words(_pasted, "THE DAILY TILE", Vector3(0.12, PANEL_Y + 0.46, front), 0.0, 0.1, NewsKit.NIGHT, NewsKit.TECH)
 	var kanji: String = lead["kanji"]
-	NewsKit.words(_pasted, kanji, Vector3(0.42, PANEL_Y - 0.19, z + 0.012), 0.0, minf(0.21, 0.62 / kanji.length()), ink, NewsKit.MINCHO, true)
-	NewsKit.words(_pasted, "The Daily Tile", Vector3(-0.13, PANEL_Y + 0.44, z + 0.012), 0.0, 0.13, ink, NewsKit.FRAKTUR)
-	var head := NewsKit.words(_pasted, lead["head"], Vector3(-0.13, PANEL_Y + 0.25, z + 0.012), 0.0, 0.092, ink, NewsKit.BOLD)
+	NewsKit.words(_pasted, kanji, Vector3(0.44, PANEL_Y - 0.09, front), 0.0, minf(0.2, 0.86 / kanji.length()), NewsKit.HOT, NewsKit.HEAVY, true)
+	var head := NewsKit.words(_pasted, lead["head"], Vector3(-0.13, PANEL_Y + 0.22, front), 0.0, 0.105, Color(0.86, 0.94, 0.92), NewsKit.TECH)
 	head.name = "Headline"
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.line_spacing = -26.0
 	# As large as goes in two or three lines.
 	while true:
-		head.width = 0.8 / head.pixel_size
+		head.width = 0.82 / head.pixel_size
 		var lines := ceilf(head.font.get_multiline_string_size(head.text, HORIZONTAL_ALIGNMENT_CENTER, head.width, 128).y / head.font.get_height(128))
-		if lines * (head.font.get_height(128) + head.line_spacing) * head.pixel_size < 0.24 or head.pixel_size < 0.0003:
+		if lines * (head.font.get_height(128) + head.line_spacing) * head.pixel_size < 0.26 or head.pixel_size < 0.0003:
 			break
 		head.pixel_size *= 0.95
 

@@ -461,7 +461,7 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor where Shimizu keeps his drums and basin.
 		if side == NigoriMizu.SIDE and absf(spot.x - NigoriMizu.center_x()) < 4.6:
 			continue
-		# Nor in among Fude's papers.
+		# Nor in among Fude's tiles.
 		if NewsShop.covers(side, spot.x, 0.6):
 			continue
 		# Nor under Fukuda's awning.

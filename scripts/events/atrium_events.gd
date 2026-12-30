@@ -122,7 +122,7 @@ func _ready() -> void:
 	_forget_temporary()
 
 
-## What's gone on here lately, oldest first (for the paper: NewsDesk).
+## What's gone on here lately, oldest first (for the news: NewsDesk).
 func recent() -> Array[String]:
 	return _recent
 

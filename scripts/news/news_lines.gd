@@ -6,68 +6,81 @@ extends RefCounted
 ## Tell Fude something nobody else down here knows and it's in tomorrow's
 ## Daily Tile: each tip sets a "news_tip_..." flag, which NewsDesk looks for
 ## in the morning (the stories are in NewsStories.FLAGS). Each can be sold
-## once. Two things are too dangerous to print, whoever asks.
+## once. Two things are too dangerous to put out, whoever asks.
 
 const CONVERSATIONS := {
 	"news_seller": {
 		"start": {
-			"text": "Mind the lines, it's all still wet. Two Kin, and it's true by the time you've read it.",
+			"text": "Mind the cables. Tiles are at the front, news is two Kin a day, and it's true by the time you've read it.",
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Back for the serial. Don't pretend it's the news.", "You've got yesterday's on your chin. Hold still. No, leave it, it's a good paragraph.", "Today's is on top. What've you heard?"],
+			"text": ["Back for the serial. Don't pretend it's the news.", "You've got a crack in that already? No, that's how I sold it to you. Suits you.", "Today's went out at first bell. What've you heard?"],
 			"choices_from": "menu",
 		},
 		"menu": {
-			"text": "Anything else? I've got a page to fill.",
+			"text": "Anything else? I've got tomorrow to fill.",
 			"choices": [
-				{"text": "I'll take a paper.", "shop": "news"},
-				{"text": "I've got something for you to print.", "next": "tips"},
+				{"text": "Show me what you're selling.", "shop": "news"},
+				{"text": "I've got something for you to put out.", "next": "tips"},
+				{"text": "What's a tile?", "next": "tile"},
+				{"text": "What are all the televisions for?", "next": "sets"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "What does the sign say?", "next": "sign"},
 				{"text": "What happened to this place?", "next": "fire"},
-				{"text": "Does that press really work?", "next": "press"},
+				{"text": "What is that machine?", "next": "granny"},
 				{"text": "Is any of it true?", "next": "true"},
 				{"text": "Who writes the serial?", "next": "serial"},
-				{"text": "There's a cat walking through your ink.", "next": "cat"},
+				{"text": "There's a cat asleep on your keyboard.", "next": "cat"},
 				{"text": "No news is good news.", "next": "bye"},
 			],
 		},
+		"tile": {
+			"text": "That is. Slab of old slate, new glass, aerial off a crew carrier. The Daily Tile lands on it every morning, wherever you've ended up. The front's free. For the rest there's a slot in the side: two Kin, and it's yours for good. No paper. Paper burns. I checked.",
+			"choices_from": "menu",
+		},
+		"sets": {
+			"text": [
+				"Company. I pulled them out of skips to see what I could get on them. What I can get is the Zone's Administration, saying everything's in order, on all of them, at once.",
+				"I can't turn it off. I've tried. I had one in pieces on that bench and it told me the water was excellent. So I put them all up on one wall. You read mine, then you turn round and hear theirs. Saves me writing the jokes.",
+			],
+			"choices_from": "menu",
+		},
 		"who": {
-			"text": "Fude. It means a brush. I had a longer name, but it cost too much to set.",
+			"text": "Fude. It means a brush. I had a longer name, but it didn't fit on the screen.",
 			"intro": true,
 			"choices_from": "menu",
 		},
 		"sign": {
-			"text": "Kawaraban. Tile print. In the old days, when something burned down or somebody famous got stabbed, they'd cut it in clay, ink it, and be selling it in the street before the body was cold. I've got lead. Otherwise it's the same job.",
+			"text": "Kawaraban. Tile print. In the old days, when something burned down or somebody famous got stabbed, they'd cut it in clay, ink it, and be selling it in the street before the body was cold. I use a different sort of tile. Otherwise it's the same job.",
 			"choices_from": "menu",
 		},
 		"fire": {
 			"text": [
 				"It printed notices. Forms, ration slips, a very dull calendar. Then one night it printed something it shouldn't have, and it burned. The two might not be connected. I say that because I've read what's left of the something.",
-				"I got the roof, one press out of four, and all the lower-case letters. The capitals melted. Every headline you see, I carved.",
+				"I got the roof, the type and the machine in the corner. Four thousand characters in lead, and nothing to print them on. So I put a lamp behind each one. It doesn't do anything. It's so they know we're still using them.",
 			],
 			"choices_from": "menu",
 		},
-		"press": {
-			"text": "Third from the left, when there were four. She'd fallen on her back with a beam across her, and the beam burned and she didn't. She misses every ninth sheet and she bites. I call her Granny.",
+		"granny": {
+			"text": "She ran the queue for the presses. The presses burned round her and she went on sending them jobs. For a week. I thought, well, somebody ought to answer. She drops every ninth word and she gives you a shock if you're rude. I call her Granny.",
 			"choices_from": "menu",
 		},
 		"true": {
-			"text": "The corrections are true. The rest is what somebody told me, checked with somebody who disagreed. If they both shout the same thing, it goes on page one.",
+			"text": "The corrections are true. The rest is what somebody told me, checked with somebody who disagreed. If they both shout the same thing, it goes on the front.",
 			"choices_from": "menu",
 		},
 		"serial": {
-			"text": "That'd be telling. Comes under the shutter in the night, one page at a time, in pencil. No name on it. It's always damp.",
+			"text": "That'd be telling. Comes under the shutter in the night, one page at a time, in pencil. On PAPER. I don't know where they get it. I scan it, and I hang it up, because it's always damp.",
 			"choices_from": "menu",
 		},
 		"cat": {
-			"text": "Page two. Always page two. I've started leaving a gap for it.",
+			"text": "That's the late shift. It sent out eight Js on Tuesday. Best-read thing I've ever published.",
 			"choices_from": "menu",
 		},
 		# --- Selling a story ---------------------------------------------------------------
 		"tips": {
-			"text": "Go on, then. I pay for news. I don't pay for opinions, I've got a drawer of those.",
+			"text": "Go on, then. It's recording. I pay for news. I don't pay for opinions, I've got a drawer of those.",
 			"choices": [
 				{"text": "It was rats that got at the sleep pods. Big as dogs.", "next": "tip_rats", "if": "pods_rats_dead", "unless": "news_tip_rats"},
 				{"text": "I've stood in front of the King. I can tell you what he sits on.", "next": "tip_king", "if": "met_the_king", "unless": "news_tip_king"},
@@ -99,29 +112,29 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"tip_flushers": {
-			"text": "They had a band. My gran used to talk about the band. I thought she'd made it up, she made up most things. Page one, top right. Take this.",
+			"text": "They had a band. My gran used to talk about the band. I thought she'd made it up, she made up most things. Top of the front. Take this.",
 			"set": "news_tip_flushers",
 			"give": {"imperial_kin": 6},
 			"choices_from": "menu",
 		},
 		"tip_gate": {
-			"text": "It isn't... I have walked past that gate every day of my life. I've printed that it's welded. TWICE. Take the money. Take it. I've got a correction to write.",
+			"text": "It isn't... I have walked past that gate every day of my life. I've put out that it's welded. TWICE. Take the money. Take it. I've got a correction to write.",
 			"set": "news_tip_gate",
 			"give": {"imperial_kin": 8},
 			"choices_from": "menu",
 		},
 		"no_water": {
-			"text": "So do I. So does everyone who can read a pipe. Print that and by dinner time the whole south side's paying Morami prices. A paper can shut a tap as well as any wrench. No.",
+			"text": "So do I. So does everyone who can read a pipe. Put that out and by dinner time the whole south side's paying Morami prices. A headline can shut a tap as well as any wrench. No.",
 			"choices_from": "menu",
 		},
 		"no_crew": {
-			"text": "Forty names. I set them all, and I set them dead, because that's what the company's got in its book. And if I happened to hear any different, I'd hear it from someone with the sense to keep their voice down. ...Thank you. That's not for print either.",
+			"text": "Forty names. I typed them all, and I typed them dead, because that's what the company's got in its book. And if I happened to hear any different, I'd hear it from someone with the sense to keep their voice down. ...Thank you. That's not going out either.",
 			"choices_from": "menu",
 		},
 		"nothing": {
 			"text": "That's my face lit up. You should see it when I'm cross.",
 			"choices_from": "menu",
 		},
-		"bye": {"text": "Then buy it for the wrapping."},
+		"bye": {"text": "Then keep it for the light."},
 	},
 }

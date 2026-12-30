@@ -1,6 +1,6 @@
 extends SceneTree
-## Checks the Kawaraban in the real game scene: buying and reading the paper,
-## the board outside, that every story there is fits the page, what makes the
+## Checks the Kawaraban in the real game scene: buying a tile and
+## reading it, the board outside, the televisions, that every story there is fits, what makes the
 ## news and in what order, notices, Fude's tips, curfew, saving, and the
 ## camera. Exits with 1 if anything's wrong. With a real renderer it can save
 ## pictures too:
@@ -41,7 +41,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: Array in [["trade", _check_trade], ["read", _check_reading], ["fit", _check_fit], ["news", _check_news], ["deeds", _check_deeds], ["notices", _check_notices], ["tips", _check_tips], ["night", _check_night], ["save", _check_save], ["camera", _check_camera]]:
+	for part: Array in [["trade", _check_trade], ["read", _check_reading], ["sets", _check_sets], ["fit", _check_fit], ["news", _check_news], ["deeds", _check_deeds], ["notices", _check_notices], ["tips", _check_tips], ["night", _check_night], ["save", _check_save], ["camera", _check_camera]]:
 		if _only == "" or _only == part[0]:
 			print("- ", part[0])
 			await _new_game()
@@ -66,18 +66,17 @@ func _new_game() -> void:
 
 func _check_trade() -> void:
 	var bag: Inventory = _player.inventory
-	_check(ItemIcons.icons.has("newspaper"), "the paper has art")
+	_check(ItemIcons.icons.has("news_tile"), "the tile has art")
 	_check(_shop.keeper != null and _shop.keeper.visible, "Fude's in")
 	_check(_shop.to_local(_shop.keeper.global_position).z > NewsShop.COUNTER_Z, "behind the counter")
-	bag.add(Traders.KIN, 20)
-	_check(Traders.buy_price("news", "newspaper") == 2, "a paper's two Kin, as it says over the counter (%d)" % Traders.buy_price("news", "newspaper"))
-	_check(Traders.buy("news", "newspaper", 1, bag) == 1 and NewsDesk.owned() == [NewsDesk.FIRST_NUMBER], "you can buy today's")
-	Traders.buy("news", "newspaper", 1, bag)
-	_check(NewsDesk.owned().size() == 1, "two copies are still one edition")
+	bag.add(Traders.KIN, 40)
+	_check(Traders.buy_price("news", "news_tile") == 12, "a tile's twelve Kin (%d)" % Traders.buy_price("news", "news_tile"))
+	_check(Traders.buy("news", "news_tile", 1, bag) == 1 and bag.count("news_tile") == 1, "you can buy one")
+	_check(NewsDesk.owned() == [NewsDesk.FIRST_NUMBER], "and today's comes on it")
 	_check(Traders.buys("news", "scrap") and not Traders.buys("news", "canned_food"), "Fude buys metal, not beans")
 	for id: String in ["news_seller", "water_seller", "electrician"]:
 		_check(not DialogueLibrary.get_conversation(id).is_empty(), "%s has something to say" % id)
-	_check(NpcErrands.is_open(self, "buy_paper"), "townsfolk can shop there")
+	_check(NpcErrands.is_open(self, "buy_news"), "townsfolk can shop there")
 	_put(Vector3(-2.2, 0.05, 1.85), 0.0)
 	await _physics(20)
 	_check(_player.focus_target() != null and _player.focus_target().get_parent() == _shop.keeper, "you can talk over the counter (%s)" % _player.focus_target())
@@ -85,17 +84,27 @@ func _check_trade() -> void:
 
 func _check_reading() -> void:
 	var bag: Inventory = _player.inventory
-	bag.add(Traders.KIN, 20)
-	Traders.buy("news", "newspaper", 1, bag)
-	var had := bag.count("newspaper")
-	_player.use_slot(_slot_of("newspaper"))
+	bag.add(Traders.KIN, 13)
+	Traders.buy("news", "news_tile", 1, bag)
+	_player.use_slot(_slot_of("news_tile"))
 	var reader := _reader()
 	_check(reader != null and _player.input_locked, "using it opens it")
 	if reader == null:
 		return
-	_check(bag.count("newspaper") == had, "and doesn't use it up")
-	_check(reader.numbers == [NewsDesk.FIRST_NUMBER], "at today's")
+	_check(bag.count("news_tile") == 1, "and doesn't use it up")
+	_check(reader.numbers == [NewsDesk.FIRST_NUMBER] and not reader.is_locked(), "at today's, paid for")
 	await _seconds(0.4)
+	for i in NewsReader.TAGS.size():
+		_check(reader.page == i and reader._page.get_child_count() > 2, "page %d's there" % (i + 1), true)
+		_press(KEY_S)
+		await _frames(2)
+	_check(reader.page == NewsReader.TOP, "S goes round the pages")
+	_press(KEY_5)
+	await _frames(2)
+	_check(reader.reel != null and reader._voice.playing, "5 is the newsreel, and it talks")
+	_press(KEY_W)
+	await _frames(2)
+	_check(reader.reel == null and not reader._voice.playing, "until you go somewhere else")
 	_press(KEY_E)
 	await _frames(3)
 	_check(_reader() == null and not _player.input_locked, "E puts it away")
@@ -107,17 +116,24 @@ func _check_reading() -> void:
 	await _frames(3)
 	_check(_reader() == null and _player.input_locked, "Esc goes back to the menu it was opened from")
 	_player.input_locked = false
-	# Back numbers.
-	_shop.new_edition()
-	Traders.buy("news", "newspaper", 1, bag)
+	# The next day's has to be paid for: there's one Kin left.
 	_shop.new_edition()
 	NewsReader.open_for(_player)
 	await _seconds(0.4)
 	reader = _reader()
-	_check(reader.numbers == [NewsDesk.FIRST_NUMBER, NewsDesk.FIRST_NUMBER + 1] and reader.at == 1, "it opens at the last one you bought, not the one on sale")
+	_check(reader.numbers == [NewsDesk.FIRST_NUMBER, NewsDesk.FIRST_NUMBER + 1] and reader.at == 1 and reader.is_locked(), "tomorrow it opens at the new one, with only the front to read")
+	_press(KEY_E)
+	await _frames(2)
+	_check(_reader() == reader and reader.is_locked() and bag.count(Traders.KIN) == 1, "one Kin won't do it")
+	bag.add(Traders.KIN, 3)
+	_press(KEY_E)
+	await _frames(2)
+	_check(not reader.is_locked() and reader.page == NewsReader.BLOCK and bag.count(Traders.KIN) == 2, "two does, and the rest comes up")
+	reader.pay()
+	_check(bag.count(Traders.KIN) == 2, "you can't pay twice")
 	_press(KEY_A)
 	await _frames(2)
-	_check(reader.at == 0, "A turns to an older one")
+	_check(reader.at == 0 and not reader.is_locked(), "A turns to an older one")
 	_press(KEY_A)
 	_press(KEY_D)
 	await _frames(2)
@@ -129,13 +145,50 @@ func _check_reading() -> void:
 	await _physics(20)
 	_check(_player.focus_target() == _shop.board, "you can walk up to the board (%s)" % _player.focus_target())
 	_shop.board.interact(_player)
-	_check(_reader() != null and _reader().front_only, "and read the front for nothing")
-	_reader().close()
+	reader = _reader()
+	_check(reader != null and reader.on_board and reader.is_locked(), "and read the front for nothing")
+	reader.pay()
+	_check(bag.count(Traders.KIN) == 2, "there's no slot on it")
+	reader.close()
 	await _frames(2)
 
 
+## The televisions, and what's on them.
+func _check_sets() -> void:
+	var ids := {}
+	for item: Dictionary in [NewsBulletins.OPENING, NewsBulletins.CLOSING] + NewsBulletins.STANDING:
+		ids[item["id"]] = item
+	for art: String in NewsBulletins.OFFICIAL:
+		ids[art] = NewsBulletins.official(art)
+	for id: String in ids:
+		_check(ResourceLoader.exists(NewsBulletins.clip(id)), "%s is read aloud" % id, true)
+		_check(not ids[id].has("art") or ResourceLoader.exists(NewsReader.CUT % ids[id]["art"]), "%s has a picture" % id, true)
+	for of: Dictionary in [NewsStories.DEEDS, NewsStories.FLAGS, NewsStories.EVENTS, NewsStories.FILLERS]:
+		for key: String in of:
+			_check(NewsBulletins.OFFICIAL.has(of[key]["art"]), "the Administration has a version of %s" % key, true)
+	_check(true, "all %d items are there" % ids.size())
+	await _seconds(0.6)
+	var reel := _shop.sets.reel
+	_check(reel.items.size() == 3 + NewsBulletins.EACH, "a bulletin's on")
+	_put(Vector3(1.4, 0.05, 2.6), 0.0)
+	await _seconds(0.5)
+	var was := reel.time
+	await _seconds(0.5)
+	_check(reel.time > was and _shop.sets.voice.playing, "it plays while you're there")
+	var seen := {}
+	for i in 900:
+		reel.advance(0.1)
+		seen[reel.at] = true
+	_check(seen.size() == reel.items.size() + 1, "all of it, then the test card, and round again")
+	_put(Vector3(0.0, 0.05, -40.0), 0.0)
+	await _seconds(1.0)
+	was = reel.time
+	await _seconds(0.4)
+	_check(reel.time == was, "and it isn't drawn for nobody")
+
+
 ## Every story as the lead, in second place, and on page two; every notice,
-## verse, drip, correction and part of the serial.
+## verse and part of the serial.
 func _check_fit() -> void:
 	var keys: Array = NewsStories.DEEDS.keys().map(func(k: String) -> String: return "deed/" + k)
 	keys.append("deed/Took Crake's stolen takings back")
@@ -151,25 +204,26 @@ func _check_fit() -> void:
 	for i in keys.size():
 		var story := NewsStories.find(keys[i])
 		_check(story.has_all(["kanji", "head", "text", "art", "rank"]), "%s is all there" % keys[i], true)
-		_check(ResourceLoader.exists(NewsReader.CUT % story.get("art", "")), "%s has a woodcut" % keys[i], true)
+		_check(ResourceLoader.exists(NewsReader.CUT % story.get("art", "")), "%s has a picture" % keys[i], true)
 		edition["stories"] = [keys[i], keys[(i + 1) % keys.size()], keys[(i + 2) % keys.size()], keys[(i + 3) % keys.size()]]
 		edition["notices"] = range(4).map(func(k: int) -> String: return notices[(i + k) % notices.size()])
 		edition["drip"] = i % NewsStories.DRIPS.size()
 		edition["verse"] = i % NewsStories.VERSES.size()
 		edition["correction"] = i % NewsStories.CORRECTIONS.size()
 		edition["serial"] = i % (NewsStories.SERIAL.size() + 1) - 1
-		reader._turn_to(0)
-		for words in reader.overset:
-			small[words] = true
+		for which in NewsReader.REEL:
+			reader.show_page(which)
+			for words in reader.overset:
+				small[words] = true
 	for words: String in small:
 		_check(false, "fits the page: %s" % words)
 	_check(small.is_empty(), "all %d stories fit wherever they go" % keys.size())
 	# The fonts are cut down to what's used (tools/news/fonts.py).
 	var missing := {}
 	var said := ""
-	for script: String in ["news_stories", "news_reader", "news_shop", "news_board"]:
+	for script: String in ["news_stories", "news_reader", "news_shop", "news_board", "news_bulletins", "news_reel", "news_core"]:
 		said += FileAccess.get_file_as_string("res://scripts/news/%s.gd" % script)
-	for face: String in ["ShipporiMincho-News", "YujiBoku-News"]:
+	for face: String in [NewsKit.HEAVY, NewsKit.BRUSH, NewsKit.DOTS]:
 		var font: Font = load(NewsReader.FONTS % face)
 		for c in said:
 			if c.unicode_at(0) > 0x2E7F and not font.has_char(c.unicode_at(0)):
@@ -182,7 +236,7 @@ func _check_fit() -> void:
 func _check_news() -> void:
 	var first := NewsDesk.today(_player)
 	_check(first["stories"].size() == NewsDesk.STORIES and first["stories"].all(func(k: String) -> bool: return k.begins_with("fill/")), "with nothing to report, it's the usual")
-	_check(NewsDesk.today(_player) == first, "today's paper stays today's")
+	_check(NewsDesk.today(_player) == first, "today's news stays today's")
 	var karma: Karma = _player.karma
 	karma.record("Tipped a busker", 1)
 	karma.record("Held up Fuku-Man", -8)
@@ -256,7 +310,7 @@ func _check_tips() -> void:
 
 func _check_night() -> void:
 	var before: int = NewsDesk.today(_player)["no"]
-	Traders.stock("news")["newspaper"] = 3
+	Traders.stock("news")["news_tile"] = 1
 	_put(Vector3(0.0, 0.05, 2.0), 0.0)
 	_clock.advance(NIGHT)
 	await _seconds(1.5)
@@ -265,12 +319,12 @@ func _check_night() -> void:
 	await _seconds(2.6)
 	_check(not _shop.hours.is_open and not ShopHours.is_trading(self, "news"), "then the shutter comes down")
 	_check(not _shop.keeper.visible, "and Fude's gone")
-	_check(_shop.press._sound.playing, "but the press isn't")
+	_check(_shop.core.sound.playing and _shop.sets.muted, "but Granny isn't")
 	_clock.advance(MORNING)
 	await _seconds(2.6)
-	_check(_shop.hours.is_open and _shop.keeper.visible, "open again in the morning")
+	_check(_shop.hours.is_open and _shop.keeper.visible and not _shop.sets.muted, "open again in the morning")
 	_check(NewsDesk.today(_player)["no"] == before + 1, "with a new edition")
-	_check(int(Traders.stock("news")["newspaper"]) == 20, "and plenty of it")
+	_check(int(Traders.stock("news")["news_tile"]) == 4, "and more tiles to read it on")
 	_check(_shop.board._number == before + 1, "and it's on the board")
 	# Straight past the night, asleep.
 	_clock.advance(12.0)
@@ -287,7 +341,7 @@ func _check_save() -> void:
 	var before := NewsDesk.save_state()
 	var saved: Dictionary = bytes_to_var(var_to_bytes(SaveGame._capture_statics()))
 	SaveGame._apply_statics({})
-	_check(NewsDesk.state.is_empty(), "a new run starts with no papers")
+	_check(NewsDesk.state.is_empty(), "a new run starts with no news")
 	SaveGame._apply_statics(saved)
 	_check(NewsDesk.state == before, "a save keeps every edition and which you own")
 
@@ -298,7 +352,7 @@ func _check_camera() -> void:
 		["past the front", Vector3(-6.0, 0.05, -2.4), Vector3(6.0, 0.05, -2.4), PI / 2.0],
 		["in to the counter", Vector3(0.0, 0.05, -3.0), Vector3(-1.6, 0.05, 1.9), 0.0],
 		["up the aisle to the mats", Vector3(0.2, 0.05, 0.6), Vector3(0.1, 0.05, 5.6), 0.0],
-		["along the papered wall", Vector3(2.0, 0.05, 3.0), Vector3(1.6, 0.05, 0.8), PI / 2.0],
+		["along the televisions", Vector3(2.0, 0.05, 3.6), Vector3(1.9, 0.05, 0.8), PI / 2.0],
 	]:
 		var from: Vector3 = way[1]
 		var to: Vector3 = way[2]
@@ -332,6 +386,9 @@ func _take_shots() -> void:
 		(node as CanvasLayer).visible = false
 	_put(Vector3(0.0, 0.05, -14.0), 0.0)
 	await _seconds(1.5)
+	_shop.sets.play(NewsDesk.today(_player))
+	for i in 45:
+		_shop.sets.reel.advance(0.1)
 	# [name, from, at, lens]
 	for shot: Array in [
 		["01_front", Vector3(0.0, 2.2, -8.2), Vector3(0.0, 3.3, 0.0), 66.0],
@@ -339,36 +396,40 @@ func _take_shots() -> void:
 		["03_board", Vector3(1.7, 1.6, -3.0), Vector3(2.75, 1.4, -1.1), 55.0],
 		["04_inside", Vector3(0.6, 1.75, -0.4), Vector3(-0.3, 1.45, 6.0), 72.0],
 		["05_counter", Vector3(-0.9, 1.65, 0.7), Vector3(-2.3, 1.35, 3.8), 62.0],
-		["06_press", Vector3(0.7, 1.75, 2.5), Vector3(2.3, 1.05, 5.0), 60.0],
+		["06_granny", Vector3(0.6, 1.7, 2.7), Vector3(2.25, 1.35, 5.5), 62.0],
 		["07_mats", Vector3(0.5, 1.7, 4.3), Vector3(-1.1, 1.0, 8.0), 66.0],
-		["08_papers", Vector3(0.1, 1.6, 3.6), Vector3(3.8, 1.4, 1.9), 66.0],
-		["09_rack", Vector3(-1.9, 1.5, -2.9), Vector3(-2.6, 0.8, -0.8), 55.0],
+		["08_sets", Vector3(0.3, 1.65, 2.4), Vector3(3.8, 1.75, 2.6), 66.0],
+		["09_stand", Vector3(-1.9, 1.6, -3.1), Vector3(-2.2, 0.9, -0.8), 58.0],
 		["10_lines", Vector3(0.4, 1.3, 0.4), Vector3(0.2, 3.1, 3.0), 72.0],
 	]:
 		if _wanted(shot[0]):
 			await _shoot(shot[0], shot[1], shot[2], shot[3])
-	if _wanted("11_paper") or _wanted("12_teaser") or _wanted("13_quiet"):
-		if _wanted("13_quiet"):
-			NewsDesk.today(_player)
-			NewsDesk.bought()
-			NewsReader.open_for(_player)
-			await _seconds(0.6)
-			await _save("13_quiet")
-			_reader().close()
+	if _wanted("11_tile"):
 		_player.karma.record("Held up Fuku-Man", -8)
 		_player.karma.record("Walked a lost child back to their mum", 4)
 		DialogueState.set_flag("news_tip_gate")
 		DialogueState.set_flag("kings_rep")
 		_shop.new_edition()
-		NewsDesk.bought()
 		NewsReader.open_for(_player)
-		await _seconds(0.6)
-		await _save("11_paper")
+		await _seconds(0.7)
+		for i in NewsReader.TAGS.size() + 1:
+			var reader := _reader()
+			if i == 1:
+				reader.show_page(NewsReader.BLOCK)
+				await _save("11_tile_locked")
+				NewsDesk.bought()
+			if i > 0:
+				reader.show_page(i - 1)
+			if reader.page == NewsReader.REEL:
+				reader.reel.advance(8.8)
+				await _seconds(1.5)
+			await _frames(3)
+			await _save("11_tile_%d" % i)
 		_reader().close()
 		await _frames(2)
 		NewsReader.open_board(_player)
-		await _seconds(0.6)
-		await _save("12_teaser")
+		await _seconds(0.7)
+		await _save("11_tile_board")
 		_reader().close()
 	if _wanted("14_night"):
 		_put(Vector3(0.0, 0.05, -14.0), 0.0)

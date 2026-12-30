@@ -1,7 +1,7 @@
 class_name NewsDesk
 extends RefCounted
-## Makes up each day's Daily Tile, the paper Fude prints at the Kawaraban
-## (NewsShop). There's a new edition every morning when curfew lifts. It leads
+## Makes up each day's Daily Tile, the news Fude sends out from the Kawaraban
+## (NewsShop) to every tile in the block. There's a new edition every morning when curfew lifts. It leads
 ## with the biggest thing that's happened since the last one: what the
 ## survivor's done (the Karma ledger), how their stories have moved on
 ## (DialogueState flags) and what's gone on in the atrium (AtriumEvents). Old
@@ -15,7 +15,9 @@ extends RefCounted
 ##
 ## `state` is kept for the run and saved with it (SaveGame).
 
-const PAPER := "newspaper"
+## What it's read on, and what an edition costs to put on it.
+const DEVICE := "news_tile"
+const PRICE := 2
 const TRADER := "news"
 ## The first paper of a run. Fude's been at it a while.
 const FIRST_NUMBER := 4118
@@ -28,7 +30,7 @@ const NEWS := 3
 const KEEP := 14
 
 ## "last": the last edition's number. "editions": {number: edition}.
-## "owned": numbers the survivor has bought, oldest first.
+## "owned": numbers the survivor has on their tile, oldest first.
 ## "waiting": news that hasn't fitted yet. "told": flags that have been in.
 ## "good" and "bad": the ledger's totals when it was last read.
 ## "events": what had gone on in the atrium by then. "fillers": used lately.
@@ -54,18 +56,18 @@ static func edition(number: int) -> Dictionary:
 	return (state.get("editions", {}) as Dictionary).get(number, {})
 
 
-## What the paper that's on sale leads with.
+## What an edition leads with.
 static func lead(of: Dictionary) -> Dictionary:
 	var stories: Array = of.get("stories", [])
 	return NewsStories.find(stories[0]) if not stories.is_empty() else {}
 
 
-## The numbers the survivor's bought that can still be read, oldest first.
+## The numbers the survivor's paid for that can still be read, oldest first.
 static func owned() -> Array:
 	return (state.get("owned", []) as Array).filter(func(number: int) -> bool: return not edition(number).is_empty())
 
 
-## They've bought a paper (Traders.buy): it's the one that's on sale.
+## Today's is on their tile: paid for, or it came with it (Traders.buy).
 static func bought() -> void:
 	if state.is_empty():
 		return
@@ -74,7 +76,22 @@ static func bought() -> void:
 		numbers.append(int(state["last"]))
 
 
-## Makes up the next edition and puts it on sale.
+static func has_today() -> bool:
+	return not state.is_empty() and int(state["last"]) in state["owned"]
+
+
+## Two Kin in the slot. False if they haven't got it.
+static func pay(inventory: Inventory) -> bool:
+	if state.is_empty() or has_today():
+		return true
+	if inventory.count(Traders.KIN) < PRICE:
+		return false
+	inventory.remove(Traders.KIN, PRICE)
+	bought()
+	return true
+
+
+## Makes up the next edition and sends it out.
 static func publish(player: Node) -> Dictionary:
 	if state.is_empty():
 		state = {"last": FIRST_NUMBER - 1, "editions": {}, "owned": [], "waiting": [], "told": [], "good": 0, "bad": 0, "events": [], "fillers": []}

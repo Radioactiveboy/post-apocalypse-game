@@ -1543,7 +1543,7 @@ const BARKS := {
 	"pawnbroker": ["Hands where I can see them.", "We buy anything. Almost.", "Don't tap the glass."],
 	"electrician": ["Cells! Fuses! Dead radios raised!", "Don't touch the mat.", "It isn't broken. It's resting."],
 	"water_seller": ["Water! Wet water! One Kin!", "Cloudy, siphoned, boiled!", "It was good enough for the last person!"],
-	"news_seller": ["Daily Tile! Still wet!", "Read all about it! There's a chair!", "Two Kin! Cheaper than finding out!", "Extra! Extra! Well, there isn't, but look at it!"],
+	"news_seller": ["Daily Tile! Straight to your hand!", "News! It glows!", "Two Kin a day! Cheaper than finding out!", "Extra! Extra! Well, there isn't, but look at it!"],
 	"rune_clerk": ["Adequate protection! Affordable price!", "No shooting in store, please.", "Ask me about helmets."],
 	"rune_guard": ["Mind the scanner.", "In or out.", "No incidents. Yet."],
 	"bun_seller": ["Hot buns! Lucky buns!", "Fresh out of the steamer!", "You! Yes, you! You look hungry!"],

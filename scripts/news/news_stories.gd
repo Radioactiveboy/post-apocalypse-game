@@ -1,12 +1,12 @@
 class_name NewsStories
 extends RefCounted
-## Everything the Daily Tile can print (NewsDesk picks, NewsReader sets the
-## page). Each story has:
-##   "kanji"  the upright headline down the side (two to four characters)
+## Everything the Daily Tile can print (NewsDesk picks, NewsReader puts
+## it on the screen). Each story has:
+##   "kanji"  the upright headline beside it (two to four characters)
 ##   "head"   the headline
 ##   "text"   the story
-##   "art"    a woodcut in assets/news/cuts/, for when it leads
-##   "rank"   how big a story it is: the biggest new one leads the page
+##   "art"    a picture in assets/news/cuts/
+##   "rank"   how big a story it is: the biggest new one leads
 ##
 ## The paper never knows it was you. Descriptions are always of a person of
 ## ordinary height.
@@ -52,7 +52,7 @@ const DEEDS := {
 	"Lied to Morami for a water seller": {"rank": 4, "kanji": "漏水", "art": "water", "head": "MORAMI LEAK A MYSTERY", "text": "A Morami auditor has left the ground floor no wiser about four hundred litres a shift. A witness told him it was evaporation. This paper congratulates the witness on their spelling."},
 	"Sold a water seller out to Morami": {"rank": 8, "kanji": "断水", "art": "water", "head": "MORAMI SHUT THE TAP", "text": "Morami Corporation have cut Nigori Mizu off Dispensary Main 2, after a tip. The cheap clear water is finished. Somebody was paid forty Kin for that. Shared out along the south concourse, it's about a mouthful each."},
 	"Brought a dying lad round in the Midnight": {"rank": 6, "kanji": "蘇生", "art": "lamp", "head": "LAD COMES ROUND", "text": "A young man who had taken more than he should was brought round in a back room off the north corridor by a visitor. We've been asked not to say which room. He'd like it known he remembers the voice."},
-	"Robbed a dying lad in the Midnight": {"rank": 7, "kanji": "非道", "art": "lamp", "head": "ROBBED WHERE HE LAY", "text": "A sick lad's pockets were gone through while he lay too ill to stop it. There was very little in them. We set this story in the large type so that whoever it was can read it from across the concourse."},
+	"Robbed a dying lad in the Midnight": {"rank": 7, "kanji": "非道", "art": "lamp", "head": "ROBBED WHERE HE LAY", "text": "A sick lad's pockets were gone through while he lay too ill to stop it. There was very little in them. We put this story on the big screen outside so that whoever it was can read it from across the concourse."},
 	"Broke the Glim still in the Midnight": {"rank": 7, "kanji": "破壊", "art": "lamp", "head": "GLIM STILL SMASHED", "text": "The still that made the ground floor's Glim is in pieces. Some are glad of it. Some have been sick since Tuesday. Both sorts came to our counter this morning, and both were shaking."},
 	# Work, and Floor 2.
 	"Told Dagbore there was nobody left alive in Shaft 7": {"rank": 9, "kanji": "落盤", "art": "shaft", "head": "CREW 41: DAGBORE CLOSE THE BOOK", "text": "Dagbore Industries have listed all forty hands of Crew 41 as lost in Deep Shaft 7. This paper extends its sympathy to the families, who are being very brave about it."},
@@ -66,7 +66,7 @@ const DEEDS := {
 	"Gave a junkie another pin": {"rank": 3, "kanji": "薬物", "art": "crown", "head": "ONE MORE, SAYS EVERYBODY", "text": "Kronos is easier to get on Floor 2 than water. This paper has no comment on who's handing it out, except that they know."},
 }
 ## For "Took Ozzo's stolen takings back" and the like.
-const TAKINGS_DEED := {"rank": 5, "kanji": "返還", "art": "hand", "head": "TAKINGS RETURNED. YES, RETURNED", "text": "A shopkeeper's stolen takings were brought back yesterday with all the Kin in them. {who} counted it three times. We held the page while we counted it too."}
+const TAKINGS_DEED := {"rank": 5, "kanji": "返還", "art": "hand", "head": "TAKINGS RETURNED. YES, RETURNED", "text": "A shopkeeper's stolen takings were brought back yesterday with all the Kin in them. {who} counted it three times. We held the edition while we counted it too."}
 
 ## By DialogueState flag, the first morning after it's set. "until" leaves it
 ## out if that's been set as well.
@@ -109,9 +109,9 @@ const EVENTS := {
 ## For any day at all: each comes round once before any comes round again.
 const FILLERS := {
 	"lifts": {"rank": 3, "kanji": "昇降機", "art": "tower", "head": "LIFTS STILL OUT", "text": "All three hab lifts are out of order again today. This is the same out of order as yesterday. Dunmore, who fixes things, has been to look at them and came away without saying anything, which readers may take as they like."},
-	"price": {"rank": 3, "kanji": "値上", "art": "tower", "head": "WATER UP AGAIN", "text": "Water has gone up for the fifth time this month. The reason given was the fourth."},
-	"cat": {"rank": 2, "kanji": "行方不明", "art": "cat", "head": "PRINT SHOP CAT STILL NOT CAUGHT", "text": "The cat that walks through our ink has walked through it again. Its prints are on pages two and three of this edition. If you see a cat with black feet, it's ours, and it knows what it did."},
-	"noodle": {"rank": 2, "kanji": "麺", "art": "bun", "head": "OZZO DENIES SECRET INGREDIENT", "text": "Ozzo, of the noodle stall, has denied that there's a secret ingredient in his broth. He says there's a secret broth in his ingredients. We've printed it as he said it."},
+	"price": {"rank": 3, "kanji": "値上", "art": "water", "head": "WATER UP AGAIN", "text": "Water has gone up for the fifth time this month. The reason given was the fourth."},
+	"cat": {"rank": 2, "kanji": "行方不明", "art": "cat", "head": "NEWSROOM CAT STILL NOT CAUGHT", "text": "The cat that walks across our keyboard has walked across it again. Its contribution was sent to every tile in the block: \"jjjjjjjjk\". Two readers have written in to agree with it."},
+	"noodle": {"rank": 2, "kanji": "麺", "art": "bun", "head": "OZZO DENIES SECRET INGREDIENT", "text": "Ozzo, of the noodle stall, has denied that there's a secret ingredient in his broth. He says there's a secret broth in his ingredients. We've put it down as he said it."},
 	"tree": {"rank": 2, "kanji": "大樹", "art": "tower", "head": "TREE DOING WELL", "text": "The atrium's tree is in full leaf, as it was yesterday, and as it was the day it was switched on. A man was seen to water it."},
 	"bull": {"rank": 2, "kanji": "求人", "art": "foundry", "head": "FORTY HANDS WANTED", "text": "Dagbore's Employment Centre is looking for forty hands. It was looking for forty last week. This paper can count, and would like somebody at window two to do it with us."},
 	"morami": {"rank": 2, "kanji": "不老", "art": "lamp", "head": "RESERVE STILL NOT FOR SALE", "text": "The vial in the cage of light at the Morami pharmacy is still not for sale. A resident who asked the price was told that if he was asking, he had about thirty years."},
@@ -126,7 +126,7 @@ const FILLERS := {
 	"window": {"rank": 1, "kanji": "青空", "art": "tower", "head": "SKY SEEN", "text": "The sky was visible for some minutes from the middle of the atrium. It was brown. A small crowd clapped."},
 }
 
-## A line or two each at the back of the paper. One about something you've not
+## A line or two each in the notices. One about something you've not
 ## found yet ("unless") comes before one that's only there to fill the column.
 const NOTICES := {
 	"crake": {"unless": "pods_job", "text": "WANTED. Somebody not afraid of noises, for wiring. Apply W. Crake, Sleep Pods, north concourse. Forty Kin."},
@@ -143,7 +143,7 @@ const NOTICES := {
 	"pip": {"text": "FOUND under the west gallery: eleven left boots. Ask for Pip. Rights also considered."},
 	"flat": {"text": "TO LET. Half a room on Floor 9, the warm half. No lifts, no Kings, no snorers. Ask at the noodle stall."},
 	"mahjong": {"text": "FOURTH PLAYER WANTED, evenings. The third would also like a word with the second."},
-	"lead": {"text": "THIS PAPER BUYS SCRAP METAL. It goes in the pot and comes out as tomorrow's headlines. Ask at the counter."},
+	"lead": {"text": "THIS PAPER BUYS SCRAP, dead slates and circuit boards. They go in as rubbish and come out as tiles. Ask at the counter."},
 	"thumb": {"text": "LOST between the gate and Dagbore's window: one thumb. Sentimental value, and it was my good one."},
 	"marriage": {"text": "RESPECTABLE WIDOWER, own kettle, seeks lady with own cup."},
 	"singing": {"text": "WOULD WHOEVER SINGS in the third-row pods please learn the second verse, or stop."},
@@ -161,7 +161,7 @@ const DRIPS: Array[String] = [
 	"Dry. We don't trust it.",
 ]
 
-## Readers' verses, three lines each, as they come through the letter box.
+## Readers' verses, three lines each, as readers send them in.
 const VERSES: Array[String] = [
 	"Lift out of order.\nI've grown to like the stairwell.\nIt has grown on me.",
 	"The tree doesn't move.\nI told it about my day.\nNeither did my day.",
@@ -169,7 +169,7 @@ const VERSES: Array[String] = [
 	"One drip, then one drip.\nSomebody up on Floor Nine\nis thinking of me.",
 	"New boots, fourth-hand boots.\nThree men have walked home in them.\nI hope they got there.",
 	"Lamp, lamp, no lamp, lamp.\nYou can tell where he fell down\nby who's not singing.",
-	"Paper round my feet,\nyesterday's bad news keeping\ntoday's cold off them.",
+	"Cracked screen, last bar left.\nI read the news by the light\nof the news itself.",
 	"Mother's old teacup.\nThe crack goes the whole way round\nand still it holds tea.",
 	"I waved at the Kings.\nThey couldn't work out which hand\nto wave back at me with.",
 	"Shift's end. In the grime\non the carrier's window\nI draw a window.",
@@ -192,13 +192,13 @@ const SERIAL_OVER := "Our serial has ended. A new one will begin when somebody w
 ## Yesterday's mistakes, put right.
 const CORRECTIONS: Array[String] = [
 	"Yesterday we said Mr Grue was a pillar of the community. This should have read \"by a pillar\".",
-	"The recipe for rat was printed in error. It was meant to be a warning about rats.",
-	"A headline said LIFTS WORKING. The word NOT had fallen on the floor. We've found it.",
+	"The recipe for rat was sent out in error. It was meant to be a warning about rats.",
+	"A headline said LIFTS WORKING. The word NOT was lost in transmission. We've found it.",
 	"We called Floor 3 disputed. We've been visited, and it's not disputed. We've been visited again, and it is.",
-	"Some copies were printed upside down. Turn them over.",
+	"Some tiles showed yesterday's edition upside down. Turn them round.",
 	"The gentleman we reported dead has been in. He's agreed to say no more about it.",
 	"There were no mistakes yesterday. This is a mistake.",
-	"The black paw marks on page two are not a map.",
+	"\"jjjjjjjjk\" was not a code. Please stop solving it.",
 ]
 
 
