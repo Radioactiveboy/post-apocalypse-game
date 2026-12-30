@@ -9,7 +9,7 @@ extends SceneTree
 ## prints how far their planted feet slid. To film it, leave out --headless
 ## and add --write-movie fight.avi --fixed-fps 30. "only=moves,thugs,kings"
 ## picks parts, "seconds=12" says how long they fight, "seed=3" picks the fight.
-## "slow=3" plays the moves that many times slower.
+## "slow=3" plays the moves that many times slower, "wide=640" films it smaller.
 
 const LOW := 0.05
 
@@ -36,6 +36,8 @@ func _initialize() -> void:
 			_seed = int(arg.trim_prefix("seed="))
 		elif arg.begins_with("slow="):
 			_slow = float(arg.trim_prefix("slow="))
+		elif arg.begins_with("wide="):
+			_size = Vector2i(int(arg.trim_prefix("wide=")), int(arg.trim_prefix("wide=")) * 9 / 16)
 	_run.call_deferred()
 
 

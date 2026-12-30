@@ -348,6 +348,9 @@ func _knock_out() -> void:
 	_say(ko_lines)
 	_knocked_out = true
 	foe.set("input_locked", true)
+	if foe.has_method("go_down"):
+		# After the blow that did it has had its flinch.
+		foe.call_deferred("go_down")
 	var layer := CanvasLayer.new()
 	layer.layer = 20
 	var shade := ColorRect.new()
@@ -379,10 +382,12 @@ func _knock_out() -> void:
 	tween.tween_property(caption, "modulate:a", 0.0, 0.3)
 	tween.tween_property(shade, "color", Color(0.0, 0.0, 0.0, 0.0), 1.2)
 	tween.tween_callback(func() -> void:
+		layer.queue_free()
+		if is_instance_valid(foe) and foe.has_method("come_round"):
+			await foe.call("come_round")
 		_knocked_out = false
 		if is_instance_valid(foe):
-			foe.set("input_locked", false)
-		layer.queue_free())
+			foe.set("input_locked", false))
 	_fight = Fight.RETURN
 	_foe = null
 

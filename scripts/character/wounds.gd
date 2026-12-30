@@ -134,7 +134,9 @@ var _old := false
 ## it landed in the world, if it's known.
 static func strike(target: Node3D, damage: float, attacker: Node3D, direction: Vector3, how := "", at := Vector3.INF) -> void:
 	var before := _health_of(target)
+	Reactions.landing = at
 	target.call("take_hit", damage, attacker, direction)
+	Reactions.landing = Vector3.INF
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var lost := damage if is_nan(before) else before - _health_of(target)
