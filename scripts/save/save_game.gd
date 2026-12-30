@@ -218,6 +218,7 @@ static func _capture_statics() -> Dictionary:
 		"lift_works": LiftWorks.state.duplicate(true),
 		"trader_stock": Traders.save_state(),
 		"terminal": TerminalShift.save_state(),
+		"news": NewsDesk.save_state(),
 	}
 
 
@@ -232,6 +233,7 @@ static func _apply_statics(state: Dictionary) -> void:
 	LiftWorks.state = (state.get("lift_works", {}) as Dictionary).duplicate(true)
 	Traders.load_state(state.get("trader_stock", {}))
 	TerminalShift.load_state(state.get("terminal", {}))
+	NewsDesk.load_state(state.get("news", {}))
 
 
 # --- Loading ------------------------------------------------------------------------

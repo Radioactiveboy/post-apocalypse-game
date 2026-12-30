@@ -131,21 +131,65 @@ var _old := false
 
 ## Deals a blow as take_hit() does, and leaves its mark if it hurt. `how` is
 ## one of KINDS, or left out for whatever `attacker` hits with; `at` is where
-## it landed in the world, if it's known.
-static func strike(target: Node3D, damage: float, attacker: Node3D, direction: Vector3, how := "", at := Vector3.INF) -> void:
+## it landed in the world, if it's known. How much it hurts depends on the part
+## of them that is (HitZones) and what they've on there (Armour); whoever deals
+## it can say which with `zones`, each one's share of `damage`.
+static func strike(target: Node3D, damage: float, attacker: Node3D, direction: Vector3, how := "", at := Vector3.INF, zones := {}) -> void:
 	var before := _health_of(target)
+	if at == Vector3.INF:
+		at = _somewhere_on(target)
+	# Caught on their arms, it's no worse for being meant for the head.
+	var guarded: bool = target.has_method("guards_against") and target.call("guards_against", attacker, direction)
+	var worst := HitZones.ARM
+	var stopped := 0.0
+	if not guarded:
+		if zones.is_empty():
+			zones = {HitZones.at_point(target, at, direction): damage}
+		worst = zones.keys()[0]
+		var kind := Armour.kind_of(attacker)
+		var whole := 0.0
+		var through := 0.0
+		for zone: String in zones:
+			var there: float = zones[zone] * HitZones.scale(zone, kind)
+			whole += there
+			# The player's own clothes are seen to in Player.take_hit().
+			through += there * (1.0 - (0.0 if target.get("equipment") is Equipment else Armour.of_person(target, zone, kind)))
+			if there > float(zones[worst]) * HitZones.scale(worst, kind):
+				worst = zone
+		damage = through
+		stopped = 1.0 - through / whole if whole > 0.0 else 0.0
+	Reactions.landing = at
+	HitZones.struck = worst
 	target.call("take_hit", damage, attacker, direction)
+	HitZones.struck = ""
+	Reactions.landing = Vector3.INF
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var lost := damage if is_nan(before) else before - _health_of(target)
 	if lost > 0.05:
 		mark(target, lost, attacker, direction, how, at)
+		if attacker and attacker.is_in_group("player") and not guarded:
+			_call_out(target, worst, stopped)
+
+
+## Tells the player they found a weak spot, or that what's worn there took it.
+static func _call_out(target: Node3D, zone: String, stopped: float) -> void:
+	var above := 2.3 if target is SecurityOfficer else 2.0
+	if stopped >= Armour.SHOWS:
+		CombatText.popup(target, "ARMOUR", Color(0.66, 0.7, 0.74), 0.5, above)
+	elif HitZones.CALLED.has(zone):
+		CombatText.popup(target, HitZones.CALLED[zone], Color(1.0, 0.5, 0.25), 0.55, above)
+
+
+## Where a blow lands when nobody's said: the middle of them, more or less.
+static func _somewhere_on(target: Node3D) -> Vector3:
+	return target.global_position + Vector3(randf_range(-0.15, 0.15), randf_range(1.0, 1.5), randf_range(-0.15, 0.15))
 
 
 ## Leaves the mark of a blow that's already been dealt, and took `lost` health.
 static func mark(target: Node3D, lost: float, attacker: Node3D, direction: Vector3, how := "", at := Vector3.INF) -> void:
 	if at == Vector3.INF:
-		at = target.global_position + Vector3(randf_range(-0.15, 0.15), randf_range(1.0, 1.5), randf_range(-0.15, 0.15))
+		at = _somewhere_on(target)
 	if direction.length_squared() < 0.0001:
 		direction = Vector3.FORWARD
 	direction = direction.normalized()
@@ -169,7 +213,7 @@ static func mark(target: Node3D, lost: float, attacker: Node3D, direction: Vecto
 ## The Wounds of `target`, made if they've none; null if they aren't on the
 ## survivor's skeleton.
 static func on(target: Node) -> Wounds:
-	var skeleton := _skeleton_of(target)
+	var skeleton := skeleton_of(target)
 	if skeleton == null:
 		return null
 	var wounds := skeleton.get_node_or_null(NODE_NAME) as Wounds
@@ -185,7 +229,7 @@ static func on(target: Node) -> Wounds:
 
 ## Those of `target` if they've any, else null.
 static func find(target: Node) -> Wounds:
-	var skeleton := _skeleton_of(target)
+	var skeleton := skeleton_of(target)
 	return skeleton.get_node_or_null(NODE_NAME) as Wounds if skeleton else null
 
 
@@ -204,7 +248,7 @@ static func mirror(target: Node, model: Node) -> Wounds:
 	return copy
 
 
-static func _skeleton_of(target: Node) -> Skeleton3D:
+static func skeleton_of(target: Node) -> Skeleton3D:
 	if target == null:
 		return null
 	for node in target.find_children("*", "Skeleton3D", true, false):
@@ -336,7 +380,7 @@ func _nearest(at: Vector3, direction: Vector3) -> int:
 	var best := -1
 	var best_score := INF
 	for bone: int in _by_bone:
-		var back := _skeleton.get_bone_global_rest(bone) * _skeleton.get_bone_global_pose(bone).affine_inverse()
+		var back := _skeleton.get_bone_global_rest(bone) * LimpBody.pose_of(_skeleton, bone).affine_inverse()
 		var p := back * here
 		var w := (back.basis * way).normalized()
 		for i: int in _by_bone[bone]:
@@ -570,7 +614,7 @@ func _follow() -> void:
 		material.set_shader_parameter("across", across)
 		material.set_shader_parameter("down", down)
 		material.set_shader_parameter("out_of", out)
-		if key[2] is MeshInstance3D and is_instance_valid(key[2]):
+		if is_instance_valid(key[2]) and key[2] is MeshInstance3D:
 			material.set_shader_parameter("to_skeleton", Transform3D(_skeleton.global_transform.affine_inverse() * (key[2] as MeshInstance3D).global_transform))
 
 
