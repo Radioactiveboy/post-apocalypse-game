@@ -43,7 +43,9 @@ builds anything, the player is restored next, and once the level is up
 
 Not saved: where townsfolk are, who else is asleep in the pods, the curfew
 thugs (there are fresh ones each night), a raid on the sleep pods that's half
-way through (that it's happened, and what Dozer owes you, are), half-finished
+way through (that it's happened, and what Dozer owes you, are), a guard on his
+way to or from his shift (who's on follows from the hour and who's alive; only
+a post left empty by a killing is saved, by `GuardRota`), half-finished
 recycler visits, and an atrium event that's half way through (Kin of yours that
 it's holding is given back, see `AtriumEvent.owed()`). A body that's fallen
 down the shaft is.

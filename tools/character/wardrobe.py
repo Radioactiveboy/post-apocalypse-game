@@ -2,12 +2,13 @@
 wardrobe.json, fitted to the survivor and skinned to its rig, as one .glb, plus
 wardrobe_hides.json (the body vertices each item covers).
 Run extract_faces.py -- OUT --wardrobe wardrobe.json first, then:
-/tmp/bpyvenv/bin/python wardrobe.py -- OUT/wardrobe.blend wardrobe.json OUT/wardrobe.glb OUT/wardrobe_hides.json TEX_DIR"""
+/tmp/bpyvenv/bin/python wardrobe.py -- OUT/wardrobe.blend wardrobe.json OUT/wardrobe.glb OUT/wardrobe_hides.json TEX_DIR [nobody]"""
 import os, sys, json, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common, bpy  # noqa: E401
 
-src, cfg_path, out_glb, out_hides, tex_dir = sys.argv[sys.argv.index("--") + 1:]
+src, cfg_path, out_glb, out_hides, tex_dir = sys.argv[sys.argv.index("--") + 1:][:5]
+WITHOUT_BODY = "nobody" in sys.argv  # only the items, when the body's in wardrobe.glb already
 items = json.load(open(cfg_path))["items"]
 os.makedirs(tex_dir, exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,7 +45,7 @@ body.data.update()
 bnorm = [v.normal.copy() for v in body.data.vertices]
 for o in keep:
     item = o.name.split(".", 1)[-1]
-    if o.type != 'MESH' or item not in items or items[item]["slot"] in ("beard",):
+    if o.type != 'MESH' or item not in items or items[item]["slot"] in ("beard", "hair"):
         continue
     tree = BVHTree.FromObject(o, dg)
     covered = set(hides[item])
@@ -117,6 +118,8 @@ for o in keep:
         d.ratio = 5000 / n
         print("DECIMATE", item, n)
 
+if WITHOUT_BODY:
+    bpy.data.objects.remove(body, do_unlink=True)
 for o in bpy.data.objects:
     o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=out_glb, export_format='GLB', export_apply=True, export_animations=False,

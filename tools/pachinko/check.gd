@@ -132,8 +132,11 @@ func _check_machine() -> void:
 
 ## The Kings' man on the step.
 func _check_minder() -> void:
+	# In Bench's half of the day (TengokuMinder.HOURS), whatever's gone before.
+	_clock.advance(fposmod(15.0 - _clock.hour, 24.0))
+	await _seconds(0.6)
 	var minder := _parlour.minder
-	_check(minder != null and minder.is_in_group("tengoku_minder"), "there's a King on the step")
+	_check(minder != null and minder.is_in_group("tengoku_minder") and minder.display_name == "Bench", "there's a King on the step, and it's Bench")
 	_put(TengokuMinder.POST + Vector3(-0.2, 0.05, -1.4), PI)
 	await _physics(20)
 	_check(_player.focus_target() != null and _player.focus_target().get_parent() == minder, "you can talk to him (%s)" % _player.focus_target())
