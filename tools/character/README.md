@@ -232,3 +232,18 @@ back and head held in our standing pose.
 This writes the file afresh: run `npc_motion.py` after it.
 
 NPCs load them through `CharacterModel.extra_clips_path` and `use_clip()`.
+
+## Longer hair
+
+Hairstyles for the `hair` slot in `NpcOutfit`, from MakeHuman's system assets
+and `hair01_cc0.zip` (CC0; install it with `packs.py`):
+
+```sh
+/tmp/bpyvenv/bin/python extract_faces.py -- /tmp/hairshapes/ --wardrobe hair.json
+/tmp/bpyvenv/bin/python wardrobe.py -- /tmp/hairshapes/wardrobe.blend hair.json \
+    ../../assets/characters/hair.glb /tmp/hairshapes/wardrobe_hides.json /tmp/hairshapes/tex nobody
+godot --headless --import
+godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/hairshapes/ add
+```
+
+What swings in each is a line in `LooseCloth.PIECES`.

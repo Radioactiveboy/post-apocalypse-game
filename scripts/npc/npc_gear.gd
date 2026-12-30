@@ -33,6 +33,7 @@ static func attach(skeleton: Skeleton3D, kind: String, color: Color) -> void:
 			piece.set_meta(META, true)
 			skeleton.add_child(piece)
 			piece.skeleton = piece.get_path_to(skeleton)
+			LooseCloth.apply(skeleton, piece)
 		return
 	var parts := build(kind, color)
 	if parts.is_empty():
