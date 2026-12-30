@@ -6,7 +6,7 @@ extends RefCounted
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
 ## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu,
 ## a tray of balls at Tengoku, today's news at the Kawaraban, a minute with
-## somebody in the Hall of Names, a word with the lift works' door, a form at the Residents' Association, a drawer at Crake's Sleep Pods.
+## somebody in the Hall of Names, a word with the lift works' door, a form at the Residents' Association, a mask at Men-ya, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -77,6 +77,11 @@ const DEFS := {
 		"task": "residents_counter", "place": "residents", "keeper": "hanada", "take": "bag",
 		"ask": ["It's about the bulb on the stairs.", "I've come about the letter. No, the other letter.", "Is there a form for that?", "They've turned the water off again. Can you write to somebody?", "I'd like to complain about my last complaint."],
 		"reply": ["I'll make a note of it, dear.", "There's a form. There's always a form.", "Oh, I know. I know. Sign here.", "Write to them? I'll write to them twice."],
+	},
+	"buy_mask": {
+		"task": "mask_counter", "place": "masks", "keeper": "kure", "trader": "masks",
+		"buy": ["blank_mask", "fox_mask"], "take": "bag",
+		"ask": ["It's for a party. There isn't a party.", "New filter in the old one, please. It whistles.", "Has that one always been there?", "Something my landlord won't know me in."],
 	},
 	"buy_news": {
 		"task": "news_counter", "place": "news", "keeper": "fude",

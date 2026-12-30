@@ -298,6 +298,13 @@ month: right now, the Kronos Kings.
   Its goods are named after runes because a focus group felt safer. Magnus
   Thole is the Branch Associate, and has been at three others that didn't have
   glass *(placeholder)*.
+- On the east side, between the old ration depot and the augmetics shop, is
+  **Men-ya** ("mask shop"). Isamu Kure carves foxes, demons and old men, with
+  filters behind the teeth, for people who work in bad air and people who'd
+  rather not be known. He can't remember a face, and never could, so he made
+  some that stay put *(placeholder)*. There are fifty-five on his back wall.
+  Whenever somebody leaves and comes back, one of them has changed. He says he
+  doesn't do it *(placeholder)*.
 - Next to the Employment Centre is the **Hall of Names** (慰霊堂), a shrine to
   the block's dead, round a shard of the Tree that was there first. It was a
   grill. Families rent a lit drawer for whoever they've lost, with their ashes,
