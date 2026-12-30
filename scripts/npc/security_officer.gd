@@ -98,6 +98,11 @@ var _sparks: CPUParticles3D
 var _hum: AudioStreamPlayer3D
 var _crack: AudioStreamPlayer3D
 var _rng := RandomNumberGenerator.new()
+## Still to walk through, going on or off shift (GuardRota), and whether it's
+## straight there or by the townsfolk's navigation.
+var _legs: Array[Vector3] = []
+var _direct := false
+var _note := ""
 ## True while the player is out cold (KO_TIME and the fades round it).
 var _knocked_out := false
 
@@ -138,6 +143,8 @@ func examine_text() -> String:
 ## For Nameplates.
 func nameplate_info() -> Dictionary:
 	var info := super.nameplate_info()
+	if _note != "":
+		info["detail"] = _note
 	info.merge({"fighting": _fight != Fight.NONE and _fight != Fight.RETURN, "health": _health / MAX_HEALTH, "level": level}, true)
 	return info
 
@@ -184,6 +191,8 @@ func take_hit(damage: float, attacker: Node3D, _direction: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _fight == Fight.NONE:
+		if not _legs.is_empty() and _walk_on(delta):
+			return
 		super._physics_process(delta)
 		return
 	if not is_on_floor():
@@ -415,6 +424,112 @@ func _stand_post() -> void:
 	_draw_baton(false)
 	if _post_face != Vector3.INF:
 		face(_post_face)
+
+
+# --- Shifts (what GuardRota asks of a guard) -----------------------------------------
+
+## Within this of a point on the way, he makes for the next.
+const LEG_REACHED := 0.45
+const DIRECT_PACE := 1.2
+
+
+func report_in(at: Vector3, facing: Vector3) -> void:
+	turn_out(at)
+	_note = ""
+	face(at + facing * 10.0 + Vector3.UP * 1.6)
+	model.snap_facing(facing)
+	_stand_still()
+
+
+func turn_out(at: Vector3) -> void:
+	_legs.clear()
+	stop()
+	_stand_still()
+	global_position = at
+	process_mode = Node.PROCESS_MODE_INHERIT
+	show()
+
+
+func turn_in() -> void:
+	_legs.clear()
+	stop()
+	tire(false)
+	hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func set_off(points: Array[Vector3], note: String) -> void:
+	_legs = points.duplicate()
+	_note = note
+	stop()
+
+
+## Has him walk straight from point to point, where there's no navigation.
+func walk_direct() -> void:
+	_direct = true
+
+
+func is_on_the_way() -> bool:
+	return not _legs.is_empty()
+
+
+func is_spoken_for() -> bool:
+	return in_conversation or _fight != Fight.NONE or _knocked_out
+
+
+func is_lost() -> bool:
+	return false
+
+
+func tire(tired: bool) -> void:
+	var way := "Idle_Weary" if tired else idle
+	if _idles[0] == way:
+		return
+	_idles[0] = way
+	_idle = way
+	if not in_conversation:
+		model.use_clip("idle", way)
+
+
+## Npc's face() for a while: the rota only has them do it for a word.
+func face_toward(target: Node3D, _seconds := 8.0) -> void:
+	face(target.global_position)
+
+
+func _stand_still() -> void:
+	velocity = Vector3.ZERO
+	anchored = true
+	collision_mask = 0
+	agent.avoidance_enabled = false
+
+
+## On towards the next point. True if that's him moved for this frame.
+func _walk_on(delta: float) -> bool:
+	if in_conversation:
+		return false
+	anchored = false
+	collision_mask = 1
+	agent.avoidance_enabled = not _direct
+	if _flat_distance(_legs[0]) < LEG_REACHED:
+		_legs.remove_at(0)
+		stop()
+		if _legs.is_empty():
+			return false
+	if _direct:
+		_face_point = _legs[0]
+		var way := _legs[0] - global_position
+		way.y = 0.0
+		var turned := (-model.global_basis.z).angle_to(way) < TURN_DONE
+		var goal := way.normalized() * DIRECT_PACE if turned else Vector3.ZERO
+		velocity.x = move_toward(velocity.x, goal.x, ACCELERATION * delta)
+		velocity.z = move_toward(velocity.z, goal.z, ACCELERATION * delta)
+		velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
+		move_and_slide()
+		_turn_and_animate(Vector3(velocity.x, 0.0, velocity.z), delta)
+		return true
+	if not is_walking():
+		walk_to(_legs[0])
+	return false
 
 
 func _say(lines: Array[String]) -> void:
