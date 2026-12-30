@@ -515,7 +515,7 @@ func _at_the_gate(who: Node3D) -> bool:
 func _physics_process(delta: float) -> void:
 	if _gate_open or (_through == null and _ajar <= 0.0):
 		return
-	if _through and (not is_instance_valid(_through) or not _through.is_visible_in_tree() or not _at_the_gate(_through)):
+	if _through and (not is_instance_valid(_through) or not _through.is_visible_in_tree() or _through.call("is_lost") or not _at_the_gate(_through)):
 		_through = null
 	var was := _ajar
 	_ajar = move_toward(_ajar, 1.0 if _through else 0.0, delta / 1.4)

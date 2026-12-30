@@ -7,7 +7,7 @@ extends SceneTree
 ##     godot --headless --fixed-fps 60 --path . --script res://tools/world/check_shifts.gd
 ##     ... -- only=pods,companies     (some of PARTS, which don't depend on each other)
 
-const PARTS: Array[String] = ["pods", "companies", "tengoku", "hours", "gate", "killed", "saved", "resting", "fight"]
+const PARTS: Array[String] = ["pods", "companies", "tengoku", "hours", "gate", "rush", "killed", "saved", "resting", "fight"]
 const FAR := Vector3(0.0, 0.1, 20.0)
 const SLOT := "slot_5"
 
@@ -174,6 +174,54 @@ func _check_gate() -> void:
 		_player.move_and_slide()
 		await physics_frame
 	_check(stair.to_local(_player.global_position).z > KingsStair.GATE_Z + 0.5, "paid, you can go in")
+
+
+## Every way of getting in behind one of them without paying: running, jumping
+## and rolling at the gate while it opens, while he's stood talking inside it
+## and while it shuts, from the middle and both sides.
+func _check_rush() -> void:
+	var stair := current_scene.get_node("Megablock/KingsStair") as KingsStair
+	var man := _pods.rota.members[0] as PodGuard
+	_pods.rota.set_process(false)
+	var way: Array[Vector3] = [stair.to_global(Vector3(0.0, KingsStair.FLOOR_Y, KingsStair.GATE_Z + 1.5)), stair.to_global(Vector3(0.0, KingsStair.FLOOR_Y, KingsStair.GATE_Z + 5.0))]
+	var pivot := _player.get("_pivot") as Node3D
+	var inward := stair.global_basis * Vector3.BACK
+	for x: float in [-1.1, 0.0, 1.1]:
+		man.turn_out(stair.to_global(Vector3(0.0, KingsStair.FLOOR_Y, KingsStair.GATE_Z - 0.8)))
+		man.set_off(way, "")
+		var start := stair.to_global(Vector3(x, KingsStair.FLOOR_Y + 0.1, KingsStair.GATE_Z - 1.9))
+		_put(start)
+		pivot.global_rotation.y = atan2(-inward.x, -inward.z)
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
+		var furthest := [-INF, 0.0, 0]
+		for i in 60 * 12:
+			_player.stats.stamina = 100.0
+			man.in_conversation = i > 60 * 2 and i < 60 * 6
+			if i % 50 == 0:
+				Input.action_press("dodge" if i % 100 == 0 else "jump")
+			elif i % 50 == 5:
+				Input.action_release("dodge")
+				Input.action_release("jump")
+			if i % 180 == 170:
+				_put(start)
+			await physics_frame
+			furthest[0] = maxf(furthest[0], stair.to_local(_player.global_position).z)
+			furthest[1] = maxf(furthest[1], stair._ajar)
+			if stair._ajar >= 1.0:
+				furthest[2] += 1
+		for action: String in ["move_forward", "sprint", "dodge", "jump"]:
+			Input.action_release(action)
+		_check(furthest[1] >= 1.0 and furthest[2] > 180, "from %.1f: it was wide open for %.1f s" % [x, furthest[2] / 60.0])
+		_check(furthest[0] > KingsStair.GATE_Z - 0.8 and furthest[0] < KingsStair.GATE_Z, "you got to %.2f m short of it and no further" % (KingsStair.GATE_Z - furthest[0]))
+		_check(stair._ajar <= 0.0 and not stair.is_open(), "and it's shut behind him, still wanting paying")
+	# Killed in the gateway, he doesn't prop it open.
+	_put(FAR)
+	man.turn_out(stair.to_global(Vector3(0.0, KingsStair.FLOOR_Y, KingsStair.GATE_Z - 0.8)))
+	man.set_off(way, "")
+	await _until(func() -> bool: return stair._ajar >= 1.0, "it opens again", 10.0)
+	man.stats.damage(9999.0)
+	await _until(func() -> bool: return stair._ajar <= 0.0, "kill him in the gateway and it shuts", 6.0)
 
 
 func _check_killed() -> void:
