@@ -431,7 +431,7 @@ func _add_residents() -> void:
 
 func _add_off_shift() -> void:
 	var chat: Array = ["Racked eleventy this morning.", "Spot me later?", "King looked right at me. Right AT me.", "Tannis went up with nine. Four came down.", "You eating that?"]
-	# The ones who mind the sleep pods and aren't at it have seats at the cards.
+	# The ones who mind the sleep pods and Tengoku, and aren't at it, have seats at the cards.
 	var resting := PodGuard.off_shift(get_tree())
 	# Round the fire, at the cards and on the sofa by the set.
 	for entry: Array in [
@@ -453,7 +453,7 @@ func _add_off_shift() -> void:
 		}, entry[0], entry[1])
 
 
-## One of the sleep pods' three with his feet up: the same man, out of his
+## One of the shops' guards with his feet up: the same man, out of his
 ## helmet and pauldron. As of when you came up; they come and go while you're out.
 func _pod_guard_resting(man: PodGuard, entry: Array) -> void:
 	var look := man.look.duplicate(true)
@@ -461,9 +461,8 @@ func _pod_guard_resting(man: PodGuard, entry: Array) -> void:
 	(look["outfit"] as Array).erase("scrap_helm")
 	var face := look["face"] as Dictionary
 	var person := _person({
-		"id": man.npc_id, "name": man.display_name, "role": "King off shift", "seat": entry[2], "look": look, "voice": man.voice, "dialogue": "pod_guard_resting",
-		"examine": "%s, off shift. Boots undone, bat under the seat, eyes shut. Not asleep. Well. Not very asleep." % man.display_name,
-		"lines": ["Eight hours on my feet.", "Nobody talk to me about beds.", "Wake me when it's my turn.", "Who's on the pods? Not me. Good."],
+		"id": man.npc_id, "name": man.display_name, "role": "King off shift", "seat": entry[2], "look": look, "voice": man.voice, "dialogue": man.rest_dialogue,
+		"examine": man.rest_examine % man.display_name, "lines": man.rest_lines,
 	}, entry[0], entry[1], face)
 	person.name = "Resting" + man.display_name
 

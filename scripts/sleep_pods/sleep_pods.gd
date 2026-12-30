@@ -557,19 +557,7 @@ func _add_guard() -> void:
 	guard = rota.members[0] as PodGuard
 	rota.changed.connect(func(who: Node3D) -> void: guard = who as PodGuard)
 	add_child(rota)
-	_find_guards_way()
-
-
-## Their way home, once the navigation they share is baked and in use.
-func _find_guards_way() -> void:
-	var one := rota.members[0] as PodGuard
-	while rota.way_home.is_empty():
-		await get_tree().physics_frame
-		if not is_inside_tree() or not is_instance_valid(one):
-			return
-		if one.knows_the_way():
-			rota.way_home = one.way_home()
-			return
+	PodGuard.lead_home(rota)
 
 
 # --- Helpers --------------------------------------------------------------------------------

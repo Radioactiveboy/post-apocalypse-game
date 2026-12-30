@@ -1579,12 +1579,12 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, GuardLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, GuardLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}
 
 
 static func random_bark(id: String) -> String:
-	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, []))
+	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, TengokuLines.BARKS.get(id, [])))
 	return lines.pick_random() if not lines.is_empty() else ""

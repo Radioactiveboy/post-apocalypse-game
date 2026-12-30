@@ -7,7 +7,7 @@ extends SceneTree
 ##     godot --headless --fixed-fps 60 --path . --script res://tools/world/check_shifts.gd
 ##     ... -- only=pods,companies     (some of PARTS, which don't depend on each other)
 
-const PARTS: Array[String] = ["pods", "companies", "hours", "gate", "killed", "saved", "resting", "fight"]
+const PARTS: Array[String] = ["pods", "companies", "tengoku", "hours", "gate", "killed", "saved", "resting", "fight"]
 const FAR := Vector3(0.0, 0.1, 20.0)
 const SLOT := "slot_5"
 
@@ -86,11 +86,31 @@ func _check_pods() -> void:
 	_check(not stair.is_open() and stair._ajar <= 0.0 and stair._keep_out.disabled, "and the gate's shut behind him")
 
 
+## The pachinko parlour's two, who live where the pods' three do.
+func _check_tengoku() -> void:
+	var parlour := TengokuParlour.find(self)
+	var rota := parlour.get_node("TengokuRota") as GuardRota
+	var bench := rota.members[0] as TengokuMinder
+	var shim := rota.members[1] as TengokuMinder
+	_check(parlour.minder == bench and bench.visible and not shim.visible, "Bench has the step in the afternoon")
+	_check(rota.way_home.size() > 10, "there's a way to the Kings' floor (%d points)" % rota.way_home.size())
+	rota._due = true
+	rota.hours[1] = 16.9
+	await _pause(0.6)
+	_check(rota.coming == 1, "Shim sets off")
+	var took := await _until(func() -> bool: return rota.on == 1 and not rota._stepping_up, "Shim takes over", 200.0)
+	_check(parlour.minder == shim and shim.global_position.distance_to(rota.post) < 0.3, "right on the step, and the parlour knows it (%.0f s)" % took)
+	await _until(func() -> bool: return rota.going == -1, "Bench gets home", 200.0)
+	shim.stats.damage(9999.0)
+	await _pause(0.6)
+	_check(shim.is_lost() and not DialogueState.has_flag(TengokuMinder.DEAD_FLAG), "Shim killed, Banri doesn't think it's Bench")
+
+
 ## Wesland's, Dagbore's, RuneTech's and Morami's, all at once.
 func _check_companies() -> void:
 	var rotas: Array[GuardRota] = []
 	for node in get_nodes_in_group(SaveGame.GROUP):
-		if node is GuardRota and (node as GuardRota).id != "sleep_pods":
+		if node is GuardRota and (node as GuardRota).id in GuardCast.COMPANIES:
 			rotas.append(node)
 	_check(rotas.size() == 4, "four companies post guards by turns")
 	var was := {}
@@ -212,6 +232,8 @@ func _check_resting() -> void:
 	var crew := KingsCrew.find(self)
 	var resting := crew.people.filter(func(p: Npc) -> bool: return p.dialogue_id == "pod_guard_resting").map(func(p: Npc) -> String: return p.display_name)
 	resting.sort()
+	var tengoku := crew.people.filter(func(p: Npc) -> bool: return p.dialogue_id == "pachinko_minder_resting")
+	_check(tengoku.size() == 1 and tengoku[0].display_name == "Shim", "so has Tengoku's Shim")
 	_check(resting == ["Dozer", "Rivet"], "Dozer and Rivet have their feet up %s" % [resting])
 
 

@@ -183,6 +183,7 @@ be there is.
 | Post | Who, and from when | Where they rest |
 |---|---|---|
 | Sleep Pods | Rivet 03:00, Gantry 11:00, Dozer 19:00 | the Kings' floor, up the Kings' stair |
+| Tengoku | Shim 02:00, Bench 14:00 | the same |
 | Wesland | the usual officer 07:30, Pell 19:30 | off the concourse |
 | Dagbore | Tull 06:30, Harrow 18:30 | off the concourse |
 | RuneTech | Lisk 08:30, the usual contractor 20:30 | off the concourse |
@@ -192,6 +193,7 @@ be there is.
   with some variables changed. `Megablock._post_guards()` makes the rota for
   any post whose "company" is in there. Their lines are in `GuardLines`.
 - **Another King at the pods** is an entry in `PodGuard.PEOPLE`.
+- **Kings on another door**: `PodGuard.take_turns()`, as `TengokuMinder` does.
 - **Another post altogether**: make the guards (`KingsEnforcer` or
   `SecurityOfficer`, each with its own `npc_id` and `dialogue_id`), fill in a
   `GuardRota` and add it to the level. Keep whoever's on duty in one variable

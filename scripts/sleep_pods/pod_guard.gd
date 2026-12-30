@@ -76,6 +76,15 @@ const CLIP_LINES: Array[String] = ["Mind it! Other side!", "Him, not me!", "Watc
 ## The Kings' stair, which is his way home.
 var stair: KingsStair
 
+## What another post's guard changes (TengokuMinder), before he's added.
+var weapon := "nail_bat"
+var ruffian_lines := RUFFIAN_LINES
+var clip_lines := CLIP_LINES
+## How he is upstairs, off shift (KingsCrew).
+var rest_dialogue := "pod_guard_resting"
+var rest_examine := "%s, off shift. Boots undone, bat under the seat, eyes shut. Not asleep. Well. Not very asleep."
+var rest_lines: Array = ["Eight hours on my feet.", "Nobody talk to me about beds.", "Wake me when it's my turn.", "Who's on the pods? Not me. Good."]
+
 var _watch := 0.0
 var _clipped := 0
 var _slap := 0.0
@@ -112,45 +121,78 @@ func _init() -> void:
 ## The rota for the post by the shop's door: `at` and `facing` in the shop's
 ## frame. Null outside a Megablock. Add it to the tree once it's been listened to.
 static func post(shop: Node3D, at: Vector3, facing: Vector3) -> GuardRota:
+	var men: Array[PodGuard] = []
+	var hours: Array[float] = []
+	for who in PEOPLE:
+		var man := PodGuard.new()
+		man.name = who["node"]
+		var look: Dictionary = (who["look"] as Dictionary).duplicate()
+		look["face"] = NpcCast.face_for(who["face"])
+		man.look = KingsLook.guard(who["kit"], look)
+		GuardCast.recast(man, who.get("set", {}))
+		men.append(man)
+		hours.append(who["from"])
+	var rota := take_turns("sleep_pods", shop, at, facing, men, hours)
+	if rota:
+		rota.name = "PodGuardRota"
+		rota.note_on = "On his way to the pods"
+	return rota
+
+
+## Puts `men`, who aren't in the tree yet, on a post by turns: Kings who live up
+## on Floor 2. Frees them and returns null if `shop` isn't in a Megablock.
+static func take_turns(id: String, shop: Node3D, at: Vector3, facing: Vector3, men: Array[PodGuard], hours: Array[float]) -> GuardRota:
 	var level := shop.get_parent()
 	while level and not level is Megablock:
 		level = level.get_parent()
 	if level == null:
+		for man in men:
+			man.free()
 		return null
 	var rota := GuardRota.new()
-	rota.name = "PodGuardRota"
-	rota.id = "sleep_pods"
+	rota.id = id
 	rota.post = shop.to_global(at)
 	rota.facing = (shop.global_basis * facing).normalized()
+	rota.hours = hours
 	rota.grumbles = GuardLines.KINGS_GRUMBLES
 	rota.handovers = GuardLines.KINGS_HANDOVERS
-	rota.note_on = "On his way to the pods"
 	rota.note_off = "Off shift, going up"
 	var player := shop.get_tree().get_first_node_in_group("player") as Node3D
+	# They all walk the same block, so one mesh does for every post's.
 	var first: PodGuard
-	for who in PEOPLE:
-		var result := PodGuard.new()
-		result.name = who["node"]
-		var look: Dictionary = (who["look"] as Dictionary).duplicate()
-		look["face"] = NpcCast.face_for(who["face"])
-		result.look = KingsLook.guard(who["kit"], look)
-		GuardCast.recast(result, who.get("set", {}))
-		result.home = rota.post
-		result.lurk_facing = rota.facing
-		result.position = result.home
-		result.mate = first
-		result.stair = level.get_node_or_null("KingsStair") as KingsStair
-		level.add_child(result)
+	for node in level.get_children():
+		if node is PodGuard:
+			first = node
+			break
+	for man in men:
+		man.home = rota.post
+		man.lurk_facing = rota.facing
+		man.position = man.home
+		man.mate = first
+		man.stair = level.get_node_or_null("KingsStair") as KingsStair
+		level.add_child(man)
 		if player:
-			result.bind(player, player.get("stats"))
+			man.bind(player, player.get("stats"))
 		if first == null:
-			first = result
-		rota.members.append(result)
-		rota.hours.append(who["from"])
+			first = man
+		rota.members.append(man)
 	return rota
 
 
-## The PEOPLE who are up on Floor 2 with their feet up, by node name.
+## Works out a rota's way home, once the navigation its men share is baked and
+## in use. For one that's in the tree.
+static func lead_home(rota: GuardRota) -> void:
+	var one := rota.members[0] as PodGuard
+	while rota.way_home.is_empty():
+		await rota.get_tree().physics_frame
+		if not is_instance_valid(rota) or not rota.is_inside_tree() or not is_instance_valid(one):
+			return
+		if one.knows_the_way():
+			rota.way_home = one.way_home()
+			return
+
+
+## The ones who are up on Floor 2 with their feet up.
 static func off_shift(tree: SceneTree) -> Array[PodGuard]:
 	var resting: Array[PodGuard] = []
 	for node in tree.get_nodes_in_group(Nameplates.GROUP):
@@ -170,7 +212,7 @@ func way_home() -> Array[Vector3]:
 	var up := stair.way_up()
 	var path := NavigationServer3D.map_get_path(_nav_map, home, up[0], true)
 	if path.is_empty() or _flat(path[-1] - up[0]).length() > 1.0:
-		push_warning("No way from the sleep pods to the Kings' stair")
+		push_warning("No way from %s's post to the Kings' stair" % display_name)
 		return way
 	for i in range(1, path.size()):
 		if way.is_empty() or _flat(path[i] - way[-1]).length() > 0.4 or i == path.size() - 1:
@@ -247,7 +289,7 @@ static func _is_ruffian(node: Node) -> bool:
 func go_for(foe: Node3D) -> void:
 	_clipped = 0
 	var lines := ambush_lines
-	ambush_lines = RUFFIAN_LINES
+	ambush_lines = ruffian_lines
 	super.go_for(foe)
 	ambush_lines = lines
 
@@ -282,7 +324,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 	var helping := _quarry != null
 	if helping and _clipped < CLIPS:
 		_clipped += 1
-		_say(CLIP_LINES)
+		_say(clip_lines)
 		return
 	super.take_hit(damage, attacker, direction)
 	if helping:
@@ -318,7 +360,7 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 	_grip.gripped.connect(_hold_bat)
 	for child in _pole.get_children():
 		child.queue_free()
-	_pole.add_child(Weapons.make_model("nail_bat"))
+	_pole.add_child(Weapons.make_model(weapon))
 
 
 ## Says where the bat should point; BatGrip gets his arm and hand there, and
