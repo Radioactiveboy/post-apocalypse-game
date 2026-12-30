@@ -251,7 +251,22 @@ month: right now, the Kronos Kings.
   **Teague** pours slab at the foundry and doesn't go home, and **Mr Isobe** of
   Morami's accounts comes down only after curfew *(placeholder)*. No. 4 is out
   of order and always has been.
-- On the west side is a branch of **RuneTech**, one of nine hundred
+- On the west side, between Dagbore's Employment Centre and RuneTech, is the
+  **Kawaraban** ("tile print"), a news den in a burnt-out print shop.
+  The old shop printed forms and ration slips until one night it printed
+  something it shouldn't have, and burned; the two might not be connected.
+  **Fude** ("brush") got one machine out of the fire, calls it Granny, and
+  sends the *Daily Tile* out from it every morning to the **news tiles**
+  people carry: handhelds made of old slates, two Kin a day in the slot.
+  Its serial comes under the shutter at night, in pencil, on real paper,
+  always damp, and nobody knows who writes it. Fude won't put out whose main
+  Nigori Mizu is on, nor what really became of Crew 41 *(all placeholder)*.
+- The **Zone I-22 Administration** governs the Zone, in the sense that it says
+  so. Nobody in the Heights has met anyone from it. It has a gold badge with
+  廿二, twenty-two, on it, and a **newsreel** that comes in on every television
+  and can't be taken off, read by **Vesper Kurosawa**. Whatever has happened,
+  everything is in order *(all placeholder)*.
+- Next door to the Kawaraban is a branch of **RuneTech**, one of nine hundred
   *(placeholder)*: a middling corporation that sells protection by the unit.
   Its goods are named after runes because a focus group felt safer. Magnus
   Thole is the Branch Associate, and has been at three others that didn't have

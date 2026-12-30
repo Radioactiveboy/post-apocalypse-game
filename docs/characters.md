@@ -72,7 +72,7 @@ itself. Its Idle, Walk and Run are still in there but no longer play:
 | Sprint | Sprint_Loop | not used yet |
 | Jump_Start, Jump, Jump_Land | Jump_Start, Jump_Loop, Jump_Land | NPCs' jumps (the player has captured ones, above) |
 | Crouch, Crouch_Walk | Crouch_Idle_Loop, Crouch_Fwd_Loop | `CharacterModel.can_crouch`, chest lifted by `crouch_pose.gd`; the player creeps instead (above) |
-| Hit, Death | Hit_Chest, Death01 | taking a punch, being knocked out (player and thug) |
+| Hit, Death | Hit_Chest, Death01 | Death: people asleep, ill or found dead. Hit isn't used: see "Hits, falls and getting up" |
 | Roll | Roll | not used now: the player has Dodge_Roll |
 | Pick_Up, Interact | PickUp_Table, Interact | not used yet |
 
@@ -237,6 +237,36 @@ To film the same people before and after a change:
 godot --path . --script res://tools/character/film.gd -- out=/tmp/film take=line   # or skin, walk
 ```
 
+## Hits, falls and getting up
+
+`Reactions` (`scripts/combat/reactions.gd`) is how a fighter takes a blow. The
+body owns one, `Reactions.on(self, model)`, calls `hit()` from `take_hit()` and
+`die()` when it's killed, and adds `push(delta)` to its velocity each physics
+frame. Thugs, Kings, residents, the pit fighter and the player all have one.
+
+- **Flinch** (`flinch.gd`): the head snaps, the chest gives or the belly folds by
+  where the blow lands (`Wounds.strike()` passes that on), over whatever they
+  were doing. `play_action("hit")` does this too, for anyone with a
+  `CharacterModel`, so nobody's arms drop out of their guard.
+- **Staggers**: a step back, a stagger or a stumble by how much it hurt, or to
+  the side or forwards. They're motion capture, and the clip itself says how
+  far the body goes, so feet stay where they're put. `FootPlanter` picks up
+  any foot that has to move, going in and coming out (`restep()`).
+- **Knockdowns**: blows of 13 or more may floor them (never the player), at
+  most once in 12 s. Nobody swings at them until they're up.
+- **Limp bodies** (`limp_body.gd`): a captured fall turns into a body with
+  nobody holding it up, which settles on whatever's there. It's points and
+  sticks, not a ragdoll, so it's cheap enough for the web. How a body lies is saved.
+
+The clips are in `assets/characters/reactions.glb`, made by
+`tools/character/hit_clips.py` from ACCAD ("Male2") and CMU takes.
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/combat/reaction_stage.gd   # measures; only=flinches,staggers,kings,floored,killed
+```
+
+Its comments say how to film it.
+
 ## Wounds and blood
 
 `scripts/character/wounds.gd` marks people where they're hit: bruises, cuts,
@@ -250,7 +280,8 @@ Wounds.strike(target, damage, attacker, direction, "burn")       # or say which 
 Wounds.strike(target, damage, attacker, direction, "", contact)  # and where it landed
 ```
 
-It calls `take_hit()` and leaves a mark only if health was lost, so a blocked
+It scales the damage by the part of the body hit (`HitZones`) and what's worn
+there (`Armour`), calls `take_hit()` and leaves a mark only if health was lost, so a blocked
 blow leaves none. A blow without a contact point finds one on the body from
 `assets/characters/wounds/body_points.res` (`tools/character/bake_body_points.gd`
 makes it from `player.glb`: bake it again if the body's shape changes).

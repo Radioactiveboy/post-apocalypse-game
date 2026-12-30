@@ -173,6 +173,8 @@ func _finish(verdict: String) -> void:
 	fighter.get_up(fighter.home, Vector3.LEFT)
 	gym.gather_round(false)
 	_let_go()
+	if not (_player.get("stats") as SurvivalStats).dead:
+		_player.call("stand_up")
 	stand(_player, gym.to_global(KingsGym.BEFORE_BRASK), Vector3.FORWARD)
 	await _wait(0.4)
 	_player.set("input_locked", false)

@@ -495,6 +495,51 @@ Numbers and how it all fits together are in [docs/weapons.md](docs/weapons.md#gu
 
     godot --headless --fixed-fps 60 --path . --script res://tools/runetech/check.gd      # or with only= or shots=, see the script
 
+## Kawaraban
+
+瓦版, "tile print", a news den in the burnt-out print shop between Dagbore's
+Employment Centre and RuneTech (`scripts/news/news_shop.gd`, `NewsShop`).
+There's no paper in it. Fude sells the **news tile** for twelve Kin: a scorched
+handheld with a grip like a roof tile and a slot in the side for Kin. Fude also
+sells batteries, kaff and ration bars, and buys scrap, dead slates, copper coil
+and circuit boards (`Traders`, "news").
+
+*The Daily Tile* lands on it **every morning** when curfew lifts (`NewsDesk`),
+wherever you are. It leads with the biggest thing that's happened since the
+last: what you've done (the Karma ledger), how the stories you're in have moved
+on (dialogue flags) and what's gone on in the atrium (`AtriumEvents`). It never
+knows it was you.
+
+- Use the tile from your pack to read it (`NewsReader`). It has five pages: the
+  top story, the rest of the block, a serial, notices (some for work you've not
+  found yet) and the newsreel. W and S or 1 to 5 change page, A and D go back
+  through the days you've paid for.
+- The top story and the newsreel are free. The rest of a day's is two Kin in
+  the slot (E). Today's comes with a new tile.
+- The screen outside (`NewsBoard`) has the top story on it for nothing.
+- Up one wall are the **televisions** (`NewsTv`), all on the one channel: the
+  Zone I-22 Administration's newsreel (`NewsReel`), read by Vesper Kurosawa.
+  Whatever the Tile leads with, the Administration has its own version
+  (`NewsBulletins`). It's drawn once into one small picture that every set
+  shares, a few times a second, and only when you're near.
+- Tell Fude something nobody else knows and you're paid for it, and it's in
+  tomorrow's. What Fude says is in `news_lines.gd`.
+- At curfew the shutter comes down, but you can hear Granny (`NewsCore`), the
+  machine it all goes out from, running behind it.
+
+**To put something in the news**, add it to `scripts/news/news_stories.gd`: a
+story under the exact words a deed has in the ledger, under a flag or under an
+event's id, or a notice. Then check that it fits the screen:
+
+    godot --headless --path . --script res://tools/news/check.gd -- only=fit      # or with nothing, or shots=, see the script
+
+The pictures, screens and signs are drawn by `tools/news/news_art.py` (the
+presenter is filmed from the game's own characters by `tools/news/presenter.gd`),
+the sounds by `tools/audio/news_sounds.py` and the newsreel's voice by
+`tools/audio/news_reel.py`; run that one after changing what it says. The fonts
+(SIL Open Font License, see `assets/news/fonts/`) are cut down to the characters
+used, so run `tools/news/fonts.py` after writing new Japanese in `scripts/news/`.
+
 ## Nigori Mizu
 
 濁り水, "cloudy water", between the Pawn Brokers and the Baseline Boozer
@@ -830,20 +875,54 @@ sweater, trousers, hand wraps and boots recolour yours to match
 `scripts/survival/items.gd`; their icons are rendered in Blender by
 `tools/ui/item_icons/`.
 
+### Where blows land
+
+A blow does more or less damage by the part of the body it lands on
+(`scripts/combat/hit_zones.gd`), for you and for everybody else, with fists,
+weapons and guns:
+
+| Part | Damage |
+| --- | --- |
+| Throat | x1.6 |
+| Head, jaw, kidneys (from behind) | x1.4 |
+| Face | x1.25 |
+| Belly | x1.1 |
+| Chest, back | x1 |
+| Hips | x0.9 |
+| Shoulders | x0.85 |
+| Legs | x0.75 |
+| Arms | x0.7 |
+| Hands | x0.6 |
+| Feet | x0.5 |
+
+Bullets do another x1.3 above the shoulders. Hitting a weak spot shows its name
+over them. A blow caught on a guard counts as landing on the arms. The parts are
+capsules on the bones, so they follow somebody crouching or lying on the floor.
+`Wounds.strike()` works it out for every blow, so anything that hurts people
+should go through that. Check it with
+`godot --headless --fixed-fps 60 --path . --script res://tools/combat/hit_zones_check.gd`
+(`-- rolls` prints where each weapon tends to land).
+
 ### Protection
 
 Clothes take a share off what hits you, by the kind of blow: blunt (fists,
-pipes, falling things), blades, bites (Sub-Rats) and bullets. Everything worn
-adds up, to at most 70% of any kind, and the Equipment tab shows the totals.
-Heavy things make sprinting and jumping cost more stamina. Silas Grue sells a
-miner's helmet, a quilted jacket, rigger's gloves and plated trousers (which
-the rats hate).
+pipes, falling things), blades, bites (Sub-Rats) and bullets. They only do it
+for the parts they cover: a helmet for the head, a vest for the chest, belly and
+back, a jacket for the shoulders and arms as well. Nothing covers the throat.
+Better pieces stop more, and the tooltip grades them from Flimsy to First rate.
+What's worn over the same part adds up, to at most 70%, and the Equipment tab
+shows it part by part. Heavy things make sprinting and jumping cost more
+stamina. Silas Grue sells a miner's helmet, a quilted jacket, rigger's gloves
+and plated trousers (which the rats hate).
 
-An item carries it as data in `items.gd`: `"protect": {"blunt": 0.12, "bite":
-0.08}` and `"bulk": 0.03`. The kind of a blow comes from whoever dealt it: an
+An item carries it as data in `items.gd`: `"protect": {"blunt": 0.4, "bite":
+0.4}`, `"bulk": 0.03`, and `"covers"` if it's not just the usual parts for its
+slot (`Armour.COVERS`). The kind of a blow comes from whoever dealt it: an
 attacker's `attack_kind()` if it has one, else the weapon in its hand
-(`scripts/combat/armour.gd`). Only the player's clothes count; enemies'
-health already allows for theirs. Check it with
+(`scripts/combat/armour.gd`). Enemies are protected by what you can strip off
+them, and by the helmets, pads and belts in their looks (`Armour.PIECES`);
+"ARMOUR" shows over them when it takes a good part of your blow. Security
+officers' plate covers all of them but the neck. Check it with
 `godot --headless --path . --script res://tools/combat/armour_check.gd`.
 
 ## Shops and Kin
