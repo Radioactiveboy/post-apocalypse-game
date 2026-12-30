@@ -290,6 +290,30 @@ card for the backpack. Use one again to change line or replace a lost card.
 The noticeboards on the right open `NoticeboardScreen`, where some cards can
 be copied into the journal.
 
+Past the noticeboards a way out the back, signed and with an orange line to
+follow, crosses the service corridor to the **company outlet**
+(`CompanyOutlet`, `scripts/dagbore/company_outlet.gd`), a stores room of its
+own right behind the office. There Orrin Pell sells tools, kit and
+work clothes (`Traders`, "dagbore"; his lines are in `outlet_lines.gd`). What
+he'll sell you goes by the shifts you've been paid for and your standing with
+Dagbore, which finishing shifts raises (`DagboreLabour.credit_shift`):
+
+| Open to you | What |
+| --- | --- |
+| Anyone they're not fed up with | batteries, bandages, work gloves, pry bar, miner's helmet |
+| One shift on either line | work trousers, pit boots |
+| One shift down Deep Shaft 7 | miner's pick (two blows for one at the seams and falls) |
+| One shift at Foundry 9 | foundry gauntlets (a steadier hand at skimming) |
+| Liked (15) | work jacket, first aid kits, 8% off |
+| Trusted (40) | foreman's coat, 15% off; after three shifts down the shaft, the tempered pick (three blows for one) |
+| Honoured (75) | warden's breastplate, 25% off |
+
+The lamps over the counter show how far up you are. Anyone who hasn't
+enrolled pays a quarter more, and below -14 he won't serve you. Stock comes up
+again when the curfew lifts. Locks, prices and discounts are the trader's
+"needs", "stranger", "discounts" and "bar", which any trader with a "faction"
+can have. `tools/dagbore/outlet_check.gd` checks it all and takes pictures.
+
 Outside stands Warden Harrow (`DagboreGuard`), a `SecurityOfficer` in Dagbore's
 own livery of `SecurityArmour`, with a `RiotShield` held up by `ShieldArm`. He
 attacks any `Thug` he can see within 11 m of his post, such as the ones
@@ -624,11 +648,46 @@ game's own character models, `tools/unclaimed/print.py` ages them and prints the
 papers, photographs and lettering, `tools/unclaimed/thumbs.gd` photographs the
 things for the menus and `tools/audio/unclaimed_sounds.py` renders the sounds.
 Its lettering is Yuji Boku and Saira Stencil One (SIL Open Font License) and
-Special Elite (Apache
-License); see `assets/fonts/OFL-YujiBoku.txt`, `OFL-SairaStencilOne.txt` and
+Special Elite (Apache License); see `assets/fonts/OFL-YujiBoku.txt`, `OFL-SairaStencilOne.txt` and
 `LICENSE-SpecialElite.txt`.
 
     godot --headless --path . --script res://tools/unclaimed/check.gd      # or with shots=, see the script
+
+## Tengoku
+
+天国 ("heaven"), a pachinko parlour in the burnt-out Augmetic Repairs unit next
+to the Boozer (`scripts/pachinko/tengoku_parlour.gd`, `TengokuParlour`). It
+stays open through curfew. The machines came out of Dagbore's old welfare halls
+and look it. `Tengoku` keeps the books, which are saved with the run.
+
+- **Play:** 10 Kin buys a tray of 100 steel balls, from Banri at the prize
+  counter or at the machine. Every ball, pin and pocket is simulated
+  (`PachinkoBoard`); you only have the dial. Around 40 drops balls toward the
+  middle pocket, which spins the reels. Three alike opens the big gate on the
+  right: turn the dial right up. Hold Space or the mouse button to shoot, A and D
+  or the wheel turn the dial, and C wedges it with a coin. Arrows on the board
+  show which way to aim, and the card beside it (`PachinkoGuide`) lights the step
+  you're on and nicks the dial where your last balls went in.
+- **Machines:** Thousand Cranes wins often and pays little, Dragon Gate is in
+  between, and Raijin hardly ever wins. A machine that has paid you 1500 balls
+  shuts until morning.
+- **Nails:** Banri taps the pins each morning. One machine a day is set to pay
+  back slightly more than it takes, and Old Hachi at No. 8 knows which.
+- **Kin:** balls only buy prizes. A Heaven plaque sells for Kin at the unmarked
+  hatch behind the shop, on the service corridor (`PrizeHatch`), less a fifth
+  for the Kings, or a twentieth if you're a Rep.
+
+- **The minder:** Bench (`TengokuMinder`, a `PodGuard` with a pipe wrench), a
+  Kronos King, stands on the step. He sees off thugs who come near, and comes in
+  after you if you fire a gun inside. Kill him and he stays dead.
+
+What Banri, Bench and the regulars say is in `tengoku_lines.gd`. The parlour's Japanese
+has a font of its own: after writing new characters in `scripts/pachinko/`, run
+`tools/pachinko/font.py`. `tools/pachinko/art.js` paints the machines,
+`weather.py` ages them and `faces.gd` photographs them for the 3D ones.
+
+    godot --headless --path . --script res://tools/pachinko/check.gd      # or with only= or shots=, see the script
+    godot --headless --path . --script res://tools/pachinko/odds.gd       # what each machine pays back
 
 ## The Midnight
 

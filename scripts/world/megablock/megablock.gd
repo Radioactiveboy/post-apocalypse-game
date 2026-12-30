@@ -272,6 +272,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 			electrics.position = Vector3(ArataDenki.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(electrics)
 			continue
+		if TengokuParlour.takes_slot(side, slot):
+			var pachinko := TengokuParlour.new()
+			pachinko.name = "TengokuParlour"
+			pachinko.position = Vector3(TengokuParlour.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(pachinko)
+			continue
 		if MoramiPharmacy.takes_slot(side, slot):
 			# One unit across both its slots.
 			if slot == MoramiPharmacy.SLOTS[0]:
@@ -362,7 +368,7 @@ func _build_back_of_house(root: Node3D, side: int) -> void:
 	if side == EastStair.SIDE:
 		# Bare under the stair's landing bridge (cable trays would cross it).
 		gaps.append(Vector2(EastStair.SLOT_X0, EastStair.SLOT_X1))
-	_back.build_corridor(root, side, gaps, BackOfHouse.corridor_doors())
+	_back.build_corridor(root, side, gaps, BackOfHouse.corridor_doors(side))
 	var lights: Array[float] = []
 	for key in ALLEY_SLOTS:
 		if key.x == side:
@@ -475,6 +481,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor across the way into Unclaimed Effects.
 		if UnclaimedOffice.covers(side, spot.x):
 			continue
+		# Nor under Tengoku's lights.
+		if TengokuParlour.covers(side, spot.x):
+			continue
 		# Nor where RuneTech's guard stands.
 		if RuneTech.covers(side, spot.x):
 			continue
@@ -521,6 +530,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		# Nor does anything go across Unclaimed Effects' sign.
 		if tall and UnclaimedOffice.covers(side, px, 1.0):
 			continue
+		if TengokuParlour.covers(side, px, 1.0):
+			continue
 		if tall:
 			# The Boozer's sign is up there, or Arata's, or Fukuda's.
 			if not _behind_sign(side, px, 1.0) and not FukuBuns.covers(side, px, 1.0):
@@ -551,7 +562,7 @@ func _tag_spots(side: int) -> Array[Vector3]:
 			continue
 		if UnclaimedOffice.takes_slot(side, slot):
 			continue
-		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
+		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or TengokuParlour.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if NewsShop.takes_slot(side, slot):
 			continue
@@ -594,7 +605,7 @@ func _posters(root: Node3D, side: int) -> void:
 		var tilt := Basis(Vector3.BACK, _rng.randf_range(-0.08, 0.08))
 		var sheet := MegablockKit.flat(paper[_rng.randi() % paper.size()], 0.95)
 		var place := Transform3D(face * tilt, Vector3(px, _rng.randf_range(4.2, 6.5), SHOP_FRONT - 0.02))
-		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5):
+		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or TengokuParlour.covers(side, px, 0.5):
 			continue
 		if UnclaimedOffice.covers(side, px, 0.5):
 			continue
