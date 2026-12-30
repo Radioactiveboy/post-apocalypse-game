@@ -39,6 +39,8 @@ const OVERDUE := 240.0
 const UNSEEN := 22.0
 ## Where the relief stops for a word: out in front of the post and to one side.
 const MEET := Vector2(0.75, 1.3)
+## The tired one's this far from the post before the relief takes a step.
+const CLEAR := 1.7
 const WALKING_DIALOGUE := "guard_off_post"
 
 ## Saved under this.
@@ -72,6 +74,8 @@ var _due := false
 var _talk := 0.0
 ## The relief has the post but isn't stood on it yet.
 var _stepping_up := false
+## And is letting the tired one out first.
+var _making_way := false
 var _walked := {}  # member -> seconds since he set off
 var _grumble := 0.0
 var _dialogues: Array[String] = []
@@ -143,6 +147,7 @@ func settle() -> void:
 	_due = false
 	_talk = 0.0
 	_stepping_up = false
+	_making_way = false
 	_walked.clear()
 	for i in members.size():
 		if i != on and not members[i].call("is_lost"):
@@ -206,6 +211,13 @@ func _move_on(step: float) -> void:
 		_own_words(going)
 		members[going].call("turn_in")
 		going = -1
+	if _making_way:
+		if going >= 0 and members[going].global_position.distance_to(post) < CLEAR and not members[going].call("is_spoken_for"):
+			return
+		_making_way = false
+		if on >= 0:
+			members[on].call("set_off", [post] as Array[Vector3], "")
+			_walked[on] = 0.0
 	if _stepping_up and on >= 0 and _has_arrived(on, post, step):
 		_stepping_up = false
 		if _can_change():
@@ -260,9 +272,8 @@ func _hand_over(step: float) -> void:
 	coming = -1
 	_vacant = false
 	_stepping_up = true
+	_making_way = true
 	_own_words(on)
-	members[on].call("set_off", [post] as Array[Vector3], "")
-	_walked[on] = 0.0
 	changed.emit(members[on])
 
 
