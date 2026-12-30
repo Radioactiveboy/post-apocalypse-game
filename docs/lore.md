@@ -194,6 +194,8 @@ month: right now, the Kronos Kings.
 - On the west concourse, opposite the memorial, Dagbore has reopened its
   **Employment Centre**: job lines, noticeboards and terminals that sign you
   up. **Corvin Thrale** does the intake at the only window with a clerk.
+  **Orrin Pell**, thirty years a storeman below until his chest gave out,
+  runs the **company outlet** in the front window. Better hands get better kit.
   **Warden Harrow**, in iron plate and a horned helmet, minds the door with a
   riot shield and goes for any thug who comes near it.
 - A noodle stall still trades in the atrium, with a few battered tables,

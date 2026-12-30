@@ -29,6 +29,11 @@ const CLOTHES := {
 	"quilted_jacket": "sweater",
 	"work_gloves": "gloves",
 	"plated_trousers": "pants",
+	"dagbore_jacket": "sweater",
+	"foreman_coat": "sweater",
+	"dagbore_trousers": "pants",
+	"pit_boots": "boots",
+	"foundry_gauntlets": "gloves",
 }
 ## Item id -> colour multiplied into the model's own.
 const TINTS := {
@@ -36,9 +41,15 @@ const TINTS := {
 	"plated_trousers": Color(1.3, 1.2, 0.95),
 }
 ## Item id -> its own cloth, in place of the model's: [texture, normal map,
-## how often it repeats]. It covers the holes torn in the survivor's too.
+## how often it repeats, and how rough it is if not 0.9]. Dagbore's are painted
+## to fit (tools/character/workwear_tex.py), so they don't repeat. It covers the holes torn in the survivor's too.
 const FABRICS := {
 	"quilted_jacket": ["res://assets/characters/quilted_jacket.png", "res://assets/characters/quilted_jacket_normal.png", 3.0],
+	"dagbore_jacket": ["res://assets/characters/workwear/dagbore_jacket.jpg", "res://assets/characters/workwear/dagbore_jacket_normal.jpg", 1.0, 0.9],
+	"foreman_coat": ["res://assets/characters/workwear/foreman_coat.jpg", "res://assets/characters/workwear/foreman_coat_normal.jpg", 1.0, 0.8],
+	"dagbore_trousers": ["res://assets/characters/workwear/dagbore_trousers.jpg", "res://assets/characters/workwear/dagbore_trousers_normal.jpg", 1.0, 0.9],
+	"pit_boots": ["res://assets/characters/workwear/pit_boots.jpg", "res://assets/characters/workwear/pit_boots_normal.jpg", 1.0, 0.6],
+	"foundry_gauntlets": ["res://assets/characters/workwear/foundry_gauntlets.jpg", "res://assets/characters/workwear/foundry_gauntlets_normal.jpg", 1.0, 0.45],
 }
 ## The bones of the two shins, for the plates on the plated trousers.
 const SHIN_BONES: Array[String] = ["calf_l", "calf_r"]
@@ -246,13 +257,11 @@ func _make_visual(id: String) -> Node3D:
 ## Tints each clothing mesh named in CLOTHES whose item is worn, and puts the
 ## rest back to the model's own colours.
 func _recolour_clothes() -> void:
-	var tints := {}  # mesh name part -> tint
 	var wearing := {}  # mesh name part -> item id
 	for slot: String in Equipment.SLOTS:
 		var id := _equipment.get_item(slot)
 		var part: String = CLOTHES.get(id, "")
 		if part != "":
-			tints[part] = TINTS.get(id, ThugLook.TINTS.get(part, Color.WHITE))
 			wearing[part] = id
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
@@ -267,17 +276,22 @@ func _recolour_clothes() -> void:
 				if not source_name.contains(part):
 					continue
 				var current := mesh_instance.get_surface_override_material(i)
-				if not tints.has(part):
+				if not wearing.has(part):
 					if current and current.has_meta(TINT_META):
 						mesh_instance.set_surface_override_material(i, null)
 				elif current == null or current.get_meta(TINT_META, "") != wearing[part]:
-					var material := source.duplicate() as BaseMaterial3D
-					material.albedo_color = source.albedo_color * tints[part]
-					if FABRICS.has(wearing[part]):
-						_change_cloth(material, FABRICS[wearing[part]])
-					material.set_meta(TINT_META, wearing[part])
-					mesh_instance.set_surface_override_material(i, material)
+					mesh_instance.set_surface_override_material(i, cloth_of(wearing[part], source))
 				break
+
+
+## What the model's own `source` cloth turns into with `id` on.
+static func cloth_of(id: String, source: BaseMaterial3D) -> BaseMaterial3D:
+	var material := source.duplicate() as BaseMaterial3D
+	material.albedo_color = source.albedo_color * (TINTS.get(id, ThugLook.TINTS.get(CLOTHES[id], Color.WHITE)) as Color)
+	if FABRICS.has(id):
+		_change_cloth(material, FABRICS[id])
+	material.set_meta(TINT_META, id)
+	return material
 
 
 static func _change_cloth(material: BaseMaterial3D, fabric: Array) -> void:
@@ -290,7 +304,7 @@ static func _change_cloth(material: BaseMaterial3D, fabric: Array) -> void:
 	material.grow = true
 	material.grow_amount = 0.003  # Hangs outside the trousers.
 	material.roughness_texture = null
-	material.roughness = 0.9
+	material.roughness = float(fabric[3]) if fabric.size() > 3 else 0.9
 	material.metallic = 0.0
 
 

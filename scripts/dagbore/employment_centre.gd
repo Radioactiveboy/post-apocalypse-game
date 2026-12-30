@@ -10,7 +10,8 @@ extends Node3D
 ## Inside, from the doors: three job lines, railed off, up to three glass
 ## windows (Corvin Thrale is at the middle one, NpcCast post "jobs"; the queue
 ## stands at the others); sign-up terminals and the vacancies board down the
-## left wall (+X); two noticeboards down the right (-X); and a worn-out cutter
+## left wall (+X); the company outlet in the left-hand window (CompanyOutlet);
+## two noticeboards down the right (-X); and a worn-out cutter
 ## head on a plinth in the window.
 ##
 ## Terminals open EnrolmentTerminal, noticeboards open NoticeboardScreen, and
@@ -131,6 +132,7 @@ func _ready() -> void:
 	_build_noticeboards()
 	_build_cutter()
 	_build_waiting()
+	_build_outlet()
 	_build_lights()
 	_place_people()
 
@@ -420,7 +422,8 @@ func _build_lines() -> void:
 		# A stripe from the badge out to each lane, then up it to the glass.
 		paint.box(colour, Vector3(0.16, 0.006, 2.4), _at(x, 0.019, 4.6), false)
 		if x != 0.0:
-			var start := Vector3(signf(x) * 1.15, 0.019, 1.9)
+			# Line 1's goes round the outlet.
+			var start := Vector3(signf(x) * 1.15, 0.019, 1.9 if x < 0.0 else 3.0)
 			var end := Vector3(x, 0.019, 3.42)
 			var along := end - start
 			paint.box(colour, Vector3(0.16, 0.006, along.length() + 0.1), Transform3D(Basis(Vector3.UP, atan2(along.x, along.z)), (start + end) / 2.0), false)
@@ -691,11 +694,17 @@ func _build_cutter() -> void:
 	head.build(spinner, "Head")
 
 
-## Somewhere hard to sit, in the other window.
+## Somewhere hard to sit, along the rail.
 func _build_waiting() -> void:
-	FurnitureKit.bench(self, Vector3(4.2, 0.0, 1.0), 0.0, 2.2)
-	GrimeKit.trash_can(self, Vector3(2.6, 0.0, 0.85))
+	FurnitureKit.bench(self, Vector3(-2.85, 0.0, 4.55), 90.0, 1.9)
+	GrimeKit.trash_can(self, Vector3(-2.6, 0.0, 0.85))
 	GrimeKit.security_camera(self, Vector3(-HALF + SIDE_WALL + 0.1, 5.4, 5.6), 135.0)
+
+
+func _build_outlet() -> void:
+	var outlet := CompanyOutlet.new()
+	outlet.name = "Outlet"
+	add_child(outlet)
 
 
 func _build_lights() -> void:
@@ -742,6 +751,7 @@ func _lamp(pos: Vector3, color: Color, energy: float, reach: float, kind: Practi
 ## waiting at the others (NpcCast posts "jobs" and "jobs_line").
 func _place_people() -> void:
 	_post("jobs", Vector3(0.0, CLERK_STEP, COUNTER_Z + 1.0), Vector3(0.0, 1.6, 3.0))
+	_post("outlet", CompanyOutlet.KEEPER_AT, CompanyOutlet.KEEPER_AT + Vector3(0.0, 1.6, 3.0))
 	_post("jobs_line", Vector3(4.8, 0.0, 5.2), Vector3(4.8, 1.5, 7.0))
 	_post("jobs_line", Vector3(-4.75, 0.0, 5.2), Vector3(-4.8, 1.5, 7.0))
 	_post("jobs_line", Vector3(-4.9, 0.0, 4.05), Vector3(-4.8, 1.5, 7.0))

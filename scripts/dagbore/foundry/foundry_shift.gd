@@ -58,6 +58,13 @@ const PAY_OVER := 1
 ## For every last one sound and stacked.
 const PAY_PERFECT := 3
 const DOCKED := 3
+## Standing with Dagbore, over a shift's usual (DagboreLabour): for every last
+## one stacked, for having to be shoved aside, and for the tally.
+const STANDING_PERFECT := 2
+const STANDING_DOCKED := -2
+const STANDING_HANDED := 8
+## What foundry gauntlets add to how well you skim.
+const GAUNTLETS := 0.08
 const HOURS := 10.0
 ## Shifts until the line's running as fast as it goes.
 const FULL_PACE := 8.0
@@ -234,8 +241,12 @@ func blasted(how_well: float) -> void:
 
 
 func skimmed(how_well: float) -> void:
-	DialogueState.flags["foundry_skim"] = minf(how_well + (LUCK if flag("foundry_luck") else 0.0), 1.0)
+	DialogueState.flags["foundry_skim"] = minf(how_well + (LUCK if flag("foundry_luck") else 0.0) + (GAUNTLETS if _in_gauntlets() else 0.0), 1.0)
 	_go_to(Step.POUR)
+
+
+func _in_gauntlets() -> bool:
+	return (_player.get("equipment") as Equipment).get_item("hands") == "foundry_gauntlets"
 
 
 ## Something in the slag that isn't slag.
@@ -354,14 +365,18 @@ func _settle(player: Node, how: String, extra: int, stage: String) -> void:
 	var kin := due() + extra
 	DialogueState.set_flag("foundry_told")
 	DialogueState.set_flag(how)
-	_pay(player, kin)
+	_pay(player, kin, STANDING_HANDED if how == "foundry_handed" else 0)
 	_quests.set_stage(QUEST, stage)
 
 
-func _pay(player: Node, kin: int) -> void:
+func _pay(player: Node, kin: int, extra_standing := 0) -> void:
 	DialogueState.set_flag("foundry_paid")
-	DialogueState.flags["foundry_shifts"] = number("foundry_shifts") + 1
+	var standing := (DagboreLabour.SHIFT_STANDING if flag("foundry_good") else DagboreLabour.SHORT_STANDING) + extra_standing
+	if number("foundry_stacked") >= HEATS * PourGame.MOULDS:
+		standing += STANDING_PERFECT
+	if flag("foundry_docked"):
+		standing += STANDING_DOCKED
 	if kin > 0:
 		(player.get("inventory") as Inventory).add("imperial_kin", kin)
-	player.emit_signal("message", "Paid %d Kin" % kin)
+	player.emit_signal("message", "Paid %d Kin" % kin + DagboreLabour.credit_shift(player, "foundry", standing))
 	AutoSave.request(get_tree())
