@@ -181,6 +181,9 @@ class MapView:
 					title = "RUNETECH"
 				if FukuBuns.takes_slot(side, slot):
 					title = "FUKU-MAN BUNS"
+				if KasugaTailor.takes_slot(side, slot):
+					title = "KASUGA TAILOR"
+					open = true
 				if TengokuParlour.takes_slot(side, slot):
 					title = "TENGOKU PACHINKO"
 				if NewsShop.takes_slot(side, slot):

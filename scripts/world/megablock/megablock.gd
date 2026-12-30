@@ -280,6 +280,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 				pharmacy.position = Vector3(MoramiPharmacy.center_x(), 0.0, SHOP_FRONT)
 				root.add_child(pharmacy)
 			continue
+		if KasugaTailor.takes_slot(side, slot):
+			var tailor := KasugaTailor.new()
+			tailor.name = "KasugaTailor"
+			tailor.position = Vector3(KasugaTailor.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(tailor)
+			continue
 		if RuneTech.takes_slot(side, slot):
 			var guns := RuneTech.new()
 			guns.name = "RuneTech"
@@ -480,6 +486,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor under Fukuda's awning.
 		if FukuBuns.covers(side, spot.x):
 			continue
+		# Nor where people wait for Orie Kasuga.
+		if KasugaTailor.covers(side, spot.x):
+			continue
 		# Nor under Tengoku's lights.
 		if TengokuParlour.covers(side, spot.x):
 			continue
@@ -531,6 +540,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 			continue
 		if LiftWorksFront.covers(side, px, 1.0):
 			continue
+		if KasugaTailor.covers(side, px, 1.0):
+			continue
 		if TengokuParlour.covers(side, px, 1.0):
 			continue
 		if tall:
@@ -564,6 +575,8 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or TengokuParlour.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
 			continue
 		if LiftWorksFront.takes_slot(side, slot):
+			continue
+		if KasugaTailor.takes_slot(side, slot):
 			continue
 		if NewsShop.takes_slot(side, slot):
 			continue
@@ -609,6 +622,8 @@ func _posters(root: Node3D, side: int) -> void:
 		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or TengokuParlour.covers(side, px, 0.5):
 			continue
 		if LiftWorksFront.covers(side, px, 0.5):
+			continue
+		if KasugaTailor.covers(side, px, 0.5):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)
