@@ -109,6 +109,12 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes
   vertices under each item (MPFB's delete groups plus a ray test along the
   skin's normals), then exports a full body and all items on the survivor rig.
 
+## Dagbore workwear
+
+The clothes from Dagbore's company outlet are the survivor's own meshes in
+other cloth: `python workwear_tex.py` (needs numpy, scipy and pillow) paints
+`assets/characters/workwear/`, and `GearVisuals.FABRICS` says what wears it.
+
 ## Gym kit and head coverings
 
 The Kings' sportswear, and the thugs' ski masks and caps, are cut out of whole

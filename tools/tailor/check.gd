@@ -387,7 +387,8 @@ func _snap(shot: String, from: Vector3, to: Vector3) -> void:
 	if not _wanted(shot):
 		return
 	_camera.look_at_from_position(_shop.to_global(from), _shop.to_global(to))
-	await _frames(4)
+	# (Long enough for eyes to have shut.)
+	await _frames(40 if shot == "26-asleep" else 4)
 	_save(shot)
 
 

@@ -28,6 +28,7 @@ from mathutils import Matrix, Vector, noise
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import armour  # noqa: E402
+import workwear  # noqa: E402
 import den  # noqa: E402
 import electrics  # noqa: E402
 import tailor  # noqa: E402
@@ -1991,6 +1992,7 @@ BUILDERS.update(den.builders(sys.modules[__name__]))
 # Work clothes that stop a blow.
 BUILDERS.update(armour.builders(sys.modules[__name__]))
 BUILDERS.update(tailor.builders(sys.modules[__name__]))
+BUILDERS.update(workwear.builders(sys.modules[__name__]))
 
 # Out of the walls of Deep Shaft 7.
 BUILDERS.update(ores.builders(sys.modules[__name__]))
@@ -2007,6 +2009,12 @@ def add_weapons() -> None:
     import runetech
     for item in runetech.ORDER:
         BUILDERS.setdefault(item, runetech.icon_builder(item))
+    # And the tools at Dagbore's outlet.
+    import dagbore
+    for item in dagbore.ORDER:
+        BUILDERS.setdefault(item, dagbore.icon_builder(item))
+    BUILDERS.setdefault("tempered_pick", workwear.tinted(BUILDERS["dagbore_pick"], (0.5, 0.65, 1.1)))
+    BUILDERS.setdefault("site_plate", workwear.tinted(BUILDERS["plate_vest"], (2.6, 1.15, 0.35)))
 
 
 def render(item_id: str, paths) -> str:

@@ -13,6 +13,10 @@ extends Node3D
 ## left wall (+X); two noticeboards down the right (-X); and a worn-out cutter
 ## head on a plinth in the window.
 ##
+## Past the noticeboards, through the end of the counter, a way out the back
+## (WAY_THROUGH) crosses the service corridor to the company outlet, in the
+## back room right behind (CompanyOutlet).
+##
 ## Terminals open EnrolmentTerminal, noticeboards open NoticeboardScreen, and
 ## what they show is all in DagboreLabour. It stays open through curfew: the
 ## night shift signs on then.
@@ -56,6 +60,10 @@ const LETTER_HEIGHT := 0.86
 const TERMINAL_SCALE := 1.12
 ## The clerk stands on a step, to look down on people.
 const CLERK_STEP := 0.18
+## The way through to the back, along X, between the counter's end and the wall.
+const WAY_THROUGH := Vector2(-7.7, -6.2)
+const WAY_HEIGHT := 2.6
+const WAY_COLOR := Color(1.0, 0.62, 0.26)
 ## Where the guard stands: out from the window, to the left of the doors.
 const GUARD_AT := Vector3(3.6, 0.0, -1.7)
 ## Block capitals as pen strokes in a unit square, for the name outside.
@@ -131,6 +139,8 @@ func _ready() -> void:
 	_build_noticeboards()
 	_build_cutter()
 	_build_waiting()
+	_build_way_through()
+	_build_outlet()
 	_build_lights()
 	_place_people()
 
@@ -167,7 +177,11 @@ func _build_shell() -> void:
 	# The left dividing wall (each unit builds its own, see Shop), the back
 	# wall onto the service corridor, and the ceiling.
 	batch.box(_concrete, Vector3(SIDE_WALL, frontage_height, depth), _at(-HALF + SIDE_WALL / 2.0, frontage_height / 2.0, mid_z))
-	batch.box(_concrete, Vector3(WIDTH, frontage_height, BACK_WALL), _at(0.0, frontage_height / 2.0, DEPTH + BACK_WALL / 2.0))
+	var back := DEPTH + BACK_WALL / 2.0
+	var way := (WAY_THROUGH.x + WAY_THROUGH.y) / 2.0
+	batch.box(_concrete, Vector3(HALF - WAY_THROUGH.y, frontage_height, BACK_WALL), _at((HALF + WAY_THROUGH.y) / 2.0, frontage_height / 2.0, back))
+	batch.box(_concrete, Vector3(WAY_THROUGH.y - WAY_THROUGH.x, frontage_height - WAY_HEIGHT, BACK_WALL), _at(way, (frontage_height + WAY_HEIGHT) / 2.0, back))
+	batch.box(_concrete, Vector3(WAY_THROUGH.x + HALF, frontage_height, BACK_WALL), _at((WAY_THROUGH.x - HALF) / 2.0, frontage_height / 2.0, back))
 	batch.box(_concrete, Vector3(WIDTH, 0.3, DEPTH), _at(0.0, ROOM_HEIGHT + 0.15, DEPTH / 2.0))
 	batch.build(self, "Shell")
 	# Ribs up the side walls and across under the ceiling, with a bronze strip
@@ -177,6 +191,10 @@ func _build_shell() -> void:
 	for z: float in [0.75, 3.35, 5.75]:
 		for side: float in [-1.0, 1.0]:
 			var x := side * (inner if side < 0.0 else HALF)
+			if side < 0.0 and z > 5.0:
+				# Only up above, out of the way through.
+				ribs.box(_concrete, Vector3(0.36, ROOM_HEIGHT - 3.25, 0.42), _at(x - side * 0.18, (ROOM_HEIGHT + 3.25) / 2.0, z), false)
+				continue
 			ribs.box(_concrete, Vector3(0.36, ROOM_HEIGHT, 0.42), _at(x - side * 0.18, ROOM_HEIGHT / 2.0, z), false)
 			ribs.box(DagboreEmblem.bronze(), Vector3(0.03, ROOM_HEIGHT - 0.9, 0.07), _at(x - side * 0.37, ROOM_HEIGHT / 2.0, z), false)
 			ribs.box(_clad, Vector3(0.44, 0.5, 0.5), _at(x - side * 0.18, 0.25, z), false)
@@ -331,24 +349,26 @@ func _build_floor() -> void:
 ## The counter right across the room, with three glazed windows in it.
 func _build_counter() -> void:
 	var batch := MeshBatch.new()
-	var inner := HALF - SIDE_WALL
-	var width := WIDTH - SIDE_WALL
-	var cx := SIDE_WALL / 2.0
+	# From the way through to the far wall; the head runs right across.
+	var from := WAY_THROUGH.y
+	var width := HALF - from
+	var cx := (HALF + from) / 2.0
 	var z := COUNTER_Z + 0.35
 	batch.box(_clad, Vector3(width, COUNTER_TOP, 0.7), _at(cx, COUNTER_TOP / 2.0, z))
 	batch.bevel_box(DagboreEmblem.dark_bronze(), Vector3(width, 0.08, 0.92), _at(cx, COUNTER_TOP + 0.03, z), 0.02, false)
 	batch.box(MegablockKit.flat(Color(0.03, 0.03, 0.03)), Vector3(width, 0.14, 0.72), _at(cx, 0.07, z - 0.01), false)
-	var ribs := 32
+	var ribs := 30
 	for i in ribs:
-		batch.box(DagboreEmblem.bronze() if i % 4 == 0 else DagboreEmblem.dark_bronze(), Vector3(0.05, 0.8, 0.05), _at(-inner + width * (i + 0.5) / ribs, 0.58, COUNTER_Z - 0.02), false)
+		batch.box(DagboreEmblem.bronze() if i % 4 == 0 else DagboreEmblem.dark_bronze(), Vector3(0.05, 0.8, 0.05), _at(from + width * (i + 0.5) / ribs, 0.58, COUNTER_Z - 0.02), false)
 	# Glass between bronze posts, and a deep steel head over it.
 	var glass_h := GLASS_TOP - COUNTER_TOP
 	batch.box(FurnitureKit.glass(), Vector3(width, glass_h, 0.05), _at(cx, COUNTER_TOP + glass_h / 2.0, z))
-	for x: float in [-7.55, -6.1, -3.5, -1.3, 1.3, 3.5, 6.1, 7.85]:
+	for x: float in [-6.14, -3.5, -1.3, 1.3, 3.5, 6.1, 7.85]:
 		batch.box(DagboreEmblem.dark_bronze(), Vector3(0.12, glass_h, 0.16), _at(x, COUNTER_TOP + glass_h / 2.0, z), false)
-	batch.box(_clad, Vector3(width, HEAD_HEIGHT, 0.5), _at(cx, GLASS_TOP + HEAD_HEIGHT / 2.0, z))
+	var across := WIDTH - SIDE_WALL
+	batch.box(_clad, Vector3(across, HEAD_HEIGHT, 0.5), _at(SIDE_WALL / 2.0, GLASS_TOP + HEAD_HEIGHT / 2.0, z))
 	for y: float in [GLASS_TOP, GLASS_TOP + HEAD_HEIGHT]:
-		batch.box(DagboreEmblem.bronze(), Vector3(width, 0.05, 0.54), _at(cx, y, z), false)
+		batch.box(DagboreEmblem.bronze(), Vector3(across, 0.05, 0.54), _at(SIDE_WALL / 2.0, y, z), false)
 	for desk: Array in DESKS:
 		var x: float = desk[0]
 		var open: bool = desk[1] == "2"
@@ -379,7 +399,7 @@ func _build_back_office() -> void:
 	var z := DEPTH - 0.22
 	for i in 22:
 		var x := -7.35 + i * 0.7
-		if absf(x) < 0.9:
+		if absf(x) < 0.9 or x - 0.4 < WAY_THROUGH.y:
 			continue
 		batch.box(tint, Vector3(0.68, 2.6, 0.42), _at(x, 1.3, z), false)
 		for j in 7:
@@ -400,7 +420,7 @@ func _build_back_office() -> void:
 ## The three job lines: railed lanes up to the windows, painted on the floor.
 func _build_lines() -> void:
 	var rails := MeshBatch.new()
-	for x: float in [-6.3, -3.3, 3.3, 6.3]:
+	for x: float in [-6.05, -3.3, 3.3, 6.3]:
 		var from := 3.5
 		var to := COUNTER_Z - 0.35
 		var posts := 3
@@ -696,6 +716,53 @@ func _build_waiting() -> void:
 	FurnitureKit.bench(self, Vector3(4.2, 0.0, 1.0), 0.0, 2.2)
 	GrimeKit.trash_can(self, Vector3(2.6, 0.0, 0.85))
 	GrimeKit.security_camera(self, Vector3(-HALF + SIDE_WALL + 0.1, 5.4, 5.6), 135.0)
+
+
+## Out the back: a passage beside the office, signs either end of it, and a
+## painted line across the corridor to the outlet's door.
+func _build_way_through() -> void:
+	var batch := MeshBatch.new()
+	var mid := (WAY_THROUGH.x + WAY_THROUGH.y) / 2.0
+	var width := WAY_THROUGH.y - WAY_THROUGH.x
+	var from := COUNTER_Z + 0.1
+	var back := DEPTH + BACK_WALL
+	var length := DEPTH - from
+	var height := GLASS_TOP + HEAD_HEIGHT
+	batch.box(_clad, Vector3(0.1, height, length), _at(WAY_THROUGH.y + 0.05, height / 2.0, from + length / 2.0))
+	batch.box(_concrete, Vector3(width + 0.1, 0.1, length - 0.5), _at(mid + 0.05, height - 0.05, from + 0.5 + (length - 0.5) / 2.0), false)
+	batch.box(MegablockKit.glow(Color(1.0, 0.80, 0.55), 2.6), Vector3(0.1, 0.03, 1.2), _at(mid, height - 0.12, 7.6), false)
+	batch.box(MegablockKit.flat(Color(0.20, 0.185, 0.17), 0.32, 0.15), Vector3(width, 0.02, back - COUNTER_Z), _at(mid, 0.005, (back + COUNTER_Z) / 2.0), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(width, 0.03, 0.3), _at(mid, 0.015, DEPTH + BACK_WALL / 2.0), false)
+	batch.box(DagboreEmblem.dark_bronze(), Vector3(0.05, 0.05, length), _at(WAY_THROUGH.y - 0.02, 0.95, from + length / 2.0), false)
+	# Steel round the doorway, on the corridor side.
+	for x: float in [WAY_THROUGH.x + 0.05, WAY_THROUGH.y + 0.05]:
+		batch.box(_clad, Vector3(0.14, WAY_HEIGHT, 0.1), _at(x, WAY_HEIGHT / 2.0, back + 0.04), false)
+	batch.bevel_box(_dark, Vector3(2.5, 0.42, 0.1), _at(mid + 0.25, WAY_HEIGHT + 0.27, back + 0.06), 0.015, false)
+	# Over the way in, where the desks have their numbers.
+	batch.bevel_box(_dark, Vector3(width - 0.1, 0.46, 0.06), _at(mid, GLASS_TOP + HEAD_HEIGHT / 2.0, COUNTER_Z + 0.08), 0.015, false)
+	# A line to follow, from the noticeboards to the outlet's door.
+	var paint := MegablockKit.flat(WAY_COLOR.darkened(0.2), 0.8)
+	var turn := back + 1.5
+	batch.box(paint, Vector3(0.14, 0.006, turn - 3.0), _at(mid, 0.026, (turn + 3.0) / 2.0), false)
+	batch.box(paint, Vector3(absf(CompanyOutlet.DOOR_X - mid), 0.006, 0.14), _at((CompanyOutlet.DOOR_X + mid) / 2.0, 0.026, turn), false)
+	batch.box(paint, Vector3(0.14, 0.006, CompanyOutlet.FRONT_Z - turn), _at(CompanyOutlet.DOOR_X, 0.026, (CompanyOutlet.FRONT_Z + turn) / 2.0), false)
+	batch.build(self, "WayThrough")
+	_words("COMPANY\nOUTLET", Vector3(mid, GLASS_TOP + HEAD_HEIGHT / 2.0, COUNTER_Z + 0.04), 180.0, 0.17, WAY_COLOR, 900)
+	_words("EMPLOYMENT CENTRE", Vector3(mid + 0.25, WAY_HEIGHT + 0.27, back + 0.12), 0.0, 0.16, LETTERS, 800)
+	_lamp(Vector3(mid, 2.7, 7.5), Color(1.0, 0.84, 0.64), 1.3, 3.2, PracticalLight.Kind.STEADY)
+
+
+## In the sealed back room across the corridor, facing this way.
+func _build_outlet() -> void:
+	var outlet := CompanyOutlet.new()
+	outlet.name = "Outlet"
+	outlet.position = Vector3(0.0, 0.0, CompanyOutlet.BACK_Z)
+	outlet.rotation_degrees.y = 180.0
+	add_child(outlet)
+	for poster: Array in [[-0.6, "dig"], [-3.0, "report"]]:
+		_poster(outlet, Vector3(poster[0], 2.1, CompanyOutlet.ROOM.y - 0.04), 180.0, poster[1], 1.1)
+	var at := outlet.transform
+	_post("outlet", at * CompanyOutlet.KEEPER_AT, at * (CompanyOutlet.KEEPER_AT + Vector3(0.0, 1.6, 3.0)))
 
 
 func _build_lights() -> void:

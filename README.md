@@ -290,6 +290,30 @@ card for the backpack. Use one again to change line or replace a lost card.
 The noticeboards on the right open `NoticeboardScreen`, where some cards can
 be copied into the journal.
 
+Past the noticeboards a way out the back, signed and with an orange line to
+follow, crosses the service corridor to the **company outlet**
+(`CompanyOutlet`, `scripts/dagbore/company_outlet.gd`), a stores room of its
+own right behind the office. There Orrin Pell sells tools, kit and
+work clothes (`Traders`, "dagbore"; his lines are in `outlet_lines.gd`). What
+he'll sell you goes by the shifts you've been paid for and your standing with
+Dagbore, which finishing shifts raises (`DagboreLabour.credit_shift`):
+
+| Open to you | What |
+| --- | --- |
+| Anyone they're not fed up with | batteries, bandages, work gloves, pry bar, miner's helmet |
+| One shift on either line | work trousers, pit boots |
+| One shift down Deep Shaft 7 | miner's pick (two blows for one at the seams and falls) |
+| One shift at Foundry 9 | foundry gauntlets (a steadier hand at skimming) |
+| Liked (15) | work jacket, first aid kits, 8% off |
+| Trusted (40) | foreman's coat, 15% off; after three shifts down the shaft, the tempered pick (three blows for one) |
+| Honoured (75) | warden's breastplate, 25% off |
+
+The lamps over the counter show how far up you are. Anyone who hasn't
+enrolled pays a quarter more, and below -14 he won't serve you. Stock comes up
+again when the curfew lifts. Locks, prices and discounts are the trader's
+"needs", "stranger", "discounts" and "bar", which any trader with a "faction"
+can have. `tools/dagbore/outlet_check.gd` checks it all and takes pictures.
+
 Outside stands Warden Harrow (`DagboreGuard`), a `SecurityOfficer` in Dagbore's
 own livery of `SecurityArmour`, with a `RiotShield` held up by `ShieldArm`. He
 attacks any `Thug` he can see within 11 m of his post, such as the ones

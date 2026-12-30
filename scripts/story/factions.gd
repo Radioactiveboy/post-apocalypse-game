@@ -138,7 +138,7 @@ const DEFS := {
 		"start": 0,
 		"turf": "The deep shafts and foundries of Sector 14, the hab blocks it built, and its reopened Employment Centre on the Heights' west concourse",
 		"about": "The industrial giant that digs the deep shafts, runs the foundries and built the Heights to house its workers. Where Krylaton is the prize, Dagbore is the machine that grinds it out of the ground. Its badge is a bronze bull's head on a cogged wheel; its motto, \"The fire of industry waits for no man.\"",
-		"sways": "Turn up, carry your labour card and hit your quota. Missed shifts, damaged company property and asking what happened to the last crew on Deep Shaft 7 all go on your record.",
+		"sways": "Turn up, carry your labour card and hit your quota: every shift you finish counts, and the better they think of you, the better the kit their company outlet will sell you. Missed shifts, damaged company property and asking what happened to the last crew on Deep Shaft 7 all go on your record.",
 		"views": {
 			"despised": {
 				"quote": "Hand flagged. Do not hire. Notify site watch on sight.",

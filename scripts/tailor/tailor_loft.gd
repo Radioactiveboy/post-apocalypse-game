@@ -139,7 +139,9 @@ func _build_bunks(batch: MeshBatch) -> void:
 		batch.bevel_box(linen, Vector3(0.52, 0.12, 0.32), Transform3D(Basis(Vector3.UP, 0.12 * (i % 3 - 1)), bed + Vector3(0.0, 0.19, -0.78)), 0.05, false)
 		var blanket := FurnitureKit.cloth(blankets[i])
 		if i == SLEEPER:
-			batch.bevel_box(blanket, Vector3(0.86, 0.4, 1.42), Transform3D(Basis(Vector3.UP, 0.03), bed + Vector3(0.0, 0.31, 0.27)), 0.13, false)
+			# Pulled up over them: a long low mound, tucked in at the feet.
+			var mound := Transform3D(Basis(Vector3.RIGHT, PI / 2.0).scaled(Vector3(1.0, 0.98, 1.0)), bed + Vector3(0.0, 0.17, -0.42))
+			batch.lathe(TailorKit.sashiko(), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.36, 0.0), Vector2(0.41, 0.05), Vector2(0.42, 0.35), Vector2(0.41, 0.7), Vector2(0.37, 1.05), Vector2(0.36, 1.25), Vector2(0.27, 1.38), Vector2(0.0, 1.42)]), mound, 24)
 		elif i % 2 == 0:
 			batch.bevel_box(blanket, Vector3(BUNK_DEPTH - 0.12, 0.09, 1.1), Transform3D(Basis(Vector3.UP, 0.05), bed + Vector3(0.0, 0.16, 0.35)), 0.04, false)
 		else:

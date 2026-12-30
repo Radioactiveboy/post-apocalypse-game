@@ -103,8 +103,10 @@ func _strike(player: Node) -> void:
 		_sound.play()
 		_dust.restart()
 		player.shake(0.5)
-		_layers[_struck].visible = false
-		_struck += 1
+		for i in PickWork.bite(player):
+			if _struck < STRIKES:
+				_layers[_struck].visible = false
+				_struck += 1
 		if _struck >= STRIKES:
 			_give_way())
 	_busy = false

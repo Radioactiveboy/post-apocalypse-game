@@ -288,6 +288,10 @@ func _play(main: Node) -> void:
 	DagboreLabour.enrol("haulage", "shaft")
 	DialogueState.set_flag("shaft_kit")
 	DialogueState.flags["shaft_cleared"] = 2
+	DagboreLabour.credit_shift(player, "foundry", DagboreLabour.SHIFT_STANDING)
+	player.inventory.add("dagbore_trousers", 1)
+	player.inventory.add("dagbore_pick", 1)
+	Traders.stock(DagboreLabour.OUTLET)["foundry_gauntlets"] = 1
 	main.get_node("HiveClock").advance(7.25)
 	(main.get_node("PodRaid") as PodRaid).phase = PodRaid.Phase.OVER
 	Traders.stock("pawnbroker")["shiv"] = 0

@@ -52,15 +52,15 @@ func lie(head: Vector3) -> void:
 	model.rotation = Vector3.ZERO
 	collision_layer = 0
 	for part in model.get_skeleton().get_children():
-		if part is FootPlanter:
-			# It'd have them stood on the boards.
-			(part as FootPlanter).active = false
-		elif part is CharacterFace:
-			(part as CharacterFace).mood = "asleep"
+		if part is FootPlanter or part is TwoBoneIK3D:
+			# They'd have their feet on the boards.
+			(part as SkeletonModifier3D).active = false
 
 
 func _physics_process(delta: float) -> void:
 	if _lying:
+		if model.face and model.face.mood == "":
+			model.face.mood = "asleep"
 		return
 	super._physics_process(delta)
 	if pose:
