@@ -676,7 +676,7 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 			return
 		guarded = _defence.is_raised  # Not if that broke it.
 	damage *= (1.0 - progression.bonus("toughness")) * stats.boost_scale("hurt")
-	damage *= Armour.let_through(equipment, attacker)
+	damage *= Armour.let_through(equipment, attacker, HitZones.struck)
 	stats.damage(damage)
 	if guarded and not stats.dead:
 		# Behind the guard you only give a little.

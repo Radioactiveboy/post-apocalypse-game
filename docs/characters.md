@@ -280,7 +280,8 @@ Wounds.strike(target, damage, attacker, direction, "burn")       # or say which 
 Wounds.strike(target, damage, attacker, direction, "", contact)  # and where it landed
 ```
 
-It calls `take_hit()` and leaves a mark only if health was lost, so a blocked
+It scales the damage by the part of the body hit (`HitZones`) and what's worn
+there (`Armour`), calls `take_hit()` and leaves a mark only if health was lost, so a blocked
 blow leaves none. A blow without a contact point finds one on the body from
 `assets/characters/wounds/body_points.res` (`tools/character/bake_body_points.gd`
 makes it from `player.glb`: bake it again if the body's shape changes).

@@ -93,8 +93,8 @@ shotgun. They're weapon-slot items like the rest, and rounds are ordinary items
 in the backpack.
 
 - `scripts/combat/guns.gd` (`Guns.DEFS`): damage, pellets, spread from the hip
-  and aimed, rate of fire, magazine, reload time and range. Head shots do 1.75
-  times as much.
+  and aimed, rate of fire, magazine, reload time and range. Where a round
+  goes in counts for a lot (`HitZones`, see the README).
 - `scripts/combat/gun.gd` (`Gun`, the player's `gun`): firing, reloading and
   what's left in each gun, which is saved. It hits anything with `take_hit()`,
   won't fire at an `Npc` that has none, and calls `heard_shot(at, shooter)` on
