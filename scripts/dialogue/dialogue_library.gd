@@ -173,7 +173,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"king": {
-			"text": "Dozer? People don't rob a man in his sleep if there's a bat outside. I pay the Kings, the Kings send Dozer, and everybody's boots are still there in the morning. Don't touch the bat.",
+			"text": "Dozer? People don't rob a man in his sleep if there's a bat outside. I pay the Kings, the Kings send Dozer for the nights and a couple of others for the rest, and everybody's boots are still there in the morning. Don't touch the bat.",
 			"choices_from": "menu",
 		},
 		"rented": {
@@ -730,6 +730,7 @@ const CONVERSATIONS := {
 				{"text": "Do you ever sleep?", "next": "sleep"},
 				{"text": "Do you get much trouble here?", "next": "trouble", "unless": "pod_raid_helped"},
 				{"text": "About those thugs the other night.", "next": "raid", "if": "pod_raid_helped"},
+				{"text": "When do you knock off?", "next": "shift"},
 				{"text": "I'll leave you to it.", "next": "bye"},
 			],
 		},
@@ -756,6 +757,10 @@ const CONVERSATIONS := {
 		},
 		"sleep": {
 			"text": "Fifteen beds in there and I've never been in one. Crake says I'd break the drawer. He's right.",
+			"choices_from": "menu",
+		},
+		"shift": {
+			"text": "{relief}'s down at {relief_at}. Then it's up the stair, boots off, and I'm a different man. I snore. That's the difference.",
 			"choices_from": "menu",
 		},
 		"trouble": {
@@ -870,8 +875,13 @@ const CONVERSATIONS := {
 				{"text": "What is this place?", "next": "place"},
 				{"text": "I'm looking for work.", "next": "work"},
 				{"text": "Nice armour.", "next": "armour"},
+				{"text": "When do you knock off?", "next": "shift"},
 				{"text": "Nothing. Going.", "next": "bye"},
 			],
+		},
+		"shift": {
+			"text": "{relief} takes the post at {relief_at}. Until then it is mine. After that it is still, in a sense, mine.",
+			"choices_from": "menu",
 		},
 		"who": {
 			"text": "Officer Vosk, Wesland Security, badge four-four-nine. That is all you need to know.",
@@ -968,8 +978,13 @@ const CONVERSATIONS := {
 				{"text": "What do I need to get in?", "next": "entry"},
 				{"text": "What are you guarding, exactly?", "next": "guarding"},
 				{"text": "The Kings don't mind you here?", "next": "kings"},
+				{"text": "When do you knock off?", "next": "shift"},
 				{"text": "Moving along.", "next": "bye"},
 			],
+		},
+		"shift": {
+			"text": "{relief} has it from {relief_at}, and gets shut in with the stock till morning. Volunteered. I don't ask.",
+			"choices_from": "menu",
 		},
 		"who": {
 			"text": "Warden Ito, Morami Security. I was inner city till last spring. I asked a question about a patient.",
@@ -1124,8 +1139,13 @@ const CONVERSATIONS := {
 				{"text": "I've been down Shaft 7.", "next": "shaft", "if": "shaft_told"},
 				{"text": "Does that shield get much use?", "next": "shield"},
 				{"text": "Who are you?", "next": "who"},
+				{"text": "When do you knock off?", "next": "shift"},
 				{"text": "Moving along.", "next": "bye"},
 			],
+		},
+		"shift": {
+			"text": "{relief}, {relief_at}. Counts things. Good warden. Bit clean.",
+			"choices_from": "menu",
 		},
 		"what": {
 			"text": "The door, the glass and the queue. People in the queue are company property once they've signed. Before that they're just in the way.",
@@ -1567,7 +1587,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, ResidentsLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	return {}

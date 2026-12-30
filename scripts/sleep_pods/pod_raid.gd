@@ -1,7 +1,7 @@
 class_name PodRaid
 extends Node
 ## Every night, some time after curfew, three or four thugs (PodRaider) try the
-## sleep pods, and Dozer (PodGuard) has to see them off. It waits for you to be
+## sleep pods, and whoever's on the door (PodGuard; Dozer, at that hour) has to see them off. It waits for you to be
 ## about on the ground floor; sleep through the hours it could happen in and it
 ## passes you by. Lend a hand and Dozer sees you right.
 ##
@@ -96,6 +96,7 @@ func start() -> void:
 		var raider := _raiders[i]
 		raider.process_mode = Node.PROCESS_MODE_INHERIT
 		raider.show()
+		raider.guard = _pods.guard
 		raider.reset_to_home()
 		raider.global_position = from + Vector3(1.3 * (i % 2), 0.0, 1.1 * i)
 		raider.add_to_group(GameMusic.ENEMY_GROUP)
@@ -125,15 +126,15 @@ func _pay_up() -> void:
 	guard.face_toward(_player)
 	CombatText.say(guard, THANKS_LINES.pick_random())
 	(_player.get("inventory") as Inventory).add("imperial_kin", REWARD)
-	_player.emit_signal("message", "Dozer hands you %d Kin" % REWARD)
+	_player.emit_signal("message", "%s hands you %d Kin" % [guard.display_name, REWARD])
 	DialogueState.set_flag("pod_raid_helped")
-	_player.get("karma").record("Stood with Dozer against the pod raiders", 4)
+	_player.get("karma").record("Stood with %s against the pod raiders" % guard.display_name, 4)
 	var relations: Relations = _player.get("relations")
 	relations.change("kronos_kings", 3)
 	relations.change("heights_dwellers", 3)
 
 
-## Dozer, if he's still with us.
+## Whoever's on the door, if he's still with us.
 func _guard() -> PodGuard:
 	return _pods.guard if is_instance_valid(_pods.guard) and _pods.guard.state != Thug.State.DOWN else null
 
