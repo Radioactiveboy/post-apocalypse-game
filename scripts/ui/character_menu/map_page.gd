@@ -180,6 +180,9 @@ class MapView:
 					title = "ARATA DENKI"
 				if RuneTech.takes_slot(side, slot):
 					title = "RUNETECH"
+				if SumiBa.takes_slot(side, slot):
+					open = true
+					title = "SUMI-BA TATTOOS"
 				if FukuBuns.takes_slot(side, slot):
 					title = "FUKU-MAN BUNS"
 				if UnclaimedOffice.takes_slot(side, slot):

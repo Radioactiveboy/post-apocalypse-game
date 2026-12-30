@@ -96,6 +96,11 @@ MODELS = [
 	"modified_thermos",
 	"wooden_bookshelf_worn",
 	"Megaphone_01",
+	# The tattoo room (SumiBa).
+	"chinese_cabinet",
+	"chinese_stool",
+	"wooden_lantern_01",
+	"ceramic_vase_01",
 	# Kasuga the tailor's (KasugaTailor).
 	"chinese_screen_panels",
 	"small_wooden_table_01",

@@ -88,6 +88,12 @@ const DEFS := {
 		"buy": ["dag_bento", "mystery_rice", "water", "kaff_can", "batteries"], "take": "bag",
 		"ask": ["Bento. Whichever's nearest warm.", "Are you still here?", "Just the cells. No, I haven't got a points card.", "What's in the mystery one? No, don't tell me."],
 	},
+	# At the Sumi-ba. Nobody's ever sure enough.
+	"see_flash": {
+		"task": "tattoo_counter", "place": "sumi_ba", "keeper": "sumire",
+		"ask": ["Still thinking about the carp.", "How long would the dragon take? Still?", "My cousin says it doesn't hurt.", "Do you do small ones?", "Is that one new?"],
+		"reply": ["Think slower.", "Look with your eyes.", "Come back when you've stopped asking.", "No small ones. No names.", "Your cousin cried."],
+	},
 	"buy_news": {
 		"task": "news_counter", "place": "news", "keeper": "fude",
 		"ask": ["Put today's on this. Is there a cat in it?", "Fill her up. What happened with the ferryman?", "Am I in it?", "It's gone dark again. I did hit it.", "Can you take the newsreel off? No? No."],

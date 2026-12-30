@@ -81,6 +81,8 @@ const TASKS := {
 	"dagmart_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.25},
 	"dagmart_flat": {"time": Vector2(10.0, 22.0), "holds": ["stir", "stir", ""], "mutter": 0.12},
 	"pay_respects": {"time": Vector2(12.0, 20.0), "mutter": 0.1},
+	"tattoo": {"time": Vector2(10.0, 20.0), "repeat": "interact", "every": Vector2(6.0, 11.0), "mutter": 0.08},
+	"tattoo_counter": {"time": Vector2(12.0, 20.0), "mutter": 0.25},
 	"pachinko_play": {"time": Vector2(28.0, 50.0), "repeat": "interact", "every": Vector2(3.0, 5.0), "mutter": 0.35},
 	"news": {"time": Vector2(8.0, 16.0), "holds": ["counter", "explain", ""], "mutter": 0.2},
 	"news_counter": {"time": Vector2(9.0, 14.0), "repeat": "interact", "every": Vector2(4.0, 6.0), "mutter": 0.3},

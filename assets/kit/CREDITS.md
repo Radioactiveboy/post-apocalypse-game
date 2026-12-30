@@ -87,6 +87,10 @@ Re-download with `python3 tools/fetch_kit_assets.py` from the repository root.
 - [modified_thermos](https://polyhaven.com/a/modified_thermos)
 - [wooden_bookshelf_worn](https://polyhaven.com/a/wooden_bookshelf_worn)
 - [Megaphone_01](https://polyhaven.com/a/Megaphone_01)
+- [chinese_cabinet](https://polyhaven.com/a/chinese_cabinet)
+- [chinese_stool](https://polyhaven.com/a/chinese_stool)
+- [wooden_lantern_01](https://polyhaven.com/a/wooden_lantern_01)
+- [ceramic_vase_01](https://polyhaven.com/a/ceramic_vase_01)
 
 ## Tailor's models (KasugaTailor)
 

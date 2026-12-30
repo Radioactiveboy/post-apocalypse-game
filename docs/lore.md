@@ -325,6 +325,13 @@ month: right now, the Kronos Kings.
   decent people. Crew 41 have a board of forty drawers, and **Harl Quill**,
   retired from the lifts, stands in front of it most days for his boy Tam, who
   set the wedges *(placeholder)*.
+- Next door to RuneTech is the **Sumi-ba**, the ink place. Sumire Onda tattoos by
+  hand, one to a customer. She did the crown for every Kronos King on the
+  floor for eleven years, until one of them held a boy of twelve down in front
+  of her and she put her needles away. They broke two of her fingers, on the
+  wrong hand *(placeholder)*. Her colours are ground from veyrite, ossium and
+  lachrym out of Deep Shaft 7, and whoever wears them is a little harder to
+  hurt, or hurts a little harder. She doesn't know why.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Water

@@ -23,6 +23,7 @@ var _dial: LevelDial
 var _xp_label: Label
 var _health_label: Label
 var _next_label: Label
+var _ink_label: Label
 var _points_chip: PanelContainer
 var _points_label: Label
 var _cards := {}  # skill id -> SkillCard
@@ -107,6 +108,7 @@ func _build_level_column() -> Control:
 	facts.add_theme_constant_override("separation", 8)
 	_health_label = _fact(facts, "MAX HEALTH", Color(0.95, 0.35, 0.3))
 	_next_label = _fact(facts, "NEXT LEVEL", UiStyle.ACCENT)
+	_ink_label = _fact(facts, "TATTOO", UiStyle.TEXT)
 	var box := PanelContainer.new()
 	var style := UiStyle.box(Color(0.03, 0.025, 0.02, 0.72), UiStyle.EDGE_DIM, 1, 3, 14.0)
 	box.add_theme_stylebox_override("panel", style)
@@ -225,6 +227,12 @@ func _refresh() -> void:
 	_next_label.text = "MAXED" if maxed else "+%d HEALTH  ·  +%d POINT" % [roundi(Progression.HEALTH_PER_LEVEL), Progression.POINTS_PER_LEVEL]
 	_points_chip.visible = points > 0
 	_points_label.text = "%d SKILL POINT%s TO SPEND" % [points, "" if points == 1 else "S"]
+	var ink := _progression.ink if _progression else ""
+	(_ink_label.get_parent() as Control).visible = ink != ""
+	if ink != "":
+		_ink_label.text = Tattoos.describe(ink).to_upper()
+		_ink_label.tooltip_text = Tattoos.title(ink)
+		_ink_label.add_theme_color_override("font_color", Tattoos.DEFS[ink]["color"])
 	for id: String in _cards:
 		var rank := _progression.rank(id) if _progression else 0
 		var can_raise := _progression.can_raise(id) if _progression else false
