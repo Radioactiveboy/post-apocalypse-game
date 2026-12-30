@@ -6,10 +6,11 @@ extends SceneTree
 ## godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/faceshapes/
 ##
 ## With "add" after the folder it leaves what's baked alone and only adds the
-## items in gymwear.glb and gear.glb (from extract_faces.py --wardrobe gymwear.json).
+## items in gymwear.glb, gear.glb and hair.glb (from extract_faces.py --wardrobe
+## gymwear.json or hair.json).
 
 const MODELS: Array[String] = ["res://assets/characters/player.glb", "res://assets/characters/wardrobe.glb"]
-const ADDED: Array[String] = ["res://assets/characters/gymwear.glb", "res://assets/characters/gear.glb"]
+const ADDED: Array[String] = ["res://assets/characters/gymwear.glb", "res://assets/characters/gear.glb", "res://assets/characters/hair.glb"]
 const WARDROBE_BODY := "survivor_npcbody"
 const OUT := "res://assets/characters/face_shapes.res"
 ## Deltas below this (metres) are dropped.
@@ -213,4 +214,4 @@ func _nearest(grid: Dictionary, points: PackedVector3Array, p: Vector3, reach :=
 
 
 func _from_wardrobe(node: Node) -> bool:
-	return node.owner.scene_file_path.get_file() in ["wardrobe.glb", "gymwear.glb", "gear.glb"] or str(node.owner.name) in ["wardrobe", "gymwear", "gear"]
+	return node.owner.scene_file_path.get_file() in ["wardrobe.glb", "gymwear.glb", "gear.glb", "hair.glb"] or str(node.owner.name) in ["wardrobe", "gymwear", "gear", "hair"]

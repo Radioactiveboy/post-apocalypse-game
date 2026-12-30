@@ -26,6 +26,10 @@ const FOLLOW := 14.0
 const PLANT_HEIGHT := 0.045
 const PLANT_SPEED := 0.9
 const PLANT_REACH := 0.16
+## Both of those grow by this much for each m/s they're going: a running foot
+## lands and leaves faster, and is on the ground too briefly to be held as strictly.
+const PLANT_SPEED_RUNNING := 0.6
+const PLANT_REACH_RUNNING := 0.02
 ## How quickly a foot that's let go of catches up with the animation (per second).
 const PLANT_RELEASE := 11.0
 ## While `stepping`, a foot that goes over the ground faster than this (m/s) is
@@ -63,6 +67,9 @@ var _ground: Array[float] = [NAN, NAN]
 var _offsets: Array[float] = [0.0, 0.0]
 var _drop := 0.0
 var _balls: Array[int] = []
+## Where they were, and how fast they're going (m/s, level).
+var _stood_at := Vector3.INF
+var _going := 0.0
 var _ball_rest: Array[float] = [0.0, 0.0]
 var _ball_was: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _planted: Array[bool] = [false, false]
@@ -162,6 +169,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		_offsets[i] = lerpf(_offsets[i], wanted, follow)
 	_drop = minf(minf(_offsets[0], _offsets[1]), 0.0)
 
+	if delta > 0.0:
+		var flat := Vector3(1.0, 0.0, 1.0)
+		var gone := ((character.global_position - _stood_at) * flat).length() / delta if _stood_at != Vector3.INF else 0.0
+		_going = lerpf(_going, gone if gone < 20.0 else 0.0, 1.0 - exp(-FOLLOW * delta))
+		_stood_at = character.global_position
 	if _balls.size() == 2:
 		for i in 2:
 			_hold(i, to_world * skeleton.get_bone_global_pose(_balls[i]).origin, floor_y, delta)
@@ -194,14 +206,16 @@ func _hold(i: int, ball: Vector3, floor_y: float, delta: float) -> void:
 	var flat := Vector3(1.0, 0.0, 1.0)
 	var speed := ((ball - was) * flat).length() / delta
 	var size := character.global_basis.get_scale().y
+	var plant_speed := PLANT_SPEED + maxf(_going - 1.5, 0.0) * PLANT_SPEED_RUNNING
+	var reach := (PLANT_REACH + maxf(_going - 1.5, 0.0) * PLANT_REACH_RUNNING) * size
 	var low := ball.y - floor_y < (_ball_rest[i] + PLANT_HEIGHT) * size
 	var lift := clampf((speed - LIFT_FROM) * LIFT, 0.0, LIFT_MOST) * size if stepping and low and not _planted[i] and speed < 20.0 else 0.0
 	_lifts[i] = lerpf(_lifts[i], lift, 1.0 - exp(-LIFT_FOLLOW * delta))
 	if weight < 0.99 or speed > 20.0:  # In the air, or put somewhere else.
 		_planted[i] = false
 	elif _planted[i]:
-		_planted[i] = low and ((_spots[i] - ball) * flat).length() < PLANT_REACH * size and speed < PLANT_SPEED * 2.0
-	elif low and speed < PLANT_SPEED:
+		_planted[i] = low and ((_spots[i] - ball) * flat).length() < reach and speed < plant_speed * 2.0
+	elif low and speed < plant_speed:
 		_planted[i] = true
 		# From where it's seen now, so it doesn't jump.
 		_spots[i] = ball + _slips[i]

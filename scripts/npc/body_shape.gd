@@ -73,6 +73,7 @@ static func set_frame(skeleton: Skeleton3D, shapes: Dictionary) -> void:
 		var arm := skeleton.find_bone("upperarm_" + side)
 		if arm != -1:
 			skeleton.set_bone_pose_position(arm, skeleton.get_bone_rest(arm).origin * (1.0 + wider))
+	FoldRoom.give(skeleton, shapes.get("body-bruiser", 0.0) + shapes.get("body-heavy", 0.0) * 0.4)
 
 
 ## `kind` is what he'd be if he's big or thin enough to be anything.

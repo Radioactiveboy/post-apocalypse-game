@@ -13,6 +13,8 @@ const WARDROBE_PATH := "res://assets/characters/wardrobe.glb"
 const GYMWEAR_PATH := "res://assets/characters/gymwear.glb"
 ## Belts, helmets, plates and the like, for NpcGear (tools/character/gear.py).
 const GEAR_PATH := "res://assets/characters/gear.glb"
+## Hairstyles, instead of the player's own (tools/character/hair.json).
+const HAIR_PATH := "res://assets/characters/hair.glb"
 const BODY := "npcbody"
 const PREFIX := "survivor_"
 ## Wardrobe items by slot. "full" covers top and legs.
@@ -26,12 +28,27 @@ const ITEMS := {
 	"face": ["joepal_medical_mouth_protection"],
 	"beard": ["wdg_scruffy_beard", "rehmanpolanski_beard_viking", "rehmanpolanski_moustache_viking"],
 	"chin": ["goatee"],
+	"hair": ["ponytail01", "o4saken_long01", "sonntag78_junglebook_hair", "short04", "afro01"],
 	"hands": ["toigo_gloves_short", "learning_mma_fighting_gloves"],
 }
 ## Items cut down from another one: [the item, the part of it that's kept, in
 ## the rest pose].
 const TRIMMED := {
 	"goatee": ["rehmanpolanski_beard_viking", AABB(Vector3(-0.022, 1.602, 0.1), Vector3(0.044, 0.1, 0.1))],
+}
+## Beards made of a longer one: [it, the height it hangs free from
+## (rest pose, m), how much of what hangs below that is left].
+## The scruffy beard that came with the wardrobe looked like black petals.
+const CROPPED := {
+	"wdg_scruffy_beard": ["rehmanpolanski_beard_viking", 1.625, 0.4],
+}
+## Tops altered at the bottom, over the height given, so they meet any trousers
+## in any pose: "lift" is how much further out they hang (over a waistband,
+## not in it) and "drop" how much longer they are (tucked in, with no skin
+## showing above low trousers). Metres.
+const ALTERED := {
+	"toigo_fisherman_sweater": {"from": 1.2, "to": 1.08, "lift": 0.014, "drop": 0.0},
+	"toigo_basic_tucked_t-shirt": {"from": 1.22, "to": 1.13, "lift": 0.009, "drop": 0.115},
 }
 ## The neck, in the rest pose: its middle, how far round that it goes and how
 ## far down. Skin that a collar covers here stays on, drawn in by NECK_TUCK so it
@@ -40,8 +57,12 @@ const NECK := Vector2(0.0, 0.035)
 const NECK_REACH := 0.11
 const NECK_FOOT := 1.5
 const NECK_TUCK := 0.007
+## What hangs clear of the legs, and between what heights (rest pose, metres)
+## nothing of them shows: the skin there goes, so none of it comes through when
+## they run.
+const HIDES_LEGS := {"donitz_monk_robe": Vector2(0.24, 1.0)}
 ## Look key (NpcLook) that tints each slot.
-const SLOT_TINT := {"top": "top", "full": "top", "legs": "legs", "feet": "boots", "hands": "wraps", "head": "hat", "neck": "top", "face": "mask", "beard": "hair", "chin": "hair"}
+const SLOT_TINT := {"top": "top", "full": "top", "legs": "legs", "feet": "boots", "hands": "wraps", "head": "hat", "neck": "top", "face": "mask", "beard": "hair", "chin": "hair", "hair": "hair"}
 ## player.glb meshes the wardrobe body and clothes replace.
 const REPLACED: Array[String] = ["survivor_body", "sweater", "pants", "boots", "gloves"]
 
@@ -83,6 +104,13 @@ static func dress(model: CharacterModel, outfit: Array) -> void:
 				if slot_of(item) in ["top", "full"]:
 					collared[v] = true
 	var body := _add(skeleton, BODY)
+	for item: String in HIDES_LEGS:
+		if item in outfit:
+			var between: Vector2 = HIDES_LEGS[item]
+			var skin: PackedVector3Array = (body.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for v in skin.size():
+				if skin[v].y > between.x and skin[v].y < between.y and absf(skin[v].x) < 0.4:
+					hidden[v] = true
 	body.set_meta("look_key", "skin")
 	if not hidden.is_empty():
 		body.mesh = _cut(body.mesh as ArrayMesh, hidden, collared)
@@ -94,6 +122,11 @@ static func covers_head(outfit: Array) -> bool:
 		if slot_of(item) == "head":
 			return true
 	return false
+
+
+## True if it has a hairstyle of its own, in place of the player's.
+static func has_hair(outfit: Array) -> bool:
+	return outfit.any(func(item: String) -> bool: return slot_of(item) == "hair")
 
 
 ## A wardrobe item's mesh, or null.
@@ -112,7 +145,7 @@ static func _load() -> bool:
 	if scene == null:
 		push_warning("NpcOutfit: no wardrobe at " + WARDROBE_PATH)
 		return false
-	for path: String in [WARDROBE_PATH, GYMWEAR_PATH, GEAR_PATH]:
+	for path: String in [WARDROBE_PATH, GYMWEAR_PATH, GEAR_PATH, HAIR_PATH]:
 		scene = load(path) as PackedScene
 		if scene == null:
 			push_warning("NpcOutfit: nothing at " + path)
@@ -123,12 +156,55 @@ static func _load() -> bool:
 			var item := str(mi.name).trim_prefix(PREFIX)
 			_meshes[item] = mi.mesh
 			_skins[item] = mi.skin
+			if path == HAIR_PATH:
+				CharacterLook.apply_to(mi.mesh)
 		root.free()
+	for item: String in ALTERED:
+		_meshes[item] = _altered(_meshes[item] as ArrayMesh, ALTERED[item])
 	for item: String in TRIMMED:
 		var whole: String = TRIMMED[item][0]
 		_meshes[item] = _trim(_meshes[whole] as ArrayMesh, TRIMMED[item][1])
 		_skins[item] = _skins[whole]
+	for item: String in CROPPED:
+		var long: String = CROPPED[item][0]
+		_meshes[item] = _crop(_meshes[long] as ArrayMesh, CROPPED[item][1], CROPPED[item][2])
+		_skins[item] = _skins[long]
 	return true
+
+
+## A beard cut to `left` of its length below `from`.
+static func _crop(source: ArrayMesh, from: float, left: float) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for s in source.get_surface_count():
+		var arrays := source.surface_get_arrays(s)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v in vertices.size():
+			if vertices[v].y < from:
+				vertices[v].y = from - (from - vertices[v].y) * left
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], lods_of(source, s), source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		mesh.surface_set_material(s, source.surface_get_material(s))
+		mesh.surface_set_name(s, source.surface_get_name(s))
+	return mesh
+
+
+## `source` let out or down as ALTERED says.
+static func _altered(source: ArrayMesh, how: Dictionary) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for s in source.get_surface_count():
+		var arrays := source.surface_get_arrays(s)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v in vertices.size():
+			var at := vertices[v]
+			if at.y < how["from"] and absf(at.x) < 0.3:
+				var much := smoothstep(0.0, 1.0, inverse_lerp(how["from"], how["to"], at.y))
+				var out := Vector3(at.x, 0.0, at.z - NECK.y).normalized()
+				vertices[v] = at + out * float(how["lift"]) * much + Vector3.DOWN * float(how["drop"]) * much
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		mesh.add_surface_from_arrays(source.surface_get_primitive_type(s), arrays, [], lods_of(source, s), source.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		mesh.surface_set_material(s, source.surface_get_material(s))
+		mesh.surface_set_name(s, source.surface_get_name(s))
+	return mesh
 
 
 ## Only the triangles whose middles are in `kept`. The vertices all stay, so
@@ -162,10 +238,14 @@ static func _add(skeleton: Skeleton3D, item: String) -> MeshInstance3D:
 	mi.name = PREFIX + item
 	if TRIMMED.has(item):
 		mi.set_meta("shaped_as", PREFIX + str(TRIMMED[item][0]))
+	elif CROPPED.has(item):
+		mi.set_meta("shaped_as", PREFIX + str(CROPPED[item][0]))
 	mi.mesh = _meshes[item]
 	mi.skin = _skins[item]
 	skeleton.add_child(mi)
 	mi.skeleton = mi.get_path_to(skeleton)
+	if not CROPPED.has(item):
+		LooseCloth.apply(skeleton, mi)
 	return mi
 
 
