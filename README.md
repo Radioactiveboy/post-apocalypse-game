@@ -277,6 +277,7 @@ Floor 15. It comes up a few seconds into the game and points at the hab
 lifts in the north lobby. Trying any of the three (`LiftCallPanel`) finds
 them dead and sends you to the east stair; reaching the first floor moves it
 on to "Keep climbing to Floor 15", where it waits for the floors above.
+Lift 2 can be mended: see [The lift works](#the-lift-works).
 
 ## The Dagbore Employment Centre
 
@@ -490,6 +491,35 @@ switch, a steel mat and Dozer next door.
 
     godot --headless --path . --script res://tools/electrics/check.gd      # or with shots=, see the script
 
+## The Sumi-ba
+
+墨場 ("ink place"), Sumire Onda's tattoo room on the west side between RuneTech
+and the corner (`scripts/tattoo/sumi_ba.gd`, `SumiBa`). She puts one tattoo on
+you, by hand, for good. It covers your back and both arms, and gives a small
+lasting benefit (`Tattoos`). The colour is ground from the strange metals out
+of [Deep Shaft 7](#a-shift-down-deep-shaft-7):
+
+| Design | Costs | Gives |
+| --- | --- | --- |
+| Rising dragon | 4 veyrite, 40 Kin | +8% punch damage |
+| Carp upstream | 3 lachrym, 40 Kin | +16% stamina recovery |
+| Old tortoise | 3 ossium, 40 Kin | -5% damage taken |
+| The Kings' crown | 2 of each, 60 Kin | +15 max health, and standing: Kronos Kings +10, dwellers -6. Only for a Rep of the Kings |
+
+It takes five hours on the mat (`TattooSession`), so she won't start after a
+quarter to five. From then on it shows on your skin wherever your clothes
+don't cover it (`TattooInk`), on the equipment page, and in the mirror by her
+mats, which shows you the whole back whenever you like. `Progression.ink` holds
+which one you have and adds its benefit to the skills; it's saved with them.
+
+The tattoos and the flash on the walls are made by `tools/tattoo/ink.py` from
+Japanese paintings and prints in the Smithsonian's open collections (see
+`assets/tattoo/CREDITS.md`). The room has its own cut of the two Japanese
+fonts: after writing new Japanese in `scripts/tattoo/`, run
+`tools/tattoo/fonts.py`.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/tattoo/check.gd      # or with only= or shots=, see the script
+
 ## RuneTech
 
 "Adequate protection. Affordable price." A middling corporation's gun shop on
@@ -629,6 +659,34 @@ Its sounds are rendered by `tools/audio/water_sounds.py`, and its signs, graffit
 and mould are painted by `tools/water/grime.py`, stroke by stroke rather than in
 a font.
 
+## The Residents' Association
+
+町内会, the block's permit office, on the side with the gate hall
+(`scripts/residents/residents.gd`, `Residents`). Kiku Hanada runs it from
+window 1 until curfew, and the Kings ignore all of it. What she and her one
+regular say is in `residents_lines.gd`.
+
+- **Odd jobs** (`ResidentsErrands`): go on the register, then take a slip off
+  the board. There are six kinds (notices, meters, rubbish, post, a fuse, and
+  fetching something for the office), five slips up at a time, and fresh ones
+  every day. A slip on the HUD counts what's left, a green marker shows the
+  nearest place, and Hanada pays a little Kin and Dweller standing. One at a
+  time. The notices you put up are gone by morning.
+- **Permits** (`ResidentsPermits`) are pages in one permit book. A trader's
+  permit gets you a fifth more for what you sell in the ground floor's shops. A
+  curfew pass does nothing. A toll exemption gives you something to say to the
+  Kings on the stair. The lift plant permit is for the lift quest: set
+  `lift_permit_wanted` and she'll offer it, and `permit_lift_works` says it's
+  been granted, with a key.
+- There's a complaints book, a ticket machine, a pot of tea on the mats once a
+  day, and a board of missing persons outside.
+
+    godot --headless --path . --script res://tools/residents/check.gd      # or with only= or shots=, see the script
+
+Its signs, notices and slips are painted by `tools/residents/make_papers.py`,
+which also cuts its two fonts down to the characters in use: run it again after
+writing any new Japanese there.
+
 ## Fuku-Man
 
 福まん, a steamed bun shop under a torn awning next to Arata Denki, where
@@ -654,6 +712,106 @@ Tetsu's been killed the kitchen door is boarded up for good, and if Fukuda
 knows you did it he never serves you again.
 
     godot --headless --path . --script res://tools/food/check.gd      # or with shots=, see the script
+
+## Unclaimed Effects
+
+無縁品, Dagbore's office for what dead hands had on them, next to Fuku-Man
+(`scripts/unclaimed/unclaimed_office.gd`, `UnclaimedOffice`). Nobody minds it
+and it never shuts, so it's open after curfew. Six dispensers
+(`UnclaimedDispenser`), one to a site, sell sealed tins at one Kin each. A tin
+holds one of six things that belonged to somebody who died there, or only
+something Dagbore issued.
+
+- What you find goes on the memorial rack at the back (`UnclaimedRack`), not in
+  your backpack. Look at the rack to go through it all (`UnclaimedBook`).
+- Nothing turns up twice, and the hidden things tend to turn up last. Finding
+  all of somebody's things closes their file: you learn what happened, a candle
+  is lit on their shelf and Dagbore pays 10 Kin. All six pay another 50.
+- The hopper by the rack takes five pieces of issue for something of somebody's.
+
+The dead, their things and the odds are in `unclaimed_files.gd`, the models are
+built in code in `unclaimed_things.gd`, and what you've found is in
+`UnclaimedLedger`. `tools/unclaimed/portraits.gd` photographs the dead from the
+game's own character models, `tools/unclaimed/print.py` ages them and prints the
+papers, photographs and lettering, `tools/unclaimed/thumbs.gd` photographs the
+things for the menus and `tools/audio/unclaimed_sounds.py` renders the sounds.
+Its lettering is Yuji Boku and Saira Stencil One (SIL Open Font License) and
+Special Elite (Apache License); see `assets/fonts/OFL-YujiBoku.txt`, `OFL-SairaStencilOne.txt` and
+`LICENSE-SpecialElite.txt`.
+
+    godot --headless --path . --script res://tools/unclaimed/check.gd      # or with shots=, see the script
+
+## Men-ya
+
+面屋, the mask maker's on the east side, where FILTER MASKS was
+(`scripts/masks/men_ya.gd`, `MenYa`): a dark, narrow shop with a wall of masks
+looking at the door. Isamu Kure sells four and gives one away (`Traders`,
+"masks"). He can't tell faces apart, so he's always meeting you for the first
+time, unless you're wearing a mask. His lines are in `mask_lines.gd`. He shuts
+at curfew.
+
+They go in the Face slot:
+
+| Mask | Hides you | Filter | Also |
+| --- | --- | --- | --- |
+| Blank | yes | none | the cheapest |
+| Fox | yes | 60% | |
+| Old man | yes | 100% | |
+| Demon | yes | 40% | steel: decent armour for the face and jaw |
+| Fool | yes | 80% | not for sale |
+
+- **Hiding** (`Disguise`): rob Arata, Fukuda, Shimizu or RuneTech in a mask and
+  they don't know it was you, so you aren't barred and nobody thinks less of
+  you. It's still on your karma. They remember the mask: talk to them in the
+  same one and they know. If they'd barred you before, a mask doesn't help. A
+  shop's "he knows it was you" function should ask `Disguise.fooled()` first.
+- **Filters** (`BadAir`): in the sewers, Shaft 7 and Foundry 9 a filter makes
+  work cost up to 25% less stamina, and it comes back up to 60% faster. Without
+  one nothing's worse than it was.
+- **The wall** (`MaskWall`): each time you leave and come back, one mask is
+  upside down, looking aside, weeping, repainted or gone. Look closely at the
+  right one on three visits and Kure has something for you.
+
+The masks are carved and painted by `tools/masks/sculpt.py`, their icons by
+`tools/masks/icons.gd`, and the shop's sign fonts are cut by
+`tools/masks/fonts.py`.
+
+    godot --headless --path . --script res://tools/masks/check.gd      # or with shots=, see the script
+
+## Dag-Mart
+
+ダグマート, Dagbore's convenience store, at the end of the south concourse
+(`scripts/dagmart/dag_mart.gd`, `DagMart`). It's the one brightly lit shop on
+the floor, and it never shuts: a safe, bright place to be on your first curfew.
+Minato sells bento, tins, water, cells and bandages at poor prices, and pays
+next to nothing for food and drink (`Traders`, "dagmart"). Townsfolk shop there
+too. What's been sold is topped up when curfew lifts.
+
+- Bright, but filthy: Dagbore pays for the lights and not for a cleaner
+  (`DagMartGrime`).
+- The doors slide open with a chime for anyone (`DagMartDoors`).
+- Overtime, the yellow can, brings your stamina back faster for two minutes and
+  slower for one after that. The mystery rice ball sometimes disagrees with you.
+- Ask Minato about his shifts and you can bring him a bun from Fuku-Man.
+- Ask for the till and he'll hand it over. It comes out of his wages, and he
+  still has to serve you. You can pay it back. What he says is in
+  `dagmart_lines.gd`.
+- Through curfew the windows are shuttered, but the door still opens.
+- Two of the Dagbore Militia's lowest walk round it at night: along the front,
+  down the alley, up the service corridor to the staff door and back
+  (`MilitiaPatrol`, `MilitiaMan`). They leave you alone unless you start on one,
+  take the till, or force the staff door where they can see it. There's a new
+  pair the next night if anything happens to them.
+- The staff door's on the service corridor (`DagMartBackDoor`): pick it, or feed
+  Minato and he'll leave it off the latch. Behind it a ladder (`DagMartLadder`)
+  goes up to the flat over the shop (`DagMartFlat`), with four bunks, a locker
+  to pick and Minato's relief, Minato. The flat's only drawn and lit while
+  you're up there, and the shop's lamps are off meanwhile.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/dagmart/check.gd      # or with shots=, see the script
+
+The packets, signs and posters are painted by `tools/dagmart/art.py`, and the
+chime, the tune and the fridges are rendered by `tools/audio/dagmart_sounds.py`.
 
 ## The Hall of Names
 
@@ -768,6 +926,31 @@ What lasts is all `DialogueState` flags, listed at the top of `drug_den.gd`.
 What they say is in `den_lines.gd`.
 
     godot --headless --path . --script res://tools/den/check.gd      # or with shots=, see the script
+
+## Ration Depot 7
+
+第七配給所, the east side's old ration depot, beside the stairs
+(`scripts/depot/ration_depot.gd`, `RationDepot`). It's been shut for so long
+that people have moved in: beds in the racking behind patched blankets, washing
+on the lines and a cooking fire where the queue stood. By day you can:
+
+- Talk to Fumi, who keeps the pot, old Toku, who's still waiting for number
+  0418, Dorrin, who used to fill the racks, and Mame, who draws on things
+  (`depot_lines.gd`). Names and lines are placeholders.
+- Put some food in the pot and have a bowl out of it, each once a day. A bowl
+  costs nothing; giving is a small good deed.
+- Go round behind the hatches, where one ration case got missed.
+
+The shutter comes down at curfew with them behind it. Townsfolk drop in with
+something for the pot (`feed_pot` in `NpcErrands`). It's meant for a later
+questline, so nobody knows why it shut and the goods shutter at the back stays
+chained.
+
+What lasts is `DialogueState` flags, listed at the top of `ration_depot.gd`.
+The signs, posters, chalk and blankets are painted by `tools/depot/paint.py`
+into `assets/depot/`, lettering included.
+
+    godot --headless --path . --script res://tools/depot/check.gd      # or with shots=, see the script
 
 ## Crake's Sleep Pods
 
@@ -906,6 +1089,45 @@ through on foot:
 python3 tools/underhive/textures.py
 python3 tools/audio/sewer_sounds.py
 godot --headless --fixed-fps 60 --path . --script res://tools/underhive/check.gd
+```
+
+## The lift works
+
+The hab lifts are run from the double unit past the alley from their lobby
+(`LiftWorksFront`), a loading door into **the lift works** (`LiftWorks`,
+`scripts/lifts/`): a control room, a machine hall a floor down with three
+winding machines and a shrine, a substation and a rope store. The quest is
+"Going up" (`LiftQuest`). Dunmore starts it, or you do by walking in.
+
+1. Talk to **Yone Kuramoto**, the last attendant (`LiftLines`).
+2. Get through the machine hall gate, with a permit (the flag
+   `permit_lift_works`) or by picking a level 2 lock.
+3. Put two fuse packs in the board, then switch a feeder over. It has to be
+   somebody's: the Kings' gym, Dagbore's sign or the heating. Each costs you
+   standing with whoever loses it, and the lights come on. Two Sub-Rats live in
+   the substation and one in the rope store.
+4. Mend Lift 2's relays: two copper coils, a circuit board and a circuit to
+   turn into line (`RelayBoard`, laid out so there's always an answer).
+5. Fit a bronze wheel. Berta Kolvane at Foundry 9 casts one for four scrap and
+   fifteen Kin, or you can lever the one out of Lift 1.
+6. Sling the new rope on the crane and haul it on.
+7. Test it from the desk (`LevellingGame`): stop level at each floor.
+
+After that Lift 2 is **quick travel**. Its panel (`FloorPanel`) has a button for
+each of the forty-eight floors, and the ones in `LiftService.STOPS` light up:
+the ground floor, Floor 1, and Floor 2 once the Kings' toll's been paid. To add
+a floor, give it a line in `STOPS`, a height in `LiftFront.frame()` and a
+`LiftFront` to step out of, and if it's an area of its own, a case in
+`LiftService._set_off()`. The ride is filmed by `LiftRide` in a `RideScreen`.
+
+What's been done is in the `lift_` flags and `LiftWorks.state`, and is saved.
+The fonts and sounds are made by scripts, and a third plays the whole thing
+through on foot:
+
+```sh
+python3 tools/ui/lift_fonts.py DelaGothicOne-Regular.ttf YujiBoku-Regular.ttf
+python3 tools/audio/lift_sounds.py
+godot --headless --fixed-fps 60 --path . --script res://tools/lifts/check.gd
 ```
 
 ## Character menu
@@ -1270,6 +1492,7 @@ player uses it.
 - `scripts/` GDScript (`character/` models, `npc/` townsfolk, `dialogue/` conversations, `survival/` stats and items, `ui/` HUD, `kit/` props kit)
 - `assets/characters/` character models (`.glb`)
 - `assets/kit/` CC0 textures, models and decals for the grime props kit (see [docs/props-kit.md](docs/props-kit.md))
+- `assets/tattoo/` the tattoos, flash and folding screen of the Sumi-ba, from CC0 Smithsonian pictures
 - `docs/` design notes
 - `export_presets.cfg` Web (single-threaded, no special headers needed), Windows, Linux
 - `.github/workflows/build.yml` CI build and itch.io upload

@@ -182,7 +182,7 @@ month: right now, the Kronos Kings.
   heavy that night and passed inspection. A hand who's dead leaves his debts to
   his next of kin, and a hand who's only late doesn't.
 - The **hab lift lobby** on the north side leads up into the tower; the lifts
-  are down for now. The survivor's family lives up on **Floor 15**, and the
+  are down for now (see the lift works, below). The survivor's family lives up on **Floor 15**, and the
   first quest, *Get home*, starts with them back from a shift at the Dagbore
   foundry, finding the lifts dead and having to climb.
 - Most shop units are shuttered and locked. A few can be opened; they have
@@ -214,6 +214,14 @@ month: right now, the Kronos Kings.
   away, puts gold edges on everything and leaves you thirsty. **Tetch** minds
   the doors, **Halo** lies on the sofa talking to the wall, and **Oren**, who
   used to sweep up for Arata, is on the cot having taken three to be sure.
+- **Ration Depot 7** (第七配給所) stands beside the stairs on the east
+  concourse: three hatches for books, rations and queries, and racking to the
+  roof. A notice says it's closed until further notice and that queueing
+  outside is prohibited; nobody living in it has been told more than that.
+  **Fumi** keeps a pot going on one rule, that everybody puts something in.
+  **Toku** holds ticket 0418 and the board says 0417. **Dorrin** hauled crates
+  here till there was nothing to put on the truck, and **Mame**, who's seven or
+  so, is in charge of the chalk *(all placeholders)*.
 - **The Baseline Boozer** is the ground-floor bar, at the end of the south
   concourse: an izakaya of rusted steel, charred planks and red paper lanterns,
   with House Takahashi's portrait by the door because the licence says so. It's
@@ -237,12 +245,43 @@ month: right now, the Kronos Kings.
   His nephew Tetsu washes the pots. He wrestled up on nine as the Dumpling,
   until he hurt somebody, and he sleeps in the kitchen because he doesn't fit
   in his uncle's flat *(placeholder)*.
+- Next to that is Dagbore's **Unclaimed Effects** (無縁品). When a hand dies and
+  no kin come forward in ninety days, whatever was in their pockets is tinned
+  and sold at one Kin a tin, unsorted, against what they owed. Their clothes
+  are still up on the hoists. The block built the rack at the back out of
+  pallets, for the ones with nobody to remember them (無縁仏) *(placeholder)*.
+- Six of the dead are on file there *(placeholder)*: Edda Krail, one of the
+  four Crew 38 lost, who'd found air in an old drive and meant to tell Dov
+  Brannick; Tomas Vey of Foundry 9; Bartho Renn, who drove the cargo spine;
+  Kiyo Nishida, a slag picker; Lorne Stack of Site Watch, who wrote things
+  down; and Anselm Dray, who kept this block's lifts running until he went
+  down the shaft. None of them are off Crew 41, whose things were never found.
 - Between the pawnbroker and the Boozer is **Nigori Mizu** ("cloudy water"),
   in what used to be Water Credits, an exchange that sold paper promising you
   water. Genzo Shimizu sells the water: recycled out of gutters, baths and
   machines through three settling tanks, or siphoned off Morami's Dispensary
   Main 2 by way of a stopcock in his back room. An eel called Unagi does the
   second tank *(placeholder)*.
+- Past the alley from the lift lobby is the **lift works** (昇降機), where the
+  block's three lifts are run from: a control room with a lamp for each of the
+  forty-eight floors, and a machine hall behind it with a **shrine to the
+  lifts** between the winding machines. Dagbore gave the lifts' feeder to the
+  floors that pay, and the rest went for scrap a piece at a time. **Yone
+  Kuramoto** has been the attendant on Lift 2 for forty-one years. They let the
+  attendants go by letter, sent up to the top floor by lift, so Yone hasn't had
+  it and is still on shift *(placeholder)*. Lift 1 is seized. Lift 3 went down
+  one night with nobody in it and was never heard to land *(placeholder)*.
+  Mended, Lift 2 goes to the ground floor, 1 and 2. The attendant calls every
+  floor, including the ones it can't stop at.
+- At the end of the south side is a **Dag-Mart**, "Everything. Always.",
+  Dagbore's convenience store. By law nothing on its shelves is food. The
+  clerk, Minato, is on his ninth shift in a row; his relief is also called
+  Minato, and has the same phone number *(placeholder)*. It doesn't shut for
+  curfew, and the men who come out at night don't like the light. Upstairs, up a
+  ladder from the staff door, is where the Minatos live: four bunks between
+  three of them. At night the windows are shuttered and two conscripts of the
+  **Dagbore Militia**, Private Osk and Lance-Private Bray, walk round the
+  place with scaffold poles, for the sake of the shutters *(placeholder)*.
 - On the Boozer's other side, in the burnt-out Augmetic Repairs unit, is
   **Tengoku** ("heaven"), a pachinko parlour that never shuts. Its machines are
   out of the welfare halls Dagbore once ran for its hands, so that a man who'd
@@ -276,6 +315,13 @@ month: right now, the Kronos Kings.
   Its goods are named after runes because a focus group felt safer. Magnus
   Thole is the Branch Associate, and has been at three others that didn't have
   glass *(placeholder)*.
+- On the east side, between the old ration depot and the augmetics shop, is
+  **Men-ya** ("mask shop"). Isamu Kure carves foxes, demons and old men, with
+  filters behind the teeth, for people who work in bad air and people who'd
+  rather not be known. He can't remember a face, and never could, so he made
+  some that stay put *(placeholder)*. There are fifty-five on his back wall.
+  Whenever somebody leaves and comes back, one of them has changed. He says he
+  doesn't do it *(placeholder)*.
 - Next to the Employment Centre is the **Hall of Names** (慰霊堂), a shrine to
   the block's dead, round a shard of the Tree that was there first. It was a
   grill. Families rent a lit drawer for whoever they've lost, with their ashes,
@@ -287,10 +333,27 @@ month: right now, the Kronos Kings.
   decent people. Crew 41 have a board of forty drawers, and **Harl Quill**,
   retired from the lifts, stands in front of it most days for his boy Tam, who
   set the wedges *(placeholder)*.
+- Next door to RuneTech is the **Sumi-ba**, the ink place. Sumire Onda tattoos by
+  hand, one to a customer. She did the crown for every Kronos King on the
+  floor for eleven years, until one of them held a boy of twelve down in front
+  of her and she put her needles away. They broke two of her fingers, on the
+  wrong hand *(placeholder)*. Her colours are ground from veyrite, ossium and
+  lachrym out of Deep Shaft 7, and whoever wears them is a little harder to
+  hurt, or hurts a little harder. She doesn't know why.
 - Behind the sleep pods on the north side is a cable bay, where
   **Sub-Rats** have come up through a drain: dog-sized, blue-grey, bristled
   things that live under the sumps and don't belong this far up. Water
   moved them: see [the Underhive](#the-underhive).
+- By the gate hall is the **Residents' Association** (町内会) and its permit
+  office. It has run the residential side of the block since the block was
+  called Happy Heights, and nobody does what it says. **Kiku Hanada**, 81
+  *(placeholder)*, chairs it from behind a counter and a kettle: she issues
+  permits, takes complaints, pays a little Kin for odd jobs, and puts her
+  notices up again each time the Kronos Kings take them down. Some of her own
+  forms come back with their crown stamped on them. Her son went up to Floor 6
+  thirty years ago; his slip is still on the missing-persons board
+  *(placeholder)*. **Osbert Tull** has been next in the queue since spring
+  *(placeholder)*.
 - Not every unit on the concourse is just shuttered. Some are boarded up,
   one or two are burnt out, Dagbore has caged and repossessed others, and a
   few have someone selling scraps off a table under a torn awning.

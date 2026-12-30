@@ -76,6 +76,11 @@ var level := 1
 var xp := 0
 ## Skill points not yet spent.
 var points := 0
+## The design tattooed on them for good (Tattoos.DEFS), or "" for bare skin.
+var ink := "":
+	set(value):
+		ink = value
+		changed.emit()
 var _ranks := {}  # skill id -> int
 
 
@@ -88,18 +93,18 @@ func is_max_level() -> bool:
 	return level >= MAX_LEVEL
 
 
-## Max health bonus from levels so far.
+## Max health bonus from levels so far, and the tattoo.
 func bonus_health() -> float:
-	return (level - 1) * HEALTH_PER_LEVEL
+	return (level - 1) * HEALTH_PER_LEVEL + Tattoos.bonus_health(ink)
 
 
 func rank(skill: String) -> int:
 	return int(_ranks.get(skill, 0))
 
 
-## The skill's total bonus as a fraction (0.15 for +15%).
+## The skill's total bonus as a fraction (0.15 for +15%), and the tattoo's.
 func bonus(skill: String) -> float:
-	return rank(skill) * float(SKILLS[skill]["per_rank"])
+	return rank(skill) * float(SKILLS[skill]["per_rank"]) + Tattoos.bonus(ink, skill)
 
 
 ## What a skill gives at a rank, as shown on the Skills page.
@@ -145,7 +150,7 @@ func add_xp(amount: int) -> void:
 
 
 func save_state() -> Dictionary:
-	return {"level": level, "xp": xp, "points": points, "ranks": _ranks.duplicate()}
+	return {"level": level, "xp": xp, "points": points, "ranks": _ranks.duplicate(), "ink": ink}
 
 
 func load_state(state: Dictionary) -> void:
@@ -157,4 +162,6 @@ func load_state(state: Dictionary) -> void:
 	for skill: String in ranks:
 		if SKILLS.has(skill):
 			_ranks[skill] = clampi(int(ranks[skill]), 0, MAX_RANK)
+	var design := str(state.get("ink", ""))
+	ink = design if Tattoos.DEFS.has(design) else ""
 	changed.emit()

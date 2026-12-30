@@ -5,7 +5,9 @@ extends RefCounted
 ## squatters' in DenLines, Nigori Mizu's in WaterLines, the Kawaraban's in
 ## NewsLines, the sewers' in
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
-## RuneLines, Dagbore's outlet's in OutletLines, Floor 2's in FloorTwoLines, Kasuga the tailor's in TailorLines, the Hall of Names' in NamesLines). An NPC's `dialogue_id` picks one.
+## RuneLines, the lift works' in LiftLines, the Dag-Mart's in DagMartLines, Dagbore's outlet's in OutletLines, the Residents'
+## Association's in ResidentsLines, Floor 2's in FloorTwoLines, Kasuga the tailor's in TailorLines, the Hall of Names' in NamesLines, Isamu Kure's in MaskLines, Sumire Onda's in SumiLines).
+## Ration Depot 7's are in DepotLines. An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -319,6 +321,8 @@ const CONVERSATIONS := {
 			"choices": [
 				{"text": "Who are you?", "next": "who"},
 				{"text": "Why are the lifts down?", "next": "lifts"},
+				{"text": "Could anybody mend the lifts?", "next": "lift_works", "if": "asked_lifts", "unless": ["lift_told", "lift_running"]},
+				{"text": "Lift 2's running.", "next": "lift_runs", "if": "lift_running"},
 				{"text": "Can this hauler be fixed?", "next": "hauler"},
 				{"text": "Need a hand?", "next": "job", "if": "asked_lifts"},
 				{"text": "Take care.", "next": "bye"},
@@ -332,6 +336,15 @@ const CONVERSATIONS := {
 		"lifts": {
 			"text": "Power's routed to the upper floors. The corp rerouted it when they pulled out, and nobody down here has the codes. Up there they've got light and heat. Down here we've got the shaft.",
 			"set": "asked_lifts",
+			"choices_from": "menu",
+		},
+		"lift_works": {
+			"text": "Codes are only for the front door. Go round the back and it's fuses, relays and grease, same as anything. Lift works is on the north concourse, past the alley. There's an old girl in there who never went home. Ask her what's wrong with them. Bring a flask.",
+			"quest": ["going_up", "look_in"],
+			"choices_from": "menu",
+		},
+		"lift_runs": {
+			"text": "I heard the bell. Thought I was having a turn. Four years I've told people it couldn't be done, and I'd be obliged if you'd not go round proving things.",
 			"choices_from": "menu",
 		},
 		"hauler": {
@@ -661,6 +674,7 @@ const CONVERSATIONS := {
 			"choices": [
 				{"text": "Here's your toll.", "next": "paid", "do": "kings_toll_pay", "cost": {"imperial_kin": 20}, "unless": "kings_toll_paid", "relation": {"kronos_kings": 3}},
 				{"text": "Ten's all I've got.", "next": "haggle", "unless": "kings_toll_paid"},
+				{"text": "I've got an exemption. It's been stamped.", "next": "exempt", "if": "permit_toll", "unless": "kings_toll_paid"},
 				{"text": "Who's Brask?", "next": "brask", "if": "kings_toll_paid"},
 				{"text": "What's up there?", "next": "upstairs", "unless": "kings_toll_paid"},
 				{"text": "What's in the gym?", "next": "gym", "if": "kings_toll_paid"},
@@ -676,6 +690,11 @@ const CONVERSATIONS := {
 		},
 		"haggle": {
 			"text": "Ha! Ten gets you half way up, and then we throw you back down. Twenty. Come back with twenty.",
+			"choices_from": "menu",
+		},
+		# With Kiku Hanada's toll exemption (ResidentsPermits).
+		"exempt": {
+			"text": "Give it here. \"The bearer need not pay.\" It's got a little sun on it. Aw. Hang on. There. Now it's got a crown on it as well. Twenty Kin. Say hello to Mrs Hanada, she taught me my letters.",
 			"choices_from": "menu",
 		},
 		"brask": {
@@ -1553,6 +1572,7 @@ const CONVERSATIONS := {
 
 ## Short lines an NPC calls out when the player walks past, by dialogue id.
 const BARKS := {
+	"mask_maker": ["Hold still. No, not you.", "Who moved the maiden?", "First time in? Mind the step.", "Smaller. The smile wants to be smaller."],
 	"cook": ["Noodles! Hot noodles!", "Bowl for three Kin!", "Fresh broth! Fresh-ish!"],
 	"scavenger": ["Finders keepers!", "Ooh, what's this...", "Rats got here first again."],
 	"mechanic": ["Come on, you old wreck...", "Who took my spanner?", "Mind the repulsors."],
@@ -1567,6 +1587,7 @@ const BARKS := {
 	"rune_clerk": ["Adequate protection! Affordable price!", "No shooting in store, please.", "Ask me about helmets."],
 	"tailor": ["Mending! Through the gap!", "Your hem's down, dear.", "I can see that seam from here."],
 	"rune_guard": ["Mind the scanner.", "In or out.", "No incidents. Yet."],
+	"dagmart_clerk": ["Welcome to Dag-Mart!", "Everything, always.", "Cells by the till.", "Zzz... welcome to Dag-Mart."],
 	"bun_seller": ["Hot buns! Lucky buns!", "Fresh out of the steamer!", "You! Yes, you! You look hungry!"],
 	"pod_clerk": ["Beds in drawers! Ten Kin a sleep!", "Boots off in the pods.", "Keep it down. People are paying to be unconscious."],
 	"job_clerk": ["Window two is open.", "New hands this way.", "There is a place for you."],
@@ -1580,12 +1601,17 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, SumiLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
-	return {}
+	if LiftLines.CONVERSATIONS.has(id):
+		return LiftLines.CONVERSATIONS[id]
+	# (On its own, so the next set of lines added above doesn't collide with it.)
+	return DepotLines.CONVERSATIONS.get(id, {})
 
 
 static func random_bark(id: String) -> String:
-	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, NamesLines.BARKS.get(id, TengokuLines.BARKS.get(id, []))))
+	if LiftLines.BARKS.has(id):
+		return (LiftLines.BARKS[id] as Array).pick_random()
+	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, NamesLines.BARKS.get(id, TengokuLines.BARKS.get(id, ResidentsLines.BARKS.get(id, [])))))
 	return lines.pick_random() if not lines.is_empty() else ""

@@ -8,7 +8,9 @@ extends RefCounted
 const CONVERSATIONS := {
 	"rune_clerk": {
 		"openings": [
+			{"if": "runetech_that_mask", "next": "that_mask"},
 			{"if": "runetech_barred", "next": "barred"},
+			{"if": "runetech_masked", "unless": "runetech_masked_told", "next": "masked"},
 		],
 		"start": {
 			"text": "Welcome to RuneTech. Adequate protection at an affordable price. I'm required to say both halves of that.",
@@ -71,6 +73,16 @@ const CONVERSATIONS := {
 		"bye": {"text": ["Have an adequate day.", "Mind how you go. No refunds if you don't.", "Do come back. Statistically, about half do."]},
 
 		# After you've started something.
+		# Whoever it was had a mask on (Disguise).
+		"that_mask": {
+			"text": "Ah. The {runetech_mask}. You're on our wall, in the back, under 'unidentified'. Thank you for clearing that up. That's fifty Kin.",
+			"choices_from": "barred",
+		},
+		"masked": {
+			"text": "Please excuse the paperwork. We had an incident, involving a customer dressed as a {runetech_mask}. Head office wants a name. I've written 'Mister {runetech_mask}'. Now, how can I adequately help?",
+			"set": "runetech_masked_told",
+			"choices_from": "menu",
+		},
 		"barred": {
 			"text": "Your account's been suspended. There's a form about it. It says 'discharged a product, or a fist, on or near the premises'. Reinstatement is fifty Kin, and I'm not to call it a bribe.",
 			"choices": [

@@ -127,6 +127,7 @@ func start(npc: Node3D, player: Node) -> void:
 	_play_ui(OPEN_SOUND)
 	_frame_shot()
 	visible = true
+	Disguise.look(npc.dialogue_id, player)
 	_go(_opening())
 
 

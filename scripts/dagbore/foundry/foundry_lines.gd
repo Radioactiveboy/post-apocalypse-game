@@ -42,6 +42,7 @@ const CONVERSATIONS := {
 				{"text": "And the crane?", "next": "stack"},
 				{"text": "What does it pay?", "next": "pay"},
 				{"text": "What happened to the last ladle hand?", "next": "last", "unless": "foundry_told"},
+				{"text": "Can you cast a wheel for a lift?", "next": "wheel", "if": "lift_gear_wanted", "unless": "lift_geared"},
 				{"text": "What's the bull for?", "next": "bull"},
 				{"text": "I'll get on.", "next": "bye"},
 			],
@@ -74,6 +75,21 @@ const CONVERSATIONS := {
 			"text": "Emric Sallow. He didn't clock off. Doesn't mean he's hurt. Means he didn't clock off. The ladle weighed eighty kilos heavy that night, and it passed inspection. If anything turns up, you bring it to me.",
 			"choices_from": "menu",
 		},
+		# For Lift 2, back at the Heights (LiftWorks). She'll do another if
+		# it's lost.
+		"wheel": {
+			"text": "Happy Heights, Lift 2? We cast the first one. The pattern's still on the wall, somebody's been keeping hats on it. It's not iron, it's bronze, so it's not Dagbore's, so it's not on the books. Four of scrap for the pot and fifteen Kin for my eyes being elsewhere.",
+			"choices": [
+				{"text": "Pour it.", "next": "wheel_cast", "cost": {"scrap": 4, "imperial_kin": 15}},
+				{"text": "I'll come back.", "next": "wheel_later"},
+			],
+		},
+		"wheel_cast": {
+			"text": "There. Mind, it's still warm. Sixty teeth, and I've counted them. If anyone at the gate asks, it's a hat stand.",
+			"give": {"lift_gear": 1},
+			"choices_from": "menu",
+		},
+		"wheel_later": {"text": "It's a wheel. It'll come round again.", "choices_from": "menu"},
 		"bull": {
 			"text": "You touch it for luck. It's bolted to the back of the flue. Think about that before you do it, or after, like everyone else.",
 			"choices_from": "menu",

@@ -129,6 +129,8 @@ func _ready() -> void:
 
 ## Called by DialogueBox for a choice with "do".
 func dialogue_action(action: String, player: Node) -> String:
+	if action == "runetech_bar":
+		bar(player)
 	if action == "runetech_reinstate":
 		DialogueState.clear_flag("runetech_barred")
 		scanner.barred = false
@@ -140,9 +142,12 @@ func dialogue_action(action: String, player: Node) -> String:
 func bar(player: Node) -> void:
 	if DialogueState.has_flag("runetech_barred"):
 		return
+	if not DialogueState.has_flag("runetech_masked"):
+		(player.get("karma") as Karma).record("Caused an incident at RuneTech", BARRED_KARMA)
+	if Disguise.fooled("runetech", player):
+		return
 	DialogueState.set_flag("runetech_barred")
 	scanner.barred = true
-	(player.get("karma") as Karma).record("Caused an incident at RuneTech", BARRED_KARMA)
 	(player.get("relations") as Relations).change("heights_dwellers", BARRED_STANDING)
 	player.emit_signal("message", "RuneTech: \"Incident logged. Your account has been suspended.\"")
 

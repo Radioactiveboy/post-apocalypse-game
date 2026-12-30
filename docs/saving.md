@@ -38,7 +38,12 @@ builds anything, the player is restored next, and once the level is up
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`
   does it for all its boxes and guards at once, from their own `save_state()`.
+  `LiftWorks` rebuilds itself from its `lift_` flags and `LiftWorks.state`.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
+
+Men-ya's wall of masks is worked out from how many times you've been
+(`MaskWall`), and which mask a shopkeeper was robbed by is in
+`DialogueState.words` (`Disguise`), so both come back with the flags.
 
 Not saved: where townsfolk are, who else is asleep in the pods, the curfew
 thugs (there are fresh ones each night), a raid on the sleep pods that's half

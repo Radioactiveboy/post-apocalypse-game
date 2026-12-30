@@ -35,6 +35,10 @@ const STAMINA_REGEN_DELAY := 1.0
 ## Drink wears off this fast (see `drunk`), and there's only so drunk you can get.
 const SOBER_PER_SECOND := 1.0 / 80.0
 const MAX_DRUNK := 8.0
+## What a perfect filter's worth in bad air (see `clean_air`): how much faster
+## stamina comes back, and how much less it takes to do anything.
+const CLEAN_AIR_WIND := 0.6
+const CLEAN_AIR_EASE := 0.25
 ## What bad water takes out of you: health (never your last), food and breath.
 const QUEASY_HEALTH := 6.0
 const QUEASY_HUNGER := 6.0
@@ -46,6 +50,8 @@ var health := MAX_VALUE
 var max_health := MAX_VALUE
 ## Multiplies how fast stamina comes back (the Endurance skill).
 var stamina_regen_scale := 1.0
+## How well a filter's working in bad air, 0 to 1 (BadAir).
+var clean_air := 0.0
 ## And again while a guard is held up (Defence).
 var guard_regen := 1.0
 ## Multiplies how fast hunger and thirst fall (the Metabolism skill).
@@ -105,7 +111,7 @@ func _process(delta: float) -> void:
 			stim_changed.emit(false)
 	_since_stamina_use += delta
 	if _since_stamina_use > STAMINA_REGEN_DELAY:
-		var regen := STAMINA_REGEN * stamina_regen_scale * guard_regen * boost_scale("wind") * (1.0 / _stim_endurance if stim_left > 0.0 else 1.0)
+		var regen := STAMINA_REGEN * stamina_regen_scale * guard_regen * boost_scale("wind") * (1.0 + CLEAN_AIR_WIND * clean_air) * (1.0 / _stim_endurance if stim_left > 0.0 else 1.0)
 		stamina = minf(stamina + regen * delta, MAX_VALUE)
 	if exhausted and stamina >= EXHAUSTED_RECOVER:
 		exhausted = false
@@ -123,7 +129,7 @@ func can_sprint() -> bool:
 func use_stamina(amount: float) -> bool:
 	if dead or exhausted or stamina <= 0.0:
 		return false
-	var spent := minf(amount * endurance_scale(), stamina)
+	var spent := minf(amount * endurance_scale() * (1.0 - CLEAN_AIR_EASE * clean_air), stamina)
 	stamina -= spent
 	if has_needs:
 		_use_up(HUNGER_PER_STAMINA * spent, THIRST_PER_STAMINA * spent)

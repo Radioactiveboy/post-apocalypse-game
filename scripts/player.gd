@@ -238,6 +238,7 @@ func _build_body() -> void:
 	gear.name = "Gear"
 	add_child(gear)
 	gear.bind(_model, equipment)
+	add_child(BadAir.new())
 	_build_weapon_arms()
 	# A weapon in the hand changes what the attack button swings.
 	equipment.changed.connect(func() -> void: _fists.arm(equipment.get_item("weapon")))
@@ -870,6 +871,7 @@ func _apply_progression() -> void:
 	stats.stamina_regen_scale = 1.0 + progression.bonus("endurance")
 	stats.needs_scale = 1.0 - progression.bonus("metabolism")
 	_fists.damage_scale = 1.0 + progression.bonus("strength")
+	TattooInk.apply(_model, progression.ink)
 
 
 func _on_levelled_up(level: int) -> void:

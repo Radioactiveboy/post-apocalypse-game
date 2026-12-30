@@ -39,8 +39,11 @@ func _run() -> void:
 	SaveGame.prepare_new()
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
-	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
+	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty() and LiftWorks.state.is_empty(), "a new run starts with untouched flats")
+	_check(UnclaimedLedger.state.is_empty(), "and nothing of the dead's")
+	_check(ResidentsErrands.book()["job"].is_empty() and ResidentsPermits.held().is_empty(), "a new run starts with no permits and no errand")
 	_check(Luck.state.is_empty(), "a new run starts with no luck")
+	_check(main.get_node("Player").progression.ink == "", "a new run starts with bare skin")
 	_check(Tengoku.balls() == 0 and Tengoku.day() == 0, "a new run starts with no pachinko balls")
 	_check(main.get_node("Player").inventory.count("medkit") == 0, "a new run starts with starting items")
 	_check(Tailoring.save_state().is_empty() and not KasugaTailor.is_free(), "a new run starts with nothing sewn, and the tailor caged")
@@ -53,7 +56,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA, LiftWorks.AREA]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
@@ -101,6 +104,10 @@ func _run() -> void:
 			_check(player.quests.stage("kings_trial") == "report" and DialogueState.has_flag("kings_trial_won"), "Eleventy's still beaten")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
+		if area == LiftWorks.AREA:
+			var works := LiftWorks.find(self)
+			_check(LiftWorks.next_job() == "rope" and works.winders[1].get("_gear") != null and (works.rats[0] as SubRat).is_dead() != (works.rats[1] as SubRat).is_dead(), "Lift 2 has its wheel, one haul of its rope, and one rat fewer")
+			_check((works._stashes["rigger"] as Stash).searched, "the rigger's chest has been gone through")
 		if area == Sewers.AREA:
 			var sewers := Sewers.find(self)
 			_check(sewers.wheels["filter"].is_open and not sewers.wheels["pumps"].is_open and is_equal_approx(sewers.water_level(), Sewers.LEVELS[1]), "one sluice is open and the main's half empty")
@@ -255,6 +262,7 @@ func _play(main: Node) -> void:
 	var player: Node3D = main.get_node("Player")
 	player.progression.add_xp(300)
 	player.progression.raise("lockpicking")
+	SumiBa.find(self).finish(player, "crown")
 	player.inventory.add("medkit", 2)
 	player.inventory.add("cable_loom", 1)
 	player.inventory.add("lead_pipe", 1)
@@ -336,12 +344,19 @@ func _play(main: Node) -> void:
 	stash.take("medkit", 1, player.inventory)
 	Apartments.state_of("1-01")["unlocked"] = true
 	Apartments.state_of("1-01")["stashes"]["locker"]["contents"].erase("canned_food")
+	UnclaimedLedger.state = {"found": ["ring", "shoe"], "issue": 3, "closed": ["vey"], "tins": 7, "owed": 10}
 	Laundrette.state["beaten"] = true
 	Laundrette.state["paid"] = true
 	FloorTwo.state[KingsDistillery.BACK_KEY] = true
 	FloorTwo.state["enemy:F2PinMan"] = {"carted": true}
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
 	Sewers.state["wheels"] = {"filter": true}
+	# Half way through mending Lift 2.
+	for flag: String in ["told", "gate", "fuses", "power", "parts", "relays", "geared", "slung"]:
+		DialogueState.set_flag("lift_" + flag)
+	LiftWorks.state["hauls"] = 1
+	LiftWorks.state["dead"] = {"SwitchRat1": {"position": Vector3(-22.0, -2.95, -14.0), "facing": Vector3.LEFT, "faded": false}}
+	LiftWorks.state["stashes"] = {"rigger": {"contents": {"lockpick": 1}, "locked": false, "searched": true, "picked": false}}
 	Luck.state = {"fortune": 5, "left": 13.5, "number": 41, "verse": 1, "tied": true}
 	HallLedger.state = {0: HallLedger.KEPT, 1: HallLedger.TAKEN, "left": 11.5}
 	DialogueState.set_flag("names_sallow_wall")
@@ -366,6 +381,12 @@ func _play(main: Node) -> void:
 	water.shelves.take("barley_tea", 2, player.inventory)
 	water.shelves.take("recycled_water", 1, player.inventory)
 	water._count_stock()
+	# Minato's till, and two of his bento.
+	DagMart.find(self).dialogue_action("dagmart_till", player)
+	Traders.stock("dagmart")["dag_bento"] = 6
+	DagMart.find(self).back_door.enter()
+	DagMart.find(self).flat.write_offs.searched = true
+	DagMart.find(self).flat.write_offs.take("mystery_rice", 2, player.inventory)
 	# And Fuku-Man's kitchen, with Tetsu lying dead in it.
 	var buns := FukuBuns.find(self)
 	buns.hours._process(1.0)
@@ -384,6 +405,19 @@ func _play(main: Node) -> void:
 	den.hollow.searched = true
 	den.hollow.contents.clear()
 	player.stats.add_boost("glim", Items.DEFS["glim"]["boost"])
+	# On the Residents' Association's register, one of three notices put up.
+	ResidentsPermits.grant(ResidentsPermits.REGISTERED, player)
+	var notices := ResidentsErrands.make_offer("notices")
+	notices["places"] = [0, 3, 5]
+	notices["done"] = [3]
+	ResidentsErrands.book()["job"] = notices
+	ResidentsErrands.book()["finished"] = 2
+	# Ration Depot 7: something in the pot, a bowl out of it, and a tin found.
+	for flag: String in ["depot_seen", "depot_giver", "depot_fed", "depot_ate"]:
+		DialogueState.set_flag(flag)
+	var depot := RationDepot.find(self)
+	depot.forgotten.searched = true
+	depot.forgotten.take("canned_food", 1, player.inventory)
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1
@@ -393,6 +427,7 @@ func _play(main: Node) -> void:
 
 
 func _check_world(main: Node) -> void:
+	_check(UnclaimedLedger.has("ring") and UnclaimedLedger.has("shoe") and UnclaimedLedger.found() == 2 and UnclaimedLedger.state["closed"] == ["vey"] and UnclaimedLedger.issue() == 3 and UnclaimedLedger.state["tins"] == 7 and UnclaimedLedger.state["owed"] == 10, "what you've had out of the tins comes back")
 	_check((main.get_node("PodRaid") as PodRaid).phase == PodRaid.Phase.OVER, "the raid on the pods has been, for tonight")
 	var thug := main.get_node("Thug") as Thug
 	_check(thug.state == Thug.State.DOWN and thug.visible and thug._body.active, "the thug's body is there to search")
@@ -410,6 +445,7 @@ func _check_world(main: Node) -> void:
 	_check(DialogueState.has_flag("takings_ozzo"), "Ozzo would still like his takings back")
 	var player := main.get_node("Player")
 	_check(player.flashlight.is_on and absf(player.flashlight.charge - 40.0) < 5.0, "the flashlight's on, its batteries part used")
+	_check(player.progression.ink == "crown" and DialogueState.has_flag("inked") and is_equal_approx(player.stats.max_health, SurvivalStats.MAX_VALUE + 2 * Progression.HEALTH_PER_LEVEL + 15.0), "the tattoo's still on, and still worth 15 health")
 	_check(int(player.gun.loaded.get("rune_smg", 0)) == 17 and player.equipment.get_item("torso") == "plate_vest", "there are still 17 rounds in the machine pistol")
 	var guns := RuneTech.find(self)
 	_check(not guns.hours.is_open and guns.shutter.is_secured() and guns.scanner.barred, "RuneTech's locked up, and you're barred")
@@ -430,6 +466,10 @@ func _check_world(main: Node) -> void:
 	_check(water.watch.rattles == 2 and water.watch.is_shut, "but one more rattle will wake him, for all his hose is dry")
 	_check(int(water.shelves.contents["barley_tea"]) == 4 and int(water.shelves.contents["recycled_water"]) == 3 and int(Traders.stock("water")["barley_tea"]) == 4, "and he's three bottles short")
 	_check(DialogueState.has_flag("water_robbed"), "which he'll notice")
+	_check(DialogueState.has_flag("dagmart_till") and DialogueState.has_flag("dagmart_night") and int(Traders.stock("dagmart")["dag_bento"]) == 6, "Minato's been docked, it's night in the Dag-Mart, and he's two bento short")
+	var mart := DagMart.find(self)
+	_check(mart.back_door.is_open() and DialogueState.has_flag("dagmart_snuck") and int(mart.flat.write_offs.contents["mystery_rice"]) == 1, "the staff door's been forced, and somebody's been at the write-offs upstairs")
+	_check(mart.shutters.all(func(s: RollerShutter) -> bool: return not s.is_open), "and its windows are shuttered")
 	var buns := FukuBuns.find(self)
 	_check(not buns.hours.is_open and buns.back_door.is_open() and not buns.keeper.visible, "Fuku-Man's shut and its kitchen door's open")
 	_check(int(buns.cold_store.contents["rice_ball"]) == 6 and int(Traders.stock("buns")["rice_ball"]) == 6 and DialogueState.has_flag("food_tonight"), "and Fukuda's four rice balls short")
@@ -438,6 +478,10 @@ func _check_world(main: Node) -> void:
 	_check(den.patient.recovered and den.minder.is_beaten and not DialogueState.has_flag("den_hostile"), "in the Midnight Oren's up and Tetch has had enough")
 	_check(not den.cabinet.locked and den.hollow.contents.is_empty(), "the cabinet's still open and the wall's still empty")
 	_check(player.stats.boosts.has("glim") and DialogueState.has_flag("den_high"), "and the Glim's still working")
+	var job: Dictionary = ResidentsErrands.book()["job"]
+	_check(job["places"] == [0, 3, 5] and job["done"] == [3] and ResidentsPermits.held() == [ResidentsPermits.REGISTERED], "one of the Association's three notices is up")
+	var depot := RationDepot.find(self)
+	_check(depot.forgotten.searched and int(depot.forgotten.contents["canned_food"]) == 1 and DialogueState.has_flag("depot_giver") and DialogueState.has_flag("depot_ate"), "at Ration Depot 7 the pot's been seen to and there's a tin gone")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 

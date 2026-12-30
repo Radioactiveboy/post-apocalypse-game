@@ -147,6 +147,22 @@ const DEFS := {
 		"broke": "No Kin, no current. Even the Tree has to be plugged in.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
 	},
+	# Masks, and the filters behind their teeth, on the east side (MenYa).
+	"masks": {
+		"title": "Men-ya",
+		"kicker": "Masks, carved and filtered",
+		"keeper": "Isamu Kure",
+		"stock": {"blank_mask": 4, "fox_mask": 3, "old_man_mask": 2, "demon_mask": 2},
+		"markup": 1.2,
+		"buys": ["blank_mask", "fox_mask", "old_man_mask", "demon_mask", "kings_rag"],
+		"rate": 0.5,
+		"greeting": "Pick whoever you like. I'll believe you.",
+		"bought": ["It suits you. I think. I'd have to take your word for it.", "Tie it above the ears. Now, have we met?", "Good. That one was getting restless."],
+		"sold": ["Welcome home, you.", "Ah, I know this one. It's the people I can't do.", "Somebody's been crying in this. I'll air it."],
+		"refuse": "That hasn't got a face. I only know what to do with faces.",
+		"broke": "No Kin? Then you'll have to go out as yourself. I'm sorry.",
+		"closed": "Shut for curfew. They need the dark to settle.",
+	},
 	# Cheap guns behind thick glass, on the west concourse (RuneTech).
 	"runetech": {
 		"title": "RuneTech",
@@ -213,6 +229,23 @@ const DEFS := {
 		"refuse": "Is it wet? Was it ever wet? Then no.",
 		"broke": "One Kin. It's ONE Kin. You'd pay more to be spat on.",
 		"closed": "Shut for curfew. Come back when the lights are up.",
+	},
+	# Always open, at the end of the south concourse (DagMart, which tops up
+	# what's sold every morning).
+	"dagmart": {
+		"title": "Dag-Mart",
+		"kicker": "Everything. Always.",
+		"keeper": "Minato",
+		"stock": {"dag_bento": 8, "mystery_rice": 8, "ration_bar": 10, "canned_food": 6, "water": 10, "kaff_can": 8, "overtime_can": 6, "batteries": 6, "bandage_roll": 4},
+		"markup": 1.75,
+		"buys": ["food", "drink", "batteries"],
+		"rate": 0.2,
+		"greeting": "Would you like that heated? The microwave's more of a light.",
+		"bought": ["Thank you for shopping at Dag-Mart.", "Do you want a bag? The bag's extra. It isn't, I just say that.", "Please enjoy it at a time of your choosing.", "That's the last fresh one. They're all the last fresh one."],
+		"sold": ["I'll put it back on the shelf. That's where most of it comes from.", "There's a button for this. There.", "Head office pays a fifth. I'm sorry. I'd pay more, I haven't got more."],
+		"refuse": "I can only take things we sell. It won't scan. Nothing I own scans.",
+		"broke": "It says INSUFFICIENT. That's the till, that's not me. I'd never say it like that.",
+		"closed": "We don't close. I don't know how you'd do it.",
 	},
 	# News tiles, from the burnt-out print shop on the west concourse
 	# (NewsShop). The news itself is paid for on the tile (NewsDesk.pay).
@@ -389,7 +422,7 @@ static func sell_price(trader: String, id: String) -> int:
 	if not buys(trader, id):
 		return 0
 	var rate: float = DEFS.get(trader, {}).get("rate", 0.5)
-	return maxi(1, floori(Items.value(id) * rate))
+	return maxi(1, floori(Items.value(id) * rate * ResidentsPermits.trade_bonus(trader)))
 
 
 static func buys(trader: String, id: String) -> bool:

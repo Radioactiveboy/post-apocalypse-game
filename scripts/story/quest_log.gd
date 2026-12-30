@@ -368,6 +368,74 @@ const QUESTS := {
 			},
 		],
 	},
+	# Mending Lift 2 (LiftQuest, LiftWorks), and getting about by it (LiftService).
+	"going_up": {
+		"title": "Going up",
+		"stages": [
+			{
+				"id": "look_in",
+				"objective": "Look in at the lift works on the north concourse",
+				"place": "Lift works, north concourse",
+				"text": "Dunmore says nobody needs Dagbore's codes to mend the lifts, only fuses, relays and grease. The lift works is on the north concourse, past the alley from the lobby. Somebody in there never went home.\n\nFifteen floors is a lot of stairs.",
+			},
+			{
+				"id": "attendant",
+				"objective": "Ask the attendant about the lifts",
+				"place": "Lift works, north concourse",
+				"text": "Behind the green front there's a control room: forty-eight floor lamps, a long desk of dials, and all of it dead. There's an old woman in white gloves standing by the desk as if the next car's due.",
+			},
+			{
+				"id": "gate",
+				"objective": "Get through the machine hall gate",
+				"place": "Lift works, north concourse",
+				"text": "Yone Kuramoto has looked after Lift 2 for forty-one years, and nobody's told her to stop. Lift 2 can be mended: power, relays, a wheel for the gearbox, a rope, and then a test.\n\nThe machine hall gate's locked. The Residents' Association hands out permits. It's also not much of a lock.",
+			},
+			{
+				"id": "power",
+				"objective": "Put fuses in the board and switch a feeder over",
+				"place": "The substation, lift works",
+				"text": "The machines are as big as cars, and there's a shrine in the middle of them. It's black in there. The substation's on the left at the bottom of the steps: the fuse board wants two packs of fuses, and Arata Denki sells them.\n\nThere's no spare feeder. Whatever I give the lifts, I'm taking off somebody.",
+			},
+			{
+				"id": "relays",
+				"objective": "Mend Lift 2's relays",
+				"place": "The control room, lift works",
+				"text": "The lights came on all the way down the hall. Somewhere, somebody else's went off.\n\nThe racks behind the desk have been picked over for copper. Lift 2's wants two coils and a circuit board from Arata Denki, and then I have to turn the traces till the current gets across.",
+			},
+			{
+				"id": "gear",
+				"objective": "Find a bronze wheel for Lift 2's gearbox",
+				"place": "The machine hall, lift works",
+				"text": "The relays are clicking to themselves like they never stopped. The gearbox is next, and the big bronze wheel's gone out of it.\n\nBerta Kolvane's line at Foundry 9 cast the first one. Or there's one just like it in Lift 1's gearbox, a few metres away. Lift 1 wouldn't run again.",
+			},
+			{
+				"id": "rope",
+				"objective": "Sling the new rope and haul it on",
+				"place": "The rope store and machine hall, lift works",
+				"text": "The wheel's in, and it turns. Now it needs something to turn.\n\nThere's a reel of new rope in the store on the right of the hall. Hook it to the crane, then haul it over the drum till it takes the weight of the car.",
+			},
+			{
+				"id": "test",
+				"objective": "Test Lift 2 from the lever on the desk",
+				"place": "The control room, lift works",
+				"text": "The car's hanging on its own rope, level and quiet.\n\nThe lever's on the desk upstairs, under the window. Bring it level with each floor, hold it there, and don't rush it. Yone's doing the announcements.",
+			},
+			{
+				"id": "ride",
+				"objective": "Ride Lift 2",
+				"place": "Hab lift lobby, north side",
+				"text": "The whole board went green. Ground, one and two: the other floors' doors are still dead, but the lift doesn't mind which way they come back.\n\nThe lobby's round the corner. I think I'm supposed to ring for it.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"rewards": ["Lift 2: quick travel between floors", "Standing with the Heights Dwellers"],
+				"objective": "Lift 2 is in service",
+				"place": "Hab lift lobby, north side",
+				"text": "It works. It rattles, it smells of hot dust and oranges, and it goes up. Yone was in the car with her gloves on. She called every floor, including the ones we couldn't stop at.\n\nLift 2 goes to the ground, one and two. More of those buttons will light as more of this block gets mended.",
+			},
+		],
+	},
 }
 
 ## The journal the quests are written into, if any.

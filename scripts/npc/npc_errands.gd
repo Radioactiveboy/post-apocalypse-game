@@ -6,7 +6,7 @@ extends RefCounted
 ## Ration-Mat in his lobby, cells and fuses at Arata Denki, a hot bun
 ## at Fuku-Man, a box of rounds at RuneTech, something wet at Nigori Mizu,
 ## a tray of balls at Tengoku, today's news at the Kawaraban, a minute with
-## somebody in the Hall of Names, a drawer at Crake's Sleep Pods.
+## somebody in the Hall of Names, a word with the lift works' door, a form at the Residents' Association, a mask at Men-ya, a drawer at Crake's Sleep Pods.
 ##
 ## The goods are real: what they sell turns up in the trader's stock for the
 ## player to buy, and what they buy comes out of it (Traders), within limits,
@@ -69,6 +69,36 @@ const DEFS := {
 		"buy": ["steamed_bun", "steamed_bun", "rice_ball", "grilled_skewer", "barley_tea"], "take": "bag",
 		"ask": ["Two buns. Lucky ones.", "What's the surprise today?", "One of those. No, the fat one.", "Rice ball, Haru. I'm late for shift."],
 	},
+	"ask_lifts": {
+		"task": "lift_notice",
+		"ask": ["Still says under adjustment.", "Hello? Is it today?", "Nineteen years I've been going to be fifteen minutes late.", "I can hear something in there. Somebody's humming."],
+	},
+	"permit": {
+		"task": "residents_counter", "place": "residents", "keeper": "hanada", "take": "bag",
+		"ask": ["It's about the bulb on the stairs.", "I've come about the letter. No, the other letter.", "Is there a form for that?", "They've turned the water off again. Can you write to somebody?", "I'd like to complain about my last complaint."],
+		"reply": ["I'll make a note of it, dear.", "There's a form. There's always a form.", "Oh, I know. I know. Sign here.", "Write to them? I'll write to them twice."],
+	},
+	"buy_mask": {
+		"task": "mask_counter", "place": "masks", "keeper": "kure", "trader": "masks",
+		"buy": ["blank_mask", "fox_mask"], "take": "bag",
+		"ask": ["It's for a party. There isn't a party.", "New filter in the old one, please. It whistles.", "Has that one always been there?", "Something my landlord won't know me in."],
+	},
+	"buy_basics": {
+		"task": "dagmart_counter", "place": "dagmart", "keeper": "minato", "trader": "dagmart",
+		"buy": ["dag_bento", "mystery_rice", "water", "kaff_can", "batteries"], "take": "bag",
+		"ask": ["Bento. Whichever's nearest warm.", "Are you still here?", "Just the cells. No, I haven't got a points card.", "What's in the mystery one? No, don't tell me."],
+	},
+	# At the Sumi-ba. Nobody's ever sure enough.
+	"see_flash": {
+		"task": "tattoo_counter", "place": "sumi_ba", "keeper": "sumire",
+		"ask": ["Still thinking about the carp.", "How long would the dragon take? Still?", "My cousin says it doesn't hurt.", "Do you do small ones?", "Is that one new?"],
+		"reply": ["Think slower.", "Look with your eyes.", "Come back when you've stopped asking.", "No small ones. No names.", "Your cousin cried."],
+	},
+	# Nobody's paying: a bit of something for the squatters' pot (RationDepot).
+	"feed_pot": {
+		"task": "depot_pot", "place": "depot", "bring": "bag",
+		"ask": ["Half a loaf, Fumi. Don't ask whose half.", "Turnips. Or something that thinks it's a turnip.", "For the pot. No, I've eaten. Sort of.", "Is it soup again? Good."],
+	},
 	"buy_news": {
 		"task": "news_counter", "place": "news", "keeper": "fude",
 		"ask": ["Put today's on this. Is there a cat in it?", "Fill her up. What happened with the ferryman?", "Am I in it?", "It's gone dark again. I did hit it.", "Can you take the newsreel off? No? No."],
@@ -77,6 +107,10 @@ const DEFS := {
 	"snack": {
 		"task": "vend", "place": "pawnbroker", "vend": ["ration_bar", "kaff_can", "water"], "take": "bag",
 		"ask": ["Come on, drop...", "B2. Always B2.", "Don't you dare jam."],
+	},
+	"look_for_name": {
+		"task": "unclaimed",
+		"ask": ["They said ninety days. It's only been eighty.", "He had a watch. It might be in one of these.", "It's not alphabetical. It's not anything.", "Third time I've been through this row.", "Just the boots. I'd settle for the boots."],
 	},
 	"pay_respects": {
 		"task": "pay_respects", "keeper": "sogabe",

@@ -14,6 +14,8 @@ extends RefCounted
 ## "protect" is the share of each kind of damage it takes off when worn, and
 ## "bulk" how much more stamina running in it takes: see Armour. "covers" lists the parts of the body
 ## it does that for, if not just the usual ones for where it's worn.
+## "hides" is a mask nobody knows you in (Disguise), and "filter" how well it
+## cleans bad air, 0 to 1 (BadAir).
 ## "narcotic" keeps respectable shops from buying it (Traders). "effect" says what that does in a tooltip.
 ## "foul" is the chance, 0 to 1, that it turns your stomach
 ## (SurvivalStats.upset_stomach()).
@@ -45,6 +47,13 @@ static var DEFS := {
 	"patched_trousers": {"name": "Patched trousers", "color": Color(0.32, 0.32, 0.36), "weight": 0.8, "value": 3, "stack": 1, "equip": "legs", "protect": {"blunt": 0.06, "blade": 0.05, "bite": 0.15}, "short": "Trou", "description": "More patch than trouser. The knees have seen a lot of floor."},
 	"scrap_pauldron": {"name": "Scrap shoulder plate", "color": Color(0.38, 0.34, 0.3), "weight": 1.1, "value": 6, "stack": 1, "equip": "back", "protect": {"blunt": 0.35, "blade": 0.45, "bite": 0.4, "bullet": 0.2}, "bulk": 0.04, "short": "Plate", "description": "A dented sheet of hull metal on a greasy strap. Stops a blade, once."},
 	"hobnail_boots": {"name": "Hobnail boots", "color": Color(0.3, 0.24, 0.18), "weight": 1.4, "value": 6, "stack": 1, "equip": "feet", "protect": {"blunt": 0.3, "blade": 0.25, "bite": 0.5, "bullet": 0.05}, "bulk": 0.02, "short": "Boots", "description": "Heavy, studded, still warm inside."},
+	# Isamu Kure's masks (MenYa): what they hide is Disguise's, and what they
+	# filter is BadAir's.
+	"blank_mask": {"name": "Blank mask", "color": Color(0.88, 0.85, 0.76), "weight": 0.3, "value": 14, "stack": 1, "equip": "face", "hides": true, "protect": {"blunt": 0.05}, "short": "Blank", "description": "White lacquer over cypress, with nobody on it. Broken once and mended with gold. People look at it and remember nothing."},
+	"fox_mask": {"name": "Fox mask", "color": Color(0.9, 0.86, 0.78), "weight": 0.5, "value": 28, "stack": 1, "equip": "face", "hides": true, "filter": 0.6, "protect": {"blunt": 0.12, "blade": 0.08, "bite": 0.1}, "short": "Fox", "description": "A white fox with red whiskers, smiling. Two filter cans under the jaw, and a mesh behind the teeth."},
+	"old_man_mask": {"name": "Old man mask", "color": Color(0.8, 0.72, 0.56), "weight": 0.7, "value": 36, "stack": 1, "equip": "face", "hides": true, "filter": 1.0, "protect": {"blunt": 0.12, "blade": 0.08, "bite": 0.1}, "short": "Okina", "description": "An old man laughing, tied at the jaw. The beard's real, Kure won't say whose. Behind it is the best filter he makes."},
+	"demon_mask": {"name": "Demon mask", "color": Color(0.62, 0.08, 0.05), "weight": 1.0, "value": 44, "stack": 1, "equip": "face", "hides": true, "filter": 0.4, "protect": {"blunt": 0.3, "blade": 0.4, "bite": 0.4, "bullet": 0.1}, "bulk": 0.02, "short": "Demon", "description": "Red lacquer over steel plate, brass teeth, two good horns. It was made to be hit."},
+	"fool_mask": {"name": "Fool's mask", "color": Color(0.85, 0.74, 0.6), "weight": 0.4, "value": 20, "stack": 1, "equip": "face", "hides": true, "filter": 0.8, "protect": {"blunt": 0.08, "blade": 0.05, "bite": 0.05}, "short": "Fool", "description": "A man whistling through a crooked spout, with a spotted cloth round his head. Kure's own, from before he sold them. You breathe through the whistle."},
 	# Work clothes that happen to stop things: off Grue's shelf, or off
 	# somebody's back.
 	"miners_helmet": {"name": "Miner's helmet", "color": Color(0.72, 0.47, 0.1), "weight": 0.9, "value": 20, "stack": 1, "equip": "head", "protect": {"blunt": 0.4, "blade": 0.35, "bite": 0.4, "bullet": 0.1}, "bulk": 0.02, "short": "Helmet", "description": "A Dagbore pit helmet in chipped yellow, a dent in the crown the shape of a good day. The lamp's been sold. The dent came free."},
@@ -72,6 +81,10 @@ static var DEFS := {
 	"rice_ball": {"name": "Rice ball", "eat": 20.0, "color": Color(0.88, 0.86, 0.78), "weight": 0.15, "value": 2, "stack": 8, "short": "Rice", "description": "Real rice, or something that's studied rice closely, pressed into a triangle with a strip of black weed to hold it by."},
 	"grilled_skewer": {"name": "Grilled skewers", "eat": 42.0, "color": Color(0.5, 0.2, 0.08), "weight": 0.2, "value": 5, "stack": 6, "short": "Skewer", "description": "Two sticks of glazed vat meat and leek, charred at the corners. Ask what it was and he'll tell you what it is: delicious."},
 	"barley_tea": {"name": "Barley tea", "drink": 32.0, "color": Color(0.4, 0.19, 0.06), "weight": 0.3, "value": 2, "stack": 6, "short": "Tea", "description": "Brown tea in a clay cup with a paper lid. Tastes of toast. He'd like the cup back."},
+	# Only at the Dag-Mart (DagMart). None of it's food, by law.
+	"dag_bento": {"name": "Dag-Bento", "eat": 38.0, "color": Color(0.9, 0.55, 0.15), "weight": 0.4, "value": 4, "stack": 4, "short": "Bento", "description": "Rice-style rice, five brown things and a plum, under a paper band. The poster says you'll feel as though it's warm."},
+	"mystery_rice": {"name": "Mystery rice ball", "eat": 22.0, "foul": 0.12, "color": Color(0.35, 0.26, 0.6), "weight": 0.15, "value": 2, "stack": 8, "short": "Rice?", "description": "A rice ball in black film. Where the others say plum or salmon, this one has a question mark, and it's not being playful."},
+	"overtime_can": {"name": "Overtime", "drink": 15.0, "boost": {"seconds": 120.0, "wind": 1.3, "after": {"id": "overtime_crash", "label": "Clocked off", "seconds": 60.0, "wind": 0.75}}, "effect": "Stamina comes back 30% faster for 120 s, then slower for 60 s", "color": Color(0.95, 0.75, 0.08), "weight": 0.35, "value": 4, "stack": 6, "short": "O.T.", "description": "A tall yellow can that tastes of coins and pears. SLEEP IS A HABIT, it says, and round the back, in small print, who to ring."},
 	# Taken away from the Baseline Boozer.
 	"draft_bottle": {"name": "Bottled Baseline", "drink": 20.0, "booze": 1.0, "color": Color(0.5, 0.28, 0.1), "weight": 0.6, "value": 3, "stack": 6, "short": "Draft", "description": "Baseline Draft in brown glass with a crimped cap, bottled by Goro in the back. The label gives the altitude instead of the strength."},
 	"shochu": {"name": "Foundry shochu", "heal": 12.0, "drink": -10.0, "booze": 2.5, "color": Color(0.8, 0.5, 0.15), "weight": 0.5, "value": 6, "stack": 4, "short": "Shochu", "description": "Still-run spirit in a reagent flask, stoppered with a rag. The label is hand-brushed. Takes the edge off a cracked rib, and the enamel off a sink."},
@@ -106,8 +119,12 @@ static var DEFS := {
 	"courier_parcel": {"name": "Courier's parcel", "opens": "parcel", "color": Color(0.5, 0.34, 0.19), "weight": 0.8, "stack": 1, "short": "Parcel", "description": "Brown paper, good string, URGENT stamped on it in red. For somebody up on Floor 31. It rattles."},
 	# From Crake at the sleep pods, to mend his lights (BadWiringQuest).
 	"cable_loom": {"name": "Armoured cable", "color": Color(0.85, 0.4, 0.12), "weight": 0.6, "stack": 4, "short": "Cable", "description": "A metre of orange armoured cable with a brass clip crimped on each end, coiled and tied. Too tough for a rat. Probably."},
+	# For Lift 2's gearbox (LiftWorks), from Foundry 9 or out of Lift 1's.
+	"lift_gear": {"name": "Bronze worm wheel", "color": Color(0.72, 0.46, 0.2), "weight": 6.0, "stack": 1, "short": "Wheel", "description": "Sixty bronze teeth on a wheel as wide as your chest, cast to sit in the gearbox of a hab lift. It rings if you knock it. People look round, as if a door's about to open."},
 	# Printed by the sign-up terminals in the Dagbore Employment Centre.
 	"dagbore_card": {"name": "Dagbore labour card", "color": Color(0.74, 0.50, 0.26), "weight": 0.02, "stack": 1, "short": "Card", "description": "A stamped card with your face on it, a number, and a bronze bull that seems pleased about something. Property of Dagbore Industries. So, it turns out, are you."},
+	# Kiku Hanada's, for going on the residents' register (ResidentsPermits).
+	"permit_book": {"name": "Permit book", "color": Color(0.2, 0.42, 0.33), "weight": 0.05, "stack": 1, "short": "Permits", "description": "A little green book with a smiling sun on the cover. Every page is a thing you're allowed to do, signed by somebody who isn't allowed to stop you."},
 	"brass_lighter": {"name": "Brass lighter", "color": Color(0.8, 0.62, 0.3), "weight": 0.08, "value": 8, "stack": 1, "short": "Light", "description": "A heavy flip-top lighter, the aquila worn off the lid by somebody's thumb."},
 	# F switches the flashlight on; it runs off the batteries (see Flashlight).
 	"flashlight": {"name": "Flashlight", "tool": true, "color": Color(0.36, 0.4, 0.22), "key": "F", "weight": 0.4, "stack": 1, "short": "Torch", "description": "A militia angle-head lamp, olive paint worn down to the steel. Clips to your chest and leaves both hands free."},
@@ -228,6 +245,10 @@ static func describe(id: String) -> String:
 		lines.append(Guns.fits(id))
 	elif def.has("equip"):
 		lines.append("Worn on: %s" % Equipment.slot_name(def["equip"]))
+	if def.get("hides", false):
+		lines.append("Hides your face: rob someone and they'll only know the mask")
+	if def.has("filter"):
+		lines.append("Filter %d%%: work is easier in sewers, shafts and foundries" % roundi(float(def["filter"]) * 100.0))
 	if Armour.describe(id) != "":
 		lines.append("%s protection for the %s" % [Armour.grade(id), Armour.describe_cover(id)])
 		lines.append("Stops: %s" % Armour.describe(id))

@@ -47,6 +47,14 @@ static func build_visual(item_id: String) -> Node3D:
 	item_id = Tailoring.base(item_id)
 	if item_id == "straw_hat":
 		return GearVisuals.make_straw_hat()
+	if item_id == "lift_gear":
+		var wheel := Node3D.new()
+		wheel.position.y = 0.2
+		wheel.rotation_degrees.z = 12.0
+		LiftWinder.gear_wheel(wheel, 0.2)
+		return wheel
+	if MaskKit.is_mask(item_id):
+		return MaskKit.make_pickup(item_id)
 	if item_id == "miners_helmet":
 		return GearVisuals.make_miners_helmet()
 	if item_id == "porters_pack":
