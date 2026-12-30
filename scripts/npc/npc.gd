@@ -163,6 +163,11 @@ var _perch_exit := Vector3.INF
 var _walk_after: Array = []
 ## What they're looking at, when the player isn't near; INF for nothing.
 var attention := Vector3.INF
+## Who they've looked round at (glance_at), and for how much longer.
+var _glance_target: Node3D
+var _glance_left := 0.0
+## Multiplies how fast they walk: keeping up with somebody.
+var hurry := 1.0
 var _chatter: AudioStreamPlayer3D
 var _player: Node3D
 
@@ -282,6 +287,7 @@ func stop() -> void:
 	_goal = Vector3.INF
 	if agent:
 		agent.target_position = global_position
+		agent.velocity = Vector3.ZERO
 
 
 func is_walking() -> bool:
@@ -466,17 +472,36 @@ func is_action_done() -> bool:
 ## Looks at the player when they come close (CharacterRig keeps the turn
 ## within the neck's reach and lets go of a player behind them).
 func _look_at_player() -> void:
+	_glance_left -= get_physics_process_delta_time()
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(PLAYER_GROUP) as Node3D
 		if _player == null:
 			return
 	var near := attention == Vector3.INF and global_position.distance_to(_player.global_position) < NOTICE_DISTANCE
-	if in_conversation or near:
+	if in_conversation:
+		model.look_at_point(_player.global_position + Vector3.UP * 1.6)
+	elif is_glancing():
+		model.look_at_point(_glance_target.global_position + Vector3.UP * 1.6)
+	elif near:
 		model.look_at_point(_player.global_position + Vector3.UP * 1.6)
 	elif attention != Vector3.INF:
 		model.look_at_point(attention)
 	else:
 		model.look_ahead()
+
+
+## Looks round at somebody for a moment, whatever else they're about.
+func glance_at(who: Node3D, seconds: float) -> void:
+	_glance_target = who
+	_glance_left = seconds
+
+
+func is_glancing() -> bool:
+	return _glance_left > 0.0 and is_instance_valid(_glance_target)
+
+
+func is_acting(key: String) -> bool:
+	return _action == key
 
 
 ## Says a short line out loud: captioned if the player's near enough to
@@ -504,6 +529,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if _perch != "":
 		_move_perched(delta)
+		return
+	if not _walking and is_on_floor() and velocity.length_squared() < 0.0001:
+		# Stood still: nothing to work out, and most of a crowd is.
+		_steer = Vector3.ZERO
+		_turn_and_animate(Vector3.ZERO, delta)
 		return
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
@@ -534,7 +564,7 @@ func _physics_process(delta: float) -> void:
 				if not run:
 					var off := (-model.global_basis.z).angle_to(_steer)
 					var slowing := sqrt(2.0 * SLOWING * _remaining_path()) + 0.2
-					desired = _steer * minf(_speed * clampf(inverse_lerp(TURN_FIRST, TURN_DONE, off), 0.0, 1.0), slowing)
+					desired = _steer * minf(_speed * hurry * clampf(inverse_lerp(TURN_FIRST, TURN_DONE, off), 0.0, 1.0), slowing)
 	agent.velocity = desired
 	var target := _safe_velocity if _walking and not in_conversation else Vector3.ZERO
 	var change := (RUN_ACCELERATION if run else ACCELERATION) * delta

@@ -171,7 +171,11 @@ func restep() -> void:
 ## character is in the air or lying dead.
 func update(delta: float, planted: bool) -> void:
 	var camera := get_viewport().get_camera_3d()
-	var detailed := camera == null or camera.global_position.distance_to(_character.global_position) < DETAIL_DISTANCE
+	var distance := camera.global_position.distance_to(_character.global_position) if camera else 0.0
+	var detailed := distance < DETAIL_DISTANCE
+	var cloth := _skeleton.get_node_or_null(LooseCloth.NODE_NAME) as LooseCloth
+	if cloth:
+		cloth.update(distance if _character.is_visible_in_tree() else INF)
 	if detailed != _detailed:
 		_detailed = detailed
 		for modifier: SkeletonModifier3D in [_feet, _leg_ik, _twist]:

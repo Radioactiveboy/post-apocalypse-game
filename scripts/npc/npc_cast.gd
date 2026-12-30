@@ -330,9 +330,11 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		hair = HAIRS[4]
 	if face["age"] > 0.75:
 		hair = Color(1.35, 1.3, 1.25)
+	var outfit := random_outfit(rng)
+	outfit.append_array(_hairstyle(rng, face["race"], outfit))
 	return {
 		"face": face,
-		"outfit": random_outfit(rng),
+		"outfit": outfit,
 		"skin": Color(1.0, 1.0, 1.0) * rng.randf_range(0.92, 1.05),
 		"hair": hair,
 		"bald": rng.randf() < 0.2,
@@ -344,6 +346,17 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		"height": rng.randf_range(0.94, 1.04),
 		"build": rng.randf_range(0.92, 1.1),
 	}
+
+
+## Something other than the plain short cut, for about half of those with
+## nothing on their heads. Drawn apart from `rng`, which stays where it was.
+static func _hairstyle(rng: RandomNumberGenerator, race: String, outfit: Array) -> Array:
+	var own := RandomNumberGenerator.new()
+	own.seed = rng.state
+	if own.randf() < 0.45 or NpcOutfit.covers_head(outfit) or outfit.any(func(item: String) -> bool: return NpcOutfit.slot_of(item) == "head"):
+		return []
+	var styles: Array = ["afro01", "afro01", "short04", "ponytail01"] if race == "african" else ["ponytail01", "short04", "o4saken_long01", "sonntag78_junglebook_hair"]
+	return [styles[own.randi() % styles.size()]]
 
 
 ## A random set of wardrobe items (NpcOutfit): either a one-piece outfit or a

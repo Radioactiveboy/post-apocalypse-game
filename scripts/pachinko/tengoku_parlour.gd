@@ -137,7 +137,12 @@ func has_power() -> bool:
 
 
 func _post_minder() -> void:
-	minder = TengokuMinder.on_the_door(self)
+	var rota := TengokuMinder.on_the_door(self)
+	if rota == null:
+		return
+	rota.changed.connect(func(who: Node3D) -> void: minder = who as KingsEnforcer)
+	add_child(rota)
+	PodGuard.lead_home(rota)
 
 
 ## Somebody's fired a gun (Gun tells everyone in Gun.HEARS_SHOTS). In here,

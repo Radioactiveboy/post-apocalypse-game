@@ -2,7 +2,8 @@ extends SceneTree
 ## Watches the townsfolk get on with it in the real atrium, and counts what
 ## they do and what goes wrong: nobody should be stuck, every bench and pillar
 ## should be used, and people sat down should get up for a chat with you, an
-## event or curfew. Exits with 1 if anything's wrong.
+## event or curfew. People pass through, look round at each other and keep
+## clear of a fight. Exits with 1 if anything's wrong.
 ##
 ##     godot --headless --fixed-fps 60 --path . --script res://tools/character/atrium_check.gd
 ##
@@ -48,6 +49,7 @@ func _run() -> void:
 	await _check_haul()
 	await _check_talk()
 	await _check_called()
+	await _check_fight()
 	await _check_curfew(clock)
 	print("Atrium: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
 	quit(0 if _failed == 0 else 1)
@@ -73,10 +75,33 @@ func _check_life() -> void:
 	var still := {}
 	var stuck := {}
 	var worst := 0.0
+	var passed := {}
+	var most := 0
+	var far := {}  # Passer-by -> how far they've gone
+	for i in _town._doors.size():
+		_check(_town._doors[i].distance_to(Townsfolk.HOME_DOORS[i]) < Townsfolk.DOOR_NEAR, "doorway %d can be reached" % i)
+	var glances := 0
 	for routine in _town.routines():
 		routine.npc.blocked.connect(func() -> void: blocked[0] += 1)
 	for second in int(WATCH):
 		await _pause(1.0)
+		var passers := _town._passers.out()
+		most = maxi(most, passers.size())
+		for npc: Npc in get_nodes_in_group("npcs"):
+			if npc.is_glancing():
+				glances += 1
+		for npc in passers:
+			if was.has(npc):
+				far[npc] = far.get(npc, 0.0) + npc.global_position.distance_to(was[npc])
+			if far.get(npc, 0.0) > 15.0:
+				passed[npc] = true
+			if npc.is_walking() and was.has(npc) and npc.global_position.distance_to(was[npc]) < 0.05:
+				still[npc] = still.get(npc, 0) + 1
+				if still[npc] >= STUCK:
+					stuck[npc.name] = npc.global_position
+			else:
+				still[npc] = 0
+			was[npc] = npc.global_position
 		for routine in _town.routines():
 			var npc := routine.npc
 			if routine._state == "task" and routine._spot:
@@ -95,7 +120,18 @@ func _check_life() -> void:
 	for task: String in tasks:
 		print("  %-10s %s" % [task, ", ".join(tasks[task].keys())])
 	print("  gave up on a walk %d times in %d minutes" % [blocked[0], WATCH / 60.0])
+	print("  %d people passed through, %d at once at most; somebody was looking round %d times" % [passed.size(), most, glances])
+	_check(passed.size() >= 4 and most >= 3, "people pass through")
+	_check(glances > 10, "people look round at each other")
 	_check(stuck.is_empty(), "nobody gets stuck %s" % stuck)
+	# They choose by chance, so two minutes can go by without a chat.
+	for second in int(WATCH * 4.0):
+		if tasks.has("sit") and tasks.has("lean") and tasks.has("chat"):
+			break
+		await _pause(1.0)
+		for routine in _town.routines():
+			if routine.task_name() != "":
+				tasks.get_or_add(routine.task_name(), {})[routine.npc.name] = true
 	for task: String in ["sit", "lean", "chat"]:
 		_check(tasks.has(task), "somebody goes to \"%s\"" % task)
 	_check(worst < 0.1, "they sit and lean where they should (%.2f m off at worst)" % worst)
@@ -117,6 +153,37 @@ func _check_haul() -> void:
 		elif carried:
 			break
 	_check(carried and routine.npc.carried() == "" and routine._state != "walk", "a crate gets carried from one stack to the other")
+
+
+## Two people fighting next to somebody: they get out of the way, watch, and
+## go back to what they were doing.
+func _check_fight() -> void:
+	var routine: NpcRoutine = null
+	for other in _town.routines():
+		if other.is_free() and not other.npc.is_perched():
+			routine = other
+			break
+	if routine == null:
+		_check(false, "somebody's free to see a fight")
+		return
+	var thug := Thug.new()
+	thug.add_to_group(GameMusic.ENEMY_GROUP)
+	current_scene.add_child(thug)
+	thug.set_physics_process(false)
+	thug.set_process(false)
+	thug.global_position = routine.npc.global_position + Vector3(1.5, 0.0, 0.0)
+	thug._engaged = true
+	var watched := false
+	var clear := false
+	for i in 12:
+		await _pause(1.0)
+		thug._engaged = true
+		watched = watched or routine.npc.is_glancing()
+		clear = clear or routine.npc.global_position.distance_to(thug.global_position) > CrowdSense.FIGHT_CLOSE
+	_check(watched and clear, "they back off from a fight and watch it")
+	thug.free()
+	await _pause(8.0)
+	_check(not routine.is_attending(), "and get on with things once it's over")
 
 
 ## Talking to someone on a bench: they stay put, and carry on after.
@@ -141,7 +208,7 @@ func _check_called() -> void:
 	if sat == null:
 		return
 	sat.attend(Vector3(3.0, 0.0, 13.0), Vector3(0.0, 1.0, 13.0))
-	for i in 40:
+	for i in 75:  # The farthest bench is a 48 second walk.
 		await _pause(1.0)
 		if sat.has_joined():
 			break

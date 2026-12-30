@@ -153,9 +153,34 @@ the animation, for every character within 18 m of the camera:
   wrist's twist is spread along the arm to stop the skin pinching at the
   wrist.
 
-Cloth and hair can't sway yet: the rags and hair are skinned to the body
-bones only. That needs extra bones in the rig (MPFB build), then a
-`SpringBoneSimulator3D`.
+- Folded arms (`FoldRoom`): on a bruiser the forearms swing out clear of his
+  chest. Only the broad have one (`BodyShape.set_frame()`).
+
+### Loose cloth and hair
+
+`scripts/character/loose_cloth.gd` (`LooseCloth`) makes robes, aprons, scarves,
+towels, satchels, shirt hems, shorts, long hair and long beards swing. The rig
+stays as it is: when a piece goes on, a few bones called `loose_...` are added
+to that person's skeleton and the piece's lower part is re-weighted to them.
+Each frame a spring pulls every bone after the body and keeps it off the legs.
+
+- `PIECES` says what's loose and how: where it starts and ends (`top`, `low`),
+  how many bones (`round` or `x`, `rows`), and how it moves (`stiff`, `damp`,
+  `drag`, `swing`, `hang`). `HEM` has the defaults. A new item needs a line
+  there or it stays stiff.
+- It only runs near the camera, for so many bones at once (`WAKE`, `MOST`; less
+  on the web). Further off the cloth goes with the body as it used to.
+- Clips never touch these bones, and code that goes through a skeleton should
+  leave out any that `LooseCloth.is_loose_bone()` says are.
+- `tools/character/cloth_stage.gd` films a row of people walking, stopping,
+  turning and running in it.
+
+### People further off
+
+`CharacterModel._pace_animation()` moves people less often the less it shows:
+every second frame from 16 m, every fourth from 30 m, every eighth when they're
+out of view. Anyone fighting is always moved every frame. Set `always_smooth`
+on a figure that has its own camera, such as one in a menu.
 
 `scripts/character/character_look.gd` adds the shading glTF can't carry:
 subsurface scattering and red transmittance on skin (Forward+ only), glossy

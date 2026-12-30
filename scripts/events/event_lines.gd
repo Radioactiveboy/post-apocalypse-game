@@ -48,7 +48,7 @@ const BUSKER := {
 const CHILD := {
 	"id": "child", "name": "Wick", "role": "Lost child", "dialogue": "event_child", "idle": "Idle",
 	"face": {"seed": 9750, "race": "caucasian", "age": 0.0},
-	"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "aethelraed_unraed_cloche_hat"], "top": Color(1.0, 0.8, 0.3), "legs": Color(0.5, 0.5, 0.6), "hat": Color(0.9, 0.35, 0.25), "height": 0.64, "build": 0.95},
+	"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "aethelraed_unraed_cloche_hat"], "top": Color(1.0, 0.8, 0.3), "legs": Color(0.5, 0.5, 0.6), "hat": Color(0.9, 0.35, 0.25), "height": 0.64, "build": 0.7},
 	"voice": {"pitch": 285.0, "vowels": "eia", "rasp": 0.0, "rate": 1.25, "wobble": 0.6},
 }
 const PARENT := {
