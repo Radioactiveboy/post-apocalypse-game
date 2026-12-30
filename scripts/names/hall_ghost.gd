@@ -11,11 +11,18 @@ const FADE := 0.7
 ## It only bothers with somebody near enough to see.
 const SEEN_FROM := 16.0
 const IDLE_EVERY := Vector2(7.0, 16.0)
+## Making somebody takes long enough to feel, so it only ever plays a few on its
+## own account, and keeps everybody it's made up to `KEEP`.
+const REGULARS := 3
+const KEEP := 6
 
 ## Who's up, or -1.
 var who := -1
 
 var _figure: CharacterModel
+## Everybody made so far, hidden when they're not up: person to [CharacterModel, their materials].
+var _made: Dictionary[int, Array] = {}
+var _regulars: Array[int] = []
 var _materials: Array[ShaderMaterial] = []
 var _light: OmniLight3D
 var _left := 0.0
@@ -26,6 +33,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	for i in REGULARS:
+		_regulars.append(_rng.randi() % HallFaces.BRANNICK)
 	var batch := MeshBatch.new()
 	var iron := FukuGrime.dirty(Color(0.1, 0.09, 0.085), 0.55)
 	var rust := FukuGrime.dirty(Color(0.2, 0.09, 0.045), 0.85)
@@ -49,15 +58,12 @@ func play(person: int, line := "", stay := STAY) -> bool:
 	_clear()
 	who = person
 	_left = stay
-	_figure = HallFaces.person(self, person)
-	_figure.position.y = TOP
-	for node in _figure.find_children("*", "MeshInstance3D", true, false):
-		var part := node as MeshInstance3D
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for i in part.mesh.get_surface_count() if part.mesh else 0:
-			var light := HallKit.ghostly(part.get_active_material(i))
-			part.set_surface_override_material(i, light)
-			_materials.append(light)
+	if not _made.has(person):
+		_make(person)
+	_figure = _made[person][0]
+	_materials = _made[person][1]
+	_figure.process_mode = Node.PROCESS_MODE_INHERIT
+	_figure.visible = true
 	_light.visible = true
 	_shown = 0.0
 	_apply()
@@ -65,6 +71,26 @@ func play(person: int, line := "", stay := STAY) -> bool:
 	if line != "":
 		OverheardLines.hear(self, line, stay - 1.5)
 	return true
+
+
+func _make(person: int) -> void:
+	for other: int in _made.keys():
+		if _made.size() < KEEP:
+			break
+		if not other in _regulars:
+			(_made[other][0] as Node).queue_free()
+			_made.erase(other)
+	var figure := HallFaces.person(self, person)
+	figure.position.y = TOP
+	var materials: Array[ShaderMaterial] = []
+	for node in figure.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in part.mesh.get_surface_count() if part.mesh else 0:
+			var light := HallKit.ghostly(part.get_active_material(i))
+			part.set_surface_override_material(i, light)
+			materials.append(light)
+	_made[person] = [figure, materials]
 
 
 func stop() -> void:
@@ -82,7 +108,7 @@ func _process(delta: float) -> void:
 			_rest = _rng.randf_range(IDLE_EVERY.x, IDLE_EVERY.y)
 			var player := get_tree().get_first_node_in_group("player") as Node3D
 			if player and player.global_position.distance_to(global_position) < SEEN_FROM:
-				play(_rng.randi() % HallFaces.BRANNICK, "", 7.0)
+				play(_regulars[_rng.randi() % REGULARS], "", 7.0)
 		return
 	_left -= delta
 	if _left <= 0.0:
@@ -99,8 +125,9 @@ func _apply() -> void:
 
 func _clear() -> void:
 	if _figure:
-		_figure.queue_free()
+		_figure.visible = false
+		_figure.process_mode = Node.PROCESS_MODE_DISABLED
 		_figure = null
-	_materials.clear()
+	_materials = []
 	who = -1
 	_light.visible = false

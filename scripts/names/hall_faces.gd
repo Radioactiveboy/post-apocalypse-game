@@ -19,11 +19,11 @@ const AGES := {4: 0.95, 0: 0.45, 1: 0.8, 13: 0.85, 19: 0.9, 22: 0.12, 28: 0.5, 3
 ## Read as women's names.
 const WOMEN: Array[int] = [1, 4, 6, 8, 11, 14, 17, 19, 21, 23]
 const OUTFITS: Array[Array] = [
-	["male_worksuit01", "toigo_ankle_boots_male"],
+	["sweatshirt", "cortu_cargo_pants", "toigo_ankle_boots_male"],
 	["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03"],
 	["toigo_fisherman_sweater", "cortu_cargo_pants", "toigo_ankle_boots_male"],
 	["male_casualsuit03", "shoes03"],
-	["male_worksuit01", "shoes02"],
+	["toigo_fisherman_sweater", "toigo_wool_pants", "shoes02"],
 	["male_casualsuit05", "shoes02"],
 ]
 

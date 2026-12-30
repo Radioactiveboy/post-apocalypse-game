@@ -555,7 +555,7 @@ func _letter() -> void:
 	var face := MACHINE + Vector3(-0.35, 0.0, 0.0)
 	HallKit.sign_text(self, "御籤", face + Vector3(0.0, 1.62, 0.0), -90.0, 0.2, Color(1.0, 0.75, 0.6), HallKit.BLOCK)
 	HallKit.sign_text(self, "FORTUNES  1 KIN", face + Vector3(0.0, 1.41, 0.0), -90.0, 0.05, Color(1.0, 0.7, 0.55), HallKit.TECH)
-	HallKit.sign_text(self, "TAKES COINS.\nTAKES ITS TIME.", MACHINE + Vector3(-0.305, 0.79, 0.0), -90.0, 0.05, Color(0.62, 0.55, 0.42), HallKit.TECH, false, false)
+	HallKit.sign_text(self, "TAKES COINS. TAKES ITS TIME.", MACHINE + Vector3(-0.305, 0.765, 0.0), -90.0, 0.034, Color(0.62, 0.55, 0.42), HallKit.TECH, false, false)
 	HallKit.sign_text(self, "奉納", BOX + Vector3(0.18, 0.33, -0.24), 180.0, 0.24, Color(0.5, 0.36, 0.16), HallKit.FONT, false, false)
 	HallKit.sign_text(self, "KIN", BOX + Vector3(-0.3, 0.46, -0.335), 180.0, 0.07, Color(1.0, 0.8, 0.5), HallKit.TECH)
 	HallKit.sign_text(self, "第四十一班", CREW_BOARD + Vector3(-0.095, 1.06, 0.42), -90.0, 0.165, Color(1.0, 0.62, 0.2), HallKit.DOTS)

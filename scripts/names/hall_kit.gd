@@ -156,7 +156,7 @@ void fragment() {
 	float light = 0.12 + 0.95 * clamp(dot(facing, normalize(vec3(0.75, 0.55, 0.45))), 0.0, 1.0);
 	float level = dot(cloth.rgb, vec3(0.3, 0.59, 0.11));
 	float flicker = 0.86 + 0.14 * sin(TIME * 23.0) * sin(TIME * 3.1);
-	ALBEDO = tint.rgb * (pow(level, 0.7) * light * 2.3 + edge * edge * 0.5 + 0.05) * flicker;
+	ALBEDO = tint.rgb * (pow(level, 0.95) * light * 2.6 + edge * edge * 0.5 + 0.05) * flicker;
 }
 """
 
