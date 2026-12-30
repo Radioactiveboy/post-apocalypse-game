@@ -84,7 +84,15 @@ Re-download with `python3 tools/fetch_kit_assets.py` from the repository root.
 - [korean_fire_extinguisher_01](https://polyhaven.com/a/korean_fire_extinguisher_01)
 - [hanging_picture_frame_01](https://polyhaven.com/a/hanging_picture_frame_01)
 - [potted_plant_04](https://polyhaven.com/a/potted_plant_04)
-- [folding_wooden_stool](https://polyhaven.com/a/folding_wooden_stool)
 - [modified_thermos](https://polyhaven.com/a/modified_thermos)
 - [wooden_bookshelf_worn](https://polyhaven.com/a/wooden_bookshelf_worn)
 - [Megaphone_01](https://polyhaven.com/a/Megaphone_01)
+
+## Tailor's models (KasugaTailor)
+
+- [chinese_screen_panels](https://polyhaven.com/a/chinese_screen_panels)
+- [small_wooden_table_01](https://polyhaven.com/a/small_wooden_table_01)
+- [wooden_bucket_02](https://polyhaven.com/a/wooden_bucket_02)
+- [folding_wooden_stool](https://polyhaven.com/a/folding_wooden_stool)
+- [ornate_mirror_01](https://polyhaven.com/a/ornate_mirror_01)
+- [vintage_wooden_drawer_01](https://polyhaven.com/a/vintage_wooden_drawer_01)
