@@ -13,6 +13,25 @@ var _grip: GripModifier
 var _worn: Node3D
 
 
+## Picks of your own, best first -> how many blows with an issue pick one with
+## it is worth.
+const OWN := {"tempered_pick": 3, "dagbore_pick": 2}
+
+var _shown := ""
+
+
+## The best pick `player` has on them, or "" for the issue one.
+static func own(player: Node) -> String:
+	for id: String in OWN:
+		if (player.get("equipment") as Equipment).get_item("weapon") == id or (player.get("inventory") as Inventory).count(id) > 0:
+			return id
+	return ""
+
+
+static func bite(player: Node) -> int:
+	return int(OWN.get(own(player), 1))
+
+
 ## The pick on `player`, made the first time it's asked for.
 static func of(player: Node) -> PickWork:
 	var model := player.get_node_or_null("Model") as CharacterModel
@@ -86,10 +105,23 @@ func swing(player: Node) -> void:
 	if weapon and weapon.visible:
 		_worn = weapon
 		_worn.visible = false
+	_show_pick(own(player))
 	visible = true
 	_grip.active = true
 	model.play_action(CLIP, SPEED)
 	await get_tree().create_timer(IMPACT / SPEED).timeout
+
+
+func _show_pick(id: String) -> void:
+	if id == _shown:
+		return
+	_shown = id
+	for child in get_children():
+		child.free()
+	if id == "":
+		build(self)
+	else:
+		add_child(Weapons.make_model(id))
 
 
 ## Puts it away again.

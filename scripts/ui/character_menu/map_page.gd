@@ -200,6 +200,11 @@ class MapView:
 				draw_rect(room.grow(-1.5), Color(OPEN_COLOR, 0.18))
 				draw_rect(room.grow(-1.5), Color(OPEN_COLOR, 0.8), false, 1.0)
 				_label_box(room.grow(-2.5), kind.replace("_", " ").to_upper(), 7, OPEN_COLOR)
+			if side == EmploymentCentre.SIDE:
+				var outlet := _side_rect(basis, BackOfHouse.DIVIDERS[1], BackOfHouse.DIVIDERS[2], BackOfHouse.ROW_START, BackOfHouse.ROW_END)
+				draw_rect(outlet.grow(-1.5), Color(OPEN_COLOR, 0.18))
+				draw_rect(outlet.grow(-1.5), Color(OPEN_COLOR, 0.8), false, 1.0)
+				_label_box(outlet.grow(-2.5), "COMPANY OUTLET", 7, OPEN_COLOR)
 			# Stair core in the corner, crossed out.
 			var core := _side_rect(basis, Megablock.SHOP_FRONT, Megablock.OUTER, Megablock.SHOP_FRONT, Megablock.OUTER)
 			draw_rect(core.grow(-1.5), Color(line, 0.45), false, 1.2)

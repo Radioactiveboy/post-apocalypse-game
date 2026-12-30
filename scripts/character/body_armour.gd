@@ -6,7 +6,7 @@ extends RefCounted
 ## survivor's sweater in his rest pose, so here they only need tying to the
 ## spine.
 
-const VESTS: Array[String] = ["padded_vest", "plate_vest"]
+const VESTS: Array[String] = ["padded_vest", "plate_vest", "site_plate"]
 const HELMET := "ballistic_helmet"
 ## The middle of the skull in the rest pose (the helmet's origin).
 const SKULL := Vector3(0.0, 1.772, 0.055)
