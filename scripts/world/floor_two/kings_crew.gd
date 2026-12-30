@@ -431,6 +431,8 @@ func _add_residents() -> void:
 
 func _add_off_shift() -> void:
 	var chat: Array = ["Racked eleventy this morning.", "Spot me later?", "King looked right at me. Right AT me.", "Tannis went up with nine. Four came down.", "You eating that?"]
+	# The ones who mind the sleep pods and Tengoku, and aren't at it, have seats at the cards.
+	var resting := PodGuard.off_shift(get_tree())
 	# Round the fire, at the cards and on the sofa by the set.
 	for entry: Array in [
 		[Vector3(26.0, 0.0, -11.35), Vector3(26.1, 0.0, -6.0), 0.42], [Vector3(26.9, 0.0, -11.3), Vector3(26.4, 0.0, -6.0), 0.42], [Vector3(23.65, 0.0, -9.6), Vector3(30.0, 0.0, -9.4), 0.42],
@@ -440,12 +442,29 @@ func _add_off_shift() -> void:
 		[Vector3(22.0, 0.0, 33.35), Vector3(22.0, 0.0, 31.0), 0.48], [Vector3(27.0, 0.0, 24.1), Vector3(31.0, 0.0, 23.8), 0.42],
 	]:
 		var k := people.size()
+		if not resting.is_empty() and entry[0].z > -7.0:
+			_pod_guard_resting(resting.pop_back(), entry)
+			continue
 		_person({
 			"id": "kings_off_%d" % k, "name": "King", "role": "Kronos King", "idle": ["Idle_Tough", "Idle_Smoke", "Idle_Arms_Crossed"][k % 3], "seat": entry[2],
 			"look": KingsLook.gym(k, {"height": 1.02 + 0.015 * (k % 5), "build": 1.12 + 0.03 * (k % 5)}, false),
 			"face": {"seed": 6700 + k * 11, "age": 0.25 + 0.06 * (k % 6)}, "voice": {"pitch": 82.0 + k * 3.0, "vowels": "aoe", "rasp": 0.45, "rate": 1.0},
 			"examine": "A King off shift. He's got the look of a man waiting for his arms to be useful again.", "lines": chat,
 		}, entry[0], entry[1])
+
+
+## One of the shops' guards with his feet up: the same man, out of his
+## helmet and pauldron. As of when you came up; they come and go while you're out.
+func _pod_guard_resting(man: PodGuard, entry: Array) -> void:
+	var look := man.look.duplicate(true)
+	look["gear"] = (look.get("gear", []) as Array).filter(func(item: Array) -> bool: return not item[0] in ["pauldron", "strap_helmet", "pot_helmet"])
+	(look["outfit"] as Array).erase("scrap_helm")
+	var face := look["face"] as Dictionary
+	var person := _person({
+		"id": man.npc_id, "name": man.display_name, "role": "King off shift", "seat": entry[2], "look": look, "voice": man.voice, "dialogue": man.rest_dialogue,
+		"examine": man.rest_examine % man.display_name, "lines": man.rest_lines,
+	}, entry[0], entry[1], face)
+	person.name = "Resting" + man.display_name
 
 
 func _add_junkies() -> void:
@@ -497,7 +516,8 @@ func _junkie(k: int, at: Vector3, toward: Vector3, down: float, more := {}) -> B
 	return person
 
 
-func _person(spec: Dictionary, at: Vector3, toward: Vector3) -> BoozerPatron:
+## `face` is one already made up (NpcCast.face_for), instead of the spec's.
+func _person(spec: Dictionary, at: Vector3, toward: Vector3, face := {}) -> BoozerPatron:
 	var person := BoozerPatron.new()
 	person.name = String(spec["id"]).to_pascal_case()
 	person.npc_id = spec["id"]
@@ -511,7 +531,7 @@ func _person(spec: Dictionary, at: Vector3, toward: Vector3) -> BoozerPatron:
 	person.lines = spec.get("lines", [])
 	person.seat = spec.get("seat", -1.0)
 	var look: Dictionary = spec["look"]
-	look["face"] = NpcCast.face_for(spec.get("face", {}))
+	look["face"] = NpcCast.face_for(spec.get("face", {})) if face.is_empty() else face
 	person.look = look
 	person.anchored = true
 	person.position = quarter.transform * at

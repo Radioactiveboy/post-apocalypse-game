@@ -93,7 +93,7 @@ func _check_trade() -> void:
 			_player.equipment.equip_from(bag, i)
 	_player.equipment.wear("torso", "plate_vest")
 	_player.equipment.wear("head", "ballistic_helmet")
-	_check(Armour.kind_of(_shop) == Armour.BULLET and absf(Armour.let_through(_player.equipment, _shop) - 0.35) < 0.01, "a plate vest and helmet stop most of what the turrets do (%d%% gets through)" % roundi(Armour.let_through(_player.equipment, _shop) * 100.0))
+	_check(Armour.kind_of(_shop) == Armour.BULLET and absf(Armour.let_through(_player.equipment, _shop, HitZones.CHEST) - 0.35) < 0.01, "a plate vest and helmet stop most of what the turrets do (%d%% gets through)" % roundi(Armour.let_through(_player.equipment, _shop, HitZones.CHEST) * 100.0))
 	_player.equipment.clear_slot("torso")
 	_player.equipment.clear_slot("head")
 	_check(_player.gun.gun == "rune_pistol", "the pistol can be wielded")

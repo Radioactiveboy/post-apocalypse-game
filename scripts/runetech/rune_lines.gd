@@ -119,6 +119,7 @@ const CONVERSATIONS := {
 				{"text": "What is this place?", "next": "place"},
 				{"text": "They sell guns, and you've got a stick?", "next": "stick"},
 				{"text": "Are you out here all night?", "next": "night"},
+				{"text": "When do you knock off?", "next": "shift"},
 				{"text": "As you were.", "next": "bye"},
 			],
 		},
@@ -128,6 +129,10 @@ const CONVERSATIONS := {
 		},
 		"stick": {
 			"text": "Contractors can't carry stock. Insurance. They did offer me ten per cent off.",
+			"choices_from": "menu",
+		},
+		"shift": {
+			"text": "{relief} has the days, from {relief_at}. Smiles at people. You can hear it through the helmet.",
 			"choices_from": "menu",
 		},
 		"night": {

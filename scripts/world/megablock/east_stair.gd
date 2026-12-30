@@ -266,6 +266,8 @@ func _build_doors() -> void:
 	post.add_to_group("guard_post")
 	add_child(post)
 	post.set_meta("face", to_global(Vector3(WESLAND_DOOR_X, LANDING_Y + 1.6, LANDING_Z)))
+	# In at the Terminus's own door when they're off.
+	post.set_meta("way_home", [to_global(Vector3(WESLAND_DOOR_X, LANDING_Y, DOOR_Z - 2.0)), to_global(Vector3(WESLAND_DOOR_X, LANDING_Y, DOOR_Z - 0.75))])
 
 
 ## A crude two-headed eagle in brass: body, two heads and swept wings.
