@@ -310,7 +310,7 @@ func _shot(shot: String) -> void:
 func _place() -> void:
 	_player.global_position = SPOT
 	_player.velocity = Vector3.ZERO
-	_player._knockback = Vector3.ZERO
+	_player._reactions.reset()
 	_player._pivot.rotation.y = 0.0
 	_player._boom.rotation.x = -0.12
 	_player._model.snap_facing(Vector3.FORWARD)

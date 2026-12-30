@@ -147,9 +147,8 @@ func _process(delta: float) -> void:
 		if _rng.randf() < 0.4:
 			hitter = pair[1]
 			other = pair[0]
-		hitter.play_action("punch_cross" if _rng.randf() < 0.55 else "punch_jab")
 		pair[3] = other
-		pair[4] = pair[2] - 0.24
+		pair[4] = pair[2] - Spar.swing(hitter, other)
 
 
 # --- The street at the gate -----------------------------------------------------------
@@ -551,9 +550,7 @@ func _build_brawl() -> void:
 
 func _fighter(pos: Vector3, facing: Vector3, rng_seed: int) -> CharacterModel:
 	var model := RideStage.hand(self, pos, rad_to_deg(atan2(-facing.x, -facing.z)), rng_seed, "Idle")
-	model.add_clip_library(Occupant.COMBAT_CLIPS, "combat")
-	model.add_action("punch_jab", ["punch_jab", "jab"])
-	model.add_action("punch_cross", ["punch_cross", "cross", "punch"])
+	Spar.ready(model)
 	return model
 
 

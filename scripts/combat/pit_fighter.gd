@@ -24,7 +24,7 @@ const FIGHTER_DAMAGE_BUILD := 1.15
 ## The number on his singlet's his own.
 const LOOK := {
 	"outfit": ["gym_singlet", "gym_trunks", "trainers", "learning_mma_fighting_gloves"], "prints": {"gym_singlet": "number", "gym_trunks": "stripes"},
-	"top": Color(0.95, 0.5, 0.14), "legs": Color(0.15, 0.15, 0.16), "hair": Color(0.16, 0.12, 0.09), "height": 1.06, "build": 1.2,
+	"top": Color(0.95, 0.5, 0.14), "legs": Color(0.15, 0.15, 0.16), "hair": Color(0.16, 0.12, 0.09), "height": 1.06, "build": 1.2, "body": "bruiser", "sweat": true,
 	"gear": [["headband", Color(0.45, 0.08, 0.07)]],
 }
 const FACE := {"seed": 5711, "age": 0.28}
@@ -160,7 +160,6 @@ func finish() -> void:
 	_glow.visible = false
 	if state != State.DOWN:
 		_stop_attack()
-		_knockback = Vector3.ZERO
 		state = State.LURK
 	if _engaged:
 		_engaged = false
@@ -169,6 +168,7 @@ func finish() -> void:
 
 ## Back on his feet at `at`, looking along `facing`.
 func get_up(at: Vector3, facing: Vector3) -> void:
+	_reactions.reset()
 	stats.reset()
 	stats.health = max_health
 	state = State.LURK
@@ -234,7 +234,7 @@ func _on_stim_changed(active: bool) -> void:
 func _on_died() -> void:
 	state = State.DOWN
 	_stop_attack()
-	_model.play_action("death")
+	_reactions.die(_last_damage, _last_way)
 	_vocals.death()
 	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
 	finish()

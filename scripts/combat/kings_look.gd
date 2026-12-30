@@ -61,6 +61,7 @@ static func guard(k: int, more := {}) -> Dictionary:
 ## A Rep, hands taped, or with `taped` false a King with nothing to do.
 static func gym(k: int, more := {}, taped := true) -> Dictionary:
 	var look := _dress(GYM_KITS, k, more)
+	look["sweat"] = look.get("sweat", true)
 	if taped:
 		(look["outfit"] as Array).append("learning_mma_fighting_gloves")
 	return look
@@ -72,5 +73,7 @@ static func _dress(kits: Array[Dictionary], k: int, more: Dictionary) -> Diction
 	look["boots"] = SHOES[posmod(k, SHOES.size())]
 	look["wraps"] = WRAPS[posmod(k / 2, WRAPS.size())]
 	look["hair"] = HAIR[posmod(k, HAIR.size())]
+	look["body"] = "bruiser"
+	look["scars"] = posmod(k * 3, CharacterLook.SCAR_SETS + 1)
 	look.merge(more, true)
 	return look

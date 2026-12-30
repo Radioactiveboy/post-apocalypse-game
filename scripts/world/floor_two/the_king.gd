@@ -31,7 +31,7 @@ func _init() -> void:
 	look = {
 		"outfit": ["gym_stringer", "joggers", "trainers", "learning_mma_fighting_gloves", "rehmanpolanski_beard_viking"],
 		"prints": {"gym_stringer": "crown", "joggers": "amber"}, "top": KingsLook.DARK_RED, "legs": KingsLook.BLACK, "boots": Color(1.0, 0.75, 0.3), "hair": Color(0.45, 0.3, 0.2), "wraps": Color(0.85, 0.6, 0.2), "bald": true,
-		"height": 1.18, "build": 1.46,
+		"height": 1.18, "build": 1.46, "body": "bruiser", "sweat": true, "scars": 2,
 		"gear": [["weight_belt", Color(0.55, 0.36, 0.1)], ["pauldron", Color(0.85, 0.62, 0.2)], ["rebar_crown", Color(0.85, 0.62, 0.2)]],
 		"face": NpcCast.face_for({"seed": 7001, "race": "caucasian", "age": 0.5, "skin": "face_tattoos"}),
 	}

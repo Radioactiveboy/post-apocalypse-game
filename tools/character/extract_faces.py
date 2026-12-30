@@ -64,6 +64,75 @@ def mixed(body):
     body.shape_key_remove(k)
     return a.reshape(-1, 3)
 
+# --- Bodies: whole builds, not just heads. Each is a rebuilt human, given as
+# phenotype settings plus finer body targets, and any mix of them that adds up
+# to no more than 1 is a believable man. A different build also moves the
+# joints, but every clip, grip and piece of gear is made for the survivor's
+# skeleton, so the joints' own movement is taken out again: what's left is the
+# flesh, sitting round the same bones.
+def arms_and_legs(**amounts):
+    """Limb targets come one to a side."""
+    return {f"{side}-{name.replace('_', '-')}": amount for side in "lr" for name, amount in amounts.items()}
+
+
+BODIES = {
+    "body-bruiser": ({"muscle": 1.0, "weight": 0.95}, {
+        "torso-vshape-incr": 0.6, "torso-muscle-pectoral-incr": 0.8, "torso-muscle-dorsi-incr": 0.9, "measure-neck-circ-incr": 0.6,
+        **arms_and_legs(upperarm_shoulder_muscle_incr=0.8, upperarm_muscle_incr=0.7, lowerarm_muscle_incr=0.5, upperleg_muscle_incr=0.5, lowerleg_muscle_incr=0.4)}),
+    "body-cut": ({"muscle": 1.0, "weight": 0.4}, {
+        "torso-vshape-incr": 0.4, "torso-muscle-pectoral-incr": 0.5, "torso-muscle-dorsi-incr": 0.3, **arms_and_legs(upperarm_shoulder_muscle_incr=0.4, upperarm_muscle_incr=0.3)}),
+    "body-heavy": ({"muscle": 0.45, "weight": 1.0}, {
+        "stomach-tone-decr": 0.8, "stomach-pregnant-incr": 0.45, "measure-waist-circ-incr": 0.35, "neck-double-incr": 0.7, "head-fat-incr": 0.35, "buttocks-volume-incr": 0.3,
+        **arms_and_legs(upperarm_fat_incr=0.5, lowerarm_fat_incr=0.3, upperleg_fat_incr=0.4)}),
+    "body-wiry": ({"muscle": 0.62, "weight": 0.0}, {
+        "head-fat-decr": 0.3, "measure-neck-circ-decr": 0.3, "measure-waist-circ-decr": 0.25, **arms_and_legs(upperarm_fat_decr=0.5, lowerarm_fat_decr=0.3, upperleg_fat_decr=0.5)}),
+    "body-slight": ({"muscle": 0.05, "weight": 0.2}, {"measure-neck-circ-decr": 0.4, **arms_and_legs(upperarm_muscle_decr=0.5, lowerarm_muscle_decr=0.4)}),
+    "body-old": ({"age": 1.0, "muscle": 0.3, "weight": 0.5}, {"stomach-tone-decr": 0.7, "stomach-pregnant-incr": 0.12, "torso-muscle-pectoral-decr": 0.4, **arms_and_legs(upperarm_muscle_decr=0.4)}),
+}
+
+
+# MakeHuman's thinnest is only slim, so these go on past it.
+PUSH = {"body-wiry": 1.45, "body-slight": 1.25}
+
+
+def joints():
+    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    return {b.name: (np.array(b.head_local), np.array(b.tail_local)) for b in arm.data.bones}
+
+
+def bone_weights(body, bones):
+    names = {g.index: g.name for g in body.vertex_groups if g.name in bones}
+    w = {n: np.zeros(len(body.data.vertices), np.float32) for n in names.values()}
+    for v in body.data.vertices:
+        for g in v.groups:
+            if g.group in names:
+                w[names[g.group]][v.index] = g.weight
+    return w
+
+
+def without_joints(move, rest, was, now, weights):
+    """`move` without the part of it that's bones moving: each bone carries
+    its flesh by its head's move at one end and its tail's at the other."""
+    carried = np.zeros_like(move); total = np.zeros(len(move), np.float32)
+    for name, w in weights.items():
+        (h0, t0), (h1, t1) = was[name], now[name]
+        axis = t0 - h0
+        t = np.clip(((rest - h0) @ axis) / max(axis @ axis, 1e-9), 0, 1)[:, None]
+        carried += w[:, None] * ((h1 - h0) * (1 - t) + (t1 - t0) * t)
+        total += w
+    return move - carried / np.maximum(total, 1e-6)[:, None]
+
+
+def vertex_normals(me, co):
+    me.calc_loop_triangles()
+    tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get("vertices", tri); tri = tri.reshape(-1, 3)
+    face = np.cross(co[tri[:, 1]] - co[tri[:, 0]], co[tri[:, 2]] - co[tri[:, 0]])
+    out = np.zeros_like(co)
+    for k in range(3):
+        np.add.at(out, tri[:, k], face)
+    return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
+
+
 def gl(a):  # Blender Z-up -> glTF Y-up
     return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
 
@@ -76,6 +145,20 @@ for name, over in [("race-african", {"race": {"african": 1.0, "asian": 0.0, "cau
                    ("age-old", {"age": 1.0}), ("age-young", {"age": 0.4})]:
     macro[name] = mixed(build(over, proxies=False)) - base_pos
     print("macro", name, np.abs(macro[name]).max())
+
+base_body = build(proxies=False)
+base_joints = joints()
+base_weights = bone_weights(base_body, base_joints)
+base_normals = vertex_normals(base_body.data, base_pos)
+bodies = {}; body_normals = {}
+for name, (over, extras) in BODIES.items():
+    made = build(over, proxies=False)
+    for target, weight in extras.items():
+        TargetService.load_target(made, TargetService.target_full_path(target), weight=weight, name="x_" + target)
+    now = joints()  # from the phenotype; the finer targets hardly move them
+    bodies[name] = without_joints(mixed(made) - base_pos, base_pos, base_joints, now, base_weights) * PUSH.get(name, 1.0)
+    body_normals[name] = vertex_normals(made.data, base_pos + bodies[name]) - base_normals
+    print("body", name, "max", np.abs(bodies[name]).max().round(3))
 
 body = build()
 if WARDROBE:
@@ -116,6 +199,7 @@ for incr, decr, top, mirrored in FEATURES:
             if f"l-{n}" in deltas and f"r-{n}" in deltas:
                 deltas[n] = deltas.pop(f"l-{n}") + deltas.pop(f"r-{n}")
 
+deltas.update(bodies)
 meshes = {"body": (pos, deltas, None, None)}
 for o in bpy.data.objects:
     if o.type != 'MESH' or o == body: continue
@@ -141,6 +225,10 @@ for mname, (p, dd, ref_idx, ref_w) in meshes.items():
         sel = np.nonzero(np.abs(d).max(1) > 2e-5)[0]
         if len(sel) == 0: continue
         e["shapes"][k] = {"n": int(len(sel)), "idx": put(sel, np.int32), "d": put(gl(d[sel]), np.float32)}
+        if k in body_normals:
+            # Bodies change enough that the light has to change with them.
+            dn = body_normals[k] if ref_idx is None else (body_normals[k][ref_idx] * ref_w[..., None]).sum(1)
+            e["shapes"][k]["dn"] = put(gl(dn[sel]), np.float32)
     header[mname] = e
     print(mname, len(p), {k: v["n"] for k, v in e["shapes"].items()} if mname != "body" else len(e["shapes"]))
 json.dump(header, open(os.path.join(OUT, "shapes.json"), "w"))
