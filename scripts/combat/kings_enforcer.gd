@@ -81,6 +81,8 @@ var _face_point := Vector3.INF
 ## Still to walk through, going on or off shift (GuardRota).
 var _legs: Array[Vector3] = []
 var _leg_stuck := 0.0
+## He's stepping on to his post, so near it won't do.
+var _to_the_spot := false
 var _post_note := ""
 var _tired := false
 
@@ -275,6 +277,8 @@ func face_toward(target: Node3D, seconds := 8.0) -> void:
 const LEG_REACHED := 0.35
 const SHIFT_PACE := 1.45
 const LEG_STUCK := 1.2
+## Stuck this near a point on the way, that'll do: something's on it.
+const LEG_NEAR := 1.2
 
 
 func report_in(at: Vector3, facing: Vector3) -> void:
@@ -311,6 +315,7 @@ func set_off(points: Array[Vector3], note: String) -> void:
 	if _post_note == "":
 		_post_note = nameplate_detail
 	nameplate_detail = note if note != "" else _post_note
+	_to_the_spot = note == ""
 	_legs = points.duplicate()
 	_leg_stuck = 0.0
 	_attend_left = 0.0
@@ -352,11 +357,16 @@ func _walk_on() -> Vector3:
 	if in_conversation or not _way_is_clear():
 		_leg_stuck = 0.0
 		return Vector3.ZERO
-	# Somebody stood in the way: round them by whichever side there's room.
+	# Somebody stood in the way, or something too low for the navigation to go
+	# round: round it by whichever side there's room.
 	var delta := get_physics_process_delta_time()
 	_leg_stuck = _leg_stuck + delta if Vector2(velocity.x, velocity.z).length() < SHIFT_PACE * 0.3 else 0.0
 	if _leg_stuck > LEG_STUCK:
 		_leg_stuck = 0.0
+		if way.length() < LEG_NEAR and (_legs.size() > 1 or not _to_the_spot):
+			_legs.remove_at(0)
+			if _legs.is_empty():
+				return Vector3.ZERO
 		var side := way.normalized().cross(Vector3.UP)
 		if _room(side, 1.5) < _room(-side, 1.5):
 			side = -side
