@@ -519,6 +519,51 @@ in `tools/tailor/`.
 
     godot --headless --fixed-fps 60 --path . --script res://tools/tailor/check.gd      # or with only= or shots=, see the script
 
+## Kawaraban
+
+瓦版, "tile print", a news den in the burnt-out print shop between Dagbore's
+Employment Centre and RuneTech (`scripts/news/news_shop.gd`, `NewsShop`).
+There's no paper in it. Fude sells the **news tile** for twelve Kin: a scorched
+handheld with a grip like a roof tile and a slot in the side for Kin. Fude also
+sells batteries, kaff and ration bars, and buys scrap, dead slates, copper coil
+and circuit boards (`Traders`, "news").
+
+*The Daily Tile* lands on it **every morning** when curfew lifts (`NewsDesk`),
+wherever you are. It leads with the biggest thing that's happened since the
+last: what you've done (the Karma ledger), how the stories you're in have moved
+on (dialogue flags) and what's gone on in the atrium (`AtriumEvents`). It never
+knows it was you.
+
+- Use the tile from your pack to read it (`NewsReader`). It has five pages: the
+  top story, the rest of the block, a serial, notices (some for work you've not
+  found yet) and the newsreel. W and S or 1 to 5 change page, A and D go back
+  through the days you've paid for.
+- The top story and the newsreel are free. The rest of a day's is two Kin in
+  the slot (E). Today's comes with a new tile.
+- The screen outside (`NewsBoard`) has the top story on it for nothing.
+- Up one wall are the **televisions** (`NewsTv`), all on the one channel: the
+  Zone I-22 Administration's newsreel (`NewsReel`), read by Vesper Kurosawa.
+  Whatever the Tile leads with, the Administration has its own version
+  (`NewsBulletins`). It's drawn once into one small picture that every set
+  shares, a few times a second, and only when you're near.
+- Tell Fude something nobody else knows and you're paid for it, and it's in
+  tomorrow's. What Fude says is in `news_lines.gd`.
+- At curfew the shutter comes down, but you can hear Granny (`NewsCore`), the
+  machine it all goes out from, running behind it.
+
+**To put something in the news**, add it to `scripts/news/news_stories.gd`: a
+story under the exact words a deed has in the ledger, under a flag or under an
+event's id, or a notice. Then check that it fits the screen:
+
+    godot --headless --path . --script res://tools/news/check.gd -- only=fit      # or with nothing, or shots=, see the script
+
+The pictures, screens and signs are drawn by `tools/news/news_art.py` (the
+presenter is filmed from the game's own characters by `tools/news/presenter.gd`),
+the sounds by `tools/audio/news_sounds.py` and the newsreel's voice by
+`tools/audio/news_reel.py`; run that one after changing what it says. The fonts
+(SIL Open Font License, see `assets/news/fonts/`) are cut down to the characters
+used, so run `tools/news/fonts.py` after writing new Japanese in `scripts/news/`.
+
 ## Nigori Mizu
 
 濁り水, "cloudy water", between the Pawn Brokers and the Baseline Boozer
