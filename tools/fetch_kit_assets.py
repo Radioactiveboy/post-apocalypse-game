@@ -101,6 +101,17 @@ MODELS = [
 	"chinese_stool",
 	"wooden_lantern_01",
 	"ceramic_vase_01",
+	# Ration Depot 7 (RationDepot).
+	"wooden_crate_01",
+	"wooden_stool_01",
+	"wooden_bucket_01",
+	"wooden_ladder_02",
+	"wooden_bowl_02",
+	"vintage_suitcase",
+	"hand_truck",
+	"long_life_food",
+	"sweet_potato",
+	"concrete_cat_statue",
 	# Kasuga the tailor's (KasugaTailor).
 	"chinese_screen_panels",
 	"small_wooden_table_01",

@@ -91,6 +91,16 @@ Re-download with `python3 tools/fetch_kit_assets.py` from the repository root.
 - [chinese_stool](https://polyhaven.com/a/chinese_stool)
 - [wooden_lantern_01](https://polyhaven.com/a/wooden_lantern_01)
 - [ceramic_vase_01](https://polyhaven.com/a/ceramic_vase_01)
+- [wooden_crate_01](https://polyhaven.com/a/wooden_crate_01)
+- [wooden_stool_01](https://polyhaven.com/a/wooden_stool_01)
+- [wooden_bucket_01](https://polyhaven.com/a/wooden_bucket_01)
+- [wooden_ladder_02](https://polyhaven.com/a/wooden_ladder_02)
+- [wooden_bowl_02](https://polyhaven.com/a/wooden_bowl_02)
+- [vintage_suitcase](https://polyhaven.com/a/vintage_suitcase)
+- [hand_truck](https://polyhaven.com/a/hand_truck)
+- [long_life_food](https://polyhaven.com/a/long_life_food)
+- [sweet_potato](https://polyhaven.com/a/sweet_potato)
+- [concrete_cat_statue](https://polyhaven.com/a/concrete_cat_statue)
 
 ## Tailor's models (KasugaTailor)
 

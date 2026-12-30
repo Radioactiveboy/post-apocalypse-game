@@ -339,6 +339,12 @@ func _build_shops(root: Node3D, side: int) -> void:
 				lift_works.position = Vector3(LiftWorksFront.center_x(), 0.0, SHOP_FRONT)
 				root.add_child(lift_works)
 			continue
+		if RationDepot.takes_slot(side, slot):
+			var depot := RationDepot.new()
+			depot.name = "RationDepot"
+			depot.position = Vector3(RationDepot.center_x(), 0.0, SHOP_FRONT)
+			root.add_child(depot)
+			continue
 		if NewsShop.takes_slot(side, slot):
 			var news := NewsShop.new()
 			news.name = "NewsShop"
@@ -546,6 +552,9 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		# Nor on Sumire's step.
 		if SumiBa.covers(side, spot.x):
 			continue
+		# Nor on the ration depot's queue line.
+		if RationDepot.covers(side, spot.x, 0.6):
+			continue
 		# Morami has its front swept.
 		if MoramiPharmacy.keeps_clear(side, spot.x, 1.2):
 			continue
@@ -604,7 +613,7 @@ func _wall_grime(root: Node3D, side: int) -> void:
 			continue
 		if tall:
 			# The Boozer's sign is up there, or Arata's, or Fukuda's.
-			if not _behind_sign(side, px, 1.0) and not FukuBuns.covers(side, px, 1.0):
+			if not _behind_sign(side, px, 1.0) and not FukuBuns.covers(side, px, 1.0) and not RationDepot.covers(side, px, 0.6):
 				MegablockKit.wall_decal(root, kind, Vector3(px, y, SHOP_FRONT - 0.01), size, 180.0)
 			continue
 		# Tags go on the nearest bare surface, not across a doorway.
@@ -639,6 +648,8 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		if SumiBa.takes_slot(side, slot):
 			continue
 		if KasugaTailor.takes_slot(side, slot):
+			continue
+		if RationDepot.takes_slot(side, slot):
 			continue
 		if DagMart.takes_slot(side, slot):
 			continue
@@ -696,6 +707,8 @@ func _posters(root: Node3D, side: int) -> void:
 		if SumiBa.covers(side, px, 0.5):
 			continue
 		if KasugaTailor.covers(side, px, 0.5):
+			continue
+		if RationDepot.covers(side, px, 0.5):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)

@@ -412,6 +412,12 @@ func _play(main: Node) -> void:
 	notices["done"] = [3]
 	ResidentsErrands.book()["job"] = notices
 	ResidentsErrands.book()["finished"] = 2
+	# Ration Depot 7: something in the pot, a bowl out of it, and a tin found.
+	for flag: String in ["depot_seen", "depot_giver", "depot_fed", "depot_ate"]:
+		DialogueState.set_flag(flag)
+	var depot := RationDepot.find(self)
+	depot.forgotten.searched = true
+	depot.forgotten.take("canned_food", 1, player.inventory)
 	for node in get_nodes_in_group(SaveGame.GROUP):
 		if node is VendingMachine:
 			node.coils[0]["count"] = 1
@@ -474,6 +480,8 @@ func _check_world(main: Node) -> void:
 	_check(player.stats.boosts.has("glim") and DialogueState.has_flag("den_high"), "and the Glim's still working")
 	var job: Dictionary = ResidentsErrands.book()["job"]
 	_check(job["places"] == [0, 3, 5] and job["done"] == [3] and ResidentsPermits.held() == [ResidentsPermits.REGISTERED], "one of the Association's three notices is up")
+	var depot := RationDepot.find(self)
+	_check(depot.forgotten.searched and int(depot.forgotten.contents["canned_food"]) == 1 and DialogueState.has_flag("depot_giver") and DialogueState.has_flag("depot_ate"), "at Ration Depot 7 the pot's been seen to and there's a tin gone")
 	_check(not ShopHours.is_trading(self, "ozzo"), "shops are shut for curfew")
 	_check(not paused and not main.get_node("Player").input_locked, "the player has control")
 

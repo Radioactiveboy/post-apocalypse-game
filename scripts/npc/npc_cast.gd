@@ -257,7 +257,7 @@ const ATRIUM := [
 		"id": "pip", "idle": "Idle_Check_Watch", "name": "Pip", "role": "Young scavenger", "dialogue": "scavenger",
 		"walk": "Walk_Rushed", "likes": ["scavenge", "scavenge", "scavenge", "browse", "warm", "sit"], "wander": 0.35,
 		# Lives off what falls down the shaft.
-		"day": [{"at": 7.4, "do": "snack"}, {"at": 9.0, "do": "buy_news"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 13.0, "do": "buy_buns"}, {"at": 14.8, "do": "buy_water"}, {"at": 15.9, "do": "look_for_name"}, {"at": 17.0, "do": "sell_finds"}, {"at": 18.2, "do": "pachinko"}, {"at": 19.6, "do": "noodles"}],
+		"day": [{"at": 7.4, "do": "snack"}, {"at": 9.0, "do": "buy_news"}, {"at": 10.5, "do": "sell_scrap"}, {"at": 11.8, "do": "feed_pot"}, {"at": 13.0, "do": "buy_buns"}, {"at": 14.8, "do": "buy_water"}, {"at": 15.9, "do": "look_for_name"}, {"at": 17.0, "do": "sell_finds"}, {"at": 18.2, "do": "pachinko"}, {"at": 19.6, "do": "noodles"}],
 		"face": {"seed": 4, "race": "caucasian", "age": 0.08},
 		"look": {
 			"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "aethelraed_unraed_cloche_hat"],
@@ -269,7 +269,7 @@ const ATRIUM := [
 	{
 		"id": "dunmore", "idle": "Idle_Smoke", "name": "Dunmore", "role": "Hab mechanic", "dialogue": "mechanic",
 		"walk": "Walk_Heavy", "likes": ["fix", "fix", "fix", "haul", "warm", "eat", "lean"], "wander": 0.1,
-		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 9.6, "do": "buy_news"}, {"at": 10.6, "do": "ask_lifts"}, {"at": 11.2, "do": "permit"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 16.6, "do": "pachinko"}, {"at": 17.4, "do": "pay_respects"}, {"at": 18.3, "do": "buy_parts"}],
+		"day": [{"at": 7.0, "do": "buy_buns"}, {"at": 9.6, "do": "buy_news"}, {"at": 10.6, "do": "ask_lifts"}, {"at": 11.5, "do": "permit"}, {"at": 12.4, "do": "noodles"}, {"at": 14.2, "do": "buy_parts"}, {"at": 15.4, "do": "buy_supplies"}, {"at": 16.6, "do": "pachinko"}, {"at": 17.4, "do": "pay_respects"}, {"at": 18.3, "do": "buy_parts"}],
 		"face": {"seed": 21, "race": "african", "age": 0.55},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "jujube_newsboy_cap", "wdg_scruffy_beard"],
@@ -365,9 +365,9 @@ const DRIFTERS := 4
 ## they sleep at the pods; the hab dwellers go home.
 const DRIFTER_DAYS: Array[Array] = [
 	[{"at": 7.6, "do": "noodles"}, {"at": 9.3, "do": "buy_news"}, {"at": 10.2, "do": "buy_mask"}, {"at": 11.0, "do": "sell_scrap"}, {"at": 12.6, "do": "pachinko"}, {"at": 13.8, "do": "mending"}, {"at": 14.8, "do": "snack"}, {"at": 16.2, "do": "pay_respects"}, {"at": 17.5, "do": "sell_finds"}, {"at": 18.8, "do": "buy_basics"}, {"at": 20.2, "do": "pod", "until": 6.4}],
-	[{"at": 8.0, "do": "snack"}, {"at": 9.8, "do": "buy_water"}, {"at": 10.9, "do": "look_for_name"}, {"at": 10.9, "do": "permit"}, {"at": 10.9, "do": "see_flash"}, {"at": 12.0, "do": "buy_buns"}, {"at": 13.3, "do": "mending"}, {"at": 14.6, "do": "pachinko"}, {"at": 15.7, "do": "pay_respects"}, {"at": 16.8, "do": "noodles"}, {"at": 18.8, "do": "buy_supplies"}],
-	[{"at": 9.3, "do": "sell_finds"}, {"at": 11.2, "do": "buy_mask"}, {"at": 13.2, "do": "buy_buns"}, {"at": 15.6, "do": "ask_lifts"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
-	[{"at": 10.0, "do": "buy_supplies"}, {"at": 12.0, "do": "buy_news"}, {"at": 13.0, "do": "permit"}, {"at": 13.0, "do": "buy_basics"}, {"at": 14.0, "do": "noodles"}, {"at": 15.1, "do": "see_flash"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
+	[{"at": 8.0, "do": "snack"}, {"at": 9.0, "do": "buy_water"}, {"at": 10.0, "do": "look_for_name"}, {"at": 11.0, "do": "permit"}, {"at": 12.0, "do": "buy_buns"}, {"at": 13.3, "do": "mending"}, {"at": 14.6, "do": "pachinko"}, {"at": 15.7, "do": "pay_respects"}, {"at": 16.8, "do": "noodles"}, {"at": 17.8, "do": "see_flash"}, {"at": 18.8, "do": "buy_supplies"}],
+	[{"at": 9.3, "do": "sell_finds"}, {"at": 11.2, "do": "buy_mask"}, {"at": 13.2, "do": "buy_buns"}, {"at": 14.5, "do": "feed_pot"}, {"at": 15.6, "do": "ask_lifts"}, {"at": 17.4, "do": "buy_water"}, {"at": 19.2, "do": "noodles"}, {"at": 20.6, "do": "pod", "until": 7.1}],
+	[{"at": 10.0, "do": "buy_supplies"}, {"at": 11.0, "do": "permit"}, {"at": 12.0, "do": "buy_news"}, {"at": 13.0, "do": "buy_basics"}, {"at": 14.0, "do": "noodles"}, {"at": 15.1, "do": "see_flash"}, {"at": 16.2, "do": "buy_parts"}, {"at": 17.1, "do": "buy_rounds"}, {"at": 18.0, "do": "sell_finds"}, {"at": 20.0, "do": "noodles"}],
 ]
 const DRIFTER_LIKES: Array[String] = ["warm", "warm", "eat", "browse", "chat", "chat", "squat", "watch", "pray", "sit", "sit", "sit", "lean", "haul"]
 ## How each of the drifters walks, in turn.

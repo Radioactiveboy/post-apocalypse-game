@@ -94,6 +94,11 @@ const DEFS := {
 		"ask": ["Still thinking about the carp.", "How long would the dragon take? Still?", "My cousin says it doesn't hurt.", "Do you do small ones?", "Is that one new?"],
 		"reply": ["Think slower.", "Look with your eyes.", "Come back when you've stopped asking.", "No small ones. No names.", "Your cousin cried."],
 	},
+	# Nobody's paying: a bit of something for the squatters' pot (RationDepot).
+	"feed_pot": {
+		"task": "depot_pot", "place": "depot", "bring": "bag",
+		"ask": ["Half a loaf, Fumi. Don't ask whose half.", "Turnips. Or something that thinks it's a turnip.", "For the pot. No, I've eaten. Sort of.", "Is it soup again? Good."],
+	},
 	"buy_news": {
 		"task": "news_counter", "place": "news", "keeper": "fude",
 		"ask": ["Put today's on this. Is there a cat in it?", "Fill her up. What happened with the ferryman?", "Am I in it?", "It's gone dark again. I did hit it.", "Can you take the newsreel off? No? No."],

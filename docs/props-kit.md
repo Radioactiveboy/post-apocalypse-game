@@ -21,6 +21,8 @@ a worked example of every call.
   `tools/make_kit_decals.py`. Edit the script and re-run it to change them. The `den_*`
   ones, the writing in the Midnight, are drawn stroke by stroke by
   `tools/den/graffiti.py`.
+- `assets/depot/`: Ration Depot 7's signs, posters, chalk and patched cloth,
+  painted by `tools/depot/paint.py` and used through `DepotKit`.
 
 ## Materials
 
