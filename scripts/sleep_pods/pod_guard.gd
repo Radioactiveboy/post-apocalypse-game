@@ -218,6 +218,11 @@ func _attach_pole(skeleton: Skeleton3D) -> void:
 	_pole.add_child(Weapons.make_model("nail_bat"))
 
 
+## (Not a pole's: BatGrip's enough for a bat.)
+func _add_fists(_skeleton_node: Skeleton3D) -> void:
+	pass
+
+
 ## Says where the bat should point; BatGrip gets his arm and hand there, and
 ## _hold_bat() puts the bat in them.
 func _aim_pole(delta: float) -> void:

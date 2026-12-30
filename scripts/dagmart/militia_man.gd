@@ -97,8 +97,20 @@ func _ready() -> void:
 	collision_mask = 1 | 2
 	# (Neither can block the other in the service corridor.)
 	if leader:
+		_pass_through(true)
+		engaged_changed.connect(func(engaged: bool) -> void: _pass_through(not engaged))
+
+
+## Whether the two of them can walk through each other: not in a fight.
+func _pass_through(through: bool) -> void:
+	if not is_instance_valid(leader):
+		return
+	if through:
 		add_collision_exception_with(leader)
 		leader.add_collision_exception_with(self)
+	else:
+		remove_collision_exception_with(leader)
+		leader.remove_collision_exception_with(self)
 
 
 func _apply_look(model_node: Node3D) -> void:
