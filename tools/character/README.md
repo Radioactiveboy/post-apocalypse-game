@@ -181,6 +181,18 @@ Crouching, aiming, jumping, landing and rolling, from CMU and 100STYLE takes
 goes in `PlayerMoves`. To see or measure them on the real player, with every
 weapon, use `player_stage.gd` (its comments say how).
 
+## Hits, falls and getting up (motion capture)
+
+```sh
+/tmp/bpyvenv/bin/python hit_clips.py -- ../../assets/characters/player.glb TAKES_DIR ../../assets/characters/reactions.glb
+```
+
+TAKES_DIR holds the CMU takes and ACCAD's `Male2_*.bvh`, downloaded as above.
+How far each clip moves and turns the body goes on the bone `Root`, which
+`CharacterModel` takes back out and `Reactions` moves the body by. Falls nobody
+would do on purpose are people getting up, played backwards. To see and
+measure them, use `tools/combat/reaction_stage.gd`.
+
 ## The townsfolk's movements (motion capture)
 
 ```sh

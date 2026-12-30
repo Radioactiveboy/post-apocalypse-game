@@ -160,7 +160,6 @@ func finish() -> void:
 	_glow.visible = false
 	if state != State.DOWN:
 		_stop_attack()
-		_knockback = Vector3.ZERO
 		state = State.LURK
 	if _engaged:
 		_engaged = false
@@ -169,6 +168,7 @@ func finish() -> void:
 
 ## Back on his feet at `at`, looking along `facing`.
 func get_up(at: Vector3, facing: Vector3) -> void:
+	_reactions.reset()
 	stats.reset()
 	stats.health = max_health
 	state = State.LURK
@@ -234,7 +234,7 @@ func _on_stim_changed(active: bool) -> void:
 func _on_died() -> void:
 	state = State.DOWN
 	_stop_attack()
-	_model.play_action("death")
+	_reactions.die(_last_damage, _last_way)
 	_vocals.death()
 	CombatText.popup(self, "KO", Color(1.0, 0.3, 0.2), 1.5)
 	finish()

@@ -329,28 +329,29 @@ func _build_condition() -> Control:
 	return grid
 
 
-## How much of each kind of blow what's worn takes off, side by side.
+## How much of each kind of blow what's worn takes off, part by part.
 func _build_protection() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var heading := UiStyle.title("Protection", 11, UiStyle.TEXT_DIM)
-	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(heading)
+	var table := GridContainer.new()
+	table.columns = Armour.KINDS.size() + 1
+	table.add_theme_constant_override("h_separation", 6)
+	table.add_theme_constant_override("v_separation", -2)
+	table.add_child(UiStyle.title("Protection", 11, UiStyle.TEXT_DIM))
 	for kind: String in Armour.KINDS:
-		var cell := VBoxContainer.new()
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_theme_constant_override("separation", 0)
-		var value := MenuStyle.label("", 16, UiStyle.TEXT, 700)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(value)
 		var title := UiStyle.label(Armour.KINDS[kind], 11, UiStyle.TEXT_DIM)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(title)
-		row.add_child(cell)
-		_guard_values[kind] = value
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		table.add_child(title)
+	for place: String in Armour.PLACES:
+		table.add_child(UiStyle.label(place, 11, UiStyle.TEXT_DIM))
+		_guard_values[place] = {}
+		for kind: String in Armour.KINDS:
+			var value := MenuStyle.label("", 12, UiStyle.TEXT, 700)
+			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			table.add_child(value)
+			_guard_values[place][kind] = value
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 2)
-	column.add_child(row)
+	column.add_child(table)
 	_bulk_label = UiStyle.label("", 11, UiStyle.TEXT_DIM)
 	_bulk_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_bulk_label)
@@ -358,11 +359,13 @@ func _build_protection() -> Control:
 
 
 func _refresh_protection() -> void:
-	for kind: String in _guard_values:
-		var share := Armour.total(_equipment, kind)
-		var label: Label = _guard_values[kind]
-		label.text = "%d%%" % roundi(share * 100.0)
-		label.add_theme_color_override("font_color", UiStyle.ACCENT if share > 0.0 else UiStyle.TEXT_DIM)
+	for place: String in _guard_values:
+		for kind: String in _guard_values[place]:
+			# The zones of a place are covered alike by everything there is.
+			var share := Armour.at(_equipment, Armour.PLACES[place][0], kind)
+			var label: Label = _guard_values[place][kind]
+			label.text = "%d%%" % roundi(share * 100.0) if share > 0.0 else "-"
+			label.add_theme_color_override("font_color", UiStyle.ACCENT if share > 0.0 else UiStyle.TEXT_DIM)
 	var extra := roundi((Armour.stamina_scale(_equipment) - 1.0) * 100.0)
 	_bulk_label.text = "Sprinting and jumping cost %d%% more stamina" % extra if extra > 0 else "Nothing heavy on"
 

@@ -833,20 +833,54 @@ sweater, trousers, hand wraps and boots recolour yours to match
 `scripts/survival/items.gd`; their icons are rendered in Blender by
 `tools/ui/item_icons/`.
 
+### Where blows land
+
+A blow does more or less damage by the part of the body it lands on
+(`scripts/combat/hit_zones.gd`), for you and for everybody else, with fists,
+weapons and guns:
+
+| Part | Damage |
+| --- | --- |
+| Throat | x1.6 |
+| Head, jaw, kidneys (from behind) | x1.4 |
+| Face | x1.25 |
+| Belly | x1.1 |
+| Chest, back | x1 |
+| Hips | x0.9 |
+| Shoulders | x0.85 |
+| Legs | x0.75 |
+| Arms | x0.7 |
+| Hands | x0.6 |
+| Feet | x0.5 |
+
+Bullets do another x1.3 above the shoulders. Hitting a weak spot shows its name
+over them. A blow caught on a guard counts as landing on the arms. The parts are
+capsules on the bones, so they follow somebody crouching or lying on the floor.
+`Wounds.strike()` works it out for every blow, so anything that hurts people
+should go through that. Check it with
+`godot --headless --fixed-fps 60 --path . --script res://tools/combat/hit_zones_check.gd`
+(`-- rolls` prints where each weapon tends to land).
+
 ### Protection
 
 Clothes take a share off what hits you, by the kind of blow: blunt (fists,
-pipes, falling things), blades, bites (Sub-Rats) and bullets. Everything worn
-adds up, to at most 70% of any kind, and the Equipment tab shows the totals.
-Heavy things make sprinting and jumping cost more stamina. Silas Grue sells a
-miner's helmet, a quilted jacket, rigger's gloves and plated trousers (which
-the rats hate).
+pipes, falling things), blades, bites (Sub-Rats) and bullets. They only do it
+for the parts they cover: a helmet for the head, a vest for the chest, belly and
+back, a jacket for the shoulders and arms as well. Nothing covers the throat.
+Better pieces stop more, and the tooltip grades them from Flimsy to First rate.
+What's worn over the same part adds up, to at most 70%, and the Equipment tab
+shows it part by part. Heavy things make sprinting and jumping cost more
+stamina. Silas Grue sells a miner's helmet, a quilted jacket, rigger's gloves
+and plated trousers (which the rats hate).
 
-An item carries it as data in `items.gd`: `"protect": {"blunt": 0.12, "bite":
-0.08}` and `"bulk": 0.03`. The kind of a blow comes from whoever dealt it: an
+An item carries it as data in `items.gd`: `"protect": {"blunt": 0.4, "bite":
+0.4}`, `"bulk": 0.03`, and `"covers"` if it's not just the usual parts for its
+slot (`Armour.COVERS`). The kind of a blow comes from whoever dealt it: an
 attacker's `attack_kind()` if it has one, else the weapon in its hand
-(`scripts/combat/armour.gd`). Only the player's clothes count; enemies'
-health already allows for theirs. Check it with
+(`scripts/combat/armour.gd`). Enemies are protected by what you can strip off
+them, and by the helmets, pads and belts in their looks (`Armour.PIECES`);
+"ARMOUR" shows over them when it takes a good part of your blow. Security
+officers' plate covers all of them but the neck. Check it with
 `godot --headless --path . --script res://tools/combat/armour_check.gd`.
 
 ## Shops and Kin
