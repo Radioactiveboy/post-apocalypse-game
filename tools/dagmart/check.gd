@@ -113,7 +113,7 @@ func _check_customer() -> void:
 		town = current_scene.find_children("*", "Townsfolk", true, false)[0]
 	var routine: NpcRoutine = null
 	for one in town._routines:
-		if one.day != null and one.is_free():
+		if one.day != null and one.is_free() and one.npc._perch == "":
 			routine = one
 			break
 	routine.day = NpcDay.new([{"at": _clock.hour, "do": "buy_basics"}])
