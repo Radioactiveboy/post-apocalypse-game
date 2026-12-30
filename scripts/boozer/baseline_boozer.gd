@@ -352,9 +352,8 @@ func _add_people() -> void:
 	for spec: Dictionary in REGULARS:
 		var someone := person(spec)
 		if spec.get("darts", false):
-			someone.model.add_clip_library(Occupant.COMBAT_CLIPS, "combat")
-			someone.model.add_action("punch_jab", ["punch_jab", "jab"])
-			someone.model.add_action("punch_cross", ["punch_cross", "cross", "punch"])
+			Spar.ready(someone.model)
+			someone.model.fighting = false
 		patrons.append(someone)
 
 

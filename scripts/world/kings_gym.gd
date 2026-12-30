@@ -84,6 +84,8 @@ var _crowd: Array[Npc] = []
 var _cheer_in := 2.0
 var brask: Npc
 var bout: KingsBout
+## How many Kings are in, so that each is dressed differently (KingsLook).
+var _kings := 0
 ## The bout pit's tyres and fence, by side: +Z, then a quarter turn at a time.
 var bout_rim: Array[MeshInstance3D] = []
 ## Everyone who comes to watch a bout: [person, where they were, their yaw, what
@@ -577,9 +579,9 @@ func _add_people() -> void:
 		"idle": "Idle_Tough",
 		"face": {"seed": 5301, "race": "caucasian", "age": 0.55, "skin": "face_tattoos"},
 		"look": {
-			"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots"],
-			"hair": Color(0.2, 0.18, 0.16), "bald": true, "height": 1.16, "build": 1.42,
-			"gear": [["pauldron", BrutalistKit.KINGS_RED], ["headband", BrutalistKit.KRONOS_AMBER]],
+			"outfit": ["cutoff_sweatshirt", "joggers", "trainers"], "prints": {"cutoff_sweatshirt": "crown", "joggers": "amber"},
+			"top": KingsLook.BLACK, "legs": KingsLook.BLACK, "hair": Color(0.2, 0.18, 0.16), "bald": true, "height": 1.16, "build": 1.42,
+			"gear": [["weight_belt", KingsLook.LEATHER], ["pauldron", BrutalistKit.KINGS_RED], ["headband", BrutalistKit.KRONOS_AMBER]],
 		},
 		"voice": {"pitch": 78.0, "vowels": "aou", "rasp": 0.55, "rate": 0.8},
 	}, BRASK, Vector3(0.0, COURT_Y + 1.6, -6.0))
@@ -630,16 +632,10 @@ func _fighter(id: String, face_seed: int, pos: Vector3, face: Vector3) -> Npc:
 		"id": id, "name": "Rep", "role": "Kings Rep", "dialogue": "",
 		"idle": "Idle_Tough",
 		"face": {"seed": face_seed, "age": _rng.randf_range(0.25, 0.45)},
-		"look": {
-			"outfit": ["toigo_basic_tucked_t-shirt", "rehmanpolanski_viking_pants", "learning_mma_fighting_gloves"],
-			"top": [Color(0.55, 0.12, 0.1), Color(0.3, 0.3, 0.3)][face_seed % 2], "bald": face_seed % 3 == 0,
-			"height": _rng.randf_range(1.02, 1.1), "build": _rng.randf_range(1.15, 1.3),
-		},
+		"look": KingsLook.gym(_kings, {"height": _rng.randf_range(1.02, 1.1), "build": _rng.randf_range(1.15, 1.3)}),
 		"voice": {"pitch": _rng.randf_range(85.0, 110.0), "vowels": "aoe", "rasp": 0.4, "rate": 1.0},
 	}, pos, face)
-	npc.model.add_clip_library(Occupant.COMBAT_CLIPS, "combat")
-	npc.model.add_action("punch_jab", ["punch_jab", "jab"])
-	npc.model.add_action("punch_cross", ["punch_cross", "cross", "punch"])
+	Spar.ready(npc.model)
 	return npc
 
 
@@ -649,12 +645,7 @@ func _spectator(id: String, face_seed: int, pos: Vector3, face: Vector3) -> Npc:
 		"id": id, "name": "King", "role": "Kronos King", "dialogue": "",
 		"idle": idles[face_seed % idles.size()],
 		"face": {"seed": face_seed, "age": _rng.randf_range(0.25, 0.6)},
-		"look": {
-			"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots"] if face_seed % 2 == 0 else ["toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "toigo_ankle_boots_male"],
-			"top": Color(0.55, 0.12, 0.1), "bald": face_seed % 3 == 0,
-			"height": _rng.randf_range(1.02, 1.12), "build": _rng.randf_range(1.12, 1.32),
-			"gear": [["pauldron", BrutalistKit.KINGS_RED]] if face_seed % 2 == 0 else [["headband", BrutalistKit.KINGS_RED]],
-		},
+		"look": KingsLook.gym(_kings, {"height": _rng.randf_range(1.02, 1.12), "build": _rng.randf_range(1.12, 1.32)}, false),
 		"voice": {"pitch": _rng.randf_range(80.0, 115.0), "vowels": "aoe", "rasp": 0.45, "rate": 1.05},
 	}, pos, face)
 
@@ -670,6 +661,7 @@ func _person(spec: Dictionary, pos: Vector3, face: Vector3) -> Npc:
 	npc.dialogue_id = spec.get("dialogue", "")
 	npc.idle = spec.get("idle", "")
 	npc.voice = spec.get("voice", {})
+	_kings += 1
 	var look: Dictionary = spec["look"]
 	look["face"] = NpcCast.face_for(spec.get("face", {}))
 	npc.look = look
@@ -682,7 +674,7 @@ func _person(spec: Dictionary, pos: Vector3, face: Vector3) -> Npc:
 	return npc
 
 
-## The sparring: one of each pair throws a jab or a cross every second or
+## The sparring: one of each pair throws a punch every second or
 ## so; now and then the other one takes it.
 func _spar(delta: float) -> void:
 	for i in _pairs.size():
@@ -693,9 +685,9 @@ func _spar(delta: float) -> void:
 		var pair: Array = _pairs[i]
 		var hitter: Npc = pair[_rng.randi() % 2]
 		var other: Npc = pair[0] if hitter == pair[1] else pair[1]
-		hitter.play_action("punch_jab" if _rng.randf() < 0.6 else "punch_cross")
+		var lands := Spar.swing(hitter.model, other.model)
 		if _rng.randf() < 0.35:
-			get_tree().create_timer(0.25).timeout.connect(func() -> void:
+			get_tree().create_timer(lands).timeout.connect(func() -> void:
 				if is_instance_valid(other):
 					other.play_action("hit"))
 

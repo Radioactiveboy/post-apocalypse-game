@@ -208,7 +208,7 @@ func punish(foe: Node3D) -> void:
 		if stats.health <= HIT_DAMAGE + 1.0:
 			_eject(foe, stats)
 			break
-		foe.call("take_hit", HIT_DAMAGE, self, foe.global_position - _turrets[hit % _turrets.size()].global_position)
+		Wounds.strike(foe, HIT_DAMAGE, self, foe.global_position - _turrets[hit % _turrets.size()].global_position, "bullet")
 		await get_tree().create_timer(HIT_GAP).timeout
 	for turret in _turrets:
 		turret.cease()

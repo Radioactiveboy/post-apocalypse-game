@@ -161,6 +161,7 @@ func _muster() -> void:
 		for x: float in [-3.0, 3.0]:
 			raider.patrol.append(_pods.to_global(Vector3(x, 0.0, -2.0 - i * 0.6)))
 		raider.position = raider.home
+		raider.dress_unlike(_raiders)
 		raider.guard = _pods.guard
 		raider.mate = _pods.guard
 		get_parent().add_child(raider, true)

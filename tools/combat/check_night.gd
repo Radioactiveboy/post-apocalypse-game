@@ -71,6 +71,11 @@ func _check_crew() -> void:
 	await _pause(47.0)
 	_check(crew.all(func(t: NightThug) -> bool: return t.visible), "all out after curfew")
 	_check(crew.all(func(t: NightThug) -> bool: return t.faction == "local_thugs" and t.nameplate_info()["faction"] == "local_thugs" and not t.display_name.contains("King")), "they're local thugs, not Kings")
+	var kits := {}
+	for man in crew + (_raid._raiders as Array):
+		kits[[man is PodRaider, man.look["kit"]]] = true
+	_check(kits.size() == crew.size() + _raid._raiders.size(), "no two of a crew are dressed the same")
+	_check_strip()
 	_check(ArataDenki.find(self)._crew.all(func(t: AlarmThug) -> bool: return t.faction == "kronos_kings"), "Arata's alarm crew are still Kings")
 	var strayed := {}
 	for tick in 20:
@@ -367,3 +372,25 @@ func _check(ok: bool, what: String) -> void:
 	print("  %s %s" % ["ok  " if ok else "FAIL", what])
 	if not ok:
 		_failed += 1
+
+
+## Every kit's clothes come off a body one at a time, and leave the rest.
+func _check_strip() -> void:
+	var left_on := []
+	for k in ThugLook.KITS.size():
+		var man := NightThug.new()
+		man.look = ThugLook.kitted(k)
+		man.home = Vector3(0.0, -50.0, 0.0)
+		man.position = man.home
+		current_scene.add_child(man)
+		for slot: String in man.look["wear"]:
+			var part: String = man.look["wear"][slot][1]
+			var shown := func() -> bool: return man._model.find_child(NpcOutfit.PREFIX + part, true, false) != null or man._model.find_child(part.to_pascal_case(), true, false) != null
+			var was: bool = shown.call()
+			man._body.equipment.clear_slot(slot)
+			if not was or shown.call():
+				left_on.append([k, slot])
+		if man._model.find_children(NpcOutfit.PREFIX + NpcOutfit.BODY, "", true, false).size() != 1:
+			left_on.append([k, "body"])
+		man.free()
+	_check(left_on.is_empty(), "a thug's clothes can be stripped off him, whichever he's in %s" % [left_on if left_on else ""])

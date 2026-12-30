@@ -80,13 +80,7 @@ static func post(shop: Node3D, at: Vector3, facing: Vector3) -> PodGuard:
 		return null
 	var result := PodGuard.new()
 	result.name = "PodGuard"
-	result.look = {
-		"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves"],
-		"hair": Color(0.16, 0.13, 0.12), "wraps": Color(0.8, 0.25, 0.2),
-		"height": 1.06, "build": 1.22,
-		"gear": [["pauldron", BrutalistKit.KINGS_RED]],
-		"face": NpcCast.face_for({"seed": 73, "race": "african", "age": 0.35}),
-	}
+	result.look = KingsLook.guard(3, {"hair": Color(0.16, 0.13, 0.12), "height": 1.06, "build": 1.22, "face": NpcCast.face_for({"seed": 73, "race": "african", "age": 0.35})})
 	result.home = shop.to_global(at)
 	result.lurk_facing = (shop.global_basis * facing).normalized()
 	result.position = result.home

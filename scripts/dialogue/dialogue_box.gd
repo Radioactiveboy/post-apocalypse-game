@@ -288,7 +288,10 @@ func _process(delta: float) -> void:
 func _say(syllable: Dictionary) -> void:
 	var player := _voices[_voice_turn]
 	_voice_turn = (_voice_turn + 1) % _voices.size()
-	DialogueVoice.speak(player, _npc.voice, syllable["id"], syllable["pitch"], VOICE_DB + float(syllable["db"]))
+	var said := DialogueVoice.speak(player, _npc.voice, syllable["id"], syllable["pitch"], VOICE_DB + float(syllable["db"]))
+	var face := CharacterFace.of(_npc)
+	if face:
+		face.speak(said, syllable["pitch"], syllable["db"])
 
 
 func _finish_reveal() -> void:

@@ -274,7 +274,7 @@ func _add_people() -> void:
 	fumi = _patron("Fumi", "Keeps the pot", {"pitch": 186.0, "vowels": "aoe", "rasp": 0.35, "rate": 1.0}, {
 		"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
 		"top": Color(0.62, 0.34, 0.24), "legs": Color(0.32, 0.34, 0.42), "hair": Color(1.1, 1.05, 1.0),
-		"height": 0.92, "build": 1.08, "gear": [["apron", Color(0.24, 0.3, 0.42)], ["headband", Color(0.62, 0.56, 0.44)]],
+		"height": 0.92, "build": 1.0, "body": {"heavy": 0.45, "slight": 0.45}, "gear": [["apron", Color(0.24, 0.3, 0.42)], ["headband", Color(0.62, 0.56, 0.44)]],
 		"face": NpcCast.face_for({"seed": 4181, "race": "asian", "age": 0.62}),
 	})
 	fumi.examine = "Fifty-odd, sleeves rolled, a ladle through her apron string like a sidearm. The apron's made of three other aprons. She's counting the people in the room without moving her lips."
@@ -311,7 +311,9 @@ func _add_people() -> void:
 	mame = _patron("Mame", "Draws on things", {"pitch": 292.0, "vowels": "eia", "rasp": 0.0, "rate": 1.25, "wobble": 0.6}, {
 		"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02"],
 		"top": Color(1.0, 0.8, 0.3), "legs": Color(0.36, 0.42, 0.56), "hair": Color(0.3, 0.28, 0.28),
-		"height": 0.62, "build": 0.95,
+		"height": 0.62, "build": 0.7,
+		# (Her build over her height would make her a bruiser.)
+		"body": {"slight": 1.0},
 		"face": NpcCast.face_for({"seed": 1207, "race": "asian", "age": 0.0}),
 	})
 	mame.examine = "Seven, or a small eight. The jumper's an adult's, cut down, and it's got chalk all the way up both arms. She's looking at your feet to see which number they're on."

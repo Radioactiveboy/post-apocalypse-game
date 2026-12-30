@@ -28,11 +28,17 @@ func _init() -> void:
 	super._init()
 	display_name = "Kings alarm crew"
 	faction = "kronos_kings"
+	look = KingsLook.gym(0)
 	level = CREW_LEVEL
 	win_lines = PAID_LINES
 	body_description = BODY
 	ambush_lines = LINES
 	give_up_lines = LEFT_LINES
+
+
+## His kit stays on him, as on any King.
+func _outfit() -> Dictionary:
+	return {"hands": "knuckle_wraps"}
 
 
 func _ready() -> void:

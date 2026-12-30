@@ -261,7 +261,7 @@ func punish(foe: Node) -> void:
 			_eject(foe as Node3D, stats)
 			break
 		var turret := _turrets[hit % _turrets.size()]
-		foe.call("take_hit", HIT_DAMAGE, self, (foe as Node3D).global_position - turret.global_position)
+		Wounds.strike(foe as Node3D, HIT_DAMAGE, self, (foe as Node3D).global_position - turret.global_position, "burn")
 		await get_tree().create_timer(HIT_GAP).timeout
 	for turret in _turrets:
 		turret.cease()

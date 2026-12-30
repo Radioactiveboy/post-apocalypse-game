@@ -74,10 +74,10 @@ const GYM_DOOR_WIDTH := 2.0
 const GUARDS: Array = [
 	[Vector3(-2.1, 0.0, 19.8), {"seed": 5101, "race": "caucasian", "age": 0.45, "skin": "face_tattoos"}, Color(0.3, 0.27, 0.25), 1.1, 1.3,
 		"Slab", {"pitch": 78.0, "vowels": "aou", "rasp": 0.55, "rate": 0.9},
-		"The size of a door, in a mail tunic and a blood-red pauldron, with the face of a man nobody's finished an argument with. He leans on a length of scaffold pole with a lump welded on the end. Amber glows at the port in his shoulder. Behind him, sandbags, razor wire and a stair going up. You'd need friends for this. Big ones."],
+		"The size of a door, in a red singlet, a lifting belt and a helmet beaten out of plate, with the face of a man nobody's finished an argument with. He leans on a length of scaffold pole with a lump welded on the end. Amber glows at the port in his shoulder. Behind him, sandbags, razor wire and a stair going up. You'd need friends for this. Big ones."],
 	[Vector3(2.1, 0.0, 19.8), {"seed": 5133, "race": "african", "age": 0.35}, Color(0.1, 0.09, 0.08), 1.13, 1.34,
 		"Hod", {"pitch": 88.0, "vowels": "aoe", "rasp": 0.4, "rate": 0.85},
-		"Bigger than the other one, and the other one's the size of a door. Red pauldron, knuckles like bolts, red tape round the grip of his pole where it's worn through twice already. He's chewing something. He hasn't blinked since you walked up. The sign over his head says TOLL 20 KIN and nobody's arguing with it."],
+		"Bigger than the other one, and the other one's the size of a door. Sleeves cut off his sweatshirt, a skullcap of strap iron and scrap, knuckles like bolts, red tape round the grip of his pole where it's worn through twice already. He's chewing something. He hasn't blinked since you walked up. The sign over his head says TOLL 20 KIN and nobody's arguing with it."],
 ]
 
 var _concrete: Material
@@ -540,13 +540,7 @@ func _add_people() -> void:
 		guard.voice = entry[6]
 		guard.examine = entry[7]
 		guard.name = "KingsEnforcer%d" % (i + 1)
-		guard.look = {
-			"outfit": ["rehmanpolanski_viking_tunic", "rehmanpolanski_viking_pants", "rehmanpolanski_viking_boots", "learning_mma_fighting_gloves"],
-			"hair": entry[2], "wraps": Color(0.8, 0.25, 0.2),
-			"height": entry[3], "build": entry[4],
-			"gear": [["pauldron", BrutalistKit.KINGS_RED]],
-			"face": NpcCast.face_for(entry[1]),
-		}
+		guard.look = KingsLook.guard(i, {"hair": entry[2], "height": entry[3], "build": entry[4], "face": NpcCast.face_for(entry[1])})
 		guard.home = to_global(entry[0] + Vector3(0.0, FLOOR_Y, 0.0))
 		guard.lurk_facing = facing
 		guard.position = guard.home

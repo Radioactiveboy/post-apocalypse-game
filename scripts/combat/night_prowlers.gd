@@ -129,6 +129,7 @@ func _spawn(i: int) -> void:
 		thug.level = randi_range(MATE_LEVELS.x, MATE_LEVELS.y)
 		thug.mate = _thugs[i - 1]
 	thug.position = thug.home
+	thug.dress_unlike(_thugs)
 	# Beside the level (not under this node), so his navigation mesh is
 	# baked from it.
 	get_parent().add_child(thug, true)

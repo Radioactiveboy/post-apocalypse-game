@@ -173,8 +173,9 @@ func _check_visitor() -> void:
 	for routine in town._routines:
 		if routine.npc == pip:
 			routine.day = NpcDay.new([{"at": 11.9, "do": "feed_pot"}])
-	pip.global_position = _depot.to_global(Vector3(-3.0, 0.05, -5.0))
-	await _until(func() -> bool: return _depot.has_point(pip.global_position) and pip.global_position.distance_to(_depot.pot.global_position) < 2.0, 60)
+			# Whatever he's at, that's enough. (He walks from there: he may be sat down.)
+			routine._timer = minf(routine._timer, 1.0)
+	await _until(func() -> bool: return _depot.has_point(pip.global_position) and pip.global_position.distance_to(_depot.pot.global_position) < 2.0, 90)
 	_check(_depot.has_point(pip.global_position), "Pip brings something for the pot (%s)" % _depot.to_local(pip.global_position))
 	await _until(func() -> bool: return not _depot.has_point(pip.global_position), 60)
 	_check(not _depot.has_point(pip.global_position), "and gets on with the day (%s)" % _depot.to_local(pip.global_position))
@@ -209,7 +210,7 @@ func _take_shots() -> void:
 	for shot: Array in [
 		["01-front", Vector3(-1.2, 1.7, -8.2), Vector3(0.0, 3.3, 0.0)],
 		["02-door", Vector3(-1.6, 1.7, -3.2), Vector3(0.3, 2.0, 4.0)],
-		["03-hall", Vector3(-2.2, 1.75, 0.9), Vector3(1.6, 1.9, 5.6)],
+		["03-hall", Vector3(-1.7, 1.75, 0.8), Vector3(1.6, 1.9, 5.6)],
 		["04-fire", Vector3(0.5, 1.6, 0.85), Vector3(2.4, 1.1, 4.0)],
 		["05-racks", Vector3(2.6, 1.8, 1.2), Vector3(-3.2, 2.2, 3.6)],
 		["06-hatches", Vector3(-0.6, 1.7, 2.2), Vector3(1.4, 2.4, 6.0)],

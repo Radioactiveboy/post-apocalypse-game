@@ -636,6 +636,7 @@ func _add_crew() -> void:
 		thug.lurk_facing = along
 		thug.patrol = [thug.home, to_global(Vector3(-0.5 + i, 0.0, 10.4)), to_global(Vector3(-9.0 + i, 0.0, 10.4))]
 		thug.position = thug.home
+		thug.look = KingsLook.gym(1 + 4 * i, {"face": NpcCast.face_for({"seed": 6031 + 7 * i, "age": 0.3 + 0.1 * i}), "height": 1.05, "build": 1.17 + 0.05 * i})
 		thug.mate = _crew[0] if i > 0 else null
 		thug.hold_door = _hold_door
 		level.add_child(thug, true)

@@ -1,0 +1,17 @@
+{
+ "_comment": "Gym kit and head coverings, fitted by extract_faces.py --wardrobe and cut and exported by gymwear.py. asset: the MakeHuman item it's made from; cut: the shape it's cut to (CUTS in gymwear.py); paint: how gymwear_tex.py colours it. Cloth comes out pale so NpcLook's tints decide the colour.",
+ "items": {
+  "gym_singlet": {"asset": "elvs_crude_t-shirt_male", "slot": "top", "cut": "singlet", "paint": "jersey"},
+  "gym_stringer": {"asset": "elvs_crude_t-shirt_male", "slot": "top", "cut": "stringer", "paint": "jersey"},
+  "gym_tee": {"asset": "elvs_crude_t-shirt_male", "slot": "top", "paint": "jersey"},
+  "sweatshirt": {"asset": "male_casualsuit02", "slot": "top", "cut": "upper", "paint": "fleece"},
+  "cutoff_sweatshirt": {"asset": "male_casualsuit02", "slot": "top", "cut": "cutoff", "paint": "fleece"},
+  "joggers": {"asset": "toigo_harem_pants", "slot": "legs", "paint": "fleece"},
+  "gym_trunks": {"asset": "toigo_harem_pants", "slot": "legs", "cut": "shorts", "paint": "jersey"},
+  "trainers": {"asset": "shoes05", "slot": "feet", "paint": "trainers"},
+  "ball_cap": {"asset": "toigo_maga_hat", "slot": "head", "paint": "cap"},
+  "balaclava": {"asset": "culturalibre_hero-heroine_hood_2", "slot": "head", "cut": "face", "paint": "knit"},
+  "ski_mask": {"asset": "culturalibre_hero-heroine_hood_2", "slot": "head", "cut": "eyes", "paint": "knit"},
+  "scrap_helm": {"asset": "grinsegold_corinthian_helmet", "slot": "head", "paint": "plate"}
+ }
+}
