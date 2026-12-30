@@ -10,6 +10,12 @@ extends RefCounted
 ## A stock count of -1 never runs out (Ozzo's pot of noodles).
 ## "closed" is what the keeper says if asked to trade while the shop's shut
 ## for curfew (ShopHours).
+## A trader with a "faction" goes by your standing with it (Relations): "needs"
+## is what they want of you before they'll sell a thing, {"standing": the least
+## it can be, "shifts", "shaft", "foundry": Dagbore shifts worked}, "discounts"
+## is [standing, scale on the price], best first, "stranger" the scale for
+## anyone who hasn't signed on, and below "bar" they won't deal with you at all.
+## Everything that asks takes the player's Relations; without, you're nobody.
 ## `buys` lists item kinds: "food", "drink", "medical", "scrap", "clothes",
 ## "weapons", "narcotics", "goods" (anything else with a value), or "all"; or single items
 ## by id.
@@ -141,6 +147,40 @@ const DEFS := {
 		"refuse": "RuneTech buys arms and armour. That's neither. I'm not sure what that is.",
 		"broke": "I'm afraid protection's affordable, not free. There is a difference, and it's on the label.",
 		"closed": "RuneTech is closed for curfew. Adequate protection resumes at first shift.",
+	},
+	# Behind the Dagbore Employment Centre (CompanyOutlet, which tops
+	# it up overnight). It keeps the Centre's hours: always open.
+	"dagbore": {
+		"title": "Dagbore Company Outlet",
+		"kicker": "Tools, kit and clothing",
+		"keeper": "Orrin Pell",
+		"faction": "dagbore_industries",
+		"stock": {"batteries": -1, "bandage_roll": 6, "work_gloves": 3, "pry_bar": 2, "miners_helmet": 2, "dagbore_trousers": 2, "pit_boots": 2, "dagbore_pick": 2, "foundry_gauntlets": 2, "dagbore_jacket": 2, "medkit": 2, "foreman_coat": 1, "tempered_pick": 1, "site_plate": 1},
+		"needs": {
+			"dagbore_trousers": {"shifts": 1},
+			"pit_boots": {"shifts": 1},
+			"dagbore_pick": {"shaft": 1},
+			"foundry_gauntlets": {"foundry": 1},
+			"dagbore_jacket": {"standing": 15},
+			"medkit": {"standing": 15},
+			"foreman_coat": {"standing": 40},
+			"tempered_pick": {"standing": 40, "shaft": 3},
+			"site_plate": {"standing": 75},
+		},
+		"bar": -14,
+		"markup": 1.2,
+		"stranger": 1.25,
+		"discounts": [[75, 0.75], [40, 0.85], [15, 0.92]],
+		"buys": ["miners_helmet", "work_gloves", "pry_bar", "dagbore_pick", "tempered_pick", "dagbore_jacket", "dagbore_trousers", "pit_boots", "foundry_gauntlets", "foreman_coat", "site_plate"],
+		"rate": 0.4,
+		"greeting": "Company outlet. What you can have depends on what you've done.",
+		"bought": ["Sign here. And here. That one's just for me.", "It's yours. Until it's a claim.", "That's come out of a sealed crate. I unsealed it myself.", "Wear it in before you need it."],
+		"sold": ["Returned to stores. I'll say it was never worn.", "I'll hose it down.", "Back on the shelf. It's had shorter trips."],
+		"refuse": "I take back company kit. That isn't, and I'd have to fill in a form about it.",
+		"locked": ["That shelf's not open to you yet. Put the shifts in.", "I can't put that in your hands. Your record's not long enough to reach it.", "Not on your card. Not yet."],
+		"broke": "I can't dock it from your pay. Well, I can. You wouldn't like what's left.",
+		"barred": "Your number's flagged. Work it off, then come and see me.",
+		"closed": "Not now.",
 	},
 	# Recycled and siphoned, between Grue's and the Boozer (NigoriMizu, which
 	# tops up what runs out overnight).
@@ -282,9 +322,50 @@ static func listing(trader: String) -> Array:
 	return result
 
 
+## True if they won't deal with somebody of this standing.
+static func is_barred(trader: String, relations: Relations) -> bool:
+	var def: Dictionary = DEFS.get(trader, {})
+	return def.has("bar") and _standing(def, relations) < int(def["bar"])
+
+
+## What the trader still wants of you before they'll sell this, a line each;
+## empty if they'll sell it. See "needs".
+static func unmet(trader: String, id: String, relations: Relations = null) -> PackedStringArray:
+	var def: Dictionary = DEFS.get(trader, {})
+	var needs: Dictionary = (def.get("needs", {}) as Dictionary).get(id, {})
+	var lines: PackedStringArray = []
+	if needs.has("standing") and _standing(def, relations) < int(needs["standing"]):
+		lines.append("%s standing with %s" % [Factions.tier(int(needs["standing"]))["name"], Factions.DEFS[def["faction"]]["short"]])
+	for work: Array in [["shifts", "", "worked for Dagbore"], ["shaft", "shaft", "down Deep Shaft 7"], ["foundry", "foundry", "at Foundry 9"]]:
+		var left := int(needs.get(work[0], 0)) - DagboreLabour.shifts_worked(work[1])
+		if left > 0:
+			lines.append("%d%s shift%s %s" % [left, " more" if DagboreLabour.shifts_worked(work[1]) > 0 else "", "" if left == 1 else "s", work[2]])
+	return lines
+
+
+## Everything the trader deals in that they'd sell you, in stock or not.
+static func unlocked(trader: String, relations: Relations) -> Array[String]:
+	var ids: Array[String] = []
+	for id: String in DEFS.get(trader, {}).get("stock", {}):
+		if unmet(trader, id, relations).is_empty():
+			ids.append(id)
+	return ids
+
+
+static func _standing(def: Dictionary, relations: Relations) -> int:
+	return relations.standing(def["faction"]) if relations and def.has("faction") else 0
+
+
 ## Kin to buy one from the trader, or a box of them (Items.box).
-static func buy_price(trader: String, id: String) -> int:
-	var markup: float = DEFS.get(trader, {}).get("markup", 1.0)
+static func buy_price(trader: String, id: String, relations: Relations = null) -> int:
+	var def: Dictionary = DEFS.get(trader, {})
+	var markup: float = def.get("markup", 1.0)
+	if def.has("stranger") and not DagboreLabour.is_enrolled():
+		markup *= float(def["stranger"])
+	for discount: Array in def.get("discounts", []):
+		if _standing(def, relations) >= int(discount[0]):
+			markup *= float(discount[1])
+			break
 	return maxi(1, ceili(Items.value(id) * Items.box(id) * markup))
 
 
@@ -325,8 +406,11 @@ static func kind(id: String) -> String:
 
 ## Buys `amount` from the trader (in boxes, for what comes in them: see
 ## Items.box). Returns how many of those the player got; `why`
-## (if given) gets "broke", "full" or "sold_out" when it's fewer.
-static func buy(trader: String, id: String, amount: int, inventory: Inventory, why: Array = []) -> int:
+## (if given) gets "broke", "full", "sold_out" or "locked" when it's fewer.
+static func buy(trader: String, id: String, amount: int, inventory: Inventory, why: Array = [], relations: Relations = null) -> int:
+	if is_barred(trader, relations) or not unmet(trader, id, relations).is_empty():
+		why.append("locked")
+		return 0
 	var items := stock(trader)
 	var have := int(items.get(id, 0))
 	if have == 0:
@@ -335,7 +419,7 @@ static func buy(trader: String, id: String, amount: int, inventory: Inventory, w
 	if have > 0 and have < amount:
 		amount = have
 		why.append("sold_out")
-	var price := buy_price(trader, id)
+	var price := buy_price(trader, id, relations)
 	var affordable := inventory.count(KIN) / price
 	if affordable < amount:
 		amount = affordable
