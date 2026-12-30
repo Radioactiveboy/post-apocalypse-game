@@ -48,6 +48,10 @@ func _build_sign() -> void:
 		for label: Label3D in [paint, halo, tube]:
 			# Leaning back with the board.
 			label.rotation.x = -0.05
+		# They're too close together to be sorted by distance.
+		paint.render_priority = 0
+		halo.render_priority = 1
+		tube.render_priority = 2
 		if i == 2:
 			_failing = [halo, tube]
 	var latin := BoozerKit.text(_lit, "KASUGA TAILOR", Vector3(-0.35, 4.36, -0.37), 180.0, 96, CYAN, true, 0.21 / 96.0)
