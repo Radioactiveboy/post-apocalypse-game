@@ -1,7 +1,7 @@
 class_name OreSeam
 extends Area3D
-## A patch of ore showing in the wall of a drive. STRIKES with the pick and it
-## comes away: `pieces` of `ore` into the player's pack. The node sits on the
+## A patch of ore showing in the wall of a drive. STRIKES with the issue pick
+## (fewer with your own, see PickWork.bite) and it comes away: `pieces` of `ore` into the player's pack. The node sits on the
 ## rock with +Z out into the drive (RockKit.Dug.wall()).
 
 ## All of it's out: how many pieces, and how many were left for want of room.
@@ -102,14 +102,16 @@ func interact(player: Node) -> void:
 
 
 func _hit(player: Node) -> void:
-	_struck += 1
+	var before := _struck
+	_struck = mini(_struck + PickWork.bite(player), STRIKES)
 	var out := _struck >= STRIKES
 	_sound.stream = load(SOUNDS + ("ore_%d.ogg" % randi_range(1, 3) if out else "pick_%d.ogg" % randi_range(1, 4)))
 	_sound.play()
 	_dust.restart()
 	_chips.restart()
 	player.shake(0.4)
-	_layers[_struck - 1].visible = false
+	for i in range(before, _struck):
+		_layers[i].visible = false
 	if out:
 		is_mined = true
 		_go_dark()

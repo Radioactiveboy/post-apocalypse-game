@@ -60,6 +60,12 @@ const PAY_STRANGE := 3
 const DOCKED := 6
 const SEARCHED := 0.1
 const SEARCHED_PIECE := 0.09
+## Standing with Dagbore, over a shift's usual (DagboreLabour): for telling
+## them where the crew is, for bringing up this many over the quota, and for
+## handing in metal they've no name for.
+const STANDING_REPORT := 10
+const STANDING_EXTRA := 1
+const EXTRA_PIECES := 4
 const HOURS_OUT := 2.0
 const HOURS_WORKED := 14.0
 ## A shift makes you this many times as hungry and thirsty as idling would.
@@ -136,6 +142,9 @@ func _process(delta: float) -> void:
 	_check_in = CHECK_TIME
 	if DagboreLabour.place_on_open_line():
 		_player.message.emit("Dagbore have moved you to Deep Shaft 7. Your old line is pending open vacancies")
+	var past := DagboreLabour.credit_past(_player)
+	if past != "":
+		_player.message.emit(past)
 	if _quests.stage(QUEST) == "" and not FoundryShift.on_line():
 		_quests.start(QUEST)
 	if _boss == null:
@@ -233,7 +242,13 @@ func _weigh_in(player: Node, all: bool, docked := 0) -> void:
 			strange += count if Ores.is_alien(id) else 0
 	# Short of the quota, it's piece work.
 	var kin := pay() + maxi(mined() - QUOTA, 0) * PAY_OVER if flag("shaft_done") else pieces * PAY_OVER
-	_pay(player, maxi(kin + strange * PAY_STRANGE - docked, 0))
+	var standing := DagboreLabour.SHIFT_STANDING if flag("shaft_done") else DagboreLabour.SHORT_STANDING
+	if mined() >= QUOTA + EXTRA_PIECES:
+		standing += STANDING_EXTRA
+	if strange > 0:
+		standing += STANDING_EXTRA
+	# Caught with it in your boots, the shift does you no good at all.
+	_pay(player, maxi(kin + strange * PAY_STRANGE - docked, 0), 0 if docked > 0 else standing)
 
 
 ## The odd metal stays in your boots, unless they look. The node to go to.
@@ -255,15 +270,14 @@ func _settle(player: Node, how: String, kin: int, stage: String) -> void:
 	DialogueState.set_flag(how)
 	for id: String in ["shaft_cleared", "shaft_steam", "shaft_charge", "shaft_power"]:
 		DialogueState.clear_flag(id)
-	_pay(player, kin)
+	_pay(player, kin, DagboreLabour.SHIFT_STANDING + (STANDING_REPORT if how == "shaft_reported" else 0))
 	_quests.set_stage(QUEST, stage)
 
 
-func _pay(player: Node, kin: int) -> void:
+func _pay(player: Node, kin: int, standing: int) -> void:
 	DialogueState.set_flag("shaft_paid")
-	DialogueState.flags["shaft_shifts"] = shifts() + 1
 	(player.get("inventory") as Inventory).add("imperial_kin", kin)
-	player.emit_signal("message", "Paid %d Kin" % kin)
+	player.emit_signal("message", "Paid %d Kin" % kin + DagboreLabour.credit_shift(player, "shaft", standing))
 
 
 # --- Depot and shaft -------------------------------------------------------------
