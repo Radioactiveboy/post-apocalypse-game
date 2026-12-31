@@ -1,18 +1,19 @@
 class_name SweatboxSound
 extends Node3D
-## What's playing in the Sweatbox, far too loud: two tracks in turn
-## (tools/audio/gym_music.py), out of the speakers when you're in there and
+## What's playing in the Sweatbox, far too loud: four tracks in turn
+## (CC0, see tools/audio/sweatbox_tracks.py), out of the speakers when you're in there and
 ## through the wall, all thump, when you're out in the gym. The game's own
 ## music gives way to it the nearer you get. Keeps the beat, for whatever moves
 ## to it (BeatNod, KingsSweatbox).
 
 const DIR := "res://assets/audio/music/"
 ## [file, beats a minute, beats to a nod, beats to a flash of the lights].
-const TRACKS: Array = [["gym_pump", 150.0, 2.0, 1.0], ["gym_heavy", 140.0, 2.0, 2.0]]
-const LOUD_DB := 1.0
+const TRACKS: Array = [
+	["sweatbox_sueur", 140.0, 2.0, 1.0], ["sweatbox_tinnitus", 160.0, 2.0, 1.0],
+	["sweatbox_drown", 140.0, 2.0, 1.0], ["sweatbox_try", 145.0, 2.0, 1.0],
+]
+const LOUD_DB := 3.0
 const WALL_DB := 2.0
-## Times round before the next one goes on.
-const PLAYS := 2.0
 ## How much of the real thing gets out through the doorway's curtain.
 const LEAK := 0.14
 ## Within this far of the door (m) the score starts to go under.
@@ -96,7 +97,7 @@ func _process(delta: float) -> void:
 		var off := heard - fposmod(_time, _length)
 		if absf(off) > 0.12 and absf(off) < _length * 0.5:
 			_time += off
-	if _time > _length * PLAYS:
+	if _time > _length:
 		next()
 	# (Where you are, not the camera, which can be a few metres behind you.)
 	var ears: Node3D = get_tree().get_first_node_in_group("player")
