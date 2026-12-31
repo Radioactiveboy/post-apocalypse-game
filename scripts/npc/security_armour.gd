@@ -73,7 +73,7 @@ const LIVERIES := {
 	"jakob": {
 		"plate": Color(0.085, 0.085, 0.095), "edge": Color(0.24, 0.24, 0.25), "sight": SIGHT, "bulk": 1.9, "chipped": Color(4.2, 4.1, 4.0),
 		"decals": [["decal_jakob_chest.png", Vector3(0.0, 1.37, 0.2), Vector3(0.0, 0.0, 1.0), Vector2(0.24, 0.24)]],
-		"plates": HEAVY_PLATES, "horns": false,
+		"plates": HEAVY_PLATES, "horns": false, "battered": true,
 	},
 }
 ## The horns (DagboreEmblem's) on the helmet: metres to an emblem unit, and
@@ -220,6 +220,7 @@ void fragment() {
 ## Source mesh instance id -> built mesh, shared by every guard.
 static var _plates_cache := {}
 static var _helmet_cache := {}
+static var _battered_plates := {}
 static var _materials := {}
 static var _noise: FastNoiseLite
 ## The livery being made: a key of LIVERIES. Only apply() changes it, and
@@ -575,9 +576,34 @@ static func _plates_mesh(by_material: Dictionary, flags: int) -> ArrayMesh:
 		surface[Mesh.ARRAY_COLOR] = out[5]
 		if out.size() > 6:
 			surface[Mesh.ARRAY_TEX_UV] = out[6]
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface, [], {}, flags)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(material))
+		var more := 0
+		var battered: bool = LIVERIES[_livery].get("battered", false) and material in ["plate", "dark"]
+		if battered:
+			# Where each point was before he moved, so the marks stay put on it.
+			surface[Mesh.ARRAY_CUSTOM0] = _floats(out[0])
+			surface[Mesh.ARRAY_CUSTOM1] = _floats(out[1])
+			more = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface, [], {}, flags | more)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _battered(material) if battered else _material(material))
 	return mesh
+
+
+static func _floats(points: PackedVector3Array) -> PackedFloat32Array:
+	return points.to_byte_array().to_float32_array()
+
+
+## Plate that's been in the wars: dents, scratches, rust and soot
+## (tools/character/battered_plate.py).
+static func _battered(kind: String) -> ShaderMaterial:
+	var key := "battered:" + kind
+	if not _battered_plates.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = load("res://shaders/battered_plate.gdshader")
+		for map: String in ["albedo", "normal", "orm"]:
+			material.set_shader_parameter(map + "_map", load(DECAL_DIR + "battered_%s.jpg" % map))
+		material.set_shader_parameter("shade", 1.0 if kind == "plate" else 0.7)
+		_battered_plates[key] = material
+	return _battered_plates[key]
 
 
 ## A copy of the plate triangles under a decal, a hair proud of them, with

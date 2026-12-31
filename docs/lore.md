@@ -454,10 +454,13 @@ since, from the committee's own chamber.
 
 - **Look:** ragtag works gear. Faded boilersuits, hide aprons, welding masks
   with teeth painted on or cut out of plate, gas bottles and cutting torches,
-  tool belts, gear wheels for shoulder plates. Something on every one of them
+  tool belts, gear wheels for shoulder plates. Some have bolted armour on over
+  it out of the scrap bin, whatever they got to first: a hazard sign, the end
+  off a boiler or a radiator for a chestplate, drain and rebar on their arms,
+  tyre on their shins. Something on every one of them
   is verdigris green.
 - **Jakob**, Mechanicator First Class, struck off, is a warlord: an inch of
-  black boiler plate, a boiler on his back to carry it, and a riveted helmet
+  black boiler plate, shot, dented and patched, a boiler on his back to carry it, and a riveted helmet
   with half a saw blade let into the crown. He talks slowly, about people as if
   they were plant. To him the war's maintenance. He wants Floor 2 next.
 - **Final Notice** is his gun: a rivet gun for hanging girders. It's the only

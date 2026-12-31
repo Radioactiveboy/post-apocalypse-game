@@ -6,11 +6,11 @@ extends RefCounted
 ## of the same: a helmet, shoulders and a boiler, over plate (SecurityArmour's
 ## "jakob").
 ##
-## The models are assets/characters/mechanicators.glb, built where they're worn
-## by tools/character/mechanicators.py. NpcGear puts these on like any other
+## The models are PATHS, built where they're worn by
+## tools/character/mechanicators.py. NpcGear puts these on like any other
 ## gear; the colour given is multiplied into the paint.
 
-const PATH := "res://assets/characters/mechanicators.glb"
+const PATHS: Array[String] = ["res://assets/characters/mechanicators.glb", "res://assets/characters/jakob_armour.glb"]
 const PLATE := "jakob_plate"
 ## How a piece goes on: as it was built, pushed up on the mask's hinge, or
 ## turned over to do the other side.
@@ -27,6 +27,22 @@ const KINDS := {
 	"jakob_helm": [["jakob_helm", "head", Set.WORN]],
 	"jakob_pads": [["jakob_pad_l", "clavicle_l", Set.WORN], ["jakob_pad_r", "clavicle_r", Set.WORN]],
 	"jakob_pack": [["jakob_pack", "spine_03", Set.WORN]],
+	# Armour out of the scrap bin (BoyzLook.SCRAP). Which ones is luck.
+	"chest_sign": [["chest_sign", "spine_03", Set.WORN]],
+	"chest_boiler": [["chest_boiler", "spine_03", Set.WORN]],
+	"chest_grate": [["chest_grate", "spine_03", Set.WORN]],
+	"arm_pipe_l": [["arm_pipe", "lowerarm_l", Set.WORN]],
+	"arm_pipe_r": [["arm_pipe", "lowerarm_r", Set.OVER]],
+	"arm_rebar_l": [["arm_rebar", "lowerarm_l", Set.WORN]],
+	"arm_rebar_r": [["arm_rebar", "lowerarm_r", Set.OVER]],
+	"arm_plate_l": [["arm_plate", "lowerarm_l", Set.WORN]],
+	"arm_plate_r": [["arm_plate", "lowerarm_r", Set.OVER]],
+	"shin_plate_l": [["shin_plate", "calf_l", Set.WORN]],
+	"shin_plate_r": [["shin_plate", "calf_r", Set.OVER]],
+	"shin_tread_l": [["shin_tread", "calf_l", Set.WORN]],
+	"shin_tread_r": [["shin_tread", "calf_r", Set.OVER]],
+	"pad_tread": [["pad_tread", "clavicle_r", Set.WORN]],
+	"jakob_front": [["jakob_chest", "spine_03", Set.WORN], ["jakob_belly", "spine_01", Set.WORN]],
 	"jakob_limbs": [
 		["jakob_belt", "pelvis", Set.WORN],
 		["jakob_thigh", "thigh_l", Set.WORN], ["jakob_thigh", "thigh_r", Set.OVER],
@@ -38,13 +54,24 @@ const KINDS := {
 ## The masks' hinge, over the ears (rest pose), and how far up they push.
 const HINGE := Vector3(0.0, 1.775, 0.004)
 const PUSHED_UP := -72.0
-## The cog's worn by the two biggest of them (BoyzLook's bruisers), whose
-## shoulders fill more than the one it was built on: how much it grows, and from where.
-const COG_GROWTH := 1.32
-const COG_FROM := Vector3(0.17, 1.47, 0.0)
+## The pieces are built round an ordinary man. How much more room the big
+## bodies (BodyShape) need: across, away from a line through the first point
+## along the second; or every way, if there's no line.
+const ROOM := {
+	"cog_pad": [Vector3(0.17, 1.47, 0.0), Vector3.ZERO, 0.34],
+	"pad_tread": [Vector3(-0.17, 1.46, 0.0), Vector3.ZERO, 0.28],
+	"chest_": [Vector3.ZERO, Vector3.UP, 0.27],
+	"arm_": [Vector3(0.3862, 1.29, 0.0215), Vector3(0.1393, -0.133, 0.198), 0.42],
+	"shin_": [Vector3(0.157, 0.538, 0.031), Vector3(0.048, -0.461, -0.018), 0.24],
+}
+const BIG := {"body-bruiser": 1.0, "body-heavy": 0.7}
+
 ## What burns behind Jakob's faceplate and in his boiler.
 const FIRE := Color(0.08, 1.0, 0.5)
 const COALS := Color(1.0, 0.36, 0.08)
+
+## On each piece: [mesh, turned over, where it goes on an ordinary man].
+const WORN_AT := &"mechanicator_worn_at"
 
 static var _meshes := {}
 
@@ -72,8 +99,7 @@ static func attach(skeleton: Skeleton3D, kind: String, color: Color) -> void:
 		var worn := Transform3D.IDENTITY
 		if part[2] == Set.UP:
 			worn = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(PUSHED_UP)), HINGE).translated_local(-HINGE)
-		elif part[0] == "cog_pad":
-			worn = Transform3D(Basis.from_scale(Vector3.ONE * COG_GROWTH), COG_FROM).translated_local(-COG_FROM)
+		on.set_meta(WORN_AT, [part[0], part[2] == Set.OVER, worn])
 		piece.transform = skeleton.get_bone_global_rest(bone).affine_inverse() * worn
 		on.add_child(piece)
 		if part[0] == "jakob_helm":
@@ -82,12 +108,36 @@ static func attach(skeleton: Skeleton3D, kind: String, color: Color) -> void:
 			_stacks(piece)
 
 
+## Lets it all out for whoever's wearing it. `shapes` is BodyShape.of().
+static func fit(skeleton: Skeleton3D, shapes: Dictionary) -> void:
+	var big := 0.0
+	for shape: String in BIG:
+		big += float(shapes.get(shape, 0.0)) * float(BIG[shape])
+	for on in skeleton.get_children():
+		if not on.has_meta(WORN_AT):
+			continue
+		var how: Array = on.get_meta(WORN_AT)
+		for start: String in ROOM:
+			if not (how[0] as String).begins_with(start):
+				continue
+			var from: Vector3 = ROOM[start][0]
+			var line: Vector3 = (ROOM[start][1] as Vector3).normalized()
+			if how[1]:
+				from.x = -from.x
+				line.x = -line.x
+			var more: float = ROOM[start][2] * big
+			var grown := Basis(Vector3.RIGHT * (1.0 + more) - line * line.x * more, Vector3.UP * (1.0 + more) - line * line.y * more, Vector3.BACK * (1.0 + more) - line * line.z * more)
+			var bone := skeleton.find_bone((on as BoneAttachment3D).bone_name)
+			(on.get_child(0) as Node3D).transform = skeleton.get_bone_global_rest(bone).affine_inverse() * Transform3D(grown, from - grown * from) * (how[2] as Transform3D)
+
+
 static func _piece(item: String, color: Color, over := false) -> MeshInstance3D:
 	if _meshes.is_empty():
-		var scene := (load(PATH) as PackedScene).instantiate()
-		for node in scene.find_children("*", "MeshInstance3D", true, false):
-			_meshes[String(node.name)] = (node as MeshInstance3D).mesh
-		scene.free()
+		for path in PATHS:
+			var scene := (load(path) as PackedScene).instantiate()
+			for node in scene.find_children("*", "MeshInstance3D", true, false):
+				_meshes[String(node.name)] = (node as MeshInstance3D).mesh
+			scene.free()
 	if not _meshes.has(item):
 		push_warning("MechanicatorGear: no " + item)
 		return null

@@ -65,6 +65,19 @@ const KITS: Array[Dictionary] = [
 		"wear": {"hands": ["work_gloves", "toigo_gloves_short"], "feet": ["hobnail_boots", "toigo_ankle_boots_male"]},
 	},
 ]
+## What they've bolted on over it since the shooting started, whoever it was
+## that found it first: [kinds, chance]. None of them has the lot. "_" is an arm or a leg, and each side takes its own chance.
+const SCRAP: Array = [
+	[["chest_sign", "chest_boiler", "chest_grate"], 0.55],
+	[["arm_pipe_", "arm_rebar_", "arm_plate_"], 0.45],
+	[["shin_plate_", "shin_tread_"], 0.35],
+	[["pad_tread"], 0.3],
+]
+## How many of them never got round to it.
+const GOES_WITHOUT := 0.3
+const LUCK := 9015
+## Nobody straps a radiator on over these.
+const IN_THE_WAY := {"chest_": ["apron", "satchel"], "pad_tread": ["cog_pad"]}
 const RACES: Array[String] = ["caucasian", "african", "asian"]
 ## Jakob: black plate from the neck down and a boiler to carry it, over the
 ## biggest boilersuit they ever issued. The plate's cut to the survivor's own
@@ -72,7 +85,7 @@ const RACES: Array[String] = ["caucasian", "african", "asian"]
 const JAKOB := {
 	"outfit": ["male_worksuit01", "toigo_fisherman_sweater", "rehmanpolanski_viking_boots", "toigo_gloves_short"], "top": Color(0.1, 0.1, 0.11), "boots": Color(0.14, 0.14, 0.15), "wraps": Color(0.13, 0.13, 0.14),
 	"height": 1.13, "build": 1.26, "body": BodyShape.NONE, "bald": true, "scars": 3,
-	"gear": [["jakob_plate", Color.WHITE], ["jakob_limbs", Color.WHITE], ["jakob_helm", Color.WHITE], ["jakob_pads", Color.WHITE], ["jakob_pack", Color.WHITE]],
+	"gear": [["jakob_plate", Color.WHITE], ["jakob_front", Color.WHITE], ["jakob_limbs", Color.WHITE], ["jakob_helm", Color.WHITE], ["jakob_pads", Color.WHITE], ["jakob_pack", Color.WHITE]],
 }
 
 
@@ -90,8 +103,32 @@ static func boy(k: int, more := {}) -> Dictionary:
 	look["face"] = NpcCast.face_for({"seed": 7300 + k * 13, "race": RACES[posmod(k, 3)], "age": 0.1 if young else 0.25 + 0.09 * (k % 6)})
 	if look.has("skin_texture"):
 		look["face"]["skin_texture"] = look["skin_texture"]
+	look["gear"].append_array(_scrap(k, look["gear"]))
 	look.merge(more, true)
 	return look
+
+
+## Boy `k`'s share of the SCRAP. By luck, but the same luck every time, so he
+## has on what he had on when the game was saved.
+static func _scrap(k: int, already: Array, luck := LUCK) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = luck + k * 37
+	if rng.randf() < GOES_WITHOUT:
+		return []
+	var worn: Array = already.map(func(gear: Array) -> String: return gear[0])
+	var result: Array = []
+	for bin: Array in SCRAP:
+		var kinds: Array = bin[0]
+		for side: String in (["l", "r"] if (kinds[0] as String).ends_with("_") else [""]):
+			var kind: String = kinds[rng.randi() % kinds.size()] + side
+			var lucky := rng.randf() < float(bin[1])
+			var shade := rng.randf_range(0.72, 1.0)
+			for start: String in IN_THE_WAY:
+				if kind.begins_with(start) and (IN_THE_WAY[start] as Array).any(func(other: String) -> bool: return other in worn):
+					lucky = false
+			if lucky:
+				result.append([kind, Color(shade, shade * rng.randf_range(0.93, 1.0), shade * rng.randf_range(0.88, 1.0))])
+	return result
 
 
 static func jakob() -> Dictionary:

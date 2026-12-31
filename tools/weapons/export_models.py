@@ -26,7 +26,7 @@ import models  # noqa: E402
 
 OUT = os.path.join(ROOT, "assets", "weapons", "weapons.glb")
 TEX = "/tmp/item-tex"
-BAKE = "/tmp/weapon-bake"
+BAKE = os.environ.get("BAKE_DIR", "/tmp/weapon-bake")
 ## Texels per side; the long weapons get more so the shaft isn't blurred.
 SIZE = {"scaffold_pole": 1024, "nail_bat": 1024}
 DEFAULT_SIZE = 512

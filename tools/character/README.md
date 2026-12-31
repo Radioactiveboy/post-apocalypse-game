@@ -145,15 +145,23 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/gymshapes/
 ## The Mechanicators' gear
 
 `mechanicators.py` builds what Jakob's Boyz wear over their clothes: welding
-masks, cutting gear, tool belts and cog shoulder plates, and Jakob's helmet,
-shoulders, belt, limb plates and boiler. It bakes one mesh a piece into
-`assets/characters/mechanicators.glb`, which `MechanicatorGear` hangs on bones.
-Limb plates are built for the left side only, and turned over in the game.
+masks, cutting gear, tool belts, and armour out of the scrap bin (chestplates,
+arm and shin guards, shoulders), and Jakob's helmet, shoulders, belt, limb
+plates and boiler. It bakes one mesh a piece, with its dents, into
+`assets/characters/mechanicators.glb` and `jakob_armour.glb`, which
+`MechanicatorGear` hangs on bones. Limb plates are built for the left side
+only and turned over in the game, and everything's built round an ordinary man
+and let out for the big ones (`MechanicatorGear.ROOM`).
 
 ```
-/tmp/bpyvenv/bin/python mechanicators.py                                 # all of it, a few minutes
-/tmp/bpyvenv/bin/python mechanicators.py --preview /tmp/x.png jakob_helm  # only a picture
+/tmp/bpyvenv/bin/python battered_plate.py                                  # Jakob's black plate, as a tile
+BAKE_DIR=/tmp/bake-men /tmp/bpyvenv/bin/python mechanicators.py men        # about ten minutes each,
+BAKE_DIR=/tmp/bake-jakob /tmp/bpyvenv/bin/python mechanicators.py jakob    # and they can run together
+/tmp/bpyvenv/bin/python mechanicators.py --preview /tmp/x.png jakob_helm   # only a picture
 ```
+
+Who gets which scrap is `BoyzLook.SCRAP`: by chance, but the same every time
+the game's loaded.
 
 The mark painted on it all is `tools/world/boyz_mark.py`, which
 `tools/world/war_paint.py` sprays on walls.

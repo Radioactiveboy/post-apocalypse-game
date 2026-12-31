@@ -57,6 +57,7 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	NpcFace.apply(model, face, body)
 	if skeleton != null:
 		BodyShape.set_frame(skeleton, body)
+		MechanicatorGear.fit(skeleton, body)
 	var skin_texture := NpcFace.skin_texture(face)
 	var bald: bool = look.get("bald", false) or NpcOutfit.covers_head(outfit)
 	for gear: Array in look.get("gear", []):

@@ -3,10 +3,11 @@ it: welding masks, cutting gear, tools and shoulder plates out of machinery
 for them, and a helmet, shoulders, collar and boiler for him. Baked like the
 weapons, one mesh a piece.
 
-    /tmp/bpyvenv/bin/python tools/character/mechanicators.py [--preview /tmp/x.png] [piece ...]
+    /tmp/bpyvenv/bin/python tools/character/mechanicators.py [men] [jakob]
+    /tmp/bpyvenv/bin/python tools/character/mechanicators.py --preview /tmp/x.png piece ...
 
-Writes assets/characters/mechanicators.glb, which MechanicatorGear puts on
-people. Everything is built where it's worn, in the survivor's rest pose:
+Writes assets/characters/mechanicators.glb and jakob_armour.glb, which
+MechanicatorGear puts on people. The two can be baked at once. Everything is built where it's worn, in the survivor's rest pose:
 here x is their left, -y the way they face and z up, in metres (the eyes are
 at z 1.745, y -0.14; the top of the head at z 1.88).
 """
@@ -24,14 +25,16 @@ from mathutils import Matrix, Vector
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 for place_ in (("tools", "ui", "item_icons"), ("tools", "weapons"), ("tools", "world")):
     sys.path.insert(0, os.path.join(ROOT, *place_))
+import battered_plate  # noqa: E402
 import boyz_mark  # noqa: E402
 import export_models  # noqa: E402
 import render  # noqa: E402
 from models import place, tape  # noqa: E402
 from render import assign, box, lathe, leather, painted_metal, rust_metal, tube  # noqa: E402
 
-OUT = os.path.join(ROOT, "assets", "characters", "mechanicators.glb")
-SIZE = {"jakob_helm": 1024, "jakob_pack": 1024}
+OUT = {"men": os.path.join(ROOT, "assets", "characters", "mechanicators.glb"), "jakob": os.path.join(ROOT, "assets", "characters", "jakob_armour.glb")}
+BATTERED = os.path.join(battered_plate.OUT, "battered_%s.jpg")
+SIZE = {name: 1024 for name in ("jakob_helm", "jakob_pack", "jakob_pad_l", "jakob_pad_r", "jakob_belt", "jakob_thigh", "jakob_arm", "jakob_shin", "chest_sign", "chest_boiler", "chest_grate")}
 GREEN = (0.05, 0.36, 0.28)
 BONE = (0.55, 0.52, 0.42)
 
@@ -43,8 +46,31 @@ def steel(name="Steel", tone=0.2, rust=0.45):
 
 
 def black(name="Black"):
-    """Stove paint, inches of it, knocked through to steel at the corners."""
-    return painted_metal(name, (0.013, 0.013, 0.015), 0.12, 0.33, 26.0)
+    """The same battered plate as the rest of him (battered_plate.py), worn to steel on the corners."""
+    m = render.Mat(name)
+
+    def tile(path, data):
+        spread = m.node("ShaderNodeMapping")
+        spread.inputs["Scale"].default_value = (2, 2, 2)
+        spread.inputs["Location"].default_value = (.37, .13, .71)
+        m.link(m.coord("Object"), spread.inputs["Vector"])
+        image = m.image(path, spread.outputs["Vector"], non_color=data)
+        image.projection, image.projection_blend = "BOX", .3
+        return image.outputs["Color"]
+    colour, orm, height = tile(BATTERED % "albedo", False), tile(BATTERED % "orm", True), tile(battered_plate.HEIGHT, True)
+    channels = m.node("ShaderNodeSeparateColor")
+    m.link(orm, channels.inputs["Color"])
+    fine = m.noise(90.0, 8, .7)
+    worn = m.mask(m.math("ADD", m.edges(.0035, True), m.math("MULTIPLY", fine, .55)), .62, .72)
+    crease = m.math("SUBTRACT", 1.0, m.edges(.014, False))
+    colour = m.mix(worn, colour, (.2, .19, .18))
+    # Where water sits: dirt, and rust off the rivets.
+    colour = m.mix(m.mask(crease, .25, .8), colour, m.ramp(fine, [(.35, (.006, .005, .005)), (.62, (.05, .02, .009))]))
+    m.feed("Base Color", colour)
+    m.feed("Metallic", m.mixf(worn, channels.outputs["Blue"], .85))
+    m.feed("Roughness", m.mixf(worn, channels.outputs["Green"], .38))
+    m.feed("Normal", m.bump(m.math("SUBTRACT", height, m.math("MULTIPLY", worn, .06)), 1.0, .007))
+    return m.mat
 
 
 def paint(name, colour, chip=.4, rust=.3):
@@ -333,7 +359,7 @@ def prow(u, z):
 
 
 def build_jakob_helm():
-    coat, iron = black(), steel("HelmSteel", .16, .22)
+    coat, iron = black(), steel("HelmSteel", .16, .47)
     green, bone, pit = paint("HelmGreen", GREEN, .34), paint("HelmBone", BONE, .3, .15), flat("Pit", (.002, .002, .002), .9)
     parts = [sheet("Cap", helm_at, steps(-180, 180, 40), [1.775, 1.8, 1.825, 1.85, 1.872, 1.89, 1.902, 1.9079], .009, coat)]
     parts.append(sheet("Rim", lambda p, z: helm_at(p, 1.785, .013) + Vector((0, 0, z)), steps(-180, 180, 40), [-.016, .02], .007, iron))
@@ -392,7 +418,7 @@ def pad_at(side):
 
 
 def build_jakob_pad(side):
-    coat, iron = black("PadBlack"), steel("PadSteel", .16, .22)
+    coat, iron = black("PadBlack"), steel("PadSteel", .16, .47)
     surface = pad_at(side)
     parts = []
     phis = steps(-112, 112, 22) if side > 0 else steps(112, -112, 22)
@@ -435,7 +461,7 @@ def build_jakob_pad_r():
 
 def build_jakob_pack():
     """A collar you couldn't get a hand in, and a boiler to run him."""
-    coat, iron = black("PackBlack"), steel("PackSteel", .16, .3)
+    coat, iron = black("PackBlack"), steel("PackSteel", .16, .47)
     brass, green = rust_metal("PackBrass", (.4, .27, .1), .15, 70.0, .35), paint("PackGreen", GREEN, .4)
     parts = [sheet("Collar", lambda p, v: (math.sin(math.radians(p)) * (.128 + .05 * v), .012 - math.cos(math.radians(p)) * (.118 + .055 * v), 1.5 + v * (.07 + .055 * (1 - math.cos(math.radians(p))) / 2)), steps(38, 322, 28), [0, .5, 1], .01, coat)]
     parts.append(slab_box((.3, .03, .36), (0, .165, 1.3), coat, bevel=.008))
@@ -465,7 +491,7 @@ def build_jakob_pack():
 
 def build_jakob_belt():
     """What holds the rest up: a belt off a drive shaft, and a plate hung fore and aft."""
-    coat, iron, green = black("BeltBlack"), steel("BeltSteel", .17, .25), paint("BeltGreen", GREEN, .45)
+    coat, iron, green = black("BeltBlack"), steel("BeltSteel", .17, .47), paint("BeltGreen", GREEN, .45)
 
     def round_him(phi, v, grow=0.0):
         a = math.radians(phi)
@@ -499,7 +525,7 @@ def build_jakob_belt():
 
 def build_jakob_thigh():
     """Three lames down the outside of his left leg. The right's the same turned over."""
-    coat, iron = black("ThighBlack"), steel("ThighSteel", .17, .25)
+    coat, iron = black("ThighBlack"), steel("ThighSteel", .17, .47)
 
     def leg(phi, z, grow=0.0):
         a, out = math.radians(phi), grow + (.96 - z) * .02
@@ -517,7 +543,7 @@ def build_jakob_thigh():
 
 def build_jakob_arm():
     """His left forearm: a length of pipe with the flanges on, and a saw let into it."""
-    coat, iron = black("ArmBlack"), steel("ArmSteel", .17, .25)
+    coat, iron = black("ArmBlack"), steel("ArmSteel", .17, .47)
     elbow, wrist = Vector((.386, -.0215, 1.29)), Vector((.5255, -.2195, 1.157))
     along = (wrist - elbow).normalized()
     parts = [drum(elbow - along * .035, wrist - along * .012, [(.074, 0), (.088, .05), (.087, .2), (.074, .94), (.076, 1), (.066, 1), (.066, .8)], coat, 22)]
@@ -547,7 +573,7 @@ def build_jakob_arm():
 
 def build_jakob_shin():
     """His left knee, which was a valve, and the plate down the front of the leg."""
-    coat, iron, green = black("ShinBlack"), steel("ShinSteel", .17, .25), paint("ShinGreen", GREEN, .5)
+    coat, iron, green = black("ShinBlack"), steel("ShinSteel", .17, .47), paint("ShinGreen", GREEN, .5)
 
     def shin(phi, z, grow=0.0):
         a, t = math.radians(phi), (.5 - z) / .4
@@ -572,9 +598,335 @@ def build_jakob_shin():
     return parts
 
 
+def welded(points, material, radius=.004):
+    """A bead of weld along `points`, laid on in blobs by somebody in a hurry."""
+    points = [Vector(p) for p in points]
+    parts, left = [], 0.0
+    for a, b in zip(points, points[1:]):
+        while left < (b - a).length:
+            at = a.lerp(b, left / (b - a).length)
+            blob = lathe("Bead", [(0, -radius), (radius, -radius * .5), (radius * 1.15, 0), (radius * .6, radius * .7), (0, radius * .8)], 6)
+            blob.matrix_world = Matrix.Translation(at) @ (b - a).to_track_quat("X", "Z").to_matrix().to_4x4() @ Matrix.Diagonal((1.0, 1.25, 1.0, 1.0))
+            assign(blob, material)
+            parts.append(blob)
+            left += radius * 1.3
+        left -= (b - a).length
+    return parts
+
+
+def rounder(table, start, every):
+    """surface(degrees round from the front, height, further out), from a table
+    of how far out it is, a row to each height and every 30 degrees."""
+    def surface(phi, z, grow=0.0):
+        row = min(max((z - start) / every, 0), len(table) - 1.001)
+        col = min(abs(phi) / 30, 5.999)
+        i, j, a, b = int(row), int(col), row % 1, col % 1
+        a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+        out = (table[i][j] * (1 - b) + table[i][j + 1] * b) * (1 - a) + (table[i + 1][j] * (1 - b) + table[i + 1][j + 1] * b) * a + grow
+        return Vector((math.sin(math.radians(phi)) * out, -math.cos(math.radians(phi)) * out, z))
+    return surface
+
+
+# How far out Jakob's own plate comes, and a man's clothes (one of the "cut"
+# ones: MechanicatorGear grows it all for the big ones). From 1.05 up, every .1.
+JAKOB_AT = rounder([(.198, .205, .205, .196, .183, .162, .155), (.19, .193, .196, .19, .163, .14, .128), (.203, .207, .21, .2, .178, .155, .133), (.217, .236, .262, .262, .232, .168, .144), (.206, .228, .262, .262, .256, .178, .146), (.17, .216, .22, .19, .225, .156, .124)], 1.05, .1)
+MAN_AT = rounder([(.162, .172, .194, .183, .162, .13, .108), (.158, .167, .18, .164, .144, .11, .09), (.166, .178, .18, .168, .144, .115, .09), (.177, .194, .208, .216, .182, .126, .104), (.173, .202, .224, .222, .212, .134, .11), (.12, .13, .19, .19, .182, .116, .07)], 1.05, .1)
+
+
+def build_jakob_chest():
+    """What's been bolted on over his breastplate since it was new."""
+    coat, iron, rusty = black("ChestBlack"), steel("ChestSteel", .15, .47), steel("ChestRust", .12, .75)
+    at = JAKOB_AT
+    parts = []
+    # Round the bottom, and up each side of the mark.
+    parts.append(sheet("Hem", lambda p, z: at(p, z, .004), steps(66, -66, 24), steps(1.236, 1.262, 2), .009, iron))
+    for p in range(-60, 61, 12):
+        spot = at(p, 1.249, .013)
+        parts.append(rivet(spot, spot - Vector((0, 0, spot.z)), iron, .0065))
+    for s in (-1, 1):
+        parts.append(sheet("Stay", lambda p, z, s=s: at(s * 44 + p * (1 - (z - 1.26) * .8), z, .004), steps(5.5, -5.5, 2), steps(1.262, 1.47, 9), .009, iron))
+        for z in (1.29, 1.33, 1.37, 1.41, 1.45):
+            spot = at(s * 44, z, .013)
+            parts.append(rivet(spot, spot - Vector((0, 0, z)), iron, .0065))
+    # A patch over where something got in, and what it's welded on with.
+    ragged = [(-39, 1.272), (-19, 1.268), (-15, 1.288), (-20, 1.312), (-34, 1.322), (-40, 1.3)]
+    parts.append(patch("Patch", at, ragged[::-1], .013, rusty, .008))
+    parts += welded([at(p, z, .0085) for p, z in ragged + ragged[:1]], iron, .0042)
+    # And two that didn't: still in there.
+    for p, z in ((27, 1.29), (31, 1.435), (-24, 1.462)):
+        spot = at(p, z, .002)
+        out = (spot - Vector((0, 0, z))).normalized()
+        parts.append(drum(spot, spot + out * .007, [(.017, 0), (.0165, .5), (.011, 1), (.008, .5), (0, .5)], iron, 9))
+        parts.append(drum(spot, spot + out * .006, [(.0075, 0), (.006, .8), (0, 1)], rust_metal("Slug", (.4, .22, .1), .2, 90.0, .3), 7))
+    return parts
+
+
+def build_jakob_belly():
+    """Lames across his middle, riveted at the ends."""
+    coat, iron = black("BellyBlack"), steel("BellySteel", .15, .47)
+    at = JAKOB_AT
+    parts = []
+    for k, (low, high, grow) in enumerate(((1.052, 1.118, .003), (1.1, 1.168, .009), (1.15, 1.222, .015))):
+        wide = 74 - k * 3
+        parts.append(sheet("Lame%d" % k, lambda p, z, grow=grow, low=low: at(p, z, grow + (z - low) * -.05), steps(wide, -wide, 24), steps(low, high, 3), .008, coat))
+        parts.append(sheet("Hem%d" % k, lambda p, z, grow=grow: at(p, z, grow + .007), steps(wide, -wide, 24), [low, low + .009], .004, iron))
+        for p in (-wide + 7, -wide + 20, wide - 20, wide - 7):
+            spot = at(p, low + .03, grow + .008)
+            parts.append(rivet(spot, spot - Vector((0, 0, spot.z)), iron, .0065))
+    return parts
+
+
+# --- Scrap, for the men -------------------------------------------------------------------
+
+def harness(material, metal, width=.018):
+    """What holds a chestplate on: over both shoulders, crossed behind, and round the ribs."""
+    at, parts = MAN_AT, []
+    parts.append(sheet("Round", lambda p, z: at(p, z, .006), steps(180, -180, 48), [1.205, 1.235], .004, material))
+    for s in (-1, 1):
+        run = [at(s * 27, 1.4, .012), at(s * 32, 1.47, .012), Vector((s * .118, -.105, 1.548)), Vector((s * .122, -.03, 1.59)), Vector((s * .115, .045, 1.572)), Vector((s * .1, .1, 1.5)), at(s * 155, 1.42, .008), at(s * 172, 1.33, .008), at(-s * 160, 1.225, .011)]
+        # Eased through those, and laid flat as it goes.
+        smooth = []
+        for i in range(len(run) - 1):
+            a, b, c, d = run[max(i - 1, 0)], run[i], run[i + 1], run[min(i + 2, len(run) - 1)]
+            for t in (0, .25, .5, .75):
+                smooth.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+        smooth.append(run[-1])
+        lay = [Vector((1, 0, 0)) if 6 < i < 22 else Vector((1, 0, .25 * -s)) for i in range(len(smooth))]
+        turned = 1
+        parts.append(sheet("Strap", lambda u, v, smooth=smooth, lay=lay: smooth[int(v)] + lay[int(v)].normalized() * u * width, [turned, -turned], list(range(len(smooth))), .004, material))
+        parts.append(slab_box((.05, .008, .034), at(s * 30, 1.445, .02), metal, (-8, 0, s * 30), .003))
+    return parts
+
+
+def bolts(at, spots, grow, metal, radius=.009):
+    parts = []
+    for p, z in spots:
+        spot = at(p, z, grow)
+        out = (spot - Vector((0, 0, z))).normalized()
+        parts.append(drum(spot, spot + out * .003, [(radius * 1.7, 0), (radius * 1.7, 1), (0, 1)], metal, 12))
+        parts.append(drum(spot, spot + out * .011, [(radius, 0), (radius, .8), (radius * .7, 1), (0, 1)], metal, 6))
+    return parts
+
+
+def build_chest_sign():
+    """KEEP CLEAR, and he'd thank you to."""
+    hide, iron = leather("SignHide", (.05, .034, .022), (.15, .1, .065)), steel("SignSteel", .2, .5)
+    stripes = painted_metal("SignStripes", (.62, .4, .03), .45, .4, 20.0, ((.02, .02, .02), 5.0))
+    at = MAN_AT
+    parts = harness(hide, iron)
+    edge = lambda p: 1.17 + .012 * math.sin(p * .31) + .018 * abs(math.sin(p * .083 + .6))
+    parts.append(sheet("Sign", lambda p, v: at(p * (1 - .22 * v), edge(p) + v * (1.44 - edge(p)), .02), steps(54, -54, 22), steps(0, 1, 10), .006, stripes))
+    # Folded over at the top, where it'd have had his chin.
+    parts.append(sheet("Fold", lambda p, v: at(p * .78, 1.436 + v * .014, .021 + .012 * v), steps(54, -54, 22), [0, 1], .006, stripes))
+    parts += bolts(at, ((-38, 1.4), (38, 1.4), (-46, 1.22), (46, 1.22)), .026, iron)
+    # A corner of something else, welded over a hole.
+    lap = [(8, 1.2), (36, 1.195), (42, 1.262), (26, 1.292), (12, 1.27)]
+    parts.append(patch("Lap", at, lap[::-1], .034, paint("SignPatch", GREEN, .5, .5), .008))
+    parts += welded([at(p, z, .029) for p, z in lap + lap[:1]], iron, .0042)
+    return parts
+
+
+def build_chest_boiler():
+    """The end off a boiler, with the hatch still on."""
+    hide, iron = leather("BoilerHide", (.045, .03, .02), (.14, .1, .06)), steel("BoilerSteel", .18, .55)
+    shell = paint("BoilerPaint", (.1, .13, .12), .52, .6)
+    at = MAN_AT
+    parts = harness(hide, iron)
+
+    def bulge(p, z, grow=0.0):
+        return at(p, z, .018 + grow + .034 * max(0.0, 1 - (p / 62) ** 2) * max(0.0, 1 - ((z - 1.3) / .16) ** 2))
+    parts.append(sheet("Shell", lambda p, v: bulge(p * (1 - .18 * v * v), 1.15 + v * .295), steps(60, -60, 24), steps(0, 1, 12), .008, shell))
+    for low in (1.152, 1.418):
+        parts.append(sheet("Lip", lambda p, v, low=low: bulge(p * (1 if low < 1.3 else .84), low + v * .024, .008), steps(60, -60, 24), [0, 1], .006, iron))
+        for p in range(-54, 55, 12):
+            spot = bulge(p * (1 if low < 1.3 else .84), low + .012, .015)
+            parts.append(rivet(spot, spot - Vector((0, 0, spot.z)), iron, .0065))
+    # The hatch, dogged shut.
+    face = bulge(0, 1.3, .006)
+    parts.append(drum(face, face + Vector((0, -.02, 0)), [(.074, 0), (.074, .7), (.066, 1), (.05, 1), (.046, .6), (0, .75)], iron, 26))
+    parts.append(slab_box((.15, .014, .024), face + Vector((0, -.024, 0)), shell, (0, 24, 0), .003))
+    parts.append(drum(face + Vector((0, -.026, 0)), face + Vector((0, -.05, 0)), [(.016, 0), (.016, .7), (.01, 1), (0, 1)], iron, 6))
+    for k in range(8):
+        a = math.tau * (k + .5) / 8
+        parts.append(rivet(face + Vector((math.cos(a) * .06, -.02, math.sin(a) * .06)), (0, -1, 0), iron, .006))
+    return parts
+
+
+def build_chest_grate():
+    """A radiator. It was off."""
+    hide, iron = leather("GrateHide", (.06, .036, .02), (.17, .11, .065)), steel("GrateSteel", .17, .55)
+    cast = paint("GratePaint", (.42, .38, .28), .55, .55)
+    at = MAN_AT
+    parts = harness(hide, iron)
+    parts.append(sheet("Backing", lambda p, v: at(p * (1 - .2 * v), 1.17 + v * .27, .01), steps(56, -56, 20), steps(0, 1, 9), .006, hide))
+    for p in range(-44, 45, 11):
+        ribs = [at(p * (1 - .16 * v), 1.18 + v * .245, .032 + .008 * math.sin(v * math.pi)) for v in steps(0, 1, 6)]
+        if p == 33:
+            ribs = ribs[:4]  # Lost the end of that one.
+        parts.append(hose(ribs, .0125, cast))
+    for low in (1.17, 1.415):
+        header = [at(p * (1 if low < 1.3 else .82), low + .008, .034) for p in steps(-50, 50, 12)]
+        parts.append(hose(header, .017, cast))
+        for end in (header[0], header[-1]):
+            out = (end - Vector((0, 0, end.z))).cross(Vector((0, 0, 1))).normalized() * .012
+            parts.append(drum(end - out, end + out, [(0, 0), (.022, 0), (.022, 1), (0, 1)], iron, 6))
+    # Two bars across, bolted through.
+    for z in (1.255, 1.35):
+        parts.append(sheet("Bar", lambda p, v, z=z: at(p, z + v * .02, .044), steps(47, -47, 16), [0, 1], .005, iron))
+    parts += bolts(at, ((-41, 1.265), (41, 1.265), (-41, 1.36), (41, 1.36)), .049, iron, .0075)
+    return parts
+
+
+ELBOW, WRIST = Vector((.3862, -.0215, 1.29)), Vector((.5255, -.2195, 1.157))
+
+
+def forearm(phi, t, out):
+    """Round the left forearm: 0 is out and up, away from him; t from elbow to wrist."""
+    along = (WRIST - ELBOW).normalized()
+    up = Vector((.7, .35, .62))
+    up = (up - along * up.dot(along)).normalized()
+    a = math.radians(phi)
+    return ELBOW + (WRIST - ELBOW) * t + (up * math.cos(a) + along.cross(up) * math.sin(a)) * out
+
+
+def arm_straps(material, metal, places):
+    parts = []
+    for t in places:
+        r = .062 - .02 * t
+        parts.append(sheet("Strap", lambda p, v, t=t, r=r: forearm(p, t + v * .075, r), steps(180, -180, 22), [0, 1], .004, material))
+        a, b = forearm(150, t + .037, r + .004), forearm(150, t + .037, r + .009)
+        parts.append(drum(a, b, [(.013, 0), (.013, 1), (.008, 1), (.008, .4), (0, .4)], metal, 4))
+    return parts
+
+
+def build_arm_pipe():
+    """Half a length of drain, on jubilee clips."""
+    iron = steel("PipeSteel", .3, .25)
+    pipe = rust_metal("PipeRust", (.2, .19, .18), .62, 26.0, .4)
+    parts = [sheet("Pipe", lambda p, t: forearm(p, t, .071 - .021 * t), steps(105, -105, 18), steps(-.02, .9, 7), .006, pipe)]
+    parts.append(sheet("Collar", lambda p, t: forearm(p, t, .078 - .021 * t), steps(105, -105, 18), [-.04, .1], .007, pipe))
+    for t in (.24, .7):
+        parts.append(sheet("Clip", lambda p, v, t=t: forearm(p, t + v * .045, .079 - .021 * t), steps(180, -180, 24), [0, 1], .003, iron))
+        a = forearm(20, t + .022, .082 - .021 * t)
+        parts.append(rod(a - Vector((.0, .012, .0)), a + Vector((.0, .016, .0)), .008, iron, 8))
+    for p in (-70, -35, 0, 35, 70):
+        spot = forearm(p, .03, .0845)
+        parts.append(rivet(spot, spot - forearm(p, .03, 0), iron, .0055))
+    return parts
+
+
+def build_arm_rebar():
+    """A hide bracer with rebar wired on to it."""
+    hide, iron = leather("RebarHide", (.055, .036, .022), (.16, .11, .07)), rust_metal("Rebar", (.2, .18, .17), .6, 60.0, .45)
+    wire = steel("RebarWire", .35, .2)
+    parts = [sheet("Bracer", lambda p, t: forearm(p, t, .062 - .02 * t), steps(180, -180, 24), steps(.05, .86, 6), .005, hide)]
+    for k, p in enumerate((-62, -31, 0, 31, 62)):
+        first, last = -.03 - .02 * (k % 2), .84 + .035 * (k * 2 % 3)
+        parts.append(rod(forearm(p, first, .075 - .02 * first), forearm(p, last, .075 - .02 * last), .0075, iron, 6))
+        for j in range(9):
+            t = first + (last - first) * (j + .5) / 9
+            parts.append(drum(forearm(p, t - .008, .075 - .02 * t), forearm(p, t + .008, .075 - .02 * t), [(.0065, 0), (.0092, .5), (.0065, 1)], iron, 6))
+    for t in (.14, .44, .74):
+        for v in (0, .022):
+            loop = [forearm(p, t + v + .012 * math.sin(p * .05), (.084 if abs(p) < 72 else .069) - .02 * t) for p in range(-180, 181, 20)]
+            parts.append(tube("Wire", loop, .0017, wire))
+    return parts
+
+
+def build_arm_plate():
+    """Whatever was nearest, bent round a post."""
+    hide, iron = leather("PlateHide", (.045, .03, .02), (.14, .1, .06)), steel("PlateSteel", .2, .45)
+    red = paint("PlateRed", (.24, .035, .02), .5, .55)
+    parts = arm_straps(hide, iron, (.2, .68))
+    parts.append(sheet("Plate", lambda p, t: forearm(p * (1 - .25 * t), t, .073 - .018 * t + (.03 * (-t) if t < 0 else 0)), steps(88, -88, 14), steps(-.2, .86, 8), .006, red))
+    parts.append(sheet("Over", lambda p, t: forearm(p, t, .081 - .018 * t), steps(52, -40, 8), steps(.3, .66, 3), .006, steel("PlateOver", .2, .7)))
+    parts += welded([forearm(p, t, .083 - .018 * t) for p, t in ((52, .3), (6, .3), (-40, .3))] , iron, .004)
+    parts += welded([forearm(p, t, .083 - .018 * t) for p, t in ((52, .66), (6, .66), (-40, .66))], iron, .004)
+    for p, t in ((66, .06), (-66, .06), (48, .8), (-48, .8), (0, -.06)):
+        spot = forearm(p, t, .08 - .018 * t)
+        parts.append(rivet(spot, spot - forearm(p, t, 0), iron, .0065))
+    return parts
+
+
+def leg_at(phi, z, out=0.0):
+    """Round the left shin, 0 in front."""
+    a, t = math.radians(phi), (.5 - z) / .4
+    return Vector((.16 + .042 * t + math.sin(a) * (.088 - .012 * t + out), -.02 - math.cos(a) * (.1 - .014 * t + out), z))
+
+
+def leg_straps(material, places):
+    return [sheet("Strap", lambda p, v, z=z: leg_at(p, z + v * .026, .004), steps(180, -180, 26), [0, 1], .004, material) for z in places]
+
+
+def build_shin_plate():
+    """A bit of ducting down the front of his leg, and a pan for his knee."""
+    hide, iron = leather("ShinHide", (.05, .034, .022), (.15, .1, .065)), steel("ShinSteel2", .22, .5)
+    duct = rust_metal("Duct", (.3, .3, .3), .42, 24.0, .38)
+    parts = leg_straps(hide, (.18, .36))
+    parts.append(sheet("Duct", lambda p, z: leg_at(p * (1 - .3 * (.48 - z)), z, .012 + .012 * math.exp(-(p / 9) ** 2)), steps(66, -66, 20), steps(.15, .475, 7), .006, duct))
+    for z in (.193, .373):
+        for p in (-52, 52):
+            spot = leg_at(p, z, .018)
+            parts.append(rivet(spot, spot - Vector((.17, -.02, z)), iron, .008))
+    knee = Vector((.157, -.118, .535))
+    parts.append(drum(knee, knee + Vector((0, -.042, .01)), [(.075, 0), (.078, .2), (.066, .65), (.04, .95), (0, 1.05)], paint("Pan", (.14, .16, .15), .55, .6), 18))
+    parts.append(drum(knee + Vector((0, -.03, .008)), knee + Vector((0, -.052, .012)), [(.013, 0), (.013, .7), (.008, 1), (0, 1)], iron, 6))
+    return parts
+
+
+def treads(surface, us, vs, rubber, thick=.012):
+    """Tyre: a strip with blocks standing up off it."""
+    parts = [sheet("Tyre", surface, us, vs, .008, rubber)]
+    n = 7
+    for i in range(n):
+        for j in range(2):
+            u0, u1 = us[0] + (us[-1] - us[0]) * (i + .12) / n, us[0] + (us[-1] - us[0]) * (i + .82) / n
+            v0, v1 = vs[0] + (vs[-1] - vs[0]) * (j * .5 + .05), vs[0] + (vs[-1] - vs[0]) * (j * .5 + .43)
+            lean = (u1 - u0) * (.3 if j else -.3)
+            lift = lambda u, v, lean=lean, v0=v0: surface(u + lean * (v - v0) / max(abs(vs[-1] - vs[0]), 1e-6) * 2, v, .008)
+            parts.append(sheet("Block", lift, [u0, (u0 + u1) / 2, u1], [v0, v1], thick - .003, rubber))
+    return parts
+
+
+def rubber(name):
+    m = render.Mat(name)
+    n = m.noise(60.0, 6, .6)
+    m.feed("Base Color", m.mix(m.mask(n, .45, .75), (.012, .012, .013), (.075, .066, .055)))
+    m.set(Roughness=.88)
+    m.feed("Normal", m.bump(m.noise(300.0, 4, .6), .3, .0008))
+    return m.mat
+
+
+def build_shin_tread():
+    """Best part of a tyre."""
+    hide = leather("TreadHide", (.05, .034, .022), (.15, .1, .065))
+    parts = leg_straps(hide, (.16, .4))
+    for low, high in ((.13, .245), (.245, .36), (.36, .475)):
+        parts += treads(lambda p, z, g=0.0: leg_at(p, z, .01 + g), steps(68, -68, 14), [low + .003, high - .003], rubber("ShinRubber"))
+    return parts
+
+
+def build_pad_tread():
+    """Three laps of tyre down his right shoulder."""
+    tyre, iron = rubber("PadRubber"), steel("TreadSteel", .22, .5)
+
+    def round_it(theta, phi, grow=0.0):
+        t, p = math.radians(theta), math.radians(phi)
+        return Vector((-(.19 + (.1 + grow) * math.sin(t) * math.cos(p)), .0 + (.112 + grow) * math.sin(t) * math.sin(p), 1.462 + (.115 + grow) * math.cos(t)))
+    parts = []
+    for a, b, out in ((112, 80, .0), (86, 54, .012), (60, 14, .024)):
+        parts += treads(lambda p, t, g=0.0, out=out: round_it(t, p, out + g), steps(82, -82, 14), [a, b], tyre)
+        for p in (-74, 74):
+            spot = round_it((a + b) / 2, p, out + .008)
+            parts += [rivet(spot, spot - Vector((-.19, 0, 1.462)), iron, .009)]
+    return parts
+
+
 BUILDERS = {"weld_band": build_weld_band, "weld_mask": build_weld_mask, "weld_plate": build_weld_plate, "torch_rig": build_torch_rig, "tool_belt": build_tool_belt,
             "cog_pad": build_cog_pad, "jakob_helm": build_jakob_helm, "jakob_pad_l": build_jakob_pad_l, "jakob_pad_r": build_jakob_pad_r, "jakob_pack": build_jakob_pack,
-            "jakob_belt": build_jakob_belt, "jakob_thigh": build_jakob_thigh, "jakob_arm": build_jakob_arm, "jakob_shin": build_jakob_shin}
+            "jakob_belt": build_jakob_belt, "jakob_thigh": build_jakob_thigh, "jakob_arm": build_jakob_arm, "jakob_shin": build_jakob_shin, "jakob_chest": build_jakob_chest, "jakob_belly": build_jakob_belly,
+            "chest_sign": build_chest_sign, "chest_boiler": build_chest_boiler, "chest_grate": build_chest_grate, "arm_pipe": build_arm_pipe, "arm_rebar": build_arm_rebar, "arm_plate": build_arm_plate,
+            "shin_plate": build_shin_plate, "shin_tread": build_shin_tread, "pad_tread": build_pad_tread}
 
 
 def preview(path, names):
@@ -597,29 +949,64 @@ def preview(path, names):
         bpy.ops.render.render(write_still=True)
 
 
+def bake(name, obj):
+    """export_models' bake, and the dents and scratches with it."""
+    size = SIZE.get(name, export_models.DEFAULT_SIZE)
+    bumps = bpy.data.images.new(name + "_normal", size, size, is_data=True)
+    targets = []
+    for slot in obj.material_slots:
+        nodes = slot.material.node_tree.nodes
+        target = nodes.new("ShaderNodeTexImage")
+        target.image = bumps
+        nodes.active = target
+        targets.append((nodes, target))
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.bake(type="NORMAL", margin=6, use_clear=True)
+    for nodes, target in targets:
+        nodes.remove(target)
+    export_models.bake_weapon(name, obj)
+    tree = obj.data.materials[0].node_tree
+    texture = tree.nodes.new("ShaderNodeTexImage")
+    texture.image = bumps
+    turned = tree.nodes.new("ShaderNodeNormalMap")
+    tree.links.new(texture.outputs["Color"], turned.inputs["Color"])
+    tree.links.new(turned.outputs["Normal"], next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Normal"])
+
+
 def main():
     args = sys.argv[1:]
     render.reset()
+    if not os.path.exists(battered_plate.HEIGHT):
+        battered_plate.main()
     if args and args[0] == "--preview":
         return preview(args[1], args[2:])
     export_models.SIZE = SIZE
     bpy.context.scene.cycles.samples = 16
-    done = []
-    for name in args or BUILDERS:
-        parts = BUILDERS[name]()
-        bpy.context.view_layer.update()
-        obj = export_models.join(name, parts)
-        export_models.bake_weapon(name, obj)
-        obj.hide_render = True
-        done.append(obj)
-        print("baked", name, sum(len(p.vertices) - 2 for p in obj.data.polygons), "triangles")
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in done:
-        obj.hide_render = False
-        obj.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_yup=True,
-        export_image_format="JPEG", export_jpeg_quality=88, export_materials="EXPORT")
-    print("EXPORTED", OUT)
+    for whose, out in OUT.items():
+        if args and whose not in args:
+            continue
+        done = []
+        for name in BUILDERS:
+            if name.startswith("jakob") != (whose == "jakob"):
+                continue
+            parts = BUILDERS[name]()
+            bpy.context.view_layer.update()
+            obj = export_models.join(name, parts)
+            bake(name, obj)
+            obj.hide_render = True
+            done.append(obj)
+            print("baked", name, sum(len(p.vertices) - 2 for p in obj.data.polygons), "triangles", flush=True)
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in done:
+            obj.hide_render = False
+            obj.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_yup=True, export_tangents=True,
+            export_image_format="JPEG", export_jpeg_quality=86, export_materials="EXPORT")
+        print("EXPORTED", out, flush=True)
+        for obj in done:
+            bpy.data.objects.remove(obj)
 
 
 if __name__ == "__main__":
