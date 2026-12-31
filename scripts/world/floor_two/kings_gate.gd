@@ -11,6 +11,8 @@ extends Node3D
 var state_key := ""
 var title := "Gate"
 var lock_level := 2
+## A Digi-Lock (DigilockGame) rather than one a pick goes in.
+var digital := false
 ## A DialogueState flag that's as good as a key, or "".
 var key_flag := ""
 var wide := 1.5
@@ -79,6 +81,9 @@ func _try(player: Node) -> void:
 		open()
 		return
 	if allowed.is_valid() and not allowed.call():
+		return
+	if digital:
+		LockPick.open_digital(player, title, lock_level, open)
 		return
 	if player.inventory.count("lockpick") == 0:
 		player.message.emit("Locked, and you've no lockpicks")

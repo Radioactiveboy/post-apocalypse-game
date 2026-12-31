@@ -25,6 +25,7 @@ const FACADE_Z := EastStair.FACADE_Z
 ##              at -16.9, -12.9 ... 15.1)
 ##   name       name scrawled on the plate, "" for none
 ##   lock       1 to 3 (Stash.lock_level), or 0 for a door that won't pick
+##   digital    true for a Digi-Lock (optional; furniture can have it too)
 ##   examine    what you see looking the door over
 ##   knock      lines heard through the door, in turn as you keep knocking
 ##              (the last repeats); "" for silence

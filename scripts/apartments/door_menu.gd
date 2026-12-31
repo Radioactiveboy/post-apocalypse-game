@@ -2,7 +2,7 @@ class_name DoorMenu
 extends CanvasLayer
 ## The small boxed menu for a flat's front door (ApartmentDoor), styled like
 ## LootMenu and NpcActionMenu: Knock, Examine, Pick the lock (which needs a
-## lockpick and opens LockpickGame) or, once it's open, Go in, and Leave.
+## lockpick and opens LockpickGame; a Digi-Lock takes DigilockGame instead) or, once it's open, Go in, and Leave.
 ##
 ## Knocking tells you who's home: whoever's inside answers through the door
 ## (their words appear under the menu, their voice mutters along), and gets
@@ -37,6 +37,7 @@ var _status: Label
 var _option_list: VBoxContainer
 var _examine: Label
 var _lockpick: LockpickGame
+var _digilock: DigilockGame
 var _sound: AudioStreamPlayer
 ## The knock and the voice behind the door, out on the gallery.
 var _knock: AudioStreamPlayer3D
@@ -65,6 +66,10 @@ func _ready() -> void:
 	_lockpick.name = "Lockpick"
 	_lockpick.finished.connect(_on_lockpick_finished)
 	add_child(_lockpick)
+	_digilock = DigilockGame.new()
+	_digilock.name = "Digilock"
+	_digilock.finished.connect(_on_lockpick_finished)
+	add_child(_digilock)
 	_sound = AudioStreamPlayer.new()
 	_sound.bus = &"SFX"
 	_sound.max_polyphony = 3
@@ -119,6 +124,7 @@ func close() -> void:
 	visible = false
 	_menu.visible = false
 	_lockpick.visible = false
+	_digilock.visible = false
 	var player := _player
 	_door = null
 	_player = null
@@ -183,6 +189,10 @@ func _build() -> void:
 	_menu.visible = false
 
 
+func _is_digital() -> bool:
+	return _door.unit().get("digital", false)
+
+
 func _show_menu() -> void:
 	_mode = "menu"
 	_shade.color = Color(0, 0, 0, 0.18)
@@ -197,7 +207,7 @@ func _show_menu() -> void:
 		_status.text = ("%s  ·  " % resident.capitalize() if resident != "" else "") + "Lock picked"
 		_status.add_theme_color_override("font_color", Color(0.85, 0.75, 0.4))
 	else:
-		_status.text = ("%s  ·  " % resident.capitalize() if resident != "" else "") + "Locked  ·  " + Stash.LOCK_NAMES[int(entry["lock"]) - 1]
+		_status.text = ("%s  ·  " % resident.capitalize() if resident != "" else "") + "Locked  ·  " + (DigiLock.lock_name(int(entry["lock"])) if _is_digital() else Stash.LOCK_NAMES[int(entry["lock"]) - 1])
 		_status.add_theme_color_override("font_color", Color(0.9, 0.4, 0.3))
 
 	_options.clear()
@@ -209,6 +219,8 @@ func _show_menu() -> void:
 		_options.append(["enter", "Go in", true])
 	elif _door.pick_blocked() != "":
 		_options.append(["lockpick", "Pick the lock  ·  " + _door.pick_blocked(), false])
+	elif _is_digital():
+		_options.append(DigiLock.option(_player.inventory))
 	else:
 		var picks: int = _player.inventory.count("lockpick")
 		_options.append(["lockpick", "Pick the lock  (%d)" % picks if picks > 0 else "Pick the lock  ·  no lockpicks", picks > 0])
@@ -288,6 +300,11 @@ func _choose(index: int) -> void:
 			_menu.visible = false
 			_shade.color = Color(0, 0, 0, 0.0)
 			_lockpick.start(int(_door.unit()["lock"]), _player.inventory, _door.title(), _player.progression.bonus("lockpicking"))
+		"digilock":
+			_mode = "lockpick"
+			_menu.visible = false
+			_shade.color = Color(0, 0, 0, 0.0)
+			_digilock.start(int(_door.unit()["lock"]), _door.title(), _player.progression.bonus("lockpicking"))
 		"enter":
 			var door := _door
 			close()
@@ -332,7 +349,7 @@ func _on_lockpick_finished(success: bool) -> void:
 		_show_menu()
 	else:
 		_show_menu()
-		if _player.inventory.count("lockpick") == 0:
+		if not _is_digital() and _player.inventory.count("lockpick") == 0:
 			_examine.text = "You're out of lockpicks."
 			_examine.visible = true
 

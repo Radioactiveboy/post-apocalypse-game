@@ -24,6 +24,27 @@ static func set_pin() -> AudioStreamWAV:
 		return click * 0.9 + ring, 0.14)
 
 
+## A spool hanging up short of the line: duller, with a double knock.
+static func false_set() -> AudioStreamWAV:
+	return _cached("false_set", func(_i: int, t: float, rng: RandomNumberGenerator, state: Dictionary) -> float:
+		var u := t if t < 0.06 else t - 0.06
+		var knock := rng.randf_range(-1.0, 1.0) * exp(-u * 420.0) * 0.6
+		return knock + (sin(TAU * 540.0 * t) + 0.5 * sin(TAU * 1130.0 * t)) * exp(-u * 38.0) * 0.45, 0.2)
+
+
+## Metal under load, over and over: a thin groan made of small slips. Loops.
+static func creak() -> AudioStreamWAV:
+	var wav := _cached("creak", func(_i: int, t: float, rng: RandomNumberGenerator, state: Dictionary) -> float:
+		var low: float = state.get("low", 0.0)
+		low += (rng.randf_range(-1.0, 1.0) - low) * 0.12
+		state["low"] = low
+		var slip := pow(0.5 + 0.5 * sin(TAU * 38.0 * t), 6.0)
+		return (sin(TAU * 410.0 * t) * 0.35 + sin(TAU * 1230.0 * t) * 0.18 + low * 1.4) * slip, 0.5)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_end = int(RATE * 0.5)
+	return wav
+
+
 ## A pin falling back on its spring: soft and dull.
 static func drop() -> AudioStreamWAV:
 	return _cached("drop", func(_i: int, t: float, rng: RandomNumberGenerator, state: Dictionary) -> float:
