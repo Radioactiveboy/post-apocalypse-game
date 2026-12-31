@@ -202,9 +202,10 @@ centre's old court boards, canvas and tiles (`gym_finish.gd`).
 Through the curtain in the court's back right corner is the Sweatbox
 (`kings_sweatbox.gd`), the old locker room, where the Kings go when they're
 done: a wall of speakers, sofas, a bar in the showers and a sauna. The music's
-two tracks made by `tools/audio/gym_music.py`; you hear it thump through the
+four CC0 (public domain) industrial and hard techno tracks from the Free Music
+Archive, listed in `tools/audio/sweatbox_tracks.py`; you hear it thump through the
 wall from the gym, and the score gives way to it as you get near
-(`sweatbox_sound.gd`). Subs, on the decks, talks, and will put the other one
+(`sweatbox_sound.gd`). Subs, on the decks, talks, and will put another one
 on if you ask. These are all in `scripts/world/kings_gym/`.
 
 `tools/kings/check.gd` checks the gym (that everyone's feet are on the
@@ -332,7 +333,9 @@ ash); when one has played through, the next crossfades in, though never in the
 middle of a fight.
 
 The music and UI sounds are synthesised by scripts in `tools/audio/` (needs
-`numpy`, `scipy` and `ffmpeg`), so they have no third-party licences:
+`numpy`, `scipy` and `ffmpeg`), so they have no third-party licences
+(the exception is the Sweatbox's techno, `assets/audio/music/sweatbox_*`, which
+is CC0; `tools/audio/sweatbox_tracks.py` says where each track's from):
 
 ```sh
 python3 tools/audio/menu_music.py assets/audio/music/hive_city_theme.ogg

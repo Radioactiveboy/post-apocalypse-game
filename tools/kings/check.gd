@@ -120,7 +120,14 @@ func _check_gym() -> void:
 	var track := sweatbox.sound.track
 	DialogueBox.open_for(sweatbox.subs, _player)
 	sweatbox.dialogue_action("sweatbox_next", _player)
-	_check(sweatbox.sound.track != track, "Subs puts the other one on")
+	_check(sweatbox.sound.track != track, "Subs puts another one on")
+	var uneven: Array[String] = []
+	for entry: Array in SweatboxSound.TRACKS:
+		var loud: AudioStream = load("%s%s.ogg" % [SweatboxSound.DIR, entry[0]])
+		var wall: AudioStream = load("%s%s_wall.ogg" % [SweatboxSound.DIR, entry[0]])
+		if loud == null or wall == null or absf(loud.get_length() - wall.get_length()) > 0.02:
+			uneven.append(entry[0])
+	_check(uneven.is_empty(), "all %d tracks come through the wall in time %s" % [SweatboxSound.TRACKS.size(), uneven])
 	_box().close()
 
 
