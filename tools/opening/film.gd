@@ -8,7 +8,8 @@ extends SceneTree
 ##     godot --path . --script res://tools/opening/film.gd --write-movie /tmp/film.avi --fixed-fps 30 -- from=0 to=92
 ##
 ## `set` (foundry, orbit or ride) films that one without the game round it,
-## which is a lot quicker. Also after `--`: "skip=<seconds>" skips it then, as E does; "size=1920x1080".
+## which is a lot quicker. Also after `--`: "skip=<seconds>" skips it then, as E does; "size=1920x1080";
+## "sound" with --write-movie for a video that's only good for its sound.
 
 var _args := {}
 
@@ -59,6 +60,9 @@ func _run() -> void:
 	var film := OpeningFilm.find(self)
 	while not film.running:
 		await process_frame
+	if _args.has("sound"):
+		# Only the sound's wanted: nothing's drawn, so it's done in a minute or two.
+		RenderingServer.render_loop_enabled = false
 	print("film ready ", Time.get_ticks_msec() - began, " frame ", Engine.get_process_frames())
 	if _args.has("shots"):
 		await _stills(film)

@@ -20,6 +20,11 @@ const BARS := 0.085
 const LETS_GO := 0.9
 ## Out of step with the score by more than this, it jumps to catch up (s).
 const DRIFT := 0.12
+## The score, on its own and under somebody talking (dB), and how quickly it
+## gets from one to the other (dB a second).
+const SCORE := -3.0
+const UNDER := -14.0
+const DIPS := 24.0
 const SMALL := Color(0.86, 0.8, 0.7)
 
 ## Set by New Game, for the next world to be built. Loads and tests don't.
@@ -94,7 +99,7 @@ func _ready() -> void:
 	_glow.fill_to = Vector2(0.5, 0.0)
 	_glow.width = 256
 	_glow.height = 256
-	_score = _sound(load(OpeningScript.SOUNDS % "score"), &"Music", -3.0)
+	_score = _sound(load(OpeningScript.SOUNDS % "score"), &"Music", SCORE)
 	_hum = _sound(_looped("res://assets/audio/dagbore/carrier_loop.ogg"), &"SFX", -60.0)
 	_ring = _sound(load(OpeningScript.SOUNDS % "call"), &"SFX", -7.0)
 	for voice: Array in OpeningScript.VOICES:
@@ -169,6 +174,7 @@ func _process(delta: float) -> void:
 		if absf(heard - time) > DRIFT:
 			time = heard
 	_hint = move_toward(_hint, 1.0 if time > 1.5 and time < 7.0 else 0.0, delta * 1.5)
+	_score.volume_db = move_toward(_score.volume_db, UNDER if OpeningScript.talking(time + 0.35) else SCORE, DIPS * delta)
 	_speak()
 	_play(delta)
 	if time >= OpeningScript.LENGTH:

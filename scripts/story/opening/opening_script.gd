@@ -74,6 +74,11 @@ static func veil(time: float) -> Color:
 	return Color(0.0, 0.0, 0.0, 0.0)
 
 
+## Somebody's part way through what they've got to say, pauses and all.
+static func talking(time: float) -> bool:
+	return VOICES.any(func(voice: Array) -> bool: return time >= float(voice[0]) and time < float(voice[0]) + float(voice[2][-1][1]))
+
+
 ## [who, words] at `time`, or [].
 static func said(time: float) -> Array:
 	for voice: Array in VOICES:
