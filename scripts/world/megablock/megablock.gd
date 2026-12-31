@@ -119,6 +119,7 @@ func _ready() -> void:
 	_build_kings_stair()
 	Apartments.build_doors(self)
 	Laundrette.build_front(self)
+	NewsPublic.build(self)
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
 	_add_townsfolk()

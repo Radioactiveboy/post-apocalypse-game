@@ -20,6 +20,7 @@ const CREDITS := [
 	]],
 	["VOICES", [
 		["LibriTTS (announcements)", "Zen et al., from LibriVox recordings", "CC BY 4.0, creativecommons.org/licenses/by/4.0"],
+		["Kokoro-82M (newsreel voice)", "hexgrad", "Apache 2.0, huggingface.co/hexgrad/Kokoro-82M"],
 	]],
 ]
 

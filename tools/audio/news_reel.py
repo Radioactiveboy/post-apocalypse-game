@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """Reads the Administration's newsreel aloud (scripts/news/news_bulletins.gd)
-and writes assets/audio/news/reel/<id>.ogg, a clip an item.
+and writes assets/audio/news/reel/<id>.ogg, a clip an item, and
+scripts/news/news_timing.gd: when each sentence starts in it, and how wide the
+presenter's mouth is.
 
-Spoken by the same offline voice model as the PA (see pa_announcements.py for
-where to get it), a calm, level reader, through a small television's speaker.
-The opening has the Administration's fanfare in front of it.
+Spoken by Kokoro (https://huggingface.co/hexgrad/Kokoro-82M, Apache 2.0), an
+offline neural voice that phrases a whole paragraph the way a person would.
+It's left alone apart from what a studio and a television would do to it, and
+longer stops between sentences. The opening has the Administration's fanfare
+in front of it.
 
-    pip install numpy scipy piper-tts
-    python3 tools/audio/news_reel.py en-us-libritts-high.onnx          # or with ids after it, for only those
+    pip install numpy scipy piper-tts kokoro-onnx
+    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+    python3 tools/audio/news_reel.py .                       # the folder those two are in
+    python3 tools/audio/news_reel.py . voice=am_michael out=/tmp/try opening rat   # to try another, on only some
 """
 
 import re
@@ -15,14 +22,22 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from kokoro_onnx import Kokoro
 
 sys.path.insert(0, str(Path(__file__).parent))
-from pa_announcements import SR, PiperVoice, SynthesisConfig, bandpass, level, lowpass, normalise, place, vocode, write  # noqa: E402
+from pa_announcements import SR, bandpass, lowpass, normalise, place, write  # noqa: E402
 from scipy import signal  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/audio/news/reel"
-READER = {"speaker": 480, "carrier": 106.0}
+TIMING = ROOT / "scripts/news/news_timing.gd"
+VOICE = "bm_george"
+PACE = 0.92
+## How long a stop is between sentences, in seconds. They're jokes: they need it.
+STOP = 0.62
+FANFARE = 2.9
+## Mouths a second in the timing.
+MOUTHS = 12
 
 
 def items() -> dict[str, str]:
@@ -47,32 +62,113 @@ def fanfare() -> np.ndarray:
 	return out
 
 
+def gaps(x: np.ndarray, count: int, shares: list[float]) -> list[tuple[int, int]]:
+	"""The `count` silences between sentences: near where the words say they'd be, longest first."""
+	step = SR // 100
+	loud = np.array([np.sqrt(np.mean(x[i:i + step] ** 2)) for i in range(0, len(x) - step, step)])
+	quiet = loud < 0.02 * loud.max()
+	runs, start = [], None
+	for i, q in enumerate(list(quiet) + [False]):
+		if q and start is None:
+			start = i
+		elif not q and start is not None:
+			if start > 0 and i < len(quiet) and i - start >= 6:
+				runs.append((start * step, i * step))
+			start = None
+	found = []
+	for share in shares[:count]:
+		best = max(runs, key=lambda r: (r[1] - r[0]) / SR - 1.6 * abs((r[0] + r[1]) / 2 / len(x) - share), default=None)
+		if best is None:
+			raise SystemExit("no gap between sentences")
+		found.append(best)
+		runs = [r for r in runs if r[0] > best[0]]
+	return found
+
+
+def phrase(x: np.ndarray, sentences: list[str]) -> tuple[np.ndarray, list[float]]:
+	"""Trims it and makes the stops STOP long. Also when each sentence starts."""
+	loud = np.flatnonzero(np.abs(x) > 0.01 * np.max(np.abs(x)))
+	x = x[max(0, loud[0] - SR // 50):loud[-1] + SR // 8]
+	total = sum(map(len, sentences))
+	shares = [sum(map(len, sentences[:i + 1])) / total for i in range(len(sentences) - 1)]
+	parts, starts, last, at = [], [0.0], 0, 0
+	for a, b in gaps(x, len(sentences) - 1, shares):
+		cut = (a + b) // 2
+		stop = np.zeros(max(0, int(STOP * SR) - (b - a)))
+		parts += [x[last:cut], stop]
+		at += cut - last + len(stop)
+		starts.append((at + b - cut) / SR)
+		last = cut
+	return np.concatenate(parts + [x[last:]]), starts
+
+
+def studio(x: np.ndarray) -> np.ndarray:
+	"""A close microphone and a compressor, in a small room with a carpet."""
+	x = normalise(bandpass(x, 85.0, 11000.0), 1.0)
+	env = np.sqrt(np.maximum(signal.sosfiltfilt(signal.butter(1, 9.0, "lowpass", fs=SR, output="sos"), x ** 2), 1e-7))
+	x = normalise(x * np.minimum(1.0, (0.16 / env) ** 0.45), 1.0)
+	rng = np.random.default_rng(22)
+	n = int(0.22 * SR)
+	room = rng.standard_normal(n) * np.exp(-np.arange(n) / SR / 0.045)
+	wet = lowpass(signal.fftconvolve(x, room)[:len(x)], 4200.0)
+	return x + 0.09 * normalise(wet, 1.0)
+
+
 def television(x: np.ndarray) -> np.ndarray:
-	"""A three-inch speaker in a plastic box, with the set's hum under it."""
-	x = np.tanh(normalise(bandpass(x, 190.0, 6500.0), 1.0) * 1.2)
-	x = np.concatenate([x, np.zeros(int(0.25 * SR))])
-	for delay, gain in ((0.011, 0.25), (0.019, 0.16), (0.031, 0.1)):
-		late = np.zeros_like(x)
-		place(late, x, delay, gain)
-		x = x + late
-	return x
+	"""A decent-sized set: a little thin and a little warm, and no worse."""
+	x = np.tanh(normalise(bandpass(x, 140.0, 8500.0), 1.0) * 1.1)
+	return np.concatenate([x, np.zeros(int(0.25 * SR))])
+
+
+def mouths(x: np.ndarray) -> str:
+	"""0 shut to 3 wide, MOUTHS times a second."""
+	step = SR / MOUTHS
+	loud = np.array([np.sqrt(np.mean(x[int(i * step):int((i + 1) * step)] ** 2)) for i in range(int(len(x) / step))])
+	loud = loud / np.percentile(loud, 92)
+	return "".join(str(int(np.digitize(v, [0.12, 0.42, 0.82]))) for v in loud)
 
 
 def main() -> None:
-	tts = PiperVoice.load(sys.argv[1])
-	OUT.mkdir(parents=True, exist_ok=True)
+	folder, options, only = Path(sys.argv[1]), {}, []
+	for arg in sys.argv[2:]:
+		if "=" in arg:
+			options[arg.split("=")[0]] = arg.split("=")[1]
+		else:
+			only.append(arg)
+	voice = options.get("voice", VOICE)
+	out = Path(options.get("out", OUT))
+	tts = Kokoro(str(folder / "kokoro-v1.0.onnx"), str(folder / "voices-v1.0.bin"))
+	out.mkdir(parents=True, exist_ok=True)
+	timing = {}
 	for name, text in items().items():
-		if sys.argv[2:] and name not in sys.argv[2:]:
+		if only and name not in only:
 			continue
-		config = SynthesisConfig(speaker_id=READER["speaker"], length_scale=1.12, noise_scale=0.45)
-		dry = np.concatenate([c.audio_float_array for c in tts.synthesize(text, config)])
-		dry = normalise(signal.resample_poly(dry, SR, tts.config.sample_rate), 1.0)
-		speech = level(0.9 * dry + 0.14 * normalise(vocode(dry, READER["carrier"]), 1.0))
+		dry, rate = tts.create(text, voice=voice, speed=PACE, lang="en-gb" if voice[0] == "b" else "en-us")
+		dry = signal.resample_poly(dry, SR, rate)
+		speech, starts = phrase(dry, re.split(r"(?<=[.?!]) ", text))
+		speech = studio(speech)
 		if name == "opening":
-			tune = fanfare()
-			speech = np.concatenate([tune[: int(2.9 * SR)] * 0.55, normalise(speech, 1.0)])
-		write(OUT / f"{name}.ogg", television(speech), 0.8)
-		print(name, round(len(speech) / SR, 1))
+			speech = np.concatenate([fanfare()[: int(FANFARE * SR)] * 0.5, normalise(speech, 1.0)])
+			starts = [s + FANFARE for s in starts]
+		moves = mouths(speech)
+		if name == "opening":
+			moves = "0" * int(FANFARE * MOUTHS) + moves[int(FANFARE * MOUTHS):]
+		timing[name] = ([round(s, 2) for s in starts], moves)
+		write(out / f"{name}.ogg", television(speech), 0.8)
+		print(name, round(len(speech) / SR, 1), timing[name][0])
+	if only or out != OUT:
+		return
+	rows = "".join(f'\t"{n}": {{"starts": {s}, "mouth": "{m}"}},\n' for n, (s, m) in timing.items())
+	TIMING.write_text(f"""class_name NewsTiming
+extends RefCounted
+## Written by tools/audio/news_reel.py: don't edit it. When each sentence of a
+## newsreel item starts, in seconds, and how wide the presenter's mouth is
+## (0 to 3), RATE times a second.
+
+const RATE := {MOUTHS}.0
+const CLIPS := {{
+{rows}}}
+""", encoding="utf-8")
 
 
 if __name__ == "__main__":

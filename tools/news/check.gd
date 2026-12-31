@@ -180,7 +180,7 @@ func _check_sets() -> void:
 		reel.advance(0.1)
 		seen[reel.at] = true
 	_check(seen.size() == reel.items.size() + 1, "all of it, then the test card, and round again")
-	_put(Vector3(0.0, 0.05, -40.0), 0.0)
+	_put(Vector3(0.0, 150.0, -32.0), 0.0)
 	await _seconds(1.0)
 	was = reel.time
 	await _seconds(0.4)
@@ -386,7 +386,6 @@ func _take_shots() -> void:
 		(node as CanvasLayer).visible = false
 	_put(Vector3(0.0, 0.05, -14.0), 0.0)
 	await _seconds(1.5)
-	_shop.sets.play(NewsDesk.today(_player))
 	for i in 45:
 		_shop.sets.reel.advance(0.1)
 	# [name, from, at, lens]

@@ -484,6 +484,7 @@ func _build_counter() -> void:
 func _build_lobby() -> void:
 	FurnitureKit.bench(self, Vector3(-3.3, 0.0, 2.3), 90.0, 1.7)
 	FurnitureKit.wall_screen(self, Vector3(-WIDTH / 2.0 + SIDE_WALL + 0.02, 2.35, 2.3), 90.0, Vector2(1.5, 0.85), Color(0.45, 0.6, 1.0), "ONE SLEEP  %d KIN\nREST IS A\nPRODUCTIVITY TOOL" % PRICE, 0.0024)
+	NewsTv.put(self, Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.14), Vector3(-2.5, 2.6, 4.1)), INSIDE_HEIGHT, Vector2(0.72, 0.42), "teal", 0.2)
 	var tin := Stash.new()
 	tin.name = "FirstAidTin"
 	tin.label = "first-aid tin"
