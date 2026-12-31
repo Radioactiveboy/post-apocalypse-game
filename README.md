@@ -1054,7 +1054,12 @@ into `assets/depot/`, lettering included.
 
 A small shop on the north concourse (`scripts/sleep_pods/sleep_pods.gd`,
 `SleepPods`) in one of the empty units, open through curfew: fifteen beds in
-drawers down one wall and Wendel Crake behind the counter. Pay him 10 Kin and
+drawers down one wall and Wendel Crake behind the counter. It was No. 4 cold
+store once and still looks it: rusting enamel, iced-up pipes, 引出し宿 ("drawer
+inn") painted over the old sign and a sleeper in neon above (`PodNeon`). Each
+drawer's window shows whether there's anyone in it, and the board of lamps over
+the bench (空室案内, vacancies) shows all fifteen. The parts are in `PodKit`, and
+the pictures in `assets/sleep_pods` are painted by `tools/sleep_pods/paint.py`. Pay him 10 Kin and
 he gives you one of the pods that's free at the time (more by day, fewer at
 night); its lamp turns blue. Get into it (`PodSleep`) and choose how long to
 sleep, 1 to 12 hours. The panel shows when you'd wake and what it does: eight
@@ -1068,6 +1073,10 @@ to relieve the last, who walks back up. The company shops' guards change over
 twice a day too (docs/npcs.md, "Guards' shifts"). Press E
 to talk to him, look him over or start a fight if you must: he's the toll gate's fighter in a leaner
 body, and the Kings will think less of you.
+
+To check it all, or take pictures of it:
+
+    godot --headless --path . --script res://tools/sleep_pods/check.gd      # or with shots=, see the script
 
 **Bad wiring** (`scripts/sleep_pods/bad_wiring_quest.gd`): the pod lights
 stutter. Ask Crake about it and he opens the back shutter onto the service
