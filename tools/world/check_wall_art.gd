@@ -106,6 +106,11 @@ func _add_collider(node: GeometryInstance3D) -> void:
 				faces.append(points[index])
 	if faces.is_empty() or faces.size() % 3 != 0:
 		return
+	# One body however many copies: with every floor loaded at once, one each
+	# is more than the physics has room for, and the last ones go missing.
+	var body := StaticBody3D.new()
+	body.collision_layer = 1 << 20
+	body.collision_mask = 0
 	for xform in transforms:
 		var world := PackedVector3Array()
 		for point in faces:
@@ -115,12 +120,9 @@ func _add_collider(node: GeometryInstance3D) -> void:
 		shape.backface_collision = true
 		var collision := CollisionShape3D.new()
 		collision.shape = shape
-		var body := StaticBody3D.new()
-		body.collision_layer = 1 << 20
-		body.collision_mask = 0
 		body.add_child(collision)
-		root.add_child(body)
-		_owners[body] = node
+	root.add_child(body)
+	_owners[body] = node
 
 
 func _see_through(node: GeometryInstance3D, mesh: Mesh, surface: int) -> bool:
