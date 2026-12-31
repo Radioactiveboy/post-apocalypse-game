@@ -421,7 +421,7 @@ func _shoot_corner() -> void:
 	]:
 		if _wanted(shot[0]):
 			await _look(shot[0], _office.to_global(shot[1]), _office.to_global(shot[2]))
-	if _only in ["50", "51", "52", "53"]:
+	if _only != "" and Array(_only.split(",")).all(func(want: String) -> bool: return want in ["50", "51", "52", "53"] or not want.begins_with("5")):
 		return
 	_clock.advance(2.0)
 	await _seconds(1.0)
@@ -440,11 +440,15 @@ func _shoot_corner() -> void:
 		["5d-staff", Vector3(-2.2, 1.7, 2.4), Vector3(-3.0, 1.4, 5.0)],
 	]:
 		if _wanted(shot[0]):
+			if shot[0] in ["55-lobby", "57-stair"]:
+				# (What the web lights depends on where the player is.)
+				_put(Vector3(4.2, 0.05, 0.9) if shot[0] == "55-lobby" else Vector3(5.4, 0.05, 8.0))
+				await _seconds(0.5)
 			await _look(shot[0], _office.to_global(shot[1]), _office.to_global(shot[2]))
 
 
 func _wanted(shot: String) -> bool:
-	return _only == "" or shot.begins_with(_only) or (shot.length() == 1 and _only.begins_with(shot))
+	return _only == "" or Array(_only.split(",")).any(func(want: String) -> bool: return shot.begins_with(want) or (shot.length() == 1 and want.begins_with(shot)))
 
 
 func _look(shot: String, from: Vector3, at: Vector3) -> void:

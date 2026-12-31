@@ -35,6 +35,10 @@ const SEATS: Array = [
 	[Vector3(-0.95, 0.0, 4.84), 180.0], [Vector3(0.95, 0.0, 4.84), 180.0], [Vector3(0.15, 0.0, 2.62), 0.0],
 	[Vector3(-1.05, 0.0, 2.62), 0.0], [Vector3(1.3, 0.0, 2.62), 0.0], [Vector3(0.0, 0.0, 4.84), 180.0], [Vector3(2.2, 0.0, 3.73), -90.0],
 ]
+## What the hall, the stair and the back lobby are drawn on. The web gives a
+## mesh eight lamps at most, and the street's would take them all from outside:
+## none of those light this (see _keep_out).
+const INDOORS := 1 << 13
 ## What's in the wall of past chairs, by its brass plate.
 const CHAIRS: Array = [["E. ASHDOWN", "Resigned"], ["T. MORI", "Resigned"], ["C. PELLOW", "Fell"], ["R. IWATA", "\"Fell\""], ["K. HANADA", "Sorry"], ["", ""]]
 
@@ -51,6 +55,9 @@ var _concrete: Material
 var _bulb: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 var _look := 0.0
+## The lamps that aren't in here, on the web, and how far off they show now.
+var _outside: Array[Light3D] = []
+var _reach := 0.0
 
 
 func _ready() -> void:
@@ -68,6 +75,55 @@ func _ready() -> void:
 	_build_props()
 	_build_lights()
 	_build_spots()
+	_keep_out.call_deferred()
+
+
+## Puts everything indoors on a layer of its own, and stops every lamp in the
+## block but the ones in here from lighting it.
+func _keep_out() -> void:
+	var office := get_parent() as Residents
+	var inside: Array[Node] = [self]
+	var lamps: Array[Light3D] = _lamps.duplicate()
+	for part: String in ["Stair", "Lobby", "BackWay", "CornerPapers"]:
+		inside.append(office.corner.get_node(part))
+	for lamp: String in ["StairLight", "LobbyLight"]:
+		lamps.append(office.corner.get_node(lamp) as Light3D)
+	for part in inside:
+		for mesh: Node in part.find_children("*", "GeometryInstance3D", true, false) + [part]:
+			if mesh is GeometryInstance3D:
+				(mesh as GeometryInstance3D).layers = INDOORS
+	var level := office.get_parent().get_parent()
+	var web := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	for light: Node in level.find_children("*", "Light3D", true, false):
+		if light in lamps:
+			continue
+		(light as Light3D).light_cull_mask &= ~INDOORS
+		if web and not light is DirectionalLight3D:
+			_outside.append(light as Light3D)
+
+
+## The web draws a set number of lamps at once (max_renderable_lights), walls or
+## no walls, so the block outside can put out the ones in here. Nothing upstairs
+## looks out through the paper windows, and the stair and back lobby only see the shop:
+## the lamps too far off to show go out sooner while the player's in there.
+func _dim_outside(at: Vector3) -> void:
+	var reach := 0.0
+	if has_player():
+		reach = 11.0
+	elif _inside(at) and at.y < UP and at.x > ResidentsCorner.INNER:
+		reach = 14.0
+	if is_equal_approx(reach, _reach):
+		return
+	_reach = reach
+	for light in _outside:
+		if not is_instance_valid(light) or not light.distance_fade_enabled:
+			continue
+		if not light.has_meta("residents_fade"):
+			light.set_meta("residents_fade", Vector2(light.distance_fade_begin, light.distance_fade_length))
+		var usual: Vector2 = light.get_meta("residents_fade")
+		var near := reach > 0.0 and reach < usual.x
+		light.distance_fade_begin = reach if near else usual.x
+		light.distance_fade_length = 2.0 if near else usual.y
 
 
 func _process(delta: float) -> void:
@@ -76,6 +132,8 @@ func _process(delta: float) -> void:
 		return
 	_look = 0.25
 	visible = _near()
+	if not _outside.is_empty():
+		_dim_outside(_player_at())
 
 
 ## Where cushion `index` is, in the world.
@@ -139,6 +197,9 @@ func _build_floor(batch: MeshBatch) -> void:
 	for span: Vector2 in [front, back]:
 		batch.box_at(_concrete, Vector3(RIGHT - Shop.WIDTH / 2.0, 0.25, span.y - span.x), Vector3((RIGHT + Shop.WIDTH / 2.0) / 2.0, UP - 0.125, (span.x + span.y) / 2.0))
 	# Boards, the long way, gone dark except where people walk.
+	# (In two halves: a mesh only gets the nearest few lamps on the web.)
+	const HALF := 2.75
+	var corner := MeshBatch.new()
 	var wide := 0.176
 	var count := int((BACK - FRONT) / wide)
 	wide = (BACK - FRONT) / count
@@ -146,14 +207,15 @@ func _build_floor(batch: MeshBatch) -> void:
 		var z := FRONT + (j + 0.5) * wide
 		var x := LEFT
 		while x < RIGHT - 0.01:
-			var end := minf(x + _rng.randf_range(1.6, 3.2), RIGHT)
+			var end := minf(x + _rng.randf_range(1.6, 3.2), RIGHT if x > HALF - 0.01 else HALF)
 			if z > WELL.position.y and z < WELL.end.y:
 				end = minf(end, WELL.position.x)
 				if x >= WELL.position.x - 0.01:
 					break
 			var worn := z > 5.6 and z < 7.0 or x > 2.6
-			batch.box(_timber if worn and _rng.randf() < 0.6 else _dark, Vector3(end - x - 0.006, 0.02, wide - 0.006), Transform3D(Basis(Vector3.RIGHT, _rng.randf_range(-0.012, 0.012)), Vector3((x + end) / 2.0, UP + 0.006, z)), false)
+			(batch if x < HALF - 0.01 else corner).box(_timber if worn and _rng.randf() < 0.6 else _dark, Vector3(end - x - 0.006, 0.02, wide - 0.006), Transform3D(Basis(Vector3.RIGHT, _rng.randf_range(-0.012, 0.012)), Vector3((x + end) / 2.0, UP + 0.006, z)), false)
 			x = end
+	corner.build(self, "CornerFloor")
 	# Mats, laid the lucky way round, with one that's been swapped for card.
 	var step := Vector2(MATS.size.x / 6.0, MATS.size.y / 2.0)
 	for i in 6:
@@ -173,15 +235,17 @@ func _build_walls(batch: MeshBatch) -> void:
 		[Vector3(LEFT, UP, mid_z), PI / 2.0, BACK - FRONT], [Vector3(RIGHT, UP, mid_z), -PI / 2.0, BACK - FRONT],
 		[Vector3(mid_x, UP, BACK), PI, RIGHT - LEFT], [Vector3(mid_x, UP, FRONT), 0.0, RIGHT - LEFT],
 	]:
+		var side := MeshBatch.new()
 		var wall := Transform3D(Basis(Vector3.UP, face[1]), face[0])
 		var wide: float = face[2]
-		batch.box(cream, Vector3(wide, CEILING - UP - 0.9, 0.02), wall * Transform3D(Basis.IDENTITY, Vector3(0.0, (CEILING - UP + 0.9) / 2.0, 0.01)), false)
-		batch.box(_dark, Vector3(wide, 0.9, 0.03), wall * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.015)), false)
-		batch.box(_timber, Vector3(wide, 0.08, 0.06), wall * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.92, 0.03)), false)
-		batch.box(_timber, Vector3(wide, 0.13, 0.07), wall * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.72, 0.035)), false)
+		side.box(cream, Vector3(wide, CEILING - UP - 0.9, 0.02), wall * Transform3D(Basis.IDENTITY, Vector3(0.0, (CEILING - UP + 0.9) / 2.0, 0.01)), false)
+		side.box(_dark, Vector3(wide, 0.9, 0.03), wall * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.015)), false)
+		side.box(_timber, Vector3(wide, 0.08, 0.06), wall * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.92, 0.03)), false)
+		side.box(_timber, Vector3(wide, 0.13, 0.07), wall * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.72, 0.035)), false)
 		var posts := roundi(wide / 1.95)
 		for i in posts + 1:
-			batch.box(_dark, Vector3(0.13, CEILING - UP, 0.085), wall * Transform3D(Basis.IDENTITY, Vector3(-wide / 2.0 + clampf(wide * i / posts, 0.065, wide - 0.065), (CEILING - UP) / 2.0, 0.043)), false)
+			side.box(_dark, Vector3(0.13, CEILING - UP, 0.085), wall * Transform3D(Basis.IDENTITY, Vector3(-wide / 2.0 + clampf(wide * i / posts, 0.065, wide - 0.065), (CEILING - UP) / 2.0, 0.043)), false)
+		side.build(self, "Wall%d" % roundi(rad_to_deg(face[1])))
 	# The same windows as outside, from in here.
 	var paper := (get_parent() as Residents).corner.paper
 	for window: Array in ResidentsCorner.WINDOWS:
@@ -419,7 +483,7 @@ func _build_lights() -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var lamp := _lamp("TableLight", at - Vector3(0.0, 0.35, 0.0), Color(1.0, 0.66, 0.34), 1.7, 5.0)
 		lamp.set_meta("meeting", true)
-	_lamp("NookLight", Vector3(4.9, UP + 2.1, 1.7), Color(1.0, 0.6, 0.3), 1.6, 5.0)
+	_lamp("NookLight", Vector3(4.9, UP + 2.1, 1.7), Color(1.0, 0.6, 0.3), 2.6, 5.5)
 	_lamp("HallLight", Vector3(-1.6, UP + 2.4, 5.7), Color(1.0, 0.76, 0.46), 1.6, 8.0)
 	_lamp("StageLight", Vector3(-0.2, UP + 2.55, 7.0), Color(1.0, 0.72, 0.4), 1.7, 5.0)
 	var tube := GrimeKit.strip_light(self, Vector3(4.9, CEILING - 0.3, 7.6), 0.0, true, Color(0.85, 0.95, 0.68))

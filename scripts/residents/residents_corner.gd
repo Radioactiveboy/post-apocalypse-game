@@ -74,7 +74,7 @@ func _ready() -> void:
 	paper.roughness = 0.9
 	paper.emission_enabled = true
 	paper.emission = Color(0.95, 0.6, 0.27)
-	for part: Array in [["Walls", _build_walls], ["Front", _build_front], ["Upper", _build_upper], ["AlleyFace", _build_alley_face], ["Stair", _build_stair], ["Lobby", _build_lobby], ["CornerPapers", _build_papers]]:
+	for part: Array in [["Walls", _build_walls], ["Front", _build_front], ["Upper", _build_upper], ["AlleyFace", _build_alley_face], ["Stair", _build_stair], ["Lobby", _build_lobby], ["BackWay", _build_back_way], ["CornerPapers", _build_papers]]:
 		var batch := MeshBatch.new()
 		(part[1] as Callable).call(batch)
 		batch.build(self, part[0], part[0] != "CornerPapers")
@@ -278,30 +278,37 @@ func _build_lobby(batch: MeshBatch) -> void:
 	var cream := ResidentsKit.aged(Color(0.33, 0.29, 0.19), 0.9)
 	# Lino at the foot of the stair, bare screed at the back.
 	batch.box_at(ResidentsKit.aged(Color(0.1, 0.15, 0.12), 0.5), Vector3(wide, 0.014, FOOT + 0.1 - FRONT_WALL), Vector3(mid, 0.006, (FRONT_WALL + FOOT + 0.1) / 2.0), false)
-	batch.box_at(MegablockKit.flat(Color(0.13, 0.11, 0.09), 0.95), Vector3(wide, 0.014, DEPTH - CUPBOARD), Vector3(mid, 0.005, (CUPBOARD + DEPTH) / 2.0), false)
-	batch.box_at(ResidentsKit.aged(Color(0.25, 0.17, 0.1), 1.0), Vector3(1.1, 0.02, 0.62), Vector3(INSIDE - 0.7, 0.018, 6.72), false)
-	# The end of the cupboard under the stair, with a door in it that's painted shut.
-	var high := (CUPBOARD - FOOT) / (TOP - FOOT) * UP - 0.32
-	batch.box_at(_timber, Vector3(wide, high, 0.06), Vector3(mid, high / 2.0, CUPBOARD - 0.03))
-	batch.bevel_box(_paint, Vector3(0.78, 1.85, 0.04), Transform3D(Basis.IDENTITY, Vector3(mid, 0.95, CUPBOARD + 0.01)), 0.012, false)
-	batch.cylinder(BoozerKit.brass(), 0.028, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(mid + 0.3, 0.95, CUPBOARD + 0.05)))
 	# Boards to the elbow and cream above, on whichever walls you can see.
 	_dado(batch, cream, Vector3(INSIDE, 0.0, 0.0), -PI / 2.0, Vector2(FRONT_WALL, BACK_DOOR.x - 0.08), Vector2(0.0, UNDER))
-	_dado(batch, cream, Vector3(INSIDE, 0.0, 0.0), -PI / 2.0, Vector2(BACK_DOOR.y + 0.08, DEPTH), Vector2(0.0, UNDER))
 	_dado(batch, cream, Vector3(INNER, 0.0, 0.0), PI / 2.0, Vector2(ARCH.y + 0.06, OFFICE_WAY.x - 0.06), Vector2(0.0, UNDER))
-	_dado(batch, cream, Vector3(INNER, 0.0, 0.0), PI / 2.0, Vector2(OFFICE_WAY.y + 0.06, DEPTH), Vector2(0.0, UNDER))
 	for over: Vector2 in [ARCH, OFFICE_WAY]:
 		batch.box_at(cream, Vector3(0.02, UNDER - WAY_HIGH, over.y - over.x), Vector3(INNER + 0.01, (UNDER + WAY_HIGH) / 2.0, (over.x + over.y) / 2.0), false)
-	batch.box_at(cream, Vector3(0.02, UNDER - BACK_DOOR_HIGH - 0.1, BACK_DOOR.y - BACK_DOOR.x + 0.16), Vector3(INSIDE - 0.01, (UNDER + BACK_DOOR_HIGH + 0.1) / 2.0, (BACK_DOOR.x + BACK_DOOR.y) / 2.0), false)
 	batch.box_at(cream, Vector3(wide, UNDER - 1.25, 0.02), Vector3(mid, (UNDER + 1.25) / 2.0, FRONT_WALL + 0.01), false)
 	batch.box_at(_paint, Vector3(wide, 1.25, 0.03), Vector3(mid, 0.625, FRONT_WALL + 0.015), false)
-	batch.box_at(cream, Vector3(wide, UNDER - 1.25, 0.02), Vector3(mid, (UNDER + 1.25) / 2.0, DEPTH - 0.01), false)
-	batch.box_at(_paint, Vector3(wide, 1.25, 0.03), Vector3(mid, 0.625, DEPTH - 0.015), false)
 	# Frames round both ways through.
 	for way: Vector2 in [ARCH, OFFICE_WAY]:
 		for z: float in [way.x, way.y]:
 			batch.box_at(_timber, Vector3(0.2, WAY_HIGH + 0.05, 0.09), Vector3(INNER - 0.04, (WAY_HIGH + 0.05) / 2.0, z), false)
 		batch.box_at(_timber, Vector3(0.22, 0.12, way.y - way.x + 0.09), Vector3(INNER - 0.04, WAY_HIGH + 0.02, (way.x + way.y) / 2.0), false)
+
+
+## The back lobby, under the top of the stair.
+func _build_back_way(batch: MeshBatch) -> void:
+	var mid := (INNER + INSIDE) / 2.0
+	var wide := INSIDE - INNER
+	var cream := ResidentsKit.aged(Color(0.33, 0.29, 0.19), 0.9)
+	batch.box_at(MegablockKit.flat(Color(0.13, 0.11, 0.09), 0.95), Vector3(wide, 0.014, DEPTH - CUPBOARD), Vector3(mid, 0.005, (CUPBOARD + DEPTH) / 2.0), false)
+	batch.box_at(ResidentsKit.aged(Color(0.25, 0.17, 0.1), 1.0), Vector3(1.1, 0.02, 0.62), Vector3(INSIDE - 0.7, 0.018, 6.72), false)
+	_dado(batch, cream, Vector3(INSIDE, 0.0, 0.0), -PI / 2.0, Vector2(BACK_DOOR.y + 0.08, DEPTH), Vector2(0.0, UNDER))
+	_dado(batch, cream, Vector3(INNER, 0.0, 0.0), PI / 2.0, Vector2(OFFICE_WAY.y + 0.06, DEPTH), Vector2(0.0, UNDER))
+	batch.box_at(cream, Vector3(0.02, UNDER - BACK_DOOR_HIGH - 0.1, BACK_DOOR.y - BACK_DOOR.x + 0.16), Vector3(INSIDE - 0.01, (UNDER + BACK_DOOR_HIGH + 0.1) / 2.0, (BACK_DOOR.x + BACK_DOOR.y) / 2.0), false)
+	batch.box_at(cream, Vector3(wide, UNDER - 1.25, 0.02), Vector3(mid, (UNDER + 1.25) / 2.0, DEPTH - 0.01), false)
+	batch.box_at(_paint, Vector3(wide, 1.25, 0.03), Vector3(mid, 0.625, DEPTH - 0.015), false)
+	# The end of the cupboard under the stair, with a door in it that's painted shut.
+	var high := (CUPBOARD - FOOT) / (TOP - FOOT) * UP - 0.32
+	batch.box_at(_timber, Vector3(wide, high, 0.06), Vector3(mid, high / 2.0, CUPBOARD - 0.03))
+	batch.bevel_box(_paint, Vector3(0.78, 1.85, 0.04), Transform3D(Basis.IDENTITY, Vector3(mid, 0.95, CUPBOARD + 0.01)), 0.012, false)
+	batch.cylinder(BoozerKit.brass(), 0.028, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(mid + 0.3, 0.95, CUPBOARD + 0.05)))
 	# A shelf of outdoor shoes by the back door: more of them than there are members.
 	for y: float in [0.12, 0.42, 0.72]:
 		batch.box_at(_timber, Vector3(1.5, 0.03, 0.3), Vector3(mid + 0.1, y, DEPTH - 0.19), false)
@@ -404,7 +411,7 @@ func _build_props() -> void:
 
 func _build_lights() -> void:
 	_day_lights.append(_lamp("StairLight", Vector3(5.4, 2.75, 1.2), ResidentsKit.LAMP, 1.9, 4.8))
-	_day_lights.append(_lamp("LobbyLight", Vector3(5.1, 2.5, 7.4), Color(0.85, 0.92, 0.62), 0.9, 3.6))
+	_day_lights.append(_lamp("LobbyLight", Vector3(5.0, 2.45, 7.5), Color(0.9, 0.9, 0.6), 1.8, 4.2))
 	_day_lights.append(_lamp("CornerLight", Vector3(5.4, 2.7, -1.4), Color(1.0, 0.55, 0.22), 1.6, 4.5))
 	# Over the back door, and over the sign: those stay on.
 	PracticalLight.make(_lamp("UpperLight", Vector3(EDGE + 0.9, 6.3, -1.3), Color(1.0, 0.66, 0.34), 1.9, 5.5), PracticalLight.Kind.STEADY)
