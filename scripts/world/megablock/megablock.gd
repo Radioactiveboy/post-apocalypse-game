@@ -601,6 +601,8 @@ func _wall_grime(root: Node3D, side: int) -> void:
 			continue
 		if DagMart.covers(side, px, 1.0) or (tall and HallOfNames.covers(side, px, 1.0)):
 			continue
+		if tall and Residents.over_alley(side, px):
+			continue
 		if SumiBa.covers(side, px, 1.0):
 			continue
 		if KasugaTailor.covers(side, px, 1.0):
@@ -701,6 +703,8 @@ func _posters(root: Node3D, side: int) -> void:
 		if KasugaTailor.covers(side, px, 0.5):
 			continue
 		if RationDepot.covers(side, px, 0.5):
+			continue
+		if Residents.over_alley(side, px):
 			continue
 		batch.quad(sheet, size, place)
 		batch.mark_art("poster", sheet, size, place)

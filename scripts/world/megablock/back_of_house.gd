@@ -130,17 +130,27 @@ func build_alley(root: Node3D, side: int, cx: float) -> void:
 	var a := ALLEY_HALF
 	var fz := Shop.FRONT_WALL
 	var depth := CORRIDOR_START - front - fz
+	# The Residents' Association builds the near side of its own alley.
+	var corner := Residents.has_corner(side, cx)
+	var head := Residents.ALLEY_OPEN if corner else 3.8
 	# Frontage either side of the opening, and a header over it.
 	for span: Vector2 in [Vector2(cx - half, cx - a), Vector2(cx + a, cx + half)]:
+		if corner and span.y < cx:
+			continue
 		batch.box(wall, Vector3(span.y - span.x, h, fz), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, h / 2.0, front + fz / 2.0)))
-	batch.box(wall, Vector3(a * 2.0, h - 3.8, fz), Transform3D(Basis.IDENTITY, Vector3(cx, 3.8 + (h - 3.8) / 2.0, front + fz / 2.0)))
+	batch.box(wall, Vector3(a * 2.0, h - head, fz), Transform3D(Basis.IDENTITY, Vector3(cx, head + (h - head) / 2.0, front + fz / 2.0)))
 	batch.box(MegablockKit.hazard_stripes(), Vector3(a * 2.0 + 0.3, 0.25, fz + 0.06), Transform3D(Basis.IDENTITY, Vector3(cx, 3.9, front + fz / 2.0)), false)
 	# This slot's own left dividing wall (the neighbour's right), the alley's
 	# side walls, and back walls closing the dead space either side.
-	batch.box(wall, Vector3(Shop.SIDE_WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(cx - half + Shop.SIDE_WALL / 2.0, h / 2.0, front + fz + depth / 2.0)))
+	if not corner:
+		batch.box(wall, Vector3(Shop.SIDE_WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(cx - half + Shop.SIDE_WALL / 2.0, h / 2.0, front + fz + depth / 2.0)))
 	for x: float in [cx - a - 0.15, cx + a + 0.15]:
+		if corner and x < cx:
+			continue
 		batch.box(wall, Vector3(0.3, h, depth), Transform3D(Basis.IDENTITY, Vector3(x, h / 2.0, front + fz + depth / 2.0)))
 	for span: Vector2 in [Vector2(cx - half, cx - a - 0.3), Vector2(cx + a + 0.3, cx + half)]:
+		if corner and span.y < cx:
+			continue
 		batch.box(wall, Vector3(span.y - span.x, h, Shop.BACK_WALL), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, h / 2.0, CORRIDOR_START - Shop.BACK_WALL / 2.0)))
 	# Pipes up the walls and a grate down the middle.
 	var pipe := MegablockKit.metal_panel(Color(0.45, 0.43, 0.4))
@@ -835,7 +845,8 @@ func mark_turf(root: Node3D, side: int, cx: float) -> void:
 	light.position = Vector3(cx, 3.3, front + 1.2)
 	root.add_child(PracticalLight.make(light, PracticalLight.Kind.NEON, lamp_glow))
 	light.set_meta("emissive_mesh", light.get_path_to(mesh))
-	MegablockKit.wall_decal(root, "graffiti_3", Vector3(cx - (a + Shop.WIDTH / 2.0) / 2.0, 1.4, front - 0.005), Vector2(2.2, 1.3), 180.0)
+	# (Across the Residents' Association's new boards, since it's their corner.)
+	MegablockKit.wall_decal(root, "graffiti_3", Vector3(cx - (a + Shop.WIDTH / 2.0) / 2.0, 1.25, front - 0.05), Vector2(2.2, 1.3), 180.0)
 	level.add_hook("atmo_crowd", Megablock.side_frame(side) * Vector3(cx, 1.6, front + 1.0), {"strength": 0.3})
 
 

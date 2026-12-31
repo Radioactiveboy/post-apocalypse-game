@@ -1,6 +1,6 @@
 class_name ResidentsLines
 extends RefCounted
-## What Kiku Hanada and her one regular say at the Residents' Association
+## What Kiku Hanada, her one regular and the members upstairs say at the Residents' Association
 ## (Residents), in DialogueLibrary's format, which looks here for ids it
 ## doesn't have. The "do" actions are ResidentsErrands.dialogue_action()'s;
 ## the flags are listed in Residents, ResidentsPermits and ResidentsErrands.
@@ -35,6 +35,7 @@ const CONVERSATIONS := {
 				{"text": "What about the Kings?", "next": "kings"},
 				{"text": "One of the slips outside says Hanada.", "next": "son"},
 				{"text": "Where are all the keys?", "next": "keys"},
+				{"text": "What's upstairs?", "next": "upstairs"},
 				{"text": "Thank you. I'll let you get on.", "next": "bye"},
 			],
 		},
@@ -59,6 +60,28 @@ const CONVERSATIONS := {
 		},
 		"keys": {
 			"text": "Eighty-four hooks, nine keys. The Kings came round to borrow one, and they borrowed the lot. That's when we shut window three. It's a nice window. I dust it.",
+			"choices_from": "menu",
+		},
+		"upstairs": {
+			"text": ["The hall. Through the arch, up the stairs, shoes off. The members meet at six every evening. There were six hundred of us once. There's three now, and me. I stay on the counter and vote through the floor. I've a broom for it."],
+			"set": "heard_residents_hall",
+			"choices": [
+				{"text": "Can anybody go up?", "next": "upstairs_open"},
+				{"text": "What do they talk about?", "next": "upstairs_topics"},
+				{"text": "I sat in on one.", "if": "residents_sat_in", "next": "upstairs_sat"},
+				{"text": "Something else.", "next": "menu"},
+			],
+		},
+		"upstairs_open": {
+			"text": "Anybody who can manage the stairs. There's a back way in off the alley as well, for the bins. The Kings' boy stands out there and thinks he's guarding it. We've never liked to say.",
+			"choices_from": "menu",
+		},
+		"upstairs_topics": {
+			"text": "The same as always. It's written up on the board. Nothing's been settled since the rent strike, but it's been discussed very thoroughly, and that's more than you'll get from the Kings.",
+			"choices_from": "menu",
+		},
+		"upstairs_sat": {
+			"text": "I know, dear. I heard an extra pair of feet. You're in the minutes. That's the first new name in nine years, and Hisae had to go and find a pen.",
 			"choices_from": "menu",
 		},
 
@@ -208,9 +231,130 @@ const CONVERSATIONS := {
 		},
 		"bye": {"text": ["Six. Remember that. If anybody asks.", "Mind the ticket machine. It gets people's hopes up."]},
 	},
+
+	# The members, up in the hall of an evening (ResidentsMeeting).
+	"residents_minutes": {
+		"start": {
+			"text": "One moment. \"...at which point a stranger came in.\" There. You're in. Sit anywhere that hasn't got a name on it.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["You again. I'll put \"ditto\".", "Go on, but slowly. I write everything down.", "Is this business, or any other business?"],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Was there something else? Say it clearly.",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "What's this meeting for?", "next": "what"},
+				{"text": "Whose cushion is that?", "next": "cushion"},
+				{"text": "Do you ever decide anything?", "next": "decide"},
+				{"text": "I'll let you carry on.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "{name}. Minutes. Twenty-six years. I've got every word anybody's ever said in this room, in boxes, under the gym. The gym's on top of it now. That's how I know it's safe.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"what": {
+			"text": "It's so that there is one. If we didn't meet, then nobody would have. It'd just be the Kings and some flats.",
+			"choices_from": "menu",
+		},
+		"cushion": {
+			"text": "The chair's. Kiku can't do the stairs and the counter. She knocks. Once for yes, twice for no, three times for tea.",
+			"choices_from": "menu",
+		},
+		"decide": {
+			"text": "In the year of the rent strike we decided eleven things in one evening. I still have the pen.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["\"...the stranger then withdrew.\"", "Noted."]},
+	},
+	"residents_biscuits": {
+		"start": {
+			"text": "Evening. If you're here for the biscuits, there's a queue, and it's me.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Back for the biscuits. I respect that.", "You've not missed anything. You never do.", "Shuffle up. No, you're all right."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Go on. Quietly, she's writing.",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Do you live here?", "next": "live"},
+				{"text": "What was the rent strike?", "next": "strike"},
+				{"text": "What do you make of the young one?", "next": "tamsin"},
+				{"text": "Enjoy the biscuits.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "{name}. I'm the membership. Hisae writes it down, Tamsin shouts, Kiku knocks. Somebody's got to be who it's all for.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"live": {
+			"text": "Two-Fourteen, right under the running machines. I used to have a ceiling light. Now I've got a sort of pendulum.",
+			"choices_from": "menu",
+		},
+		"strike": {
+			"text": "Six hundred of us sat on the stairs and didn't pay. Three days. I did the sandwiches. And they gave in! Nobody tells you what to do after they give in.",
+			"set": "heard_rent_strike",
+			"choices_from": "menu",
+		},
+		"tamsin": {
+			"text": "She says the things we said. Same words, near enough. It's lovely to hear. It frightens the life out of me.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["I always do. It's the only thing on the agenda that turns up.", "Mind the fourth step."]},
+	},
+	"residents_tamsin": {
+		"start": {
+			"text": "Somebody under sixty. Is this real? Sit down before you change your mind.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["You came back. That's a twenty-five per cent rise in attendance.", "Any other business? Please have some other business.", "Go on. I've been waiting for item nine since Tuesday."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What do you want to know? I'll tell you, and then she'll minute it.",
+			"choices": [
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Why do you come?", "next": "why"},
+				{"text": "You want to take on the Kings?", "next": "kings"},
+				{"text": "What would it take?", "if": "heard_tamsin_kings", "next": "take"},
+				{"text": "I'll see you around.", "next": "bye"},
+			],
+		},
+		"who": {
+			"text": "{name}. I'm any other business. It's an actual post. They made it so I'd stop interrupting the other items.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"why": {
+			"text": "Because it's the only room in this block with a door that the Kings haven't got a key to. They took all the keys. This one never had a lock.",
+			"choices_from": "menu",
+		},
+		"kings": {
+			"text": "I want to count them. That's all I've said. How many, which stairs, when they sleep. It's gone down as \"Miss Ferrel asked after the Kings' health\".",
+			"set": "heard_tamsin_kings",
+			"choices_from": "menu",
+		},
+		"take": {
+			"text": "More than four people and a tin. But this room holds sixty, and it's been sixty before. Keep your evenings free. I mean that. I just don't know when yet.",
+			"choices_from": "menu",
+		},
+		"bye": {"text": ["Six o'clock. Every night. Bring anybody.", "Tell people. Tell anybody who's angry."]},
+	},
 }
 
 const BARKS := {
 	"residents_chair": ["Next! Is there a next?", "Has anybody seen the stamp with the smile on it?", "Take a number, dear.", "Forms are free! It's the pens we're short of."],
+	"residents_minutes": ["Speak up. For the minutes."],
+	"residents_biscuits": ["Is that the last one?"],
+	"residents_tamsin": ["Any other business!"],
 	"residents_regular": ["Six. Any minute now.", "I was here first.", "Is that clock right?"],
 }

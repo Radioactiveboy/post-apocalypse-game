@@ -778,6 +778,25 @@ regular say is in `residents_lines.gd`.
   Kings on the stair.
 - There's a complaints book, a ticket machine, a pot of tea on the mats once a
   day, and a board of missing persons outside.
+- **The corner** (`ResidentsCorner`): the building turns down the thug's alley,
+  two floors high. There's a back door in the alley to the office behind the
+  counter (bolted through curfew, though it opens from inside), and a staff way
+  round the end of the counter. An arch by the mats leads to the stair.
+- **The meeting hall** upstairs (`ResidentsHall`) is only drawn while you're in
+  the building. The three members who still come meet there from six till nine
+  every evening and go through the agenda out loud (`ResidentsMeeting`). Sit
+  through an item and it goes in the minutes (flag `residents_sat_in`).
+
+**To use the meetings in a quest**, add an item to `ResidentsMeeting.TOPICS`
+(a title, how it's minuted, and who says what), then:
+
+    var meeting := Residents.find(get_tree()).meeting
+    meeting.call_meeting("your_item")      # top of the agenda, whatever the hour, till it's been heard
+    meeting.topic_done.connect(...)        # (id, whether the player was there for it)
+
+`ResidentsMeeting.heard()` lists what the player's sat through, and is saved.
+`ResidentsHall` has `seat(i)`, `seat_facing(i)`, `lectern_point()` and
+`has_player()` for putting people in the room.
 
     godot --headless --path . --script res://tools/residents/check.gd      # or with only= or shots=, see the script
 
