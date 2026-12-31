@@ -33,8 +33,8 @@ static func dress(q: KingsQuarter) -> void:
 
 
 ## Its number on the corridor side of the wall beside the door.
-static func _number(q: KingsQuarter, text: String, pos: Vector3, rot_y_deg: float) -> void:
-	q.plate(q.index_of("BackHall") if absf(pos.z - 28.9) < 2.0 and pos.x < 26.0 else q.index_of("LongHall"), text, pos, rot_y_deg, Color(0.8, 0.76, 0.62), 0.0035)
+static func _number(q: KingsQuarter, number: String, pos: Vector3, rot_y_deg: float) -> void:
+	q.painted(q.index_of("BackHall") if absf(pos.z - 28.9) < 2.0 and pos.x < 26.0 else q.index_of("LongHall"), "kings_" + number.replace("-", "_"), pos, 0.8, rot_y_deg)
 
 
 ## x 21.4 .. 26.4, z 10.4 .. 16.4; door on the +X side, z 12.4 .. 14.4.
@@ -47,15 +47,15 @@ static func _drying_out(q: KingsQuarter, i: int) -> void:
 		KingsBarrack.mattress(batch, Transform3D(Basis(Vector3.UP, spot[1]), spot[0]), Color(0.3, 0.3, 0.28))
 	# Straps on the radiator: some of them ask to be tied to it.
 	for k in 7:
-		batch.bevel_box(FurnitureKit.paint(Color(0.55, 0.52, 0.45)), Vector3(0.09, 0.62, 0.1), Transform3D(Basis.IDENTITY, Vector3(21.72, 0.45, 12.9 + k * 0.11)), 0.03, false)
-	batch.rod(FurnitureKit.cloth(Color(0.3, 0.2, 0.12)), 0.018, Vector3(21.8, 0.6, 13.0), Vector3(22.3, 0.24, 13.3))
+		batch.bevel_box(FurnitureKit.paint(Color(0.55, 0.52, 0.45)), Vector3(0.09, 0.62, 0.1), Transform3D(Basis.IDENTITY, Vector3(21.72, 0.45, 13.68 + k * 0.1)), 0.03, false)
+	batch.rod(FurnitureKit.cloth(Color(0.3, 0.2, 0.12)), 0.018, Vector3(21.8, 0.6, 13.78), Vector3(22.3, 0.24, 14.0))
 	GrimeKit.model(room, "metal_trash_can", Vector3(25.7, 0.0, 11.0), 0.0)
 	GrimeKit.model(room, "plastic_jerrycan", Vector3(23.8, 0.0, 10.9), 70.0)
 	GrimeKit.model(room, "metal_stool_01", Vector3(24.4, 0.0, 12.0), 0.0)
 	MegablockKit.decal(room, "puddle", Vector3(24.0, 0.05, 13.6), Vector3(1.8, 0.0, 1.5), 40.0)
 	q.mark(i, "den_tally", Vector3(23.9, 1.3, 16.4), Vector2(2.6, 0.85), 180.0)
 	q.mark(i, "leak", Vector3(23.6, 2.0, 10.4), Vector2(1.6, 1.8), 0.0)
-	q.plate(i, "SHAKE IT OFF\nTHEN GET UP", Vector3(21.4, 2.3, 13.4), 90.0, Color(0.95, 0.75, 0.4), 0.003)
+	q.painted(i, "kings_shake", Vector3(21.4, 1.75, 15.0), 1.6, 90.0)
 	q.lamp(i, Vector3(24.0, KingsQuarter.HEIGHT - 0.1, 13.4), Color(0.7, 0.8, 0.95), 0.9, 6.0, PracticalLight.Kind.FLUORESCENT)
 
 
@@ -89,7 +89,7 @@ static func _pin_store(q: KingsQuarter, i: int) -> void:
 	var room := q.room_root(i)
 	var batch := q.batch_at(i, Vector3.ZERO)
 	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
-	_number(q, "2-22  ·  STORES", Vector3(29.4, 1.9, 15.3), -90.0)
+	_number(q, "2-22", Vector3(29.4, 1.9, 15.3), -90.0)
 	for k in 3:
 		var rack := Vector3(32.0 + k * 1.9, 0.0, 15.9)
 		_shelves(batch, rack, 1.7)
@@ -128,7 +128,7 @@ static func _counting_room(q: KingsQuarter, i: int) -> void:
 	var room := q.room_root(i)
 	var batch := q.batch_at(i, Vector3.ZERO)
 	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
-	_number(q, "2-23  ·  TALLY", Vector3(29.4, 1.9, 21.3), -90.0)
+	_number(q, "2-23", Vector3(29.4, 1.9, 21.3), -90.0)
 	FurnitureKit.rug(room, Vector3(33.6, 0.0, 19.4), Vector2(3.6, 2.4), 0.0, Color(0.32, 0.1, 0.09), Color(0.75, 0.58, 0.25))
 	GrimeKit.model(room, "metal_office_desk", Vector3(35.2, 0.0, 19.4), -90.0)
 	var top := Vector3(35.2, 0.76, 19.4)
@@ -158,8 +158,8 @@ static func _counting_room(q: KingsQuarter, i: int) -> void:
 				k += 1
 				if k % 11 == 0:
 					x += 0.35
-	q.plate(i, "OWED\n\nLAUNDRETTE        3 WKS\nBOILER ROOM       PAID\nOSK, 2-21         LATE\nFLOOR 1           ALL OF IT", Vector3(31.7, 1.8, 22.4), 180.0, Color(0.8, 0.78, 0.68), 0.0026)
 	batch.box_at(MegablockKit.flat(Color(0.06, 0.08, 0.07), 0.95), Vector3(2.4, 1.3, 0.014), Vector3(31.7, 1.8, 22.24), false)
+	MegablockKit.wall_decal(room, "kings_owed", Vector3(31.7, 1.8, 22.23), Vector2(2.3, 1.246), 180.0)
 	q.mark(i, "kings_crown", Vector3(31.4, 1.7, 16.4), Vector2(1.5, 1.35), 0.0)
 	batch.bevel_box(FurnitureKit.black_iron(), Vector3(0.7, 0.95, 0.7), Transform3D(Basis.IDENTITY, Vector3(36.8, 0.48, 18.0)), 0.04)
 	batch.cylinder(FurnitureKit.bright_metal(), 0.1, 0.04, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(36.44, 0.6, 18.0)), true)
@@ -172,7 +172,7 @@ static func _crowns_flat(q: KingsQuarter, i: int) -> void:
 	var room := q.room_root(i)
 	var batch := q.batch_at(i, Vector3.ZERO)
 	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
-	_number(q, "2-24  ·  KNOCK", Vector3(29.4, 1.9, 26.6), -90.0)
+	_number(q, "2-24", Vector3(29.4, 1.9, 26.6), -90.0)
 	FurnitureKit.rug(room, Vector3(33.6, 0.0, 26.8), Vector2(4.2, 3.0), 0.0, Color(0.35, 0.07, 0.06), Color(0.85, 0.65, 0.25))
 	# A bed made of two, on weight plates, under the banner.
 	var bed := Vector3(36.1, 0.0, 26.8)
@@ -194,7 +194,7 @@ static func _crowns_flat(q: KingsQuarter, i: int) -> void:
 		var x := -1.05 + k * 0.42
 		batch.rod(FurnitureKit.bright_metal() if k % 2 == 0 else MegablockKit.rusted_metal(), 0.018 + 0.006 * (k % 3), board + Vector3(x - 0.08, -0.42, 0.08), board + Vector3(x + 0.1, 0.36, 0.08), true)
 		batch.box_at(FurnitureKit.cloth([Color(0.3, 0.4, 0.5), Color(0.5, 0.45, 0.2), Color(0.3, 0.12, 0.3)][k % 3]), Vector3(0.06, 0.16, 0.05), board + Vector3(x - 0.05, -0.28, 0.08), false)
-	q.plate(i, "THEY WERE HOLDING THESE", Vector3(33.4, 2.45, 23.4), 0.0, Color(0.95, 0.75, 0.4), 0.0024)
+	q.painted(i, "kings_holding", Vector3(33.4, 2.6, 23.4), 1.7, 0.0)
 	FurnitureKit.locker_bank(room, Vector3(31.0, 0.0, 23.9), 0.0, 2, Color(0.42, 0.16, 0.13), 1)
 	GrimeKit.model(room, "sofa_02", Vector3(33.2, 0.0, 29.7), 180.0)
 	FurnitureKit.wall_screen(room, Vector3(36.0, 1.9, 23.55), 0.0, Vector2(1.1, 0.7), KingsQuarter.AMBER, "FLOOR 3\nSTAIR: HELD\nHALLS: NOT HELD\nCROWN: OUT", 0.002)
@@ -212,7 +212,7 @@ static func _mess(q: KingsQuarter, i: int) -> void:
 	var room := q.room_root(i)
 	var batch := q.batch_at(i, Vector3.ZERO)
 	q.shell(i, MegablockKit.metal_panel(Color(0.3, 0.32, 0.3)))
-	_number(q, "2-25  ·  EAT", Vector3(22.0, 1.9, 30.4), 180.0)
+	_number(q, "2-25", Vector3(22.0, 1.9, 30.4), 180.0)
 	FurnitureKit.cooking_range(room, Vector3(20.4, 0.0, 36.85), 180.0, 2.4, 3, true, KingsQuarter.HEIGHT)
 	for x: float in [19.7, 21.1]:
 		GrimeKit.model(room, "pot_enamel_01", Vector3(x, 0.94, 36.8), x * 50.0, 1.4, false)
@@ -233,7 +233,7 @@ static func _mess(q: KingsQuarter, i: int) -> void:
 	GrimeKit.model(room, "russian_food_cans_01", Vector3(22.8, 0.78, 32.5), 40.0, 1.0, false)
 	FurnitureKit.wall_shelf(room, Vector3(16.55, 1.7, 31.7), 90.0, 1.4, true, 63)
 	q.mark(i, "kings_crown", Vector3(24.4, 1.7, 33.6), Vector2(1.8, 1.6), -90.0)
-	q.plate(i, "EAT BIG\nNO SEKONDS TILL YOU LIFTED", Vector3(17.6, 2.2, 37.4), 180.0, Color(0.95, 0.75, 0.4), 0.0024)
+	q.painted(i, "kings_eat", Vector3(17.8, 2.15, 37.4), 1.6, 180.0)
 	q.stash(i, "mess crate", "Tins with the labels off. Meal time in the Kings' mess is a surprise for everyone, the cook included.", {"canned_food": 3, "water": 2}, Vector3(17.1, 0.0, 32.4))
 	MegablockKit.crate(room, Vector3(17.1, 0.0, 32.4), 6.0, "plastic")
 	q.hook(i, "atmo_steam_vent", Vector3(20.4, 1.3, 36.7), {"direction": Vector3.UP, "strength": 0.3})
@@ -246,7 +246,7 @@ static func _burned_out(q: KingsQuarter, i: int) -> void:
 	var batch := q.batch_at(i, Vector3.ZERO)
 	var charred := MegablockKit.flat(Color(0.035, 0.033, 0.03), 0.98)
 	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
-	_number(q, "2-26  ·  DIDNT PAY", Vector3(16.3, 1.9, 27.4), 0.0)
+	_number(q, "2-26", Vector3(16.3, 1.9, 27.4), 0.0)
 	for k in 5:
 		MegablockKit.decal(room, "scorch", Vector3(16.6 + (k * 1.7) - (4.0 if k > 2 else 0.0), 0.05, 23.6 + (k % 3) * 1.3), Vector3(2.8, 0.0, 2.6), k * 70.0)
 	# Bed frame, a chair and what fell off the walls, all one colour now.

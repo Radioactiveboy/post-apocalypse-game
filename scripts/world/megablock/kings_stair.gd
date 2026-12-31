@@ -332,19 +332,12 @@ static func build_f2_door(root: Node3D, inside: bool) -> void:
 		batch.box(MegablockKit.hazard_stripes(), Vector3(width + 0.4, 0.2, 0.14), _at(Vector3(mid, TOP_Y + LINTEL + 0.1, face_z)), false)
 	BrutalistKit.crown_tag(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(F2_DOOR.y + 1.4, TOP_Y + 1.9, FACADE_Z - 0.02)), 1.3)
 	batch.build(root, "Floor2Doors")
-	var signs: Array = [["KINGS' STAIR  ·  GYM", FACADE_Z - 0.012, PI]]
+	# Painted by the Kings, like everything else up there (kings_graffiti.py).
+	var over := Vector3(mid, TOP_Y + LINTEL + 0.42, FACADE_Z)
+	MegablockKit.wall_decal(root, "kings_stair_gym", over, RoomGrid.painted_size("kings_stair_gym", 1.5), 180.0)
 	if inside:
-		signs.append(["FLOOR 2", INNER_Z + 0.012, 0.0])
-	for entry: Array in signs:
-		var label := Label3D.new()
-		label.text = entry[0]
-		label.font_size = 40
-		label.pixel_size = 0.0045
-		label.outline_size = 0
-		label.modulate = Color(0.95, 0.3, 0.2) if entry[2] == PI else Color(0.95, 0.82, 0.55)
-		label.position = Vector3(mid, TOP_Y + LINTEL + 0.45, entry[1])
-		label.rotation.y = entry[2]
-		root.add_child(label)
+		over.z = INNER_Z + 0.002
+		MegablockKit.wall_decal(root, "kings_floor_2", over, RoomGrid.painted_size("kings_floor_2", 1.7), 0.0)
 
 
 ## Where coming back from Floor 2 puts the player (world space): on the

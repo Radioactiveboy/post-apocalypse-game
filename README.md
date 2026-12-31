@@ -204,14 +204,24 @@ Everything behind the Floor 2 gallery that the Kings hold is in
 - **Back corridors and seven flats**, 2-20 to 2-26, tagged and guarded, with
   things in them worth taking.
 - **The Court** (the old distillery, east side, behind a gate of scrap): stills, vats and four
-  little labs cooking Kronos, eight of the Kings' best, Doc Pell, and the King,
+  little labs cooking Kronos (`kings_labs.gd`: mixing, boiling, drying and
+  packing, each behind a plastic strip curtain), eight of the Kings' best, Doc Pell, and the King,
   Maximus Vell, on his dais. He's level 24. There's a locked delivery door
   round the back, off the alley.
 - **The stair to Floor 3** (south side), barricaded, with a fight going on
   somewhere above it. Shut for now.
 
+Walls, floors and ceilings are all one shader, `kings_surface.gdshader`
+(chipped paint, brick, lino, cracks), put on by `FloorGrime.coat_*()`.
+`gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
+
+None of the old front doors along the gallery opens, so each is planked,
+barred or plated over, inside as well as out (`boarded_doors.gd`). The Kings'
+signs are painted by `tools/world/kings_graffiti.py`: add one to its `SIGNS`.
+
 The gallery, barrack and corridors are open to anyone who's paid the toll.
-The distillery isn't: talk to Slate on the gate for a pass (free if the Kings
+The distillery isn't: walk up to it and Slate stops you and says so (you can
+tell him you're going in anyway). Talk to him for a pass (free if the Kings
 like you or you're a Rep, 60 Kin if not), or go in without one, get seen, and you have
 five seconds to leave (they have to be close to spot you crouched). Being seen taking something of the Kings' starts a
 fight with whoever's on that post (`kings_crew.gd` has the rules), and a
