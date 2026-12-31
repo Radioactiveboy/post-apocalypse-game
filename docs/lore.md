@@ -450,19 +450,37 @@ Happy Heights, and that part is sewerways. It's where the Sub-Rats come from.
 
 ### Jakob's Boyz *(details are placeholders)*
 
-Cutthroats who came down from higher up with what they had on, asked Floor
-3's residents' committee for a flat each, and shot it when it was put under
-"matters arising". They've run the floor since, from the committee's own
-chamber. Lean where the Kings are huge, in dead men's jackets with something
-verdigris green on: a scarf, a rag, a lick of paint.
+Ex-**Mechanicators**: the people who oversaw the technical running of the
+block, its heat, light, water and air, from the **plant deck** on Floor 4. (The
+maintenance men, like Hask Orlin, only fixed what they were told to.) The wages
+stopped, then the parts, then something else did. They came down with their
+tools and their families, asked Floor 3's residents' committee for a flat each,
+and shot it when it was put under "matters arising". They've run the floor
+since, from the committee's own chamber.
 
-- **Jakob** is neat, smiling, and has all ten fingers. He wants Floor 2 next.
-- **Ma Spanner**, seventy at least, makes their guns out of the block's own
-  plumbing and bed frames. Two in ten don't go off. The point, says Jakob, is
-  that nobody knows which two. She'll sell to anyone.
+- **Look:** ragtag works gear. Faded boilersuits, hide aprons, welding masks
+  with teeth painted on or cut out of plate, gas bottles and cutting torches,
+  tool belts, gear wheels for shoulder plates. Some have bolted armour on over
+  it out of the scrap bin, whatever they got to first: a hazard sign, the end
+  off a boiler or a radiator for a chestplate, drain and rebar on their arms,
+  tyre on their shins. Something on every one of them
+  is verdigris green.
+- **Jakob**, Mechanicator First Class, struck off, is a warlord: an inch of
+  black boiler plate, shot, dented and patched, a boiler on his back to carry it, and a riveted helmet
+  with half a saw blade let into the crown. He talks slowly, about people as if
+  they were plant. To him the war's maintenance. He wants Floor 2 next.
+- **Final Notice** is his gun: a rivet gun for hanging girders. It's the only
+  one they have that always goes off.
+- **Ma Spanner**, seventy at least, had the pump room. She makes the rest of
+  their guns out of the block's own plumbing and bed frames. Two in ten don't
+  go off. The point, says Jakob, is that nobody knows which two. She'll sell to
+  anyone.
 - **Orrin Vale** was chair of the committee for forty years, and is what's
   left of it. They keep him wired to a gas main in the armoury.
-- Their mark is a **J** hung off a length of pipe.
+- Their mark is a **skull in a welder's mask**, under half a saw blade and over
+  two pipe wrenches. They cut it as a stencil, like the block's own plant
+  labels, and their graffiti reads like safety notices: BLEED KINGS BEFORE
+  SERVICING. The Kings only ever write by hand.
 
 ### The Kronos Kings
 

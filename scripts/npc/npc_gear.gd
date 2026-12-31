@@ -27,6 +27,9 @@ const META := &"npc_gear"
 
 ## Builds gear `kind` in `color` and fixes it to the right bone.
 static func attach(skeleton: Skeleton3D, kind: String, color: Color) -> void:
+	if MechanicatorGear.has(kind):
+		MechanicatorGear.attach(skeleton, kind, color)
+		return
 	if kind in FITTED:
 		var piece := fitted(kind, color)
 		if piece != null:

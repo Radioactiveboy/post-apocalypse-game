@@ -12,7 +12,7 @@ import boyz
 
 if __name__ == "__main__":
     export_models.OUT = os.path.join(export_models.ROOT, "assets", "weapons", "boyz.glb")
-    export_models.SIZE = {"slam_gun": 1024, "rattler": 1024}
+    export_models.SIZE = {"slam_gun": 1024, "rattler": 1024, "final_notice": 1024, "rivets": 256}
     models.ORDER = boyz.ORDER
     models.build = boyz.build
     export_models.main()

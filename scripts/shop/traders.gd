@@ -184,7 +184,7 @@ const DEFS := {
 		"title": "Ma Spanner's Bench",
 		"kicker": "Guns, mostly",
 		"keeper": "Ma Spanner",
-		"stock": {"pipe_pistol": 4, "slam_gun": 2, "rattler": 1, "pistol_rounds": 60, "shotgun_shells": 20},
+		"stock": {"pipe_pistol": 4, "slam_gun": 2, "rattler": 1, "pistol_rounds": 60, "shotgun_shells": 20, "rivets": 24},
 		"markup": 1.0,
 		"buys": ["scrap", "weapons", "copper_coil"],
 		"rate": 0.5,

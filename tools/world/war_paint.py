@@ -2,7 +2,10 @@
 Boyz' writing, what the Kings have put up against it, and the damage: bullet
 holes, blood and burns.
 
-The letters come from the Kings' (kings_graffiti.py), in the Boyz' colour.
+The Kings write by hand (kings_graffiti.py). The Boyz were Mechanicators, and
+labelled the block's plant for a living: theirs is cut out of card and sprayed
+through, in the block's own lettering, with their mark (boyz_mark.py). What
+they add to it afterwards is by hand.
 
     python3 tools/world/war_paint.py [name ...]      # needs numpy and Pillow
 
@@ -14,9 +17,10 @@ import random
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import boyz_mark as mark  # noqa: E402
 import kings_graffiti as k  # noqa: E402
 from kings_graffiti import g  # noqa: E402
 
@@ -33,39 +37,166 @@ g.GLYPHS["-"] = (.42, [[(.04, .56), (.38, .52)]])
 
 # --- Words -------------------------------------------------------------------------------
 
-def barrel(cx, cy, s):
-    """A J hung on a length of pipe with a shot leaving it: their mark."""
-    def p(points):
-        return k.at([(cx + x * s, cy + y * s) for x, y in points])
-    return [
-        p([(-.62, -.42), (.3, -.45)]), p([(.04, -.44), (.06, .22), (-.1, .5), (-.36, .42), (-.44, .18)]),
-        p([(.46, -.46), (.7, -.47)]), p([(.44, -.62), (.6, -.74)]), p([(.45, -.3), (.6, -.18)]),
-    ]
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "fonts", "SairaStencilOne-Unclaimed.ttf")
+
+
+def through(shape, drips=.35, longest=90):
+    """A can held over a stencil: `shape` (an "L" image) with hard edges, thin
+    where the hand went too fast, creeping under the card, and running where
+    it stopped too long. Round it, a ghost of the card's edge."""
+    w, h = shape.size
+    solid = np.asarray(shape, np.float32) / 255
+    under = np.clip(g.blur(solid, 5 * SS) * 1.5, 0, 1) * np.clip(g.noise((h, w), 34 * SS) * 2.4 - 1.25, 0, 1)
+    even = np.clip(.5 + .85 * g.noise((h, w), 90 * SS), 0, 1) * np.clip(.72 + .5 * g.noise((h, w), 3 * SS), 0, 1)
+    run = Image.new("L", (w, h))
+    draw = ImageDraw.Draw(run)
+    low = solid[:-1] - solid[1:] > .5
+    ys, xs = np.nonzero(low)
+    for _ in range(int(drips * w / (24 * SS)) if len(xs) else 0):
+        i = random.randrange(len(xs))
+        x, y, r = xs[i], ys[i], random.uniform(1.6, 3.4) * SS
+        long = random.uniform(.15, 1) ** 2 * longest * SS
+        draw.line((x, y - r * 2, x, y + long), fill=235, width=int(r * 1.5))
+        draw.ellipse((x - r, y + long - r, x + r, y + long + r), fill=255)
+    haze = np.zeros((h, w), np.float32)
+    for _ in range(6):
+        i = random.randrange(len(xs))
+        r = random.uniform(40, 110) * SS
+        y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+        haze = np.maximum(haze, np.exp(-((x - xs[i]) ** 2 + (y - ys[i]) ** 2) / (r * r)) * random.uniform(.1, .24))
+    haze *= .55 + .9 * np.random.rand(h, w).astype(np.float32)
+    # Nothing past the picture's own edge.
+    x = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :]
+    y = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None]
+    haze *= np.clip(np.minimum(x, y) / (46. * SS), 0, 1)
+    out = np.maximum(solid * even, np.asarray(run, np.float32) / 255 * .95)
+    return np.clip(np.maximum(np.maximum(out, under * .6), haze), 0, 1)
+
+
+def letters(size, words, x, y, tall, room=None):
+    """`words` in the block's stencil lettering, capitals `tall` pixels high
+    from (x, y) down, squeezed to `room`."""
+    font = ImageFont.truetype(FONT, int(tall * SS * 1.42))
+    left, top, right, low = font.getbbox(words)
+    word = Image.new("L", (right - left, low - top))
+    ImageDraw.Draw(word).text((-left, -top), words, font=font, fill=255)
+    wide = int(word.width * tall * SS / word.height) if room is None else int(min(room * SS, word.width * 1.25))
+    word = word.resize((wide, int(tall * SS)), Image.LANCZOS)
+    layer = Image.new("L", size)
+    layer.paste(word, (int(x * SS), int(y * SS)))
+    return layer
+
+
+def over(*layers):
+    out = layers[0].copy()
+    for layer in layers[1:]:
+        out.paste(255, (0, 0), layer)
+    return out
+
+
+def sprayed_mark(size, x, y, r):
+    return mark.mask(size, x * SS, y * SS, r * SS)
 
 
 def boyz_mark():
-    size = (576 * SS, 576 * SS)
-    k.save("boyz_mark", g.spray(size, barrel(280, 310, 330), 34 * SS, .07, 130 * SS), GREEN)
+    size = (768 * SS, 768 * SS)
+    k.layers("boyz_mark", size, [(through(sprayed_mark(size, 384, 372, 330), .5), GREEN)])
 
 
 def boyz_tag():
-    size = (1200 * SS, 640 * SS)
-    strokes = g.write("JAKOB'S", 50 * SS, 270 * SS, 205 * SS, slope=-.03, wobble=1.0, spread=1.35)
-    strokes += g.write("BOYZ", 130 * SS, 560 * SS, 235 * SS, slope=-.04, wobble=1.0, spread=1.5)
-    strokes += barrel(1040, 440, 150)
-    k.save("boyz_tag", g.spray(size, strokes, 28 * SS, .07, 120 * SS), GREEN)
+    size = (1280 * SS, 640 * SS)
+    k.layers("boyz_tag", size, [
+        (through(letters(size, "JAKOB'S", 560, 130, 170, 650), .3), BONE),
+        (through(over(sprayed_mark(size, 290, 320, 262), letters(size, "BOYZ", 560, 330, 200, 650)), .5), GREEN),
+    ])
 
 
+def notice(name, lines, width=1024, marked=0, arrow=0, by_hand=(), under=0):
+    """A notice that fits its words. lines: (words, how tall, colour), every
+    one spread to the same width. marked: how much of the width their mark
+    takes, on the left; arrow: how much an arrow that way does. by_hand: (words, x, line, height, tool, colour), added
+    afterwards, for which there's `under` more at the bottom."""
+    pad = 52
+    left = pad + (width * (marked + arrow) + 20 if marked or arrow else 0)
+    height = int(sum(tall * 1.22 for _, tall, _ in lines) - lines[-1][1] * .22 + pad * 2 + 26)
+    if marked:
+        height = max(height, int(width * marked + pad * 1.6))
+    height += -height % 4
+    size = (width * SS, (height + under) * SS)
+    y = (height - 26 - sum(tall * 1.22 for _, tall, _ in lines) + lines[-1][1] * .22) / 2
+    by_colour = {}
+    if marked:
+        by_colour[GREEN] = [sprayed_mark(size, pad + width * marked / 2, height / 2, width * marked / 2)]
+    if arrow:
+        a, c = width * arrow, height / 2
+        head = Image.new("L", size)
+        ImageDraw.Draw(head).polygon(k.at([(pad, c), (pad + a * .55, c - a * .5), (pad + a * .55, c - a * .2), (pad + a, c - a * .2), (pad + a, c + a * .2), (pad + a * .55, c + a * .2), (pad + a * .55, c + a * .5)]), fill=255)
+        by_colour[GREEN] = [head]
+    for words, tall, colour in lines:
+        by_colour.setdefault(colour, []).append(letters(size, words, left, y, tall, width - pad - left))
+        y += tall * 1.22
+    coats = [(through(over(*shapes)), colour) for colour, shapes in by_colour.items()]
+    for words, x, line, tall, tool, colour in by_hand:
+        coats.append((k.pen(size, g.write(words, x * SS, line * SS, tall * SS, slope=-.05, wobble=1.2, spread=1.2), tall * SS, tool), colour))
+    k.layers(name, size, coats)
+
+
+def boyz_scrap():
+    """The Kings' crown, written off."""
+    size = (900 * SS, 760 * SS)
+    crown = np.clip(g.spray(size, k.crown(450, 330, 520), 34 * SS, .05, 90 * SS), 0, 1)
+    cross = [k.at([(120, 110), (450, 330), (790, 560)]), k.at([(800, 90), (460, 340), (110, 590)])]
+    k.layers("boyz_scrap", size, [
+        (crown * .85, RED), (np.clip(g.spray(size, cross, 40 * SS, .1, 100 * SS), 0, 1), GREEN),
+        (through(letters(size, "SCRAP", 170, 580, 130, 560), .5), BONE),
+    ])
+
+
+def boyz_count():
+    """A service record: a crown for every King, crossed through."""
+    size = (1280 * SS, 560 * SS)
+    crowns, struck = [], []
+    for n in range(14):
+        x, y = 130 + (n % 7) * 170, 270 + (n // 7) * 150
+        crowns += k.crown(x, y, 105)
+        if n < 11:
+            struck.append(k.at([(x - 66, y + 62 + random.uniform(-9, 9)), (x + 70, y - 74 + random.uniform(-9, 9))]))
+    k.layers("boyz_count", size, [
+        (through(letters(size, "KINGS OUT OF SERVICE", 60, 50, 92, 1160), .2), BONE),
+        (np.clip(g.spray(size, crowns, 8 * SS, 0, 1), 0, 1), BONE),
+        (np.clip(g.spray(size, struck, 15 * SS, .06, 60 * SS), 0, 1), GREEN),
+    ])
+
+
+def boyz_mural():
+    """The big one, over the front they hold, for the Kings to look at."""
+    size = (1536 * SS, 1024 * SS)
+    # Black first, off a roller, so it shows from across the shaft.
+    rows = [k.at([(90 + random.uniform(-50, 40), y), (520, y + random.uniform(-10, 10)), (1000, y + random.uniform(-10, 10)), (1440 + random.uniform(-50, 50), y + random.uniform(-10, 10))]) for y in range(80, 960, 46)]
+    black = np.clip(g.brush(size, rows, 74 * SS, .04, 90 * SS), 0, 1)
+    k.layers("boyz_mural", size, [
+        (black * .92, (17, 17, 18)),
+        (through(letters(size, "JAKOB'S BOYZ", 170, 800, 132, 1200), .4), BONE),
+        (through(sprayed_mark(size, 768, 400, 385), .8, 150), GREEN),
+    ])
+
+
+NOTICES = {
+    "boyz_three": ([("FLOOR 3", 190, GREEN), ("PROPERTY OF JAKOB", 92, BONE)], dict(marked=.26)),
+    "boyz_bleed": ([("BLEED KINGS", 150, GREEN), ("BEFORE SERVICING", 96, BONE)], {}),
+    "boyz_vote": ([("ALL IN FAVOUR", 84, BONE), ("JAKOB", 220, GREEN)], dict(by_hand=[("CARRIED", 520, 440, 78, "chalk", CHALK)])),
+    "boyz_four": ([("PLANT DECK 4", 84, BONE), ("SEALED", 150, GREEN), ("NO ONE GOES UP", 80, BONE)], dict(width=768)),
+    "boyz_out": ([("COMMITTEE", 120, BONE), ("OUT OF ORDER", 130, GREEN)], {}),
+    "boyz_lift": ([("LIFTS DEAD", 150, GREEN)], dict(width=900, by_hand=[("SO WAS HE", 330, 262, 64, "chalk", CHALK)])),
+    "boyz_danger": ([("DANGER", 190, GREEN), ("OF DEATH", 110, BONE)], dict(marked=.3, under=84, by_hand=[("THAT'S US", 540, 520, 84, "spray", GREEN)])),
+    "boyz_running": ([("WE KEPT IT RUNNING", 100, BONE), ("WE CAN STOP IT", 140, GREEN)], {}),
+    "boyz_more": ([("MORE KINGS", 130, BONE), ("THIS WAY", 130, GREEN)], dict(arrow=.24)),
+}
+# Stuck up about the place, by hand.
 SIGNS = {
-    "boyz_three": ([("THREE", 1.2, "spray", GREEN), ("IS JAKOB'S", .9, "spray", GREEN)], {}),
-    "boyz_bleed": ([("KINGS", 1, "brush", BONE), ("BLEED", 1.25, "spray", GREEN)], dict(width=768)),
-    "boyz_vote": ([("ALL IN FAVOUR", .8, "chalk", CHALK), ("JAKOB", 1.3, "spray", GREEN), ("CARRIED", .9, "chalk", CHALK)], {}),
     "boyz_bang": ([("DON'T HOLD IT", .8, "brush", BLACK), ("NEAR YOUR FACE", .75, "brush", BLACK)], dict(card=True)),
     "boyz_shells": ([("GOOD ONES", 1, "brush", BLACK)], dict(width=512, card=True)),
     "boyz_shells_2": ([("OTHER ONES", 1, "brush", BLACK)], dict(width=512, card=True)),
-    "boyz_four": ([("NO ONE", 1, "spray", GREEN), ("GOES UP", 1.1, "spray", GREEN)], dict(width=768)),
-    "boyz_out": ([("COMMITTEE", 1, "brush", BONE), ("IS OUT", 1.1, "spray", GREEN)], dict(width=900)),
-    "boyz_lift": ([("LIFT DEAD", 1, "spray", GREEN), ("SO WAS HE", .8, "chalk", CHALK)], dict(width=768)),
     "war_hold": ([("HOLD", 1.3, "spray", RED), ("THREE", 1, "spray", RED)], dict(width=768, crowned=False)),
     "war_nine": ([("NINE CAME UP", 1, "chalk", CHALK), ("FOUR HERE", 1, "chalk", CHALK)], dict(width=900)),
     "war_duck": ([("HEADS DOWN", 1, "brush", BLACK), ("PAST HERE", .9, "brush", BLACK)], dict(width=700, card=True)),
@@ -218,13 +349,19 @@ def war_burn():
     put("war_burn", rgb, alpha * .95)
 
 
+def posted(name):
+    lines, how = NOTICES[name]
+    return lambda: notice(name, lines, **how)
+
+
 def sign(name):
     lines, how = SIGNS[name]
     return lambda: k.sheet(name, lines, **how)
 
 
-ALL = {f.__name__: f for f in (boyz_mark, boyz_tag, war_blood_pool, war_blood_spray, war_blood_drag, war_blood_hand, war_holes_1, war_holes_2, war_holes_3, war_burn)}
+ALL = {f.__name__: f for f in (boyz_mark, boyz_tag, boyz_scrap, boyz_count, boyz_mural, war_blood_pool, war_blood_spray, war_blood_drag, war_blood_hand, war_holes_1, war_holes_2, war_holes_3, war_burn)}
 ALL.update({name: sign(name) for name in SIGNS})
+ALL.update({name: posted(name) for name in NOTICES})
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:

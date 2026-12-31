@@ -427,14 +427,25 @@ func _draw_emblem(faction: String, c: Vector2, r: float, color: Color) -> void:
 			]), color)
 			draw_rect(Rect2(c + Vector2(-0.8, 0.5) * r, Vector2(1.6, 0.28) * r), color)
 		"jakobs_boyz":
-			# The J on a length of pipe they spray on everything.
-			var hook := PackedVector2Array()
+			# The skull in a welder's mask, under half a saw blade.
+			var blade := PackedVector2Array()
+			for k in 7:
+				var from := deg_to_rad(-194.0 + k * 29.8)
+				blade.append(c + Vector2.from_angle(from) * 0.8 * r)
+				blade.append(c + Vector2.from_angle(from + 0.1) * 1.12 * r)
+			blade.append(c + Vector2.from_angle(deg_to_rad(14.6)) * 0.8 * r)
 			for k in 9:
-				hook.append(c + (Vector2(-0.12, 0.35) + Vector2.from_angle(PI * k / 8.0) * 0.42) * r)
-			hook.insert(0, c + Vector2(0.3, -0.62) * r)
-			draw_polyline(hook, color, r * 0.3)
-			draw_line(c + Vector2(-0.95, -0.72) * r, c + Vector2(0.95, -0.72) * r, color, r * 0.3)
-			draw_rect(Rect2(c + Vector2(0.62, -1.0) * r, Vector2(0.2, 0.56) * r), color)
+				blade.append(c + Vector2.from_angle(deg_to_rad(14.6 - k * 26.1)) * 0.64 * r)
+			draw_colored_polygon(blade, color)
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(0.0, -0.5) * r, c + Vector2(0.42, -0.36) * r, c + Vector2(0.5, 0.2) * r, c + Vector2(0.3, 0.56) * r,
+				c + Vector2(-0.3, 0.56) * r, c + Vector2(-0.5, 0.2) * r, c + Vector2(-0.42, -0.36) * r,
+			]), color)
+			var glass := Color(0.02, 0.06, 0.05, color.a)
+			for side: float in [-1.0, 1.0]:
+				draw_colored_polygon(PackedVector2Array([c + Vector2(side * 0.06, 0.12) * r, c + Vector2(side * 0.38, -0.14) * r, c + Vector2(side * 0.36, 0.16) * r]), glass)
+			for k in 3:
+				draw_rect(Rect2(c + Vector2(-0.27 + k * 0.2, 0.66) * r, Vector2(0.14, 0.3) * r), color)
 		"local_thugs":
 			# A spiked knuckle duster.
 			var hole := Color(0.08, 0.03, 0.03, color.a)

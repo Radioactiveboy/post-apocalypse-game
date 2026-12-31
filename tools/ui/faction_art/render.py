@@ -13,8 +13,8 @@ card backdrop. Each faction is one object that stands for them:
   bolted up, still smiling.
 - kronos_kings: a cast iron weight plate with the Kings' crown over a barbell,
   and a glowing amber Kronos pin leaning on it.
-- jakobs_boyz: their J in green painted plumbing on a plate with holes shot in
-  it, and one of their pipe pistols.
+- jakobs_boyz: their mark cut out of steel (tools/world/boyz_mark.py), bolted
+  to a black plate, and Jakob's rivet gun.
 - local_thugs: a crude welded knuckle duster with nail spikes, lying on a
   blood-red rag.
 - dagbore_industries: the company badge cast in bronze, the bull's head on
@@ -484,64 +484,46 @@ def build_morami_corporation(paths):
 
 def build_jakobs_boyz(paths):
     sys.path.insert(0, os.path.join(HERE, "..", "..", "weapons"))
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "world"))
     sys.path.insert(0, os.path.join(HERE, "..", "item_icons"))
     sys.modules.setdefault("render", base)
     import boyz
+    import boyz_mark
     rng = random.Random(11)
-    # A plate cut off something with a torch, and not well.
+    # A plate cut off something with a torch, and not well, painted black.
     outline = []
-    corners = [(-0.15, -0.165), (0.155, -0.15), (0.148, 0.16), (-0.145, 0.168)]
+    corners = [(-0.185, -0.18), (0.19, -0.172), (0.18, 0.185), (-0.182, 0.19)]
     for i in range(4):
         (ax, ay), (bx, by) = corners[i], corners[(i + 1) % 4]
         for k in range(16):
             t = k / 16
             outline.append((ax + (bx - ax) * t + rng.uniform(-0.0022, 0.0022), ay + (by - ay) * t + rng.uniform(-0.0022, 0.0022)))
-    plate = prism("Plate", outline, 0.006, base.rust_metal("PlateSteel", (0.12, 0.115, 0.11), 0.62, 16.0, 0.5), -0.006, 0.001)
-    parts = [plate]
-    # What's been through it.
-    for x, y in ((0.098, 0.028), (0.112, -0.012), (-0.1, 0.052), (0.075, -0.03)):
-        hole = base.lathe("Hole", [(0.0, 0.0008), (0.0055, 0.0008), (0.0085, 0.003), (0.0115, 0.0002)], 24)
-        hole.location = (x, y, 0.0)
-        assign(hole, base.rust_metal("HoleLip", (0.4, 0.39, 0.37), 0.1, 200.0, 0.3))
-        dark = base.lathe("Dark", [(0.0, 0.0012), (0.0058, 0.0012)], 24)
-        dark.location = (x, y, 0.0)
-        assign(dark, Mat("Black").set(Base_Color=(0.004, 0.004, 0.004, 1), Roughness=1.0).mat)
-        parts += [hole, dark]
-    # The J: plumbing, painted their green, hung off a crossbar of more of it.
-    paint = base.painted_metal("BoyzGreen", (0.05, 0.42, 0.32), 0.45, 0.36, 26.0)
-    bare = base.rust_metal("Fitting", (0.3, 0.27, 0.22), 0.4, 60.0, 0.4)
-    z = 0.02
-    hook = [(0.022, 0.1 - 0.012 * k, z) for k in range(12)]
-    hook += [(-0.028 + 0.05 * math.cos(a), -0.04 + 0.05 * math.sin(a), z) for a in (-math.pi * k / 14 for k in range(1, 15))]
-    hook += [(-0.078, -0.03, z), (-0.078, -0.02, z)]
-    parts.append(base.tube("J", hook, 0.0135, paint))
-    parts.append(base.tube("Bar", [(-0.1 + 0.2 * k / 8, 0.108, z) for k in range(9)], 0.0135, paint))
-
-    def collar(x, y, turn, long=0.02, radius=0.0185):
-        ring = base.lathe("Collar", [(0.0, -long / 2), (radius, -long / 2), (radius, long / 2), (0.0, long / 2)], 8)
-        ring.location = (x, y, z)
-        ring.rotation_euler = tuple(math.radians(a) for a in turn)
-        assign(ring, bare)
-        parts.append(ring)
-    collar(-0.1, 0.108, (0, 90, 0))
-    collar(0.1, 0.108, (0, 90, 0))
-    collar(0.022, 0.108, (0, 90, 0), 0.044)
-    collar(0.022, 0.078, (90, 0, 0))
-    collar(0.022, -0.036, (90, 0, 0))
-    collar(-0.078, -0.026, (90, 0, 0))
-    for x, y in ((-0.128, 0.146), (0.128, 0.14), (-0.13, -0.142), (0.134, -0.13)):
+    parts = [prism("Plate", outline, 0.008, base.painted_metal("PlateBlack", (0.022, 0.022, 0.024), 0.45, 0.42, 14.0), -0.008, 0.001)]
+    # Their mark, every piece of it cut out of steel and bolted on: each shape
+    # with the shapes over it taken out.
+    green = base.painted_metal("BoyzGreen", (0.05, 0.42, 0.32), 0.4, 0.38, 26.0)
+    bone = base.painted_metal("BoyzBone", (0.5, 0.47, 0.38), 0.3, 0.38, 30.0)
+    dark = Mat("Behind").set(Base_Color=(0.006, 0.006, 0.007, 1), Roughness=0.9).mat
+    for n, (points, solid) in enumerate(boyz_mark.shapes()):
+        pts = [(x * 0.158, -y * 0.158 + 0.008) for x, y in points]
+        if sum(ax * by - bx * ay for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1])) < 0:
+            pts.reverse()
+        blade = n < 9 and solid
+        parts.append(prism("Mark%d" % n, pts, 0.005 + n * 0.0006, (green if blade else bone) if solid else dark, 0.0, 0.0012 if solid else 0.0))
+    steel = base.rust_metal("Bolt", (0.3, 0.27, 0.22), 0.4, 60.0, 0.4)
+    for x, y in ((-0.162, 0.166), (0.16, 0.162), (-0.164, -0.158), (0.168, -0.15)):
         bolt = base.lathe("Bolt", [(0.0, 0.0), (0.0095, 0.0), (0.0095, 0.006), (0.007, 0.0085), (0.0, 0.0085)], 6)
         bolt.location = (x, y, 0.0)
-        assign(bolt, bare)
+        assign(bolt, steel)
         parts.append(bolt)
-    # And one of what they shoot at people with.
-    gun = boyz.build("pipe_pistol", paths)
+    # And Jakob's gun, across the bottom.
+    gun = boyz.build("final_notice", paths)
     hold = bpy.data.objects.new("GunPivot", None)
     bpy.context.scene.collection.objects.link(hold)
     for o in gun:
         if o.parent is None:
             o.parent = hold
-    hold.matrix_world = base.Matrix.Translation((0.085, -0.19, 0.045)) @ base.Matrix.Rotation(math.radians(14), 4, "Z") @ base.Matrix(((0, 1, 0, 0), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1))) @ base.Matrix.Scale(0.8, 4)
+    hold.matrix_world = base.Matrix.Translation((-0.05, -0.205, 0.05)) @ base.Matrix.Rotation(math.radians(9), 4, "Z") @ base.Matrix(((0, -1, 0, 0), (0, 0, 1, 0), (-1, 0, 0, 0), (0, 0, 0, 1))) @ base.Matrix.Scale(0.44, 4)
     pivot("BoyzPivot", parts + [hold], (78, 0, 0))
     return parts + gun, dict(azimuth=-12, elevation=8)
 

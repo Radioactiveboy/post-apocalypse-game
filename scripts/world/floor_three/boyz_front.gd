@@ -1,12 +1,12 @@
 class_name BoyzFront
 extends RoomGrid
 ## What Jakob's Boyz have taken of Floor 3 (FloorThree), behind the north and
-## west fronts. It was the floor committee's until they came down from four
+## west fronts. It was the floor committee's until they came down from the plant deck on four
 ## and shot the chair's deputy in the middle of an item.
 ##
 ##   the line         two flats and a laundry with the front blown out, where
 ##                    they shoot from
-##   the chamber      the committee's hall. Jakob has the chair's chair
+##   the chamber      the committee's hall. Jakob holds it from in front of the chair's chair
 ##   the lift lobby   at the back of it: three dead shafts, plated over, and
 ##                    the floor in front of them kept clear (see LiftCore)
 ##   the workshop     where the guns are made, and the armoury where they're
@@ -182,7 +182,9 @@ func _chamber() -> void:
 	GrimeKit.burn_barrel(room, Vector3(4.4, 0.0, 34.6))
 	painted(i, "boyz_vote", Vector3(-7.6, 1.9, 37.6), 3.0, 90.0)
 	painted(i, "boyz_out", Vector3(7.4, 1.9, 36.4), 2.8, -90.0)
-	painted(i, "boyz_tag", Vector3(4.6, 1.9, 29.4), 2.6, 0.0)
+	painted(i, "boyz_tag", Vector3(4.6, 1.9, 29.4), 2.8, 0.0)
+	painted(i, "boyz_running", Vector3(-5.2, 1.9, 29.4), 2.8, 0.0)
+	painted(i, "boyz_count", Vector3(7.4, 2.0, 39.6), 2.6, -90.0)
 	_boarded_hole(i)
 	stash(i, "chair's desk", "The top drawer has minutes in it, forty years of them, tied in ribbon. The bottom drawer has what the committee called contingency.", {"imperial_kin": 36, "kaff_can": 1}, Vector3(6.4, 0.0, 39.8), 2).is_theirs = false
 	hook(i, "atmo_dust", Vector3(0.0, 1.6, 35.4), {"extents": world_extents(Vector3(7.0, 1.5, 5.6)), "strength": 1.0})
@@ -258,7 +260,8 @@ func _workshop() -> void:
 	# What it was tested on.
 	batch_at(i, Vector3(8.2, 0.0, 22.6)).box(Scenery.wood(Color(0.36, 0.28, 0.2)), Vector3(0.06, 1.9, 0.9), Transform3D(Basis(Vector3.BACK, 0.14), Vector3(8.0, 0.94, 23.0)))
 	painted(i, "boyz_bang", Vector3(14.6, 2.0, 29.4), 1.7, 180.0)
-	painted(i, "boyz_mark", Vector3(9.4, 1.9, 21.4), 1.5, 0.0)
+	painted(i, "boyz_mark", Vector3(9.4, 1.9, 21.4), 1.8, 0.0)
+	painted(i, "boyz_danger", Vector3(17.4, 1.9, 24.2), 2.4, -90.0)
 	stash(i, "gunsmith's tin", "A biscuit tin of springs, pins and the bits left over from every gun on this floor. You'd think there'd be fewer.", {"scrap": 4, "pistol_rounds": 8, "copper_coil": 1}, Vector3(8.0, 0.0, 28.6), 1).is_theirs = false
 	glow_light(i, Vector3(12.4, 1.9, 26.0), Color(1.0, 0.8, 0.55), 0.8, 4.5)
 	hook(i, "atmo_steam_vent", Vector3(16.6, 0.6, 28.0), {"direction": Vector3.UP, "strength": 0.4})
@@ -283,7 +286,8 @@ func _armoury() -> void:
 		MegablockKit.crate(room, Vector3(11.6 + k * 0.95, 0.0, 36.7), k * 5.0, "plastic")
 	GrimeKit.model(room, "worn_metal_rack", Vector3(8.4, 0.0, 36.8), 180.0)
 	GrimeKit.model(room, "propane_tank", Vector3(8.0, 0.0, 34.4), 0.0)
-	painted(i, "boyz_mark", Vector3(11.2, 1.8, 29.4), 1.6, 0.0)
+	painted(i, "boyz_mark", Vector3(11.2, 1.8, 29.4), 1.8, 0.0)
+	painted(i, "boyz_scrap", Vector3(7.4, 1.8, 35.4), 1.8, 90.0)
 	# The issue table, with today's on it, and the ones along the wall that
 	# somebody's already bled on.
 	var batch := batch_at(i, Vector3(11.4, 0.0, 33.6))
@@ -362,8 +366,7 @@ func _west_flat() -> void:
 	for k in 30:
 		var at := Vector3(rng.randf_range(21.9, 29.0), 0.05, rng.randf_range(-1.2, 7.0))
 		batch_at(i, at).box(burnt, Vector3(rng.randf_range(0.1, 0.8), rng.randf_range(0.03, 0.1), rng.randf_range(0.05, 0.2)), Transform3D(Basis.from_euler(Vector3(0.0, rng.randf() * TAU, 0.0)), at), false)
-	mark(i, "kings_crown", Vector3(29.4, 1.8, 4.0), Vector2(1.9, 1.7), -90.0)
-	painted(i, "boyz_tag", Vector3(29.4, 1.6, 4.4), 2.6, -90.0)
+	painted(i, "boyz_scrap", Vector3(29.4, 1.7, 4.2), 2.5, -90.0)
 	WarDamage.fire(room, Vector3(28.6, 0.0, -0.8), 0.45)
 	glow_light(i, Vector3(24.6, 2.3, 4.4), Color(0.6, 0.7, 0.9), 0.7, 6.0, PracticalLight.Kind.FLUORESCENT)
 	stash(i, "blown-open safe", "Somebody used too much of whatever they used. A few notes made it.", {"imperial_kin": 12}, Vector3(28.6, 0.0, 6.6)).is_theirs = false

@@ -104,8 +104,8 @@ const DEFS := {
 		"color": Color(0.24, 0.66, 0.54),
 		"start": 0,
 		"turf": "The north and west of floor 3, and the stair above it. Whatever they left on floor 4 is shut behind a welded door",
-		"about": "Cutthroats who came down from floor 4 with guns made out of the plumbing, shot the floor 3 committee's deputy across the table and have been running the place since. Nobody downstairs had heard of them a month ago. The Kings want three back, the Boyz want two, and neither's got the bullets or the sense to stop.",
-		"sways": "They respect noise, spare rounds and anybody who's put a King on his back. Shooting at them, letting their prisoner go or saying what's behind that door out loud will get you shot at, more or less in your direction.",
+		"about": "They were Mechanicators, who ran the block's heat, light and water from the plant deck on floor 4 until the wages stopped. A month ago they came down in welding masks behind Jakob, a warlord in black boiler plate, shot the floor 3 committee's deputy across the table and have been running the place since. Their mark is a masked skull under a saw blade, and they stencil it on everything, people included. The Kings want three back, the Boyz want two, and neither's got the bullets or the sense to stop.",
+		"sways": "They respect noise, spare rounds and anybody who's put a King on his back. They've time for a good tool, too. Shooting at them, letting their prisoner go or saying what's behind that door out loud will get you shot at, more or less in your direction.",
 		"views": {
 			"despised": {
 				"quote": "That one! THAT one! Use the good ones!",
@@ -113,18 +113,18 @@ const DEFS := {
 			},
 			"hostile": {
 				"quote": "Bang. That's a warning. Next one's got a bullet in.",
-				"text": "You've cost them people, or pipe. They'll start shooting on sight, and at that range even their guns get lucky.",
+				"text": "There's a tag on you now, and it says OUT OF ORDER. They'll start shooting on sight, and at that range even their guns get lucky.",
 			},
 			"neutral": {
 				"quote": "You a King? You don't look like a King. Stand over there where I can hit you.",
 				"text": "You're not big enough to be a King, which is all that's keeping you alive. Walk slowly, keep your hands out, and don't stand between them and the south side.",
 			},
 			"friendly": {
-				"quote": "Oi, don't shoot that one. That one's funny.",
+				"quote": "Oi, masks up. That one's all right.",
 				"text": "They shout before you come round a corner, and most of them put the guns down while you talk. Somebody's offered to make you one. You've counted their fingers and said you'll think about it.",
 			},
 			"trusted": {
-				"quote": "Jakob says you're one of us. Pick a gun. Not that one.",
+				"quote": "Jakob's had a mask made for you. Don't breathe in it yet.",
 				"text": "You eat at the committee's table with your boots on it. They'd follow you down that stair to two tomorrow, which is a good reason not to say so out loud.",
 			},
 		},

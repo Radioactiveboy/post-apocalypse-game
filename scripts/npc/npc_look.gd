@@ -13,7 +13,7 @@ extends RefCounted
 ##   "height", "build": scale, 1.0 is the player's size (build is width).
 ##   "body": what sort of body he has, see BodyShape. Left out, his build and
 ##       age decide.
-##   "gear": Array of [kind, Color] pairs, see NpcGear.KINDS.
+##   "gear": Array of [kind, Color] pairs, see NpcGear.KINDS and MechanicatorGear.KINDS.
 ##   "face": a face from NpcFace (head shape and skin texture).
 ##   "outfit": Array of wardrobe item names (NpcOutfit); swaps the player's
 ##       clothes for fitted ones. "hat" and "mask" tint head and face items.
@@ -57,6 +57,7 @@ static func apply(model: CharacterModel, look: Dictionary) -> void:
 	NpcFace.apply(model, face, body)
 	if skeleton != null:
 		BodyShape.set_frame(skeleton, body)
+		MechanicatorGear.fit(skeleton, body)
 	var skin_texture := NpcFace.skin_texture(face)
 	var bald: bool = look.get("bald", false) or NpcOutfit.covers_head(outfit)
 	for gear: Array in look.get("gear", []):

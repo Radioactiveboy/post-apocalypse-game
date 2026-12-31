@@ -40,14 +40,14 @@ const HARM_STRAY := 0.24
 ## The most of them shooting at the player at the same time.
 const AT_ONCE := 3
 const DUDS := {
-	"jakobs_boyz": ["It's JAMMED!", "Dud! DUD!", "Come on, come ON...", "Who made this one?"],
+	"jakobs_boyz": ["It's JAMMED!", "Dud! DUD!", "Bleed it! BLEED it!", "Who signed this one off?"],
 	"kronos_kings": ["Misfire!", "Reloading!", "Cheap rounds!"],
 }
 const MISFIRE := 0.09
 const SHOT_REACH := 60.0
 ## Shots before he gets down again, seconds up before the first, and down.
-const BURSTS := {"pipe_pistol": Vector2i(1, 2), "slam_gun": Vector2i(1, 1), "rattler": Vector2i(4, 9)}
-const RELOADS := {"pipe_pistol": 1.1, "slam_gun": 1.4, "rattler": 0.12}
+const BURSTS := {"pipe_pistol": Vector2i(1, 2), "slam_gun": Vector2i(1, 1), "rattler": Vector2i(4, 9), "final_notice": Vector2i(2, 4)}
+const RELOADS := {"pipe_pistol": 1.1, "slam_gun": 1.4, "rattler": 0.12, "final_notice": 0.5}
 const LOOK_FIRST := Vector2(0.45, 0.9)
 const STAY_DOWN := Vector2(1.6, 4.4)
 const STANDING := 1.8
@@ -123,20 +123,20 @@ func make_boy(with: String) -> void:
 	display_name = "Jakob's Boy"
 	role = "Jakob's Boy"
 	nameplate_detail = "Came down from four"
-	body_description = "One of Jakob's Boyz, with a green rag round his neck and powder burns up to the elbow. He's three fingers short, and only one of those is recent."
-	examine = "All elbows and eyes, with a green rag on him somewhere and a gun he made himself. He keeps shaking it and listening."
-	voice_pitch = 0.98
+	body_description = "One of Jakob's Boyz. The boilersuit's got MECHANICATOR across the back with a line of green paint through it. He's three fingers short, and only one of those is recent."
+	examine = "An ex-Mechanicator, in works issue and whatever he's bolted to it since. He used to keep the lights on. He's looking at you the way you'd look at a leak."
+	voice_pitch = 0.9
 	loot = {"imperial_kin": 7, "scrap": 1, with: 1}
 	if piece != "":
 		loot[_ammo(piece)] = 7
-	ambush_lines = ["BOYZ!", "Cut him DOWN!", "Jakob says HELLO!", "He's mine! He's got boots!"]
-	hurt_lines = ["Agh! Me good arm!", "Missed!", "That's coming out of YOU."]
-	armor_lines = ["Hah! Again!", "I've had worse off me own gun!"]
-	taunt_lines = ["Bleed quicker!", "Big, aren't you? Big's easy.", "Where's your King? Where IS he?", "I'll have them teeth."]
-	dodge_lines = ["Whoop!", "Too much muscle!", "Nope!"]
-	haymaker_lines = ["'Ave it!", "Goodnight!"]
-	win_lines = ["Boots! Shotgun the boots!", "Tell Jakob. Tell him it was me.", "BOYZ!"]
-	give_up_lines = ["Run then! It's bigger than you are!", "Yeah, you go and lie down!"]
+	ambush_lines = ["BOYZ!", "Cut him DOWN!", "Shut him OFF!", "Strip him for parts!"]
+	hurt_lines = ["Agh! Me good arm!", "Missed!", "I've had worse off a boiler!"]
+	armor_lines = ["Hah! Again!", "That's rated for more than YOU!"]
+	taunt_lines = ["I've scrapped bigger than you!", "Something's loose. Oh, it's YOU.", "Lefty loosey!", "Out of service! OUT OF SERVICE!"]
+	dodge_lines = ["Mind the gap!", "Too slow!", "Nope!"]
+	haymaker_lines = ["'Ave it!", "Lights OUT!"]
+	win_lines = ["Boots! Shotgun the boots!", "Tag him. He's out of order.", "BOYZ!"]
+	give_up_lines = ["Run then! It's bigger than you are!", "We'll send a man round!"]
 
 
 static func _ammo(id: String) -> String:
@@ -436,7 +436,7 @@ func _fire_at(who: Node3D, wild: float) -> void:
 		_shots += 1
 		_wait = 0.08
 		return
-	if randf() < MISFIRE:
+	if Guns.DEFS[piece].has("misfire") and randf() < MISFIRE:
 		fx.click(from)
 		if randf() < 0.4:
 			var said: Array[String] = []
@@ -446,7 +446,7 @@ func _fire_at(who: Node3D, wild: float) -> void:
 		return
 	var def: Dictionary = Guns.DEFS[piece]
 	var pellets := int(def["pellets"])
-	fx.bang(muzzle, way, def["sound"], pellets > 1)
+	fx.bang(muzzle, way, def["sound"], float(def["kick"]) > 2.0)
 	_gun_arms.kick(1.0 if float(def["kick"]) > 1.0 else 0.6)
 	var hurt := {}
 	var at := {}
