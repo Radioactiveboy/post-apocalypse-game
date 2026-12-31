@@ -147,7 +147,8 @@ func _build_front(batch: MeshBatch) -> void:
 		if x < DOOR.x - 0.02 or x > DOOR.y + 0.02:
 			batch.box(_paint, Vector3(0.03, 0.95, 0.02), Transform3D(Basis.IDENTITY, Vector3(x, 0.475, -0.036)), false)
 		x += 0.2
-	batch.bevel_box(_timber, Vector3(half + WINDOW.y - 0.6, 0.07, 0.14), Transform3D(Basis.IDENTITY, Vector3((DOOR.y + half) / 2.0, 0.97, -0.05)), 0.012, false)
+	# The sill, from the door to the end of the front.
+	batch.bevel_box(_timber, Vector3(half - DOOR.y, 0.07, 0.14), Transform3D(Basis.IDENTITY, Vector3((DOOR.y + half) / 2.0, 0.97, -0.05)), 0.012, false)
 	# Timber round the openings.
 	for edge: float in [DOOR.x, DOOR.y]:
 		batch.box(_timber, Vector3(0.14, DOOR_HEIGHT, FRONT_WALL + 0.12), Transform3D(Basis.IDENTITY, Vector3(edge, DOOR_HEIGHT / 2.0, z)), false)
