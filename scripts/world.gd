@@ -39,6 +39,7 @@ func _ready() -> void:
 	_add_auto_save()
 	# Last, so the level is in place when it looks for its atmo_* markers.
 	_add_atmosphere()
+	_add_draw_distance()
 	if not _save.is_empty():
 		var restorer := SaveRestorer.new(_save, $Player)
 		restorer.name = "SaveRestorer"
@@ -80,6 +81,14 @@ func _add_atmosphere() -> void:
 	atmosphere.name = "Atmosphere"
 	atmosphere.preset_name = "amber"
 	add_child(atmosphere)
+
+
+## Leaves out what's too far off to see, or behind a wall (DrawDistance).
+func _add_draw_distance() -> void:
+	var distance := DrawDistance.new()
+	distance.name = "DrawDistance"
+	add_child(distance)
+	distance.bind($Megablock, $AreaLoader)
 
 
 ## Background music that shifts between exploring and fighting (GameMusic).
