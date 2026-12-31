@@ -190,10 +190,25 @@ through them (behind a loading screen, like the Wesland Terminus) is the
 Kings' gym (`scripts/world/kings_gym.gd`): a recessed sports hall whose
 basketball court, a storey below the entrance gallery, has been dug into
 four fighting pits rimmed with tyres, mats and chain-link. Reps spar in two
-of them while Kings shout from the rim and the bleachers; Brask, the Crown
+of them, round each other on their feet, in rounds with a breather between
+(`sparring_pair.gd`, `pit_boxer.gd`), while Kings watch over the fences and
+shout from the bleachers; Brask, the Crown
 of the floor, watches from a throne of weight plates under the scoreboard
-and will talk to you. Iron and a glowing Kronos pump station fill the
-entrance gallery.
+and will talk to you. Iron, two heavy bags with somebody on each
+(`heavy_bag.gd`, `bag_man.gd`) and a glowing Kronos pump station fill the
+entrance gallery. It's all finished in the same filth as Floor 2, plus the
+centre's old court boards, canvas and tiles (`gym_finish.gd`).
+
+Through the curtain in the court's back right corner is the Sweatbox
+(`kings_sweatbox.gd`), the old locker room, where the Kings go when they're
+done: a wall of speakers, sofas, a bar in the showers and a sauna. The music's
+two tracks made by `tools/audio/gym_music.py`; you hear it thump through the
+wall from the gym, and the score gives way to it as you get near
+(`sweatbox_sound.gd`). Subs, on the decks, talks, and will put the other one
+on if you ask. These are all in `scripts/world/kings_gym/`.
+
+`tools/kings/check.gd` checks the gym (that everyone's feet are on the
+ground, too) and Brask's trial.
 
 ## Floor 2: the Kings' quarter
 

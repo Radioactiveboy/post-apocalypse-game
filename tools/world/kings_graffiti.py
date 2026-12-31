@@ -336,6 +336,16 @@ SIGNS = {
     "kings_held": ([("HELD TILL", 1, "spray", RUST), ("THEY PAY", 1.1, "spray", RUST)], dict(width=768)),
     "kings_shelf": ([("KINGS SHELF", 1, "marker", INK), ("NOT YOURS", 1.1, "marker", (150, 12, 8))], dict(width=768, card=True)),
     "kings_sabos": ([("SABOS EATS", 1, "spray", GOLD), ("CAUSE WE SAY", 1, "spray", RUST)], {}),
+    # The gym and the old locker room off it (KingsGym, KingsSweatbox).
+    "kings_lift": ([("KINGS LIFT", 1.1, "spray", RUST), ("RATS PAY", 1.25, "spray", RUST)], {}),
+    "kings_pumps": ([("KRONOS", 1.5, "brush", GOLD), ("PINS PUMPS DUST", 1, "brush", WHITE), ("KINGS ONLY", 1.1, "spray", RUST)], {}),
+    "kings_bag": ([("THE BAG", 1, "brush", WHITE), ("STARTED IT", .8, "brush", WHITE)], dict(width=768)),
+    "kings_no_crying": ([("NO CRYING", 1.1, "marker", INK), ("IN THE PITS", 1, "marker", INK), ("GO OUTSIDE", 1, "marker", (150, 12, 8))], dict(width=768, card=True)),
+    "kings_sweatbox": ([("THE SWEATBOX", 1, "spray", GOLD)], dict(width=1536, crowned=True)),
+    "kings_loud": ([("TOO LOUD?", 1.2, "spray", GOLD), ("LIFT LOUDER", 1, "spray", GOLD)], {}),
+    "kings_towel": ([("WHO TOOK MY TOWEL", 1, "marker", INK), ("NOT ME", 1, "marker", (150, 12, 8)), ("WAS YOU", 1.1, "marker", INK)], dict(width=768, card=True)),
+    "kings_no_slow": ([("NO SLOW SONGS", 1, "brush", RUST), ("EVER AGAIN", .8, "brush", RUST)], {}),
+    "kings_showers": ([("SHOWERS", 1.1, "brush", WHITE), ("BROKE", 1, "spray", RUST), ("DRINK BEER", 1, "spray", GOLD)], dict(width=768)),
     "kings_not_a_door": ([("NOT A", 1, "brush", WHITE), ("DOOR", 1.2, "brush", WHITE)], dict(width=512)),
 }
 
