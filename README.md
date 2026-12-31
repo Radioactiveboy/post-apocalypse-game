@@ -602,7 +602,8 @@ knows it was you.
   the slot (E). Today's comes with a new tile.
 - The screen outside (`NewsBoard`) has the top story on it for nothing.
 - Up one wall are the **televisions** (`NewsTv`), all on the one channel: the
-  Zone I-22 Administration's newsreel (`NewsReel`), read by Vesper Kurosawa.
+  Zone I-22 Administration's newsreel (`NewsReel`), read by Nakamura Daiki,
+  who says who he is one time in three.
   Whatever the Tile leads with, the Administration has its own version
   (`NewsBulletins`). There's a set in the Boozer, the laundrette, Fuku-Man, the
   sleep pods and the Residents' Association too, and big ones on two of the
@@ -623,10 +624,10 @@ event's id, or a notice. Then check that it fits the screen:
 
 The pictures, screens and signs are drawn by `tools/news/news_art.py` (the
 presenter is filmed from the game's own characters by `tools/news/presenter.gd`),
-the sounds by `tools/audio/news_sounds.py` and the newsreel's voice by
-`tools/audio/news_reel.py` (with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M),
-Apache 2.0), which also writes when the presenter's mouth moves; run that one
-after changing what it says. The fonts
+the sounds by `tools/audio/news_sounds.py`. The newsreel's voice is recorded at
+[ElevenLabs](https://elevenlabs.io); after changing what it says, record that
+part again and run `tools/audio/news_reel.py`, which cuts it up and also writes
+when the presenter's mouth moves. The fonts
 (SIL Open Font License, see `assets/news/fonts/`) are cut down to the characters
 used, so run `tools/news/fonts.py` after writing new Japanese in `scripts/news/`.
 

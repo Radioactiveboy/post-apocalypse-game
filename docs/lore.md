@@ -308,8 +308,8 @@ month: right now, the Kronos Kings.
 - The **Zone I-22 Administration** governs the Zone, in the sense that it says
   so. Nobody in the Heights has met anyone from it. It has a gold badge with
   廿二, twenty-two, on it, and a **newsreel** that comes in on every television
-  in the block and can't be taken off, read by **Vesper Kurosawa**. Whatever has
-  happened, everything is in order *(all placeholder)*.
+  in the block and can't be taken off, read by **Nakamura Daiki**, the Zone's designated
+  broadcaster, who isn't young. Whatever has happened, everything is in order *(all placeholder)*.
 - Next door to the Kawaraban is a branch of **RuneTech**, one of nine hundred
   *(placeholder)*: a middling corporation that sells protection by the unit.
   Its goods are named after runes because a focus group felt safer. Magnus

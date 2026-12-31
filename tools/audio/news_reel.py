@@ -4,25 +4,35 @@ and writes assets/audio/news/reel/<id>.ogg, a clip an item, and
 scripts/news/news_timing.gd: when each sentence starts in it, and how wide the
 presenter's mouth is.
 
-Spoken by Kokoro (https://huggingface.co/hexgrad/Kokoro-82M, Apache 2.0), an
-offline neural voice that phrases a whole paragraph the way a person would.
-It's left alone apart from what a studio and a television would do to it, and
-longer stops between sentences. The opening has the Administration's fanfare
-in front of it.
+Spoken by Nakamura Daiki, a voice designed for this at ElevenLabs
+(https://elevenlabs.io, "Nakamura Daiki - Zone Broadcaster" in the project
+owner's account, model eleven_v4). The recordings it's made from aren't in
+here. Each is a few items in one go, an .mp3 named after them in order, like
+opening+hello+closing+thief.mp3, from a prompt like this, with "Zone Eye
+Twenty-Two" so that the I is said as a letter:
 
-    pip install numpy scipy piper-tts kokoro-onnx
-    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
-    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
-    python3 tools/audio/news_reel.py .                       # the folder those two are in
-    python3 tools/audio/news_reel.py . voice=am_michael out=/tmp/try opening rat   # to try another, on only some
+    [serious] Good day, Zone Eye Twenty-Two. This is your Administration. ...
+
+    [long pause] I am your Zone's designated broadcaster, ...
+
+They're left alone apart from what a studio and a television would do to them,
+and longer stops between sentences. The opening has the Administration's
+fanfare in front of it.
+
+    pip install numpy scipy piper-tts        # and ffmpeg
+    python3 tools/audio/news_reel.py takes                  # the folder they're in
+    python3 tools/audio/news_reel.py takes out=/tmp/try     # to try some
+
+With only some of the items in the folder, only those are changed.
 """
 
+import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
-from kokoro_onnx import Kokoro
 
 sys.path.insert(0, str(Path(__file__).parent))
 from pa_announcements import SR, bandpass, lowpass, normalise, place, write  # noqa: E402
@@ -31,8 +41,6 @@ from scipy import signal  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/audio/news/reel"
 TIMING = ROOT / "scripts/news/news_timing.gd"
-VOICE = "bm_george"
-PACE = 0.92
 ## How long a stop is between sentences, in seconds. They're jokes: they need it.
 STOP = 0.62
 FANFARE = 2.9
@@ -85,6 +93,15 @@ def gaps(x: np.ndarray, count: int, shares: list[float]) -> list[tuple[int, int]
 	return found
 
 
+def take(path: Path, texts: list[str]) -> list[np.ndarray]:
+	"""A recording, cut into its items at the long pauses."""
+	raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+	x = np.frombuffer(raw, np.float32).astype(float)
+	total = sum(map(len, texts))
+	cuts = [(a + b) // 2 for a, b in gaps(x, len(texts) - 1, [sum(map(len, texts[:i + 1])) / total for i in range(len(texts) - 1)])]
+	return [x[a:b] for a, b in zip([0] + cuts, cuts + [len(x)])]
+
+
 def phrase(x: np.ndarray, sentences: list[str]) -> tuple[np.ndarray, list[float]]:
 	"""Trims it and makes the stops STOP long. Also when each sentence starts."""
 	loud = np.flatnonzero(np.abs(x) > 0.01 * np.max(np.abs(x)))
@@ -129,35 +146,29 @@ def mouths(x: np.ndarray) -> str:
 
 
 def main() -> None:
-	folder, options, only = Path(sys.argv[1]), {}, []
-	for arg in sys.argv[2:]:
-		if "=" in arg:
-			options[arg.split("=")[0]] = arg.split("=")[1]
-		else:
-			only.append(arg)
-	voice = options.get("voice", VOICE)
-	out = Path(options.get("out", OUT))
-	tts = Kokoro(str(folder / "kokoro-v1.0.onnx"), str(folder / "voices-v1.0.bin"))
+	folder = Path(sys.argv[1])
+	out = Path(next((arg[4:] for arg in sys.argv[2:] if arg.startswith("out=")), OUT))
 	out.mkdir(parents=True, exist_ok=True)
+	said = items()
 	timing = {}
-	for name, text in items().items():
-		if only and name not in only:
-			continue
-		dry, rate = tts.create(text, voice=voice, speed=PACE, lang="en-gb" if voice[0] == "b" else "en-us")
-		dry = signal.resample_poly(dry, SR, rate)
-		speech, starts = phrase(dry, re.split(r"(?<=[.?!]) ", text))
-		speech = studio(speech)
-		if name == "opening":
-			speech = np.concatenate([fanfare()[: int(FANFARE * SR)] * 0.5, normalise(speech, 1.0)])
-			starts = [s + FANFARE for s in starts]
-		moves = mouths(speech)
-		if name == "opening":
-			moves = "0" * int(FANFARE * MOUTHS) + moves[int(FANFARE * MOUTHS):]
-		timing[name] = ([round(s, 2) for s in starts], moves)
-		write(out / f"{name}.ogg", television(speech), 0.8)
-		print(name, round(len(speech) / SR, 1), timing[name][0])
-	if only or out != OUT:
+	for path in sorted(folder.glob("*.mp3")):
+		names = path.stem.split("+")
+		for name, dry in zip(names, take(path, [said[n] for n in names])):
+			speech, starts = phrase(dry, re.split(r"(?<=[.?!]) ", said[name]))
+			speech = studio(speech)
+			if name == "opening":
+				speech = np.concatenate([fanfare()[: int(FANFARE * SR)] * 0.5, normalise(speech, 1.0)])
+				starts = [s + FANFARE for s in starts]
+			moves = mouths(speech)
+			if name == "opening":
+				moves = "0" * int(FANFARE * MOUTHS) + moves[int(FANFARE * MOUTHS):]
+			timing[name] = ([round(s, 2) for s in starts], moves)
+			write(out / f"{name}.ogg", television(speech), 0.8)
+			print(name, round(len(speech) / SR, 1), timing[name][0])
+	if out != OUT:
 		return
+	was = {n: (json.loads(s), m) for n, s, m in re.findall(r'"(\w+)": \{"starts": (\[.*?\]), "mouth": "(\d*)"', TIMING.read_text(encoding="utf-8"))} if TIMING.exists() else {}
+	timing = {n: timing.get(n) or was[n] for n in said}
 	rows = "".join(f'\t"{n}": {{"starts": {s}, "mouth": "{m}"}},\n' for n, (s, m) in timing.items())
 	TIMING.write_text(f"""class_name NewsTiming
 extends RefCounted

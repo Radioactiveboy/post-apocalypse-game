@@ -156,7 +156,7 @@ func _check_reading() -> void:
 ## The televisions, and what's on them.
 func _check_sets() -> void:
 	var ids := {}
-	for item: Dictionary in [NewsBulletins.OPENING, NewsBulletins.CLOSING] + NewsBulletins.STANDING:
+	for item: Dictionary in [NewsBulletins.OPENING, NewsBulletins.HELLO, NewsBulletins.CLOSING] + NewsBulletins.STANDING:
 		ids[item["id"]] = item
 	for art: String in NewsBulletins.OFFICIAL:
 		ids[art] = NewsBulletins.official(art)
@@ -169,7 +169,7 @@ func _check_sets() -> void:
 	_check(true, "all %d items are there" % ids.size())
 	await _seconds(0.6)
 	var reel := _shop.sets.reel
-	_check(reel.items.size() == 3 + NewsBulletins.EACH, "a bulletin's on")
+	_check(reel.items.size() - int(reel.items.has(NewsBulletins.HELLO)) == 3 + NewsBulletins.EACH, "a bulletin's on")
 	_put(Vector3(1.4, 0.05, 2.6), 0.0)
 	await _seconds(0.5)
 	var was := reel.time
@@ -179,7 +179,12 @@ func _check_sets() -> void:
 	for i in 900:
 		reel.advance(0.1)
 		seen[reel.at] = true
-	_check(seen.size() == reel.items.size() + 1, "all of it, then the test card, and round again")
+	_check(seen.size() >= 4 + NewsBulletins.EACH, "all of it, then the test card, and round again")
+	var hellos := 0
+	for i in NewsReel.HELLOS:
+		reel._begin(0)
+		hellos += int(reel.items[1] == NewsBulletins.HELLO)
+	_check(hellos == 1, "and he says who he is one time in %d" % NewsReel.HELLOS)
 	_put(Vector3(0.0, 150.0, -32.0), 0.0)
 	await _seconds(1.0)
 	was = reel.time

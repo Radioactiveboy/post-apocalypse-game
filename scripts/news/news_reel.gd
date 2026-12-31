@@ -21,6 +21,8 @@ const CARD := 9.0
 ## Between one item and the next.
 const GAP := 0.7
 const WIPE := 0.35
+## He says who he is in one showing of the bulletin out of this many.
+const HELLOS := 3
 ## The presenter in presenter.jpg: shut, half, open, blink, round.
 const BLINK := 3
 
@@ -30,6 +32,10 @@ var time := 0.0
 
 var _length := 0.0
 var _number := -1
+var _edition := {}
+var _showing := 0
+## Kept hold of, or it's gone again before it's drawn.
+var _picture: Texture2D
 var _sheet: Texture2D = load("res://assets/news/reel/presenter.jpg")
 var _seal: Texture2D = load("res://assets/news/reel/seal.png")
 var _bold: Font = load(NewsKit.FONTS % NewsKit.TECH)
@@ -49,7 +55,8 @@ func start(edition: Dictionary) -> void:
 	if edition.is_empty() or int(edition["no"]) == _number:
 		return
 	_number = int(edition["no"])
-	items = NewsBulletins.bulletin(edition)
+	_edition = edition
+	_showing = 0
 	_begin(0)
 
 
@@ -69,6 +76,9 @@ func is_card() -> bool:
 
 
 func _begin(index: int) -> void:
+	if index == 0:
+		items = NewsBulletins.bulletin(_edition, (_number + _showing) % HELLOS == 0)
+		_showing += 1
 	at = index
 	time = 0.0
 	if is_card():
@@ -76,6 +86,7 @@ func _begin(index: int) -> void:
 		return
 	var clip := load(NewsBulletins.clip(items[at]["id"])) as AudioStream
 	_length = clip.get_length() + GAP
+	_picture = load(NewsReader.CUT % items[at]["art"]) if items[at].has("art") else null
 	spoken.emit(clip)
 
 
@@ -134,10 +145,9 @@ func _draw_presenter(item: Dictionary) -> void:
 
 func _draw_item(item: Dictionary) -> void:
 	# The Tile's own picture, straightened out and made official.
-	var picture: Texture2D = load(NewsReader.CUT % item["art"])
 	var grow := 1.0 + 0.035 * time / _length
 	var box := Rect2(0.0, 0.0, 296.0, 222.0)
-	draw_texture_rect(picture, Rect2(box.get_center() - box.size * grow / 2.0, box.size * grow), false, Color(0.75, 0.62, 1.1))
+	draw_texture_rect(_picture, Rect2(box.get_center() - box.size * grow / 2.0, box.size * grow), false, Color(0.75, 0.62, 1.1))
 	draw_rect(Rect2(296.0, 0.0, SIZE.x - 296.0, 222.0), NAVY)
 	draw_rect(Rect2(296.0, 0.0, 3.0, 222.0), GOLD)
 	var kanji: String = item["kanji"]
