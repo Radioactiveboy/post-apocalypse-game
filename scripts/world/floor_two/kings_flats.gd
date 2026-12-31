@@ -43,7 +43,7 @@ static func _drying_out(q: KingsQuarter, i: int) -> void:
 	var batch := q.batch_at(i, Vector3.ZERO)
 	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
 	_number(q, "2-20", Vector3(26.4, 1.9, 11.8), 90.0)
-	for spot: Array in [[Vector3(22.3, 0.0, 11.8), PI / 2.0], [Vector3(22.3, 0.0, 14.8), PI / 2.0], [Vector3(24.9, 0.0, 15.7), PI / 2.0]]:
+	for spot: Array in [[Vector3(22.72, 0.0, 11.8), PI / 2.0], [Vector3(22.72, 0.0, 14.8), PI / 2.0], [Vector3(24.9, 0.0, 15.7), PI / 2.0]]:
 		KingsBarrack.mattress(batch, Transform3D(Basis(Vector3.UP, spot[1]), spot[0]), Color(0.3, 0.3, 0.28))
 	# Straps on the radiator: some of them ask to be tied to it.
 	for k in 7:

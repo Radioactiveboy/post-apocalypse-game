@@ -18,6 +18,12 @@ const EARSHOT := 2.6
 
 ## Whether he's got a pole. Set before adding him.
 var armed := true
+## Where he wanders to and from when he's nothing better to do: [at, looks at,
+## seconds (Vector2), how he stands there (a clip) or ""], in the world. Empty
+## for a man who stays put.
+var beat: Array = []
+## (from, to) -> the points between (KingsCrew.way).
+var way: Callable
 ## Things he says to nobody in particular.
 var lines: Array[String] = []
 ## The map everyone up here shares (KingsCrew.nav_map()).
@@ -37,6 +43,11 @@ func make_rep() -> void:
 	voice_pitch = 0.78
 
 
+var _on_beat := 0
+var _stay := 0.0
+var _strolling := false
+
+
 func _init() -> void:
 	super._init()
 	nameplate_detail = "Kings of Two"
@@ -52,6 +63,40 @@ func _ready() -> void:
 	if not armed:
 		_fists.reach = Fists.REACH
 		_fists.hit_radius = Fists.HIT_RADIUS
+
+
+## On to the next place on his beat once he's stood about long enough.
+func _physics_process(delta: float) -> void:
+	super._physics_process(delta)
+	if beat.size() < 2 or is_spoken_for() or not _player_alive():
+		return
+	if is_on_the_way():
+		return
+	if _strolling:
+		_strolling = false
+		var stop: Array = beat[_on_beat]
+		home = global_position
+		lurk_facing = _flat((stop[1] as Vector3) - global_position).normalized()
+		if stop[3] != "":
+			_model.use_clip("idle", stop[3])
+	_stay -= delta
+	if _stay > 0.0 or _attend_left > 0.0:
+		return
+	_on_beat = (_on_beat + 1) % beat.size()
+	var next: Array = beat[_on_beat]
+	_stay = randf_range(next[2].x, next[2].y)
+	_strolling = true
+	_model.use_clip("idle", "Idle_Tough")
+	var points: Array[Vector3] = []
+	points.assign(way.call(global_position, next[0]))
+	set_off(points, nameplate_detail)
+
+
+## Gives him somewhere to go. He starts at the first of them.
+func walk_beat(stops: Array, route: Callable) -> void:
+	beat = stops
+	way = route
+	_stay = randf_range(stops[0][2].x, stops[0][2].y)
 
 
 func _attach_pole(skeleton: Skeleton3D) -> void:
@@ -111,4 +156,9 @@ func remark() -> bool:
 ## Says `text`, turned to the player: a warning.
 func warn(text: String) -> void:
 	face_toward(_player, 5.0)
+	_say([text] as Array[String])
+
+
+## Shouts it for the whole floor to hear.
+func shout(text: String) -> void:
 	_say([text] as Array[String])
