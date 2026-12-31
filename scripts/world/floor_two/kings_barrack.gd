@@ -187,10 +187,12 @@ static func _bunks(q: KingsQuarter, i: int, rng: RandomNumberGenerator) -> void:
 	var room := q.room_root(i)
 	var row: Array[float] = [-17.4, -15.4, -10.9, -8.9, -6.9, -4.6, -1.4, 0.6, 5.2, 7.2]
 	for k in row.size():
+		if row[k] > -2.0 and row[k] < 2.0:
+			continue  # Gone, for the way through to the lifts (LiftBay).
 		FurnitureKit.bunk(room, Vector3(40.15, 0.0, row[k]), -90.0, BLANKETS[k % BLANKETS.size()], k % 3 != 1)
 	FurnitureKit.locker_bank(room, Vector3(40.9, 0.0, -13.4), -90.0, 2, Color(0.4, 0.2, 0.16), 21)
 	FurnitureKit.locker_bank(room, Vector3(40.9, 0.0, 2.55), -90.0, 3, Color(0.4, 0.2, 0.16), 27)
-	for k in 5:
+	for k: int in [0, 1, 2, 4]:
 		GrimeKit.model(room, ["trashbag", "russian_food_cans_01", "old_military_crate", "trashbag", "plastic_crate_03"][k], Vector3(38.4, 0.0, row[k * 2] + 1.0), rng.randf() * 360.0, 1.0, k in [2, 4])
 	q.stash(i, "barrack locker", "A row of dented red lockers. One's been left on the latch. There's a crown scratched into the door, and under it somebody's mum's address.", {"imperial_kin": 14, "canned_food": 1, "bandage_roll": 1}, Vector3(40.0, 0.0, 2.55))
 	q.stash(i, "King's footlocker", "An army footlocker at the end of a bunk, chained to it. Whoever it belongs to can bench the bunk.", {"imperial_kin": 28, "kronos": 1, "numbrel": 1}, Vector3(38.5, 0.0, -8.0), 2)

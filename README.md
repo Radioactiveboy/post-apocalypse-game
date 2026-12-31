@@ -213,6 +213,20 @@ Everything behind the Floor 2 gallery that the Kings hold is in
   round the back, off the alley.
 - **The stair to Floor 3** (south side), barricaded, with a fight going on
   somewhere above it. Shut for now.
+- **The lift bay** (`lift_bay.gd`), through the back wall of the barrack behind
+  the bunks: three empty shafts right over the sealed ones on the ground floor.
+  In front of it are sandbags, plate, a concrete barrier and a barred gate, and
+  Penny, who takes a 20 Kin toll for lifts that don't exist yet. Where the
+  lifts go on every floor is in `scripts/world/megablock/lift_core.gd`: keep
+  that space clear when you build a floor.
+- **The south side** (`south_rows.gd`, `south_flats.gd`), either side of the
+  Floor 3 stair: flats 2-31 to 2-37, where people who aren't Kings live and pay for
+  it, and the maintenance corridors behind them, with a boiler room, a pump
+  room and a switch room. The corridors come out at a locked gate by the Court's
+  delivery door. Hask Orlin (2-33) has the key, or you can pick it.
+- **Sabo's** (`scripts/sabos/`), a family food shop on the south gallery behind
+  its own loading screen. The Kings take a shelf and a cut, so it's dearer than
+  downstairs, and Haunch stands by the window to see that they get it.
 
 Walls, floors and ceilings are all one shader, `kings_surface.gdshader`
 (chipped paint, brick, lino, cracks), put on by `FloorGrime.coat_*()`.
@@ -227,9 +241,10 @@ The distillery isn't: walk up to it and Slate stops you and says so (you can
 tell him you're going in anyway). Talk to him for a pass (free if the Kings
 like you or you're a Rep, 60 Kin if not), or go in without one, get seen, and you have
 five seconds to leave (they have to be close to spot you crouched). Being seen taking something of the Kings' starts a
-fight with whoever's on that post (`kings_crew.gd` has the rules), and a
+fight with whoever's on that post (`kings_crew.gd` has the rules, and
+`south_folk.gd` the south side's and the lift toll's), and a
 fight costs you standing and your pass. Who's dead, what's been taken and the back
-door are remembered between visits and saved.
+door and the gates are remembered between visits and saved.
 
     godot --headless --path . --script res://tools/world/check_floor_two.gd      # or with only= or shots=, see the script
 

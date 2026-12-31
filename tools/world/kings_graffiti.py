@@ -329,6 +329,13 @@ SIGNS = {
     "kings_recipe_2": ([("40 TRAYS", 1, "marker", INK), ("200 PINS", 1, "marker", INK), ("0 SLEEP", 1.1, "marker", (150, 12, 8))], dict(width=768, card=True)),
     "kings_keep_out": ([("KEEP OUT", 1.15, "spray", RUST), ("KING SAYS", 1, "spray", RUST)], {}),
     "kings_go_round": ([("GO", 1.2, "spray", RUST), ("ROUND", 1, "spray", RUST)], dict(width=512)),
+    "kings_lift_toll": ([("LIFT TOLL 20", 1.15, "spray", RUST), ("WHEN THERES A LIFT", .8, "brush", WHITE)], {}),
+    "kings_lift_soon": ([("LIFTS", 1.2, "spray", GOLD), ("SOON. PAY NOW", .8, "brush", WHITE)], dict(width=768)),
+    "kings_lift_up": ([("UP = 20", 1, "brush", WHITE), ("DOWN = 20", 1, "brush", WHITE), ("FALL = FREE", 1, "spray", RUST)], dict(width=768)),
+    "kings_south": ([("SOUTH SIDE", 1.1, "spray", GOLD), ("PAYS FRIDAY", 1, "spray", RUST)], dict(crowned=True)),
+    "kings_held": ([("HELD TILL", 1, "spray", RUST), ("THEY PAY", 1.1, "spray", RUST)], dict(width=768)),
+    "kings_shelf": ([("KINGS SHELF", 1, "marker", INK), ("NOT YOURS", 1.1, "marker", (150, 12, 8))], dict(width=768, card=True)),
+    "kings_sabos": ([("SABOS EATS", 1, "spray", GOLD), ("CAUSE WE SAY", 1, "spray", RUST)], {}),
     "kings_not_a_door": ([("NOT A", 1, "brush", WHITE), ("DOOR", 1.2, "brush", WHITE)], dict(width=512)),
 }
 
