@@ -812,7 +812,9 @@ func _place_people() -> void:
 	_post("jobs_line", Vector3(4.8, 0.0, 5.2), Vector3(4.8, 1.5, 7.0))
 	_post("jobs_line", Vector3(-4.75, 0.0, 5.2), Vector3(-4.8, 1.5, 7.0))
 	_post("jobs_line", Vector3(-4.9, 0.0, 4.05), Vector3(-4.8, 1.5, 7.0))
-
+	# So the queue can go home at night, and come back.
+	var room := NpcInterior.add(self, AABB(Vector3(-HALF, -0.5, FRONT_WALL), Vector3(WIDTH, 3.0, COUNTER_Z - FRONT_WALL)), Vector3(0.0, 0.0, -1.5), Vector3(0.0, 0.0, FRONT_WALL + 1.0))
+	room.clearance = 0.25  # Between the cutter head and the rails.
 
 	# The heavy on the door (DagboreGuard), put there by Megablock._post_guards.
 	var guard := Marker3D.new()

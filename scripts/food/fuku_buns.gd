@@ -698,6 +698,7 @@ func _build_tables(batch: MeshBatch) -> void:
 	_bowl(batch, Vector3(-2.75, 0.745, 2.2))
 	_bowl(batch, Vector3(-2.4, 0.745, 2.32))
 	_bun(Vector3(-0.5, 0.755, 2.15), 0.06)
+	NewsTv.put(self, Transform3D(Basis(Vector3.UP, PI - 0.7) * Basis(Vector3.RIGHT, 0.14), Vector3(-3.2, 2.5, 3.7)), INSIDE_HEIGHT, Vector2(0.62, 0.44), "amber")
 
 
 func _bowl(batch: MeshBatch, at: Vector3) -> void:

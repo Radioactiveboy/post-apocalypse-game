@@ -133,6 +133,11 @@ func is_dodging() -> bool:
 	return _dodge_time >= 0.0
 
 
+## 0 to 1 through a roll, or below 0 when there isn't one.
+func dodge_progress() -> float:
+	return _dodge_time / DODGE_TIME if is_dodging() else -1.0
+
+
 ## True while blows go over you.
 func is_evading() -> bool:
 	return _dodge_time >= EVADE.x and _dodge_time <= EVADE.y

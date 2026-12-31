@@ -27,7 +27,9 @@ switch tabs). Left click punches: a jab first, and click again quickly
 to carry on into crosses, hooks, body shots, uppercuts and haymakers. Each punch costs stamina. Hold right click to block, Q rolls out of
 the way and C crouches (see [Blocking, dodging and
 crouching](#blocking-dodging-and-crouching)). With a gun in hand left click fires,
-right click aims and R reloads (see [RuneTech](#runetech)). A training dummy stands just inside the
+right click aims and R reloads (see [RuneTech](#runetech)). V switches between
+the view over the shoulder and first person (see [First person
+view](#first-person-view)). A training dummy stands just inside the
 gate hall barricade to practise on.
 
 ## Blocking, dodging and crouching
@@ -54,6 +56,23 @@ them should check `is_evading()` first, as `Fists` does. To check it all:
 
 ```sh
 godot --headless --fixed-fps 60 --path . --script res://tools/combat/check_defence.gd    # or with shots=, see the script
+```
+
+## First person view
+
+V, or "First person view" in Options, looks out of the survivor's own eyes
+instead of over their shoulder. It's remembered in `user://settings.cfg` with
+the other options. You see their real body, so clothes, wraps, weapons and
+every punch are the same ones everyone else sees. The body always faces where
+you look, so there's no sprinting backwards, and E goes for what you're looking
+at. Conversations, dying and being knocked out are still seen from outside.
+
+`scripts/character/first_person.gd` moves the player's camera in to the eyes and
+`scripts/character/head_tuck.gd` finds them and hides the head. Where a weapon is
+held to be in view is `"view"` in `scripts/character/weapon_arms.gd`. To check it:
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/character/first_person_check.gd    # or with shots=, see the script
 ```
 
 ## Flashlight
@@ -120,7 +139,10 @@ after that call (or a couple of minutes on, if nobody makes it) the crew turn
 up from the service corridor: two workers in orange coveralls and
 respirators, one pushing a flatbed cart. They bag the body, load it and wheel
 it off, along with anything you left on him; stand over it and they wait and
-tell you to move along (`scripts/npc/recycler_crew.gd`). His health shows
+tell you to move along (`scripts/npc/recycler_crew.gd`). They take everybody
+who's lying about in one round, stacked on the cart, then rest for four
+minutes; during curfew they let the bodies build up first, so it's one big
+sweep rather than a visit each. `tools/combat/check_recyclers.gd` checks it. His health shows
 on a plate over his head while you fight (`scripts/ui/nameplates.gd`). He
 counts as one of the Local Thugs, not the Kronos Kings.
 
@@ -185,14 +207,24 @@ Everything behind the Floor 2 gallery that the Kings hold is in
 - **Back corridors and seven flats**, 2-20 to 2-26, tagged and guarded, with
   things in them worth taking.
 - **The Court** (the old distillery, east side, behind a gate of scrap): stills, vats and four
-  little labs cooking Kronos, eight of the Kings' best, Doc Pell, and the King,
+  little labs cooking Kronos (`kings_labs.gd`: mixing, boiling, drying and
+  packing, each behind a plastic strip curtain), eight of the Kings' best, Doc Pell, and the King,
   Maximus Vell, on his dais. He's level 24. There's a locked delivery door
   round the back, off the alley.
 - **The stair to Floor 3** (south side), barricaded, with a fight going on
   somewhere above it. Shut for now.
 
+Walls, floors and ceilings are all one shader, `kings_surface.gdshader`
+(chipped paint, brick, lino, cracks), put on by `FloorGrime.coat_*()`.
+`gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
+
+None of the old front doors along the gallery opens, so each is planked,
+barred or plated over, inside as well as out (`boarded_doors.gd`). The Kings'
+signs are painted by `tools/world/kings_graffiti.py`: add one to its `SIGNS`.
+
 The gallery, barrack and corridors are open to anyone who's paid the toll.
-The distillery isn't: talk to Slate on the gate for a pass (free if the Kings
+The distillery isn't: walk up to it and Slate stops you and says so (you can
+tell him you're going in anyway). Talk to him for a pass (free if the Kings
 like you or you're a Rep, 60 Kin if not), or go in without one, get seen, and you have
 five seconds to leave (they have to be close to spot you crouched). Being seen taking something of the Kings' starts a
 fight with whoever's on that post (`kings_crew.gd` has the rules), and a
@@ -222,7 +254,7 @@ and how to make something new get saved, is in
 The game opens on the title screen (`scenes/main_menu.tscn`): Continue (the
 latest save, once there is one), New Game, Load Game, Options and Quit (desktop only).
 Options has volume sliders for Master, Music, Effects and Ambience, full
-screen, a screen effects strength slider and mouse sensitivity. Changes apply
+screen, first person view, a screen effects strength slider and mouse sensitivity. Changes apply
 at once and are saved to `user://settings.cfg` by the `GameSettings` autoload
 (`scripts/settings/game_settings.gd`).
 
@@ -274,16 +306,16 @@ conversation or menu is closed. Every quest should end on such a stage.
 The first quest is **Get home** (`scripts/story/get_home_quest.gd`): back
 from a shift at the Dagbore foundry, the survivor heads for the family hab on
 Floor 15. It comes up a few seconds into the game and points at the hab
-lifts in the north lobby. Trying any of the three (`LiftCallPanel`) finds
-them dead and sends you to the east stair; reaching the first floor moves it
+lifts in the north lobby. They're welded shut (`SealedLifts`), and reading the
+order on them sends you to the east stair; reaching the first floor moves it
 on to "Keep climbing to Floor 15", where it waits for the floors above.
-Lift 2 can be mended: see [The lift works](#the-lift-works).
 
 ## The Dagbore Employment Centre
 
 Dagbore Industries' labour office takes a double unit on the west concourse
 (`scripts/dagbore/employment_centre.gd`, `EmploymentCentre`). The clerk and
-the queue are in `NpcCast`. The terminals along the left wall open
+the queue are in `NpcCast`; the queue goes home at curfew and is back in the
+morning. The terminals along the left wall open
 `EnrolmentTerminal`: a photograph, three aptitude questions, a choice of line
 (Foundry 9 and Deep Shaft 7 are taking hands; the rest are "Pending open vacancies", see
 `DagboreLabour.OPEN_LINES`), a contract signed by holding your thumb to the glass, and a labour
@@ -602,10 +634,15 @@ knows it was you.
   the slot (E). Today's comes with a new tile.
 - The screen outside (`NewsBoard`) has the top story on it for nothing.
 - Up one wall are the **televisions** (`NewsTv`), all on the one channel: the
-  Zone I-22 Administration's newsreel (`NewsReel`), read by Vesper Kurosawa.
+  Zone I-22 Administration's newsreel (`NewsReel`), read by Nakamura Daiki,
+  who says who he is one time in three.
   Whatever the Tile leads with, the Administration has its own version
-  (`NewsBulletins`). It's drawn once into one small picture that every set
-  shares, a few times a second, and only when you're near.
+  (`NewsBulletins`). There's a set in the Boozer, the laundrette, Fuku-Man, the
+  sleep pods and the Residents' Association too, and big ones on two of the
+  atrium's pillars (`NewsPublic`). It's the same moment on all of them: the
+  picture's drawn once (`NewsStation`), a few times a second, and only while
+  there's a set in view. `NewsTv.put()` hangs another anywhere;
+  `tools/news/screens.gd` checks them.
 - Tell Fude something nobody else knows and you're paid for it, and it's in
   tomorrow's. What Fude says is in `news_lines.gd`.
 - At curfew the shutter comes down, but you can hear Granny (`NewsCore`), the
@@ -619,8 +656,10 @@ event's id, or a notice. Then check that it fits the screen:
 
 The pictures, screens and signs are drawn by `tools/news/news_art.py` (the
 presenter is filmed from the game's own characters by `tools/news/presenter.gd`),
-the sounds by `tools/audio/news_sounds.py` and the newsreel's voice by
-`tools/audio/news_reel.py`; run that one after changing what it says. The fonts
+the sounds by `tools/audio/news_sounds.py`. The newsreel's voice is recorded at
+[ElevenLabs](https://elevenlabs.io); after changing what it says, record that
+part again and run `tools/audio/news_reel.py`, which cuts it up and also writes
+when the presenter's mouth moves. The fonts
 (SIL Open Font License, see `assets/news/fonts/`) are cut down to the characters
 used, so run `tools/news/fonts.py` after writing new Japanese in `scripts/news/`.
 
@@ -675,9 +714,7 @@ regular say is in `residents_lines.gd`.
 - **Permits** (`ResidentsPermits`) are pages in one permit book. A trader's
   permit gets you a fifth more for what you sell in the ground floor's shops. A
   curfew pass does nothing. A toll exemption gives you something to say to the
-  Kings on the stair. The lift plant permit is for the lift quest: set
-  `lift_permit_wanted` and she'll offer it, and `permit_lift_works` says it's
-  been granted, with a key.
+  Kings on the stair.
 - There's a complaints book, a ticket machine, a pot of tea on the mats once a
   day, and a board of missing persons outside.
 
@@ -1091,45 +1128,6 @@ python3 tools/audio/sewer_sounds.py
 godot --headless --fixed-fps 60 --path . --script res://tools/underhive/check.gd
 ```
 
-## The lift works
-
-The hab lifts are run from the double unit past the alley from their lobby
-(`LiftWorksFront`), a loading door into **the lift works** (`LiftWorks`,
-`scripts/lifts/`): a control room, a machine hall a floor down with three
-winding machines and a shrine, a substation and a rope store. The quest is
-"Going up" (`LiftQuest`). Dunmore starts it, or you do by walking in.
-
-1. Talk to **Yone Kuramoto**, the last attendant (`LiftLines`).
-2. Get through the machine hall gate, with a permit (the flag
-   `permit_lift_works`) or by picking a level 2 lock.
-3. Put two fuse packs in the board, then switch a feeder over. It has to be
-   somebody's: the Kings' gym, Dagbore's sign or the heating. Each costs you
-   standing with whoever loses it, and the lights come on. Two Sub-Rats live in
-   the substation and one in the rope store.
-4. Mend Lift 2's relays: two copper coils, a circuit board and a circuit to
-   turn into line (`RelayBoard`, laid out so there's always an answer).
-5. Fit a bronze wheel. Berta Kolvane at Foundry 9 casts one for four scrap and
-   fifteen Kin, or you can lever the one out of Lift 1.
-6. Sling the new rope on the crane and haul it on.
-7. Test it from the desk (`LevellingGame`): stop level at each floor.
-
-After that Lift 2 is **quick travel**. Its panel (`FloorPanel`) has a button for
-each of the forty-eight floors, and the ones in `LiftService.STOPS` light up:
-the ground floor, Floor 1, and Floor 2 once the Kings' toll's been paid. To add
-a floor, give it a line in `STOPS`, a height in `LiftFront.frame()` and a
-`LiftFront` to step out of, and if it's an area of its own, a case in
-`LiftService._set_off()`. The ride is filmed by `LiftRide` in a `RideScreen`.
-
-What's been done is in the `lift_` flags and `LiftWorks.state`, and is saved.
-The fonts and sounds are made by scripts, and a third plays the whole thing
-through on foot:
-
-```sh
-python3 tools/ui/lift_fonts.py DelaGothicOne-Regular.ttf YujiBoku-Regular.ttf
-python3 tools/audio/lift_sounds.py
-godot --headless --fixed-fps 60 --path . --script res://tools/lifts/check.gd
-```
-
 ## Character menu
 
 U opens a full-screen character menu with five tabs: Inventory (the backpack
@@ -1434,8 +1432,8 @@ toggles the screen grime). Sounds are synthesised by
 Every minute or two the block's PA chimes and plays one of the corp's old
 recorded announcements (`scripts/audio/pa_system.gd`), with the music and
 background dipping under it so the words carry. When the Recycler Crew turn
-up for a body it warns everyone not to interfere, or risk a Justicar
-incursion, and now and then a picked lock sets it off about tampering
+up it warns everyone not to interfere, or risk a Justicar
+incursion (once every ten minutes at most), and now and then a picked lock sets it off about tampering
 (`PaSystem.announce_event`). The curfew has its own warning,
 klaxon and morning all clear (see Day and night shifts). It waits while you're in
 a conversation. The lines in `assets/audio/pa/` are spoken by an offline

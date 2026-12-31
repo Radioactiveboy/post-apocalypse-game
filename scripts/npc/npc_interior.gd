@@ -13,6 +13,9 @@ var bounds := AABB()
 ## a good step (a metre or so) clear of the wall.
 var outside := Vector3.ZERO
 var inside := Vector3.ZERO
+## How far the way through keeps off the walls and furniture. Less for a room
+## with tight places people do fit through.
+var clearance := 0.5
 
 
 static func add(shop: Node3D, room: AABB, outside_door: Vector3, inside_door: Vector3) -> NpcInterior:

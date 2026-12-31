@@ -150,7 +150,6 @@ func _process(delta: float) -> void:
 		new_edition()
 	_hour = clock.hour
 	board.paste(NewsDesk.today(_player))
-	sets.play(NewsDesk.today(_player))
 
 
 ## First thing in the morning: tomorrow's news is today's.

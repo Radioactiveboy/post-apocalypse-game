@@ -202,7 +202,7 @@ func _check_permits() -> void:
 	for trader: String in ResidentsPermits.TRADE_SHOPS:
 		for id: String in Traders.DEFS[trader]["stock"]:
 			_check(Traders.sell_price(trader, id) <= Traders.buy_price(trader, id), "no money to be made selling %s back to %s" % [id, trader])
-	for flag: String in ["curfew", "toll", "lift_works"]:
+	for flag: String in ["curfew", "toll"]:
 		_office.dialogue_action("residents_permit_" + flag, _player)
 		_check(DialogueState.has_flag("permit_" + flag), "a %s permit" % flag)
 	_check(_player.inventory.count(ResidentsPermits.BOOK) == 1, "all in the one book")

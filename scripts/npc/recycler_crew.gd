@@ -13,28 +13,55 @@ extends Node3D
 ## back the way they came. If the player is still standing over the body
 ## they wait, and tell them to move along.
 ##
+## One trip is a sweep: they go round everybody who's lying about, nearest
+## first, stacking the cart, before they head home. Then they rest for
+## TRIP_REST. During curfew, when people drop all night, they let it build up
+## first (CURFEW_HOLD, or SWEEP_AT bodies), so it's one big round and not a
+## visit each. The PA is only told about them every PA_GAP.
+##
+## They walk on a navigation map of their own, which covers the whole ground
+## floor and the back lane. A body they can't get to (up on the Kings'
+## gallery) goes while the player's nowhere near.
+##
 ## A body takes part by having these methods (see Thug):
 ##   body_position() -> Vector3: where it lies.
 ##   cart_away(): it's been bagged; take it out of the world.
-##   navigation_map() -> RID (optional): a map covering the ground round it,
-##       when it lies outside the townsfolk's.
 
-enum Stage { IDLE, ARRIVING, WAITING, BAGGING, LEAVING }
+enum Stage { IDLE, ARRIVING, WAITING, BAGGING, FETCHING, LEAVING }
 
 ## Seconds from someone calling for them to the crew arriving.
 const RESPONSE_TIME := 45.0
 ## Seconds a body lies there before they come anyway, called or not.
 const FALLBACK_TIME := 150.0
 const CHECK_EVERY := 1.0
+## Seconds after getting back before they'll set out again.
+const TRIP_REST := 240.0
+## During curfew they let the bodies build up until the first has been due
+## this long (seconds), or there are SWEEP_AT of them.
+const CURFEW_HOLD := 210.0
+const SWEEP_AT := 5
+## From this many bodies on, they talk like it's a busy night.
+const BUSY := 3
+## Least time between PA announcements about them, in seconds.
+const PA_GAP := 600.0
+## A body they can't reach is taken when the player's at least this far off.
+const UNSEEN_DISTANCE := 25.0
+## Times they'll try to walk to a body before it counts as out of reach.
+const TRIES := 2
+## They have to have got this close to a body to bag it.
+const REACH := 3.0
 ## How close the player can be before the crew stop and wait for them to go.
 const CLEAR_DISTANCE := 2.6
 ## They only stop for the player once they're this close to the body.
 const NEAR_BODY := 7.0
 ## Time spent crouched over the body, bagging it.
 const BAG_TIME := 4.0
-## Gives up on a walk that takes longer than this (stuck somewhere) and
-## carries on as if they'd got there.
-const WALK_TIMEOUT := 60.0
+## Gives up on a walk that takes this many times longer than it should, and
+## WALK_GRACE seconds on top (stuck somewhere).
+const WALK_SLACK := 1.6
+const WALK_GRACE := 15.0
+## The ground they can walk on: from just under the floor to head height.
+const NAV_BOUNDS := AABB(Vector3(-Megablock.BACK_OUTER - 1.0, -0.5, -Megablock.BACK_OUTER - 1.0), Vector3(Megablock.BACK_OUTER * 2.0 + 2.0, 3.5, Megablock.BACK_OUTER * 2.0 + 2.0))
 ## The cart's back end sits this far in front of whoever's pushing it.
 const CART_OFFSET := 0.5
 ## The pusher leaves the cart this far short of the body and walks the rest.
@@ -60,11 +87,26 @@ const BAG_LINES: Array[String] = [
 	"Heavy one. Good water in him.",
 	"Bag him and tag him.",
 ]
+const BUSY_ARRIVE_LINES: Array[String] = [
+	"Recyclers. Stand clear, we'll be a while.",
+	"Emperor's teeth. Bring the big straps.",
+	"All of them? One trip. We're doing it in one trip.",
+]
+const BUSY_LEAVE_LINES: Array[String] = [
+	"That's a full cart. That's a bonus, that is.",
+	"Mind the stack. If one goes, they all go.",
+	"Good night for the vats.",
+]
 const LEAVE_LINES: Array[String] = [
 	"Ninety kilos to the vats. Not bad.",
 	"Nothing to see. Go about your business.",
 	"Emperor provides, citizen.",
 ]
+## Bags on the cart: how far each is off the middle, and which layer it's in.
+## One lies in the middle until there's a second.
+const STACK: Array[Vector2] = [Vector2(-0.18, 0), Vector2(0.18, 0), Vector2(-0.17, 1), Vector2(0.17, 1), Vector2(-0.15, 2), Vector2(0.15, 2), Vector2(0.0, 3)]
+const BAG_WIDTH := 0.72
+const LAYER := 0.25
 ## The two of them: how they look and sound (see NpcLook, DialogueVoice).
 const CREW: Array = [
 	{
@@ -101,46 +143,74 @@ var _check_in := 0.0
 var _body: Node3D
 var _crew: Array[Npc] = []
 var _cart: Node3D
-var _bag: Node3D
+var _bags: Array[Node3D] = []
+## How many they've loaded this trip.
+var _loaded := 0
 var _timer := 0.0
 var _speak_in := 0.0
 ## True while the cart rolls along in front of the pusher; false while parked.
 var _cart_follow := true
 ## Which way the cart points (flat, unit); turns after the pusher smoothly.
 var _cart_dir := Vector3.FORWARD
-## Walking back to the parked cart's push bar before setting off.
-var _fetching_cart := false
 var _player: Node3D
-var _done := {}  # Node3D (a body) -> true, once dealt with
+## Longest the walk they're on should take.
+var _walk_limit := 0.0
+var _rest := 0.0
+var _pa_in := 0.0
+var _tries := {}  # a body's instance id -> walks to it that came to nothing
+var _nav_map := RID()
+var _nav_region := RID()
 
 
 func _ready() -> void:
 	_cart = _build_cart()
 	_cart.visible = false
 	add_child(_cart)
+	# Once the rest of the level is in the tree.
+	_build_navigation.call_deferred()
+
+
+func _exit_tree() -> void:
+	for rid: RID in [_nav_region, _nav_map]:
+		if rid.is_valid():
+			NavigationServer3D.free_rid(rid)
+	_nav_region = RID()
+	_nav_map = RID()
+
+
+func _build_navigation() -> void:
+	if get_parent() == null:
+		return
+	_nav_map = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(_nav_map, NpcNavigation.CELL_SIZE)
+	NavigationServer3D.map_set_cell_height(_nav_map, NpcNavigation.CELL_HEIGHT)
+	NavigationServer3D.map_set_active(_nav_map, true)
+	_nav_region = NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(_nav_region, _nav_map)
+	NavigationServer3D.region_set_navigation_mesh(_nav_region, NpcNavigation.bake_mesh(get_parent(), NAV_BOUNDS))
 
 
 func _physics_process(delta: float) -> void:
 	_speak_in -= delta
+	_pa_in -= delta
 	match stage:
 		Stage.IDLE:
+			_rest -= delta
 			_check_in -= delta
 			if _check_in <= 0.0:
 				_check_in = CHECK_EVERY
-				var body := _due_body()
-				if body:
-					_dispatch(body)
+				_look_for_work()
 		Stage.ARRIVING:
 			_timer += delta
-			if not is_instance_valid(_body):
-				_leave()
+			if not _still_there(_body):
+				_next_stop()
 			elif _player_in_the_way() and _crew_near_body():
 				_hold()
-			elif _all_arrived() or _timer > WALK_TIMEOUT:
+			elif _all_arrived() or _timer > _walk_limit:
 				_start_bagging()
 		Stage.WAITING:
-			if not is_instance_valid(_body):
-				_leave()
+			if not _still_there(_body):
+				_next_stop()
 			elif not _player_in_the_way():
 				_go_to_body()
 			else:
@@ -152,12 +222,13 @@ func _physics_process(delta: float) -> void:
 			_timer -= delta
 			if _timer <= 0.0:
 				_load_body()
+		Stage.FETCHING:
+			_timer += delta
+			if not _crew[0].is_walking() or _timer > _walk_limit:
+				_next_stop()
 		Stage.LEAVING:
 			_timer += delta
-			if _fetching_cart:
-				if not _crew[0].is_walking() or _timer > WALK_TIMEOUT:
-					_set_off()
-			elif _all_arrived() or _timer > WALK_TIMEOUT:
+			if _all_arrived() or _timer > _walk_limit:
 				_clear_up()
 	if stage != Stage.IDLE and not _crew.is_empty():
 		if _cart_follow and stage == Stage.ARRIVING and _flat(_crew[0].global_position - _body_position()).length() < CART_PARK:
@@ -168,30 +239,81 @@ func _physics_process(delta: float) -> void:
 
 # --- Deciding when to come ----------------------------------------------------
 
-## The first body whose time has come, or null.
-func _due_body() -> Node3D:
-	var now := Time.get_ticks_msec()
+## Sets out if it's time to; sees to anybody they can't get to.
+func _look_for_work() -> void:
+	var overdue := -1.0
+	var waiting := 0
+	for body in _bodies():
+		var late := _overdue(body)
+		if _distance_to(body, depot) == INF:
+			var player := _get_player()
+			if late >= 0.0 and (player == null or player.global_position.distance_to(_position_of(body)) > UNSEEN_DISTANCE):
+				body.cart_away()
+			continue
+		waiting += 1
+		overdue = maxf(overdue, late)
+	if overdue < 0.0 or _rest > 0.0:
+		return
+	if HiveClock.is_curfew(get_tree()) and waiting < SWEEP_AT and overdue < CURFEW_HOLD:
+		return
+	_dispatch(waiting)
+
+
+## Everybody who's been lying there long enough to be fetched.
+func _bodies() -> Array[Node3D]:
+	var found: Array[Node3D] = []
 	for node in get_tree().get_nodes_in_group(Thug.BODY_GROUP):
 		var body := node as Node3D
-		if body == null or _done.has(body) or not body.has_method("cart_away"):
+		if body and body.has_method("cart_away") and _lain_for(body) >= RESPONSE_TIME:
+			found.append(body)
+	return found
+
+
+func _lain_for(body: Node3D) -> float:
+	if not body.has_meta("died_at"):
+		body.set_meta("died_at", Time.get_ticks_msec())
+	return (Time.get_ticks_msec() - int(body.get_meta("died_at"))) / 1000.0
+
+
+## Seconds since they should have come for this one; less than 0 if it's not time.
+func _overdue(body: Node3D) -> float:
+	var late := _lain_for(body) - FALLBACK_TIME
+	if body.has_meta("recyclers_called_at"):
+		late = maxf(late, (Time.get_ticks_msec() - int(body.get_meta("recyclers_called_at"))) / 1000.0 - RESPONSE_TIME)
+	return late
+
+
+## How far they'd walk from `from` to a body, or INF if they can't get to it.
+func _distance_to(body: Node3D, from: Vector3) -> float:
+	if int(_tries.get(body.get_instance_id(), 0)) >= TRIES:
+		return INF
+	var at := _position_of(body)
+	var path := NavigationServer3D.map_get_path(_nav_map, from, at, true)
+	if path.is_empty() or _flat(path[-1] - at).length() > REACH - 1.0 or absf(path[-1].y - at.y) > 1.5:
+		return INF
+	return _length_of(path)
+
+
+## The nearest body left on this sweep, or null. One the player's standing
+## over is left until last.
+func _nearest_body() -> Node3D:
+	var best: Node3D = null
+	var best_distance := INF
+	for body in _bodies():
+		var distance := _distance_to(body, _crew[0].global_position)
+		if distance == INF:
 			continue
-		var died: int = body.get_meta("died_at", now)
-		var due := died + int(FALLBACK_TIME * 1000.0)
-		if body.has_meta("recyclers_called_at"):
-			due = mini(due, int(body.get_meta("recyclers_called_at")) + int(RESPONSE_TIME * 1000.0))
-		if now >= due:
-			return body
-	return null
+		if _player_over(body):
+			distance += 10000.0
+		if distance < best_distance:
+			best = body
+			best_distance = distance
+	return best
 
 
 # --- The job --------------------------------------------------------------------
 
-func _dispatch(body: Node3D) -> void:
-	_body = body
-	_done[body] = true
-	var map := RID()
-	if body.has_method("navigation_map"):
-		map = body.navigation_map()
+func _dispatch(waiting: int) -> void:
 	for i in CREW.size():
 		var entry: Dictionary = CREW[i]
 		var npc := Npc.new()
@@ -209,9 +331,11 @@ func _dispatch(body: Node3D) -> void:
 		# Side by side, the cart pusher on the left.
 		npc.position = to_local(depot + Vector3(-0.7 + 1.4 * i, 0.05, 0.0))
 		add_child(npc)
-		if map.is_valid():
-			npc.agent.set_navigation_map(map)
+		npc.agent.set_navigation_map(_nav_map)
 		_crew.append(npc)
+	_loaded = 0
+	_show_bags()
+	_body = _nearest_body()
 	_cart_dir = _flat(_body_position() - depot).normalized()
 	if _cart_dir.length_squared() < 0.01:
 		_cart_dir = Vector3.FORWARD
@@ -219,18 +343,36 @@ func _dispatch(body: Node3D) -> void:
 	_cart.global_position = _crew[0].global_position + _cart_dir * CART_OFFSET
 	_cart.basis = Basis.looking_at(_cart_dir, Vector3.UP)
 	_cart.visible = true
-	_bag_visible(false)
-	_say(_crew[0], ARRIVE_LINES, 2.0)
+	_say(_crew[0], BUSY_ARRIVE_LINES if waiting >= BUSY else ARRIVE_LINES, 2.0)
 	# The block's PA warns everyone off while they work.
-	PaSystem.announce_event(get_tree(), "recyclers")
+	if _pa_in <= 0.0:
+		_pa_in = PA_GAP
+		PaSystem.announce_event(get_tree(), "recyclers")
 	_go_to_body()
+
+
+## On to whoever's next, or home if that's everybody.
+func _next_stop() -> void:
+	_cart_follow = true
+	_body = _nearest_body()
+	if _body:
+		_go_to_body()
+	else:
+		_head_home()
 
 
 func _go_to_body() -> void:
 	stage = Stage.ARRIVING
+	_walk_crew(_spots_by_body())
+
+
+## Sends each of them to their spot, and works out how long that should take.
+func _walk_crew(spots: Array[Vector3]) -> void:
 	_timer = 0.0
-	var spots := _spots_by_body()
+	_walk_limit = WALK_GRACE
 	for i in _crew.size():
+		var path := NavigationServer3D.map_get_path(_nav_map, _crew[i].global_position, spots[i], true)
+		_walk_limit = maxf(_walk_limit, _length_of(path) / _crew[i].pace() * WALK_SLACK + WALK_GRACE)
 		_crew[i].walk_to(spots[i])
 
 
@@ -238,7 +380,7 @@ func _go_to_body() -> void:
 ## the feet, on the side they come from.
 func _spots_by_body() -> Array[Vector3]:
 	var at := _body_position()
-	var from := _flat(depot - at)
+	var from := _flat(_crew[0].global_position - at)
 	if from.length_squared() < 0.01:
 		from = Vector3.BACK
 	from = from.normalized()
@@ -249,7 +391,14 @@ func _spots_by_body() -> Array[Vector3]:
 	return spots
 
 
+## The player's standing over this one: see to the others first, or wait.
 func _hold() -> void:
+	var other := _nearest_body()
+	if other and other != _body and not _player_over(other):
+		_say(_crew[0], WAIT_LINES)
+		_body = other
+		_fetch_cart()
+		return
 	stage = Stage.WAITING
 	for npc in _crew:
 		npc.stop()
@@ -257,45 +406,48 @@ func _hold() -> void:
 
 
 func _start_bagging() -> void:
+	var at := _body_position()
+	if _flat(_crew[0].global_position - at).length() > REACH:
+		# Something's in the way. Somebody else first.
+		var id := _body.get_instance_id()
+		_tries[id] = int(_tries.get(id, 0)) + 1
+		_fetch_cart()
+		return
 	stage = Stage.BAGGING
 	_timer = BAG_TIME
-	var at := _body_position()
 	for npc in _crew:
 		npc.stop()
 		npc.face(at)
 		npc.play_action("crouch")
-	_say(_crew[1], BAG_LINES, 1.0)
+	if _speak_in <= 0.0:
+		_say(_crew[1], BAG_LINES, 1.0)
 
 
 func _load_body() -> void:
-	if is_instance_valid(_body):
+	if _still_there(_body):
 		_body.cart_away()
-	_bag_visible(true)
+		_loaded += 1
+		_show_bags()
 	for npc in _crew:
 		npc.stop_action()
-		npc.play_action("pick_up")
-	_say(_crew[0], LEAVE_LINES, 2.5)
-	_leave.call_deferred()
+	_fetch_cart()
 
 
-## Back to the cart first, if it was left parked, then off home.
-func _leave() -> void:
-	stage = Stage.LEAVING
-	_timer = 0.0
+## Back to the cart first, if it was left parked, then on.
+func _fetch_cart() -> void:
 	if _cart_follow:
-		_set_off()
+		_next_stop()
 		return
-	_fetching_cart = true
-	_crew[0].walk_to(_cart.global_position - _cart_dir * CART_OFFSET)
-	_crew[1].walk_to(_cart.global_position - _cart_dir * CART_OFFSET + _cart_dir.cross(Vector3.UP) * 1.0)
+	stage = Stage.FETCHING
+	var bar := _cart.global_position - _cart_dir * CART_OFFSET
+	_walk_crew([bar, bar + _cart_dir.cross(Vector3.UP) * 1.0])
 
 
-func _set_off() -> void:
-	_fetching_cart = false
-	_cart_follow = true
-	_timer = 0.0
-	for i in _crew.size():
-		_crew[i].walk_to(depot + Vector3(-0.7 + 1.4 * i, 0.0, 0.0))
+func _head_home() -> void:
+	stage = Stage.LEAVING
+	if _loaded > 0:
+		_say(_crew[0], BUSY_LEAVE_LINES if _loaded >= BUSY else LEAVE_LINES, 2.5)
+	_walk_crew([depot + Vector3(-0.7, 0.0, 0.0), depot + Vector3(0.7, 0.0, 0.0)])
 
 
 ## Back at the depot: the crew and the cart go, ready for the next one.
@@ -305,6 +457,7 @@ func _clear_up() -> void:
 	_crew.clear()
 	_cart.visible = false
 	_body = null
+	_rest = TRIP_REST
 	stage = Stage.IDLE
 
 
@@ -324,10 +477,17 @@ func _crew_near_body() -> bool:
 
 
 func _player_in_the_way() -> bool:
+	return is_instance_valid(_body) and _player_over(_body)
+
+
+func _player_over(body: Node3D) -> bool:
 	var player := _get_player()
-	if player == null or not is_instance_valid(_body):
-		return false
-	return _flat(player.global_position - _body_position()).length() < CLEAR_DISTANCE
+	return player != null and _flat(player.global_position - _position_of(body)).length() < CLEAR_DISTANCE
+
+
+## False once it's gone, or somebody's taken it already.
+func _still_there(body: Node3D) -> bool:
+	return is_instance_valid(body) and body.is_in_group(Thug.BODY_GROUP)
 
 
 func _player_position() -> Vector3:
@@ -342,11 +502,18 @@ func _get_player() -> Node3D:
 
 
 func _body_position() -> Vector3:
-	if is_instance_valid(_body):
-		if _body.has_method("body_position"):
-			return _body.body_position()
-		return _body.global_position
-	return depot
+	return _position_of(_body) if is_instance_valid(_body) else depot
+
+
+func _position_of(body: Node3D) -> Vector3:
+	return body.body_position() if body.has_method("body_position") else body.global_position
+
+
+static func _length_of(path: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += path[i].distance_to(path[i - 1])
+	return total
 
 
 func _say(npc: Npc, lines: Array[String], seconds := 3.5) -> void:
@@ -374,9 +541,15 @@ func _push_cart(delta: float) -> void:
 		wheel.rotate_object_local(Vector3.UP, -moved / WHEEL_RADIUS)
 
 
-func _bag_visible(on: bool) -> void:
-	if _bag:
-		_bag.visible = on
+## As many bags as they've loaded, side by side and stacked once there's more
+## than one (as many as the cart takes; nobody's counting past that).
+func _show_bags() -> void:
+	for i in _bags.size():
+		var bag := _bags[i]
+		bag.visible = i < _loaded
+		var alone := _loaded == 1
+		bag.scale.x = 1.0 if alone else BAG_WIDTH
+		bag.position = Vector3(0.0 if alone else STACK[i].x, STACK[i].y * LAYER, 0.0)
 
 
 # --- The cart ----------------------------------------------------------------------
@@ -435,9 +608,7 @@ func _build_cart() -> Node3D:
 		label.position = Vector3(side * (width / 2.0 + 0.003), deck_y + 0.12, -length / 2.0)
 		label.rotation.y = side * PI / 2.0
 		cart.add_child(label)
-	# The body bag, shown once someone's in it.
-	_bag = Node3D.new()
-	_bag.name = "BodyBag"
+	# The body bags, shown once someone's in them.
 	var bag_mesh := CapsuleMesh.new()
 	bag_mesh.radius = 0.24
 	bag_mesh.height = 1.55
@@ -448,16 +619,21 @@ func _build_cart() -> Node3D:
 	bag_material.roughness = 0.35
 	bag_material.metallic_specular = 0.6
 	bag_mesh.material = bag_material
-	var bag := MeshInstance3D.new()
-	bag.mesh = bag_mesh
-	bag.rotation.x = PI / 2.0
-	bag.scale = Vector3(1.0, 0.92, 0.6)
-	bag.position = Vector3(0.0, deck_y + 0.17, -length / 2.0)
-	_bag.add_child(bag)
-	# Zip down the middle and a toe tag.
-	_bag.add_child(_box(Vector3(0.02, 0.01, 1.3), Vector3(0.0, deck_y + 0.32, -length / 2.0), MegablockKit.flat(Color(0.5, 0.48, 0.42), 0.5, 0.8)))
-	_bag.add_child(_box(Vector3(0.07, 0.005, 0.04), Vector3(0.08, deck_y + 0.3, -length + 0.12), MegablockKit.flat(Color(0.8, 0.7, 0.4))))
-	cart.add_child(_bag)
+	for i in STACK.size():
+		var holder := Node3D.new()
+		holder.name = "BodyBag%d" % (i + 1)
+		var bag := MeshInstance3D.new()
+		bag.mesh = bag_mesh
+		bag.rotation.x = PI / 2.0
+		bag.scale = Vector3(1.0, 0.92, 0.6)
+		bag.position = Vector3(0.0, deck_y + 0.17, -length / 2.0)
+		holder.add_child(bag)
+		# Zip down the middle and a toe tag.
+		holder.add_child(_box(Vector3(0.02, 0.01, 1.3), Vector3(0.0, deck_y + 0.32, -length / 2.0), MegablockKit.flat(Color(0.5, 0.48, 0.42), 0.5, 0.8)))
+		holder.add_child(_box(Vector3(0.07, 0.005, 0.04), Vector3(0.08, deck_y + 0.3, -length + 0.12), MegablockKit.flat(Color(0.8, 0.7, 0.4))))
+		cart.add_child(holder)
+		_bags.append(holder)
+	_show_bags()
 	return cart
 
 

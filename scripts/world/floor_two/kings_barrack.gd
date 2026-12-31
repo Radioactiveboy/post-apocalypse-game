@@ -36,9 +36,6 @@ const LAMPS: Array = [
 ]
 
 
-static var _papers := {}
-
-
 static func dress(q: KingsQuarter, i: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2021
@@ -114,18 +111,8 @@ static func _wall_box(q: KingsQuarter, i: int, concrete: Material, at: Vector3, 
 	for side: float in [-1.0, 1.0]:
 		var paint: Color = wall[3] if side < 0.0 else wall[4]
 		var face := xform * Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0.0, -0.06, side * (THICK / 2.0 + 0.006)))
-		batch.quad(_paper(paint), Vector2(wide - 0.04, tall - 0.24), face)
-		FloorGrime.coat_wall(batch, Vector2(wide - 0.04, tall - 0.12), face)
+		FloorGrime.coat_wall(batch, Vector2(wide - 0.02, tall - 0.12), face, paint)
 		batch.box(MegablockKit.flat(paint.darkened(0.45), 0.9), Vector3(wide, 0.14, 0.02), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, -tall / 2.0 + 0.07, side * (THICK / 2.0 + 0.01))), false)
-
-
-## Painted paper gone brown and patchy: the block's concrete, in a colour.
-static func _paper(color: Color) -> StandardMaterial3D:
-	if not _papers.has(color):
-		var paper := MegablockKit.concrete().duplicate() as StandardMaterial3D
-		paper.albedo_color = Color(color.r * 1.9, color.g * 1.9, color.b * 1.9)
-		_papers[color] = paper
-	return _papers[color]
 
 
 ## Broken blocks along the line a wall used to stand on, low enough to walk
@@ -190,7 +177,7 @@ static func _front_breach(q: KingsQuarter, i: int, rng: RandomNumberGenerator) -
 			var at := Vector3(21.4, 0.25 + k * 0.5, z + side * size.z / 2.0)
 			q.batch_at(i, at).box(MegablockKit.concrete(), size, Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), at))
 	_rubble(q, i, Vector3(21.4, 0.0, -8.4), Vector3(21.4, 0.0, -4.8), rng)
-	FurnitureKit.banner(q.room_root(i), Vector3(21.66, 2.95, -10.4), 90.0, Color(0.38, 0.05, 0.05), Color(0.9, 0.65, 0.2), 1.2, 2.2, "KK")
+	FurnitureKit.banner(q.room_root(i), Vector3(21.66, 2.95, -9.6), 90.0, Color(0.38, 0.05, 0.05), Color(0.9, 0.65, 0.2), 1.2, 2.2, "KK")
 
 
 # --- What the Kings have put in it -------------------------------------------------------
@@ -339,11 +326,11 @@ static func _walls(q: KingsQuarter, i: int) -> void:
 	q.mark(i, "kings_crown", Vector3(24.0, 1.75, 9.4), Vector2(2.2, 2.0), 180.0)
 	q.mark(i, "kings_two", Vector3(36.6, 1.8, 9.4), Vector2(3.2, 1.6), 180.0)
 	q.mark(i, "kings_tax", Vector3(41.4, 2.35, -13.0 + 0.0), Vector2(1.6, 1.0), -90.0)
-	q.mark(i, "kings_tax", Vector3(21.4, 1.5, -14.4), Vector2(2.2, 1.3), 90.0)
+	q.mark(i, "kings_tax", Vector3(21.4, 1.5, -17.0), Vector2(2.2, 1.3), 90.0)
 	q.mark(i, "leak", Vector3(41.4, 2.0, 3.0), Vector2(1.6, 1.9), -90.0)
 	q.mark(i, "kings_scrawl_1", Vector3(33.6, 1.7, -18.6), Vector2(4.4, 2.2), 0.0)
 	q.mark(i, "kings_scrawl_2", Vector3(41.4, 1.75, 6.9), Vector2(3.8, 1.9), -90.0)
 	q.mark(i, "den_awake", Vector3(27.8, 1.5, -18.6), Vector2(1.9, 1.2), 0.0)
-	q.plate(i, "GOT PINS? ASK TALLY, 2-23\nNO PINS? LIFT", Vector3(31.0, 2.3, 9.4), 180.0, Color(0.95, 0.75, 0.4), 0.003)
+	q.painted(i, "kings_ask_tally", Vector3(31.0, 2.15, 9.4), 2.2, 180.0)
 	for at: Vector3 in [Vector3(27.0, 0.05, -5.8), Vector3(35.0, 0.05, -11.0), Vector3(36.0, 0.05, 4.8)]:
 		MegablockKit.decal(q.room_root(i), "dirt", at, Vector3(3.6, 0.0, 2.8), at.x * 20.0)

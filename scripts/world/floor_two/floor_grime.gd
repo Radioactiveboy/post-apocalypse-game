@@ -1,7 +1,9 @@
 class_name FloorGrime
 extends RefCounted
-## The filth on Floor 2: coats of soot, damp and mould over the concrete
-## (kings_grime.png, painted by tools/world/kings_grime.py), and what people
+## The filth on Floor 2: a finish for its walls, floors and ceilings, all
+## chipped paint, brick, cracks, lino and boards (kings_surface.gdshader), under
+## soot, damp and mould (kings_grime.png, painted by
+## tools/world/kings_grime.py), and what people
 ## have dropped, kicked into the corners and left hanging. RoomGrid puts the
 ## coats on as it builds, and strew() and cables() dress an area. Nothing here
 ## is solid.
@@ -10,6 +12,7 @@ extends RefCounted
 ## walls, floor and ceiling adds a single draw.
 
 const SHEET := "kings_grime"
+const SURFACE := preload("res://shaders/kings_surface.gdshader")
 const HALF := 0.5
 ## Kept off the edges of each part, or the next one shows along the joins.
 const INSET := 0.004
@@ -23,29 +26,64 @@ const AMBER := Color(1.0, 0.55, 0.12)
 
 
 static var _soft_material: StandardMaterial3D
+static var _finishes: Dictionary[bool, ShaderMaterial] = {}
+static var _irons: Dictionary[Color, StandardMaterial3D] = {}
+
+
+## What a room's surfaces are finished in. `fronts` is for the gallery, where
+## it goes over doors and windows and lets them show.
+static func finish(fronts := false) -> ShaderMaterial:
+	if not _finishes.has(fronts):
+		var material := ShaderMaterial.new()
+		material.shader = SURFACE
+		if fronts:
+			var shader := Shader.new()
+			shader.code = SURFACE.code.replace("shader_type spatial;", "shader_type spatial;\n#define FRONTS")
+			material.shader = shader
+		material.set_shader_parameter("ground", SecondFloor.FLOOR_Y)
+		material.set_shader_parameter("filth", GrimeMaterials.decal(SHEET).albedo_texture)
+		for part: Array in [["wall", GrimeMaterials.concrete()], ["floor", GrimeMaterials.concrete_floor()]]:
+			material.set_shader_parameter(part[0] + "_colour", (part[1] as StandardMaterial3D).albedo_texture)
+			material.set_shader_parameter(part[0] + "_bumps", (part[1] as StandardMaterial3D).normal_texture)
+		material.set_shader_parameter("noise", load(GrimeMaterials.TEXTURES + "kings_noise.png"))
+		material.set_shader_parameter("brick_colour", load(GrimeMaterials.TEXTURES + "sewer_brick/sewer_brick_diff.jpg"))
+		material.set_shader_parameter("brick_bumps", load(GrimeMaterials.TEXTURES + "sewer_brick/sewer_brick_nor_gl.jpg"))
+		_finishes[fronts] = material
+	return _finishes[fronts]
+
+
+## Old steel for rails, frames and brackets: the rust's drawn small enough to
+## see on something no wider than a hand.
+static func iron(tint := Color(0.62, 0.55, 0.5)) -> StandardMaterial3D:
+	if not _irons.has(tint):
+		var material := GrimeMaterials.rusted_metal(tint).duplicate() as StandardMaterial3D
+		material.uv1_scale = Vector3.ONE * 1.7
+		_irons[tint] = material
+	return _irons[tint]
 
 
 ## A coat over a stretch of wall. `face` is its middle, facing +Z.
-static func coat_wall(batch: MeshBatch, size: Vector2, face: Transform3D) -> void:
+## `paint` covers it to the top, if it's not white.
+static func coat_wall(batch: MeshBatch, size: Vector2, face: Transform3D, paint := Color.WHITE, fronts := false) -> void:
 	# The same along any one wall, so each stretch runs into the next.
 	var line := face.basis.z.dot(face.origin)
-	_coat(batch, size, face, WALLS[absi(roundi(line * 2.0)) % 2], CLEAR)
+	_coat(batch, size, face, WALLS[absi(roundi(line * 2.0)) % 2], CLEAR, paint, fronts)
 
 
-static func coat_floor(batch: MeshBatch, size: Vector2, at: Vector3) -> void:
-	_coat_flat(batch, size, at + Vector3.UP * CLEAR, FLOOR, -PI / 2.0)
+static func coat_floor(batch: MeshBatch, size: Vector2, at: Vector3, fronts := false) -> void:
+	_coat_flat(batch, size, at + Vector3.UP * CLEAR, FLOOR, -PI / 2.0, fronts)
 
 
-static func coat_ceiling(batch: MeshBatch, size: Vector2, at: Vector3) -> void:
-	_coat_flat(batch, size, at + Vector3.DOWN * CLEAR, CEILING, PI / 2.0)
+static func coat_ceiling(batch: MeshBatch, size: Vector2, at: Vector3, fronts := false) -> void:
+	_coat_flat(batch, size, at + Vector3.DOWN * CLEAR, CEILING, PI / 2.0, fronts)
 
 
-static func _coat_flat(batch: MeshBatch, size: Vector2, at: Vector3, part: Vector2, tilt: float) -> void:
-	_coat(batch, size, Transform3D(Basis(Vector3.RIGHT, tilt), at), part, 0.0)
+static func _coat_flat(batch: MeshBatch, size: Vector2, at: Vector3, part: Vector2, tilt: float, fronts: bool) -> void:
+	_coat(batch, size, Transform3D(Basis(Vector3.RIGHT, tilt), at), part, 0.0, Color.WHITE, fronts)
 
 
-static func _coat(batch: MeshBatch, size: Vector2, face: Transform3D, part: Vector2, off: float) -> void:
-	batch.quad_from_sheet(GrimeMaterials.decal(SHEET), size, face * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, off)), Rect2(part, Vector2.ONE * HALF).grow(-INSET))
+static func _coat(batch: MeshBatch, size: Vector2, face: Transform3D, part: Vector2, off: float, paint: Color, fronts: bool) -> void:
+	batch.quad_from_sheet(finish(fronts), size, face * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, off)), Rect2(part, Vector2.ONE * HALF).grow(-INSET), paint)
 
 
 ## Things lying about are drawn in patches this big (m), gone past RANGE.

@@ -1,5 +1,6 @@
 extends CharacterBody3D
-## Third-person player: WASD to move, Shift to sprint, Space to jump,
+## The player, seen over the shoulder or, with V, from their own eyes
+## (FirstPerson): WASD to move, Shift to sprint, Space to jump,
 ## mouse to look, E to use doors, talk, or open the menu on a container or a
 ## body (search it, examine it, pick its lock: see LootMenu), 1/2/3 to eat, drink or heal,
 ## F for the flashlight,
@@ -128,6 +129,7 @@ var _camera_hold := 0.0
 ## How much of the way out to the shoulder the camera's boom starts.
 var _shoulder_share := 1.0
 var _camera: Camera3D
+var _first_person: FirstPerson
 ## How you take a blow, and go down.
 var _reactions: Reactions
 var _shake_left := 0.0
@@ -170,6 +172,10 @@ func _ready() -> void:
 	_crouch.name = "Crouch"
 	add_child(_crouch)
 	_crouch.bind(self, $Collision, _model, $Footsteps, _pivot)
+	_first_person = FirstPerson.new()
+	_first_person.name = "FirstPerson"
+	add_child(_first_person)
+	_first_person.bind(self, _model, _camera, _pivot)
 	_build_interact_area()
 	_build_gun()
 	_build_flashlight()
@@ -334,6 +340,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif stats.dead and event.is_action_pressed("load_last_save"):
 		if stats.time_dead >= DeathScreen.PROMPT_DELAY:
 			_load_last_save()
+	elif event.is_action_pressed("first_person"):
+		GameSettings.set_first_person(not GameSettings.first_person)
 	elif event.is_action_pressed("crouch"):
 		if not stats.dead and not _crouch.toggle():
 			message.emit("No room to stand up here")
@@ -374,7 +382,10 @@ func _physics_process(delta: float) -> void:
 	_handle_weapon(delta, punching)
 	if not punching:
 		_sneak_attack = false
-	var sprinting := moving and not input_locked and not punching and not dodging and not guarding and not gun.is_up() and Input.is_action_pressed("sprint") and stats.can_sprint() and _crouch.stand()
+	var own_eyes := _first_person.is_on()
+	# Facing the way you look, there's no running backwards.
+	var can_run := not own_eyes or input.y <= 0.0
+	var sprinting := moving and can_run and not input_locked and not punching and not dodging and not guarding and not gun.is_up() and Input.is_action_pressed("sprint") and stats.can_sprint() and _crouch.stand()
 	if sprinting:
 		stats.use_stamina(SPRINT_STAMINA_PER_SECOND * Armour.stamina_scale(equipment) * delta)
 	var speed := SPRINT_SPEED if sprinting else (Crouch.WALK_SPEED if _crouch.is_down else WALK_SPEED)
@@ -401,6 +412,9 @@ func _physics_process(delta: float) -> void:
 
 	if dodging:
 		pass  # Turned the way of the roll already.
+	elif own_eyes:
+		if not punching and not input_locked:
+			_first_person.face_view(delta)
 	elif gun.is_up() and not punching and not stats.dead:
 		_face_aim(delta)
 	elif guarding:
@@ -415,7 +429,12 @@ func _physics_process(delta: float) -> void:
 	if push != Vector3.ZERO:
 		velocity = Vector3(own.x, velocity.y, own.z)
 	_update_shake(delta)
+	if _first_person.is_inside():
+		# Eases back out from the head, not from wherever it was.
+		_camera_length = 0.0
+		_shoulder_share = 0.0
 	_update_camera(delta)
+	_first_person.place(delta, _defence.dodge_progress())
 	if not stats.dead:  # Leave the death fall where it lands.
 		_moves.update(_crouch.is_down, (gun.is_up() and not punching) or _is_squaring_up())
 		_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor(), SPRINT_SPEED, velocity.y)
@@ -433,6 +452,7 @@ func _handle_gun(delta: float, punching: bool) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	gun.ready_to_fire = free
 	gun.aiming = free and captured and Input.is_action_pressed("aim") and gun.gun != ""
+	gun.carried_up = FirstPerson.GUN_UP if _first_person.is_on() and Vector2(velocity.x, velocity.z).length() < WALK_SPEED * 1.5 else 0.0
 	gun.trigger = free and captured and Input.is_action_pressed("attack")
 	_aiming = move_toward(_aiming, 1.0 if gun.aiming else 0.0, delta / AIM_TIME)
 	var zoom := lerpf(1.0, AIM_ZOOM, smoothstep(0.0, 1.0, _aiming))
@@ -447,6 +467,7 @@ func _handle_weapon(delta: float, punching: bool) -> void:
 	# Nobody runs with it up.
 	var running := Vector2(velocity.x, velocity.z).length() > WALK_SPEED * 1.5 and not punching
 	_weapon_arms.raised = _ready_left > 0.0 and not running
+	_weapon_arms.in_view = _first_person.is_on() and not running
 	_weapon_arms.hold = 0.0 if stats.dead or _model.is_acting() or _defence.is_raised else 1.0
 	_weapon_hand.influence = _weapon_arms.left_on()
 	_weapon_hand.active = _weapon_hand.influence > 0.0
@@ -750,6 +771,8 @@ func _update_focus() -> void:
 			if not (area is Pickup or area.has_method("interact")) or area.prompt() == "":
 				continue
 			var distance := global_position.distance_squared_to(area.global_position)
+			if _first_person.is_on():
+				distance *= _first_person.out_of_sight(area.global_position)
 			if distance < nearest_distance:
 				nearest = area
 				nearest_distance = distance

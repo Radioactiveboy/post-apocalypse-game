@@ -32,6 +32,12 @@ const SHOTS: Array = [
 	["12-stills", Q, Vector3(-3.4, 1.9, 29.0), Vector3(-15.0, 2.2, 34.0)],
 	["13-vats", Q, Vector3(-5.6, 2.2, 38.6), Vector3(-16.0, 1.6, 27.0)],
 	["14-labs", Q, Vector3(1.6, 1.9, 28.0), Vector3(8.0, 1.0, 25.6)],
+	["14b-curtain", Q, Vector3(2.0, 1.7, 29.4), Vector3(5.4, 1.2, 27.6)],
+	["15b-behind", Q, Vector3(7.0, 1.7, 30.4), Vector3(3.6, 1.2, 27.4)],
+	["15c-row", Q, Vector3(0.6, 1.8, 24.0), Vector3(5.0, 1.2, 38.0)],
+	["15d-reactor", Q, Vector3(5.6, 1.7, 25.3), Vector3(7.8, 1.05, 24.1)],
+	["15e-packing", Q, Vector3(4.6, 1.75, 38.9), Vector3(7.8, 0.95, 37.9)],
+	["15f-boil", Q, Vector3(5.2, 1.7, 28.4), Vector3(7.8, 0.9, 29.4)],
 	["15-lab", Q, Vector3(4.4, 1.7, 33.2), Vector3(7.9, 1.1, 34.4)],
 	["16-king", Q, Vector3(-0.6, 1.7, 34.6), Vector3(-0.6, 1.5, 41.4)],
 	["17-king-close", Q, Vector3(0.6, 1.9, 37.8), Vector3(-0.7, 1.75, 41.2)],
@@ -51,6 +57,14 @@ const SHOTS: Array = [
 	["40-stair3", S, Vector3(2.4, 1.8, 17.8), Vector3(-0.8, 1.8, 24.0)],
 	["41-stair3-close", S, Vector3(-0.2, 1.7, 20.8), Vector3(-1.2, 1.9, 26.6)],
 	["50-atrium", W, Vector3(-16.0, 18.4, 14.0), Vector3(16.0, 16.4, -14.0)],
+	["53-shut", Q, Vector3(18.4, 1.7, 2.6), Vector3(21.2, 1.2, 0.4)],
+	["54-shut-in", Q, Vector3(-14.6, 1.8, 25.0), Vector3(-13.0, 1.2, 21.4)],
+	["55-shut-east", Q, Vector3(-9.6, 1.7, 17.9), Vector3(-9.8, 1.2, 21.2)],
+	["60-rail", Q, Vector3(-9.6, 1.6, 20.4), Vector3(-7.6, 0.9, 18.0)],
+	["61-pillar", Q, Vector3(-3.0, 1.7, 18.6), Vector3(-5.6, 1.4, 21.0)],
+	["62-corner", Q, Vector3(17.0, 1.7, 17.4), Vector3(19.8, 1.2, 20.6)],
+	["63-partition", Q, Vector3(27.0, 1.7, -4.8), Vector3(29.4, 1.3, -2.9)],
+	["64-hall-wall", Q, Vector3(28.4, 1.7, 13.4), Vector3(26.4, 1.2, 10.6)],
 	["52-doors", Q, Vector3(18.0, 1.8, 9.0), Vector3(21.4, 1.5, 4.0)],
 	["51-gallery-north", W, Vector3(10.0, 17.0, -19.4), Vector3(-6.0, 16.6, -21.0)],
 ]
@@ -91,7 +105,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: Array in [["place", _check_place], ["talk", _check_talk], ["still", _check_still], ["boxes", _check_boxes], ["fight", _check_fight], ["memory", _check_memory]]:
+	for part: Array in [["place", _check_place], ["talk", _check_talk], ["gate", _check_gate], ["curtains", _check_curtains], ["still", _check_still], ["boxes", _check_boxes], ["fight", _check_fight], ["memory", _check_memory]]:
 		if _only == "" or part[0] in _only.split(","):
 			print("- ", part[0])
 			await part[1].call()
@@ -149,6 +163,7 @@ func _check_place() -> void:
 			var blocks := space.intersect_shape(body, 4)
 			if not blocks.is_empty():
 				_check(false, "%s has room (%s, against %s)" % [person.name, _local(at), (blocks[0]["collider"] as Node).get_path()])
+	_check(_way_round() == "", "you can walk right round the gallery without squeezing past anyone %s" % _way_round())
 	# Every King can get to the way in, on the one mesh.
 	var map := _crew.nav_map()
 	for i in 30:
@@ -182,6 +197,48 @@ func _in_view_on_arrival() -> int:
 		if _floor.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 			seen += 1
 	return seen
+
+
+## Walks somebody with their elbows out round all four sides of the gallery
+## from the stair doors. Says where they got stuck, or nothing.
+func _way_round() -> String:
+	var space := _floor.get_world_3d().direct_space_state
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.5
+	shape.height = 1.5
+	var body := PhysicsShapeQueryParameters3D.new()
+	body.shape = shape
+	body.exclude = [(_player as CollisionObject3D).get_rid()]
+	var start := _quarter.to_local(_floor.arrival().origin)
+	var queue: Array[Vector2i] = [Vector2i(roundi(start.x * 5.0), roundi(start.z * 5.0))]
+	var been := {queue[0]: true}
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + step
+			var at := Vector2(next) / 5.0
+			var out := maxf(absf(at.x), absf(at.y))
+			if been.has(next) or out < SecondFloor.EDGE_Z or out > SecondFloor.FACADE_Z:
+				continue
+			body.transform.origin = _quarter.to_global(Vector3(at.x, 1.05, at.y))
+			been[next] = space.intersect_shape(body, 1).is_empty()
+			if been[next]:
+				queue.append(next)
+	for side in 4:
+		var clear := false
+		for k in range(roundi(SecondFloor.EDGE_Z * 5.0), roundi(SecondFloor.FACADE_Z * 5.0)):
+			var spot: Vector2i = [Vector2i(0, k), Vector2i(k, 0), Vector2i(0, -k), Vector2i(-k, 0)][side]
+			clear = clear or been.get(spot, false)
+		if not clear:
+			return "(never got to the %s side)" % ["east", "north", "west", "south"][side]
+	# Both ways past the Kings at the doors, not just the long way about.
+	for x: float in [2.0, 4.4]:
+		var clear := false
+		for k in range(roundi(SecondFloor.EDGE_Z * 5.0), roundi(SecondFloor.FACADE_Z * 5.0)):
+			clear = clear or been.get(Vector2i(roundi(x * 5.0), -k), false)
+		if not clear:
+			return "(stuck at the post, x %.1f)" % x
+	return ""
 
 
 func _check_walk(map: RID, from: Vector3, to: Vector3, what: String, near := 1.2) -> void:
@@ -250,6 +307,72 @@ func _talk_check(id: String) -> void:
 			if choice.has("next") and not talk.has(choice["next"]):
 				lost.append(choice["next"])
 	_check(talk.size() > 3 and lost.is_empty(), "%s hangs together %s" % [id, lost])
+
+
+## Slate stops you on the way in, says why, and you can't slip past him.
+func _check_gate() -> void:
+	var slate: KingsSentry = _crew.get_node("F2GateLeft")
+	DialogueState.clear_flag(KingsCrew.PASS_FLAG)
+	DialogueState.clear_flag("kings_gate_told")
+	_put(Vector3(-0.6, 0.1, 18.8))
+	await _physics(30)
+	_check(_box() == null or not _box().is_open(), "you can walk past the King's gate")
+	_put(Vector3(-0.6, 0.1, 20.8))
+	await _physics(30)
+	_check(_box() != null and _box().is_open() and slate.in_conversation, "step up to it and Slate stops you")
+	_check(DialogueState.has_flag("kings_gate_told"), "and tells you the first time")
+	_check(_quarter.to_local(_player.global_position).z < KingsCrew.GATE_Z.x, "from back outside it (%s)" % _local(_player.global_position))
+	_box().close()
+	await _physics(5)
+	_put(Vector3(1.0, 0.1, 21.4))
+	await _physics(30)
+	_check(_box().is_open(), "and again if you try it again")
+	_box()._go("held_menu")
+	var choices: Array = _box()._choices
+	for n in choices.size():
+		if choices[n][0].get("do", "") == "gate_dare":
+			_box()._pick(n)
+			break
+	_box().close()
+	await _physics(5)
+	_put(Vector3(-0.6, 0.1, 21.4))
+	await _physics(30)
+	_check(not _box().is_open(), "you can go in anyway if you tell him so")
+	_put(Vector3(-0.6, 0.1, 6.0))
+	_crew._dared = false
+	DialogueState.set_flag(KingsCrew.PASS_FLAG)
+	_put(Vector3(-0.6, 0.1, 18.8))
+	await _physics(10)
+	_put(Vector3(-0.6, 0.1, 21.4))
+	await _physics(30)
+	_check(not _box().is_open(), "with a pass he lets you by")
+	await _fresh()
+
+
+func _box() -> DialogueBox:
+	return get_first_node_in_group(DialogueBox.GROUP) as DialogueBox
+
+
+## The curtains give when you walk through, and hang still again after.
+func _check_curtains() -> void:
+	var curtains := _quarter.find_children("Curtain*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is StripCurtain)
+	_check(curtains.size() == 4, "%d labs have a curtain" % curtains.size())
+	var curtain: StripCurtain = curtains[0]
+	DialogueState.set_flag(KingsCrew.PASS_FLAG)
+	_player.global_position = curtain.to_global(Vector3(0.0, 0.0, -1.0)) * Vector3(1, 0, 1) + Vector3.UP * (SecondFloor.FLOOR_Y + 0.1)
+	await _frames(5)
+	var most := 0.0
+	var gone := 0.0
+	while gone < 2.0:
+		await _frames(1)
+		var step := minf(root.get_process_delta_time(), 0.05) * 3.5
+		_player.global_position += curtain.global_basis.z * step
+		gone += step
+		most = maxf(most, absf(curtain.swing()))
+	_check(most > 0.03, "a curtain swings when you go through it (%.2f m)" % most)
+	await _seconds(6.0)
+	_check(absf(curtain.swing()) < 0.02, "and hangs still after")
+	await _fresh()
 
 
 func _check_still() -> void:

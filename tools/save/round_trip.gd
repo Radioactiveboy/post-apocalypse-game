@@ -39,7 +39,7 @@ func _run() -> void:
 	SaveGame.prepare_new()
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
-	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty() and LiftWorks.state.is_empty(), "a new run starts with untouched flats")
+	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
 	_check(UnclaimedLedger.state.is_empty(), "and nothing of the dead's")
 	_check(ResidentsErrands.book()["job"].is_empty() and ResidentsPermits.held().is_empty(), "a new run starts with no permits and no errand")
 	_check(Luck.state.is_empty(), "a new run starts with no luck")
@@ -56,7 +56,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA, LiftWorks.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
@@ -104,10 +104,6 @@ func _run() -> void:
 			_check(player.quests.stage("kings_trial") == "report" and DialogueState.has_flag("kings_trial_won"), "Eleventy's still beaten")
 		if area == BoozerToilets.AREA:
 			_check(BoozerToilets.find(self).rats_alive() == 1, "the Sub-Rat killed in %s stays dead" % area)
-		if area == LiftWorks.AREA:
-			var works := LiftWorks.find(self)
-			_check(LiftWorks.next_job() == "rope" and works.winders[1].get("_gear") != null and (works.rats[0] as SubRat).is_dead() != (works.rats[1] as SubRat).is_dead(), "Lift 2 has its wheel, one haul of its rope, and one rat fewer")
-			_check((works._stashes["rigger"] as Stash).searched, "the rigger's chest has been gone through")
 		if area == Sewers.AREA:
 			var sewers := Sewers.find(self)
 			_check(sewers.wheels["filter"].is_open and not sewers.wheels["pumps"].is_open and is_equal_approx(sewers.water_level(), Sewers.LEVELS[1]), "one sluice is open and the main's half empty")
@@ -120,6 +116,7 @@ func _run() -> void:
 	await _check_blocking(main)
 	await _check_dying(main)
 	await _check_items()
+	await _check_old_lifts()
 
 	# Files that aren't saves are turned away.
 	for bytes: PackedByteArray in [PackedByteArray(), "HIVESAVE".to_ascii_buffer(), "not a save at all, just some text".to_ascii_buffer()]:
@@ -177,6 +174,24 @@ func _check_dying(main: Node) -> void:
 	player = current_scene.get_node("Player")
 	_check(not player.stats.dead and player.inventory.count(Traders.KIN) == kin, "loading it brings your Kin back")
 	SaveGame.delete("slot_5")
+
+
+## A save from version 1, made in the lift works with Lift 2 half mended. They
+## aren't in the game any more: it comes back outside, with none of it left.
+func _check_old_lifts() -> void:
+	_check(SaveGame.save(self, SLOT) == "", "saves before going back a version")
+	var data := SaveGame._read(SLOT, true)
+	data["area"] = "lift_works"
+	(data["statics"] as Dictionary)["lift_works"] = {"hauls": 1}
+	for flag: String in ["lift_told", "lift_power", "permit_lift_works"]:
+		data["statics"]["flags"][flag] = true
+	(data["player"]["quests"] as Array).append(["going_up", "rope"])
+	(data["player"]["journal"]["entries"] as Array).append({"id": "quest_going_up", "category": "Quests", "title": "Going up", "text": "", "place": ""})
+	_check(SaveGame._write(SLOT, {"version": 1}, data) == OK and SaveGame.prepare(SLOT) == "", "reads a save from inside the lift works")
+	var main := await _start()
+	var player := main.get_node("Player")
+	_check((main.get_node("AreaLoader") as AreaLoader).current == "megablock" and not player.input_locked, "and it comes back outside them")
+	_check(not DialogueState.has_flag("lift_power") and not DialogueState.has_flag("permit_lift_works") and player.quests.stage("going_up") == "" and not player.journal.has("quest_going_up"), "with nothing left of the lifts")
 
 
 ## Every item there is, in the backpack and worn, and a different purse of Kin
@@ -351,12 +366,6 @@ func _play(main: Node) -> void:
 	FloorTwo.state["enemy:F2PinMan"] = {"carted": true}
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
 	Sewers.state["wheels"] = {"filter": true}
-	# Half way through mending Lift 2.
-	for flag: String in ["told", "gate", "fuses", "power", "parts", "relays", "geared", "slung"]:
-		DialogueState.set_flag("lift_" + flag)
-	LiftWorks.state["hauls"] = 1
-	LiftWorks.state["dead"] = {"SwitchRat1": {"position": Vector3(-22.0, -2.95, -14.0), "facing": Vector3.LEFT, "faded": false}}
-	LiftWorks.state["stashes"] = {"rigger": {"contents": {"lockpick": 1}, "locked": false, "searched": true, "picked": false}}
 	Luck.state = {"fortune": 5, "left": 13.5, "number": 41, "verse": 1, "tied": true}
 	HallLedger.state = {0: HallLedger.KEPT, 1: HallLedger.TAKEN, "left": 11.5}
 	DialogueState.set_flag("names_sallow_wall")

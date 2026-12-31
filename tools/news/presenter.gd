@@ -5,10 +5,11 @@ extends SceneTree
 ##
 ##     godot --path . --script res://tools/news/presenter.gd -- out=/tmp/presenter
 
+## Nakamura Daiki: getting on, and going grey.
 const LOOK := {
 	"outfit": ["toigo_male_suit_3", "shoes03"],
-	"skin": Color(1.08, 1.0, 0.98), "hair": Color(0.16, 0.15, 0.2), "top": Color(0.1, 0.11, 0.16), "legs": Color(0.1, 0.1, 0.12),
-	"face": {"seed": 14, "race": "asian", "age": 0.3},
+	"skin": Color(1.08, 1.0, 0.98), "hair": Color(1.25, 1.27, 1.35), "top": Color(0.1, 0.11, 0.16), "legs": Color(0.1, 0.1, 0.12),
+	"face": {"seed": 47, "race": "asian", "age": 0.8},
 }
 const FRAMES := {"shut": {}, "half": {"say_E": 0.8, "jaw": 0.15}, "open": {"say_aa": 0.9, "jaw": 0.3}, "blink": {"blink": 1.0}, "round": {"say_O": 1.1, "jaw": 0.12}}
 
@@ -19,9 +20,12 @@ func _initialize() -> void:
 
 func _film() -> void:
 	var out := "/tmp/presenter"
+	var number: int = LOOK["face"]["seed"]
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
 			out = arg.trim_prefix("out=")
+		elif arg.begins_with("seed="):
+			number = int(arg)
 	DirAccess.make_dir_recursive_absolute(out)
 	var view := SubViewport.new()
 	view.size = Vector2i(1024, 576)
@@ -49,7 +53,10 @@ func _film() -> void:
 	model.model_path = Npc.MODEL_PATH
 	model.extra_clips_path = Npc.CLIPS_PATH
 	view.add_child(model)
-	NpcLook.apply(model, LOOK)
+	var look := LOOK.duplicate(true)
+	look["face"]["seed"] = number
+	look["face"] = NpcCast.face_for(look["face"])
+	NpcLook.apply(model, look)
 	var camera := Camera3D.new()
 	camera.fov = 24.0
 	view.add_child(camera)

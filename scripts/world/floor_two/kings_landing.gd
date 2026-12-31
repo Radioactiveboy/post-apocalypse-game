@@ -2,8 +2,9 @@ class_name KingsLanding
 extends RefCounted
 ## The first of the Kings' floor you see, coming off their stair: a post
 ## across the gallery outside the doors, with a fire, sandbags and a sign to
-## the barrack and the Court. And over the atrium, right opposite, the
-## Court's crown and colours lit up on the gallery's edge, so you can tell
+## the barrack and the Court. It all stands along the rail, so there's a way
+## past by the wall (check_floor_two.gd keeps it clear). And over the atrium,
+## right opposite, the Court's crown and colours lit up on the gallery's edge, so you can tell
 ## from here whose floor it is and where he sits.
 ##
 ## Built in each side's frame with y 0 the gallery floor, like CourtGate. The
@@ -11,7 +12,7 @@ extends RefCounted
 
 ## Where the post stands along the west gallery; the doors are at x 3.6.
 const POST_X := -4.4
-const FIRE := Vector3(-1.5, 0.0, 18.6)
+const FIRE := Vector3(-2.95, 0.0, 18.5)
 const NEON := Color(1.0, 0.12, 0.06)
 
 
@@ -23,8 +24,8 @@ static func build(root: Node3D) -> void:
 	var iron := FurnitureKit.black_iron()
 	var batch := MeshBatch.new()
 	_fire(root, FIRE)
-	BrutalistKit.sandbags(batch, Vector3(POST_X, 0.0, edge + 0.3), Vector3(POST_X, 0.0, edge + 1.45), 4)
-	BrutalistKit.barbell(batch, Transform3D(Basis.from_euler(Vector3(0.0, PI / 2.0, 0.0)), Vector3(POST_X + 0.05, 1.0, edge + 0.9)), 1.3, 2)
+	BrutalistKit.sandbags(batch, Vector3(POST_X, 0.0, edge + 0.3), Vector3(POST_X, 0.0, edge + 1.0), 4)
+	BrutalistKit.barbell(batch, Transform3D(Basis.from_euler(Vector3(0.0, PI / 2.0, 0.0)), Vector3(POST_X + 0.05, 1.0, edge + 0.72)), 1.1, 2)
 	# The sign, scrap plate slung under the slab on chains, facing the doors.
 	var turn := Basis(Vector3.UP, PI / 2.0)
 	var at := Vector3(POST_X, tall - 0.72, (edge + face) / 2.0)
@@ -34,8 +35,8 @@ static func build(root: Node3D) -> void:
 	BrutalistKit.spikes(batch, at + Vector3(0.0, -0.43, -1.3), at + Vector3(0.0, -0.43, 1.3), Vector3(0.0, -0.18, 0.0), 0.2)
 	batch.build(root, "Post", false)
 	MegablockKit.wall_decal(root, "kings_way", at + Vector3(0.045, 0.0, 0.0), Vector2(2.55, 0.8), 90.0)
-	MegablockKit.crate(root, Vector3(-0.2, 0.0, 18.65), 94.0, "military")
-	GrimeKit.model(root, "metal_stool_01", Vector3(-2.7, 0.0, 18.5), 30.0)
+	MegablockKit.crate(root, Vector3(-0.15, 0.0, 18.5), 91.0, "military")
+	GrimeKit.model(root, "metal_stool_01", Vector3(-3.95, 0.0, 18.35), 30.0)
 	_lamp(root, at + Vector3(1.3, 0.1, 0.0), Color(1.0, 0.42, 0.24), 1.6, 6.5)
 
 

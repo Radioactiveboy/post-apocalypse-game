@@ -3,7 +3,7 @@ extends Node3D
 ## The old Happy Heights distillery, two floors high behind the east fronts
 ## of Floor 2 (KingsQuarter). The corp's copper is still here; what comes out
 ## of it now is Kronos. The King holds court on a dais at the back, his cooks
-## work four small labs down the one side, and there are guards on the gate,
+## work four small labs down the one side (KingsLabs), and there are guards on the gate,
 ## the floor and the King (KingsCrew).
 ##
 ## The way in's through the gate off the east gallery, past the enforcers on
@@ -22,7 +22,7 @@ const DAIS_Y := 0.45
 const KING_AT := Vector3(-0.6, DAIS_Y, 40.9)
 const STILLS: Array[Vector3] = [Vector3(-13.6, 0.0, 26.8), Vector3(-13.6, 0.0, 32.4), Vector3(-13.6, 0.0, 38.0)]
 const VATS: Array[Vector3] = [Vector3(-7.6, 0.0, 27.4), Vector3(-7.6, 0.0, 31.8), Vector3(-7.6, 0.0, 36.2)]
-## The labs: where each starts along Z. They're LAB.y deep, from x LAB_X to
+## The labs (KingsLabs): where each starts along Z. They're LAB.y deep, from x LAB_X to
 ## the wall.
 const LABS: Array[float] = [22.4, 26.9, 31.4, 35.9]
 const LAB_X := 3.8
@@ -41,7 +41,7 @@ func dress(q: KingsQuarter, i: int) -> void:
 	for at: Vector3 in VATS:
 		_vat(q, i, at)
 	for k in LABS.size():
-		_lab(q, i, k)
+		KingsLabs.build(q, i, k)
 	_casks(q, i)
 	_dais(q, i)
 	_gate(q, i)
@@ -163,87 +163,7 @@ static func _casks(q: KingsQuarter, i: int) -> void:
 	q.batch_at(i, Vector3(-12.2, 0.0, 22.4)).add_solid(Vector3(14.0, 3.0, 1.0), Transform3D(Basis.IDENTITY, Vector3(-12.2, 1.5, 22.3)))
 
 
-# --- Labs --------------------------------------------------------------------------------
-
-## One of the four labs: plate walls either side, a strip curtain folded
-## back, a bench of glassware on the boil, and a hood into the duct overhead.
-static func _lab(q: KingsQuarter, i: int, k: int) -> void:
-	var z0: float = LABS[k]
-	var room := q.room_root(i)
-	var mid := Vector3(LAB_X + LAB.x / 2.0, 0.0, z0 + LAB.y / 2.0)
-	var batch := q.batch_at(i, mid)
-	var plate := GrimeMaterials.rusted_metal(Color(0.42, 0.36, 0.33))
-	for z: float in [z0, z0 + LAB.y]:
-		if k > 0 and z == z0:
-			continue  # The last one's far wall.
-		batch.box_at(plate, Vector3(LAB.x, 2.3, 0.07), Vector3(mid.x, 1.15, z))
-		batch.box_at(FurnitureKit.black_iron(), Vector3(LAB.x, 0.08, 0.12), Vector3(mid.x, 2.3, z), false)
-		batch.box_at(FurnitureKit.black_iron(), Vector3(0.12, 2.4, 0.12), Vector3(LAB_X, 1.2, z))
-	# A strip of heavy plastic across half the front.
-	var plastic := FurnitureKit.glass()
-	batch.rod(FurnitureKit.black_iron(), 0.03, Vector3(LAB_X, 2.3, z0), Vector3(LAB_X, 2.3, z0 + LAB.y))
-	for s in 5:
-		batch.box(plastic, Vector3(0.008, 2.1, 0.22), Transform3D(Basis(Vector3.UP, 0.25 * (s % 3 - 1)), Vector3(LAB_X, 1.22, z0 + 0.25 + s * 0.2)), false)
-	# The bench along the back wall.
-	var bench := Vector3(7.75, 0.0, mid.z)
-	FurnitureKit.steel_table(room, bench, -90.0, Vector2(3.0, 0.8), Color(0.5, 0.5, 0.48))
-	var top := bench + Vector3(0.0, 0.78, 0.0)
-	_glassware(batch, top, k)
-	# Drums of what goes in, and a rack of what comes out.
-	GrimeKit.model(room, ["bleach_bottle", "multi_cleaner_5_litre", "bleach_bottle", "multi_cleaner_5_litre"][k], Vector3(5.2, 0.0, z0 + LAB.y - 0.4), k * 60.0)
-	GrimeKit.model(room, ["propane_tank", "plastic_jerrycan", "propane_tank", "plastic_jerrycan"][k], Vector3(5.7, 0.0, z0 + LAB.y - 0.42), k * 35.0)
-	MegablockKit.barrel(room, Vector3(4.6, 0.0, z0 + LAB.y - 0.5), k * 80.0)
-	var side := Vector3(5.4, 0.0, z0 + 0.55)
-	FurnitureKit.steel_table(room, side, 0.0, Vector2(1.5, 0.7), Color(0.45, 0.43, 0.4))
-	pin_rack(batch, Transform3D(Basis.IDENTITY, side + Vector3(-0.3, 0.78, 0.0)), 7 - k)
-	pin_rack(batch, Transform3D(Basis.IDENTITY, side + Vector3(0.35, 0.78, 0.08)), 4 + k)
-	# The hood, its pipe, and the light under it.
-	var hood := bench + Vector3(-0.05, 2.1, 0.0)
-	batch.lathe(FurnitureKit.gunmetal(), PackedVector2Array([Vector2(0.95, 0.0), Vector2(0.95, 0.1), Vector2(0.24, 0.6), Vector2(0.2, 0.7)]), Transform3D(Basis(Vector3.UP, PI / 4.0).scaled(Vector3(0.62, 1.0, 1.5)), hood), 4)
-	batch.rod(FurnitureKit.gunmetal(), 0.17, hood + Vector3(0.0, 0.65, 0.0), hood + Vector3(0.0, 3.3, 0.0))
-	q.glow_light(i, hood + Vector3(-0.5, -0.25, 0.0), [Color(1.0, 0.62, 0.22), Color(1.0, 0.7, 0.35), Color(1.0, 0.55, 0.18), Color(0.95, 0.75, 0.45)][k], 1.5, 4.6, PracticalLight.Kind.FLUORESCENT if k == 1 else PracticalLight.Kind.STEADY)
-	q.hook(i, "atmo_steam_vent", top + Vector3(-0.1, 0.5, 0.3), {"direction": Vector3.UP, "strength": 0.25})
-	MegablockKit.decal(room, ["scorch", "puddle", "oil", "scorch"][k], Vector3(6.1, 0.05, mid.z), Vector3(1.8, 0.0, 1.6), k * 50.0)
-	q.plate(i, "LAB %d" % (k + 1), Vector3(8.4, 2.95, mid.z), -90.0, Color(0.9, 0.7, 0.35), 0.004)
-
-
-## Flasks over burners, a coil between them and a row of jars.
-static func _glassware(batch: MeshBatch, top: Vector3, k: int) -> void:
-	var glass := FurnitureKit.glass()
-	var steel := FurnitureKit.bright_metal()
-	var liquor := MegablockKit.glow(LIQUOR, 2.0)
-	var pale := MegablockKit.glow(Color(1.0, 0.78, 0.4), 1.2)
-	var flask := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.1, 0.01), Vector2(0.15, 0.08), Vector2(0.15, 0.16), Vector2(0.09, 0.25), Vector2(0.035, 0.29), Vector2(0.035, 0.4), Vector2(0.045, 0.41)])
-	var full := PackedVector2Array([Vector2(0.0, 0.006), Vector2(0.092, 0.015), Vector2(0.142, 0.08), Vector2(0.144, 0.13), Vector2(0.0, 0.132)])
-	var spots: Array[float] = [-1.15, -0.45, 0.4]
-	for n in spots.size():
-		var at := top + Vector3(0.05, 0.0, spots[n] + 0.08 * ((k + n) % 2))
-		# A tripod, a burner's blue flame, the flask on top.
-		for leg in 3:
-			var a := TAU * leg / 3.0
-			batch.rod(steel, 0.007, at + Vector3(cos(a) * 0.14, 0.0, sin(a) * 0.14), at + Vector3(cos(a) * 0.1, 0.19, sin(a) * 0.1))
-		batch.cylinder(steel, 0.035, 0.08, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.04, 0.0)), true, false, 8)
-		batch.cylinder(MegablockKit.glow(Color(0.3, 0.55, 1.0), 3.0), 0.02, 0.08, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.13, 0.0)), true, false, 6)
-		var stand := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (1.0 + 0.2 * ((n + k) % 3))), at + Vector3(0.0, 0.19, 0.0))
-		batch.lathe(liquor if (n + k) % 3 else pale, full, stand, 12)
-		batch.lathe(glass, flask, stand, 12)
-	# Tubing from one neck to the next, coiled in the middle.
-	var from := top + Vector3(0.05, 0.62, spots[0])
-	var to := top + Vector3(0.05, 0.62, spots[1])
-	var last := from
-	for s in range(1, 25):
-		var t := s / 24.0
-		var a := t * TAU * 5.0
-		var p := from.lerp(to, t) + Vector3(cos(a), sin(a), 0.0) * 0.06 * sin(t * PI)
-		batch.rod(glass, 0.008, last, p)
-		last = p
-	batch.rod(steel, 0.01, top + Vector3(0.2, 0.0, (spots[0] + spots[1]) / 2.0), top + Vector3(0.2, 0.8, (spots[0] + spots[1]) / 2.0))
-	for n in 4:
-		var jar := top + Vector3(-0.12 + 0.18 * (n % 2), 0.0, 0.85 + n * 0.17)
-		batch.cylinder(pale if (n + k) % 2 else liquor, 0.05, 0.12, Transform3D(Basis.IDENTITY, jar + Vector3(0.0, 0.065, 0.0)), true, false, 10)
-		batch.cylinder(glass, 0.06, 0.18, Transform3D(Basis.IDENTITY, jar + Vector3(0.0, 0.09, 0.0)), false, false, 10)
-		batch.cylinder(steel, 0.055, 0.02, Transform3D(Basis.IDENTITY, jar + Vector3(0.0, 0.19, 0.0)), true, false, 10)
-
+# --- Pins --------------------------------------------------------------------------------
 
 ## Kronos, ready to go: `count` pairs of amber pins with brass caps stood in a
 ## steel rack on `xform`'s origin, along its X.
@@ -326,7 +246,7 @@ static func _gate(q: KingsQuarter, i: int) -> void:
 		batch.box_at(MegablockKit.hazard_stripes(), Vector3(1.9, 0.22, 0.02), Vector3(-0.6 + side * 3.0, 0.35, 21.74), false)
 	batch.box_at(FurnitureKit.black_iron(), Vector3(9.4, 0.12, 0.14), Vector3(-0.6, 2.62, 21.7), false)
 	GrimeKit.security_camera(q.room_root(i), Vector3(1.9, 3.4, 21.65), 0.0)
-	q.plate(i, "NOBODY LEAVES HEAVIER THAN THEY CAME IN", Vector3(-0.6, 3.3, 21.4), 0.0, Color(0.95, 0.7, 0.35), 0.0036)
+	q.painted(i, "kings_heavier", Vector3(-0.6, 3.35, 21.4), 4.6, 0.0)
 
 
 ## Girders, the duct from the labs' hoods, pipes and hanging lamps.
@@ -366,7 +286,7 @@ static func _walls(q: KingsQuarter, i: int) -> void:
 	q.mark(i, "kings_count", Vector3(-14.8, 2.2, r.end.y), Vector2(3.0, 1.9), 180.0)
 	q.mark(i, "leak", Vector3(-7.0, 4.6, r.end.y), Vector2(2.4, 3.2), 180.0)
 	q.mark(i, "leak", Vector3(r.position.x, 3.4, 27.0), Vector2(2.4, 3.0), 90.0)
-	q.mark(i, "stencil_warning", Vector3(-6.8, 4.6, r.position.y), Vector2(2.2, 1.3), 0.0)
+	q.painted(i, "kings_keep_out", Vector3(-6.8, 4.6, r.position.y), 2.6, 0.0)
 
 
 ## Crates by the back door, and what there is to take if nobody's looking.

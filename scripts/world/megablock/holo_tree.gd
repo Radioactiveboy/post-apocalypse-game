@@ -1,149 +1,227 @@
 class_name HoloTree
 extends Node3D
-## A holographic tree projected from an emitter on the ground: a glowing,
-## see-through green ghost of something that doesn't grow here any more.
-## Scanlines crawl up it, it flickers and now and then glitches, and
-## light-leaves drift down from the canopy. It has no collision; you can walk
-## through it. The node sits at the base of the trunk.
+## A holographic tree projected from an emitter on the ground: one still,
+## see-through picture of a broad old tree, in one colour of light, of a kind
+## that doesn't grow here any more. Fine scanlines and a slow refresh climb it,
+## a breeze stirs it, now and then a slice of it slips, and light-leaves drift
+## down from the canopy. It has no collision; you can walk through it. The node
+## sits at the base of the trunk.
 ##
-## Being see-through, its cost is in how many glowing layers stack up on
-## screen, not in building it (a few milliseconds, once). So the whole tree
-## is one mesh drawn in one call, and only the near side of each limb and
-## clump is drawn: about half the layers, each a bit brighter to match.
+## It's grown in code from `tree_seed`, once: roots, trunk, limbs and every
+## leaf go into a single mesh with the light and shade baked into its colours.
+## That's drawn twice (see holo_tree.gdshader), once for depth and once to be
+## seen, so it costs two draw calls and never blends a pixel more than once.
+
+const SHADER := preload("res://shaders/holo_tree.gdshader")
+const BEAM_SHADER := preload("res://shaders/holo_beam.gdshader")
+## Sides round a limb and pieces along it, from the trunk out to the twigs.
+const SIDES: Array[int] = [14, 8, 5, 3]
+const PIECES: Array[int] = [10, 8, 5, 3]
+## Limbs grown off each one, and the leaves on each twig.
+const SPLITS: Array[int] = [8, 7, 5]
+const TWIG_LEAVES := 24
+## Where the light baked into it comes from.
+const SUN := Vector3(0.45, 0.8, 0.4)
 
 @export var height := 8.0
 @export var tint := Color(0.35, 1.0, 0.65)
 @export var tree_seed := 7
 
-## Glow of the limbs and of the leaf clumps (which overlap and add up).
-const BRANCH_STRENGTH := 0.88
-const LEAF_STRENGTH := 0.36
-
-static var _shader: Shader
-
 var _rng := RandomNumberGenerator.new()
-var _material: ShaderMaterial
 var _light: OmniLight3D
+var _vertices := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _colors := PackedColorArray()
+var _uvs := PackedVector2Array()
+var _indices := PackedInt32Array()
 
 
 func _ready() -> void:
 	_rng.seed = tree_seed
-	_material = ShaderMaterial.new()
-	_material.shader = _holo_shader()
-	_material.set_shader_parameter("tint", tint)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var batch := MeshBatch.new()
-	_branch(batch, Vector3.ZERO, Vector3.UP, height * 0.32, 0.3, 0)
-	var scratch := Node3D.new()
-	var branches := batch.build(scratch, "Branches", false)
-	_append(st, branches.mesh, Transform3D.IDENTITY, BRANCH_STRENGTH)
-	scratch.free()
-	_canopy(st)
+	_limb(Vector3.ZERO, Vector3(0.05, 1.0, 0.03).normalized(), height * 0.5, height * 0.042, 0)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _vertices
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _uvs
+	arrays[Mesh.ARRAY_INDEX] = _indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_vertices.clear()
+	_normals.clear()
+	_colors.clear()
+	_uvs.clear()
+	_indices.clear()
+	var depth := _material(true)
+	depth.render_priority = -1
+	depth.next_pass = _material(false)
 	var tree := MeshInstance3D.new()
 	tree.name = "Hologram"
-	tree.mesh = st.commit()
-	tree.material_override = _material
+	tree.mesh = mesh
+	tree.material_override = depth
 	tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tree)
+	_beam()
 	_leaves()
 	_light = OmniLight3D.new()
 	_light.name = "HoloGlow"
 	_light.light_color = tint
-	_light.light_energy = 1.2
+	_light.light_energy = 2.2
 	_light.omni_range = 11.0
-	_light.position.y = height * 0.6
+	# Low enough to throw its green on the stone round it.
+	_light.position.y = height * 0.35
 	add_child(PracticalLight.make(_light, PracticalLight.Kind.NEON))
 
 
-## Tapered limbs that split as they climb.
-func _branch(batch: MeshBatch, from: Vector3, dir: Vector3, length: float, radius: float, depth: int) -> void:
-	var to := from + dir * length
-	batch.rod(_material, radius, from, to)
-	if depth >= 4:
+func _material(mask: bool) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter("mask", mask)
+	material.set_shader_parameter("tint", tint)
+	material.set_shader_parameter("height", height)
+	return material
+
+
+## A tapering limb that wanders as it grows, and the limbs that fork off it.
+## `level` is 0 for the trunk and 3 for a twig, which carries leaves instead.
+func _limb(from: Vector3, dir: Vector3, length: float, radius: float, level: int) -> void:
+	var pieces := PIECES[level]
+	var step := length / pieces
+	var points := PackedVector3Array([from])
+	var heading := dir
+	for i in pieces:
+		var wander := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.6, 0.6), _rng.randf_range(-1.0, 1.0))
+		# Big limbs sweep back up towards the light; twigs hang a little.
+		var pull := 0.07 if level < 3 else -0.08
+		heading = (heading + wander * (0.07 if level == 0 else 0.17) + Vector3.UP * pull).normalized()
+		points.append(points[i] + heading * step)
+	_tube(points, radius, level, length)
+	if level == 3:
+		_twig_leaves(points)
 		return
-	var count := 2 if depth == 0 else _rng.randi_range(2, 3)
+	var count := SPLITS[level]
+	var spin := _rng.randf() * TAU
 	for i in count:
-		var spin := TAU * (float(i) / count) + _rng.randf_range(-0.5, 0.5)
-		var side := Vector3(cos(spin), 0.0, sin(spin))
-		var new_dir := (dir + side * _rng.randf_range(0.5, 0.9) + Vector3.UP * 0.25).normalized()
-		_branch(batch, to, new_dir, length * _rng.randf_range(0.55, 0.75), radius * 0.62, depth + 1)
+		# From part way along to the very tip, each a golden angle on.
+		var first := 0.52 if level == 0 else 0.3
+		var along := lerpf(first, 1.0, float(i) / (count - 1))
+		var place := along * pieces
+		var piece := mini(int(place), pieces - 1)
+		var start := points[piece].lerp(points[piece + 1], place - piece)
+		var forward := (points[piece + 1] - points[piece]).normalized()
+		spin += 2.4 + _rng.randf_range(-0.3, 0.3)
+		var side := forward.cross(Vector3.RIGHT if absf(forward.x) < 0.8 else Vector3.UP).normalized().rotated(forward, spin)
+		# Lower limbs reach out, the top ones carry on up.
+		var open := lerpf(1.3 if level == 0 else 1.0, 0.45, (along - first) / (1.0 - first)) * _rng.randf_range(0.85, 1.15)
+		var way := (forward * cos(open) + side * sin(open)).normalized()
+		if level > 0 and way.y < -0.15:
+			way.y *= 0.3
+			way = way.normalized()
+		var reach := length * (_rng.randf_range(0.82, 1.0) if level == 0 else _rng.randf_range(0.42, 0.58))
+		var thick := _taper(radius, along, level) * (0.66 if level == 0 else 0.6)
+		_limb(start, way, reach, thick, level + 1)
 
 
-## Leafy clumps: low-poly spheres in the same hologram material.
-func _canopy(st: SurfaceTool) -> void:
-	for i in 14:
-		var angle := _rng.randf() * TAU
-		var spread := _rng.randf_range(height * 0.1, height * 0.42)
-		var size := _rng.randf_range(0.9, 1.6)
-		var sphere := SphereMesh.new()
-		sphere.radius = size
-		sphere.height = size * 1.6
-		sphere.radial_segments = 10
-		sphere.rings = 6
-		var pos := Vector3(cos(angle) * spread, height * _rng.randf_range(0.68, 0.95), sin(angle) * spread)
-		var turn := Basis.from_euler(Vector3(_rng.randf(), _rng.randf() * TAU, 0.0))
-		_append(st, sphere, Transform3D(turn, pos), LEAF_STRENGTH)
+func _taper(radius: float, along: float, level: int) -> float:
+	return radius * lerpf(1.0, 0.45 if level == 0 else 0.25, along)
 
 
-## Adds `mesh`'s first surface to `st`, its glow strength in the vertex colour.
-func _append(st: SurfaceTool, mesh: Mesh, xform: Transform3D, strength: float) -> void:
-	var arrays := mesh.surface_get_arrays(0)
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var indices := PackedInt32Array()
-	if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
-		indices = arrays[Mesh.ARRAY_INDEX]
-	if indices.is_empty():
-		indices.resize(vertices.size())
-		for i in vertices.size():
-			indices[i] = i
-	var color := Color(strength, strength, strength)
-	for i in indices:
-		st.set_color(color)
-		st.set_normal((xform.basis * normals[i]).normalized())
-		st.add_vertex(xform * vertices[i])
+func _tube(points: PackedVector3Array, radius: float, level: int, length: float) -> void:
+	var sides := SIDES[level]
+	var base := _vertices.size()
+	var last := points.size() - 1
+	var across := Vector3.RIGHT
+	for i in last + 1:
+		var forward := (points[mini(i + 1, last)] - points[maxi(i - 1, 0)]).normalized()
+		# Carried on from ring to ring, so the tube never twists.
+		across = across - forward * across.dot(forward)
+		if across.length_squared() < 0.01:
+			across = forward.cross(Vector3.BACK)
+		across = across.normalized()
+		var up := forward.cross(across)
+		var along := float(i) / last
+		var girth := _taper(radius, along, level)
+		for s in sides + 1:
+			var a := TAU * s / sides
+			var out := across * cos(a) + up * sin(a)
+			var r := girth
+			if level > 0 and i == 0:
+				# Tucked inside the limb it grows from.
+				r *= 0.6
+			elif level == 0:
+				# Roots spreading where it meets the ground.
+				r *= 1.0 + exp(-along * 9.0) * (0.55 + 0.6 * cos(a * 5.0))
+			var point := points[i] + out * r
+			_put(point, out, _lit(point, out), 0.0, 0.0, Vector2(float(s) / sides, along * length))
+			if i < last and s < sides:
+				var k := base + i * (sides + 1) + s
+				_indices.append_array(PackedInt32Array([k, k + 1, k + sides + 1, k + 1, k + sides + 2, k + sides + 1]))
 
 
-## The shared hologram look (see MegablockKit.holo_material), drawing only
-## front faces and taking its strength from the vertex colour.
-static func _holo_shader() -> Shader:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
+## Leaves all along a twig, each one folded down the middle.
+func _twig_leaves(points: PackedVector3Array) -> void:
+	var last := points.size() - 1
+	for i in TWIG_LEAVES:
+		var place := _rng.randf_range(0.1, 1.0) * last
+		var piece := mini(int(place), last - 1)
+		var at := points[piece].lerp(points[piece + 1], place - piece)
+		var out := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.7, 0.7), _rng.randf_range(-1.0, 1.0)).normalized()
+		at += out * _rng.randf_range(0.0, height * 0.022)
+		var long := height * _rng.randf_range(0.016, 0.026)
+		var face := (Vector3.UP + Vector3(_rng.randf_range(-1.0, 1.0), 0.0, _rng.randf_range(-1.0, 1.0)) * 0.8).normalized()
+		var wide := out.cross(face).normalized() * long * 0.36
+		var fold := face * long * 0.12
+		var light := _lit(at, face)
+		var toss := _rng.randf()
+		var k := _vertices.size()
+		_put(at, face, light * 0.8, 1.0, toss, Vector2(0.5, 0.0))
+		_put(at + out * long * 0.3 + wide + fold, face, light, 1.0, toss, Vector2(1.0, 0.3))
+		_put(at + out * long * 0.68 + wide * 0.75 + fold, face, light, 1.0, toss, Vector2(0.9, 0.68))
+		_put(at + out * long, face, light * 1.1, 1.0, toss, Vector2(0.5, 1.0))
+		_put(at + out * long * 0.68 - wide * 0.75 + fold, face, light, 1.0, toss, Vector2(0.1, 0.68))
+		_put(at + out * long * 0.3 - wide + fold, face, light, 1.0, toss, Vector2(0.0, 0.3))
+		_indices.append_array(PackedInt32Array([k, k + 1, k + 2, k, k + 2, k + 3, k, k + 3, k + 4, k, k + 4, k + 5]))
 
-uniform vec4 tint : source_color = vec4(0.35, 1.0, 0.65, 1.0);
 
-varying vec3 world_pos;
-varying float strength;
+## How bright the sun that isn't there makes it: lit from above and one side,
+## darker the deeper it is inside the crown.
+func _lit(at: Vector3, normal: Vector3) -> float:
+	var from_middle := (at - Vector3(0.0, height * 0.66, 0.0)) / (height * 0.44)
+	var outward := from_middle.normalized()
+	var facing := (normal * 0.4 + outward * 0.6).dot(SUN.normalized()) * 0.5 + 0.5
+	var depth := smoothstep(0.25, 1.0, from_middle.length())
+	return facing * facing * lerpf(0.4, 1.25, depth) + 0.06
 
-void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	strength = COLOR.r;
-}
 
-float hash(float n) {
-	return fract(sin(n) * 43758.5453);
-}
+func _put(at: Vector3, normal: Vector3, light: float, leaf: float, toss: float, uv: Vector2) -> void:
+	_vertices.append(at)
+	_normals.append(normal)
+	# Colours are stored as bytes, so nothing over 1 survives.
+	_colors.append(Color(minf(light, 1.0), leaf, toss, clampf((at.y / height - 0.3) * 1.6, 0.0, 1.0)))
+	_uvs.append(uv)
 
-void fragment() {
-	// Clamped and squared by hand: dot() can come out a hair over 1 when a
-	// face points straight at the camera, and pow() of a negative number is
-	// NaN on most GPUs. Added into the HDR buffer, one NaN pixel gets smeared
-	// by glow, SSIL and fog into a blown-out white patch.
-	float edge = 1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
-	float rim = edge * edge;
-	float shape = 0.18 + rim * 1.4;
-	float scan = 0.55 + 0.45 * sin(world_pos.y * 28.0 - TIME * 5.0);
-	float band = smoothstep(0.0, 0.1, fract(world_pos.y * 0.15 - TIME * 0.35)) * 0.5 + 0.5;
-	float flicker = 0.88 + 0.12 * sin(TIME * 21.0) * sin(TIME * 3.3);
-	float glitch = step(0.96, hash(floor(TIME * 9.0) + world_pos.x * 0.01)) * 0.7;
-	ALBEDO = tint.rgb * strength * shape * scan * band * (flicker - glitch);
-}
-"""
-	return _shader
+
+## The projector's light, fanning up from the lens.
+func _beam() -> void:
+	var cone := CylinderMesh.new()
+	cone.bottom_radius = 0.85
+	cone.top_radius = height * 0.2
+	cone.height = height * 0.28
+	cone.radial_segments = 32
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var material := ShaderMaterial.new()
+	material.shader = BEAM_SHADER
+	material.set_shader_parameter("tint", tint)
+	var beam := MeshInstance3D.new()
+	beam.name = "Beam"
+	beam.mesh = cone
+	beam.material_override = material
+	beam.position.y = cone.height / 2.0
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(beam)
 
 
 ## Glowing leaves that fall from the canopy and fade before they land.
@@ -152,31 +230,38 @@ func _leaves() -> void:
 	drift.name = "FallingLeaves"
 	drift.position.y = height * 0.8
 	drift.amount = 40
-	drift.lifetime = 5.0
+	drift.lifetime = 7.0
+	# Already falling when you first see it.
+	drift.preprocess = 7.0
 	drift.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	drift.emission_sphere_radius = height * 0.35
 	drift.direction = Vector3.DOWN
 	drift.spread = 30.0
-	drift.gravity = Vector3(0.0, -0.4, 0.0)
+	drift.gravity = Vector3(0.0, -0.18, 0.0)
 	drift.initial_velocity_min = 0.1
 	drift.initial_velocity_max = 0.4
-	drift.angular_velocity_min = -90.0
-	drift.angular_velocity_max = 90.0
-	drift.scale_amount_min = 0.03
-	drift.scale_amount_max = 0.06
+	drift.particle_flag_rotate_y = true
+	drift.angle_min = -180.0
+	drift.angle_max = 180.0
+	var shade := tint.darkened(0.35)
 	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
-	ramp.colors = PackedColorArray([Color(tint.r, tint.g, tint.b, 0.0), Color(tint.r, tint.g, tint.b, 0.9), Color(tint.r, tint.g, tint.b, 0.0)])
+	ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.7, 1.0])
+	ramp.colors = PackedColorArray([Color(shade, 0.0), Color(shade, 0.9), Color(shade, 0.7), Color(shade, 0.0)])
 	drift.color_ramp = ramp
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.albedo_texture = MegablockKit._soft_blot()
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
-	quad.material = material
-	drift.mesh = quad
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# The same leaf as on the tree, lying nearly flat.
+	var long := height * 0.02
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0.0, 0.0, -long / 2.0), Vector3(long * 0.36, long * 0.2, 0.0), Vector3(0.0, long * 0.15, long / 2.0), Vector3(-long * 0.36, long * 0.2, 0.0)])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var leaf := ArrayMesh.new()
+	leaf.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	leaf.surface_set_material(0, material)
+	drift.mesh = leaf
 	add_child(drift)

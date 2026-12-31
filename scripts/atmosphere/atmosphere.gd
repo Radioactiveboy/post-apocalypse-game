@@ -215,9 +215,10 @@ func _budget_lights() -> void:
 	var all_layers := 0xFFFFFFFF
 	var no_characters := all_layers & ~(CharacterModel.RENDER_LAYER | CharacterModel.PLAYER_LAYER)
 	# Where something tall shades the whole level (group "atmo_sun_blocker",
-	# e.g. the megablock's tower), people stand in its shadow anyway, so
-	# drawing them into the sun's shadow maps is wasted work.
-	sun.shadow_caster_mask = no_characters if not get_tree().get_nodes_in_group("atmo_sun_blocker").is_empty() else all_layers
+	# e.g. the megablock's tower), people and props stand in its shadow anyway,
+	# so drawing them into the sun's shadow maps is wasted work: DrawDistance
+	# marks what's big enough to matter.
+	sun.shadow_caster_mask = DrawDistance.SUN_LAYER if not get_tree().get_nodes_in_group("atmo_sun_blocker").is_empty() else all_layers
 	for node in level.find_children("*", "Light3D", true, false):
 		var light := node as Light3D
 		if light is DirectionalLight3D:
@@ -233,7 +234,9 @@ func _budget_lights() -> void:
 			light.distance_fade_enabled = true
 			light.distance_fade_begin = clampf(reach * 4.0, 30.0, 60.0)
 			light.distance_fade_length = 10.0
-			light.distance_fade_shadow = light.distance_fade_begin * 0.5
+		if light.distance_fade_enabled:
+			# On the web everything a shadowed lamp reaches is drawn once more for it.
+			light.distance_fade_shadow = light.distance_fade_begin * (0.5 if _quality == "high" else 0.3)
 
 
 ## Fades from the current mood to another preset (by name) over `seconds`.

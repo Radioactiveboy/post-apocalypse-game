@@ -69,13 +69,14 @@ const SHOP_SIGNS: Array = [
 ## Units that can be opened, by side and slot, with what's left inside.
 const OPEN_SHOPS := {
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
+	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
 }
 ## How the locked units look from the concourse (see Shop.front_style);
 ## any not listed are plain shuttered fronts.
 const FRONT_STYLES := {
 	Vector2i(0, 0): "boarded",
 	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded",
-	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded",
+	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded", Vector2i(2, 7): "burnt",
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
 const FOUNTAIN_RADIUS := 6.0
@@ -119,6 +120,7 @@ func _ready() -> void:
 	_build_kings_stair()
 	Apartments.build_doors(self)
 	Laundrette.build_front(self)
+	NewsPublic.build(self)
 	_build_atrium_clutter()
 	_add_atmosphere_hooks()
 	_add_townsfolk()
@@ -331,14 +333,6 @@ func _build_shops(root: Node3D, side: int) -> void:
 			water.position = Vector3(NigoriMizu.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(water)
 			continue
-		if LiftWorksFront.takes_slot(side, slot):
-			# A double unit too: a front, with the works behind a loading door.
-			if slot == LiftWorksFront.SLOTS[0]:
-				var lift_works := LiftWorksFront.new()
-				lift_works.name = "LiftWorksFront"
-				lift_works.position = Vector3(LiftWorksFront.center_x(), 0.0, SHOP_FRONT)
-				root.add_child(lift_works)
-			continue
 		if RationDepot.takes_slot(side, slot):
 			var depot := RationDepot.new()
 			depot.name = "RationDepot"
@@ -493,10 +487,10 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 	# (Not through the Morami crest.)
 	if not MoramiPharmacy.keeps_clear(side, -16.0) and not Residents.covers(side, -16.0):
 		MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT), 180.0, true, 1.4)
-	if not RuneTech.covers(side, 20.0) and not LiftWorksFront.covers(side, 20.0):
+	if not RuneTech.covers(side, 20.0):
 		MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT), 180.0, false, 1.2)
 	_hook("atmo_hum", side_frame(side) * Vector3(-16.0, 7.5, SHOP_FRONT - 0.5))
-	if not RuneTech.covers(side, 20.0) and not LiftWorksFront.covers(side, 20.0):
+	if not RuneTech.covers(side, 20.0):
 		_hook("atmo_steam_vent", side_frame(side) * Vector3(20.0, 7.5, SHOP_FRONT - 0.4), {"direction": side_frame(side).basis * Vector3.BACK * -1.0, "strength": 0.5})
 	_posters(root, side)
 	_wall_grime(root, side)
@@ -563,9 +557,6 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 			continue
 		if EmploymentCentre.covers(side, spot.x):
 			continue
-		# Nor on the lift works' step.
-		if LiftWorksFront.covers(side, spot.x):
-			continue
 		MegablockKit.rubbish_pile(root, spot, size, side * 100 + i)
 		_clear(side, spot, 1.5)
 	for px: float in [-16.0, 0.0, 16.0]:
@@ -597,8 +588,6 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
 		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0) or Residents.covers(side, px, 1.0) or (tall and MenYa.covers(side, px)):
-			continue
-		if LiftWorksFront.covers(side, px, 1.0):
 			continue
 		# Nor does anything go across Unclaimed Effects' sign.
 		if tall and UnclaimedOffice.covers(side, px, 1.0):
@@ -642,8 +631,6 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		if UnclaimedOffice.takes_slot(side, slot):
 			continue
 		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or Residents.takes_slot(side, slot) or MenYa.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or TengokuParlour.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
-			continue
-		if LiftWorksFront.takes_slot(side, slot):
 			continue
 		if SumiBa.takes_slot(side, slot):
 			continue
@@ -697,8 +684,6 @@ func _posters(root: Node3D, side: int) -> void:
 		if DagMart.covers(side, px, 0.5):
 			continue
 		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or TengokuParlour.covers(side, px, 0.5) or Residents.covers(side, px, 0.5) or MenYa.covers(side, px, 0.5):
-			continue
-		if LiftWorksFront.covers(side, px, 0.5):
 			continue
 		if UnclaimedOffice.covers(side, px, 0.5):
 			continue
@@ -864,7 +849,7 @@ func _holo_advert(root: Node3D, xform: Transform3D, headline: String, strapline:
 		node.add_child(label)
 
 
-## The north hall: lifts up into the hab floors, all dead, and a chained
+## The north hall: the lift shafts, all welded shut, and a chained
 ## stair door.
 func _build_lift_lobby() -> void:
 	var root := _hall_shell(2, "LiftLobby")
@@ -872,18 +857,12 @@ func _build_lift_lobby() -> void:
 	# Stair door with a chain across it.
 	batch.box(MegablockKit.rusted_metal(), Vector3(0.1, 2.3, 1.3), Transform3D(Basis.IDENTITY, Vector3(-7.65, 1.15, 38.0)))
 	batch.rod(MegablockKit.flat(Color(0.3, 0.28, 0.25), 0.5, 0.8), 0.03, Vector3(-7.55, 1.4, 37.4), Vector3(-7.55, 1.0, 38.6))
-	batch.build(root, "Lifts")
-	# The three lifts' doors, and what works them (LiftCallPanel).
-	for i in 3:
-		add_child(LiftFront.make(i + 1, 0))
-	# A caged lamp that's still on, over Lift 2, so they can be found.
-	GrimeKit.cage_lamp(root, Vector3(0.0, 4.5, OUTER - 1.6))
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.76, 0.46)
-	lamp.light_energy = 2.4
-	lamp.omni_range = 9.0
-	lamp.position = Vector3(0.0, 3.9, OUTER - 2.6)
-	root.add_child(lamp)
+	batch.build(root, "StairDoor")
+	# The three shafts, plated over.
+	var lifts := SealedLifts.new()
+	lifts.name = "SealedLifts"
+	lifts.position = Vector3(0.0, 0.0, OUTER)
+	root.add_child(lifts)
 	var tube := OmniLight3D.new()
 	tube.light_color = Color(0.7, 0.85, 0.9)
 	tube.light_energy = 1.2
@@ -922,40 +901,17 @@ func _hall_shell(side: int, node_name: String) -> Node3D:
 
 # --- Atrium floor ----------------------------------------------------------
 
-## The founders' memorial: a dry fountain basin round the plinth where
-## their statue stood. A projector there now throws up a holographic tree.
+## The founders' memorial (Memorial) and the holographic tree thrown up from it.
 func _build_memorial() -> void:
-	var root := Node3D.new()
+	var root := Memorial.new()
 	root.name = "Memorial"
+	root.radius = FOUNTAIN_RADIUS
 	_props.add_child(root)
-	var batch := MeshBatch.new()
-	var stone := MegablockKit.concrete()
-	var dark := MegablockKit.metal_panel(Color(0.32, 0.3, 0.26))
-	const SEGMENTS := 16
-	for i in SEGMENTS:
-		var a := TAU * (i + 0.5) / SEGMENTS
-		var length := TAU * FOUNTAIN_RADIUS / SEGMENTS + 0.12
-		var xform := Transform3D(Basis(Vector3.UP, -a + PI / 2.0), Vector3(cos(a), 0.0, sin(a)) * FOUNTAIN_RADIUS + Vector3(0.0, 0.4, 0.0))
-		batch.box(stone, Vector3(length, 0.8, 0.6), xform)
-		batch.box(dark, Vector3(length, 0.08, 0.7), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.44, 0.0)), false)
-	batch.cylinder(MegablockKit.flat(Color(0.08, 0.075, 0.07), 0.7), FOUNTAIN_RADIUS - 0.3, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.02, 0.0)), true)
-	# Where the founders' statue stood, a projector now throws up a tree.
-	batch.cylinder(stone, 1.6, 0.9, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.0)), true, true)
-	batch.cylinder(dark, 1.75, 0.12, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.96, 0.0)), true)
-	batch.cylinder(MegablockKit.glow(Color(0.35, 1.0, 0.65), 3.0), 0.9, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.03, 0.0)), true)
-	for k in 6:
-		var a := TAU * k / 6.0
-		batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(0.25, 0.18, 0.25), Transform3D(Basis(Vector3.UP, -a), Vector3(cos(a) * 1.3, 1.1, sin(a) * 1.3)), false)
-		batch.box(MegablockKit.glow(Color(0.35, 1.0, 0.65), 2.0), Vector3(0.08, 0.05, 0.08), Transform3D(Basis.IDENTITY, Vector3(cos(a) * 1.3, 1.21, sin(a) * 1.3)), false)
-	batch.build(root, "Fountain")
 	var tree := HoloTree.new()
 	tree.name = "HoloTree"
 	tree.position.y = 1.05
 	tree.height = 9.0
 	root.add_child(tree)
-	MegablockKit.rubbish_pile(root, Vector3(-2.5, 0.0, 3.0), 1.4, 401)
-	MegablockKit.rubbish_pile(root, Vector3(3.0, 0.0, -3.2), 1.1, 402)
-	MegablockKit.litter(root, Vector3.ZERO, FOUNTAIN_RADIUS - 0.5, 80, 403)
 	_keep_clear.append(Rect2(-FOUNTAIN_RADIUS - 1.0, -FOUNTAIN_RADIUS - 1.0, FOUNTAIN_RADIUS * 2.0 + 2.0, FOUNTAIN_RADIUS * 2.0 + 2.0))
 
 
@@ -1173,6 +1129,9 @@ func _build_kings_stair() -> void:
 	var fronts := FloorTwoFronts.new()
 	fronts.name = "FloorTwoFronts"
 	add_child(fronts)
+	var signs := FloorTwoSigns.new()
+	signs.name = "FloorTwoSigns"
+	add_child(signs)
 
 
 # --- Hooks ------------------------------------------------------------------

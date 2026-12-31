@@ -19,6 +19,8 @@ const KEY_ACTIONS := {
 	"use_medkit": [KEY_3],
 	"flashlight": [KEY_F],
 	"reload": [KEY_R],
+	# In and out of the survivor's own eyes (FirstPerson).
+	"first_person": [KEY_V],
 	# On the death screen only.
 	"load_last_save": [KEY_L],
 	"character_menu": [KEY_U],

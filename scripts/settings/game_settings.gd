@@ -22,6 +22,8 @@ var volumes: Dictionary[String, float] = {}
 var fullscreen := false
 ## Multiplies the player's base mouse-look speed.
 var mouse_sensitivity := 1.0
+## Seen from the player's own eyes rather than over the shoulder (FirstPerson).
+var first_person := false
 ## 0 turns the full-screen grime pass (group "screen_effects") off, 1 is full.
 var screen_effects := 1.0
 ## Graphics preset, "low", "medium" or "high" (see Atmosphere.apply_quality).
@@ -71,6 +73,11 @@ func set_mouse_sensitivity(value: float) -> void:
 	_changed()
 
 
+func set_first_person(value: bool) -> void:
+	first_person = value
+	_changed()
+
+
 func set_screen_effects(value: float) -> void:
 	screen_effects = clampf(value, 0.0, 1.0)
 	_apply_screen_effects()
@@ -93,6 +100,7 @@ func save() -> void:
 	config.set_value("display", "screen_effects", screen_effects)
 	config.set_value("display", "graphics_quality", graphics_quality)
 	config.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
+	config.set_value("display", "first_person", first_person)
 	var error := config.save(PATH)
 	if error != OK:
 		push_warning("Couldn't save settings: %s" % error_string(error))
@@ -105,6 +113,7 @@ func _load() -> void:
 	for bus: String in BUSES:
 		volumes[bus] = clampf(float(config.get_value("audio", bus.to_lower(), volumes[bus])), 0.0, 1.0)
 	fullscreen = bool(config.get_value("display", "fullscreen", fullscreen))
+	first_person = bool(config.get_value("display", "first_person", first_person))
 	screen_effects = clampf(float(config.get_value("display", "screen_effects", screen_effects)), 0.0, 1.0)
 	var quality := String(config.get_value("display", "graphics_quality", graphics_quality))
 	if quality in QUALITY_LEVELS:

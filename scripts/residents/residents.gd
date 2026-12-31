@@ -147,7 +147,8 @@ func _build_front(batch: MeshBatch) -> void:
 		if x < DOOR.x - 0.02 or x > DOOR.y + 0.02:
 			batch.box(_paint, Vector3(0.03, 0.95, 0.02), Transform3D(Basis.IDENTITY, Vector3(x, 0.475, -0.036)), false)
 		x += 0.2
-	batch.bevel_box(_timber, Vector3(half + WINDOW.y - 0.6, 0.07, 0.14), Transform3D(Basis.IDENTITY, Vector3((DOOR.y + half) / 2.0, 0.97, -0.05)), 0.012, false)
+	# The sill, from the door to the end of the front.
+	batch.bevel_box(_timber, Vector3(half - DOOR.y, 0.07, 0.14), Transform3D(Basis.IDENTITY, Vector3((DOOR.y + half) / 2.0, 0.97, -0.05)), 0.012, false)
 	# Timber round the openings.
 	for edge: float in [DOOR.x, DOOR.y]:
 		batch.box(_timber, Vector3(0.14, DOOR_HEIGHT, FRONT_WALL + 0.12), Transform3D(Basis.IDENTITY, Vector3(edge, DOOR_HEIGHT / 2.0, z)), false)
@@ -560,6 +561,7 @@ func _build_props() -> void:
 	GrimeKit.model(self, "folding_wooden_stool", Vector3(1.0, 0.0, 7.6), 10.0)
 	GrimeKit.model(self, "SchoolChair_01", Vector3(-0.9, 0.0, 5.75), 200.0)
 	GrimeKit.model(self, "wall_clock", Vector3(-0.08, 2.75, DEPTH - 0.05), 180.0, 1.0, false)
+	NewsTv.put(self, Transform3D(Basis(Vector3.UP, PI + 0.75) * Basis(Vector3.RIGHT, 0.14), Vector3(3.3, 2.75, 3.75)), CEILING, Vector2(0.78, 0.54), "", 0.42)
 	FurnitureKit.ceiling_fan(self, Vector3(-1.4, CEILING - 0.02, 2.6), 0.25)
 	for stain: Array in [
 		["leak", Vector3(-3.66, 2.5, 5.2), Vector2(1.4, 1.8), 90.0], ["dirt", Vector3(-3.655, 0.6, 2.2), Vector2(3.2, 1.2), 90.0],

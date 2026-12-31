@@ -10,21 +10,16 @@ extends RefCounted
 ##  - trading: the ground floor's shops pay a fifth more for what you sell
 ##    (Traders.sell_price());
 ##  - curfew: nothing at all;
-##  - the Kings' toll: something to say to the men on the gate;
-##  - the lift works: for whoever builds the lift's quest. Set
-##    LIFT_WANTED when the player needs it and Hanada will offer it; it's
-##    been granted once "permit_lift_works" is set.
+##  - the Kings' toll: something to say to the men on the gate.
 
 const BOOK := "permit_book"
 const REGISTERED := "residents_registered"
-const LIFT_WANTED := "lift_permit_wanted"
 ## Flag -> what's written on the page, in the order they're listed.
 const DEFS := {
 	REGISTERED: {"kanji": "住民登録", "name": "Residency", "note": "On the register of Happy Heights."},
 	"permit_trade": {"kanji": "商い許可", "name": "Trader's permit", "note": "To sell odds and ends on the ground floor. The shops there pay me a bit better for it."},
 	"permit_curfew": {"kanji": "夜間通行", "name": "Curfew pass", "note": "To be out after ten. Not recognised by the wardens, the Kings, or the curfew."},
 	"permit_toll": {"kanji": "通行税免除", "name": "Toll exemption", "note": "Says the Kings can't charge me for their stair. I'd like to be there when they read it."},
-	"permit_lift_works": {"kanji": "昇降機工事", "name": "Lift plant permit", "note": "To enter the lift machine rooms and carry out works. Comes with a key on a bit of string."},
 }
 const TRADE_FLAG := "permit_trade"
 ## Whose shops honour a trader's permit, and how much more they pay.
