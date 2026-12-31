@@ -613,7 +613,7 @@ func _side_step() -> bool:
 		return false
 	ahead = ahead.normalized()
 	var side := ahead.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
-	var map := get_world_3d().navigation_map
+	var map := agent.get_navigation_map()
 	for turn: float in [1.0, -1.0]:
 		var target := global_position + (side * turn - ahead * 0.4) * DETOUR_STEP
 		var point := NavigationServer3D.map_get_closest_point(map, target)

@@ -120,7 +120,10 @@ after that call (or a couple of minutes on, if nobody makes it) the crew turn
 up from the service corridor: two workers in orange coveralls and
 respirators, one pushing a flatbed cart. They bag the body, load it and wheel
 it off, along with anything you left on him; stand over it and they wait and
-tell you to move along (`scripts/npc/recycler_crew.gd`). His health shows
+tell you to move along (`scripts/npc/recycler_crew.gd`). They take everybody
+who's lying about in one round, stacked on the cart, then rest for four
+minutes; during curfew they let the bodies build up first, so it's one big
+sweep rather than a visit each. `tools/combat/check_recyclers.gd` checks it. His health shows
 on a plate over his head while you fight (`scripts/ui/nameplates.gd`). He
 counts as one of the Local Thugs, not the Kronos Kings.
 
@@ -1434,8 +1437,8 @@ toggles the screen grime). Sounds are synthesised by
 Every minute or two the block's PA chimes and plays one of the corp's old
 recorded announcements (`scripts/audio/pa_system.gd`), with the music and
 background dipping under it so the words carry. When the Recycler Crew turn
-up for a body it warns everyone not to interfere, or risk a Justicar
-incursion, and now and then a picked lock sets it off about tampering
+up it warns everyone not to interfere, or risk a Justicar
+incursion (once every ten minutes at most), and now and then a picked lock sets it off about tampering
 (`PaSystem.announce_event`). The curfew has its own warning,
 klaxon and morning all clear (see Day and night shifts). It waits while you're in
 a conversation. The lines in `assets/audio/pa/` are spoken by an offline
