@@ -724,6 +724,13 @@ func _check_toll() -> void:
 	_check(stuck == "", "with room to walk it %s" % stuck)
 	await _fresh()
 	_check(not _quarter.lift_gate.is_open(), "(and shut again for a new run)")
+	# The tin's the toll men's to miss, and nobody else's.
+	_put(Vector3(-0.6, 0.1, 18.6))
+	await _physics(20)
+	(_quarter.find_child("LiftTollTinStash", true, false) as KingsStash).take("imperial_kin", 5, _player.inventory)
+	await _seconds(0.5)
+	_check(_crew.theft.owed(KingsCrew.LIFTS) == 5 and _crew.theft._ledger().size() == 1 and not _anyone_engaged(), "rob the toll tin unseen and it's the toll men who'll miss it")
+	await _fresh()
 
 
 func _check_shop() -> void:

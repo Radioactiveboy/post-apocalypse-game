@@ -271,6 +271,8 @@ func _check_talk() -> void:
 ## A minute and three quarters of it, watched from the redoubt.
 func _check_war() -> void:
 	_stand(_floor.kings.to_global(Vector3(11.4, 0.1, 29.0)))
+	# (An earlier part may have held it off.)
+	_crew._phase_left = minf(_crew._phase_left, 5.0)
 	# Half the steps, or it takes longer than it lasts.
 	Engine.physics_ticks_per_second = 30
 	var started := {WarCrew.Phase.LULL: 0, WarCrew.Phase.FIREFIGHT: 0, WarCrew.Phase.PUSH: 0}
