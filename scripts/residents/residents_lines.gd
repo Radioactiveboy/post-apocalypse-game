@@ -27,8 +27,6 @@ const CONVERSATIONS := {
 				{"text": "Here's what you wanted.", "if": "residents_job_bring", "next": "paid", "do": "residents_bring"},
 				{"text": "I'd like to go on the register.", "unless": "residents_registered", "next": "register"},
 				{"text": "I need a permit.", "if": "residents_registered", "next": "permits"},
-				{"text": "I need to get into the lift machine rooms.", "if": ["lift_permit_wanted", "residents_registered"], "unless": "permit_lift_works", "next": "lift"},
-				{"text": "I need to get into the lift machine rooms.", "if": "lift_permit_wanted", "unless": ["residents_registered", "permit_lift_works"], "next": "lift_stranger"},
 				{"text": "Is there any work going?", "unless": "residents_job", "next": "work"},
 				{"text": "I can't finish that job.", "if": "residents_job", "unless": "residents_job_ready", "next": "drop"},
 				{"text": "I've a complaint.", "next": "complain"},
@@ -107,22 +105,6 @@ const CONVERSATIONS := {
 		"permit_toll": {
 			"text": "Exemption from the stair toll, on the grounds that there shouldn't be one. You're the ninth. Do tell me what they say. I'm keeping a list, and I can't spell most of it.",
 			"next": "permits",
-		},
-		"lift_stranger": {
-			"text": "Machine rooms? I can't let just anybody in there. I can let a resident in. It's a very short form, dear, and it's free.",
-			"choices_from": "menu",
-		},
-		"lift": {
-			"text": "The machine rooms. Nobody's asked me that in, oh. It was my husband's department. Lifts. He had the key on a string round his neck, and I've had it since. It's ten Kin for the works permit. The key you can just have.",
-			"choices": [
-				{"text": "I'll take the permit.", "next": "lift_granted", "cost": {"imperial_kin": 10}, "do": "residents_permit_lift_works"},
-				{"text": "Let me think about it.", "next": "menu"},
-			],
-		},
-		"lift_granted": {
-			"text": "There. Permission to enter, inspect and carry out works. If you get one going, even one, even just the doors, would you come and tell me? He'd want it written down.",
-			"set": "heard_hanada_lifts",
-			"choices_from": "menu",
 		},
 
 		# The odd jobs.

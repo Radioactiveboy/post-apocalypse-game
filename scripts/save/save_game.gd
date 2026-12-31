@@ -21,7 +21,7 @@ const GAME_SCENE := "res://scenes/main.tscn"
 const DIR := "user://saves"
 const MAGIC := "HIVESAVE"
 ## Raise this when old saves need converting, and convert them in _upgrade().
-const VERSION := 1
+const VERSION := 2
 const GROUP := "saved"
 const AUTO_SLOT := "auto"
 ## Where the last run's autosave goes when a new run makes its first.
@@ -215,7 +215,6 @@ static func _capture_statics() -> Dictionary:
 		"boozer_toilets": BoozerToilets.state.duplicate(true),
 		"floor_two": FloorTwo.state.duplicate(true),
 		"sewers": Sewers.state.duplicate(true),
-		"lift_works": LiftWorks.state.duplicate(true),
 		"tailored": Tailoring.save_state(),
 		"luck": Luck.state.duplicate(true),
 		"hall_ledger": HallLedger.state.duplicate(true),
@@ -236,7 +235,6 @@ static func _apply_statics(state: Dictionary) -> void:
 	BoozerToilets.state = (state.get("boozer_toilets", {}) as Dictionary).duplicate(true)
 	FloorTwo.state = (state.get("floor_two", {}) as Dictionary).duplicate(true)
 	Sewers.state = (state.get("sewers", {}) as Dictionary).duplicate(true)
-	LiftWorks.state = (state.get("lift_works", {}) as Dictionary).duplicate(true)
 	Tailoring.load_state(state.get("tailored", []))  # Before anything that holds clothes.
 	Luck.state = (state.get("luck", {}) as Dictionary).duplicate(true)
 	HallLedger.state = (state.get("hall_ledger", {}) as Dictionary).duplicate(true)
@@ -306,8 +304,36 @@ static func _read(slot: String, whole: bool) -> Dictionary:
 
 
 ## Brings a save from an older VERSION up to date.
-static func _upgrade(data: Dictionary, _from: int) -> Dictionary:
+static func _upgrade(data: Dictionary, from: int) -> Dictionary:
+	if from < 2:
+		_without_lifts(data)
 	return data
+
+
+## The lift works and Lift 2 were taken out of the game, to be done again.
+## Runs saved while they were in lose their flags, the works' permit and the
+## quest's page in the journal, so nothing's half done if they come back. (The
+## quest itself, and the wheel for the gearbox, go by themselves: QuestLog,
+## Inventory and Stash all leave out what they don't know.) A run saved inside
+## the works picks up outside it.
+static func _without_lifts(data: Dictionary) -> void:
+	if data.get("area", "") == "lift_works":
+		data["area"] = "megablock"
+	var flags: Dictionary = (data.get("statics", {}) as Dictionary).get("flags", {})
+	for flag: Variant in flags.keys():
+		if String(flag).begins_with("lift_") or String(flag) in ["permit_lift_works", "heard_hanada_lifts"]:
+			flags.erase(flag)
+	var journal: Dictionary = (data["player"] as Dictionary).get("journal", {})
+	var kept: Array = []
+	for entry: Dictionary in journal.get("entries", []):
+		if entry.get("id", "") == "quest_going_up":
+			continue
+		if entry.get("id", "") == "permit_book":
+			var lines := String(entry.get("text", "")).split("\n")
+			entry["text"] = "\n".join(Array(lines).filter(func(line: String) -> bool: return not line.begins_with("Lift plant permit")))
+		kept.append(entry)
+	if not journal.is_empty():
+		journal["entries"] = kept
 
 
 ## Written beside the old file and swapped in, so a crash part way leaves the
