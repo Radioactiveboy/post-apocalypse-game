@@ -7,7 +7,7 @@ extends RefCounted
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
 ## RuneLines, the Dag-Mart's in DagMartLines, Dagbore's outlet's in OutletLines, the Residents'
 ## Association's in ResidentsLines, Floor 2's in FloorTwoLines, Kasuga the tailor's in TailorLines, the Hall of Names' in NamesLines, Isamu Kure's in MaskLines, Sumire Onda's in SumiLines).
-## Ration Depot 7's are in DepotLines. An NPC's `dialogue_id` picks one.
+## Ration Depot 7's are in DepotLines, the Kings' Sweatbox's in SweatboxLines. An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1593,6 +1593,8 @@ static func get_conversation(id: String) -> Dictionary:
 	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, SumiLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
+	if SweatboxLines.CONVERSATIONS.has(id):
+		return SweatboxLines.CONVERSATIONS[id]
 	# (On its own, so the next set of lines added above doesn't collide with it.)
 	return DepotLines.CONVERSATIONS.get(id, {})
 
