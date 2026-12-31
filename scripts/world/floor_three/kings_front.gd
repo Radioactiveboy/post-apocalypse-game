@@ -24,10 +24,7 @@ const FLAT_BREACH := Vector2(14.4, 17.4)
 const AID_DOOR := Vector2(-10.6, -8.6)
 
 ## The way down: a hole in the stair head's floor.
-const WELL := Rect2(-2.6, 27.4, 4.0, 4.0)
-const STEPS := 12
-const RISE := 1.0 / 6.0
-const TREAD := 0.3
+const WELL := ThreeWell.HOLE
 const BLANKETS: Array[Color] = [Color(0.4, 0.13, 0.1), Color(0.28, 0.3, 0.24), Color(0.3, 0.27, 0.22)]
 ## [area, x, z, colour, energy, kind].
 const LAMPS: Array = [
@@ -45,6 +42,8 @@ const LAMPS: Array = [
 const DAMAGE: Array = [
 	["StairHead", 9, 1, 3], ["Redoubt", 16, 2, 4], ["Flat3_04", 15, 3, 3], ["SickBay", 3, 0, 6], ["BackHall", 7, 2, 4], ["Flat3_07", 2, 6, 1], ["Stores", 1, 0, 1], ["Flat3_09", 2, 0, 0],
 ]
+
+var well: ThreeWell
 
 
 func _init() -> void:
@@ -97,34 +96,34 @@ func _ready() -> void:
 	for entry: Array in LAMPS:
 		lamp(index_of(entry[0]), Vector3(entry[1], HEIGHT - 0.1, entry[2]), entry[3], entry[4], 7.5, entry[5])
 	for k in DAMAGE.size():
-		WarDamage.ravage(self, index_of(DAMAGE[k][0]), DAMAGE[k][1], DAMAGE[k][2], DAMAGE[k][3], 3300 + k)
+		WarDamage.ravage(self, index_of(DAMAGE[k][0]), DAMAGE[k][1], DAMAGE[k][2], DAMAGE[k][3], 3300 + k, _floor_of(index_of(DAMAGE[k][0])))
 	for i in areas.size():
-		var r := rect(i).grow(-0.35)
+		var r := _floor_of(i).grow(-0.35)
 		FloorGrime.strew(self, i, r, int(r.get_area() * 0.6), 3400 + i)
 		FloorGrime.cables(self, i, r, 3, 3420 + i)
 	finish()
+
+
+## What of a room there's floor in for things to lie on: not over the stair.
+func _floor_of(i: int) -> Rect2:
+	var r := rect(i)
+	return Rect2(r.position, Vector2(r.size.x, WELL.position.y - r.position.y)) if areas[i][0] == "StairHead" else r
 
 
 ## x -4.6 .. 3.4, z 21.4 .. 31.4; the flight down at the back.
 func _stair_head() -> void:
 	var i := index_of("StairHead")
 	var room := room_root(i)
-	var middle := WELL.get_center().x
-	var batch := batch_at(i, Vector3(middle, 0.0, WELL.get_center().y))
-	var concrete := MegablockKit.concrete()
-	for k in STEPS:
-		var top := -RISE * (k + 1)
-		var z := WELL.position.y + TREAD * (k + 0.5)
-		batch.box_at(MegablockKit.concrete_floor(), Vector3(WELL.size.x, 0.4, TREAD), Vector3(middle, top - 0.2, z), false)
-		batch.box_at(FurnitureKit.black_iron(), Vector3(WELL.size.x, 0.03, 0.04), Vector3(middle, top - 0.012, z - TREAD * 0.44), false)
-	batch.box_at(concrete, Vector3(WELL.size.x, 0.3, 0.6), Vector3(middle, -STEPS * RISE - 0.15, WELL.end.y - 0.2), false)
-	for x: float in [WELL.position.x - 0.1, WELL.end.x + 0.1]:
-		batch.box_at(concrete, Vector3(0.2, 3.0, WELL.size.y), Vector3(x, -0.5, WELL.get_center().y))
-		batch.rod(MegablockKit.rusted_metal(), 0.03, Vector3(x, 1.08, WELL.position.y), Vector3(x, 1.08, WELL.end.y))
-	batch.box_at(MegablockKit.flat(Color(0.02, 0.02, 0.022)), Vector3(WELL.size.x, 2.2, 0.05), Vector3(middle, -1.3, WELL.end.y - 0.17), false)
+	# The same stair as Floor 2 has behind its gate.
+	well = ThreeWell.new()
+	well.name = "Well"
+	well.manned = true
+	well.position.y = SecondFloor.FLOOR_Y - ThirdFloor.FLOOR_Y
+	room.add_child(well)
+	well.foot.visible = true
 	# The way down's a door, not a drop (FloorThree.exit): nobody walks off it.
-	batch.add_solid(Vector3(WELL.size.x, 3.0, WELL.size.y - 0.35), Transform3D(Basis.IDENTITY, Vector3(middle, 1.0, WELL.get_center().y + 0.17)))
-	glow_light(i, Vector3(middle, -1.0, 29.4), KingsQuarter.RED, 1.4, 5.0)
+	well.block(ThreeWell.TOP_Y, WELL.position.y + 0.1)
+	glow_light(i, Vector3(0.6, -0.6, 28.0), KingsQuarter.RED, 1.2, 4.5)
 	# Sandbags facing the gate, a gap between to walk through.
 	for x: Array in [[-4.3, -1.9], [0.7, 3.1]]:
 		BrutalistKit.sandbags(batch_at(i, Vector3(x[0], 0.0, 23.4)), Vector3(x[0], 0.0, 23.4), Vector3(x[1], 0.0, 23.4), 5)

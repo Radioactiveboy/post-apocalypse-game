@@ -4,12 +4,13 @@ extends LoadingScreen
 ## behind a film of the ride, shot live in a small world of its own (a
 ## RideStage). CARRIER is the causeway out to the depot (CarrierRide); CAGE
 ## is the drop down Deep Shaft 7 (CageRide), with the depth counting; CLIMB
-## is on foot, up through the Kings' defences to Floor 3 (StairClimb).
+## is on foot, up through the Kings' defences to Floor 3 (StairClimb), and
+## the one that isn't on a set: it's filmed in the game's own view, up there.
 ##
 ## AreaLoader takes one in place of its own card (enter()'s and leave()'s
 ## `ride`). It lasts `seconds`; E hurries it along once there's something to
 ## arrive in. The game's own view isn't drawn while the film's running, so
-## there's only ever one world to render.
+## there's only ever one to render.
 
 enum Kind { CARRIER, CAGE, CLIMB }
 
@@ -65,7 +66,7 @@ static func climb() -> RideScreen:
 	var ride := RideScreen.new()
 	ride.kind = Kind.CLIMB
 	ride.seconds = 15.0
-	ride.stops = ["FLOOR 2", "THE PLATE", "THE TURN", "FLOOR 3"]
+	ride.stops = ["FLOOR 2", "THE GATE", "THE TURN", "FLOOR 3"]
 	ride.lines = ["Say \"Brick sent me\" BEFORE you go round the corner."]
 	return ride
 
@@ -73,6 +74,39 @@ static func climb() -> RideScreen:
 func _ready() -> void:
 	super._ready()
 	_game_view = get_viewport()
+	if kind == Kind.CLIMB:
+		stage = StairClimb.new()
+		add_child(stage)
+		# Nothing between that and the game's view.
+		for k in 4:
+			(_root.get_child(k) as CanvasItem).visible = false
+	else:
+		_build_set()
+	_over = Control.new()
+	_over.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.draw.connect(_draw_over)
+	_root.add_child(_over)
+	# Over the plain card, under its words.
+	_root.move_child(_over, 4)
+	if _view:
+		_root.move_child(_view, 4)
+	_hum = AudioStreamPlayer.new()
+	var stream := (load("res://assets/audio/%s.ogg" % HUMS[kind]) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	stream.loop = true
+	_hum.stream = stream
+	_hum.bus = &"SFX"
+	_hum.volume_db = -60.0
+	add_child(_hum)
+	var hint := UiStyle.title("[E] Hurry along", 12, UiStyle.TEXT_DIM)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 60)
+	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_root.add_child(hint)
+	_cog.visible = false
+
+
+## A world of its own to film in.
+func _build_set() -> void:
 	_view = SubViewportContainer.new()
 	_view.stretch = true
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -91,33 +125,11 @@ func _ready() -> void:
 		var road := CarrierRide.new()
 		road.from_home = stops[0] == "HAPPY HEIGHTS"
 		stage = road
-	elif kind == Kind.CLIMB:
-		stage = StairClimb.new()
 	else:
 		var shaft := CageRide.new()
 		shaft.down = depth.y > depth.x
 		stage = shaft
 	film.add_child(stage)
-	_over = Control.new()
-	_over.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_over.draw.connect(_draw_over)
-	_root.add_child(_over)
-	# Over the plain card, under its words.
-	_root.move_child(_view, 4)
-	_root.move_child(_over, 5)
-	_hum = AudioStreamPlayer.new()
-	var stream := (load("res://assets/audio/%s.ogg" % HUMS[kind]) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
-	stream.loop = true
-	_hum.stream = stream
-	_hum.bus = &"SFX"
-	_hum.volume_db = -60.0
-	add_child(_hum)
-	var hint := UiStyle.title("[E] Hurry along", 12, UiStyle.TEXT_DIM)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 60)
-	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_root.add_child(hint)
-	_cog.visible = false
 
 
 func _exit_tree() -> void:
@@ -129,7 +141,7 @@ func show_card(title: String, subtitle: String, line := "") -> void:
 	create_tween().tween_property(_hum, "volume_db", -7.0, 0.8)
 	# A ride has its own things to say.
 	await super.show_card(title, subtitle, line if line != "" else String(lines.pick_random()))
-	_game_view.disable_3d = true
+	_game_view.disable_3d = kind != Kind.CLIMB
 
 
 func progress(to: float, over: float) -> void:
@@ -142,6 +154,7 @@ func progress(to: float, over: float) -> void:
 
 func hide_card() -> void:
 	_game_view.disable_3d = false
+	stage.finish()
 	create_tween().tween_property(_hum, "volume_db", -60.0, FADE * 1.5)
 	await super.hide_card()
 	_hum.stop()

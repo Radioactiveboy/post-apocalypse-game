@@ -607,7 +607,8 @@ func _add_people() -> void:
 		"lines": ["Press there. Harder. That's you holding you in.", "Next. No, he can wait. He's stopped bleeding.", "Whoever's shouting, shout quieter."],
 	}, Vector3(-8.7, 0.0, 27.2), Vector3(-11.4, 0.0, 26.7))
 	for k in 2:
-		var spot := Vector3(-11.4, 0.62, 24.2 + k * 2.5)
+		# He goes over backwards from where his feet are, so they're at the foot of it.
+		var spot := Vector3(-10.55, 0.62, 24.2 + k * 2.5)
 		var hurt := _person(kings, {
 			"id": "three_hurt_%d" % k, "name": "King", "role": "Wounded King", "faction": KINGS,
 			"look": KingsLook.gym(k + 3, {"height": 1.04, "build": 1.14, "skin": Color(0.88, 0.9, 0.96)}, false), "face": {"seed": 7061 + k * 9, "age": 0.35},

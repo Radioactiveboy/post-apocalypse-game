@@ -8,10 +8,16 @@ extends RefCounted
 ## Nearer than this (m) the text's smaller and keeps lower, or in the first
 ## person view it'd fill the screen and be gone off the top of it.
 const CLOSE := 3.0
+## Further from the player than this (m) nobody's fight says how it's going,
+## or a room full of one's all numbers.
+const SEEN_FROM := 8.0
 
 
-## Damage or status text that rises and fades. `height` is above `parent`'s origin.
-static func popup(parent: Node3D, text: String, color: Color, size := 1.0, height := 1.8) -> void:
+## Damage or status text that rises and fades, if the player's near enough to
+## read it (or `anywhere`). `height` is above `parent`'s origin.
+static func popup(parent: Node3D, text: String, color: Color, size := 1.0, height := 1.8, anywhere := false) -> void:
+	if not anywhere and not in_range(parent):
+		return
 	var label := _label(text, color, 0.004 * size)
 	label.position = Vector3(0.0, height + randf_range(-0.1, 0.1), 0.0)
 	parent.add_child(label)
@@ -26,6 +32,11 @@ static func popup(parent: Node3D, text: String, color: Color, size := 1.0, heigh
 	tween.tween_property(label, "position:y", label.position.y + 0.6 * near, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.3)
 	tween.chain().tween_callback(label.queue_free)
+
+
+static func in_range(who: Node3D) -> bool:
+	var player := who.get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
+	return player == null or player.global_position.distance_to(who.global_position) < SEEN_FROM
 
 
 ## A line shouted in a fight. Replaces the last one said by the same speaker.

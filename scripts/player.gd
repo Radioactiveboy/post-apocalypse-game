@@ -907,7 +907,7 @@ func _on_punch_landed(target: Node3D, _damage: float) -> void:
 	if target_stats is SurvivalStats and target_stats.dead and not target.has_meta("xp_given"):
 		target.set_meta("xp_given", true)
 		var gained := EnemyLevel.experience(int(target.get("level")))
-		CombatText.popup(target, "+%d XP" % gained, Color(0.55, 0.9, 1.0), 0.8, 1.3)
+		CombatText.popup(target, "+%d XP" % gained, Color(0.55, 0.9, 1.0), 0.8, 1.3, true)
 		progression.add_xp(gained)
 
 

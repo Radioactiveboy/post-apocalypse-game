@@ -469,6 +469,9 @@ func _fire_at(who: Node3D, wild: float) -> void:
 		var share := HARM
 		if struck.is_in_group(Npc.PLAYER_GROUP):
 			share = HARM_AIMED if who == struck else HARM_STRAY
+			# On the way up the stair (StairClimb), or talking.
+			if struck.get("input_locked"):
+				continue
 		WarFx.is_shooting = true
 		Wounds.strike(struck, float(hurt[struck]) * share, self, way, "shot" if pellets > 1 else "bullet", at[struck])
 		WarFx.is_shooting = false

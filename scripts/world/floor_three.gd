@@ -59,8 +59,8 @@ func _ready() -> void:
 	exit.name = "Exit"
 	exit.label = "Down to Floor 2"
 	exit.target = FloorTwo.AREA
-	exit.position = kings.position + Vector3(KingsFront.WELL.get_center().x, 0.0, KingsFront.WELL.position.y)
-	exit.size = Vector3(KingsFront.WELL.size.x, 2.2, 1.2)
+	exit.position = kings.position + Vector3((ThreeWell.HIGH_X.x + ThreeWell.HIGH_X.y) / 2.0, 0.0, KingsFront.WELL.position.y)
+	exit.size = Vector3(ThreeWell.HIGH_X.y - ThreeWell.HIGH_X.x, 2.2, 1.2)
 	add_child(exit)
 	for node in get_tree().get_nodes_in_group(SaveGame.GROUP):
 		if is_ancestor_of(node):
@@ -90,7 +90,7 @@ func loading_line() -> String:
 ## At the top of the stair, behind the Kings' last sandbags, facing the gate
 ## and whatever's going on through it.
 func arrival() -> Transform3D:
-	return global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.6, ThirdFloor.FLOOR_Y + 0.1, 26.0))
+	return global_transform * Transform3D(Basis.IDENTITY, Vector3(0.2, ThirdFloor.FLOOR_Y + 0.1, 24.7))
 
 
 ## Writes what's changed up here to `state` (SaveGame, and on leaving).

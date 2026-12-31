@@ -120,7 +120,7 @@ func arrival() -> Transform3D:
 	if from_sabos:
 		return global_transform * Sabos.outside()
 	if from_stair3:
-		return global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.5, SecondFloor.FLOOR_Y + 0.1, FloorThreeStair.BARRICADE_Z - 1.6))
+		return global_transform * Transform3D(Basis.IDENTITY, Vector3(-1.4, SecondFloor.FLOOR_Y + 0.1, FloorThreeStair.BARRICADE_Z - 1.6))
 	var top := global_transform * KingsStair.frame()
 	var local := Vector3(_door_mid(), KingsStair.TOP_Y + 0.1, KingsStair.FACADE_Z - 2.0)
 	return Transform3D(Basis.looking_at(top.basis * Vector3(-1.0, 0.0, -0.45).normalized()), top * local)
