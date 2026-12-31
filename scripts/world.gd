@@ -44,6 +44,16 @@ func _ready() -> void:
 		var restorer := SaveRestorer.new(_save, $Player)
 		restorer.name = "SaveRestorer"
 		add_child(restorer)
+	elif OpeningFilm.wanted:
+		_add_opening_film()
+	OpeningFilm.wanted = false
+
+
+## Straight from New Game: how you came to be stood here (OpeningFilm).
+func _add_opening_film() -> void:
+	var film := OpeningFilm.new()
+	film.bind($Player)
+	add_child(film)
 
 
 ## Saves by itself now and then (AutoSave).

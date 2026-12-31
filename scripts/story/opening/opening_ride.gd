@@ -1,0 +1,109 @@
+class_name OpeningRide
+extends CarrierRide
+## Dagbore's crew carrier taking the survivor home, for OpeningFilm: the road
+## CarrierRide films any other time, from the depot to Happy Heights. Four
+## shots: up off the depot's stacks and into the smog (which is the way out
+## to orbit), alongside, in his seat, and home coming up ahead.
+
+## Where the survivor sits (CarrierCabin): the empty place by the window.
+const SEAT_AT := Vector3(-1.27, CarrierCabin.FLOOR, 1.0)
+
+var handset: OpeningHandset
+
+var _you: CharacterModel
+var _pose: OpeningPose
+var _facing: Transform3D
+
+
+func _init() -> void:
+	super()
+	from_home = false
+
+
+func _build() -> void:
+	super()
+	_you = OpeningFoundry.survivor(_cabin, Vector3(SEAT_AT.x, SEAT_AT.y, CarrierCabin.BACK - 0.2 - 2.5 * CarrierCabin.BAY + 0.25), -90.0)
+	_pose = OpeningPose.new()
+	_pose.character = _you
+	_pose.seat = CarrierCabin.SEAT + 0.02
+	_you.get_skeleton().add_child(_pose)
+	handset = OpeningHandset.new()
+	_cabin.add_child(handset)
+	_pose.take(handset)
+	# Whoever's beside him keeps his arms to himself.
+	for pose: RidePose in _cabin.find_children("*", "RidePose", true, false):
+		if pose.character and Vector2(pose.character.position.x, pose.character.position.z).distance_to(Vector2(_you.position.x, _you.position.z)) < 0.7:
+			pose.right_grip = Vector3(-0.17, 0.66, 0.4)
+			pose.left_grip = Vector3(0.17, 0.66, 0.4)
+	# Street light, going by.
+	_facing = _you.transform
+
+
+func _film(along: float, delta: float) -> void:
+	var shot := int(along)
+	var part := along - shot
+	if _cut_to(shot):
+		_outside.visible = shot != 2
+		_cabin.visible = shot == 2
+		environment.fog_density = 0.0019
+	for i in _trains.size():
+		_trains[i].position.z = wrapf(time * (46.0 if i % 2 == 0 else -38.0) + i * 330.0, -900.0, 400.0)
+	var bump := _rattle(1.0)
+	var z: float = [40.0, lerpf(-60.0, -172.0, part), lerpf(-150.0, -250.0, part), lerpf(-296.0, -396.0, 1.0 - pow(1.0 - part, 1.7))][shot]
+	_carrier.position = Vector3(0.0, 0.05 + bump.y * 0.8, z)
+	_carrier.rotation.z = bump.x * 0.12
+	_wash.position = Vector3(ROAD_HALF - 1.4, 5.6, roundf((z - 1.0) / LAMP_GAP) * LAMP_GAP)
+	match shot:
+		0:
+			_rise(part)
+		1:
+			camera.fov = 58.0
+			var ahead := lerpf(-15.0, 12.0, smoothstep(0.0, 1.0, part))
+			camera.position = Vector3(lerpf(-12.0, -9.0, part), lerpf(1.4, 5.2, part), z + ahead) + _rattle(0.6)
+			camera.look_at(Vector3(0.4, lerpf(3.8, 8.0, part), z + ahead * 0.1 - 7.0 * part))
+			_traffic.patrol.position = Vector3(17.0, lerpf(12.0, 17.0, part), z + lerpf(34.0, -46.0, part))
+			_traffic.patrol.rotation = Vector3(-0.05, 0.0, sin(time * 0.8) * 0.06)
+		2:
+			_sit(part)
+			_cabin.sway(delta, bump)
+			# He's right under the tubes.
+			_cabin._tubes.light_energy *= 0.5
+		3:
+			camera.fov = 56.0
+			camera.position = Vector3(lerpf(9.0, 6.4, part), lerpf(3.0, 13.0, smoothstep(0.0, 1.0, part)), lerpf(-262.0, -300.0, part))
+			camera.look_at(Vector3(0.0, lerpf(22.0, 46.0, part), GATE_Z))
+			for i in _doors.size():
+				_doors[i].position.x = (-1.0 if i == 0 else 1.0) * lerpf(3.4, 9.6, smoothstep(0.2, 0.85, part))
+	_wheels_dust.emitting = shot in [1, 3] and delta > 0.0
+
+
+## Off the depot's front, past its stacks, and up till the hive's a floor of lights.
+func _rise(part: float) -> void:
+	var up := pow(part, 2.1)
+	camera.fov = lerpf(58.0, 64.0, part)
+	camera.position = Vector3(lerpf(16.0, 0.0, part), 26.0 + 1250.0 * up, lerpf(18.0, -120.0, smoothstep(0.0, 1.0, part)))
+	var down := smoothstep(0.12, 0.85, part)
+	camera.look_at(camera.position + Vector3(lerpf(-0.18, 0.0, down), lerpf(0.16, -1.0, down), lerpf(1.0, 0.24, down)).normalized(), Vector3(0.0, 1.0, 0.01).lerp(Vector3(0.0, 0.3, 1.0), down).normalized())
+	# Thin enough to see down through, till it isn't.
+	environment.fog_density = lerpf(0.0019, 0.00075, smoothstep(0.1, 0.5, part))
+
+
+func _sit(part: float) -> void:
+	var into := _cabin.global_transform * _facing
+	var rock := _rattle(1.0)
+	camera.fov = 40.0
+	camera.global_position = into * Vector3(lerpf(0.62, 0.50, part), 1.30, lerpf(-1.36, -1.22, part)) + rock * 0.5
+	camera.look_at(into * Vector3(-0.05, 1.10, -0.1) + rock * 0.8)
+	# At the handset, and then at nothing.
+	var away := smoothstep(0.45, 0.75, part)
+	_pose.lean = 0.10 - 0.12 * away
+	_pose.bow = lerpf(0.3, 0.02, away)
+	_pose.left_at = into * Vector3(-0.19, 0.67, -0.36)
+	_pose.left_way = into.basis * Vector3(0.9, 0.05, -0.4)
+	_pose.left_fingers = into.basis * Vector3(0.35, -0.2, -0.9)
+	_pose.right_at = into * Vector3(0.07, lerpf(0.98, 0.80, away), -0.36)
+	_pose.right_way = into.basis * Vector3(0.0, 0.80, -0.6)
+	_pose.right_fingers = into.basis * Vector3(-1.0, 0.0, 0.0)
+	_you.update_locomotion(0.0, true, 6.5)
+	_you.look_at_point(handset.global_position if away < 0.4 else into * Vector3(-2.6, 1.7, -3.0))
+	handset.visible = true

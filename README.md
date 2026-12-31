@@ -375,12 +375,28 @@ moves to Completed, and `QuestComplete` (`scripts/ui/quest_complete.gd`)
 stamps a brass seal on screen with the name, outcome and rewards, once any
 conversation or menu is closed. Every quest should end on such a stage.
 
-The first quest is **Get home** (`scripts/story/get_home_quest.gd`): back
-from a shift at the Dagbore foundry, the survivor heads for the family hab on
-Floor 15. It comes up a few seconds into the game and points at the hab
+The first quest is **Get home** (`scripts/story/get_home_quest.gd`): called
+home from days on the line at the Dagbore foundry, the survivor heads for the
+family hab on Floor 15. It comes up a few seconds after the opening film and points at the hab
 lifts in the north lobby. They're welded shut (`SealedLifts`), and reading the
 order on them sends you to the east stair; reaching the first floor moves it
 on to "Keep climbing to Floor 15", where it waits for the floors above.
+
+### The opening film
+
+New Game plays a film first (`OpeningFilm`, `scripts/story/opening/`): the end
+of a shift at Foundry 9, a call from Mum, Ichiro Prime from orbit, the crew
+carrier back to Happy Heights, the title, and in through the transit gate to
+where the game starts, with the carrier's driver telling you to get a move on.
+E or Esc skips it. Continuing or loading a save doesn't play it.
+
+It's filmed live from the game's own places: the foundry floor is
+`FoundryFloor`, the road home is `CarrierRide`'s, and the last scene is the
+gate hall itself. `opening_script.gd` is the running order: every shot, fade,
+caption and line, in seconds. The planet's maps, the score and the voices are
+made by `tools/opening/` (`planet.py`, `score.py`, `voices.py`), and
+`tools/opening/film.gd` takes stills of any moment or writes it all out as a
+video.
 
 ## The Dagbore Employment Centre
 

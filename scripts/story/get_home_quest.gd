@@ -25,7 +25,14 @@ func bind(player: Node3D, quests: QuestLog, tracker: QuestTracker) -> void:
 	_tracker = tracker
 	quests.updated.connect(_on_updated)
 	quests.restored.connect(_on_updated.bind(QUEST, false))
-	get_tree().create_timer(START_DELAY).timeout.connect(quests.start.bind(QUEST))
+	_begin.call_deferred()
+
+
+## Once the opening film's over, if there is one, and the player's had a look round.
+func _begin() -> void:
+	await OpeningFilm.wait(get_tree())
+	await get_tree().create_timer(START_DELAY).timeout
+	_quests.start(QUEST)
 
 
 func _physics_process(_delta: float) -> void:
