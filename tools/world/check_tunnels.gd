@@ -48,6 +48,12 @@ func _initialize() -> void:
 			if key.x == side:
 				var cx := -Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * (key.y + 0.5)
 				level._back.build_alley(root_node, side, cx)
+				if Residents.has_corner(side, cx):
+					# That side of it is the Residents' Association's to build.
+					var wall := MeshBatch.new()
+					var deep := SHOP_WALL - Megablock.SHOP_FRONT
+					wall.box_at(MegablockKit.old_concrete(), Vector3(0.3, Megablock.CEILING, deep), Vector3(cx - BackOfHouse.ALLEY_HALF - 0.15, Megablock.CEILING / 2.0, Megablock.SHOP_FRONT + deep / 2.0))
+					wall.build(root_node, "ResidentsWall")
 				if key == Megablock.THUG_ALLEY:
 					level._back.mark_turf(root_node, side, cx)
 		level._build_back_of_house(root_node, side)

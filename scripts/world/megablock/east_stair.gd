@@ -306,7 +306,7 @@ func _build_passage() -> void:
 	var fz := FACADE_Z - 0.03
 	for x: float in [B_X.x - 0.1, B_X.y + 0.1]:
 		batch.box(_dark, Vector3(0.2, 2.9, 0.5), Transform3D(Basis.IDENTITY, Vector3(x, GALLERY_Y + 1.45, fz + 0.2)), false)
-	batch.box(MegablockKit.hazard_stripes(), Vector3(width + 0.4, 0.2, 0.5), Transform3D(Basis.IDENTITY, Vector3(cx, GALLERY_Y + 2.9, fz + 0.2)), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(width + 0.42, 0.2, 0.52), Transform3D(Basis.IDENTITY, Vector3(cx, GALLERY_Y + 2.9, fz + 0.2)), false)
 	# Pipes along the passage wall.
 	batch.rod(MegablockKit.rusted_metal(), 0.08, Vector3(B_X.x + 0.15, GALLERY_Y + 2.6, FACADE_Z + 0.4), Vector3(B_X.x + 0.15, GALLERY_Y + 2.6, back - 0.4))
 	batch.rod(_steel, 0.05, Vector3(B_X.x + 0.15, GALLERY_Y + 2.3, FACADE_Z + 0.4), Vector3(B_X.x + 0.15, GALLERY_Y + 2.3, back - 0.4))

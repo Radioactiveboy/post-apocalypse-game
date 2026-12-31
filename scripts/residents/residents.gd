@@ -11,6 +11,11 @@ extends Node3D
 ## It keeps the hive's hours: at curfew the shutter comes down (ShopHours)
 ## and Hanada goes home. So does Osbert Tull, who's next in the queue.
 ##
+## It has the corner: its front carries on to the alley and turns down it
+## (ResidentsCorner), with a back door from the alley into the office and a
+## stair up to the members' meeting hall (ResidentsHall), where they meet of an
+## evening (ResidentsMeeting).
+##
 ## The Association runs everything in the block that the Kings can't be
 ## bothered to, which is most of it, and nothing they can.
 ##
@@ -32,6 +37,11 @@ const FRONT_WALL := Shop.FRONT_WALL
 const BACK_WALL := Shop.BACK_WALL
 const SIDE_WALL := Shop.SIDE_WALL
 const INSIDE_HEIGHT := Shop.INSIDE_HEIGHT
+## Where its corner reaches, at the alley, and the floor of the hall upstairs.
+const EDGE := Megablock.SLOT_WIDTH - BackOfHouse.ALLEY_HALF
+const UPSTAIRS := 3.85
+## How far up its alley is open to the concourse.
+const ALLEY_OPEN := 8.9
 const DOOR := Vector2(-2.55, -0.85)
 const DOOR_HEIGHT := 2.45
 const WINDOW := Vector2(0.05, 3.45)
@@ -41,7 +51,9 @@ const COUNTER_Z := 4.45
 const COUNTER_DEEP := 0.62
 const COUNTER_HEIGHT := 1.0
 ## The bays along the counter, in the order the plates number them, -X end last.
-const BAYS: Array[Vector2] = [Vector2(-0.85, 1.55), Vector2(-3.6, -0.85), Vector2(1.55, 3.9)]
+const BAYS: Array[Vector2] = [Vector2(-0.85, 1.55), Vector2(-2.7, -0.85), Vector2(1.55, 3.9)]
+## The staff's way round the end of it.
+const STAFF_WAY := Vector2(-3.7, -2.75)
 const HEAD_Y := 2.3
 ## The ceiling panel that's hanging down, counted from the door.
 const HANGING := Vector2i(0, 3)
@@ -49,7 +61,7 @@ const HANGING := Vector2i(0, 3)
 const KEYS_LEFT: Array[Vector2i] = [Vector2i(1, 0), Vector2i(4, 1), Vector2i(9, 0), Vector2i(12, 2), Vector2i(6, 3), Vector2i(2, 4), Vector2i(10, 4), Vector2i(11, 4), Vector2i(7, 5)]
 const CEILING := 3.45
 ## The tatami platform.
-const MATS := Rect2(1.62, 1.35, 2.28, 2.45)
+const MATS := Rect2(1.62, 1.55, 2.28, 2.25)
 const MATS_HIGH := 0.34
 const BOARD := Vector3(-3.66, 1.62, 2.45)
 const TICKETS := Vector3(-0.42, 0.0, 0.72)
@@ -64,11 +76,15 @@ var keeper: Npc
 var regular: Npc
 var shutter: RollerShutter
 var errands: ResidentsErrands
+var corner: ResidentsCorner
+var hall: ResidentsHall
+var meeting: ResidentsMeeting
 
 var _day_lights: Array[Light3D] = []
 var _night_light: OmniLight3D
 var _steam: SteamVent
 var _serving: Label3D
+var _remarked := false
 var _concrete: Material
 var _timber: Material
 var _pale: Material
@@ -87,7 +103,18 @@ static func center_x() -> float:
 
 ## True if `px` along a side is on its front, or within `margin` of it.
 static func covers(side: int, px: float, margin := 0.6) -> bool:
-	return side == SIDE and absf(px - center_x()) < WIDTH / 2.0 + margin
+	return side == SIDE and px > center_x() - WIDTH / 2.0 - margin and px < center_x() + EDGE + margin
+
+
+## True if the alley centred on `cx` along a side is the one it's on the corner of.
+static func has_corner(side: int, cx: float) -> bool:
+	return side == SIDE and absf(cx - (-Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * (SLOT + 1.5))) < 0.1
+
+
+## True if `px` along a side is over the mouth of its alley, where there's no
+## wall to put anything on.
+static func over_alley(side: int, px: float) -> bool:
+	return side == SIDE and px > center_x() + EDGE - 0.5 and px < center_x() + EDGE + BackOfHouse.ALLEY_HALF * 2.0 + 0.5
 
 
 static func find(tree: SceneTree) -> Residents:
@@ -113,6 +140,12 @@ func _ready() -> void:
 		var batch := MeshBatch.new()
 		(part[1] as Callable).call(batch)
 		batch.build(self, part[0], part[0] != "Papers")
+	corner = ResidentsCorner.new()
+	corner.name = "Corner"
+	add_child(corner)
+	hall = ResidentsHall.new()
+	hall.name = "Hall"
+	add_child(hall)
 	_build_street()
 	_build_props()
 	_build_lights()
@@ -122,6 +155,10 @@ func _ready() -> void:
 	errands = ResidentsErrands.new()
 	errands.name = "Errands"
 	add_child(errands)
+	meeting = ResidentsMeeting.new()
+	meeting.name = "Meeting"
+	meeting.office = self
+	add_child(meeting)
 
 
 # --- The front --------------------------------------------------------------------
@@ -212,7 +249,7 @@ func _build_signboard(batch: MeshBatch) -> void:
 
 
 func _build_eave(batch: MeshBatch) -> void:
-	ResidentsKit.eave(batch, -3.75, 3.75, Vector2(3.95, 0.0), Vector2(3.36, -1.2))
+	ResidentsKit.eave(batch, -3.75, EDGE + 0.4, Vector2(3.95, 0.0), Vector2(3.36, -1.2))
 	for x: float in [-3.55, -0.4, 3.55]:
 		batch.rod(_timber, 0.05, Vector3(x, 2.85, 0.0), Vector3(x, 3.4, -0.85), true)
 	# Bench under the window.
@@ -266,7 +303,7 @@ func _build_street() -> void:
 	NpcNavigation.block(self, Vector3(3.1, 0.0, -0.45), 0.45)
 	NpcNavigation.block(self, Vector3(1.75, 0.0, -0.42), 0.8)
 	for stain: Array in [
-		["leak", Vector3(-2.9, 6.8, -0.012), Vector2(1.6, 2.8)], ["rust_streak", Vector3(2.4, 6.9, -0.012), Vector2(1.2, 2.6)], ["rust_streak", Vector3(0.1, 5.95, -0.012), Vector2(1.3, 1.4)],
+		["leak", Vector3(-3.7, 5.2, -0.06), Vector2(0.7, 2.4)], ["rust_streak", Vector3(0.1, 5.95, -0.09), Vector2(1.3, 0.9)],
 		["dirt", Vector3(1.6, 0.45, -0.05), Vector2(3.6, 0.95)], ["leak", Vector3(0.0, 2.95, -0.045), Vector2(1.5, 1.0)],
 		["graffiti_2", Vector3(2.5, 0.52, -0.055), Vector2(1.4, 0.75)], ["rust_streak", Vector3(-2.3, 3.0, -0.045), Vector2(1.2, 1.2)],
 	]:
@@ -286,8 +323,16 @@ func _build_shell(batch: MeshBatch) -> void:
 	var mid_z := (DEPTH + FRONT_WALL) / 2.0
 	batch.box(_concrete, Vector3(SIDE_WALL, frontage_height, DEPTH - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(-half + SIDE_WALL / 2.0, frontage_height / 2.0, mid_z)))
 	batch.box(_concrete, Vector3(WIDTH, frontage_height, BACK_WALL), Transform3D(Basis.IDENTITY, Vector3(0.0, frontage_height / 2.0, DEPTH + BACK_WALL / 2.0)))
-	batch.box(_concrete, Vector3(WIDTH, 0.3, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, INSIDE_HEIGHT + 0.15, DEPTH / 2.0)), false)
-	batch.box(_concrete, Vector3(0.08, INSIDE_HEIGHT, DEPTH - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(half - 0.04, INSIDE_HEIGHT / 2.0, mid_z)))
+	batch.box(_concrete, Vector3(WIDTH, 0.25, DEPTH - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(0.0, UPSTAIRS - 0.125, mid_z)))
+	# The wall between it and the stair, with the way through at either end.
+	var arch := ResidentsCorner.ARCH
+	var office_way := ResidentsCorner.OFFICE_WAY
+	var runs: Array[Vector2] = [Vector2(FRONT_WALL, arch.x), Vector2(arch.y, office_way.x), Vector2(office_way.y, DEPTH)]
+	for run in runs:
+		batch.box(_concrete, Vector3(0.08, UPSTAIRS - 0.25, run.y - run.x), Transform3D(Basis.IDENTITY, Vector3(half - 0.04, (UPSTAIRS - 0.25) / 2.0, (run.x + run.y) / 2.0)))
+	for gap: Vector2 in [arch, office_way]:
+		var over := UPSTAIRS - 0.25 - ResidentsCorner.WAY_HIGH
+		batch.box(_concrete, Vector3(0.08, over, gap.y - gap.x), Transform3D(Basis.IDENTITY, Vector3(half - 0.04, ResidentsCorner.WAY_HIGH + over / 2.0, (gap.x + gap.y) / 2.0)))
 	# Green and cream lino in squares, worn through to the screed along the
 	# way from the door to the counter.
 	var lino: Array[Material] = [ResidentsKit.aged(Color(0.1, 0.15, 0.12), 0.5), ResidentsKit.aged(Color(0.31, 0.27, 0.18), 0.5)]
@@ -304,7 +349,8 @@ func _build_shell(batch: MeshBatch) -> void:
 	var cream := ResidentsKit.aged(Color(0.33, 0.29, 0.19), 0.9)
 	var rail := BoozerKit.wood(Color(0.42, 0.28, 0.2))
 	for face: Array in [
-		[Vector3(left, 0.0, mid_z), PI / 2.0, DEPTH - FRONT_WALL], [Vector3(half - 0.08, 0.0, mid_z), -PI / 2.0, DEPTH - FRONT_WALL],
+		[Vector3(left, 0.0, mid_z), PI / 2.0, DEPTH - FRONT_WALL],
+		[Vector3(half - 0.08, 0.0, (arch.y + office_way.x) / 2.0), -PI / 2.0, office_way.x - arch.y], [Vector3(half - 0.08, 0.0, (office_way.y + DEPTH) / 2.0), -PI / 2.0, DEPTH - office_way.y],
 		[Vector3(0.0, 0.0, DEPTH), PI, WIDTH],
 	]:
 		var turn := Basis(Vector3.UP, face[1])
@@ -313,6 +359,8 @@ func _build_shell(batch: MeshBatch) -> void:
 		batch.box(cream, Vector3(face[2], CEILING - 1.25, 0.02), Transform3D(turn, foot + turn * Vector3(0.0, (CEILING + 1.25) / 2.0, 0.01)), false)
 		batch.box(rail, Vector3(face[2], 0.08, 0.05), Transform3D(turn, foot + turn * Vector3(0.0, 1.27, 0.025)), false)
 		batch.box(rail, Vector3(face[2], 0.14, 0.04), Transform3D(turn, foot + turn * Vector3(0.0, 0.07, 0.02)), false)
+	for gap: Vector2 in [arch, office_way]:
+		batch.box(cream, Vector3(0.02, CEILING - ResidentsCorner.WAY_HIGH, gap.y - gap.x), Transform3D(Basis.IDENTITY, Vector3(half - 0.09, (CEILING + ResidentsCorner.WAY_HIGH) / 2.0, (gap.x + gap.y) / 2.0)), false)
 	# The back of the front wall.
 	for over: Array in [[DOOR, DOOR_HEIGHT], [WINDOW, WINDOW_Y.y]]:
 		var gap: Vector2 = over[0]
@@ -349,11 +397,19 @@ func _build_ceiling(batch: MeshBatch) -> void:
 
 ## Three windows: one open, one buried, one shut for years.
 func _build_counter(batch: MeshBatch) -> void:
-	var left := -WIDTH / 2.0 + SIDE_WALL
+	var left := STAFF_WAY.y
 	var right := WIDTH / 2.0 - 0.08
 	var mid := (left + right) / 2.0
 	var wide := right - left
 	var z := COUNTER_Z + COUNTER_DEEP / 2.0
+	# The way round the end, for staff: a post, the head carried over, a
+	# curtain and a flap that's been up since the hinge went.
+	var way := (STAFF_WAY.x + STAFF_WAY.y) / 2.0
+	var gap := STAFF_WAY.y - STAFF_WAY.x
+	batch.bevel_box(_timber, Vector3(gap, 0.62, 0.1), Transform3D(Basis.IDENTITY, Vector3(way, HEAD_Y + 0.31, z)), 0.015, false)
+	batch.box(_timber, Vector3(gap, CEILING - HEAD_Y - 0.62, 0.05), Transform3D(Basis.IDENTITY, Vector3(way, (CEILING + HEAD_Y + 0.62) / 2.0, z)), false)
+	batch.box(_timber, Vector3(0.1, HEAD_Y, 0.14), Transform3D(Basis.IDENTITY, Vector3(STAFF_WAY.x + 0.05, HEAD_Y / 2.0, z)), false)
+	batch.bevel_box(_pale, Vector3(0.05, 0.6, COUNTER_DEEP - 0.04), Transform3D(Basis(Vector3.BACK, 0.06), Vector3(left + 0.05, COUNTER_HEIGHT + 0.32, z)), 0.012, false)
 	batch.box(_timber, Vector3(wide, COUNTER_HEIGHT - 0.05, COUNTER_DEEP - 0.12), Transform3D(Basis.IDENTITY, Vector3(mid, (COUNTER_HEIGHT - 0.05) / 2.0, z)))
 	batch.bevel_box(_pale, Vector3(wide, 0.06, COUNTER_DEEP), Transform3D(Basis.IDENTITY, Vector3(mid, COUNTER_HEIGHT - 0.02, z)), 0.015)
 	var x := left + 0.09
@@ -379,11 +435,11 @@ func _build_counter(batch: MeshBatch) -> void:
 		batch.box(FurnitureKit.steel(), Vector3(shut.y - shut.x - 0.12, 0.02, 0.07), Transform3D(Basis.IDENTITY, Vector3((shut.x + shut.y) / 2.0, y, z)), false)
 	# Window 2: what's come in, in the order it came in.
 	for i in 9:
-		var px := -3.42 + i * 0.29
-		ResidentsKit.pile(batch, Vector3(px, COUNTER_HEIGHT + 0.01, z + _rng.randf_range(-0.08, 0.08)), [0.95, 1.12, 0.5, 0.3, 0.42, 0.85, 1.05, 0.7, 0.35][i], _rng)
+		var px := -2.48 + i * 0.185
+		ResidentsKit.pile(batch, Vector3(px, COUNTER_HEIGHT + 0.01, z + _rng.randf_range(-0.08, 0.08)), [0.75, 1.12, 0.5, 0.3, 0.42, 0.85, 1.05, 0.7, 0.35][i], _rng, Vector2(0.17, 0.3))
 	for i in 5:
-		ResidentsKit.pile(batch, Vector3(-3.5 + i * 0.36, 0.0, COUNTER_Z - 0.24), [0.8, 1.05, 0.6, 0.32, 0.2][i], _rng)
-	batch.add_solid(Vector3(1.8, 1.0, 0.4), Transform3D(Basis.IDENTITY, Vector3(-2.75, 0.5, COUNTER_Z - 0.2)))
+		ResidentsKit.pile(batch, Vector3(-2.52 + i * 0.33, 0.0, COUNTER_Z - 0.24), [0.8, 1.05, 0.6, 0.32, 0.2][i], _rng)
+	batch.add_solid(Vector3(1.55, 1.0, 0.4), Transform3D(Basis.IDENTITY, Vector3(-1.93, 0.5, COUNTER_Z - 0.2)))
 	# On window 1's sill: a rack of rubber stamps, the pad, the tray, her bell.
 	var top := COUNTER_HEIGHT + 0.01
 	batch.box(_timber, Vector3(0.5, 0.03, 0.12), Transform3D(Basis.IDENTITY, Vector3(1.15, top + 0.17, z)), false)
@@ -436,9 +492,10 @@ func _build_office(batch: MeshBatch) -> void:
 				batch.box(FurnitureKit.paint(ResidentsKit.FILES[_rng.randi() % 8]), Vector3(0.035, 0.05, 0.004), Transform3D(Basis.IDENTITY, hook + Vector3(0.012, -0.11, -0.02)), false)
 	# Files on the floor, where the pigeonholes ran out.
 	for i in 8:
-		ResidentsKit.pile(batch, Vector3(-3.4 + i * 0.33 + _rng.randf_range(-0.05, 0.05), 0.0, 6.9 + _rng.randf_range(-0.2, 0.25)), _rng.randf_range(0.4, 1.7), _rng)
-	for i in 4:
-		ResidentsKit.pile(batch, Vector3(3.55, 0.0, 5.4 + i * 0.42), [1.5, 0.9, 1.85, 1.2][i], _rng, Vector2(0.32, 0.26))
+		ResidentsKit.pile(batch, Vector3(-3.4 + i * 0.33 + _rng.randf_range(-0.05, 0.05), 0.0, 7.55 + _rng.randf_range(-0.2, 0.2)), _rng.randf_range(0.4, 1.7), _rng)
+	batch.add_solid(Vector3(2.7, 1.5, 0.75), Transform3D(Basis.IDENTITY, Vector3(-2.3, 0.75, 7.6)))
+	for i in 2:
+		ResidentsKit.pile(batch, Vector3(3.6, 0.0, 5.32 + i * 0.36), [1.85, 1.2][i], _rng, Vector2(0.32, 0.26))
 	# Her shrine, up in the corner, with a cup of something.
 	var shrine := Vector3(3.2, 2.62, back - 0.2)
 	batch.bevel_box(_pale, Vector3(0.95, 0.04, 0.36), Transform3D(Basis.IDENTITY, shrine), 0.01, false)
@@ -464,11 +521,11 @@ func _build_mats(batch: MeshBatch) -> void:
 	var slope := Vector2(0.75, MATS_HIGH)
 	batch.add_solid(Vector3(slope.length(), 0.04, 1.2), Transform3D(Basis(Vector3.BACK, slope.angle()), Vector3(MATS.position.x - slope.x / 2.0, slope.y / 2.0 - 0.02, c.y)))
 	var high := MATS_HIGH
-	ResidentsKit.tatami(batch, Vector3(MATS.position.x + 0.62, high, c.y - 0.6), Vector2(1.13, 1.2))
-	ResidentsKit.tatami(batch, Vector3(MATS.position.x + 0.62, high, c.y + 0.62), Vector2(1.13, 1.2), 0.9)
-	ResidentsKit.tatami(batch, Vector3(MATS.end.x - 0.55, high, c.y), Vector2(1.08, 2.42), 1.05)
+	ResidentsKit.tatami(batch, Vector3(MATS.position.x + 0.62, high, c.y - 0.555), Vector2(1.13, 1.1))
+	ResidentsKit.tatami(batch, Vector3(MATS.position.x + 0.62, high, c.y + 0.565), Vector2(1.13, 1.1), 0.9)
+	ResidentsKit.tatami(batch, Vector3(MATS.end.x - 0.55, high, c.y), Vector2(1.08, 2.22), 1.05)
 	# Shoji along the wall with a lamp behind.
-	BoozerKit.lattice(batch, Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(MATS.end.x - 0.02, high + 0.98, c.y - 0.35)), Vector2(1.7, 1.85), Color(0.95, 0.55, 0.22) * 0.5, _timber, 31)
+	BoozerKit.lattice(batch, Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(MATS.end.x - 0.02, high + 0.98, c.y - 0.28)), Vector2(1.6, 1.85), Color(0.95, 0.55, 0.22) * 0.5, _timber, 31)
 	# The alcove post and the scroll's backing.
 	batch.rod(BoozerKit.wood(Color(0.7, 0.45, 0.3)), 0.05, Vector3(MATS.end.x - 0.06, high, c.y + 0.56), Vector3(MATS.end.x - 0.06, CEILING, c.y + 0.56))
 	ResidentsKit.pin(batch, "scroll", 0, Vector3(MATS.end.x - 0.07, high + 1.42, c.y + 0.9), -90.0, 0.36)
@@ -519,14 +576,13 @@ func _build_papers(batch: MeshBatch) -> void:
 	ResidentsKit.pin(batch, "poster", 1, Vector3(left, 1.95, 3.95), 90.0, 0.56, 0.01)
 	ResidentsKit.pin(batch, "notice", 1, Vector3(left, 2.1, 1.05), 90.0, 0.34, 0.04)
 	ResidentsKit.pin(batch, "notice", 7, Vector3(left, 1.6, 0.98), 90.0, 0.32, -0.05)
-	ResidentsKit.pin(batch, "poster", 4, Vector3(right, 1.95, 0.88), -90.0, 0.6, -0.02)
 	ResidentsKit.pin(batch, "poster", 0, Vector3(2.55, 1.7, back - 0.02), 180.0, 0.55)
 	ResidentsKit.pin(batch, "poster", 3, Vector3(1.0, 2.85, back - 0.035), 180.0, 0.6, 0.015)
 	ResidentsKit.pin(batch, "notice", 2, Vector3(right, 2.45, 5.8), -90.0, 0.5, 0.03)
-	ResidentsKit.pin(batch, "poster", 2, Vector3(right, 2.4, 6.6), -90.0, 0.56, -0.03)
+	ResidentsKit.pin(batch, "poster", 2, Vector3(right, 2.62, 7.8), -90.0, 0.5, -0.03)
 	# Refused, returned, and stamped by the wrong people, along the counter head.
 	var z := COUNTER_Z + COUNTER_DEEP / 2.0 - 0.058
-	for spot: Array in [["poster", 2, -0.62, 0.3], ["notice", 2, -3.35, 0.27], ["notice", 4, -1.15, 0.27], ["notice", 0, 3.6, 0.27], ["notice", 3, 1.95, 0.27]]:
+	for spot: Array in [["poster", 2, -0.62, 0.3], ["notice", 2, -2.5, 0.27], ["notice", 4, -1.15, 0.27], ["notice", 0, 3.6, 0.27], ["notice", 3, 1.95, 0.27]]:
 		ResidentsKit.pin(batch, spot[0], spot[1], Vector3(spot[2], HEAD_Y + 0.31, z), 180.0, spot[3], _rng.randf_range(-0.06, 0.06))
 	# On window 3's shutter.
 	ResidentsKit.pin(batch, "notice", 5, Vector3(2.2, 1.85, z - 0.0), 180.0, 0.36, 0.05)
@@ -544,33 +600,33 @@ func _build_papers(batch: MeshBatch) -> void:
 func _build_props() -> void:
 	var z := COUNTER_Z + COUNTER_DEEP / 2.0
 	GrimeKit.model(self, "chinese_tea_table", Vector3(2.85, MATS_HIGH + 0.02, 2.5), 0.0, 0.67)
-	GrimeKit.model(self, "painted_wooden_bench", Vector3(0.75, 0.0, 0.78), 0.0)
+	GrimeKit.model(self, "painted_wooden_bench", Vector3(0.4, 0.0, 0.7), 0.0)
 	GrimeKit.model(self, "korean_fire_extinguisher_01", Vector3(-3.35, 0.0, 1.2), 60.0, 0.9)
 	GrimeKit.model(self, "hanging_picture_frame_01", Vector3(1.0, 2.85, DEPTH - 0.055), 180.0, 1.12, false)
 	GrimeKit.model(self, "desk_lamp_arm_01", Vector3(-0.72, COUNTER_HEIGHT + 0.44, z + 0.18), 130.0, 0.75, false)
 	GrimeKit.model(self, "potted_plant_04", Vector3(1.38, COUNTER_HEIGHT + 0.01, z - 0.18), 0.0, 0.7, false)
 	# Her side: the desk, the kettle that never goes off, the flask for later.
-	GrimeKit.model(self, "metal_office_desk", Vector3(2.35, 0.0, 6.9), 180.0)
-	GrimeKit.model(self, "Television_01", Vector3(2.9, 0.79, 7.0), 200.0, 0.85, false)
-	GrimeKit.model(self, "binder_notebook", Vector3(2.0, 0.79, 6.8), 170.0, 1.0, false)
-	GrimeKit.model(self, "painted_wooden_cabinet", Vector3(-0.35, 0.0, 6.6), 90.0)
-	GrimeKit.model(self, "vintage_electric_kettle", Vector3(-0.35, 1.18, 6.35), 120.0, 1.0, false)
-	GrimeKit.model(self, "modified_thermos", Vector3(-0.4, 1.18, 6.85), 30.0, 1.0, false)
+	GrimeKit.model(self, "metal_office_desk", Vector3(1.75, 0.0, 7.95), 180.0)
+	GrimeKit.model(self, "Television_01", Vector3(2.3, 0.79, 8.05), 200.0, 0.85, false)
+	GrimeKit.model(self, "binder_notebook", Vector3(1.4, 0.79, 7.85), 170.0, 1.0, false)
+	GrimeKit.model(self, "painted_wooden_cabinet", Vector3(-0.3, 0.0, 7.45), 90.0)
+	GrimeKit.model(self, "vintage_electric_kettle", Vector3(-0.3, 1.18, 7.2), 120.0, 1.0, false)
+	GrimeKit.model(self, "modified_thermos", Vector3(-0.35, 1.18, 7.7), 30.0, 1.0, false)
 	GrimeKit.model(self, "modified_thermos", Vector3(2.1, MATS_HIGH + 0.025, 1.7), 200.0, 1.0, false)
 	GrimeKit.model(self, "wooden_bookshelf_worn", Vector3(3.6, 0.0, 7.9), -90.0, 0.95)
-	GrimeKit.model(self, "folding_wooden_stool", Vector3(1.0, 0.0, 7.6), 10.0)
-	GrimeKit.model(self, "SchoolChair_01", Vector3(-0.9, 0.0, 5.75), 200.0)
+	GrimeKit.model(self, "folding_wooden_stool", Vector3(0.45, 0.0, 7.0), 10.0)
+	GrimeKit.model(self, "SchoolChair_01", Vector3(1.75, 0.0, 7.15), 160.0)
 	GrimeKit.model(self, "wall_clock", Vector3(-0.08, 2.75, DEPTH - 0.05), 180.0, 1.0, false)
 	NewsTv.put(self, Transform3D(Basis(Vector3.UP, PI + 0.75) * Basis(Vector3.RIGHT, 0.14), Vector3(3.3, 2.75, 3.75)), CEILING, Vector2(0.78, 0.54), "", 0.42)
 	FurnitureKit.ceiling_fan(self, Vector3(-1.4, CEILING - 0.02, 2.6), 0.25)
 	for stain: Array in [
 		["leak", Vector3(-3.66, 2.5, 5.2), Vector2(1.4, 1.8), 90.0], ["dirt", Vector3(-3.655, 0.6, 2.2), Vector2(3.2, 1.2), 90.0],
-		["leak", Vector3(3.88, 2.5, 4.3), Vector2(1.2, 1.8), -90.0], ["water_mould", Vector3(-3.65, 2.6, 1.75), Vector2(1.2, 0.8), 90.0], ["water_mould", Vector3(3.885, 2.7, 6.4), Vector2(2.2, 1.4), -90.0],
+		["leak", Vector3(3.88, 2.5, 4.3), Vector2(1.2, 1.8), -90.0], ["water_mould", Vector3(-3.65, 2.6, 1.75), Vector2(1.2, 0.8), 90.0], ["water_mould", Vector3(3.885, 2.85, 5.4), Vector2(1.5, 1.1), -90.0],
 		["leak", Vector3(2.6, 2.4, DEPTH - 0.035), Vector2(1.6, 2.2), 180.0], ["water_mould", Vector3(-0.2, 0.55, DEPTH - 0.045), Vector2(2.2, 1.0), 180.0], ["rust_streak", Vector3(-3.65, 1.9, 4.4), Vector2(1.0, 1.9), 90.0],
 		["graffiti_1", Vector3(-1.5, 0.62, COUNTER_Z + 0.03), Vector2(1.5, 0.75), 180.0], ["dirt", Vector3(0.4, 0.45, COUNTER_Z + 0.035), Vector2(2.4, 0.85), 180.0],
 	]:
 		MegablockKit.wall_decal(self, stain[0], stain[1], stain[2], stain[3])
-	for stain: Array in [["dirt", Vector3(-1.3, 0.014, 2.0), Vector3(2.6, 0.0, 3.0)], ["dirt", Vector3(0.3, 0.014, 3.5), Vector3(2.6, 0.0, 1.4)], ["oil", Vector3(0.7, 0.014, 5.9), Vector3(1.8, 0.0, 1.3)], ["puddle", Vector3(-2.75, 0.014, 3.75), Vector3(1.5, 0.0, 1.2)], ["dirt", Vector3(-2.6, 0.014, 0.9), Vector3(2.2, 0.0, 1.6)], ["dirt", Vector3(1.3, 0.014, 1.3), Vector3(2.0, 0.0, 1.8)],
+	for stain: Array in [["dirt", Vector3(-1.3, 0.014, 2.0), Vector3(2.6, 0.0, 3.0)], ["dirt", Vector3(0.3, 0.014, 3.5), Vector3(2.6, 0.0, 1.4)], ["oil", Vector3(0.7, 0.014, 5.9), Vector3(1.8, 0.0, 1.3)], ["puddle", Vector3(-2.75, 0.014, 3.75), Vector3(1.5, 0.0, 1.2)], ["dirt", Vector3(-2.6, 0.014, 0.9), Vector3(2.2, 0.0, 1.6)], ["dirt", Vector3(2.3, 0.014, 1.0), Vector3(2.0, 0.0, 1.8)],
 		["dirt", Vector3(2.5, MATS_HIGH + 0.032, 2.4), Vector3(1.7, 0.0, 2.2)], ["oil", Vector3(3.0, MATS_HIGH + 0.034, 1.8), Vector3(1.0, 0.0, 0.8)]]:
 		MegablockKit.decal(self, stain[0], stain[1], stain[2])
 	MegablockKit.litter(self, Vector3(-2.4, 0.016, 3.2), 1.2, 30, 1203)
@@ -578,7 +634,6 @@ func _build_props() -> void:
 	# What it drips into, and the bags nobody's come for since rubbish day.
 	GrimeKit.model(self, "pot_enamel_01", Vector3(-2.75, 0.014, 3.85), 40.0, 1.0, false)
 	GrimeKit.model(self, "trashbag", Vector3(-3.3, 0.0, 0.62), 70.0, 0.8, false)
-	GrimeKit.model(self, "cardboard_box_01", Vector3(1.75, 0.0, 0.75), 25.0, 0.9, false)
 	MegablockKit.litter(self, Vector3(0.6, 0.016, 6.4), 1.3, 18, 1204)
 	# "Now serving", and what it says of the one before you.
 	var sign := Vector3(-0.32, HEAD_Y + 0.31, z - 0.09)
@@ -592,6 +647,10 @@ func _build_props() -> void:
 	show_serving(ResidentsErrands.serving())
 	ResidentsKit.lettering(self, "番号札\nTAKE A NUMBER", TICKETS + Vector3(0.0, 1.17, 0.135), 0.0, 0.046, Color(0.75, 0.66, 0.42)).rotation.x = -0.35
 	ResidentsKit.lettering(self, "SHUT SINCE THE KEYS WENT", Vector3(3.15, 1.75, z - 0.045), 180.0, 0.06, Color(0.55, 0.48, 0.34), true)
+	var curtain := MeshBatch.new()
+	BoozerKit.noren(self, curtain, Transform3D(Basis(Vector3.UP, PI), Vector3((STAFF_WAY.x + STAFF_WAY.y) / 2.0 + 0.03, HEAD_Y - 0.02, z)), Vector2(STAFF_WAY.y - STAFF_WAY.x - 0.2, 0.5), "関係者", Color(0.1, 0.13, 0.2), Color(0.62, 0.52, 0.32))
+	curtain.build(self, "StaffCurtain", false)
+	ResidentsKit.lettering(self, "STAFF", Vector3((STAFF_WAY.x + STAFF_WAY.y) / 2.0, HEAD_Y + 0.31, z - 0.056), 180.0, 0.15, Color(0.75, 0.6, 0.32))
 	ResidentsKit.lettering(self, "SHOES OFF", Vector3(MATS.position.x - 0.05, 0.24, 2.0), -90.0, 0.07, Color(0.6, 0.5, 0.32), true)
 
 
@@ -623,7 +682,7 @@ func _build_lights() -> void:
 	_steam = SteamVent.new()
 	_steam.name = "KettleSteam"
 	_steam.strength = 0.12
-	_steam.position = Vector3(-0.35, 1.5, 6.35)
+	_steam.position = Vector3(-0.3, 1.5, 7.2)
 	add_child(_steam)
 
 
@@ -713,7 +772,8 @@ func _build_hours() -> void:
 	hours.trader = TRADER
 	hours.hurry_message = "\"That's curfew, dear. Out you go, I've the shutter to do and only the one good arm.\""
 	hours.shutters = [shutter]
-	hours.keep_clear = AABB(Vector3(-WIDTH / 2.0, -1.0, -1.0), Vector3(WIDTH, 4.0, COUNTER_Z + 1.0))
+	# (All of it, upstairs too: once the shutter's down there's only the back door.)
+	hours.keep_clear = AABB(Vector3(-WIDTH / 2.0, -1.0, -1.0), Vector3(WIDTH / 2.0 + EDGE, 9.0, DEPTH + 1.0))
 	hours.changed.connect(_on_hours_changed)
 	add_child(hours)
 
@@ -725,11 +785,29 @@ func _on_hours_changed(open: bool) -> void:
 	_steam.visible = open
 	_keeper_in(open)
 	errands.keep_hours(open)
+	corner.keep_hours(open)
+	hall.keep_hours(open)
+	meeting.keep_hours(open)
+	_remarked = false
 
 
 func _process(_delta: float) -> void:
 	if keeper == null:
 		_keeper_in(hours.is_open)
+	_mind_the_office()
+
+
+## She'll let you behind the counter. She'll mention it, once a day.
+func _mind_the_office() -> void:
+	if _remarked or keeper == null or not keeper.visible or keeper.in_conversation:
+		return
+	var player := get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
+	if player == null:
+		return
+	var at := to_local(player.global_position)
+	if at.z > COUNTER_Z + COUNTER_DEEP and at.z < DEPTH and at.y < 1.0 and absf(at.x) < WIDTH / 2.0:
+		_remarked = true
+		CombatText.say(keeper, "You're not to be back here, dear. Pass me that file while you are." if DialogueState.has_flag(ResidentsPermits.REGISTERED) else "Staff only, dear. Well. There's a staff of me. Mind the piles.", 4.5)
 
 
 func _keeper_in(here: bool) -> void:

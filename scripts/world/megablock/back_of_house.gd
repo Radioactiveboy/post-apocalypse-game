@@ -234,20 +234,31 @@ func build_alley(root: Node3D, side: int, cx: float) -> void:
 	var a := ALLEY_HALF
 	var fz := Shop.FRONT_WALL
 	var depth := CORRIDOR_START - front - fz
+	# The Residents' Association builds the near side of its own alley.
+	var corner := Residents.has_corner(side, cx)
+	var head := Residents.ALLEY_OPEN if corner else 3.8
 	# Frontage either side of the opening, and a header over it.
 	for span: Vector2 in [Vector2(cx - half, cx - a), Vector2(cx + a, cx + half)]:
+		if corner and span.y < cx:
+			continue
 		batch.box(wall, Vector3(span.y - span.x, h, fz), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, h / 2.0, front + fz / 2.0)))
-	batch.box(wall, Vector3(a * 2.0, h - 3.8, fz), Transform3D(Basis.IDENTITY, Vector3(cx, 3.8 + (h - 3.8) / 2.0, front + fz / 2.0)))
+	batch.box(wall, Vector3(a * 2.0, h - head, fz), Transform3D(Basis.IDENTITY, Vector3(cx, head + (h - head) / 2.0, front + fz / 2.0)))
 	batch.box(MegablockKit.hazard_stripes(), Vector3(a * 2.0 + 0.3, 0.25, fz + 0.06), Transform3D(Basis.IDENTITY, Vector3(cx, 3.9, front + fz / 2.0)), false)
 	# This slot's own left dividing wall (the neighbour's right), the alley's
 	# side walls, and back walls closing the dead space either side.
-	batch.box(wall, Vector3(Shop.SIDE_WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(cx - half + Shop.SIDE_WALL / 2.0, h / 2.0, front + fz + depth / 2.0)))
+	if not corner:
+		batch.box(wall, Vector3(Shop.SIDE_WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(cx - half + Shop.SIDE_WALL / 2.0, h / 2.0, front + fz + depth / 2.0)))
 	for x: float in [cx - a - 0.15, cx + a + 0.15]:
+		if corner and x < cx:
+			continue
 		batch.box(wall, Vector3(0.3, h, depth), Transform3D(Basis.IDENTITY, Vector3(x, h / 2.0, front + fz + depth / 2.0)))
 	for span: Vector2 in [Vector2(cx - half, cx - a - 0.3), Vector2(cx + a + 0.3, cx + half)]:
+		if corner and span.y < cx:
+			continue
 		batch.box(wall, Vector3(span.y - span.x, h, Shop.BACK_WALL), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, h / 2.0, CORRIDOR_START - Shop.BACK_WALL / 2.0)))
 	# Pipes up the walls and a grate down the middle.
-	var riser := Vector3(cx - a + 0.12, 0.0, front + 2.0)
+	# (On the Residents' Association's wall, between its windows.)
+	var riser := Vector3(cx - a + 0.12, 0.0, front + (2.75 if corner else 2.0))
 	batch.rod(ServiceFittings.painted(), 0.08, riser, riser + Vector3.UP * h)
 	for y: float in [0.6, 2.9, 5.2, 7.5]:
 		ServiceFittings.clamp_to(batch, 0.08, riser + Vector3.UP * y, Vector3.UP, Vector3.LEFT * 0.12)
@@ -255,8 +266,13 @@ func build_alley(root: Node3D, side: int, cx: float) -> void:
 	# into the pipes there.
 	var branch := Vector3(cx + a - 0.22, PIPES[1].x, front + fz)
 	var main := Vector3(branch.x, branch.y, PIPE_LINE)
-	batch.rod(ServiceFittings.rusty(), 0.11, branch, main)
-	ServiceFittings.flange(batch, 0.11, branch, Vector3.BACK)
+	var course: Array[Vector3] = [branch, main]
+	if corner:
+		# No header there: it's out of the side wall instead.
+		branch.z += 0.6
+		course = [Vector3(cx + a, branch.y, branch.z), branch, main]
+	ServiceFittings.pipe(batch, ServiceFittings.rusty(), 0.11, course)
+	ServiceFittings.flange(batch, 0.11, course[0], Vector3.LEFT if corner else Vector3.BACK)
 	ServiceFittings.tee(batch, ServiceFittings.rusty(), 0.13, main)
 	for z: float in [front + 2.0, front + 5.0, front + 8.0]:
 		ServiceFittings.clamp_to(batch, 0.11, Vector3(branch.x, branch.y, z), Vector3.BACK, Vector3.RIGHT * 0.22)
@@ -327,8 +343,8 @@ func build_corner_room(root: Node3D, side: int) -> void:
 			# Someone lives back here: a mattress, a curtain of tarps, a stove.
 			batch.box(MegablockKit.flat(Color(0.35, 0.32, 0.26), 0.95), Vector3(1.0, 0.25, 2.0), Transform3D(Basis(Vector3.UP, 0.1), c + Vector3(-1.5, 0.125, 0.5)))
 			batch.box(MegablockKit.flat(Color(0.25, 0.3, 0.38), 0.95), Vector3(0.9, 0.06, 1.2), Transform3D(Basis(Vector3.UP, 0.3), c + Vector3(-1.4, 0.28, 0.8)), false)
-			batch.quad(MegablockKit.flat(Color(0.3, 0.33, 0.25), 0.95), Vector2(3.0, 2.2), Transform3D(Basis(Vector3.UP, PI / 2.0), c + Vector3(-3.0, 1.1, 0.5)), Color.WHITE, true)
-			batch.rod(steel, 0.02, c + Vector3(-3.0, 2.2, -1.0), c + Vector3(-3.0, 2.2, 2.0))
+			batch.quad(MegablockKit.flat(Color(0.3, 0.33, 0.25), 0.95), Vector2(3.0, 2.2), Transform3D(Basis(Vector3.UP, PI / 2.0), c + Vector3(-2.86, 1.1, 0.5)), Color.WHITE, true)
+			batch.rod(steel, 0.02, c + Vector3(-2.86, 2.2, -1.0), c + Vector3(-2.86, 2.2, 2.0))
 			# Fuse cabinets along the wall, doors hanging open.
 			for i in 4:
 				var cab := Vector3(33.0, 0.0, 33.6 + i * 1.6)
@@ -946,7 +962,7 @@ func _cargo_door(batch: MeshBatch, steel: Material, side: int) -> void:
 	for k in 5:
 		batch.box(steel, Vector3(5.8, 0.1, 0.08), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8 + k * 0.9, LANE_END - 0.42)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(6.0, 0.5, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.25, LANE_END - 0.44)), false)
-	batch.box(MegablockKit.hazard_stripes(), Vector3(7.0, 0.4, 0.34), Transform3D(Basis.IDENTITY, Vector3(0.0, 5.6, LANE_END - 0.27)), false)
+	batch.box(MegablockKit.hazard_stripes(), Vector3(7.06, 0.4, 0.34), Transform3D(Basis.IDENTITY, Vector3(0.0, 5.6, LANE_END - 0.27)), false)
 	batch.box(MegablockKit.glow(Color(1.0, 0.25, 0.1), 2.5), Vector3(0.3, 0.3, 0.1), Transform3D(Basis.IDENTITY, Vector3(3.8, 5.0, LANE_END - 0.35)), false)
 	batch.box(steel, Vector3(0.38, 0.38, 0.32), Transform3D(Basis.IDENTITY, Vector3(3.8, 5.0, LANE_END - 0.15)), false)
 	if side != EmploymentCentre.SIDE:
@@ -1114,7 +1130,8 @@ func mark_turf(root: Node3D, side: int, cx: float) -> void:
 	light.omni_range = 8.0
 	light.position = Vector3(cx, 3.3, front + 1.2)
 	ServiceFittings.link(root, tubes, light, lamp_glow, PracticalLight.Kind.NEON)
-	MegablockKit.wall_decal(root, "graffiti_3", Vector3(cx - (a + Shop.WIDTH / 2.0) / 2.0, 1.4, front - 0.005), Vector2(2.2, 1.3), 180.0)
+	# (Across the Residents' Association's new boards, since it's their corner.)
+	MegablockKit.wall_decal(root, "graffiti_3", Vector3(cx - (a + Shop.WIDTH / 2.0) / 2.0, 1.25, front - 0.05), Vector2(2.2, 1.3), 180.0)
 	level.add_hook("atmo_crowd", Megablock.side_frame(side) * Vector3(cx, 1.6, front + 1.0), {"strength": 0.3})
 
 

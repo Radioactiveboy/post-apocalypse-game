@@ -435,7 +435,7 @@ func is_brawling() -> bool:
 func nameplate_info() -> Dictionary:
 	return {
 		"title": display_name, "detail": nameplate_detail, "faction": faction, "tag": shows_tag,
-		"fighting": _engaged, "down": state == State.DOWN, "health": stats.health / max_health, "level": level,
+		"fighting": _engaged, "after_you": is_engaged(), "down": state == State.DOWN, "health": stats.health / max_health, "level": level,
 	}
 
 

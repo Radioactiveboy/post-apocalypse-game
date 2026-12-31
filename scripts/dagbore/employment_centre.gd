@@ -356,7 +356,7 @@ func _build_counter() -> void:
 	var z := COUNTER_Z + 0.35
 	batch.box(_clad, Vector3(width, COUNTER_TOP, 0.7), _at(cx, COUNTER_TOP / 2.0, z))
 	batch.bevel_box(DagboreEmblem.dark_bronze(), Vector3(width, 0.08, 0.92), _at(cx, COUNTER_TOP + 0.03, z), 0.02, false)
-	batch.box(MegablockKit.flat(Color(0.03, 0.03, 0.03)), Vector3(width, 0.14, 0.72), _at(cx, 0.07, z - 0.01), false)
+	batch.box(MegablockKit.flat(Color(0.03, 0.03, 0.03)), Vector3(width + 0.02, 0.14, 0.74), _at(cx, 0.07, z), false)
 	var ribs := 30
 	for i in ribs:
 		batch.box(DagboreEmblem.bronze() if i % 4 == 0 else DagboreEmblem.dark_bronze(), Vector3(0.05, 0.8, 0.05), _at(from + width * (i + 0.5) / ribs, 0.58, COUNTER_Z - 0.02), false)

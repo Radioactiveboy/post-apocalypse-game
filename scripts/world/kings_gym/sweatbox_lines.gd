@@ -4,7 +4,7 @@ extends RefCounted
 ## DialogueLibrary's format, which looks here for ids it doesn't have, and
 ## what they shout over the music.
 ##
-## "sweatbox_next" puts the other track on (KingsSweatbox.dialogue_action).
+## "sweatbox_next" puts the next track on (KingsSweatbox.dialogue_action).
 
 const CONVERSATIONS := {
 	"kings_subs": {
@@ -19,7 +19,7 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "WHAT?",
 			"choices": [
-				{"text": "PUT THE OTHER ONE ON.", "next": "next_one", "do": "sweatbox_next"},
+				{"text": "PUT ANOTHER ONE ON.", "next": "next_one", "do": "sweatbox_next"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "What is this place?", "next": "place"},
 				{"text": "Could you turn it down a bit?", "next": "down"},
@@ -29,7 +29,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"next_one": {
-			"text": ["The OTHER one? Good choice. There's two. It's the other one.", "Yeah! This one! This is my favourite of the both of them.", "Coming up. Mind your fillings."],
+			"text": ["ANOTHER one? Good choice. There's four. That's nearly all the numbers.", "Yeah! This one! This is my favourite of all of them. So are the others.", "Coming up. Mind your fillings."],
 			"choices_from": "menu",
 		},
 		"who": {
