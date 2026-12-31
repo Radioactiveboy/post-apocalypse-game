@@ -31,6 +31,10 @@ uniform float paint_to = 1.22;
 uniform float wall_top = 3.2;
 // How much more of the plaster's still up than on Floor 2.
 uniform float sound = 0.0;
+// SOLID gives way to whatever's put flat against it, linings and thresholds
+// mostly, by being drawn this much further off (a share of the distance).
+// Otherwise they'd flicker. Where two of these meet, the lesser one shows.
+uniform float gives_way = 0.0004;
 // The lino: how big a square is, and its two colours.
 uniform float tile_size = 0.4;
 uniform vec3 lino_dark = vec3(0.155, 0.05, 0.035);
@@ -85,6 +89,10 @@ float crack(vec2 p) {
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	facing = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+#ifdef SOLID
+	// Straight away from the eye, so it's in the same place on screen.
+	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * (1.0 + gives_way), 1.0);
+#endif
 }
 
 void fragment() {

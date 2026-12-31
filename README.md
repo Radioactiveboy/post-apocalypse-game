@@ -250,6 +250,12 @@ The ground floor, its shops and Floor 1 are built in the same finish: use
 (interiors behind a loading screen) for walls, floors and ceilings there.
 `gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
 
+Anything flat against that concrete shows in front of it, because the shader
+draws the concrete a hair further off. Other surfaces still have to be kept
+apart by hand, or they flicker. This lists the ones that aren't:
+
+    godot --headless --path . --script res://tools/world/check_overlaps.gd      # or with min= or floor_two, see the script
+
 None of the old front doors along the gallery opens, so each is planked,
 barred or plated over, inside as well as out (`boarded_doors.gd`). The Kings'
 signs are painted by `tools/world/kings_graffiti.py`: add one to its `SIGNS`.
