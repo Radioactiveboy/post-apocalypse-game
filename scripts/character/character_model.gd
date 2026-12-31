@@ -108,6 +108,10 @@ const PLAYER_LAYER := 1 << 2
 ## teeth alone are thousands of triangles).
 const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard", "goatee"]
 
+## Parts of the face, and how far off each is a pixel or so and not worth its
+## draw call (m).
+const FINE_PARTS := {"high-poly": 22.0, "low-poly": 22.0, "eyebrow": 24.0, "eyelash": 9.0, "teeth": 12.0, "tongue": 7.0}
+
 ## How far off people move every second frame, and every fourth (m).
 const MIDDLING := 16.0
 const MIDDLING_EVERY := 2
@@ -237,6 +241,10 @@ func _setup_geometry(node: Variant) -> void:
 	for small in NO_SHADOW_PARTS:
 		if part.contains(small):
 			geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			break
+	for fine: String in FINE_PARTS:
+		if part.contains(fine) and geometry.visibility_range_end == 0.0:
+			geometry.visibility_range_end = FINE_PARTS[fine]
 			break
 
 
