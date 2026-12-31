@@ -1,14 +1,19 @@
-"""Paints the markings on the Wesland and RuneTech security armour (SecurityArmour):
+"""Paints the markings on the Wesland and RuneTech security armour, and on
+Jakob's (SecurityArmour):
 stencilled, worn paint with transparent surroundings, so the plates show
 through. Writes PNGs to assets/characters/armour/.
 
-    python3 tools/character/armour_decals.py
+    python3 tools/character/armour_decals.py [name ...]
 """
 import math
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "world"))
+import boyz_mark  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "characters", "armour")
 FONT = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
@@ -145,8 +150,16 @@ def runetech_pauldron():
     return weather(img, 0.1)
 
 
+def jakob_chest():
+    img = Image.new("RGBA", (512, 512), (186, 180, 154, 0))
+    img.putalpha(boyz_mark.mask((512, 512), 256, 250, 225).point(lambda v: int(v * .95)))
+    return weather(img, 0.2)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name, make in [("chest", chest), ("pauldron_number", pauldron_number), ("pauldron_emblem", pauldron_emblem), ("runetech_chest", runetech_chest), ("runetech_pauldron", runetech_pauldron)]:
+    for name, make in [("chest", chest), ("pauldron_number", pauldron_number), ("pauldron_emblem", pauldron_emblem), ("runetech_chest", runetech_chest), ("runetech_pauldron", runetech_pauldron), ("jakob_chest", jakob_chest)]:
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         make().save(os.path.join(OUT, f"decal_{name}.png"))
         print("wrote", name)

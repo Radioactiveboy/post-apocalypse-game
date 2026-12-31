@@ -51,11 +51,11 @@ const CONVERSATIONS := {
 			],
 		},
 		"happened": {
-			"text": "Three ran itself. Had a committee. Paid the King his cut on a Tuesday with a RECEIPT. Then one night the plate comes off the stair from four and forty of these come down with bits of plumbing going bang. Shot the deputy across the table. By the time I got up here there was a green J on everything, and half of it was wet.",
+			"text": "Three ran itself. Had a committee. Paid the King his cut on a Tuesday with a RECEIPT. Then one night the plate comes off the stair from four and forty of these come down in welding masks with bits of plumbing going bang. Shot the deputy across the table. By the time I got up here there was a green skull on everything, and half of it was wet.",
 			"choices_from": "menu",
 		},
 		"boyz": {
-			"text": "Jakob's Boyz. With a Z. I've seen it written, it's a Z. They're thin and they're quick and there's something wrong with them. You hit a King, he hits you back. You hit one of them, he LAUGHS, and then his mate shoots the pair of you.",
+			"text": "Jakob's Boyz. With a Z. I've seen it written, it's a Z. They were Mechanicators. They did the heat and the lights, and you never saw one, you just stopped being cold. Now they've got the masks down and it's us they're taking apart. And HIM. I put a pole across him, a good one. He wrote it down.",
 			"choices_from": "menu",
 		},
 		"nine": {
@@ -86,7 +86,7 @@ const CONVERSATIONS := {
 		"bye": {"text": "Under the bags. All of it, not just the head."},
 	},
 
-	# Jakob, in the chair's chair.
+	# Jakob, who won't fit in the chair's chair.
 	"three_jakob": {
 		"openings": [
 			{"if": "tannis_dead", "unless": "jakob_told_tannis", "next": "tannis_down"},
@@ -94,28 +94,28 @@ const CONVERSATIONS := {
 			{"if": "three_chair_freed", "unless": "jakob_told_chair", "next": "chair_gone"},
 		],
 		"start": {
-			"text": "Easy, lads, it's walked in on its own. Come in! Wipe your feet, it's a good carpet, it's only wet on that side. You're not a crown. So what are you? No, don't say. Say it interesting.",
+			"text": "Leave it, lads. It walked in. Nobody walks in. ...Stand on the carpet, where I can hear you over the boiler. You're no crown. You're not on my list. So you're either a part or you're a fault. Which?",
 			"set": "met_jakob",
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Ah! Item one. You.", "Look who's still got both ears.", "Sit down. Not there. That's where the deputy sat. Sits."],
+			"text": ["You. Still running, I see.", "Speak up. The boiler's hungry.", "Don't lean on that. That's where the deputy sat."],
 			"choices_from": "menu",
 		},
 		"tannis_down": {
-			"text": "Is it true? The big one? You? Oh, I could kiss you. I could! That thing's been stood in that window for a month eating my bullets like peanuts. Here. Buy something loud. Meeting adjourned, everybody! Shoot at something!",
+			"text": "Tannis is down? You did that? ...A month I've put rivets in that one. I'd got to respect the workmanship. Here. Take it, it's wages. I always paid my lads, even when nobody paid me. Meeting's adjourned. LOAD UP!",
 			"set": "jakob_told_tannis",
 			"give": {"imperial_kin": 60},
 			"relation": {"jakobs_boyz": 12},
 			"choices_from": "menu",
 		},
 		"chair_seen": {
-			"text": "You let my chair out. My lads watched you do it. I'm not even cross, look at my face. I was going to have him teach us the forms, that's all. Forms! That's how you really hold a floor. Now I've only got the guns.",
+			"text": "You let my chair out. My lads watched you. I'm not angry. You'd know, there's a whistle on it. I wanted him for the forms. I know how a floor works, every pipe in it. He knows how to make it say thank you. Now I've only got the guns.",
 			"set": "jakob_told_chair",
 			"choices_from": "menu",
 		},
 		"chair_gone": {
-			"text": "Funny thing. The old boy's gone out of my store. Wire's cut ever so neat. And my lads can't cut toast neat. You wouldn't know. No. You've got a face like a shut door, I like that.",
+			"text": "The old man's out of my store. I've seen the wire. Clean cut, right tool, one go. So it wasn't one of mine. I'd like to meet whoever it was. I'd offer them a job, and then I'd do the other thing.",
 			"set": "jakob_told_chair",
 			"choices_from": "menu",
 		},
@@ -123,10 +123,11 @@ const CONVERSATIONS := {
 			"text": "Any other business?",
 			"choices": [
 				{"text": "What do you want with this floor?", "next": "want"},
-				{"text": "Where did you come from?", "next": "from"},
+				{"text": "What's a Mechanicator?", "next": "from"},
 				{"text": "What's on Floor 4?", "next": "four"},
 				{"text": "What happened to the committee?", "next": "committee"},
-				{"text": "Your guns are rubbish.", "next": "guns"},
+				{"text": "That's a lot of armour.", "next": "armour"},
+				{"text": "Your lads' guns are rubbish.", "next": "guns"},
 				{"text": "What have you got against the Kings?", "next": "kings"},
 				{"text": "What are the lifts plated over for?", "next": "lifts"},
 				{"text": "Who are you?", "next": "who"},
@@ -134,39 +135,43 @@ const CONVERSATIONS := {
 			],
 		},
 		"want": {
-			"text": "Down! I want down. There's two under this, and there's a still in two, and a stair to one, and a door at the bottom with weather in it. Everybody in this block wants to go UP. You know what that tells me? Nobody's asked anyone who's been.",
+			"text": "Down. There's two under this, and there's a still in two, and a stair to one, and a door at the bottom with weather in it. Everybody in this block wants to go UP. They've never asked the men who worked there.",
 			"choices_from": "menu",
 		},
 		"from": {
-			"text": "Four. All of us. We were pipe fitters, some of us. Some of us were eleven. You'd be surprised what you can make out of a bathroom when you've a good enough reason to leave.",
+			"text": "It's who you never thanked. Heat, light, water, air. We ran the lot off the plant deck on four, us and our fathers. Then the wages stopped, and we kept it running. Then the parts stopped, and we kept it running. Then something else stopped. So we picked up our tools and came down.",
 			"choices_from": "menu",
 		},
 		"four": {
-			"text": "...No. Next item. ...I said next item. You see that they weld it? I didn't tell them to weld it. I told them to shut it. They went and found a welder on their own, in the dark, and I've never known them find their own shoes.",
+			"text": "...No. Next item. ...I said NEXT ITEM. You see that they weld it? I didn't order that weld. I told them to shut it. They went over it three times, in the dark, holding the torch for each other. Best work they ever did.",
 			"choices_from": "menu",
 		},
 		"committee": {
-			"text": "They had us under \"matters arising\". We came down that stair with what we had on, and they asked us to wait outside while they voted on whether we were residents. So I voted. It's a show of hands. Mine had a gun in it.",
+			"text": "We kept this floor warm for thirty years. We came down that stair with our families and our tools, and they put us under \"matters arising\". Asked us to wait outside while they voted on whether we were residents. So I voted. It's a show of hands. Mine had this in it.",
+			"choices_from": "menu",
+		},
+		"armour": {
+			"text": "Boiler plate. Inch thick, off number two, when she died. A man can't stand up in it, so I put a boiler on the back, and now it stands up and I go with it. The gun's a rivet gun. It hangs girders. We call it Final Notice. You get one.",
 			"choices_from": "menu",
 		},
 		"guns": {
-			"text": "They are! They're awful! One in ten goes off backwards. But there's forty of us, and they're scared of every single one. You don't need a good gun. You need the other fella not to know which kind it is. Ask Ma, next door. She'll sell you one.",
+			"text": "They are. One in ten goes off backwards. I've told them, that's a tolerance. You don't need forty good guns. You need forty men in masks, and the other fella not knowing which kind he's looking at. Mine works. Ask Ma, next door, she'll sell you one that might.",
 			"choices_from": "menu",
 		},
 		"kings": {
-			"text": "Nothing! They're lovely. They're like furniture. They're just stood on top of what I want, and you can't talk to them, because they lose their place. So we shoot, they shout, and every day there's a few less of both. I've got more Boyz than they've got patience.",
+			"text": "Nothing. I don't hate a blockage. They're stood on what I want, and they're too thick to be told. So you clear it, a bit at a time, from this end. They think it's a war. It's maintenance.",
 			"choices_from": "menu",
 		},
 		"lifts": {
-			"text": "Three holes with nothing in them but a draught. The old boy says they used to go all the way up. ALL the way. So I had them plated. Think it through.",
+			"text": "Three shafts, and they go all the way up. ALL the way. I know what's meant to come down a lift shaft, and I know the sound it makes. So I had them plated. Think it through.",
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "{name}. As in \"Boyz\". There was talk of a Residents' Defence something, but you try painting that on a wall while you're being shot at.",
+			"text": "{name}. Mechanicator First Class, plant deck, Happy Heights. Struck off. As in \"Boyz\".",
 			"intro": true,
 			"choices_from": "menu",
 		},
-		"bye": {"text": "Mind the hole in the floor. There's Kings under it. You can smell them lifting."},
+		"bye": {"text": "Mind the hole in the floor. There's Kings under it. They think that's a ceiling."},
 	},
 
 	# Ma Spanner, who makes the guns.
@@ -200,11 +205,11 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"why": {
-			"text": "Forty years I fitted valves so it wouldn't leak. Forty years, not one letter. I make one pistol out of a towel rail and a boy cries and calls me Ma. You tell me which you'd do.",
+			"text": "Forty years a Mechanicator, fitting valves so this place wouldn't leak. Forty years, not one letter. I make one pistol out of a towel rail and a boy cries and calls me Ma. You tell me which you'd do.",
 			"choices_from": "menu",
 		},
 		"four": {
-			"text": "I carried the toolbag. It wanted both hands, so I couldn't cover my ears. That's all I've got to say about four, dear.",
+			"text": "I had the pump room, dear, on the plant deck. I carried the toolbag down. It wanted both hands, so I couldn't cover my ears. That's all I've got to say about four, dear.",
 			"choices_from": "menu",
 		},
 		"who": {
@@ -258,11 +263,11 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"night": {
-			"text": "They knocked. People forget that. They came down off four with blankets on, children with them, and they knocked. And I said the committee would consider it under matters arising. I've had a month in here to consider it. We should have opened the door.",
+			"text": "They knocked. People forget that. They came down off four in their boilersuits, children with them, and they knocked. The people who'd kept us warm. And I said the committee would consider it under matters arising. I've had a month in here to consider it. We should have opened the door.",
 			"choices_from": "menu",
 		},
 		"lifts": {
-			"text": "Three shafts, all the way up. They've been dead since before I was elected, and I've written every quarter. The boy put plates on them the first night. Not to stop anybody getting in, he told me. To stop hearing it.",
+			"text": "Three shafts, all the way up. They've been dead since before I was elected, and I've written every quarter. He put plates on them the first night. Not to stop anybody getting in, he told me. To stop hearing it.",
 			"choices_from": "menu",
 		},
 		"now": {
@@ -323,7 +328,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"both": {
-			"text": "I taught half of them to blow their noses. They leave them at the end of the west gallery at night, on a door, and somebody whistles. And I go. Tannis knows. Tannis carries the other end of the door.",
+			"text": "I taught half of them to blow their noses. You should see the size of the masks now. They leave them at the end of the west gallery at night, on a door, and somebody whistles. And I go. Tannis knows. Tannis carries the other end of the door.",
 			"choices_from": "menu",
 		},
 		"bad": {

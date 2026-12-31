@@ -142,6 +142,22 @@ godot --headless -s res://tools/character/bake_face_shapes.gd -- /tmp/gymshapes/
 - `add` merges these items into `face_shapes.res` and keeps what's there. Baking
   the main wardrobe without it drops them, so run this again afterwards.
 
+## The Mechanicators' gear
+
+`mechanicators.py` builds what Jakob's Boyz wear over their clothes: welding
+masks, cutting gear, tool belts and cog shoulder plates, and Jakob's helmet,
+shoulders, belt, limb plates and boiler. It bakes one mesh a piece into
+`assets/characters/mechanicators.glb`, which `MechanicatorGear` hangs on bones.
+Limb plates are built for the left side only, and turned over in the game.
+
+```
+/tmp/bpyvenv/bin/python mechanicators.py                                 # all of it, a few minutes
+/tmp/bpyvenv/bin/python mechanicators.py --preview /tmp/x.png jakob_helm  # only a picture
+```
+
+The mark painted on it all is `tools/world/boyz_mark.py`, which
+`tools/world/war_paint.py` sprays on walls.
+
 ## Everyday movement (motion capture)
 
 ```sh

@@ -5,11 +5,13 @@ extends RefCounted
 
 const TAKES := 3
 ## Per kind: how deep the thump is (Hz), how long the crack, the thump and
-## the echo round the walls last (s), and how loud the echo is.
+## the echo round the walls last (s), and how loud the echo is; and what note it rings at, if it does (Hz).
 const SHOTS := {
 	"pistol": {"hz": 150.0, "crack": 0.012, "thump": 0.05, "tail": 0.16, "echo": 0.3, "length": 0.6},
 	"smg": {"hz": 185.0, "crack": 0.009, "thump": 0.035, "tail": 0.09, "echo": 0.2, "length": 0.34},
 	"shotgun": {"hz": 78.0, "crack": 0.022, "thump": 0.12, "tail": 0.28, "echo": 0.42, "length": 0.95},
+	# A ram, not a cartridge: a thud and air, and the steel ringing after.
+	"rivet": {"hz": 96.0, "crack": 0.007, "thump": 0.085, "tail": 0.2, "echo": 0.26, "length": 0.8, "ring": 1720.0},
 }
 ## Small mechanical noises, as clicks: [seconds in, pitch (Hz), loudness, how long it rings (s)].
 const CLATTER := {
@@ -53,6 +55,8 @@ static func _bang(shape: Dictionary, seed_value: int) -> AudioStreamWAV:
 	var crack := CombatSounds.BandPass.new()
 	var blast := CombatSounds.BandPass.new()
 	var room := CombatSounds.BandPass.new()
+	var clang := CombatSounds.BandPass.new()
+	var note: float = shape.get("ring", 0.0)
 	var phase := 0.0
 	for i in length:
 		var t := float(i) / CombatSounds.RATE
@@ -66,6 +70,9 @@ static func _bang(shape: Dictionary, seed_value: int) -> AudioStreamWAV:
 		mix += blast.band * exp(-t / (thump_time * 0.8)) * 2.2
 		mix += sin(phase) * exp(-t / thump_time) * 1.3
 		mix += room.band * echo * exp(-t / tail_time) * minf(t / 0.02, 1.0) * 3.0
+		if note > 0.0:
+			clang.band_pass(noise, note, 0.06)
+			mix += clang.band * exp(-t / 0.13) * 1.1
 		samples[i] = tanh(mix * minf(t / 0.0004, 1.0) * 1.8) * minf((length - i) / 800.0, 1.0)
 	return CombatSounds._to_wav(CombatSounds._normalise(samples, 0.95))
 

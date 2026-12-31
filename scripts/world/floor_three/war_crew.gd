@@ -88,9 +88,9 @@ const BOY_POSTS: Array = [
 const KINGS_BACK := Vector2(-3.0, 32.9)
 const BOYZ_BACK := Vector2(10.0, 34.6)
 const KING_REMARKS: Array = ["Hold the line. Which one's the line?", "Count 'em. Nine. No. Four.", "King says a week. It's always a week.", "Don't look over it. LISTEN over it.", "I miss the bench.", "They stopped. I hate it when they stop."]
-const BOY_REMARKS: Array = ["Is it loaded? Look down it. Is it?", "Jakob says two by Friday.", "Who's had me good pipe?", "I got one! Did you see? I got a wall!", "Shake it. If it rattles it's fine.", "They're only big. That's all they are."]
+const BOY_REMARKS: Array = ["Is it loaded? Look down it. Is it?", "Jakob says two by Friday.", "Who's had me good spanner?", "That's not a rattle, that's a bearing.", "Twelve years I did that boiler. Not a thank you.", "Kings are easy. No moving parts."]
 const KING_SHOUTS: Array = ["Put the PIPE down!", "KINGS' THREE!", "Come and LIFT something!", "Eleventy of us up here! ELEVENTY!", "You shoot like you squat!"]
-const BOY_SHOUTS: Array = ["Come up and PAY, you fat crowns!", "BOYZ!", "Jakob wants his CARPET back!", "Tell your King we want TWO!", "Can't lift a BULLET, can you?"]
+const BOY_SHOUTS: Array = ["Who turned your lights on? WE did!", "BOYZ!", "You're all OUT OF ORDER!", "Tell your King we want TWO!", "Come and get SERVICED!"]
 
 var kings: KingsFront
 var boyz: BoyzFront
@@ -541,18 +541,21 @@ func _add_leaders() -> void:
 	_station(tannis, "F3Tannis", kings.transform * Vector3(8.8, 0.0, 28.6), kings.transform * Vector3(8.2, 0.0, 20.0), false)
 	_give_talk(tannis)
 	jakob = WarFighter.new()
-	jakob.make_boy("rattler")
-	jakob.level = 13
-	jakob.health_build = 1.7
-	jakob.damage_build = 1.3
-	jakob.look = {
-		"outfit": ["male_casualsuit01", "toigo_ankle_boots_male", "rehmanpolanski_moustache_viking", "toigo_gloves_short"], "top": Color(0.34, 0.42, 0.38), "legs": BoyzLook.BLACK, "boots": Color(0.5, 0.4, 0.34), "wraps": BoyzLook.BLACK,
-		"height": 1.02, "build": 1.0, "body": "wiry", "scars": 3, "hair": Color(0.9, 0.5, 0.3), "face": NpcCast.face_for({"seed": 7022, "race": "caucasian", "age": 0.5}),
-		"gear": [["scarf", BoyzLook.VERDIGRIS], ["pauldron", BoyzLook.VERDIGRIS], ["goggles", Color(0.9, 0.7, 0.3)]],
-	}
-	_name(jakob, "three_jakob", "Jakob", "The one in the chair", "three_jakob", JAKOB_DEAD, {"imperial_kin": 85, "rattler": 1, "pistol_rounds": 24, "data_slate": 1})
-	jakob.voice = {"pitch": 112.0, "vowels": "eao", "rasp": 0.4, "rate": 1.1}
-	jakob.examine = "Lean, neat and smiling, in a dead man's jacket with the hole darned. A gun made of bed is lying where the minutes used to go. He's got all ten fingers. On this floor that's a sort of crown."
+	jakob.make_boy("final_notice")
+	jakob.level = 16
+	jakob.health_build = 1.9
+	jakob.damage_build = 1.45
+	jakob.look = BoyzLook.jakob()
+	_name(jakob, "three_jakob", "Jakob", "Warlord of three", "three_jakob", JAKOB_DEAD, {"imperial_kin": 85, "final_notice": 1, "rivets": 24, "data_slate": 1})
+	jakob.voice = {"pitch": 66.0, "vowels": "oau", "rasp": 0.65, "rate": 0.82}
+	jakob.body_description = "Jakob, with the boiler gone out. It takes a while to find the man in it. He's about fifty, with a burn down one side of his face and all ten fingers, and MECHANICATOR FIRST CLASS tattooed over his heart, with FIRST scratched out."
+	jakob.examine = "Black plate, an inch of it, riveted shut. There's a boiler on his back to carry the weight and half a saw blade let into his helmet, and something green burning behind the slits. He hasn't moved. The boiler's ticking."
+	jakob.ambush_lines = ["This is your FINAL NOTICE.", "Condemned.", "I'll do this one myself."]
+	jakob.hurt_lines = ["Hm.", "That's a scratch in my paint.", "Noted."]
+	jakob.armor_lines = ["That's inch plate.", "Rated for boilers.", "Again. Harder. I want to log it."]
+	jakob.taunt_lines = ["I kept you all WARM.", "Everything comes apart. I know where the bolts are.", "Stand still. It's only a rivet."]
+	jakob.win_lines = ["Decommissioned. Sweep that up.", "Next item."]
+	jakob.give_up_lines = ["Run it off. I'll have you on the list."]
 	_station(jakob, "F3Jakob", boyz.transform * Vector3(-1.4, 0.0, 37.4), boyz.transform * Vector3(-0.6, 0.0, 28.0), false)
 	_give_talk(jakob)
 
@@ -585,7 +588,7 @@ func _add_people() -> void:
 		"id": "three_spanner", "name": "Ma Spanner", "role": "Gunsmith", "dialogue": "three_spanner", "idle": "Idle_Hands_On_Hips", "faction": BOYZ,
 		"look": {"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"], "top": Color(0.4, 0.5, 0.45), "hair": Color(1.5, 1.45, 1.4), "height": 0.9, "build": 0.98, "gear": [["goggles", Color(1.0, 0.7, 0.3)], ["apron", Color(0.22, 0.16, 0.1)], ["scarf", BoyzLook.VERDIGRIS]]},
 		"face": {"seed": 7031, "race": "caucasian", "age": 0.92}, "voice": {"pitch": 172.0, "vowels": "eai", "rasp": 0.35, "rate": 1.05},
-		"examine": "Seventy at least, in an apron with a burn in it the shape of a trigger guard. She's listening to a length of pipe the way other people listen to a baby.",
+		"examine": "The oldest Mechanicator there is. Seventy at least, in an apron with a burn in it the shape of a trigger guard. She's listening to a length of pipe the way other people listen to a baby.",
 		"lines": ["Bang it. No, not on the BENCH.", "Two in ten. I'll have it down to one.", "Who's been putting pistol rounds in the kettle?"],
 	}, Vector3(12.3, 0.0, 27.1), Vector3(12.3, 0.0, 22.0))
 	# The committee's chair, in the armoury with a chain on him.

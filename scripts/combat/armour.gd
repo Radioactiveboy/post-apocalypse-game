@@ -56,6 +56,16 @@ const PIECES := {
 	"pot_helmet": {"protect": {BLUNT: 0.3, BLADE: 0.4, BITE: 0.5, BULLET: 0.15}, "covers": [HitZones.HEAD]},
 	"headguard": {"protect": {BLUNT: 0.35, BLADE: 0.1, BITE: 0.2}, "covers": [HitZones.HEAD, HitZones.JAW]},
 	"pauldron": {"protect": {BLUNT: 0.35, BLADE: 0.45, BITE: 0.4, BULLET: 0.2}, "covers": [HitZones.SHOULDER]},
+	# The Boyz' (MechanicatorGear). A mask that's pushed up is only a hat.
+	"weld_mask": {"protect": {BLUNT: 0.2, BLADE: 0.4, BITE: 0.5, BULLET: 0.1}, "covers": [HitZones.FACE, HitZones.JAW]},
+	"weld_plate": {"protect": {BLUNT: 0.35, BLADE: 0.55, BITE: 0.6, BULLET: 0.3}, "covers": [HitZones.FACE, HitZones.JAW]},
+	"cog_pad": {"protect": {BLUNT: 0.35, BLADE: 0.5, BITE: 0.5, BULLET: 0.25}, "covers": [HitZones.SHOULDER]},
+	# Jakob's, which stops most things. Not the throat, and not much in the back.
+	"jakob_helm": {"protect": {BLUNT: 0.5, BLADE: 0.7, BITE: 0.7, BULLET: 0.6}, "covers": [HitZones.HEAD, HitZones.FACE, HitZones.JAW]},
+	"jakob_pads": {"protect": {BLUNT: 0.55, BLADE: 0.7, BITE: 0.7, BULLET: 0.65}, "covers": [HitZones.SHOULDER]},
+	"jakob_plate": {"protect": {BLUNT: 0.45, BLADE: 0.6, BITE: 0.65, BULLET: 0.5}, "covers": [HitZones.CHEST, HitZones.BELLY, HitZones.ARM, HitZones.HIPS, HitZones.LEG]},
+	"jakob_pack": {"protect": {BLUNT: 0.2, BLADE: 0.3, BITE: 0.4, BULLET: 0.15}, "covers": [HitZones.BACK, HitZones.KIDNEYS]},
+	"jakob_limbs": {"protect": {BLUNT: 0.25, BLADE: 0.3, BITE: 0.35, BULLET: 0.25}, "covers": [HitZones.ARM, HitZones.HIPS, HitZones.LEG]},
 	"weight_belt": {"protect": {BLUNT: 0.25, BLADE: 0.3, BITE: 0.3, BULLET: 0.05}, "covers": [HitZones.BELLY, HitZones.KIDNEYS]},
 }
 ## How good a piece is, by what it takes off the kinds of blow on average:

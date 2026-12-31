@@ -28,9 +28,10 @@ const FIRES: Array = [[], [Vector2(0.8, 20.5), Vector2(-15.6, 20.6)], [], [Vecto
 ## [decal, x, y, width].
 const MARKS: Array = [
 	[["war_hold", 2.9, 1.7, 1.7], ["kings_crown", -4.0, 1.7, 1.5], ["kings_three", 11.6, 1.7, 2.0], ["war_duck", 0.0, 2.95, 1.3]],
-	[["boyz_bleed", 7.6, 1.7, 2.0], ["kings_crown", -4.8, 1.7, 1.7], ["boyz_mark", -4.6, 1.6, 1.7], ["kings_crown", 14.8, 1.8, 1.5]],
-	[["boyz_tag", 9.0, 1.8, 2.4], ["boyz_three", -5.6, 1.8, 2.2], ["boyz_mark", 2.4, 1.7, 1.2], ["boyz_tag", -16.6, 1.8, 1.9]],
-	[["boyz_mark", -8.8, 1.7, 1.7], ["boyz_tag", 1.6, 1.8, 2.3], ["kings_three", 7.8, 1.7, 2.0], ["boyz_bleed", 14.4, 1.7, 1.9]],
+	[["boyz_bleed", 7.6, 1.7, 2.2], ["boyz_scrap", -4.8, 1.65, 2.0], ["boyz_more", 11.2, 1.8, 2.0], ["kings_crown", 14.8, 1.8, 1.5]],
+	# The front they hold: the big one, where the Kings can see it from theirs.
+	[["boyz_mural", 9.4, 1.6, 4.2], ["boyz_three", -7.7, 1.8, 2.7], ["boyz_bleed", -4.5, 1.8, 2.5], ["boyz_mark", 2.4, 1.7, 1.6], ["boyz_count", -15.6, 1.9, 2.7], ["boyz_danger", 16.3, 1.8, 2.3]],
+	[["boyz_running", -8.4, 1.8, 2.6], ["boyz_tag", 1.6, 1.8, 2.8], ["kings_three", 7.8, 1.7, 2.0], ["boyz_scrap", 10.6, 1.7, 1.8], ["boyz_mark", 14.4, 1.7, 1.9]],
 ]
 
 

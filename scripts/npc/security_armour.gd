@@ -68,6 +68,13 @@ const LIVERIES := {
 		],
 		"plates": PLATES, "horns": false,
 	},
+	# Nobody's company: Jakob's, off Floor 3. Only the plates; what goes on his
+	# head, shoulders and back is MechanicatorGear's.
+	"jakob": {
+		"plate": Color(0.085, 0.085, 0.095), "edge": Color(0.24, 0.24, 0.25), "sight": SIGHT, "bulk": 1.9, "chipped": Color(4.2, 4.1, 4.0),
+		"decals": [["decal_jakob_chest.png", Vector3(0.0, 1.37, 0.2), Vector3(0.0, 0.0, 1.0), Vector2(0.24, 0.24)]],
+		"plates": HEAVY_PLATES, "horns": false,
+	},
 }
 ## The horns (DagboreEmblem's) on the helmet: metres to an emblem unit, and
 ## where the emblem's middle goes from SKULL.
@@ -237,12 +244,7 @@ static func _apply(model: CharacterModel) -> void:
 	if suit == null or body == null:
 		push_warning("SecurityArmour: dress him in male_worksuit01 first")
 		return
-	var plates := MeshInstance3D.new()
-	plates.name = "ArmourPlates"
-	plates.mesh = _plates_for(suit, skeleton)
-	plates.skin = suit.skin
-	skeleton.add_child(plates)
-	plates.skeleton = plates.get_path_to(skeleton)
+	plates_on(skeleton, _livery)
 
 	var trim := _material("trim")
 	var steel := _metal(STEEL)
@@ -291,6 +293,24 @@ static func _apply(model: CharacterModel) -> void:
 
 
 # --- Plates ------------------------------------------------------------------
+
+## Only the plates, on a skeleton dressed in the suit; null without it.
+static func plates_on(skeleton: Skeleton3D, livery: String) -> MeshInstance3D:
+	var suit := skeleton.get_node_or_null(SUIT) as MeshInstance3D
+	if suit == null:
+		push_warning("SecurityArmour: dress him in male_worksuit01 first")
+		return null
+	var was := _livery
+	_livery = livery
+	var plates := MeshInstance3D.new()
+	plates.name = "ArmourPlates"
+	plates.mesh = _plates_for(suit, skeleton)
+	plates.skin = suit.skin
+	skeleton.add_child(plates)
+	plates.skeleton = plates.get_path_to(skeleton)
+	_livery = was
+	return plates
+
 
 static func _plates_for(suit: MeshInstance3D, skeleton: Skeleton3D) -> ArrayMesh:
 	var key := "%s:%d" % [_livery, suit.mesh.get_instance_id()]

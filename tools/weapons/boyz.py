@@ -1,6 +1,7 @@
 """What Jakob's Boyz shoot at people with (scripts/world/floor_three/), built
-in code: a pistol made from water pipe, a slam gun made from more of it, and
-a machine pistol made from a bed frame. The same geometry makes the in-game
+in code: a pistol made from water pipe, a slam gun made from more of it, a
+machine pistol made from a bed frame, and Jakob's own Final Notice, which was
+a rivet gun and hasn't really changed. The same geometry makes the in-game
 models (export_boyz.py) and the backpack icons (tools/ui/item_icons/render.py).
 
 In the grip frame models.py describes, as RuneTech's are (runetech.py): the
@@ -22,7 +23,7 @@ from runetech import barrel, trigger
 
 GREEN = (0.05, 0.36, 0.28)
 
-ORDER = ["pipe_pistol", "slam_gun", "rattler"]
+ORDER = ["pipe_pistol", "slam_gun", "rattler", "final_notice", "rivets"]
 
 
 def pipe(name: str = "GunPipe", rust: float = 0.55, tone: float = 0.24):
@@ -179,7 +180,118 @@ def build_rattler(paths):
     return parts + weld + [front]
 
 
-BUILDERS = {"pipe_pistol": build_pipe_pistol, "slam_gun": build_slam_gun, "rattler": build_rattler}
+def saw_blade(first: float, last: float, teeth: int, inner: float, root: float, tip: float):
+    """Part of a circular saw blade as an outline: angles in degrees, the
+    teeth all raked one way."""
+    step = (last - first) / teeth
+    out = []
+    for k in range(teeth):
+        a = first + k * step
+        out += [(root, a), (tip, a + step * 0.16), (root * 1.03, a + step * 0.62)]
+    out.append((root, last))
+    out += [(inner, last + (first - last) * k / (teeth * 2)) for k in range(teeth * 2 + 1)]
+    return [(math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r) for r, a in out]
+
+
+def build_final_notice(paths):
+    """Jakob's. A Mechanicator's rivet gun, for hanging girders: a pressure
+    chamber, a drum of rivets and a bottle to drive them, with half a saw
+    blade under the nose for whoever's still stood there."""
+    coat = painted_metal("NoticeBlack", (0.014, 0.014, 0.016), 0.12, 0.34, 26.0)
+    steel, dark = rust_metal("NoticeSteel", (0.26, 0.255, 0.25), 0.22, 40.0, 0.36), pipe("NoticeDark", 0.25, 0.1)
+    brass, green = rust_metal("NoticeBrass", (0.44, 0.29, 0.1), 0.12, 80.0, 0.32), painted_metal("NoticeGreen", GREEN, 0.2, 0.4, 50.0)
+    bone, rag = painted_metal("NoticeBone", (0.55, 0.52, 0.42), 0.1, 0.3, 50.0), tape("NoticeTape", (0.03, 0.03, 0.033), 0.4)
+    parts = [chunk(rag, thick=0.034)]
+    # The chamber: a fat drum with bands round it, and the frame it's hung from.
+    parts.append(barrel("Chamber", 0.041, 0.05, -0.2, 0.105, coat))
+    for y in (0.042, -0.06, -0.19):
+        parts.append(barrel("Band", 0.0455, y + 0.011, y - 0.011, 0.105, steel))
+        for k in range(6):
+            a = math.tau * k / 6 + 0.5
+            head = lathe("Rivet", [(0.0055, 0.0), (0.004, 0.0035), (0.0, 0.005)], 6)
+            place(head, (math.cos(a) * 0.0452, y, 0.105 + math.sin(a) * 0.0452), (0, math.radians(90) - a, 0))
+            assign(head, dark)
+            parts.append(head)
+    frame = slab("Frame", [(-0.2, 0.05), (0.05, 0.05), (0.055, 0.075), (-0.21, 0.075)], 0.034, bevel=0.003)
+    assign(frame, coat)
+    parts.append(frame)
+    parts += trigger(steel, -0.045, 0.052)
+    # The ram: a thick barrel in cooling rings, with a collar like a wrench's jaw.
+    parts.append(barrel("Barrel", 0.02, -0.19, -0.54, 0.105, steel, 0.0105))
+    for k in range(7):
+        parts.append(barrel("Ring", 0.029, -0.225 - k * 0.022, -0.235 - k * 0.022, 0.105, dark))
+    parts.append(barrel("Muzzle", 0.03, -0.5, -0.565, 0.105, coat, 0.0125))
+    for s, tall in ((1, 0.03), (-1, 0.024)):
+        jaw = slab("Jaw", [(-0.52, s * 0.024), (-0.565, s * 0.026), (-0.6, s * 0.02), (-0.598, s * (0.02 + tall)), (-0.535, s * (0.03 + tall))][::s], 0.026, bevel=0.002)
+        place(jaw, (0, 0, 0.105))
+        assign(jaw, steel)
+        parts.append(jaw)
+    # A drum of rivets under it, their tails showing.
+    drum = lathe("Drum", [(0.0, -0.03), (0.05, -0.03), (0.053, -0.026), (0.053, 0.026), (0.05, 0.03), (0.0, 0.03)], 24)
+    place(drum, (0, -0.145, 0.025), (math.radians(90), 0, 0))
+    assign(drum, coat)
+    parts.append(drum)
+    for k in range(8):
+        a = math.tau * k / 8
+        tail = lathe("Tail", [(0.0, 0.0), (0.0095, 0.0), (0.0095, 0.008), (0.006, 0.012), (0.0, 0.013)], 10)
+        place(tail, (math.cos(a) * 0.036, -0.174, 0.025 + math.sin(a) * 0.036), (math.radians(90), 0, 0))
+        assign(tail, brass)
+        parts.append(tail)
+    # The hand in front goes round a bit of handrail.
+    fore = lathe("Fore", [(0.0, -0.085), (0.017, -0.083), (0.0185, -0.03), (0.016, 0.004), (0.0, 0.004)], 14)
+    place(fore, (0, -0.31, 0.08))
+    assign(fore, rag)
+    parts.append(fore)
+    # Half a saw blade, bolted along the underside of the nose.
+    blade = slab("Blade", [(y - 0.45, 0.085 + z) for y, z in saw_blade(184, 356, 9, 0.034, 0.07, 0.092)], 0.005, bevel=0.0006)
+    assign(blade, rust_metal("NoticeBlade", (0.44, 0.43, 0.42), 0.2, 30.0, 0.28))
+    parts.append(blade)
+    for y in (-0.4, -0.5):
+        hold = box("Hold", (0.02, 0.018, 0.034), 0.002, 1, (0, y, 0.077))
+        assign(hold, dark)
+        parts.append(hold)
+    # The bottle that drives it does for a stock.
+    bottle = lathe("Bottle", [(0.0, 0.0), (0.014, 0.0), (0.014, 0.02), (0.03, 0.045), (0.034, 0.06), (0.034, 0.225), (0.028, 0.24), (0.0, 0.243)], 20)
+    place(bottle, (0, 0.05, 0.095), (math.radians(-94), 0, 0))
+    assign(bottle, green)
+    parts.append(bottle)
+    butt = slab("Butt", [(0.285, 0.135), (0.31, 0.13), (0.318, 0.0), (0.296, -0.012), (0.278, 0.045)], 0.04, bevel=0.005)
+    assign(butt, tape("NoticeRubber", (0.02, 0.02, 0.022), 0.2))
+    parts.append(butt)
+    parts.append(tube("Hose", [(0.012, 0.07, 0.11), (0.05, 0.08, 0.135), (0.066, 0.02, 0.15), (0.06, -0.06, 0.14), (0.036, -0.1, 0.125)], 0.0075, tape("NoticeHose", (0.02, 0.02, 0.022), 0.1)))
+    # A gauge on top, well into the red, and a carrying handle.
+    dial = lathe("Dial", [(0.0, 0.0), (0.021, 0.0), (0.021, 0.014), (0.017, 0.014), (0.017, 0.011), (0.0, 0.011)], 18)
+    place(dial, (-0.012, 0.012, 0.158), (math.radians(-65), 0, 0))
+    assign(dial, brass)
+    face = lathe("Face", [(0.0, 0.0115), (0.0165, 0.0115)], 18)
+    place(face, (-0.012, 0.012, 0.158), (math.radians(-65), 0, 0))
+    assign(face, bone)
+    parts += [dial, face, tube("Handle", [(0, -0.07, 0.146), (0, -0.075, 0.178), (0, -0.1, 0.184), (0, -0.15, 0.184), (0, -0.178, 0.178), (0, -0.183, 0.146)], 0.006, steel)]
+    # FINAL, down one side, as far as he got: three bars of their green and one of bone.
+    for k in range(4):
+        bar = barrel("Mark", 0.0418, -0.085 - k * 0.02, -0.095 - k * 0.02, 0.105, bone if k == 3 else green)
+        parts.append(bar)
+    return parts
+
+
+def build_rivets(paths):
+    """Hot-dip steel, as long as a thumb, tipped in a tobacco tin."""
+    brass, tin = rust_metal("RivetBrass", (0.44, 0.29, 0.1), 0.12, 80.0, 0.3), painted_metal("RivetTin", (0.02, 0.02, 0.022), 0.3, 0.4, 40.0)
+    tray = box("Tin", (0.105, 0.075, 0.022), 0.006, 2, (0, 0, 0.011))
+    assign(tray, tin)
+    stripe = box("Stripe", (0.106, 0.02, 0.0225), 0.006, 2, (0, 0, 0.0111))
+    assign(stripe, painted_metal("RivetGreen", GREEN, 0.2, 0.4, 50.0))
+    parts, rng = [tray, stripe], random.Random(8)
+    for k in range(15):
+        one = lathe("Rivet", [(0.0, 0.0), (0.0055, 0.0), (0.006, 0.002), (0.006, 0.036), (0.011, 0.037), (0.0115, 0.041), (0.007, 0.047), (0.0, 0.048)], 12)
+        x, y = rng.uniform(-0.034, 0.034), rng.uniform(-0.024, 0.024)
+        place(one, (x, y, 0.029 + 0.011 * (k // 6)), (math.radians(rng.uniform(82, 98)), 0, rng.uniform(0, math.tau)))
+        assign(one, brass)
+        parts.append(one)
+    return parts
+
+
+BUILDERS = {"pipe_pistol": build_pipe_pistol, "slam_gun": build_slam_gun, "rattler": build_rattler, "final_notice": build_final_notice, "rivets": build_rivets}
 
 
 def build(item: str, paths):
@@ -197,5 +309,5 @@ def icon_builder(item: str):
                 part.parent = pivot
         pivot.matrix_world = Matrix.Rotation(math.radians(-16), 4, "Y") @ Matrix.Rotation(math.radians(90), 4, "Z")
         bpy.context.scene.view_settings.exposure = 0.55
-        return parts, dict(azimuth=0, elevation=10)
+        return parts, dict(azimuth=0, elevation=34 if item == "rivets" else 10)
     return builder

@@ -54,6 +54,12 @@ const DEFS := {
 		"interval": 0.115, "auto": true, "reload": 2.3, "spread": Vector2(2.6, 6.0), "bloom": 0.7, "kick": 0.65, "misfire": 0.05,
 		"muzzle": Vector3(0.0, 0.087, 0.31), "support": Vector3(0.0, 0.02, 0.15), "wraps": false, "stock": 0.29, "sound": "smg",
 	},
+	# Jakob's own. It was for hanging girders, and it always goes off.
+	"final_notice": {
+		"damage": 44.0, "pellets": 1, "range": 36.0, "ammo": "rivets", "magazine": 8,
+		"interval": 0.46, "auto": true, "reload": 2.9, "spread": Vector2(1.2, 4.6), "bloom": 1.0, "kick": 2.6,
+		"muzzle": Vector3(0.0, 0.105, 0.6), "support": Vector3(0.0, 0.05, 0.31), "wraps": false, "stock": 0.34, "sound": "rivet",
+	},
 }
 
 
