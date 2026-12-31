@@ -9,7 +9,8 @@ extends Node3D
 ## but the stall keepers (and Rook, a King) drifts off home, one by one, through the nearest of
 ## the doorways off the concourse (the hab lift lobby and the service alleys,
 ## HOME_DOORS) and is gone for the night. When curfew lifts they come back
-## out, one by one.
+## out, one by one. So do the people queueing at Dagbore ("commutes" in
+## NpcCast), who go back to the same place in the queue.
 ##
 ## By day some of them keep a round of errands (NpcDay, NpcErrands): shops on
 ## the concourse with an NpcInterior get navigation of their own, joined on
@@ -42,6 +43,9 @@ const DOOR_NEAR := 3.0
 const LEAVE_SPREAD := 50.0
 const RETURN_SPREAD := 70.0
 const CLOCK_CHECK := 1.0
+## The clock going on by more than this between checks (hours) is a jump: you
+## slept, or loaded.
+const JUMP := 0.4
 
 ## Where NPCs can walk: the navigation mesh is only baked inside this box.
 @export var bounds := AABB(Vector3(-31.5, -0.5, -31.5), Vector3(63.0, 3.5, 63.0))
@@ -65,6 +69,7 @@ var _homebodies: Array[NpcRoutine] = []
 var _due: Array[float] = []
 var _night := false
 var _clock_check := 0.0
+var _hour := -1.0
 ## HOME_DOORS moved onto the navigation mesh, once it's ready.
 var _doors: Array[Vector3] = []
 var _by_npc := {}  # Npc -> their NpcRoutine
@@ -105,7 +110,7 @@ func _open_interior(interior: NpcInterior, source: NavigationMeshSourceGeometryD
 	var frame := (interior.get_parent() as Node3D).global_transform
 	var room := NavigationRegion3D.new()
 	room.name = "Interior"
-	room.navigation_mesh = NpcNavigation.bake_from(source, frame * interior.bounds, 0.5, 1.0)
+	room.navigation_mesh = NpcNavigation.bake_from(source, frame * interior.bounds, interior.clearance, 1.0)
 	add_child(room, true)
 	var doorway := NavigationLink3D.new()
 	doorway.name = "Doorway"
@@ -173,9 +178,12 @@ func _process(delta: float) -> void:
 			_night = night
 			for i in _due.size():
 				_due[i] = randf_range(0.0, LEAVE_SPREAD if night else RETURN_SPREAD)
-				if night and _homebodies[i].in_shop():
+				if night and _homebodies[i].in_shop() and not _homebodies[i].commutes():
 					_due[i] = 0.0  # Before the shutter comes down.
 		if clock:
+			if _hour < 0.0 or fposmod(clock.hour - _hour, 24.0) > JUMP:
+				_settle_commuters()
+			_hour = clock.hour
 			for routine in _routines:
 				routine.check_bed(clock.hour)
 	for i in _due.size():
@@ -192,6 +200,14 @@ func _process(delta: float) -> void:
 			routine.come_back()
 		elif not routine.go_home(nearest_door(routine.npc.global_position)):
 			_due[i] = 3.0  # Talking: try again in a bit.
+
+
+func _settle_commuters() -> void:
+	for i in _homebodies.size():
+		var routine := _homebodies[i]
+		if is_instance_valid(routine) and routine.commutes() and not routine.npc.in_conversation:
+			routine.settle(_night, nearest_door(routine.npc.global_position))
+			_due[i] = -1.0
 
 
 ## True for someone who's up and about but should have gone home by now.
@@ -405,7 +421,10 @@ func _spawn(people: Array) -> void:
 		if entry.has("post"):
 			spot = _first_spot(entry["post"])
 			routine.post = spot
-			npc.anchored = true
+			npc.anchored = not entry.get("commutes", false)
+			if not npc.anchored:
+				_homebodies.append(routine)
+				_due.append(-1.0)
 			if spot:
 				_claims[spot] = npc
 		else:

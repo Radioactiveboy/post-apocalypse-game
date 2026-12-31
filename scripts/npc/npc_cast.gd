@@ -316,9 +316,10 @@ const ATRIUM := [
 		},
 		"voice": {"pitch": 104.0, "vowels": "eia", "rasp": 0.08, "rate": 0.9},
 	},
-	# Queueing at the other two windows, which don't open.
+	# Queueing at the other two windows, which don't open. They give it up at
+	# curfew and are back in the morning.
 	{
-		"id": "tull", "idle": "Idle_Arms_Crossed", "name": "Tull", "role": "Foundry hand", "dialogue": "job_docked", "post": "jobs_line",
+		"id": "tull", "idle": "Idle_Arms_Crossed", "name": "Tull", "role": "Foundry hand", "dialogue": "job_docked", "post": "jobs_line", "commutes": true,
 		"face": {"seed": 63, "race": "african", "age": 0.5},
 		"look": {
 			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "jujube_newsboy_cap"],
@@ -328,7 +329,7 @@ const ATRIUM := [
 		"voice": {"pitch": 90.0, "vowels": "aou", "rasp": 0.4, "rate": 0.9},
 	},
 	{
-		"id": "oster", "idle": "Idle", "name": "Bram Oster", "role": "Injured hauler", "dialogue": "job_hurt", "post": "jobs_line",
+		"id": "oster", "idle": "Idle", "name": "Bram Oster", "role": "Injured hauler", "dialogue": "job_hurt", "post": "jobs_line", "commutes": true,
 		"face": {"seed": 82, "race": "caucasian", "age": 0.78},
 		"look": {
 			"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "toigo_ankle_boots_male", "wdg_scruffy_beard"],
@@ -338,7 +339,7 @@ const ATRIUM := [
 		"voice": {"pitch": 106.0, "vowels": "oea", "rasp": 0.35, "rate": 0.8},
 	},
 	{
-		"id": "wick", "idle": "Idle_Check_Watch", "name": "Wick", "role": "Day labourer", "dialogue": "job_hopeful", "post": "jobs_line",
+		"id": "wick", "idle": "Idle_Check_Watch", "name": "Wick", "role": "Day labourer", "dialogue": "job_hopeful", "post": "jobs_line", "commutes": true,
 		"face": {"seed": 14, "race": "asian", "age": 0.12},
 		"look": {
 			"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes02"],
