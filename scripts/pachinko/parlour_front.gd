@@ -34,7 +34,7 @@ static func _at(pos: Vector3, turn := Basis.IDENTITY) -> Transform3D:
 
 
 static func _wall(batch: MeshBatch, height: float) -> void:
-	var wall := MegablockKit.concrete()
+	var wall := MegablockKit.old_concrete()
 	var half := Shop.WIDTH / 2.0
 	var thick := Shop.FRONT_WALL
 	for hole: Array in [[-half, DOOR.x, 0.0, height], [DOOR.x, DOOR.y, DOOR_HEIGHT, height], [DOOR.y, WINDOW.x, 0.0, height], [WINDOW.x, WINDOW.y, 0.0, WINDOW_Y.x], [WINDOW.x, WINDOW.y, WINDOW_Y.y, height], [WINDOW.y, half, 0.0, height]]:
@@ -175,7 +175,7 @@ static func _kings_corner(batch: MeshBatch) -> void:
 
 ## A tall narrow cloth on a pole in a concrete foot.
 static func _flag(batch: MeshBatch, shop: Node3D, foot: Vector3, tone: Color, words: String, rng: RandomNumberGenerator) -> void:
-	batch.cylinder(MegablockKit.concrete(), 0.17, 0.16, _at(foot + Vector3.UP * 0.08), true, true, 14)
+	batch.cylinder(MegablockKit.old_concrete(), 0.17, 0.16, _at(foot + Vector3.UP * 0.08), true, true, 14)
 	batch.rod(FurnitureKit.bright_metal(), 0.014, foot, foot + Vector3.UP * 2.5, true)
 	batch.rod(FurnitureKit.bright_metal(), 0.01, foot + Vector3(-0.02, 2.44, 0.0), foot + Vector3(0.52, 2.44, 0.0), true)
 	var cloth := FurnitureKit.cloth(tone)

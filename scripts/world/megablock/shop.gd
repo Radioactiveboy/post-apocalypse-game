@@ -79,7 +79,7 @@ func _ready() -> void:
 
 
 func _build_frontage(batch: MeshBatch) -> void:
-	var wall := MegablockKit.concrete()
+	var wall := MegablockKit.old_concrete()
 	var z := FRONT_WALL / 2.0
 	var half := WIDTH / 2.0
 	var door_l := DOOR_X - DOOR_WIDTH / 2.0
@@ -115,11 +115,11 @@ func _build_frontage(batch: MeshBatch) -> void:
 func _build_left_wall(batch: MeshBatch) -> void:
 	# Full height either way: an open neighbour sees this wall from its side.
 	var x := -WIDTH / 2.0 + SIDE_WALL / 2.0
-	batch.box(MegablockKit.concrete(), Vector3(SIDE_WALL, frontage_height, DEPTH - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(x, frontage_height / 2.0, FRONT_WALL + (DEPTH - FRONT_WALL) / 2.0)))
+	batch.box(MegablockKit.old_concrete(), Vector3(SIDE_WALL, frontage_height, DEPTH - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(x, frontage_height / 2.0, FRONT_WALL + (DEPTH - FRONT_WALL) / 2.0)))
 
 
 func _build_back_wall(batch: MeshBatch) -> void:
-	var wall := MegablockKit.concrete()
+	var wall := MegablockKit.old_concrete()
 	var z := DEPTH + BACK_WALL / 2.0
 	var half := WIDTH / 2.0
 	if not open:
@@ -139,7 +139,7 @@ func _build_back_wall(batch: MeshBatch) -> void:
 
 func _build_interior(batch: MeshBatch) -> void:
 	# Ceiling, with the void above it hidden by the frontage.
-	batch.box(MegablockKit.concrete(), Vector3(WIDTH, 0.3, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, INSIDE_HEIGHT + 0.15, DEPTH / 2.0)), false)
+	batch.box(MegablockKit.old_concrete(), Vector3(WIDTH, 0.3, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, INSIDE_HEIGHT + 0.15, DEPTH / 2.0)), false)
 	# Tiled lower walls, mostly stripped.
 	var tile := MegablockKit.metal_panel(Color(0.55, 0.6, 0.58))
 	batch.box(tile, Vector3(3.6, 1.2, 0.04), Transform3D(Basis.IDENTITY, Vector3(1.9, 0.6, DEPTH - 0.02)), false)

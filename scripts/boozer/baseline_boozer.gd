@@ -413,7 +413,7 @@ func _build_shell() -> void:
 	var mid := -DEPTH / 2.0
 	var planks := BoozerKit.wood(Color(0.42, 0.37, 0.38), 0.55)
 	var iron := FurnitureKit.black_iron()
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_room()
 	# The floor and ceiling in quarters, so every part gets the lights near it.
 	for ix in 2:
 		for iz in 2:
@@ -460,7 +460,7 @@ func _build_front_wall() -> void:
 	var planks := BoozerKit.wood(Color(0.42, 0.37, 0.38), 0.55)
 	var iron := FurnitureKit.black_iron()
 	var face := Basis(Vector3.UP, PI)
-	batch.box_at(MegablockKit.concrete(), Vector3(HALF_WIDTH * 2.0 + WALL * 2.0, HEIGHT, WALL), Vector3(0.0, HEIGHT / 2.0, WALL / 2.0))
+	batch.box_at(MegablockKit.old_room(), Vector3(HALF_WIDTH * 2.0 + WALL * 2.0, HEIGHT, WALL), Vector3(0.0, HEIGHT / 2.0, WALL / 2.0))
 	for span: Vector2 in [Vector2(-HALF_WIDTH, DOOR_X - 0.9), Vector2(DOOR_X + 0.9, HALF_WIDTH)]:
 		batch.box_at(planks, Vector3(span.y - span.x, 1.3, 0.05), Vector3((span.x + span.y) / 2.0, 0.65, -0.025), false)
 		batch.box_at(iron, Vector3(span.y - span.x, 0.05, 0.09), Vector3((span.x + span.y) / 2.0, 1.32, -0.045), false)

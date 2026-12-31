@@ -103,7 +103,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
 	_rng.seed = 1201
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_timber = BoozerKit.wood(Color(0.55, 0.4, 0.3), 0.75)
 	_pale = BoozerKit.wood(Color(0.95, 0.76, 0.55), 0.7)
 	_paint = ResidentsKit.aged(ResidentsKit.CELADON, 0.6)

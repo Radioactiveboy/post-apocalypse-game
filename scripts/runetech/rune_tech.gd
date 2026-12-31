@@ -109,7 +109,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
 	add_to_group(Gun.HEARS_SHOTS)
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	# In parts, since the web renderer only lights each mesh with the nearest
 	# few lamps.
 	for part: Array in [["Front", _build_frontage], ["Fascia", _build_fascia], ["Shell", _build_shell], ["Window", _build_window_display], ["Floor", _build_shop_floor], ["Counter", _build_counter], ["Stockroom", _build_stockroom]]:

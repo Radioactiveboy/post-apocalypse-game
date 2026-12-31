@@ -1,9 +1,10 @@
 class_name GalleryIron
 extends RefCounted
-## The metal along the Floor 2 gallery. Tower draws the railing, the corner
+## The metal along the Floor 1 and Floor 2 galleries. Tower draws the railing, the corner
 ## ducts and the riser pipes as plain shapes, alike on every floor; this goes
 ## round the ones up here, where you walk right past them: rust, flanges,
-## bolts, seams, and what the Kings have tied and welded on.
+## bolts, seams, and what people have tied and welded on. Floor 2's has the
+## Kings' crown on it too (`kings`).
 ##
 ## Built in a side's frame with y 0 the gallery floor. None of it is solid: it
 ## stays inside what's solid already (SecondFloor).
@@ -15,10 +16,10 @@ const DUCT_HALF := 0.7
 const TAPE: Array[Color] = [Color(0.36, 0.05, 0.04), Color(0.32, 0.26, 0.16), Color(0.1, 0.1, 0.1)]
 
 
-static func dress(root: Node3D, side: int) -> void:
+static func dress(root: Node3D, side: int, kings := true, reach := 60.0) -> void:
 	var tall := SecondFloor.UPPER_Y - SecondFloor.FLOOR_Y
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 3300 + side
+	rng.seed = (3300 if kings else 3100) + side
 	# In thirds, for the web renderer's limit on lights per mesh.
 	var half := SecondFloor.EDGE_Z
 	for third in 3:
@@ -33,7 +34,9 @@ static func dress(root: Node3D, side: int) -> void:
 			var x := -6.5 + side * 1.5
 			if (third == 0) == (x < -6.0):
 				_pipe(batch, Vector3(x, 0.0, SecondFloor.FACADE_Z - 0.5), 0.35, tall)
-		batch.build(root, "Iron%d" % third, false).visibility_range_end = 60.0
+		batch.build(root, "Iron%d" % third, false).visibility_range_end = reach
+	if not kings:
+		return
 	MegablockKit.wall_decal(root, "kings_crown", Vector3(DUCT - DUCT_HALF - 0.05, 1.75, DUCT), Vector2(0.95, 0.86), -90.0)
 
 

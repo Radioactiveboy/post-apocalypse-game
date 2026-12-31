@@ -138,7 +138,7 @@ func _build_run(batch: MeshBatch) -> void:
 ## The way they came up: a slab of floor heaved aside over a drain, and the
 ## wall cracked above it.
 func _build_drain(batch: MeshBatch) -> void:
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	batch.cylinder(MegablockKit.flat(Color(0.012, 0.012, 0.014), 1.0), 0.62, 0.012, Transform3D(Basis.IDENTITY, DRAIN + Vector3(0.0, 0.008, 0.0)), true, false, 20)
 	for i in 11:
 		var a := i * TAU / 11.0

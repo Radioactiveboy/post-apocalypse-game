@@ -96,7 +96,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
 	_rng.seed = 893
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_timber = TattooKit.timber()
 	_plaster = FukuGrime.dirty(Color(0.25, 0.2, 0.14), 0.95)
 	# In parts, since the web renderer only lights each mesh with the nearest

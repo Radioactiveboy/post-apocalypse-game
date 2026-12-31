@@ -107,7 +107,7 @@ func _ready() -> void:
 	transform = Megablock.side_frame(SIDE)
 	level = get_parent().get_parent() as Megablock
 	_rng.seed = 1107
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_gallery()
 	_steel = MegablockKit.metal_panel(Color(0.42, 0.4, 0.37))
 	_dark = MegablockKit.metal_panel(Color(0.22, 0.21, 0.2))
 	_rust = MegablockKit.rusted_metal()
@@ -142,6 +142,10 @@ func _ready() -> void:
 	for lamp: Array in CORRIDOR_LAMPS:
 		_lamp(_index_of(lamp[0]), Vector3(lamp[1], Y + HEIGHT - 0.1, lamp[2]), lamp[3], 1.3, 7.0, lamp[4])
 	for i in AREAS.size():
+		# Whoever keeps the shrine sweeps it.
+		if AREAS[i][1] != "shrine":
+			var swept := _rect(i).grow(-0.35)
+			FloorGrime.strew_under(_roots[i], swept, int(swept.get_area() * 0.6), 3180 + i, Y, 14.0)
 		_batches[i].build(_roots[i], "Shell", false)
 
 
@@ -178,7 +182,7 @@ func _shell(i: int) -> void:
 	var rect := _rect(i)
 	var batch := _batches[i]
 	var center := Vector3(rect.get_center().x, 0.0, rect.get_center().y)
-	var floor_material: Material = MegablockKit.concrete_floor()
+	var floor_material: Material = MegablockKit.old_gallery()
 	match AREAS[i][1] as String:
 		"laundry", "still":
 			floor_material = MegablockKit.metal_panel(Color(0.3, 0.32, 0.3))

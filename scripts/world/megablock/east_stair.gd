@@ -59,7 +59,7 @@ var _dark: Material
 
 func _ready() -> void:
 	transform = Megablock.side_frame(SIDE)
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_steel = MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	_dark = MegablockKit.metal_panel(Color(0.22, 0.21, 0.2))
 	_build_hall()

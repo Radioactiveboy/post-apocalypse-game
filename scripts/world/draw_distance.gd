@@ -23,6 +23,8 @@ extends Node
 
 const GROUP := "draw_distance"
 const KEEP := "always_drawn"
+## Meta on a shader material that's a surface like any other, not a light.
+const UNLIT_SURFACE := "unlit_surface"
 ## Render layer of what throws a shadow from the sun, besides its own layer.
 const SUN_LAYER := 1 << 10
 const SUN_CASTER_SIZE := 6.0
@@ -242,7 +244,7 @@ static func _glows(part: GeometryInstance3D) -> bool:
 		var mesh := (part as MeshInstance3D).mesh
 		for i in mesh.get_surface_count():
 			var material := (part as MeshInstance3D).get_active_material(i)
-			if material is ShaderMaterial or (material is BaseMaterial3D and (material as BaseMaterial3D).emission_enabled):
+			if (material is ShaderMaterial and not material.has_meta(UNLIT_SURFACE)) or (material is BaseMaterial3D and (material as BaseMaterial3D).emission_enabled):
 				return true
 		return false
 	return part.material_override is ShaderMaterial

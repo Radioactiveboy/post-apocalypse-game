@@ -43,7 +43,7 @@ func _ready() -> void:
 func _build_wall(batch: MeshBatch) -> void:
 	var half := HallOfNames.WIDTH / 2.0
 	var deep := HallOfNames.FRONT_WALL
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	for side: float in [-1.0, 1.0]:
 		batch.box_at(concrete, Vector3(half - GAP, height, deep), Vector3(side * (half + GAP) / 2.0, height / 2.0, deep / 2.0))
 	batch.box_at(concrete, Vector3(GAP * 2.0, height - GAP_HEIGHT, deep), Vector3(0.0, (height + GAP_HEIGHT) / 2.0, deep / 2.0))

@@ -74,7 +74,7 @@ func _ready() -> void:
 ## Concrete above and round the front, the dividing wall and the back.
 func _build_structure() -> void:
 	var batch := MeshBatch.new()
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	var h := frontage_height
 	batch.box_at(concrete, Vector3(WIDTH, h - FASCIA.y, FRONT_WALL), Vector3(0.0, (h + FASCIA.y) / 2.0, FRONT_WALL / 2.0))
 	for side: float in [-1.0, 1.0]:

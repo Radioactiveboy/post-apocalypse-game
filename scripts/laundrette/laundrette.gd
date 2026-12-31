@@ -65,7 +65,7 @@ var _dark: Material
 func _ready() -> void:
 	_tile = MegablockKit.flat(Color(0.34, 0.4, 0.36), 0.4)
 	_paint = MegablockKit.metal_panel(Color(0.48, 0.5, 0.44))
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_room()
 	_dark = MegablockKit.metal_panel(Color(0.2, 0.2, 0.2))
 	_build_shell()
 	_build_machines()
@@ -221,7 +221,7 @@ static func _front_label(root: Node3D, text: String, pos: Vector3, font_size: in
 func _build_shell() -> void:
 	var batch := MeshBatch.new()
 	var mid := -DEPTH / 2.0
-	batch.box(MegablockKit.concrete_floor(), Vector3(HALF_WIDTH * 2.0, 0.4, DEPTH), _at(Vector3(0.0, -0.2, mid)))
+	batch.box(MegablockKit.old_room(), Vector3(HALF_WIDTH * 2.0, 0.4, DEPTH), _at(Vector3(0.0, -0.2, mid)))
 	# Chequered lino worn through down the middle.
 	var lino_a := MegablockKit.flat(Color(0.27, 0.26, 0.22), 0.75)
 	var lino_b := MegablockKit.flat(Color(0.13, 0.15, 0.15), 0.7)
