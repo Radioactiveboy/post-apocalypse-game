@@ -105,7 +105,7 @@ func _ready() -> void:
 	add_to_group(DialogueBox.ACTION_GROUP)
 	add_to_group(SaveGame.GROUP)
 	_rng.randomize()
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_dark = MegablockKit.metal_panel(Color(0.2, 0.2, 0.22))
 	for i in 3:
 		var glow := StandardMaterial3D.new()

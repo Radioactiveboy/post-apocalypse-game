@@ -23,7 +23,7 @@ const UPPER_Y := FLOOR_Y + Megablock.FLOOR_HEIGHT - 0.5
 const LINTEL_Y := FLOOR_Y + 2.5
 ## Ways through the Floor 2 fronts, by side: x ranges in the side's frame.
 const FACADE_OPENINGS: Dictionary = {
-	0: [FloorThreeStair.GAP],
+	0: [FloorThreeStair.GAP, SouthRows.EAST_WAY, SouthRows.WEST_WAY],
 	1: [KingsQuarter.EAST_GATE, KingsQuarter.EAST_DOOR],
 	2: [KingsQuarter.NORTH_BREACH, KingsQuarter.NORTH_DOOR],
 	3: [KingsStair.F2_GAP],

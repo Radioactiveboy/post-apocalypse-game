@@ -28,7 +28,7 @@ ORDER = ["canned_food", "water", "medkit", "scrap", "straw_hat", "noodle_bowl", 
          "miners_helmet", "quilted_jacket", "work_gloves", "plated_trousers", "sashiko_coat", "porters_pack",
          "dagbore_jacket", "dagbore_trousers", "pit_boots", "foundry_gauntlets", "foreman_coat", "site_plate", "dagbore_pick", "tempered_pick", "pry_bar",
          "shiv", "lead_pipe", "meat_cleaver", "pipe_wrench", "nail_bat", "scaffold_pole",
-         "rune_pistol", "rune_smg", "rune_shotgun", "pistol_rounds", "shotgun_shells", "rune_baton", "padded_vest", "plate_vest", "ballistic_helmet",
+         "rune_pistol", "rune_smg", "rune_shotgun", "pistol_rounds", "shotgun_shells", "rune_baton", "pipe_pistol", "slam_gun", "rattler", "padded_vest", "plate_vest", "ballistic_helmet",
          "dag_bento", "mystery_rice", "overtime_can"]
 NAMES = {
     "glim": "Glim",
@@ -108,6 +108,9 @@ NAMES = {
     "rune_pistol": "T9 pistol",
     "rune_smg": "Raido machine pistol",
     "rune_shotgun": "Thurs shotgun",
+    "pipe_pistol": "Pipe pistol",
+    "slam_gun": "Slam gun",
+    "rattler": "Rattler",
     "pistol_rounds": "9 mm rounds",
     "shotgun_shells": "Shotgun shells",
     "rune_baton": "Telescopic baton",

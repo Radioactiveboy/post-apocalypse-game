@@ -1,0 +1,393 @@
+class_name FloorThreeLines
+extends RefCounted
+## What the people on Floor 3 say (WarCrew), in DialogueLibrary's format,
+## which looks here for ids it doesn't have.
+##
+## Flags: three_chair_freed (WarCrew.FREED) once Orrin Vale's been let out of
+## the Boyz' store, and three_chair_seen if they saw you do it; tannis_dead and
+## jakob_dead; met_tannis and met_jakob; three_nurse_helped for bandages.
+
+const CONVERSATIONS := {
+	# Tannis, the Crown the King sent up to hold three.
+	"three_tannis": {
+		"openings": [
+			{"if": ["jakob_dead"], "unless": "tannis_told_jakob", "next": "jakob_down"},
+			{"if": ["three_chair_freed"], "unless": "tannis_told_chair", "next": "chair_out"},
+		],
+		"start": {
+			"text": "Head down. DOWN. Good. You're not a King and you're not one of those pipe rats, so you're either lost or you're Brick's idea of help. Which?",
+			"set": "met_tannis",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still got your head. Good start.", "Talk quick. They've gone quiet, and they only go quiet to load.", "You came back up. Nobody comes back up."],
+			"choices_from": "menu",
+		},
+		"jakob_down": {
+			"text": "Say that again. Say it slow. Jakob's down? ...Huh. They haven't stopped shooting. I thought they'd stop. I thought it was HIM. Take this. The King would've given you more, if he'd remembered what for.",
+			"set": "tannis_told_jakob",
+			"give": {"imperial_kin": 60},
+			"relation": {"kronos_kings": 12},
+			"choices_from": "menu",
+		},
+		"chair_out": {
+			"text": "Vale's sat in with Mirel, drinking her tea and calling me a disorder. That was you? He wrote the lift rota for this floor. When it's quiet, he's the only one who knows how it's meant to go. You've done us a turn.",
+			"set": "tannis_told_chair",
+			"relation": {"kronos_kings": 5},
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What?",
+			"choices": [
+				{"text": "What happened up here?", "next": "happened"},
+				{"text": "Who are they?", "next": "boyz"},
+				{"text": "I heard you came up with nine.", "next": "nine"},
+				{"text": "Since when do Kings use guns?", "next": "guns"},
+				{"text": "What does the King want with three?", "next": "king"},
+				{"text": "How do I get to Floor 4?", "next": "four"},
+				{"text": "Can I walk across the middle?", "next": "middle"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "I'll keep my head down.", "next": "bye"},
+			],
+		},
+		"happened": {
+			"text": "Three ran itself. Had a committee. Paid the King his cut on a Tuesday with a RECEIPT. Then one night the plate comes off the stair from four and forty of these come down with bits of plumbing going bang. Shot the deputy across the table. By the time I got up here there was a green J on everything, and half of it was wet.",
+			"choices_from": "menu",
+		},
+		"boyz": {
+			"text": "Jakob's Boyz. With a Z. I've seen it written, it's a Z. They're thin and they're quick and there's something wrong with them. You hit a King, he hits you back. You hit one of them, he LAUGHS, and then his mate shoots the pair of you.",
+			"choices_from": "menu",
+		},
+		"nine": {
+			"text": "Nine. Then six, then four. Then the King sent me some Reps up in the night, and I had nine again, and I was that pleased. That was Sunday. I don't count out loud now. I put it on the wall and I don't look at the wall.",
+			"choices_from": "menu",
+		},
+		"guns": {
+			"text": "Since I got tired of carrying lads down that stair. We take them off theirs. They're rubbish. Dent had one go off in his hand and it took the hand. But you can't bench-press a man who's stood on the other side of a hole.",
+			"choices_from": "menu",
+		},
+		"king": {
+			"text": "Windows. He misses the windows. ...No. If three goes, two's next, and two's where it's cooked. No Kronos, no Kings. He knows that. He knew it when he sent me. I tell the lads it's the windows.",
+			"choices_from": "menu",
+		},
+		"four": {
+			"text": "North-west corner, round the back of their bit. That's the stair they came down. I've seen it the once, over somebody's shoulder. They've welded a door across it. THEIR side. You think about that. I do.",
+			"choices_from": "menu",
+		},
+		"middle": {
+			"text": "You can. They might not shoot. You're not wide enough to be one of ours. Go round by the west when it's gone quiet, keep under the bags, and if you see lads running at each other, be somewhere else.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "{name}. Crown of three. It was a promotion.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Under the bags. All of it, not just the head."},
+	},
+
+	# Jakob, in the chair's chair.
+	"three_jakob": {
+		"openings": [
+			{"if": "tannis_dead", "unless": "jakob_told_tannis", "next": "tannis_down"},
+			{"if": ["three_chair_freed", "three_chair_seen"], "unless": "jakob_told_chair", "next": "chair_seen"},
+			{"if": "three_chair_freed", "unless": "jakob_told_chair", "next": "chair_gone"},
+		],
+		"start": {
+			"text": "Easy, lads, it's walked in on its own. Come in! Wipe your feet, it's a good carpet, it's only wet on that side. You're not a crown. So what are you? No, don't say. Say it interesting.",
+			"set": "met_jakob",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Ah! Item one. You.", "Look who's still got both ears.", "Sit down. Not there. That's where the deputy sat. Sits."],
+			"choices_from": "menu",
+		},
+		"tannis_down": {
+			"text": "Is it true? The big one? You? Oh, I could kiss you. I could! That thing's been stood in that window for a month eating my bullets like peanuts. Here. Buy something loud. Meeting adjourned, everybody! Shoot at something!",
+			"set": "jakob_told_tannis",
+			"give": {"imperial_kin": 60},
+			"relation": {"jakobs_boyz": 12},
+			"choices_from": "menu",
+		},
+		"chair_seen": {
+			"text": "You let my chair out. My lads watched you do it. I'm not even cross, look at my face. I was going to have him teach us the forms, that's all. Forms! That's how you really hold a floor. Now I've only got the guns.",
+			"set": "jakob_told_chair",
+			"choices_from": "menu",
+		},
+		"chair_gone": {
+			"text": "Funny thing. The old boy's gone out of my store. Wire's cut ever so neat. And my lads can't cut toast neat. You wouldn't know. No. You've got a face like a shut door, I like that.",
+			"set": "jakob_told_chair",
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Any other business?",
+			"choices": [
+				{"text": "What do you want with this floor?", "next": "want"},
+				{"text": "Where did you come from?", "next": "from"},
+				{"text": "What's on Floor 4?", "next": "four"},
+				{"text": "What happened to the committee?", "next": "committee"},
+				{"text": "Your guns are rubbish.", "next": "guns"},
+				{"text": "What have you got against the Kings?", "next": "kings"},
+				{"text": "What are the lifts plated over for?", "next": "lifts"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "I'll see myself out.", "next": "bye"},
+			],
+		},
+		"want": {
+			"text": "Down! I want down. There's two under this, and there's a still in two, and a stair to one, and a door at the bottom with weather in it. Everybody in this block wants to go UP. You know what that tells me? Nobody's asked anyone who's been.",
+			"choices_from": "menu",
+		},
+		"from": {
+			"text": "Four. All of us. We were pipe fitters, some of us. Some of us were eleven. You'd be surprised what you can make out of a bathroom when you've a good enough reason to leave.",
+			"choices_from": "menu",
+		},
+		"four": {
+			"text": "...No. Next item. ...I said next item. You see that they weld it? I didn't tell them to weld it. I told them to shut it. They went and found a welder on their own, in the dark, and I've never known them find their own shoes.",
+			"choices_from": "menu",
+		},
+		"committee": {
+			"text": "They had us under \"matters arising\". We came down that stair with what we had on, and they asked us to wait outside while they voted on whether we were residents. So I voted. It's a show of hands. Mine had a gun in it.",
+			"choices_from": "menu",
+		},
+		"guns": {
+			"text": "They are! They're awful! One in ten goes off backwards. But there's forty of us, and they're scared of every single one. You don't need a good gun. You need the other fella not to know which kind it is. Ask Ma, next door. She'll sell you one.",
+			"choices_from": "menu",
+		},
+		"kings": {
+			"text": "Nothing! They're lovely. They're like furniture. They're just stood on top of what I want, and you can't talk to them, because they lose their place. So we shoot, they shout, and every day there's a few less of both. I've got more Boyz than they've got patience.",
+			"choices_from": "menu",
+		},
+		"lifts": {
+			"text": "Three holes with nothing in them but a draught. The old boy says they used to go all the way up. ALL the way. So I had them plated. Think it through.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "{name}. As in \"Boyz\". There was talk of a Residents' Defence something, but you try painting that on a wall while you're being shot at.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Mind the hole in the floor. There's Kings under it. You can smell them lifting."},
+	},
+
+	# Ma Spanner, who makes the guns.
+	"three_spanner": {
+		"start": {
+			"text": "Don't touch that one, it's thinking. Hands. Show me your hands. Ten! Look at that. Well, you'd better buy something and spoil it.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still ten? You're not using it, then.", "Mind the kettle. It isn't a kettle now.", "Shout up, dear, I've been stood next to these for a month."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Well?",
+			"choices": [
+				{"text": "What are you selling?", "shop": "three_spanner"},
+				{"text": "What do you make them out of?", "next": "made"},
+				{"text": "How often do they blow up?", "next": "often"},
+				{"text": "Why do you do it?", "next": "why"},
+				{"text": "Did you come down from four as well?", "next": "four"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "I'll leave you to it.", "next": "bye"},
+			],
+		},
+		"made": {
+			"text": "Three-quarter inch water pipe for the pistols. That's why there's no water on this floor. Bed springs, door bolts, a nail. The shotgun's two pipes and a prayer. The rattler I'm proud of. That's a bread bin.",
+			"choices_from": "menu",
+		},
+		"often": {
+			"text": "Two in ten don't go. One in ten goes when it likes. I keep a list of who's lost what, and I make the grips to fit what's left. That's what they call aftercare.",
+			"choices_from": "menu",
+		},
+		"why": {
+			"text": "Forty years I fitted valves so it wouldn't leak. Forty years, not one letter. I make one pistol out of a towel rail and a boy cries and calls me Ma. You tell me which you'd do.",
+			"choices_from": "menu",
+		},
+		"four": {
+			"text": "I carried the toolbag. It wanted both hands, so I couldn't cover my ears. That's all I've got to say about four, dear.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "{name}. It's not my name, but nobody's called me anything as nice.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Point it away from you. Both ends."},
+	},
+
+	# Orrin Vale, chair of the floor committee, wired to a gas main.
+	"three_chair": {
+		"openings": [
+			{"if": "three_chair_freed", "next": "free"},
+		],
+		"start": {
+			"text": "Ah. At last. You'll be from the Association. No? Then I'll need you to sign in. There's no book. They've burned the book. I'm the chair of this floor, and I'd like it noted that I'm being held in a cupboard.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Still in the cupboard. Still the chair.", "I've been minuting this in my head. You're in it.", "Quietly, please. One of them's only asleep."],
+			"choices_from": "menu",
+		},
+		"free": {
+			"text": ["Ms Sand has given me a stool and a cup of something brown. I consider this floor to be in session.", "There were eleven of us on the committee. I'm calling it a sub-committee until I hear otherwise.", "I've seconded you. It was unanimous. It was me."],
+			"choices": [
+				{"text": "What will you do now?", "next": "now"},
+				{"text": "What do you know about the lifts?", "next": "lifts_free"},
+				{"text": "What do you know about Floor 4?", "next": "four_free"},
+				{"text": "Look after yourself.", "next": "bye_free"},
+			],
+		},
+		"menu": {
+			"text": "Was there something else?",
+			"choices": [
+				{"text": "Hold still. I'll cut the wire.", "next": "freed", "do": "three_free_chair"},
+				{"text": "What do they want you for?", "next": "forms"},
+				{"text": "What happened, the night they came?", "next": "night"},
+				{"text": "What are the lifts plated over for?", "next": "lifts"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "I can't help you.", "next": "bye"},
+			],
+		},
+		"freed": {
+			"text": "Oh! Oh, that's... thank you. I'd forgotten that foot. No, don't help me up, they'll see. You go out first and make a noise about something, and I'll go round by the back hall. I know every door on this floor. I had them painted.",
+			"set": "three_chair_freed",
+			"relation": {"heights_dwellers": 8, "jakobs_boyz": -4},
+		},
+		"forms": {
+			"text": "He wants the forms. He's not a stupid man. He's worked out that anyone can shoot a floor, but if you've got the rent book and the water rota, people do what you say and thank you for the receipt. I've told him they're in triplicate. It's the only threat I had.",
+			"choices_from": "menu",
+		},
+		"night": {
+			"text": "They knocked. People forget that. They came down off four with blankets on, children with them, and they knocked. And I said the committee would consider it under matters arising. I've had a month in here to consider it. We should have opened the door.",
+			"choices_from": "menu",
+		},
+		"lifts": {
+			"text": "Three shafts, all the way up. They've been dead since before I was elected, and I've written every quarter. The boy put plates on them the first night. Not to stop anybody getting in, he told me. To stop hearing it.",
+			"choices_from": "menu",
+		},
+		"now": {
+			"text": "Reopen the minutes. Bury Deputy Lunt properly. Then write to both of those gangs, giving them twenty-eight days. Somebody has to be the first person up here to behave as though it's a floor.",
+			"choices": [{"text": "Good luck with that.", "next": "bye_free"}],
+		},
+		"lifts_free": {
+			"text": "There's nothing wrong with the shafts. It's the cars, and the counterweights, and whoever's got the key to the motor room. If anybody ever gets them going, this floor's stop is just behind my chair. I've kept that bit of carpet clear for forty years.",
+			"choices": [{"text": "I'll remember that.", "next": "bye_free"}],
+		},
+		"four_free": {
+			"text": "They paid their dues, and then they didn't. That was the winter before last. I sent a reminder. Then I sent a boy with a reminder. I've told myself he took a job up there.",
+			"choices": [{"text": "I'm sorry.", "next": "bye_free"}],
+		},
+		"who": {
+			"text": "{name}. Chair, Floor 3 Residents' Committee, seven terms, four of them contested. It's on the badge.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Noted. I'll put down that you attended."},
+		"bye_free": {"text": "Mind the bags on your way out. And thank you. I'll have that typed."},
+	},
+
+	# The nurse in the Kings' sick bay.
+	"three_nurse": {
+		"openings": [{"if": "three_nurse_helped", "next": "helped"}],
+		"start": {
+			"text": "Are you bleeding? No? Then you're in the way. Stand there. Hold this. ...You can put it down now, he's gone to sleep.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["Not bleeding? Well done.", "If you're going to stand there, stand there quietly.", "Mind that one. He bites when he's coming round."],
+			"choices_from": "menu",
+		},
+		"helped": {
+			"text": ["That lad's sat up. He asked for his weights. That was your bandages.", "Oh, it's you. You can stand where you like."],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "Quickly, then.",
+			"choices": [
+				{"text": "Here. Clean bandages.", "next": "bandages", "cost": {"bandage_roll": 2}, "do": "three_bandage", "unless": "three_nurse_helped"},
+				{"text": "Are you with the Kings?", "next": "side"},
+				{"text": "Do you treat the Boyz too?", "next": "both"},
+				{"text": "How bad is it?", "next": "bad"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "I'll get out of your way.", "next": "bye"},
+			],
+		},
+		"bandages": {
+			"text": "These are NEW. They're still in the paper. Do you know what I've been using? Curtains. I've been boiling the curtains. ...Give me a minute. There's something in my eye, and I can't touch it with these hands.",
+			"set": "three_nurse_helped",
+			"relation": {"heights_dwellers": 4, "kronos_kings": 4},
+			"choices_from": "menu",
+		},
+		"side": {
+			"text": "I'm with whoever's on the bed. The Kings have the room with the tap. It hasn't got any water in it, but it's nice to have a tap.",
+			"choices_from": "menu",
+		},
+		"both": {
+			"text": "I taught half of them to blow their noses. They leave them at the end of the west gallery at night, on a door, and somebody whistles. And I go. Tannis knows. Tannis carries the other end of the door.",
+			"choices_from": "menu",
+		},
+		"bad": {
+			"text": "Bullet wounds I can sew. It's what comes off the back of those guns. I had a boy yesterday with a bath tap in his shoulder. It still turned.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "{name}. School nurse. There was a school. It's the room with all the holes in.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "Out by the left, and don't step in that."},
+	},
+
+	# Mirel Sand, one of the last tenants on the south side.
+	"three_mirel": {
+		"start": {
+			"text": "Knock first! ...You're not either of them. Sorry. In, in, off the hall. There's nothing to take, and I'd like you to know that before you look.",
+			"choices_from": "menu",
+		},
+		"again": {
+			"text": ["It's you. In, quick.", "Still here. So are we. That's the news.", "Shoes off. No, on. What am I saying?"],
+			"choices_from": "menu",
+		},
+		"menu": {
+			"text": "What did you want?",
+			"choices": [
+				{"text": "Why are you still here?", "next": "still"},
+				{"text": "Who's winning?", "next": "winning"},
+				{"text": "Here. Get yourselves something to eat.", "next": "fed", "cost": {"canned_food": 2}, "unless": "three_mirel_fed"},
+				{"text": "Who's the old man?", "next": "teo"},
+				{"text": "Do you know a man called Orrin Vale?", "next": "vale", "unless": "three_chair_freed"},
+				{"text": "Who are you?", "next": "who"},
+				{"text": "Keep safe.", "next": "bye"},
+			],
+		},
+		"still": {
+			"text": "Because it's my flat. Well, it's the Haddons' flat. Mine's the one that's on fire. Downstairs the Kings want rent, and outside there's outside. So we go from room to room, and we knock through ahead of them.",
+			"choices_from": "menu",
+		},
+		"winning": {
+			"text": "The wallpaper's losing. They fight over that gallery every night, and in the morning they're all back where they started, only fewer. I've stopped asking who's shooting. I ask which way.",
+			"choices_from": "menu",
+		},
+		"fed": {
+			"text": "Tins. With the labels ON. Teo! It's got a picture of a pear! ...Here, take this. It's his lucky one. He says he's had his share out of it.",
+			"set": "three_mirel_fed",
+			"give": {"brass_lighter": 1},
+			"relation": {"heights_dwellers": 5},
+			"choices_from": "menu",
+		},
+		"teo": {
+			"text": "That's Teo. He was on the drills till they took his hearing. He can feel the shots in the table, so he keeps the tally. He says it's something to put in the paper, when there's a paper.",
+			"choices_from": "menu",
+		},
+		"vale": {
+			"text": "Mr Vale? He fined me for a plant pot. If they've got him, he's across the north side in their store, telling them they've filled it in wrong. ...He kept the lights on in this corridor for twenty years, though. I never thought who did that until they went out.",
+			"choices_from": "menu",
+		},
+		"who": {
+			"text": "{name}. Hairdresser. I still do a trim, if you don't mind stopping in the middle.",
+			"intro": true,
+			"choices_from": "menu",
+		},
+		"bye": {"text": "You too. Left at the door. The right's not there any more."},
+	},
+}

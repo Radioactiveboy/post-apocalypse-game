@@ -41,7 +41,7 @@ static func dress(q: KingsQuarter, i: int) -> void:
 	rng.seed = 2021
 	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT), HOLE)
 	for wall: Array in WALLS:
-		_broken_wall(q, i, wall, rng)
+		broken_wall(q, i, wall, rng)
 	_hole(q, i, rng)
 	_front_breach(q, i, rng)
 	_bunks(q, i, rng)
@@ -72,7 +72,7 @@ static func dress(q: KingsQuarter, i: int) -> void:
 
 ## A wall with `standing` stretches of it left, each ragged where it was
 ## broken off, rebar showing, and a line of rubble where the rest was.
-static func _broken_wall(q: KingsQuarter, i: int, wall: Array, rng: RandomNumberGenerator) -> void:
+static func broken_wall(q: RoomGrid, i: int, wall: Array, rng: RandomNumberGenerator) -> void:
 	var from := Vector3(wall[0].x, 0.0, wall[0].y)
 	var to := Vector3(wall[1].x, 0.0, wall[1].y)
 	var length := from.distance_to(to)
@@ -103,7 +103,7 @@ static func _broken_wall(q: KingsQuarter, i: int, wall: Array, rng: RandomNumber
 	_rubble(q, i, from + along * d, to, rng)
 
 
-static func _wall_box(q: KingsQuarter, i: int, concrete: Material, at: Vector3, turn: Basis, wide: float, tall: float, wall: Array) -> void:
+static func _wall_box(q: RoomGrid, i: int, concrete: Material, at: Vector3, turn: Basis, wide: float, tall: float, wall: Array) -> void:
 	var batch := q.batch_at(i, at)
 	var xform := Transform3D(turn, at + Vector3.UP * tall / 2.0)
 	batch.box(concrete, Vector3(wide, tall, THICK), xform)
@@ -117,7 +117,7 @@ static func _wall_box(q: KingsQuarter, i: int, concrete: Material, at: Vector3, 
 
 ## Broken blocks along the line a wall used to stand on, low enough to walk
 ## over.
-static func _rubble(q: KingsQuarter, i: int, from: Vector3, to: Vector3, rng: RandomNumberGenerator) -> void:
+static func _rubble(q: RoomGrid, i: int, from: Vector3, to: Vector3, rng: RandomNumberGenerator) -> void:
 	var length := from.distance_to(to)
 	for k in int(length * 3.0):
 		var at := from.lerp(to, rng.randf()) + Vector3(rng.randf_range(-0.35, 0.35), 0.0, rng.randf_range(-0.35, 0.35))
@@ -187,10 +187,12 @@ static func _bunks(q: KingsQuarter, i: int, rng: RandomNumberGenerator) -> void:
 	var room := q.room_root(i)
 	var row: Array[float] = [-17.4, -15.4, -10.9, -8.9, -6.9, -4.6, -1.4, 0.6, 5.2, 7.2]
 	for k in row.size():
+		if row[k] > -2.0 and row[k] < 2.0:
+			continue  # Gone, for the way through to the lifts (LiftBay).
 		FurnitureKit.bunk(room, Vector3(40.15, 0.0, row[k]), -90.0, BLANKETS[k % BLANKETS.size()], k % 3 != 1)
 	FurnitureKit.locker_bank(room, Vector3(40.9, 0.0, -13.4), -90.0, 2, Color(0.4, 0.2, 0.16), 21)
 	FurnitureKit.locker_bank(room, Vector3(40.9, 0.0, 2.55), -90.0, 3, Color(0.4, 0.2, 0.16), 27)
-	for k in 5:
+	for k: int in [0, 1, 2, 4]:
 		GrimeKit.model(room, ["trashbag", "russian_food_cans_01", "old_military_crate", "trashbag", "plastic_crate_03"][k], Vector3(38.4, 0.0, row[k * 2] + 1.0), rng.randf() * 360.0, 1.0, k in [2, 4])
 	q.stash(i, "barrack locker", "A row of dented red lockers. One's been left on the latch. There's a crown scratched into the door, and under it somebody's mum's address.", {"imperial_kin": 14, "canned_food": 1, "bandage_roll": 1}, Vector3(40.0, 0.0, 2.55))
 	q.stash(i, "King's footlocker", "An army footlocker at the end of a bunk, chained to it. Whoever it belongs to can bench the bunk.", {"imperial_kin": 28, "kronos": 1, "numbrel": 1}, Vector3(38.5, 0.0, -8.0), 2)

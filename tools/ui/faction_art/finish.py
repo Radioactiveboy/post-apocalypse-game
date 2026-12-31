@@ -16,20 +16,22 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 RAW = "/tmp/faction-art-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "factions")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
-ORDER = ["heights_dwellers", "kronos_kings", "local_thugs", "dagbore_industries", "morami_corporation"]
+ORDER = ["heights_dwellers", "kronos_kings", "jakobs_boyz", "local_thugs", "dagbore_industries", "morami_corporation"]
 NAMES = {
     "heights_dwellers": "Happy Heights Dwellers",
     "kronos_kings": "Kronos Kings",
+    "jakobs_boyz": "Jakob's Boyz",
     "local_thugs": "Local Thugs",
     "dagbore_industries": "Dagbore Industries",
     "morami_corporation": "Morami Corporation",
 }
 ## The light behind each emblem: the sign's sodium lamp, the Kings' amber
-## Kronos glow, the thugs' red alley lamp, Dagbore's foundry fire and
+## Kronos glow, the Boyz' green paint, the thugs' red alley lamp, Dagbore's foundry fire and
 ## Morami's jade.
 GLOW = {
     "heights_dwellers": (150, 120, 70),
     "kronos_kings": (190, 110, 30),
+    "jakobs_boyz": (36, 130, 96),
     "local_thugs": (150, 30, 24),
     "dagbore_industries": (160, 80, 30),
     "morami_corporation": (40, 140, 110),
@@ -89,7 +91,7 @@ def sheet(cards: dict, path: str) -> None:
     img = Image.new("RGB", (w, 560), (17, 15, 12))
     d = ImageDraw.Draw(img)
     d.text((pad, 22), "FACTIONS", font=font(26, 800), fill=(214, 170, 92))
-    for i, faction_id in enumerate(ORDER):
+    for i, faction_id in enumerate(cards):
         x = pad + cell * i + (cell - 380) // 2
         img.paste(cards[faction_id].resize((380, 380), Image.LANCZOS), (x, 70))
         f = font(19, 700)
@@ -99,6 +101,7 @@ def sheet(cards: dict, path: str) -> None:
 
 
 if __name__ == "__main__":
-    cards = {faction_id: finish(faction_id) for faction_id in ORDER}
+    # Only what's been rendered, so one can be redone on its own.
+    cards = {faction_id: finish(faction_id) for faction_id in ORDER if os.path.exists(os.path.join(RAW, faction_id + ".png"))}
     if len(sys.argv) > 1:
         sheet(cards, sys.argv[1])

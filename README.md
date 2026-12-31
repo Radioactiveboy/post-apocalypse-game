@@ -190,10 +190,25 @@ through them (behind a loading screen, like the Wesland Terminus) is the
 Kings' gym (`scripts/world/kings_gym.gd`): a recessed sports hall whose
 basketball court, a storey below the entrance gallery, has been dug into
 four fighting pits rimmed with tyres, mats and chain-link. Reps spar in two
-of them while Kings shout from the rim and the bleachers; Brask, the Crown
+of them, round each other on their feet, in rounds with a breather between
+(`sparring_pair.gd`, `pit_boxer.gd`), while Kings watch over the fences and
+shout from the bleachers; Brask, the Crown
 of the floor, watches from a throne of weight plates under the scoreboard
-and will talk to you. Iron and a glowing Kronos pump station fill the
-entrance gallery.
+and will talk to you. Iron, two heavy bags with somebody on each
+(`heavy_bag.gd`, `bag_man.gd`) and a glowing Kronos pump station fill the
+entrance gallery. It's all finished in the same filth as Floor 2, plus the
+centre's old court boards, canvas and tiles (`gym_finish.gd`).
+
+Through the curtain in the court's back right corner is the Sweatbox
+(`kings_sweatbox.gd`), the old locker room, where the Kings go when they're
+done: a wall of speakers, sofas, a bar in the showers and a sauna. The music's
+two tracks made by `tools/audio/gym_music.py`; you hear it thump through the
+wall from the gym, and the score gives way to it as you get near
+(`sweatbox_sound.gd`). Subs, on the decks, talks, and will put the other one
+on if you ask. These are all in `scripts/world/kings_gym/`.
+
+`tools/kings/check.gd` checks the gym (that everyone's feet are on the
+ground, too) and Brask's trial.
 
 ## Floor 2: the Kings' quarter
 
@@ -212,10 +227,27 @@ Everything behind the Floor 2 gallery that the Kings hold is in
   Maximus Vell, on his dais. He's level 24. There's a locked delivery door
   round the back, off the alley.
 - **The stair to Floor 3** (south side), barricaded, with a fight going on
-  somewhere above it. Shut for now.
+  above it. Ask Brick, at the bottom, and he'll let you up.
+- **The lift bay** (`lift_bay.gd`), through the back wall of the barrack behind
+  the bunks: three empty shafts right over the sealed ones on the ground floor.
+  In front of it are sandbags, plate, a concrete barrier and a barred gate, and
+  Penny, who takes a 20 Kin toll for lifts that don't exist yet. Where the
+  lifts go on every floor is in `scripts/world/megablock/lift_core.gd`: keep
+  that space clear when you build a floor.
+- **The south side** (`south_rows.gd`, `south_flats.gd`), either side of the
+  Floor 3 stair: flats 2-31 to 2-37, where people who aren't Kings live and pay for
+  it, and the maintenance corridors behind them, with a boiler room, a pump
+  room and a switch room. The corridors come out at a locked gate by the Court's
+  delivery door. Hask Orlin (2-33) has the key, or you can pick it.
+- **Sabo's** (`scripts/sabos/`), a family food shop on the south gallery behind
+  its own loading screen. The Kings take a shelf and a cut, so it's dearer than
+  downstairs, and Haunch stands by the window to see that they get it.
 
 Walls, floors and ceilings are all one shader, `kings_surface.gdshader`
 (chipped paint, brick, lino, cracks), put on by `FloorGrime.coat_*()`.
+The ground floor, its shops and Floor 1 are built in the same finish: use
+`MegablockKit.old_concrete()`, `old_gallery()` (Floor 1) or `old_room()`
+(interiors behind a loading screen) for walls, floors and ceilings there.
 `gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
 
 None of the old front doors along the gallery opens, so each is planked,
@@ -227,15 +259,44 @@ The distillery isn't: walk up to it and Slate stops you and says so (you can
 tell him you're going in anyway). Talk to him for a pass (free if the Kings
 like you or you're a Rep, 60 Kin if not), or go in without one, get seen, and you have
 five seconds to leave (they have to be close to spot you crouched). Being seen taking something of the Kings' starts a
-fight with whoever's on that post (`kings_crew.gd` has the rules), and a
+fight with whoever's on that post (`kings_crew.gd` has the rules, and
+`south_folk.gd` the south side's and the lift toll's), and a
 fight costs you standing and your pass. Who's dead, what's been taken and the back
-door are remembered between visits and saved.
+door and the gates are remembered between visits and saved.
 
     godot --headless --path . --script res://tools/world/check_floor_two.gd      # or with only= or shots=, see the script
 
 The Kings' graffiti is drawn by `tools/world/kings_graffiti.py`, and the soot,
 damp and mould over everything by `tools/world/kings_grime.py` (`FloorGrime`
 puts it on, with the rubbish).
+
+## Floor 3: the turf war
+
+Up Brick's stair, past everything the Kings have piled on it (a 15 second
+film, `scripts/world/floor_three/stair_climb.gd`, played by `RideScreen`), and
+into a fight. Everything's in `scripts/world/floor_three/`:
+
+- **The Kings' front** (`kings_front.gd`, south side): the head of the stair,
+  Tannis's redoubt, a sick bay, stores, and a flat of people who live there.
+- **The Boyz' front** (`boyz_front.gd`, north side): their line of bags, the
+  residents' committee chamber where Jakob sits, Ma Spanner's workshop (she
+  sells the guns), the armoury with the committee's chair wired up in it,
+  bunks, and round the west side the stair to Floor 4, barricaded. It goes
+  nowhere yet.
+- **Space for the lifts**: x -6.6..6.6, z -41.4..-47.6 is kept clear on the
+  north side, as on every floor.
+- **The gallery** (`war_gallery.gd`) is what they shoot across.
+
+`war_crew.gd` runs the war: a lull, a firefight, and most times a push, when
+two or three from each side meet hand to hand on the east or west gallery.
+People die, get carried off and get replaced, so it never ends. Nobody minds
+you until you hit one of them, or steal from the Kings in front of them; then
+that side's against you and the other likes you a bit more. Stray shots hurt.
+`war_fighter.gd` is one of them. Bullet holes, burns and blood are painted by
+`tools/world/war_paint.py` and thrown about by `WarDamage.ravage()`. From the
+ground you can see and hear it going on (`floor_three_fronts.gd`).
+
+    godot --headless --path . --script res://tools/world/check_floor_three.gd --fixed-fps 60      # or with only= or shots=, see the script
 
 ## Saving and loading
 

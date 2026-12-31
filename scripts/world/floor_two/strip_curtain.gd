@@ -1,7 +1,7 @@
 class_name StripCurtain
 extends Node3D
 ## A doorway hung with strips of heavy plastic, like a cold store's. They
-## part round the player walking through and swing for a bit afterwards
+## part round whoever's walking through and swing for a bit afterwards
 ## (strip_curtain.gdshader does the bending). Nothing solid: it's a way in.
 ##
 ## Hangs along local X from its origin, the middle of the rail; Z leads
@@ -19,6 +19,7 @@ const DAMPING := 2.6
 
 var _material: ShaderMaterial
 var _player: Node3D
+var _walker: Node3D
 var _last := Vector3.ZERO
 var _count := 0.0
 var _push := 0.0
@@ -79,7 +80,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _player == null or _material == null:
 		return
-	var at := to_local(_player.global_position)
+	var walker := _nearest()
+	var at := to_local(walker.global_position)
+	if walker != _walker:
+		_walker = walker
+		_last = at
 	var close := Vector2(at.x, at.z).length() < NEAR and absf(at.y) < 3.5
 	if not close and _count < 0.01 and absf(_swing) < 0.002 and absf(_speed) < 0.01:
 		_last = at
@@ -96,6 +101,18 @@ func _process(delta: float) -> void:
 	_material.set_shader_parameter("walker", Vector4(at.x, at.y, at.z, _count))
 	_material.set_shader_parameter("push", _push)
 	_material.set_shader_parameter("swing", _swing)
+
+
+## Whoever's nearest the doorway: the player or one of the cooks.
+func _nearest() -> Node3D:
+	var best := _player
+	var near := _player.global_position.distance_squared_to(global_position)
+	for hand: Node3D in get_tree().get_nodes_in_group(KingsHand.GROUP):
+		var distance := hand.global_position.distance_squared_to(global_position)
+		if distance < near and hand.visible:
+			best = hand
+			near = distance
+	return best
 
 
 ## How far the hems are out of true, for checks.

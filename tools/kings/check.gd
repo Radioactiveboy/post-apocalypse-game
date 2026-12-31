@@ -1,14 +1,15 @@
 extends SceneTree
 ## Checks Brask's trial (KingsTrialQuest, KingsBout, PitFighter) in the real
 ## game scene: the offer, the bout won and lost, what's in your hand, the
-## pin, and whether an ordinary scrapper can win it. Exits with 1 if anything's
+## pin, and whether an ordinary scrapper can win it; and that everyone in the
+## gym and its Sweatbox has their feet on the ground. Exits with 1 if anything's
 ## wrong. With a real renderer it can save pictures too:
 ##
 ##     godot --headless --fixed-fps 60 --path . --script res://tools/kings/check.gd
 ##     godot --path . --script res://tools/kings/check.gd -- shots=/tmp/kings-shots
 ##     (and again with --rendering-method gl_compatibility)
 ##
-## "only=" picks one part (offer, win, lose, pin, bot).
+## "only=" picks one part (gym, offer, win, lose, pin, bot).
 
 const BOT_BOUTS := 6
 const BOT_LIMIT := 150.0
@@ -41,7 +42,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: Array in [["offer", _check_offer], ["win", _check_win], ["lose", _check_lose], ["pin", _check_pin], ["bot", _check_bot]]:
+	for part: Array in [["gym", _check_gym], ["offer", _check_offer], ["win", _check_win], ["lose", _check_lose], ["pin", _check_pin], ["bot", _check_bot]]:
 		if _only == "" or _only == part[0]:
 			print("- ", part[0])
 			await _new_game()
@@ -72,6 +73,69 @@ func _enter() -> void:
 
 
 # --- Parts ---------------------------------------------------------------------------
+
+func _check_gym() -> void:
+	# Through a round or so of sparring.
+	var highest := {}
+	var lowest := {}
+	var closest := INF
+	var roamed := 0.0
+	var pair: SparringPair = _gym._pairs[0]
+	var from := pair.a.global_position
+	var everyone: Array[Node] = _gym.find_children("*", "Npc", true, false)
+	everyone.append(_rep)
+	var skipped := [_gym.sweatbox._loaf]
+	for npc in _gym.sweatbox.people:
+		# (Sitting down, or with a foot up on the wall.)
+		if npc.name.contains("Sofa") or npc.name.contains("Wall"):
+			skipped.append(npc)
+	for i in 300:
+		await _physics(4)
+		for npc: Node3D in everyone:
+			if npc in skipped:
+				continue
+			var off := _off_ground(npc)
+			highest[npc.name] = maxf(highest.get(npc.name, -INF), off)
+			lowest[npc.name] = minf(lowest.get(npc.name, INF), off)
+		closest = minf(closest, pair.a.global_position.distance_to(pair.b.global_position))
+		roamed = maxf(roamed, pair.a.global_position.distance_to(from))
+	var floating := highest.keys().filter(func(who: String) -> bool: return highest[who] > 0.12).map(func(who: String) -> String: return "%s %.2f" % [who, highest[who]])
+	var sunk := lowest.keys().filter(func(who: String) -> bool: return lowest[who] < -0.1)
+	_check(highest.size() > 18 and floating.is_empty(), "all %d of them on the ground, and not above it %s" % [highest.size(), floating])
+	_check(sunk.is_empty(), "nor in it %s" % [sunk])
+	_check(roamed > 0.5 and closest > 0.7, "sparring takes them round the pit (%.1f m), not through each other (%.1f m)" % [roamed, closest])
+	# In and out of the Sweatbox on foot.
+	var sweatbox := _gym.sweatbox
+	_player.global_position = _gym.to_global(Vector3(14.0, KingsGym.COURT_Y + 0.05, KingsSweatbox.DOOR_Z))
+	_player._pivot.rotation.y = -PI / 2.0
+	await _physics(10)
+	_check(sweatbox.sound.inside() < 0.1, "out in the gym you only hear the thump")
+	_hold("move_forward", true)
+	await _seconds(3.0)
+	_hold("move_forward", false)
+	await _frames(2)
+	_check(_gym.to_local(_player.global_position).x > KingsSweatbox.ROOM.position.x + 1.0 and sweatbox.sound.inside() > 0.9, "you can walk into the Sweatbox, and there it's loud (%s, %.2f)" % [_gym.to_local(_player.global_position), sweatbox.sound.inside()])
+	_check(sweatbox.people.all(func(npc: Npc) -> bool: return npc.visible), "with everybody in")
+	_talk_check("kings_subs")
+	var track := sweatbox.sound.track
+	DialogueBox.open_for(sweatbox.subs, _player)
+	sweatbox.dialogue_action("sweatbox_next", _player)
+	_check(sweatbox.sound.track != track, "Subs puts the other one on")
+	_box().close()
+
+
+## How far the lowest of their feet is off what's under them (m).
+func _off_ground(npc: Node3D) -> float:
+	var skeleton: Skeleton3D = npc.model.get_skeleton()
+	var low := INF
+	for bone in skeleton.get_bone_count():
+		var part := skeleton.get_bone_name(bone).to_lower()
+		if part.contains("foot") or part.contains("ball") or part.contains("toe"):
+			low = minf(low, (skeleton.global_transform * skeleton.get_bone_global_pose(bone)).origin.y)
+	var query := PhysicsRayQueryParameters3D.create(npc.global_position + Vector3.UP * 0.5, npc.global_position + Vector3.DOWN * 5.0, 1, [npc.get_rid()])
+	var hit := npc.get_world_3d().direct_space_state.intersect_ray(query)
+	return low - (hit["position"] as Vector3).y if hit else INF
+
 
 func _check_offer() -> void:
 	_talk_check("kings_crown")
@@ -148,6 +212,9 @@ func _check_win() -> void:
 	_check(SaveGame.blocked_reason(self) == "", "and you can save")
 	var at := _gym.to_local(_gym.watchers[0][0].global_position)
 	_check(at.distance_to(_gym.watchers[0][1]) < 0.1, "the crowd goes back")
+	await _seconds(3.0)
+	var pair: SparringPair = _gym._pairs[0]
+	_check(not pair.watching and absf(_gym.to_local(pair.a.global_position).y - KingsGym.pit_floor(0).y) < 0.1, "and the boxers to their pit")
 	await _physics(20)
 	DialogueBox.open_for(_gym.brask, _player)
 	var box := _box()

@@ -72,7 +72,7 @@ static func find(tree: SceneTree) -> UnclaimedOffice:
 func _ready() -> void:
 	add_to_group(GROUP)
 	_rng.seed = 9041
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_iron = MegablockKit.metal_panel(Color(0.16, 0.14, 0.13))
 	_rust = UnclaimedKit.rust()
 	# In parts, since the web renderer only lights each mesh with the nearest
@@ -218,7 +218,7 @@ func _build_shell(batch: MeshBatch) -> void:
 	batch.box(_concrete, Vector3(SIDE_WALL, frontage_height, length), _at(-WIDTH / 2.0 + SIDE_WALL / 2.0, frontage_height / 2.0, mid_z))
 	batch.box(_concrete, Vector3(WIDTH, frontage_height, BACK_WALL), _at(0.0, frontage_height / 2.0, DEPTH + BACK_WALL / 2.0))
 	batch.box(_concrete, Vector3(WIDTH, 0.3, DEPTH), _at(0.0, INSIDE_HEIGHT + 0.15, DEPTH / 2.0), false)
-	batch.box(MegablockKit.concrete_floor(), Vector3(RIGHT - LEFT, 0.02, length), _at((LEFT + RIGHT) / 2.0, 0.002, mid_z), false)
+	batch.box(MegablockKit.old_concrete(), Vector3(RIGHT - LEFT, 0.02, length), _at((LEFT + RIGHT) / 2.0, 0.002, mid_z), false)
 	# A gully up each side with a grate on it: they used to hose it down.
 	for x: float in [-2.05, 2.35]:
 		batch.box(MegablockKit.flat(Color(0.015, 0.012, 0.01)), Vector3(0.36, 0.008, length - 1.2), _at(x, 0.012, mid_z), false)

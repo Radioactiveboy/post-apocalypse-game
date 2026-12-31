@@ -83,7 +83,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
 	_rng.seed = 8080
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_charred = BoozerKit.wood(Color(0.17, 0.145, 0.13), 0.8)
 	_dark = BoozerKit.wood(Color(0.34, 0.24, 0.18), 0.6)
 	_lacquer = FukuGrime.dirty(Color(0.2, 0.03, 0.02), 0.6)

@@ -47,6 +47,7 @@ const EXPLORE_OUT := 1.5
 const COMBAT_OUT := 4.0
 const EXPLORE_IN := 6.0
 const DUCK_FADE := 0.5
+const DROWN_FADE := 1.2
 ## Seconds one song takes to cross into the next.
 const SONG_CROSSFADE := 6.0
 ## Seconds of calm before the music lets go of a fight.
@@ -88,6 +89,9 @@ var _song_due := false
 var _start := 0.0
 var _duck := 1.0
 var _duck_target := 1.0
+## Left of it with something else playing louder nearby (drown()).
+var _heard := 1.0
+var _heard_target := 1.0
 var _calm_for := 0.0
 var _poll := 0.0
 var _last_combat_end := -1000.0
@@ -100,6 +104,14 @@ static func duck(tree: SceneTree, on: bool) -> void:
 	var music := tree.get_first_node_in_group(GROUP) as GameMusic
 	if music:
 		music.set_ducked(on)
+
+
+## Turns the music down to `gain` for music in the world to be heard over it (the
+## Sweatbox), whoever's talking; 1 brings it back.
+static func drown(tree: SceneTree, gain: float) -> void:
+	var music := tree.get_first_node_in_group(GROUP) as GameMusic
+	if music:
+		music._heard_target = gain
 
 
 func _ready() -> void:
@@ -181,6 +193,7 @@ func _process(delta: float) -> void:
 		_update_combat(POLL_INTERVAL)
 	_start = minf(_start + delta / START_FADE, 1.0)
 	_duck = move_toward(_duck, _duck_target, delta / DUCK_FADE)
+	_heard = move_toward(_heard, _heard_target, delta / DROWN_FADE)
 	# Cross into the next song around the end of this one's explore loop,
 	# once any fight is over.
 	_deck.played += delta
@@ -239,7 +252,7 @@ func _apply_deck_volumes(deck: Deck) -> void:
 		var player: AudioStreamPlayer = entry[0]
 		# Ease the gain so fades sound even to the ear.
 		var gain: float = entry[1]
-		var level := gain * gain * _start * _duck * song_gain
+		var level := gain * gain * _start * _duck * _heard * song_gain
 		player.volume_db = maxf(float(entry[3]) + linear_to_db(maxf(level, 0.0001)), -80.0)
 
 

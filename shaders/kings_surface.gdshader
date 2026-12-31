@@ -8,6 +8,11 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 // metres, so it runs on from one piece of wall to the next. The vertex colour
 // is the paint a wall's covered in, or white for the usual green to waist
 // height. No screen or depth reads, so it's the same on the web.
+//
+// FloorGrime swaps in two variants: FRONTS goes over the gallery's doors and
+// windows, and SOLID is what the floors below are built in: the concrete itself
+// and not a coat over it, so it adds no draws, with the filth laid out in world
+// metres too, since it's boxes there and not one quad to a wall.
 
 uniform sampler2D filth : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D wall_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -21,6 +26,15 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float ground = 15.2;
 uniform vec3 paint : source_color = vec3(0.23, 0.30, 0.22);
 uniform vec3 wash : source_color = vec3(0.56, 0.50, 0.38);
+// How high the paint goes, and the wall. Only SOLID minds the wall's.
+uniform float paint_to = 1.22;
+uniform float wall_top = 3.2;
+// How much more of the plaster's still up than on Floor 2.
+uniform float sound = 0.0;
+// The lino: how big a square is, and its two colours.
+uniform float tile_size = 0.4;
+uniform vec3 lino_dark = vec3(0.155, 0.05, 0.035);
+uniform vec3 lino_pale = vec3(0.30, 0.265, 0.185);
 
 varying vec3 world;
 varying vec3 facing;
@@ -74,7 +88,15 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef SOLID
+	// Which part of the sheet, and where on it.
+	vec2 part;
+	vec2 spot;
+#else
 	vec4 dirt = texture(filth, UV);
+#endif
+	// Cracks are the dear part, and too thin to see from far off.
+	float close = 1.0 - smoothstep(9.0, 14.0, length(VERTEX));
 	vec3 colour;
 	vec3 bumps;
 	float shine = 0.92;
@@ -88,7 +110,16 @@ void fragment() {
 		float high = world.y - ground;
 		vec2 at = vec2(runs_x ? world.x : world.z, -high);
 		// So walls either side of a room don't match.
-		at.x += 17.3 * floor((runs_x ? world.z : world.x) + 0.5);
+#ifdef SOLID
+		// (Off the half metre, where a wall's face could fall either side.)
+		float line = floor((runs_x ? world.z : world.x) + 0.537);
+		part = vec2(mod(line, 2.0) * 0.5, 0.0);
+		// Damp and mould as deep as they are upstairs, and the runs all the way up.
+		spot = vec2(at.x / 5.0 + 0.37 * line, high < 2.0 ? 1.0 - high * 0.25 : 0.5 - 0.5 * min((high - 2.0) / (wall_top - 2.0), 1.0));
+#else
+		float line = floor((runs_x ? world.z : world.x) + 0.5);
+#endif
+		at.x += 17.3 * line;
 		vec3 bare = texture(wall_colour, at * 0.35).rgb;
 		bumps = texture(wall_bumps, at * 0.35).xyz;
 		float grain = dot(bare, vec3(0.34)) * 2.6;
@@ -96,7 +127,7 @@ void fragment() {
 		bool papered = min(COLOR.r, min(COLOR.g, COLOR.b)) < 0.98;
 		// Painted to waist height, limewashed over that, both coming off.
 		float flakes = rough(at * 1.3) + (grain - 1.0) * 0.12;
-		float low = 1.0 - step(1.22, high);
+		float low = 1.0 - step(paint_to, high);
 		vec3 coat = papered ? pow(COLOR.rgb, vec3(2.2)) * 1.5 : mix(wash, paint, low);
 		float stuck = 1.0 - smoothstep(0.545, 0.56, flakes + (papered ? 0.0 : (1.0 - low) * 0.05));
 		float lifted = smoothstep(0.52, 0.545, flakes) * stuck;
@@ -104,24 +135,32 @@ void fragment() {
 		shine = mix(shine, 0.55, stuck * low);
 		if (!papered) {
 			// A darker line where the green stops.
-			colour *= 1.0 - 0.6 * (1.0 - smoothstep(0.018, 0.026, abs(high - 1.22))) * stuck;
+			colour *= 1.0 - 0.6 * (1.0 - smoothstep(0.018, 0.026, abs(high - paint_to))) * stuck;
 		}
 		// The shuttering it was cast in.
 		float joint = min(seam(at.x, 2.4), seam(high + 0.2, 1.6));
 		colour *= 1.0 - 0.45 * (1.0 - smoothstep(0.004, 0.016, joint)) * (1.0 - stuck * 0.5);
 		// Fallen off altogether, down to the brick.
-		float gone = rough(at * 0.6 + 31.0) + (lumps(at * 9.0) - 0.5) * 0.035;
+		float gone = rough(at * 0.6 + 31.0) - sound;
+		if (gone > 0.61) {
+			gone += (lumps(at * 9.0) - 0.5) * 0.035;
+		}
 		float hole = smoothstep(0.662, 0.668, gone);
-		vec3 brick = texture(brick_colour, at * 0.5).rgb;
-		brick = mix(vec3(dot(brick, vec3(0.34))), brick, 0.8) * 0.85;
 		float rim = smoothstep(0.632, 0.66, gone);
 		colour = mix(colour, bare * 1.5, rim * (1.0 - hole) * 0.8);
-		// In shadow just under the broken edge.
-		brick *= mix(0.45, 1.0, smoothstep(0.668, 0.692, gone));
-		colour = mix(colour, brick, hole);
-		bumps = mix(bumps, texture(brick_bumps, at * 0.5).xyz, hole);
+		// Most of a wall has none, and needn't look it up.
+		vec2 brick_dx = dFdx(at) * 0.5;
+		vec2 brick_dy = dFdy(at) * 0.5;
+		if (hole > 0.0) {
+			vec3 brick = textureGrad(brick_colour, at * 0.5, brick_dx, brick_dy).rgb;
+			brick = mix(vec3(dot(brick, vec3(0.34))), brick, 0.8) * 0.85;
+			// In shadow just under the broken edge.
+			brick *= mix(0.45, 1.0, smoothstep(0.668, 0.692, gone));
+			colour = mix(colour, brick, hole);
+			bumps = mix(bumps, textureGrad(brick_bumps, at * 0.5, brick_dx, brick_dy).xyz, hole);
+		}
 		shine = mix(shine, 0.95, hole);
-		float split = smoothstep(0.5, 0.6, lumps(at * 0.4 + 9.0)) * (1.0 - hole);
+		float split = close > 0.0 ? smoothstep(0.5, 0.6, lumps(at * 0.4 + 9.0)) * (1.0 - hole) * close : 0.0;
 		if (split > 0.0) {
 			colour *= 1.0 - 0.7 * split * (1.0 - smoothstep(0.004, 0.014, crack(at * 0.55 + rough(at * 1.7) * 0.5)));
 		}
@@ -129,6 +168,10 @@ void fragment() {
 		along = vec3(1.0, 0.0, 0.0);
 		up = vec3(0.0, 0.0, -1.0);
 		vec2 at = world.xz;
+#ifdef SOLID
+		part = vec2(0.0, 0.5);
+		spot = at / 6.5;
+#endif
 		vec3 bare = texture(floor_colour, at * 0.5).rgb;
 		bumps = texture(floor_bumps, at * 0.5).xyz;
 		float grain = dot(bare, vec3(0.34)) * 2.2;
@@ -136,14 +179,14 @@ void fragment() {
 		dirty = 0.55;
 #ifndef FRONTS
 		// What's left of the lino: a chequerboard with more gone every year.
-		vec2 tile = floor(at / 0.4);
+		vec2 tile = floor(at / tile_size);
 		float laid = rough(at * 0.22 + 5.0);
 		float here = step(0.5 + 0.13 * hash(tile), laid);
 		float worn = hash(tile + 13.0);
-		vec3 lino = mod(tile.x + tile.y, 2.0) < 0.5 ? vec3(0.155, 0.05, 0.035) : vec3(0.30, 0.265, 0.185);
+		vec3 lino = mod(tile.x + tile.y, 2.0) < 0.5 ? lino_dark : lino_pale;
 		lino *= (0.6 + 0.6 * worn) * (0.6 + 0.45 * grain);
-		float gap = min(seam(at.x, 0.4), seam(at.y, 0.4));
-		float broken = step(0.8, worn) * step(0.52, lumps(at * 6.0));
+		float gap = min(seam(at.x, tile_size), seam(at.y, tile_size));
+		float broken = here * worn > 0.8 ? step(0.52, lumps(at * 6.0)) : 0.0;
 		here *= 1.0 - broken;
 		colour = mix(colour, lino * mix(0.3, 1.0, smoothstep(0.002, 0.008, gap)), here * 0.92);
 		bumps = mix(bumps, vec3(0.5, 0.5, 1.0), here * 0.65);
@@ -154,7 +197,7 @@ void fragment() {
 		// Poured in bays, and cracked across them.
 		float bay = min(seam(at.x, 3.0), seam(at.y + 0.4, 3.0));
 		colour *= 1.0 - 0.65 * (1.0 - smoothstep(0.006, 0.02, bay)) * (1.0 - here);
-		float split = smoothstep(0.42, 0.52, lumps(at * 0.45 + 3.0));
+		float split = close > 0.0 ? smoothstep(0.42, 0.52, lumps(at * 0.45 + 3.0)) * close : 0.0;
 		if (split > 0.0) {
 			colour *= 1.0 - 0.75 * split * (1.0 - smoothstep(0.005, 0.02, crack(at * 0.75 + rough(at * 1.9) * 0.45)));
 		}
@@ -168,6 +211,10 @@ void fragment() {
 		along = vec3(1.0, 0.0, 0.0);
 		up = vec3(0.0, 0.0, 1.0);
 		vec2 at = vec2(world.x, -world.z);
+#ifdef SOLID
+		part = vec2(0.5);
+		spot = at / 6.0;
+#endif
 		vec3 bare = texture(wall_colour, at * 0.35).rgb;
 		bumps = texture(wall_bumps, at * 0.35).xyz;
 		// Cast on boards.
@@ -176,6 +223,11 @@ void fragment() {
 		colour *= 1.0 - 0.5 * (1.0 - smoothstep(0.003, 0.012, seam(at.y, 0.24)));
 		dirty = 0.7;
 	}
+#ifdef SOLID
+	// By hand, or a line shows wherever the part starts again. The edges are
+	// kept off, as FloorGrime.INSET does.
+	vec4 dirt = textureGrad(filth, part + 0.004 + fract(spot) * 0.492, dFdx(spot) * 0.492, dFdy(spot) * 0.492);
+#endif
 	ALBEDO = mix(colour, dirt.rgb * (0.7 + 1.6 * dot(colour, vec3(0.34))) + colour * 0.12, dirt.a * dirty);
 	ROUGHNESS = shine;
 	SPECULAR = 0.4;

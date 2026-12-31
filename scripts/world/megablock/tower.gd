@@ -91,22 +91,26 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 	var frame := _side(side)
 	var y := base_y + f * floor_height
 	var dead := f in DEAD_FLOORS
-	var concrete := MegablockKit.concrete()
+	# Floor 1 is walked right through, and has the slab over it for a ceiling.
+	var concrete: Material = MegablockKit.old_gallery() if f == 0 else MegablockKit.concrete()
+	var slab: Material = MegablockKit.old_gallery() if f <= 1 else concrete
 	var depth := facade_z - shaft_half
 	# Gallery slab, owning the corner on this side's +X end.
 	var slab_len := shaft_half + facade_z
-	_shadowed_box(batch, concrete, Vector3(slab_len, 0.5, depth), frame * Transform3D(Basis.IDENTITY, Vector3((facade_z - shaft_half) / 2.0, y - 0.25, shaft_half + depth / 2.0)))
+	_shadowed_box(batch, slab, Vector3(slab_len, 0.5, depth), frame * Transform3D(Basis.IDENTITY, Vector3((facade_z - shaft_half) / 2.0, y - 0.25, shaft_half + depth / 2.0)))
 	# Dirty fascia strip along the slab edge.
 	batch.box(MegablockKit.metal_panel(Color(0.35, 0.33, 0.3)), Vector3(shaft_half * 2.0, 0.3, 0.05), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, y - 0.3, shaft_half - 0.03)), false)
 	# Apartment fronts, likewise owning their corner.
 	var wall_len := facade_z * 2.0 + 0.4
-	# Ways back into the block come out through the first- and second-floor
-	# fronts.
+	# Ways back into the block come out through the fronts of the first
+	# three floors.
 	var gaps: Array[Vector2] = []
 	if f == 0:
 		gaps = FirstFloor.openings(side)
 	elif f == 1:
 		gaps = SecondFloor.openings(side)
+	elif f == 2:
+		gaps = ThirdFloor.openings(side)
 	var left := -wall_len / 2.0 + 0.2
 	var right := wall_len / 2.0 + 0.2
 	for span in FirstFloor.spans_between(left, right, gaps):
@@ -114,7 +118,7 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 	var lintel := 3.0
 	for gap in gaps:
 		_shadowed_box(batch, concrete, Vector3(gap.y - gap.x, floor_height - lintel, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((gap.x + gap.y) / 2.0, y - 0.5 + lintel + (floor_height - lintel) / 2.0, facade_z + 0.2)))
-	_build_railing(batch, frame, y, dead, f <= 1)
+	_build_railing(batch, frame, y, dead, f <= 2)
 	_build_units(batch, frame, y, dead, gaps)
 	# Some galleries have washing strung out over the shaft; the walkable
 	# first floor always has some on the north and south sides.
@@ -125,7 +129,7 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 		_build_laundry(batch, frame, y, f * 4 + side)
 
 
-## On the galleries you can walk (`walkable`: the first and second floors)
+## On the galleries you can walk (`walkable`: the first three floors)
 ## no length is missing, since the railing's collision runs all along; the
 ## roll still happens so the rest of the tower looks the same.
 func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool, walkable := false) -> void:

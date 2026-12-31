@@ -3,15 +3,18 @@ extends LoadingScreen
 ## The loading card for a journey rather than a doorway: the area loads
 ## behind a film of the ride, shot live in a small world of its own (a
 ## RideStage). CARRIER is the causeway out to the depot (CarrierRide); CAGE
-## is the drop down Deep Shaft 7 (CageRide), with the depth counting.
+## is the drop down Deep Shaft 7 (CageRide), with the depth counting; CLIMB
+## is on foot, up through the Kings' defences to Floor 3 (StairClimb).
 ##
 ## AreaLoader takes one in place of its own card (enter()'s and leave()'s
 ## `ride`). It lasts `seconds`; E hurries it along once there's something to
 ## arrive in. The game's own view isn't drawn while the film's running, so
 ## there's only ever one world to render.
 
-enum Kind { CARRIER, CAGE }
+enum Kind { CARRIER, CAGE, CLIMB }
 
+## What runs under each, by Kind.
+const HUMS: Array[String] = ["dagbore/carrier_loop", "dagbore/cage_loop", "ambience/megablock_drone"]
 const RIM := Color(0.42, 0.25, 0.12)
 const HURRY := 6.0
 ## The game's own view comes back this near the end, to be ready behind the card.
@@ -23,7 +26,7 @@ var kind := Kind.CARRIER
 var seconds := 12.0
 ## Metres at the start and end of a cage ride.
 var depth := Vector2(0.0, 11000.0)
-## The words along the route, first stop to last (carrier).
+## The words along the route, first stop to last (carrier, climb).
 var stops: Array[String] = ["HAPPY HEIGHTS", "CARGO SPINE", "TIP 40", "DEPOT 9"]
 var lines := []
 var stage: RideStage
@@ -58,6 +61,15 @@ static func cage(down: bool) -> RideScreen:
 	return ride
 
 
+static func climb() -> RideScreen:
+	var ride := RideScreen.new()
+	ride.kind = Kind.CLIMB
+	ride.seconds = 15.0
+	ride.stops = ["FLOOR 2", "THE PLATE", "THE TURN", "FLOOR 3"]
+	ride.lines = ["Say \"Brick sent me\" BEFORE you go round the corner."]
+	return ride
+
+
 func _ready() -> void:
 	super._ready()
 	_game_view = get_viewport()
@@ -79,6 +91,8 @@ func _ready() -> void:
 		var road := CarrierRide.new()
 		road.from_home = stops[0] == "HAPPY HEIGHTS"
 		stage = road
+	elif kind == Kind.CLIMB:
+		stage = StairClimb.new()
 	else:
 		var shaft := CageRide.new()
 		shaft.down = depth.y > depth.x
@@ -93,7 +107,7 @@ func _ready() -> void:
 	_root.move_child(_view, 4)
 	_root.move_child(_over, 5)
 	_hum = AudioStreamPlayer.new()
-	var stream := (load("res://assets/audio/dagbore/%s.ogg" % ("carrier_loop" if kind == Kind.CARRIER else "cage_loop")) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	var stream := (load("res://assets/audio/%s.ogg" % HUMS[kind]) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	stream.loop = true
 	_hum.stream = stream
 	_hum.bus = &"SFX"
@@ -167,7 +181,7 @@ func _draw_over() -> void:
 		_over.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, stage.blink))
 	for y: float in [0.0, size.y * (1.0 - BARS)]:
 		_over.draw_rect(Rect2(0.0, y, size.x, size.y * BARS), Color.BLACK)
-	if kind == Kind.CARRIER:
+	if kind != Kind.CAGE:
 		_draw_route(unit)
 	else:
 		_draw_depth(unit)

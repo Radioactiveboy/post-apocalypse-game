@@ -31,6 +31,7 @@ const YOUNG: Array[String] = ["Walk_Rushed", "Walk_Cool", "Walk_Easy", "Walk_Poc
 const HEAVY: Array[String] = ["Walk_Heavy", "Walk_Proud", "Walk_Casual"]
 const ANYONE: Array[String] = ["Walk_Casual", "Walk_Easy", "Walk_Cool", "Walk_Pockets", "Walk_Proud", "Walk_Hands_Behind", "Walk_Weary"]
 const KINGS: Array[String] = ["Walk_Swagger", "Walk_Strut", "Walk_Cool", "Walk_Heavy"]
+const BOYZ: Array[String] = ["Walk_Cool", "Walk_Strut", "Walk_Rushed", "Walk_Easy"]
 const GUARDS: Array[String] = ["Walk_Proud", "Walk_Stiff"]
 ## With something in their hands: a sack or a bag, or both arms round a crate.
 const LOADED_WALK := "Walk_Casual"
@@ -47,6 +48,8 @@ static func pick(id: String, look: Dictionary, faction: String) -> String:
 			return "Walk_Casual"  # Side by side, one of them behind a cart.
 		"kronos_kings":
 			pool = KINGS
+		"jakobs_boyz":
+			pool = BOYZ
 		"wesland", "dagbore", "morami":
 			pool = GUARDS
 		_:

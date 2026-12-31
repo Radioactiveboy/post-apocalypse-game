@@ -8,6 +8,28 @@ extends RefCounted
 ## Kings; kings_rep is Brask's (KingsTrialQuest); met_the_king is set by your first audience.
 
 const CONVERSATIONS := {
+	# Anyone off a post that's had something go missing (KingsTheft).
+	"kings_two_theft": {
+		"start": {
+			"text": ["Stop there. Somebody's been in the {theft_box}. That's {theft_owed} Kin of ours gone. And here's you.", "You. Don't move. The {theft_box}'s light by {theft_owed} Kin, and I didn't take it, and HE didn't take it."],
+			"choices": [
+				{"text": "It was me. Here's what it was worth.", "next": "short", "do": "theft_pay"},
+				{"text": "Wasn't me. Turn my pockets out if you like.", "next": "let_off", "do": "theft_deny"},
+				{"text": "And if it was?", "next": "fight"},
+			],
+		},
+		"paid": {"text": "...Huh. Nobody's ever done that. I don't know what happens now. Go on. Go. Before I think of something."},
+		"short": {
+			"text": "That's not {theft_owed}. I can count as far as that not being {theft_owed}.",
+			"choices": [
+				{"text": "It's all I've got.", "next": "fight"},
+				{"text": "Fine. Then it wasn't me. Look for yourself.", "next": "let_off", "do": "theft_deny"},
+			],
+		},
+		"let_off": {"text": ["Kin's Kin. Can't tell whose. But I've got your face now. I've got it up here, with the other things.", "Nothing with a crown on it. Hm. Go on, then. I'm watching that box. And you. One eye each."]},
+		"caught": {"text": "Kin, fluff, and... what's this? That's a pin. That's got a CROWN on it. That was in the {theft_box}! He's GOT it ON him!"},
+		"fight": {"text": ["Wrong answer. LADS!", "Heh. I hoped you'd say that."]},
+	},
 	# Slate, on the distillery's gate.
 	"kings_two_gate": {
 		"openings": [
@@ -434,6 +456,34 @@ const CONVERSATIONS := {
 
 	# Brick, holding the stair to Floor 3.
 	"kings_two_stair": {
+		"openings": [
+			# You've gone to climb over the plate (FloorThreeStair.StairUp).
+			{"if": "kings_three_asked", "next": "asked"},
+			{"if": "kings_three_up", "next": "open"},
+		],
+		"asked": {
+			"text": "Whoa! Off the plate. That's holding the wardrobe, and the wardrobe's holding the stair. You want to go UP? There's a war on up there. That's not me saying it. That's what it's called.",
+			"choices": [
+				{"text": "I'm going up. Shift the plate.", "next": "let_up"},
+				{"text": "Who's fighting?", "next": "war"},
+				{"text": "Maybe later.", "next": "bye"},
+			],
+		},
+		"war": {
+			"text": "Us and Jakob's Boyz. They came down from four with guns made out of taps. They've got the north side and we've got the south, and there's a gallery in the middle nobody's got. Tannis has a list of who's gone up. There's a second list.",
+			"choices": [
+				{"text": "I'm still going up. Shift the plate.", "next": "let_up"},
+				{"text": "Maybe later.", "next": "bye"},
+			],
+		},
+		"let_up": {
+			"text": "...All right. It's your head. Keep it down. I'll swing the plate, you go through quick, and don't touch ANYTHING with a wire on it. There's lads all the way up. Say \"Brick sent me\" before you go round a corner. BEFORE.",
+			"set": "kings_three_up",
+		},
+		"open": {
+			"text": ["Plate swings now. I oiled it. Say when.", "You came back DOWN? In one bit? Stay there, I'm getting the lads to look at you.", "Mind the wires. Third step, and the one after the third step."],
+			"choices_from": "menu",
+		},
 		"start": {
 			"text": "That's far enough. Stair's shut. That's a wardrobe, that is, and there's a reason for it. Three's not safe.",
 			"choices_from": "menu",
@@ -446,7 +496,7 @@ const CONVERSATIONS := {
 			"text": "Anything else? Keep your voice down.",
 			"choices": [
 				{"text": "Who's up there?", "next": "them"},
-				{"text": "I need to get to Floor 3.", "next": "up"},
+				{"text": "I need to get to Floor 3.", "next": "asked", "unless": "kings_three_up"},
 				{"text": "I thought three was Kings' ground.", "next": "ours"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "What happened to your shoulder?", "next": "dent"},
@@ -454,11 +504,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"them": {
-			"text": "Not Kings. They don't shout, that's what gets you. We shout, they don't. You just hear them being quiet, and then there's a hole in the wall.",
-			"choices_from": "menu",
-		},
-		"up": {
-			"text": "Everybody needs to get to three till they've been. When the King's sorted it, we take the plate down and you can stroll up. King says a week.",
+			"text": "Jakob's Boyz. They come down on the landing at night, and they don't shout, that's what gets you. We shout, they don't. You just hear them being quiet, and then there's a hole in the wall.",
 			"choices_from": "menu",
 		},
 		"ours": {

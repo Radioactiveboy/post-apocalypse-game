@@ -108,8 +108,9 @@ func batch_at(i: int, pos: Vector3) -> MeshBatch:
 	return _batches[key]
 
 
-## The floor's finish and the roof over an area, leaving `gap` in the roof.
-func shell(i: int, floor_material: Material, gap := Rect2()) -> void:
+## The floor's finish and the roof over an area, leaving `gap` in the roof, or
+## with `well` true in the floor instead.
+func shell(i: int, floor_material: Material, gap := Rect2(), well := false) -> void:
 	var r := rect(i)
 	var xs := _cuts(r.position.x, r.end.x, [gap.position.x, gap.end.x] if gap.has_area() else [])
 	var zs := _cuts(r.position.y, r.end.y, [gap.position.y, gap.end.y] if gap.has_area() else [])
@@ -118,11 +119,13 @@ func shell(i: int, floor_material: Material, gap := Rect2()) -> void:
 			var size := Vector3(xs[a + 1] - xs[a], ROOF, zs[b + 1] - zs[b])
 			var at := Vector3((xs[a] + xs[a + 1]) / 2.0, 0.0, (zs[b] + zs[b + 1]) / 2.0)
 			var batch := batch_at(i, at)
-			batch.box_at(floor_material, Vector3(size.x, 0.02, size.z), at + Vector3(0.0, 0.012, 0.0), false)
-			# What you stand on. The gallery's own slab stops at the fronts.
-			batch.add_solid(Vector3(size.x, 0.5, size.z), Transform3D(Basis.IDENTITY, at + Vector3(0.0, -0.25, 0.0)))
-			FloorGrime.coat_floor(batch, Vector2(size.x, size.z), at + Vector3(0.0, 0.022, 0.0))
-			if not (gap.has_area() and gap.has_point(Vector2(at.x, at.z))):
+			var in_gap := gap.has_area() and gap.has_point(Vector2(at.x, at.z))
+			if not (well and in_gap):
+				batch.box_at(floor_material, Vector3(size.x, 0.02, size.z), at + Vector3(0.0, 0.012, 0.0), false)
+				# What you stand on. The gallery's own slab stops at the fronts.
+				batch.add_solid(Vector3(size.x, 0.5, size.z), Transform3D(Basis.IDENTITY, at + Vector3(0.0, -0.25, 0.0)))
+				FloorGrime.coat_floor(batch, Vector2(size.x, size.z), at + Vector3(0.0, 0.022, 0.0))
+			if well or not in_gap:
 				FloorGrime.coat_ceiling(batch, Vector2(size.x, size.z), at + Vector3(0.0, height(i), 0.0))
 				batch.box_at(_concrete, size, at + Vector3(0.0, height(i) + ROOF / 2.0, 0.0))
 
@@ -205,7 +208,7 @@ static func _skin(line: float) -> float:
 
 
 ## How far a wall's face is from its line at `pos`, facing `out`.
-static func _face(pos: Vector3, out: Vector3) -> float:
+static func face_off(pos: Vector3, out: Vector3) -> float:
 	return WALL / 2.0 + (_skin(pos.x) if out.x > 0.5 else _skin(pos.z) if out.z > 0.5 else 0.0)
 
 
@@ -279,7 +282,7 @@ func _coat_faces(run: Array, mid: float, length: float, thick: float, pos: Vecto
 
 
 ## True if there's a full wall on the `step` side of `cell`.
-func _has_wall(cell: Vector2i, step: Vector2i) -> bool:
+func is_walled(cell: Vector2i, step: Vector2i) -> bool:
 	if not _cells.has(cell):
 		return false
 	var there: int = _cells.get(cell + step, -1)
@@ -309,16 +312,37 @@ func corridor(i: int) -> void:
 	var middle := batch_at(i, (a + b) / 2.0)
 	middle.rod(MegablockKit.rusted_metal(), 0.11, a + Vector3.UP * (h - 0.45), b + Vector3.UP * (h - 0.45))
 	middle.rod(steel, 0.06, a + Vector3.UP * (h - 0.75), b + Vector3.UP * (h - 0.75))
+	var out := Vector3.BACK if along_x else Vector3.LEFT
+	var iron := FurnitureKit.black_iron()
+	var turn := Basis.IDENTITY if along_x else Basis(Vector3.UP, -PI / 2.0)
+	# From the pipes' line to the wall's face.
+	var gap := 0.32 - WALL / 2.0
+	for end: Vector3 in [a, b]:
+		# Down to an elbow and back into the wall, rather than stopping in mid air.
+		for pipe: Array in [[h - 0.45, 0.11, MegablockKit.rusted_metal()], [h - 0.75, 0.06, steel]]:
+			var at := end + Vector3.UP * (pipe[0] as float)
+			batch_at(i, end).rod(pipe[2], pipe[1], at, at - out * (gap + 0.05), true)
+			batch_at(i, end).box(iron, Vector3(pipe[1] * 3.0, pipe[1] * 3.0, 0.03), Transform3D(turn, at - out * (gap - 0.012)), false)
 	var d := 1.0
 	while d < length - 1.4:
 		var p := a + step * d
 		var batch := batch_at(i, p)
-		batch.box_at(steel, Vector3(0.3, 0.6, 0.3), p + Vector3.UP * (h - 0.6), false)
 		var cell := Vector2i(floori(p.x - OFFSET), floori(p.z - OFFSET))
-		if rng.randf() < 0.3 and _has_wall(cell, Vector2i(0, -1) if along_x else Vector2i(1, 0)):
-			var inward := Vector3(0.0, 0.0, 0.1) if along_x else Vector3(-0.1, 0.0, 0.0)
-			batch.box_at(MegablockKit.metal_panel(Color(0.36, 0.38, 0.36)), Vector3(0.5, 0.7, 0.2) if along_x else Vector3(0.2, 0.7, 0.5), p + inward + Vector3.UP * 1.3, false)
-			batch.box_at(MegablockKit.glow(Color(1.0, 0.55, 0.1), 3.0), Vector3(0.05, 0.05, 0.05), p + inward * 2.1 + Vector3.UP * 1.55, false)
+		var side := Vector2i(0, -1) if along_x else Vector2i(1, 0)
+		# Only where it's all wall, and not half over a doorway.
+		var walled := [-0.45, 0.0, 0.45].all(func(off: float) -> bool:
+			var by := p + step * off
+			return is_walled(Vector2i(floori(by.x - OFFSET), floori(by.z - OFFSET)), side))
+		if walled:
+			_pipe_bracket(batch, turn, p, h, gap)
+		else:
+			# Nothing to bolt to: hung off the ceiling on rods.
+			for off: float in [-0.14, 0.14]:
+				batch.rod(iron, 0.012, p + out * off + Vector3.UP * (h - 0.84), p + out * off + Vector3.UP * h)
+			for y: float in [h - 0.57, h - 0.82]:
+				batch.box(iron, Vector3(0.05, 0.03, 0.32), Transform3D(turn, p + Vector3.UP * y), false)
+		if rng.randf() < 0.3 and is_walled(cell, side) and walled:
+			_junction_box(batch, turn, p - out * gap, h, gap)
 		d += 3.5
 	var center := Vector3(r.get_center().x, 0.0, r.get_center().y)
 	var gutter := Vector3(length - 1.0, 0.02, 0.5) if along_x else Vector3(0.5, 0.02, length - 1.0)
@@ -330,11 +354,51 @@ func corridor(i: int) -> void:
 	hook(i, "atmo_dust", center + Vector3.UP * 1.6, {"extents": world_extents(Vector3(r.size.x / 2.0, 1.5, r.size.y / 2.0)), "strength": 0.5})
 
 
+## A plate bolted to the wall with an arm out under each pipe and a strap over it.
+static func _pipe_bracket(batch: MeshBatch, turn: Basis, p: Vector3, h: float, gap: float) -> void:
+	var iron := FurnitureKit.black_iron()
+	var at := func(x: float, y: float, z: float) -> Transform3D: return Transform3D(turn, p + turn * Vector3(x, y, z))
+	batch.box(iron, Vector3(0.16, 0.62, 0.025), at.call(0.0, h - 0.6, 0.012 - gap), false)
+	for pipe: Array in [[h - 0.45, 0.11], [h - 0.75, 0.06]]:
+		var y: float = pipe[0]
+		var r: float = pipe[1]
+		batch.box(iron, Vector3(0.06, 0.03, gap + r), at.call(0.0, y - r - 0.012, (r - gap) / 2.0), false)
+		batch.box(iron, Vector3(0.06, 0.02, gap + r), at.call(0.0, y + r + 0.008, (r - gap) / 2.0), false)
+		batch.box(iron, Vector3(0.06, r * 2.0 + 0.04, 0.02), at.call(0.0, y, r + 0.008), false)
+	for x: float in [-0.055, 0.055]:
+		for y: float in [h - 0.87, h - 0.33]:
+			batch.box(FurnitureKit.bright_metal(), Vector3(0.026, 0.026, 0.02), at.call(x, y, 0.03 - gap), false)
+
+
+## A junction box screwed flat to the wall at `foot` (on its face), with a lid,
+## a light and its cable in conduit up to the pipes.
+static func _junction_box(batch: MeshBatch, turn: Basis, foot: Vector3, h: float, gap: float) -> void:
+	var shell := MegablockKit.metal_panel(Color(0.36, 0.38, 0.36))
+	var iron := FurnitureKit.black_iron()
+	var at := func(x: float, y: float, z: float) -> Transform3D: return Transform3D(turn, foot + turn * Vector3(x, y, z))
+	# The flange it's fixed by, corner bolts and all.
+	batch.box(iron, Vector3(0.6, 0.8, 0.02), at.call(0.0, 1.3, 0.01), false)
+	for x: float in [-0.27, 0.27]:
+		for y: float in [0.93, 1.67]:
+			batch.box(FurnitureKit.bright_metal(), Vector3(0.03, 0.03, 0.02), at.call(x, y, 0.028), false)
+	batch.box(shell, Vector3(0.5, 0.7, 0.15), at.call(0.0, 1.3, 0.09), false)
+	batch.box(shell, Vector3(0.46, 0.66, 0.02), at.call(0.0, 1.3, 0.172), false)
+	batch.box(iron, Vector3(0.03, 0.1, 0.03), at.call(0.19, 1.3, 0.19), false)
+	for y: float in [1.1, 1.5]:
+		batch.box(iron, Vector3(0.03, 0.09, 0.03), at.call(-0.23, y, 0.175), false)
+	batch.box(MegablockKit.glow(Color(1.0, 0.55, 0.1), 3.0), Vector3(0.04, 0.04, 0.02), at.call(0.14, 1.55, 0.186), false)
+	for x: float in [-0.12, 0.02]:
+		var from: Transform3D = at.call(x, 1.65, 0.045)
+		var to: Transform3D = at.call(x, h, 0.045)
+		batch.rod(iron, 0.02, from.origin, to.origin)
+		batch.box(iron, Vector3(0.08, 0.03, 0.05), at.call(x, 1.95, 0.025), false)
+
+
 ## Writing or a stain on a wall, `out` metres off the wall line to clear its
 ## face. `rot_y_deg` turns it from facing +Z.
 func mark(i: int, kind: String, pos: Vector3, size: Vector2, rot_y_deg: float) -> void:
 	var out := Basis(Vector3.UP, deg_to_rad(rot_y_deg)) * Vector3.BACK
-	MegablockKit.wall_decal(room_root(i), kind, pos + out * (_face(pos, out) + 0.014), size, rot_y_deg)
+	MegablockKit.wall_decal(room_root(i), kind, pos + out * (face_off(pos, out) + 0.014), size, rot_y_deg)
 
 
 ## A lamp under the roof at `pos`, with the practical-light flicker.

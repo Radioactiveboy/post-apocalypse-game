@@ -596,12 +596,12 @@ func _build_shell() -> void:
 		batch.box(MoramiKit.jade(1.6), Vector3(0.02, 0.03, deep), _at(face_x - side * 0.02, 0.12, mid), false)
 		batch.box(MoramiKit.gold(), Vector3(0.02, 0.02, deep), _at(face_x - side * 0.05, 1.12, mid), false)
 		# The back wall, up to the concourse ceiling, solid.
-		batch.box(MegablockKit.concrete(), Vector3(HALF, frontage_height, BACK_WALL), _at(cx, frontage_height / 2.0, DEPTH + BACK_WALL / 2.0))
+		batch.box(MegablockKit.old_concrete(), Vector3(HALF, frontage_height, BACK_WALL), _at(cx, frontage_height / 2.0, DEPTH + BACK_WALL / 2.0))
 		batch.box(white, Vector3(HALF, CEILING, 0.04), _at(cx, CEILING / 2.0, DEPTH - 0.02), false)
 		batch.build(self, "Shell%s" % ("Left" if side > 0.0 else "Right"))
 	# The dividing wall carries on up behind the front, like its neighbours'.
 	var upper := MeshBatch.new()
-	upper.box(MegablockKit.concrete(), Vector3(SIDE_WALL, frontage_height - CEILING, deep), _at(-HALF + SIDE_WALL / 2.0, (frontage_height + CEILING) / 2.0, mid))
+	upper.box(MegablockKit.old_concrete(), Vector3(SIDE_WALL, frontage_height - CEILING, deep), _at(-HALF + SIDE_WALL / 2.0, (frontage_height + CEILING) / 2.0, mid))
 	# A staff door onto the service corridor: white, seamless, no handle.
 	var out := DEPTH + BACK_WALL
 	upper.box(MoramiKit.porcelain(), Vector3(1.3, 2.4, 0.06), _at(5.0, 1.2, out + 0.02))

@@ -187,7 +187,7 @@ func _ready() -> void:
 	progression.levelled_up.connect(_on_levelled_up)
 	_fists.landed.connect(_on_punch_landed)
 	_apply_progression()
-	collision_mask |= ENEMY_LAYER
+	collision_mask |= ENEMY_LAYER | ThirdFloor.RAIL_LAYER
 
 
 func _give_starting_items() -> void:

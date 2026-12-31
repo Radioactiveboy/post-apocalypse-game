@@ -8,9 +8,11 @@ extends RefCounted
 ## solid unless they're trim. Placements are in the batch's space; each
 ## piece's front faces its xform's +Z.
 
-const SANDBAG := Color(0.27, 0.23, 0.17)
 const KINGS_RED := Color(0.62, 0.07, 0.05)
 const KRONOS_AMBER := Color(1.0, 0.62, 0.15)
+
+## sacking(), by tint and scale.
+static var _sacking := {}
 
 
 ## A cast-concrete pier `size` big, standing on xform's origin: a plinth,
@@ -69,46 +71,148 @@ static func spikes(batch: MeshBatch, from: Vector3, to: Vector3, point: Vector3,
 		batch.rod(rust, 0.018, base, base + point * (0.8 + 0.15 * float(i % 3)))
 
 
-## Sandbags stacked `rows` high along a line, staggered like brickwork.
+## Woven sacking, `repeats` of the weave to the metre. Tinted by vertex colour.
+static func sacking(tint := Color.WHITE, repeats := 4.5) -> StandardMaterial3D:
+	var key := "%s:%.2f" % [tint.to_html(), repeats]
+	if not _sacking.has(key):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = tint
+		material.albedo_texture = load("res://assets/kit/textures/sacking/sacking_diff.jpg")
+		material.normal_enabled = true
+		material.normal_texture = load("res://assets/kit/textures/sacking/sacking_nor_gl.jpg")
+		material.normal_scale = 0.9
+		material.roughness = 1.0
+		material.vertex_color_use_as_albedo = true
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.uv1_scale = Vector3.ONE * repeats
+		_sacking[key] = material
+	return _sacking[key]
+
+
+## Sandbags stacked `rows` high along a line, staggered like brickwork with
+## half-filled ones making up the ends.
 static func sandbags(batch: MeshBatch, from: Vector3, to: Vector3, rows := 3, solid := true) -> void:
-	var cloth := MegablockKit.flat(SANDBAG, 0.98)
 	var along := to - from
 	along.y = 0.0
 	var length := along.length()
 	var dir := along / length
-	var basis := Basis(dir, Vector3.UP, dir.cross(Vector3.UP)).orthonormalized()
-	if basis.determinant() < 0.0:
-		basis = Basis(dir, Vector3.UP, -dir.cross(Vector3.UP))
-	var bag := Vector3(0.6, 0.17, 0.36)
+	var basis := Basis(dir, Vector3.UP, dir.cross(Vector3.UP))
+	var high := 0.17
+	var deep := 0.36
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(from.snappedf(0.01)) ^ rows
+	var count := maxi(roundi(length / 0.6), 1)
+	var pitch := length / count
 	for row in rows:
-		var offset := 0.3 if row % 2 == 1 else 0.0
-		var count := int((length - offset) / bag.x)
-		for i in count:
-			var x := offset + bag.x * (i + 0.5)
-			var pos := from + dir * x + Vector3.UP * (bag.y * (row + 0.5))
-			var squash := Basis(Vector3.UP, 0.08 * sin(float(i * 7 + row * 3)))
-			batch.bevel_box(cloth, Vector3(bag.x - 0.01, bag.y + 0.02, bag.z - 0.04 * float((i + row) % 2)), Transform3D(basis * squash, pos), 0.065, false)
+		var halves := row % 2 == 1
+		for k in count + (1 if halves else 0):
+			var middle: float = pitch * (k if halves else k + 0.5)
+			var wide := pitch
+			if halves and (k == 0 or k == count):
+				wide = pitch / 2.0
+				middle += wide / 2.0 if k == 0 else -wide / 2.0
+			var pos: Vector3 = from + dir * middle + Vector3.UP * high * row
+			pos += basis.z * rng.randf_range(-0.03, 0.03)
+			var turn := Basis.from_euler(Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.09, 0.09), rng.randf_range(-0.03, 0.03)))
+			sandbag(batch, Vector3(wide + 0.05, high + 0.045, deep + rng.randf_range(0.0, 0.05)), Transform3D(basis * turn, pos), rng)
 	if solid:
-		batch.add_solid(Vector3(length, bag.y * rows, bag.z), Transform3D(basis, from + dir * length / 2.0 + Vector3.UP * bag.y * rows / 2.0))
+		batch.add_solid(Vector3(length, high * rows, deep), Transform3D(basis, from + dir * length / 2.0 + Vector3.UP * high * rows / 2.0))
 
 
-## A coil of razor wire from `from` to `to`, `radius` round.
+## One full sack lying on `foot`, its length along X: flat underneath, fat in
+## the middle, creased toward the hems it's sewn shut with.
+static func sandbag(batch: MeshBatch, size: Vector3, foot: Transform3D, rng: RandomNumberGenerator) -> void:
+	# (Kept light: there are walls of these.)
+	const RINGS := 7
+	const SIDES := 8
+	var fill := rng.randf_range(0.9, 1.06)
+	var lean := rng.randf_range(-0.2, 0.2)
+	var phase := rng.randf() * TAU
+	var skin: Array[PackedVector3Array] = []
+	for i in RINGS + 1:
+		var t := -cos(PI * i / RINGS)  # Closer together at the ends.
+		var from_end := 1.0 - absf(t)
+		var tall := size.y * fill * maxf(pow(1.0 - pow(absf(t), 3.2), 0.6), 0.09)
+		var wide := size.z * lerpf(0.74, 1.0, pow(1.0 - pow(absf(t), 4.0), 0.5))
+		# Low in the middle of the fill, up at the hems.
+		var lift := 0.03 * pow(absf(t), 5.0)
+		var ring := PackedVector3Array()
+		for j in SIDES + 1:
+			var a := TAU * (j % SIDES) / SIDES
+			var c := cos(a)
+			var s := sin(a)
+			var z := signf(c) * pow(absf(c), 0.72) * wide / 2.0
+			var y := (signf(s) * pow(absf(s), 0.8 if s > 0.0 else 0.45) + 1.0) / 2.0 * tall
+			# Creases pulled in from the hems, and lumps where it's settled.
+			var crease := 0.011 * sin(a * 4.0 + phase) * smoothstep(0.55, 0.05, from_end) * smoothstep(0.0, 0.06, from_end)
+			var lump := 0.008 * sin(t * 5.0 + phase) * cos(a * 2.0 + phase)
+			y += (crease + lump) * maxf(s, 0.0) + lift
+			z += (crease + lump) * c
+			ring.append(Vector3(t * size.x / 2.0 + 0.012 * sin(a + phase) * absf(t), y, z + lean * 0.06 * t))
+		skin.append(ring)
+	var tone := Color(0.58, 0.54, 0.46).lerp([Color(0.42, 0.45, 0.37), Color(0.5, 0.42, 0.35), Color(0.7, 0.66, 0.57)][rng.randi() % 3], rng.randf() * 0.8) * rng.randf_range(0.72, 1.0)
+	tone.a = 1.0
+	batch.skin(sacking(), skin, foot, tone)
+	# The stitching along each hem.
+	var thread := MegablockKit.flat(Color(0.2, 0.15, 0.1), 1.0)
+	for s: float in [-1.0, 1.0]:
+		var x := s * size.x * 0.468
+		batch.box(thread, Vector3(0.006, 0.006, size.z * 0.66), foot * Transform3D(Basis.IDENTITY, Vector3(x, size.y * 0.2 + 0.03, 0.0)), false)
+
+
+## A coil of razor wire from `from` to `to`, `radius` round, its loops a bit
+## uneven, with barbs along it. It wants something to lie on or hang from:
+## for the top of a sandbag wall use sandbag_wire().
 static func razor_wire(batch: MeshBatch, from: Vector3, to: Vector3, radius := 0.22) -> void:
-	var wire := MegablockKit.flat(Color(0.5, 0.5, 0.48), 0.4, 0.8)
+	const AROUND := 9
+	var wire := MegablockKit.flat(Color(0.42, 0.41, 0.39), 0.45, 0.8)
 	var along := to - from
 	var length := along.length()
 	var dir := along / length
 	var side := dir.cross(Vector3.UP).normalized()
 	var up := side.cross(dir).normalized()
-	var turns := int(length / 0.18)
-	var steps := turns * 6
+	var steps := maxi(int(length / 0.18), 1) * AROUND
 	var last := from + up * radius
 	for i in range(1, steps + 1):
-		var t := float(i) / steps
-		var angle := TAU * turns * t
-		var p := from + dir * length * t + (up * cos(angle) + side * sin(angle)) * radius
-		batch.rod(wire, 0.006, last, p)
+		var angle := TAU * i / AROUND
+		# Loops lean and vary, but all of them reach the bottom.
+		var wide := radius * (1.0 + 0.1 * sin(angle * 0.37 + from.x))
+		var p := from + dir * (length * i / steps + 0.03 * sin(angle * 0.61))
+		p += up * (cos(angle) * wide + wide - radius) + side * sin(angle) * wide
+		batch.rod(wire, 0.0045, last, p)
+		if i % 3 == 0:
+			var barb := ((p - last).normalized() + dir * (0.9 if i % 2 == 0 else -0.9)).normalized() * 0.028
+			batch.rod(wire, 0.003, p - barb, p + barb)
 		last = p
+
+
+## Razor wire along the top of a wall of sandbags() with the same `from`, `to`
+## and `rows`: the coil lies on the bags, round pickets driven down through
+## them, with strands pulled tight between.
+static func sandbag_wire(batch: MeshBatch, from: Vector3, to: Vector3, rows := 3, radius := 0.17) -> void:
+	var dir := (to - from).normalized()
+	var length := from.distance_to(to)
+	var top := Vector3.UP * (0.17 * rows + 0.02)
+	var start := from + dir * 0.1 + top
+	var end := to - dir * 0.1 + top
+	razor_wire(batch, start + Vector3.UP * radius, end + Vector3.UP * radius, radius)
+	var iron := MegablockKit.rusted_metal()
+	var strand := MegablockKit.flat(Color(0.42, 0.41, 0.39), 0.45, 0.8)
+	var side := dir.cross(Vector3.UP)
+	var pickets := maxi(roundi(length / 0.95), 1)
+	var last := Vector3.ZERO
+	var last_up := Vector3.UP
+	for k in pickets + 1:
+		var foot := start.lerp(end, lerpf(0.04, 0.96, float(k) / pickets))
+		var lean := (Vector3.UP + side * (0.07 if k % 2 == 0 else -0.05) + dir * (0.05 if k % 2 == 0 else -0.04)).normalized()
+		batch.rod(iron, 0.013, foot - lean * 0.15, foot + lean * (radius * 2.0 + 0.1), true)
+		for high: float in [radius * 0.7, radius * 2.0]:
+			# Twisted round the picket.
+			batch.rod(strand, 0.019, foot + lean * (high - 0.012), foot + lean * (high + 0.012), true)
+			if k > 0:
+				batch.rod(strand, 0.0035, last + last_up * high, foot + lean * high)
+		last = foot
+		last_up = lean
 
 
 ## A cast-iron weight plate standing on edge, face toward xform's +Z.

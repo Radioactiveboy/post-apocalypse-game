@@ -149,7 +149,7 @@ func _build_floor() -> void:
 		for iz in COUNT:
 			var batch := MeshBatch.new()
 			var center := Vector3(-BACK_OUTER + TILE * (ix + 0.5), -0.25, -BACK_OUTER + TILE * (iz + 0.5))
-			batch.box(MegablockKit.concrete_floor(), Vector3(TILE, 0.5, TILE), Transform3D(Basis.IDENTITY, center), false)
+			batch.box(MegablockKit.old_concrete(), Vector3(TILE, 0.5, TILE), Transform3D(Basis.IDENTITY, center), false)
 			batch.build(floor_node, "Tile%d_%d" % [ix, iz])
 	var collision := MeshBatch.new()
 	collision.add_solid(Vector3(BACK_OUTER * 2.0 + 2.0, 1.0, BACK_OUTER * 2.0 + 2.0), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0)))
@@ -179,7 +179,7 @@ func _build_side(side: int) -> void:
 			if side == EastStair.SIDE:
 				pieces = _cut(area, EastStair.CEILING_HOLE)
 			for piece in pieces:
-				batch.box(MegablockKit.concrete(), Vector3(piece.size.x, CEILING_THICKNESS, piece.size.y), Transform3D(Basis.IDENTITY, Vector3(piece.get_center().x, CEILING + CEILING_THICKNESS / 2.0, piece.get_center().y)))
+				batch.box(MegablockKit.old_concrete(), Vector3(piece.size.x, CEILING_THICKNESS, piece.size.y), Transform3D(Basis.IDENTITY, Vector3(piece.get_center().x, CEILING + CEILING_THICKNESS / 2.0, piece.get_center().y)))
 			batch.build(root, "Ceiling%d%s" % [strip, "" if span.x < OUTER else "Back"])
 		x += width
 		strip += 1
@@ -187,7 +187,7 @@ func _build_side(side: int) -> void:
 	# Wall closing off the corner core behind the last shop.
 	# (only as deep as the shops: behind them it opens into the corner room).
 	var core_depth := BackOfHouse.CORRIDOR_START - SHOP_FRONT
-	corner.box(MegablockKit.concrete(), Vector3(0.3, CEILING, core_depth), Transform3D(Basis.IDENTITY, Vector3(SHOP_FRONT + 0.15, CEILING / 2.0, SHOP_FRONT + core_depth / 2.0)))
+	corner.box(MegablockKit.old_concrete(), Vector3(0.3, CEILING, core_depth), Transform3D(Basis.IDENTITY, Vector3(SHOP_FRONT + 0.15, CEILING / 2.0, SHOP_FRONT + core_depth / 2.0)))
 	corner.build(root, "Corner")
 
 	_build_gallery_edge(root, side)
@@ -218,7 +218,7 @@ static func _cut(area: Rect2, hole: Rect2) -> Array[Rect2]:
 ## Pillars along the atrium edge and the deep beam carrying the first gallery.
 func _build_gallery_edge(root: Node3D, side: int) -> void:
 	var batch := MeshBatch.new()
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	var hazard := MegablockKit.hazard_stripes()
 	var pillar_xs: Array[float] = [-16.0, -8.0, 0.0, 8.0, 16.0, PILLAR_Z]
 	for px in pillar_xs:
@@ -494,6 +494,13 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 		_hook("atmo_steam_vent", side_frame(side) * Vector3(20.0, 7.5, SHOP_FRONT - 0.4), {"direction": side_frame(side).basis * Vector3.BACK * -1.0, "strength": 0.5})
 	_posters(root, side)
 	_wall_grime(root, side)
+	# Dropped along the row of pillars, well clear of the shops' steps, and
+	# more cable than anyone's got a plan of, under the first gallery's beam.
+	FloorGrime.strew_under(root, Rect2(-CONCOURSE_INNER, PILLAR_Z + 0.7, CONCOURSE_INNER * 2.0, 2.2), 44, 3240 + side, 0.0, 14.0)
+	var slung := MeshBatch.new()
+	FloorGrime.sling(slung, Vector3(-CONCOURSE_INNER, CEILING - 0.06, 21.5), Vector3(4.0, CEILING - 0.06, 21.3), 0.12, 4)
+	FloorGrime.sling(slung, Vector3(4.0, CEILING - 0.06, 21.3), Vector3(31.0, CEILING - 0.06, 21.6), 0.16, 3)
+	slung.build(root, "SlungCables", false)
 
 	# Rubbish banked against the shop fronts and pillars.
 	for i in 3:
@@ -759,7 +766,7 @@ func _build_gate_hall() -> void:
 ## turning over the blast doors.
 func _build_gate_colonnade(root: Node3D) -> void:
 	var batch := MeshBatch.new()
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	var steel := MegablockKit.metal_panel(Color(0.4, 0.4, 0.38))
 	var hazard := MegablockKit.hazard_stripes()
 	var pillar_zs: Array[float] = [33.2, 37.4, 41.6]
@@ -885,7 +892,7 @@ func _hall_shell(side: int, node_name: String) -> Node3D:
 	root.transform = side_frame(side)
 	add_child(root)
 	var batch := MeshBatch.new()
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	var depth := OUTER - SHOP_FRONT
 	batch.box(concrete, Vector3(0.3, CEILING, depth), Transform3D(Basis.IDENTITY, Vector3(-7.85, CEILING / 2.0, SHOP_FRONT + depth / 2.0)))
 	# The shop next door only reaches the corridor; close the hall off behind it.
@@ -1129,6 +1136,9 @@ func _build_kings_stair() -> void:
 	var fronts := FloorTwoFronts.new()
 	fronts.name = "FloorTwoFronts"
 	add_child(fronts)
+	var war := FloorThreeFronts.new()
+	war.name = "FloorThreeFronts"
+	add_child(war)
 	var signs := FloorTwoSigns.new()
 	signs.name = "FloorTwoSigns"
 	add_child(signs)

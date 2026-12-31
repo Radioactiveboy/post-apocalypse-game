@@ -96,8 +96,8 @@ var _keep_out: CollisionShape3D
 
 func _ready() -> void:
 	transform = frame()
-	_concrete = MegablockKit.concrete()
-	_floor = MegablockKit.concrete_floor()
+	_concrete = MegablockKit.old_gallery()
+	_floor = MegablockKit.old_gallery()
 	_steel = MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	_dark = MegablockKit.metal_panel(Color(0.2, 0.19, 0.18))
 	_build_shell()
@@ -312,7 +312,7 @@ static func build_f2_door(root: Node3D, inside: bool) -> void:
 	var width := F2_DOOR.y - F2_DOOR.x
 	var door_z := (FACADE_Z + INNER_Z) / 2.0
 	# Tower's front is cut to the slab below; fill the threshold.
-	batch.box(MegablockKit.concrete_floor(), Vector3(width, 0.5, INNER_Z - FACADE_Z + 0.02), _at(Vector3(mid, TOP_Y - 0.25, door_z)), false)
+	batch.box(MegablockKit.old_gallery(), Vector3(width, 0.5, INNER_Z - FACADE_Z + 0.02), _at(Vector3(mid, TOP_Y - 0.25, door_z)), false)
 	# Two plated leaves, a hazard band low down and a wired window each.
 	var leaf_paint := MegablockKit.metal_panel(Color(0.36, 0.3, 0.26))
 	for side: float in [-1.0, 1.0]:
@@ -383,10 +383,10 @@ func _build_gatehouse() -> void:
 	# Sandbag walls out from the piers, topped with razor wire, funnelling
 	# whoever comes along the gallery past the men on the gate.
 	for side: float in [-1.0, 1.0]:
-		var from := Vector3(side * (PIER_X.y + 0.1), FLOOR_Y, FACADE_Z - 0.2)
-		var to := Vector3(side * (PIER_X.y + 1.0), FLOOR_Y, FACADE_Z - 0.5)
+		var from := Vector3(side * (PIER_X.y + 0.1), FLOOR_Y, FACADE_Z - 0.27)
+		var to := Vector3(side * (PIER_X.y + 1.0), FLOOR_Y, FACADE_Z - 0.55)
 		BrutalistKit.sandbags(batch, from, to, 4)
-		BrutalistKit.razor_wire(batch, from + Vector3(0.0, 0.85, 0.0), to + Vector3(0.0, 0.85, 0.0), 0.18)
+		BrutalistKit.sandbag_wire(batch, from, to, 4)
 	batch.build(self, "Gatehouse")
 	var words := Label3D.new()
 	words.text = "KINGS' STAIR  ·  TOLL 20 KIN"

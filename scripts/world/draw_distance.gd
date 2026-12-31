@@ -23,6 +23,8 @@ extends Node
 
 const GROUP := "draw_distance"
 const KEEP := "always_drawn"
+## Meta on a shader material that's a surface like any other, not a light.
+const UNLIT_SURFACE := "unlit_surface"
 ## Render layer of what throws a shadow from the sun, besides its own layer.
 const SUN_LAYER := 1 << 10
 const SUN_CASTER_SIZE := 6.0
@@ -83,9 +85,10 @@ var _sized: Array[Array] = []
 var _quality := "high"
 ## By side, x ranges of the shop units and halls.
 var _units: Array[Array] = [[], [], [], []]
-## By side, the ways through the hab fronts on the first and second floors.
+## By side, the ways through the hab fronts on the first, second and third floors.
 var _first_gaps: Array[Array] = []
 var _second_gaps: Array[Array] = []
+var _third_gaps: Array[Array] = []
 ## The camera in each side's frame, for the sweep under way.
 var _eye: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 ## Where the camera's indoors: the side, the plane and the ways out of it.
@@ -100,6 +103,7 @@ func _ready() -> void:
 	for side in 4:
 		_first_gaps.append(FirstFloor.openings(side))
 		_second_gaps.append(SecondFloor.openings(side))
+		_third_gaps.append(ThirdFloor.openings(side))
 	var settings := get_node_or_null("/root/GameSettings")
 	if settings:
 		_quality = settings.graphics_quality
@@ -242,7 +246,7 @@ static func _glows(part: GeometryInstance3D) -> bool:
 		var mesh := (part as MeshInstance3D).mesh
 		for i in mesh.get_surface_count():
 			var material := (part as MeshInstance3D).get_active_material(i)
-			if material is ShaderMaterial or (material is BaseMaterial3D and (material as BaseMaterial3D).emission_enabled):
+			if (material is ShaderMaterial and not material.has_meta(UNLIT_SURFACE)) or (material is BaseMaterial3D and (material as BaseMaterial3D).emission_enabled):
 				return true
 		return false
 	return part.material_override is ShaderMaterial
@@ -412,14 +416,15 @@ func _shows(cell: Cell) -> bool:
 						return true
 				return side % 2 == 0 and _crosses(eye, FRONT, Vector2(-8.3, 8.3), low, high)
 		Kind.UPSTAIRS:
+			var third := low.y + SLACK > ThirdFloor.FLOOR_Y - 0.6
 			var second := low.y + SLACK > SecondFloor.FLOOR_Y - 0.6
-			var floor_y := SecondFloor.FLOOR_Y if second else FirstFloor.FLOOR_Y
+			var floor_y := ThirdFloor.FLOOR_Y if third else SecondFloor.FLOOR_Y if second else FirstFloor.FLOOR_Y
 			if eye.y < floor_y - 1.5 and not (side == EastStair.SIDE and eye.z > EDGE):
 				# Up past the edge of the gallery outside it.
 				if eye.z > EDGE - 0.1 or high.y < _height_at(eye, EDGE, floor_y - 0.4, low.z):
 					return false
 			if eye.z < FACADE - 0.6 and side != KingsStair.SIDE:
-				return _through(side, FACADE, _second_gaps[side] if second else _first_gaps[side], low, high)
+				return _through(side, FACADE, _third_gaps[side] if third else _second_gaps[side] if second else _first_gaps[side], low, high)
 	return true
 
 

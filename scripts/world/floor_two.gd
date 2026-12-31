@@ -9,8 +9,12 @@ extends Node3D
 ##   Gallery   SecondFloor's collision and lamps
 ##   Quarter   the barrack, back corridors, flats and the King's distillery,
 ##             through the north and east fronts (KingsQuarter)
-##   Stair3    the stair to Floor 3, barricaded, on the south (FloorThreeStair)
+##   Stair3    the stair to Floor 3 (FloorThree), barricaded, on the south
+##             (FloorThreeStair)
+##   South     flats, maintenance corridors and Sabo's front, on the south
+##             (SouthRows, Sabos)
 ##   Crew      everyone up here, and what they'll stand for (KingsCrew)
+##   SouthFolk the south side's people and the lift toll, for the Crew
 ##
 ## Unlike the other interiors it's built in place (in_place()), over the
 ## block, which stays drawn: Tower already draws Floor 2 and everything you
@@ -24,13 +28,20 @@ const AREA := "floor_two"
 const TITLE := "Happy Heights  //  Floor 2"
 const SUBTITLE := "Kronos Kings territory"
 
-## save_key() -> save_state() of everything up here that's changed, and
-## KingsDistillery.BACK_KEY. Saved and cleared for a new run by SaveGame.
+## save_key() -> save_state() of everything up here that's changed,
+## KingsDistillery.BACK_KEY and KingsTheft.KEY. Saved and cleared for a new run by SaveGame.
 static var state := {}
+
+## You're coming down from Floor 3, not up from the block. Set before adding it.
+var from_stair3 := false
 
 var quarter: KingsQuarter
 var stair: FloorThreeStair
+var south: SouthRows
 var crew: KingsCrew
+var folk: SouthFolk
+## Come out of Sabo's rather than up the stair (AreaLoader).
+var from_sabos := false
 
 ## Every box and guard, to its save_key(). Kept because groups and places in
 ## the world are gone by the time _exit_tree() needs them.
@@ -48,11 +59,25 @@ func _ready() -> void:
 	stair = FloorThreeStair.new()
 	stair.name = "Stair3"
 	add_child(stair)
+	south = SouthRows.new()
+	south.name = "South"
+	add_child(south)
+	var shop := Node3D.new()
+	shop.name = "SabosFront"
+	shop.transform = south.transform
+	add_child(shop)
+	Sabos.build_front(shop).add_child(Sabos.front_door())
 	crew = KingsCrew.new()
 	crew.name = "Crew"
 	crew.quarter = quarter
 	crew.stair = stair
+	crew.south = south
 	add_child(crew)
+	folk = SouthFolk.new()
+	folk.name = "SouthFolk"
+	folk.crew = crew
+	folk.rows = south
+	add_child(folk)
 	var exit := AreaDoor.new()
 	exit.name = "Exit"
 	exit.label = "Back to the Kings' stair"
@@ -89,7 +114,13 @@ func loading_line() -> String:
 
 ## Where the player appears: on the gallery outside the stair doors, facing
 ## the Kings' post along it (KingsLanding), the Court over the atrium beside it.
+## Or outside Sabo's, if that's where they've been, or down from Floor 3, at the
+## foot of the barricade, facing out.
 func arrival() -> Transform3D:
+	if from_sabos:
+		return global_transform * Sabos.outside()
+	if from_stair3:
+		return global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.5, SecondFloor.FLOOR_Y + 0.1, FloorThreeStair.BARRICADE_Z - 1.6))
 	var top := global_transform * KingsStair.frame()
 	var local := Vector3(_door_mid(), KingsStair.TOP_Y + 0.1, KingsStair.FACADE_Z - 2.0)
 	return Transform3D(Basis.looking_at(top.basis * Vector3(-1.0, 0.0, -0.45).normalized()), top * local)
@@ -108,6 +139,7 @@ func _put_back() -> void:
 		if state.has(_keepers[node]):
 			node.call("load_state", state[_keepers[node]])
 	crew.settle_boxes()
+	folk.settle_boxes()
 
 
 static func _door_mid() -> float:

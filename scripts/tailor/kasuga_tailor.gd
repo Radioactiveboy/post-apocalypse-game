@@ -121,7 +121,7 @@ static func price_scale() -> float:
 func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_timber = BoozerKit.wood(Color(0.42, 0.3, 0.22), 0.7)
 	_dark_timber = BoozerKit.wood(Color(0.2, 0.14, 0.11), 0.6)
 	_pale_timber = BoozerKit.wood(Color(0.72, 0.56, 0.4), 0.7)
@@ -465,7 +465,7 @@ func _build_shell(batch: MeshBatch) -> void:
 	var run := DEPTH - FRONT_WALL
 	batch.box(_concrete, Vector3(SIDE_WALL, frontage_height, run), Transform3D(Basis.IDENTITY, Vector3(-HALF + SIDE_WALL / 2.0, frontage_height / 2.0, mid_z)))
 	# Boards behind the counter, for her feet. Concrete for everybody else's.
-	batch.box(MegablockKit.concrete_floor(), Vector3(HALF - LEFT, 0.02, DEPTH), Transform3D(Basis.IDENTITY, Vector3((HALF + LEFT) / 2.0, 0.002, DEPTH / 2.0)), false)
+	batch.box(MegablockKit.old_concrete(), Vector3(HALF - LEFT, 0.02, DEPTH), Transform3D(Basis.IDENTITY, Vector3((HALF + LEFT) / 2.0, 0.002, DEPTH / 2.0)), false)
 	var boards: Array[Material] = [FukuGrime.dirty(Color(0.24, 0.17, 0.12), 0.85), FukuGrime.dirty(Color(0.29, 0.21, 0.15), 0.8), FukuGrime.dirty(Color(0.19, 0.14, 0.105), 0.9)]
 	for i in 15:
 		batch.box(boards[(i * 5) % 3], Vector3(0.312, 0.02, 1.7), Transform3D(Basis.IDENTITY, Vector3(-0.8 + i * 0.32, 0.008, 1.2)), false)

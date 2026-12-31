@@ -112,6 +112,7 @@ func _build_side(side: int) -> void:
 		_sign(root, gap, "SERVICE WAY 1-%s" % Megablock.SIDE_NAMES[side].left(1))
 	batch.build(root, "Gallery", false)
 	_dress(root, side)
+	_foul(root, side)
 
 
 ## Steel posts and a hazard-striped lintel round a way through the fronts.
@@ -166,6 +167,22 @@ func _dress(root: Node3D, side: int) -> void:
 			_:
 				MegablockKit.litter(root, pos + Vector3(0.0, 0.0, -0.6), 1.2, 12, 940 + side * 3 + int(x))
 	MegablockKit.decal(root, ["dirt", "oil", "puddle", "dirt"][side], Vector3(-6.0 + side * 3.0, FLOOR_Y, 19.6), Vector3(2.4, 0.0, 1.6), side * 40.0)
+
+
+## Rust and bolts on the ironwork, cables under the slab overhead, and what's
+## been dropped along the foot of the fronts, as on Floor 2.
+func _foul(root: Node3D, side: int) -> void:
+	var deck := Node3D.new()
+	deck.name = "Grime"
+	deck.position.y = FLOOR_Y
+	root.add_child(deck)
+	GalleryIron.dress(deck, side, false, 26.0)
+	var tall := UPPER_Y - FLOOR_Y
+	var batch := MeshBatch.new()
+	FloorGrime.sling(batch, Vector3(-17.0, tall - 0.06, FACADE_Z - 0.9), Vector3(0.0, tall - 0.06, FACADE_Z - 0.6), 0.06, 3)
+	FloorGrime.sling(batch, Vector3(0.0, tall - 0.06, FACADE_Z - 0.6), Vector3(17.0, tall - 0.06, FACADE_Z - 1.0), 0.05, 4)
+	batch.build(deck, "Cables", false)
+	FloorGrime.strew_under(deck, Rect2(-EDGE_Z, EDGE_Z + 0.3, EDGE_Z * 2.0, FACADE_Z - EDGE_Z - 0.4), 70, 3140 + side, 0.0, 14.0)
 
 
 ## True if junk at `x` would stand in front of an opening or a flat's door.
