@@ -243,6 +243,43 @@ func lathe(material: Material, profile: PackedVector2Array, xform: Transform3D, 
 				_vertex(st, xform * (around * at.x + Vector3.UP * at.y), (xform.basis * (around * slope.x + Vector3.UP * slope.y)).normalized(), Vector2(at.x * TAU * i / sides, at.y), Color.WHITE)
 
 
+## A smooth skin over a grid of points: `rows` of equal length, in local
+## space. It faces the way (next row - this one) x (next point - this one)
+## points. A row that ends where it starts is closed, and shades as round.
+## UVs run in metres along the first row and column.
+func skin(material: Material, rows: Array[PackedVector3Array], xform: Transform3D, color := Color.WHITE) -> void:
+	var st := _tool(material)
+	var wide := rows[0].size()
+	var tall := rows.size()
+	var closed := rows[tall / 2][0].is_equal_approx(rows[tall / 2][wide - 1])
+	var normals: Array[PackedVector3Array] = []
+	var uvs: Array[PackedVector2Array] = []
+	var along := 0.0
+	for i in tall:
+		var turned := PackedVector3Array()
+		var flat := PackedVector2Array()
+		along += rows[i][0].distance_to(rows[i - 1][0]) if i > 0 else 0.0
+		var across := 0.0
+		for j in wide:
+			var before := j - 1
+			var after := j + 1
+			if closed:
+				before = wide - 2 if j == 0 else before
+				after = 1 if j == wide - 1 else after
+			var dj := rows[i][mini(after, wide - 1)] - rows[i][maxi(before, 0)]
+			var di := rows[mini(i + 1, tall - 1)][j] - rows[maxi(i - 1, 0)][j]
+			turned.append((xform.basis * di.cross(dj)).normalized())
+			# (Off the middle row, so a narrow end doesn't bunch it up.)
+			across += rows[tall / 2][j].distance_to(rows[tall / 2][j - 1]) if j > 0 else 0.0
+			flat.append(Vector2(along, across))
+		normals.append(turned)
+		uvs.append(flat)
+	for i in tall - 1:
+		for j in wide - 1:
+			for at: Vector2i in [Vector2i(i, j), Vector2i(i, j + 1), Vector2i(i + 1, j + 1), Vector2i(i, j), Vector2i(i + 1, j + 1), Vector2i(i + 1, j)]:
+				_vertex(st, xform * rows[at.x][at.y], normals[at.x][at.y], uvs[at.x][at.y], color)
+
+
 ## One triangle in local space, wound to face `normal` (also local).
 func triangle(material: Material, a: Vector3, b: Vector3, c: Vector3, xform: Transform3D, color := Color.WHITE) -> void:
 	var n := (b - a).cross(c - a)

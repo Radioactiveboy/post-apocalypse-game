@@ -69,6 +69,7 @@ const SHOTS: Array = [
 	["64-hall-wall", Q, Vector3(28.4, 1.7, 13.4), Vector3(26.4, 1.2, 10.6)],
 	["70-toll", Q, Vector3(35.6, 1.8, -4.2), Vector3(40.0, 1.35, -0.6)],
 	["71-toll-close", Q, Vector3(37.5, 1.65, -0.2), Vector3(41.6, 1.35, -0.6)],
+	["70b-sandbags", Q, Vector3(37.0, 1.35, -3.5), Vector3(38.5, 0.3, -2.9)],
 	["72-bay", Q, Vector3(42.0, 1.8, 5.4), Vector3(44.4, 1.3, -3.6)],
 	["73-shaft", Q, Vector3(42.3, 1.7, 0.6), Vector3(45.6, 0.9, 0.0)],
 	["74-from-behind", Q, Vector3(41.0, 2.3, -4.6), Vector3(37.0, 0.9, 0.6)],

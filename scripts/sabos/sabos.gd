@@ -139,10 +139,10 @@ static func front_door() -> AreaDoor:
 	return door
 
 
-## The shopfront, over the hab unit at FRONT_X: a painted timber front that
-## somebody used to be proud of, a lit window with not much in it, crates out
-## on the gallery and the Kings' word on it. `parent` is in the side's frame,
-## on Floor 2's floor.
+## The shopfront, over the hab unit at FRONT_X, made out of what the rest of
+## the floor's made of: rusted plate, a jammed shutter, scaffold and a tarp,
+## with one dirty window lit. The Kings have painted their word on it.
+## `parent` is in the side's frame, on Floor 2's floor.
 static func build_front(parent: Node3D) -> Node3D:
 	var root := Node3D.new()
 	root.name = "SabosFront"
@@ -150,76 +150,168 @@ static func build_front(parent: Node3D) -> Node3D:
 	var batch := MeshBatch.new()
 	var z := SecondFloor.FACADE_Z - 0.12
 	var out := Basis(Vector3.UP, PI)
-	var green := FurnitureKit.paint(Color(0.13, 0.27, 0.19))
-	var wood: Material = Scenery.wood(Color(0.32, 0.23, 0.15))
-	var dark := MegablockKit.metal_panel(Color(0.14, 0.14, 0.13))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8110
+	var iron := FloorGrime.iron(Color(0.42, 0.36, 0.32))
+	var black := FurnitureKit.black_iron()
+	var pit := MegablockKit.flat(Color(0.03, 0.028, 0.025))
+	var plates: Array[Material] = [GrimeMaterials.rusted_metal(Color(0.62, 0.52, 0.45)), GrimeMaterials.metal_panel(Color(0.3, 0.3, 0.27)), GrimeMaterials.container_metal(Color(0.34, 0.4, 0.34)), GrimeMaterials.rusted_metal(Color(0.4, 0.34, 0.3))]
 	var x0 := FRONT_X - FRONT_WIDE / 2.0
 	var x1 := FRONT_X + FRONT_WIDE / 2.0
 	var door_l := FRONT_DOOR_X - 0.6
 	var door_r := FRONT_DOOR_X + 0.6
-	# A back to it all, so none of the old front shows through.
-	batch.box_at(dark, Vector3(FRONT_WIDE, 2.7, 0.06), Vector3(FRONT_X, 1.35, z + 0.07), false)
-	for x: float in [x0 + 0.09, door_l - 0.06, door_r + 0.06, x1 - 0.09]:
-		batch.bevel_box(green, Vector3(0.14, 2.45, 0.2), Transform3D(Basis.IDENTITY, Vector3(x, 1.225, z)), 0.015, false)
-	batch.bevel_box(green, Vector3(FRONT_WIDE, 0.52, 0.26), Transform3D(Basis.IDENTITY, Vector3(FRONT_X, 2.66, z - 0.03)), 0.02, false)
-	batch.bevel_box(wood, Vector3(FRONT_WIDE + 0.14, 0.07, 0.36), Transform3D(Basis.IDENTITY, Vector3(FRONT_X, 2.95, z - 0.06)), 0.01, false)
-	# The door: green boards below, glass above.
-	batch.box_at(green, Vector3(1.0, 0.85, 0.06), Vector3(FRONT_DOOR_X, 0.45, z), false)
-	for k in 5:
-		batch.box_at(dark, Vector3(0.012, 0.8, 0.01), Vector3(FRONT_DOOR_X - 0.4 + k * 0.2, 0.45, z - 0.034), false)
-	for s: float in [-1.0, 1.0]:
-		batch.box_at(green, Vector3(0.1, 2.2, 0.07), Vector3(FRONT_DOOR_X + s * 0.49, 1.1, z), false)
-	batch.box_at(green, Vector3(1.08, 0.12, 0.07), Vector3(FRONT_DOOR_X, 2.2, z), false)
-	batch.quad(MegablockKit.window_glow(), Vector2(0.9, 1.28), Transform3D(out, Vector3(FRONT_DOOR_X, 1.5, z + 0.01)), GOODS_WARM * 0.26)
-	batch.quad(FurnitureKit.glass(), Vector2(0.9, 1.28), Transform3D(out, Vector3(FRONT_DOOR_X, 1.5, z - 0.02)))
-	batch.box_at(FurnitureKit.bright_metal(), Vector3(0.05, 0.2, 0.05), Vector3(FRONT_DOOR_X + 0.38, 1.05, z - 0.06), false)
-	# The window: a lit box with a shelf of tins, and bars the Kings charged for.
-	var win := Vector2(door_r + 0.14, x1 - 0.17)
+	var win := Vector2(door_r + 0.16, x1 - 0.2)
 	var mid := (win.x + win.y) / 2.0
 	var wide := win.y - win.x
-	batch.box_at(green, Vector3(wide, 0.8, 0.14), Vector3(mid, 0.4, z), false)
-	batch.bevel_box(wood, Vector3(wide + 0.06, 0.06, 0.3), Transform3D(Basis.IDENTITY, Vector3(mid, 0.83, z - 0.06)), 0.01, false)
-	batch.quad(MegablockKit.window_glow(), Vector2(wide, 1.5), Transform3D(out, Vector3(mid, 1.62, z + 0.03)), GOODS_WARM * 0.36)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8110
-	for y: float in [0.87, 1.42]:
-		batch.box_at(wood, Vector3(wide, 0.025, 0.12), Vector3(mid, y - 0.013, z - 0.02), false)
-		DagMartKit.stock_shelf(batch, rng, Transform3D(out, Vector3(win.y - 0.04, y, z - 0.07)), wide - 0.08, TINS if y < 1.0 else DRIED, 0.4, 1, false, false)
-	batch.quad(FurnitureKit.glass(), Vector2(wide, 1.5), Transform3D(out, Vector3(mid, 1.62, z - 0.1)))
-	for k in 6:
-		batch.rod(FurnitureKit.black_iron(), 0.012, Vector3(win.x + wide * (k + 0.5) / 6.0, 0.88, z - 0.16), Vector3(win.x + wide * (k + 0.5) / 6.0, 2.38, z - 0.16))
-	for y: float in [1.2, 2.05]:
-		batch.box_at(FurnitureKit.black_iron(), Vector3(wide, 0.035, 0.012), Vector3(mid, y, z - 0.16), false)
-	# An awning, patched, over the lot.
-	const STRIPES := 9
-	var slope := Basis(Vector3.RIGHT, -0.5)
-	for k in STRIPES:
-		var tone := Color(0.42, 0.1, 0.08) if k % 2 == 0 else Color(0.56, 0.5, 0.38)
-		if k == 6:
-			tone = Color(0.24, 0.26, 0.2)
-		var w := FRONT_WIDE / STRIPES
-		var at := Vector3(x0 + w * (k + 0.5), 2.28, z - 0.52)
-		batch.box(FurnitureKit.cloth(tone), Vector3(w, 0.014, 0.86), Transform3D(slope, at), false)
-		batch.box(FurnitureKit.cloth(tone.darkened(0.2)), Vector3(w, 0.13, 0.012), Transform3D(Basis.IDENTITY, at + slope * Vector3(0.0, 0.0, -0.43) + Vector3.DOWN * 0.06), false)
-	for x: float in [x0 + 0.05, x1 - 0.05]:
-		batch.rod(FurnitureKit.black_iron(), 0.012, Vector3(x, 1.75, z - 0.08), Vector3(x, 2.06, z - 0.88))
+	# A back to it all, so none of the old front shows through.
+	batch.box_at(pit, Vector3(FRONT_WIDE, 2.95, 0.06), Vector3(FRONT_X, 1.475, z + 0.07), false)
+	# Old girder for the posts and the lintel.
+	for x: float in [x0 + 0.08, door_r + 0.07, x1 - 0.08]:
+		batch.box_at(iron, Vector3(0.15, 2.42, 0.03), Vector3(x, 1.21, z - 0.1), false)
+		batch.box_at(iron, Vector3(0.03, 2.42, 0.16), Vector3(x, 1.21, z - 0.02), false)
+	batch.box_at(iron, Vector3(FRONT_WIDE + 0.1, 0.03, 0.2), Vector3(FRONT_X, 2.43, z - 0.05), false)
+	batch.box_at(iron, Vector3(FRONT_WIDE + 0.1, 0.14, 0.03), Vector3(FRONT_X, 2.36, z - 0.14), false)
+	# The fascia: three sheets that don't match, bolted over each other.
+	for sheet: Array in [[-1.18, 1.5, 0.6, 0.012, 3], [0.2, 1.62, 0.66, -0.016, 0], [1.42, 1.06, 0.54, 0.03, 1]]:
+		var at := Vector3(FRONT_X + sheet[0], 2.77, z - 0.07 - 0.02 * (sheet[4] % 2))
+		_bolted(batch, plates[sheet[4]], Vector2(sheet[1], sheet[2]), Transform3D(out * Basis(Vector3.BACK, sheet[3]), at))
+	_front_door(batch, root, plates, z)
+	# Under the window: whatever plate there was, and a patch over the patch.
+	_bolted(batch, plates[3], Vector2(wide * 0.62, 0.84), Transform3D(out * Basis(Vector3.BACK, -0.012), Vector3(win.x + wide * 0.3, 0.44, z - 0.06)))
+	_bolted(batch, plates[2], Vector2(wide * 0.52, 0.8), Transform3D(out * Basis(Vector3.BACK, 0.025), Vector3(win.y - wide * 0.24, 0.42, z - 0.085)))
+	batch.box(iron, Vector3(wide + 0.14, 0.05, 0.24), Transform3D(Basis(Vector3.BACK, 0.008), Vector3(mid, 0.89, z - 0.1)), false)
+	# The window: dim, filthy and barred, with a pane gone at one end.
+	batch.quad(MegablockKit.window_glow(), Vector2(wide, 1.45), Transform3D(out, Vector3(mid, 1.63, z + 0.03)), GOODS_WARM * 0.15)
+	var glowing := MegablockKit.window_glow()
+	for k in 4:
+		# Brighter low down and in the middle, where the lamp inside is.
+		batch.quad(glowing, Vector2(wide * (0.72 - k * 0.15), 0.95 - k * 0.2), Transform3D(out, Vector3(mid + 0.12, 1.5 - k * 0.04, z + 0.028 - k * 0.002)), GOODS_WARM * (0.17 + k * 0.035))
+	for y: float in [0.93, 1.4]:
+		batch.box_at(iron, Vector3(wide, 0.02, 0.12), Vector3(mid, y - 0.013, z - 0.02), false)
+		DagMartKit.stock_shelf(batch, rng, Transform3D(out, Vector3(win.y - 0.04, y, z - 0.07)), wide - 0.08, TINS if y < 1.0 else DRIED, 0.55, 1, false, false)
+	batch.quad(FurnitureKit.glass(), Vector2(wide, 1.45), Transform3D(out, Vector3(mid, 1.63, z - 0.09)))
+	for k in 9:
+		var x := win.x + wide * (k + 0.5) / 9.0
+		batch.rod(black, 0.011, Vector3(x + rng.randf_range(-0.012, 0.012), 0.9, z - 0.13), Vector3(x + rng.randf_range(-0.02, 0.02), 2.36, z - 0.13))
+	for y: float in [1.22, 2.02]:
+		batch.box(iron, Vector3(wide + 0.1, 0.045, 0.014), Transform3D(Basis(Vector3.BACK, rng.randf_range(-0.012, 0.012)), Vector3(mid, y, z - 0.145)), false)
+	for k in 3:
+		var board := Transform3D(Basis(Vector3.BACK, [0.09, -0.05, 0.13][k]), Vector3(win.y - 0.3, 1.28 + k * 0.4, z - 0.165))
+		batch.box(Scenery.wood([Color(0.3, 0.24, 0.17), Color(0.24, 0.2, 0.15), Color(0.33, 0.3, 0.25)][k]), Vector3(0.78 - 0.1 * k, 0.17, 0.025), board, false)
+	# A shutter that came down a foot and never went up again.
+	batch.box(GrimeMaterials.shutter_metal(true, Color(0.5, 0.45, 0.4)), Vector3(wide + 0.04, 0.34, 0.03), Transform3D(Basis(Vector3.BACK, -0.02), Vector3(mid, 2.2, z - 0.19)), false)
+	_tarp(batch, z, x0, x1, rng)
+	# The wire they get their light off, tacked up over the top.
+	FloorGrime.sling(batch, Vector3(x1 + 0.25, 3.12, z + 0.02), Vector3(door_l - 0.2, 3.14, z - 0.05), 0.05, 2)
 	batch.build(root, "Shopfront", false)
-	UnclaimedKit.words(root, "SABO'S", Vector3(FRONT_X - 0.55, 2.68, z - 0.175), 180.0, 0.36, Color(0.86, 0.74, 0.44), UnclaimedKit.STENCIL)
-	UnclaimedKit.words(root, "GENERAL\nPROVISIONS", Vector3(FRONT_X + 1.0, 2.68, z - 0.175), 180.0, 0.13, Color(0.72, 0.66, 0.5), UnclaimedKit.STENCIL)
-	MegablockKit.wall_decal(root, "kings_sabos", Vector3(mid + 0.05, 0.42, z - 0.08), RoomGrid.painted_size("kings_sabos", 1.9), 180.0)
+	# Hand-cut stencils, a long time ago.
+	UnclaimedKit.words(root, "SABO'S", Vector3(FRONT_X + 0.12, 2.79, z - 0.125), 180.0, 0.4, Color(0.6, 0.53, 0.38), UnclaimedKit.STENCIL)
+	UnclaimedKit.words(root, "FOOD", Vector3(FRONT_X + 1.42, 2.82, z - 0.125), 180.0, 0.2, Color(0.5, 0.45, 0.34), UnclaimedKit.STENCIL)
+	UnclaimedKit.words(root, "WATER", Vector3(FRONT_X - 1.36, 2.8, z - 0.125), 180.0, 0.2, Color(0.5, 0.45, 0.34), UnclaimedKit.STENCIL)
+	for mark: Array in [["rust_streak", FRONT_X + 0.5, 2.74, 0.13, Vector2(1.2, 0.6)]]:
+		MegablockKit.wall_decal(root, mark[0], Vector3(mark[1], mark[2], z - mark[3]), mark[4], 180.0)
+	MegablockKit.wall_decal(root, "kings_sabos", Vector3(mid, 0.46, z - 0.115), RoomGrid.painted_size("kings_sabos", 1.75), 180.0)
 	# What's out on the gallery.
-	MegablockKit.crate(root, Vector3(x1 - 0.45, 0.0, z - 0.5), 4.0, "plastic")
-	GrimeKit.model(root, "wicker_basket_01", Vector3(win.x + 0.5, 0.0, z - 0.42), 20.0, 0.9)
+	MegablockKit.crate(root, Vector3(x1 - 0.5, 0.0, z - 0.52), 8.0, "plastic")
+	GrimeKit.model(root, "barrel_03", Vector3(x1 + 0.32, 0.0, z - 0.42), 60.0)
+	GrimeKit.model(root, "wicker_basket_01", Vector3(win.x + 0.42, 0.0, z - 0.45), 20.0, 0.9)
 	for k in 5:
-		GrimeKit.model(root, "sweet_potato", Vector3(win.x + 0.4 + 0.09 * (k % 3), 0.13 + 0.03 * (k % 2), z - 0.48 + 0.09 * (k / 3)), k * 67.0, 1.0, false)
+		GrimeKit.model(root, "sweet_potato", Vector3(win.x + 0.32 + 0.09 * (k % 3), 0.13 + 0.03 * (k % 2), z - 0.51 + 0.09 * (k / 3)), k * 67.0, 1.0, false)
+	MegablockKit.decal(root, "oil", Vector3(FRONT_DOOR_X + 0.1, 0.02, z - 0.8), Vector3(1.5, 0.0, 1.1), 25.0)
 	var light := OmniLight3D.new()
 	light.name = "ShopGlow"
 	light.light_color = GOODS_WARM
-	light.light_energy = 1.0
-	light.omni_range = 4.0
-	light.position = Vector3(FRONT_X + 0.3, 1.7, z - 1.0)
+	light.light_energy = 1.1
+	light.omni_range = 4.2
+	light.position = Vector3(FRONT_X - 0.1, 1.9, z - 0.95)
 	root.add_child(PracticalLight.make(light, PracticalLight.Kind.STEADY))
 	return root
+
+
+## A steel sheet held on with bolts round its edge; `at` faces +Z.
+static func _bolted(batch: MeshBatch, steel: Material, size: Vector2, at: Transform3D) -> void:
+	batch.box(steel, Vector3(size.x, size.y, 0.016), at, false)
+	for s: float in [-1.0, 1.0]:
+		var count := maxi(roundi(size.x / 0.3), 1)
+		for k in count + 1:
+			batch.box(FurnitureKit.black_iron(), Vector3(0.026, 0.026, 0.018), at * _at(Vector3((size.x / 2.0 - 0.05) * (2.0 * k / count - 1.0), s * (size.y / 2.0 - 0.045), 0.014)), false)
+
+
+## Plate on plate, with a hatch to see who's knocking.
+static func _front_door(batch: MeshBatch, root: Node3D, plates: Array[Material], z: float) -> void:
+	var out := Basis(Vector3.UP, PI)
+	var iron := FloorGrime.iron(Color(0.42, 0.36, 0.32))
+	var foot := Vector3(FRONT_DOOR_X, 0.0, z - 0.04)
+	batch.box_at(plates[1], Vector3(1.06, 2.3, 0.05), foot + Vector3(0.0, 1.17, 0.0), false)
+	_bolted(batch, plates[0], Vector2(0.96, 0.74), Transform3D(out * Basis(Vector3.BACK, 0.02), foot + Vector3(0.02, 0.42, -0.034)))
+	for y: float in [0.86, 1.3, 2.2]:
+		batch.box_at(iron, Vector3(1.04, 0.07, 0.03), foot + Vector3(0.0, y, -0.035), false)
+	for s: float in [-1.0, 1.0]:
+		batch.box_at(iron, Vector3(0.07, 2.3, 0.03), foot + Vector3(s * 0.49, 1.16, -0.034), false)
+	# The hatch, lit from inside, behind four bars.
+	var hatch := foot + Vector3(0.0, 1.62, -0.03)
+	batch.quad(MegablockKit.window_glow(), Vector2(0.5, 0.26), Transform3D(out, hatch), GOODS_WARM * 0.32)
+	for s: float in [-1.0, 1.0]:
+		batch.box_at(iron, Vector3(0.6, 0.05, 0.05), hatch + Vector3(0.0, s * 0.155, -0.02), false)
+		batch.box_at(iron, Vector3(0.05, 0.34, 0.05), hatch + Vector3(s * 0.275, 0.0, -0.02), false)
+	for k in 4:
+		batch.rod(FurnitureKit.black_iron(), 0.01, hatch + Vector3(-0.17 + k * 0.113, -0.14, -0.03), hatch + Vector3(-0.17 + k * 0.113, 0.14, -0.03))
+	# A length of pipe for a handle, and the bolts the Kings made them move to the outside.
+	batch.rod(FurnitureKit.bright_metal(), 0.016, foot + Vector3(0.38, 0.95, -0.1), foot + Vector3(0.38, 1.24, -0.1), true)
+	for y: float in [0.97, 1.22]:
+		batch.rod(FurnitureKit.black_iron(), 0.012, foot + Vector3(0.38, y, -0.03), foot + Vector3(0.38, y, -0.1))
+	for y: float in [0.62, 1.98]:
+		batch.box_at(iron, Vector3(0.24, 0.09, 0.03), foot + Vector3(0.34, y, -0.06), false)
+		batch.rod(FurnitureKit.bright_metal(), 0.013, foot + Vector3(0.18, y, -0.085), foot + Vector3(0.54, y, -0.085), true)
+	BrutalistKit.crown_tag(batch, Transform3D(out, foot + Vector3(-0.12, 1.98, -0.045)), 0.3)
+	MegablockKit.wall_decal(root, "rust_streak", foot + Vector3(0.0, 1.1, -0.056), Vector2(0.8, 0.9), 180.0)
+
+
+## A tarp over scaffold tube, sagging where the water sits, holed and patched.
+static func _tarp(batch: MeshBatch, z: float, x0: float, x1: float, rng: RandomNumberGenerator) -> void:
+	const ACROSS := 20
+	const OUT := 7
+	var tube := GrimeMaterials.rusted_metal(Color(0.6, 0.52, 0.46))
+	var far := z - 1.02
+	for x: float in [x0 + 0.05, x1 - 0.05]:
+		batch.rod(tube, 0.022, Vector3(x, 2.44, z - 0.1), Vector3(x + 0.02, 2.13, far), true)
+		batch.rod(tube, 0.016, Vector3(x, 1.72, z - 0.1), Vector3(x + 0.01, 2.2, z - 0.72))
+	batch.rod(tube, 0.022, Vector3(x0 - 0.12, 2.15, far), Vector3(x1 + 0.14, 2.12, far), true)
+	var cloth := BrutalistKit.sacking(Color(0.5, 0.5, 0.42), 2.0)
+	var rows: Array[PackedVector3Array] = []
+	for i in ACROSS + 1:
+		var u := float(i) / ACROSS
+		var row := PackedVector3Array()
+		# Tied to the tube at five places, and hanging between.
+		var tie := absf(sin(u * PI * 4.0))
+		for j in OUT + 1:
+			var v := minf(float(j) / (OUT - 1), 1.0)
+			var y := lerpf(2.47, 2.16, v) - 0.11 * sin(v * PI) * (0.35 + 0.65 * sin(u * PI)) - 0.045 * tie * v
+			var at := Vector3(lerpf(x0 - 0.05, x1 + 0.05, u), y + 0.012 * sin(u * 31.0 + v * 9.0), lerpf(z - 0.1, far, v))
+			if j == OUT:  # The ragged edge, hanging over.
+				at += Vector3(0.0, -0.1 - 0.13 * absf(sin(u * 23.0) * cos(u * 9.0)), -0.02)
+			row.append(at)
+		rows.append(row)
+	# In strips, so each can be its own old cloth, with a tear left between two.
+	var from := 0
+	for strip: Array in [[7, Color(0.42, 0.45, 0.36)], [12, Color(0.5, 0.3, 0.22)], [ACROSS, Color(0.52, 0.47, 0.37)]]:
+		var piece: Array[PackedVector3Array] = []
+		for i in range(from, strip[0] + 1):
+			var line := rows[i].duplicate()
+			if i == from and from == 12:
+				for j in OUT + 1:
+					line[j].x += 0.09 * smoothstep(0.3, 1.0, float(j) / OUT)
+			piece.append(line)
+		batch.skin(cloth, piece, Transform3D.IDENTITY, strip[1])
+		from = strip[0]
+	# Patches, and rope round the tube.
+	for patch: Array in [[4, 3, 0.34], [15, 2, 0.42]]:
+		var over := rows[patch[0]][patch[1]] + Vector3.UP * 0.012
+		var tilt := Basis(Vector3.RIGHT, PI / 2.0 - 1.9) * Basis(Vector3.BACK, rng.randf_range(-0.3, 0.3))
+		batch.quad(BrutalistKit.sacking(Color(0.6, 0.52, 0.4), 3.0), Vector2(patch[2], patch[2] * 0.7), Transform3D(tilt, over), Color(0.6, 0.55, 0.45), true)
+	for k in 5:
+		var x := lerpf(x0, x1, k / 4.0)
+		batch.cylinder(FurnitureKit.cloth(Color(0.3, 0.25, 0.17)), 0.032, 0.05, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(x, 2.135, far)), true, false, 8)
 
 
 # --- The room ------------------------------------------------------------------------
