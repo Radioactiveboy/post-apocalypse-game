@@ -922,40 +922,17 @@ func _hall_shell(side: int, node_name: String) -> Node3D:
 
 # --- Atrium floor ----------------------------------------------------------
 
-## The founders' memorial: a dry fountain basin round the plinth where
-## their statue stood. A projector there now throws up a holographic tree.
+## The founders' memorial (Memorial) and the holographic tree thrown up from it.
 func _build_memorial() -> void:
-	var root := Node3D.new()
+	var root := Memorial.new()
 	root.name = "Memorial"
+	root.radius = FOUNTAIN_RADIUS
 	_props.add_child(root)
-	var batch := MeshBatch.new()
-	var stone := MegablockKit.concrete()
-	var dark := MegablockKit.metal_panel(Color(0.32, 0.3, 0.26))
-	const SEGMENTS := 16
-	for i in SEGMENTS:
-		var a := TAU * (i + 0.5) / SEGMENTS
-		var length := TAU * FOUNTAIN_RADIUS / SEGMENTS + 0.12
-		var xform := Transform3D(Basis(Vector3.UP, -a + PI / 2.0), Vector3(cos(a), 0.0, sin(a)) * FOUNTAIN_RADIUS + Vector3(0.0, 0.4, 0.0))
-		batch.box(stone, Vector3(length, 0.8, 0.6), xform)
-		batch.box(dark, Vector3(length, 0.08, 0.7), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.44, 0.0)), false)
-	batch.cylinder(MegablockKit.flat(Color(0.08, 0.075, 0.07), 0.7), FOUNTAIN_RADIUS - 0.3, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.02, 0.0)), true)
-	# Where the founders' statue stood, a projector now throws up a tree.
-	batch.cylinder(stone, 1.6, 0.9, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.45, 0.0)), true, true)
-	batch.cylinder(dark, 1.75, 0.12, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.96, 0.0)), true)
-	batch.cylinder(MegablockKit.glow(Color(0.35, 1.0, 0.65), 3.0), 0.9, 0.04, Transform3D(Basis.IDENTITY, Vector3(0.0, 1.03, 0.0)), true)
-	for k in 6:
-		var a := TAU * k / 6.0
-		batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(0.25, 0.18, 0.25), Transform3D(Basis(Vector3.UP, -a), Vector3(cos(a) * 1.3, 1.1, sin(a) * 1.3)), false)
-		batch.box(MegablockKit.glow(Color(0.35, 1.0, 0.65), 2.0), Vector3(0.08, 0.05, 0.08), Transform3D(Basis.IDENTITY, Vector3(cos(a) * 1.3, 1.21, sin(a) * 1.3)), false)
-	batch.build(root, "Fountain")
 	var tree := HoloTree.new()
 	tree.name = "HoloTree"
 	tree.position.y = 1.05
 	tree.height = 9.0
 	root.add_child(tree)
-	MegablockKit.rubbish_pile(root, Vector3(-2.5, 0.0, 3.0), 1.4, 401)
-	MegablockKit.rubbish_pile(root, Vector3(3.0, 0.0, -3.2), 1.1, 402)
-	MegablockKit.litter(root, Vector3.ZERO, FOUNTAIN_RADIUS - 0.5, 80, 403)
 	_keep_clear.append(Rect2(-FOUNTAIN_RADIUS - 1.0, -FOUNTAIN_RADIUS - 1.0, FOUNTAIN_RADIUS * 2.0 + 2.0, FOUNTAIN_RADIUS * 2.0 + 2.0))
 
 

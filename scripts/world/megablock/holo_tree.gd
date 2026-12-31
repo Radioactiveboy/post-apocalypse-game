@@ -67,9 +67,10 @@ func _ready() -> void:
 	_light = OmniLight3D.new()
 	_light.name = "HoloGlow"
 	_light.light_color = tint
-	_light.light_energy = 1.2
+	_light.light_energy = 2.2
 	_light.omni_range = 11.0
-	_light.position.y = height * 0.6
+	# Low enough to throw its green on the stone round it.
+	_light.position.y = height * 0.35
 	add_child(PracticalLight.make(_light, PracticalLight.Kind.NEON))
 
 
