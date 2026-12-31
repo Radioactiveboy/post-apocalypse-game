@@ -401,6 +401,7 @@ func _add_stashes() -> void:
 		stash.label = spec["label"]
 		stash.description = spec["description"]
 		stash.lock_level = spec["lock"]
+		stash.digital = spec.get("digital", false)
 		stash.contents = keep["contents"]
 		stash.locked = keep["locked"]
 		stash.searched = keep["searched"]

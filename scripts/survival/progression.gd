@@ -56,9 +56,9 @@ const SKILLS := {
 	},
 	"lockpicking": {
 		"name": "Lockpicking",
-		"blurb": "A steady hand on the pick. The shear line is easier to find.",
+		"blurb": "A steady hand on the pick, and on a cipher ring. The mark is easier to hit.",
 		"per_rank": 0.08,
-		"format": "+%d%% wider pin window",
+		"format": "+%d%% wider lock windows",
 		"color": Color(0.85, 0.66, 0.98),
 	},
 	"metabolism": {

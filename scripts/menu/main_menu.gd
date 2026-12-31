@@ -1,7 +1,8 @@
 extends Control
 ## Title screen for "Hive City - The Thirteenth Son": animated hive-city
 ## backdrop, the menu theme on the Music bus, and Continue (the latest save,
-## when there is one) / New Game / Load Game / Options / Credits / Quit.
+## when there is one) / New Game / Load Game / Lock Bench / Options / Credits /
+## Quit.
 
 const MUSIC_PATH := "res://assets/audio/music/hive_city_theme.ogg"
 const HOVER_PATH := "res://assets/audio/ui/hover.ogg"
@@ -18,10 +19,12 @@ var _buttons: Array[Button] = []
 var _options: OptionsPanel
 var _saves: SavePanel
 var _credits: CreditsPanel
+var _bench: LockBench
 var _continue: Button
 var _load_button: Button
 var _options_button: Button
 var _credits_button: Button
+var _bench_button: Button
 var _fade: ColorRect
 var _loading: Label
 var _title_layers: Array[Label] = []
@@ -122,6 +125,7 @@ func _add_title_and_menu() -> void:
 	_continue = _add_button("CONTINUE", _on_continue)
 	_add_button("NEW GAME", _on_new_game)
 	_load_button = _add_button("LOAD GAME", _on_load)
+	_bench_button = _add_button("LOCK BENCH", _on_bench)
 	_options_button = _add_button("OPTIONS", _on_options)
 	_credits_button = _add_button("CREDITS", _on_credits)
 	if not OS.has_feature("web"):
@@ -216,6 +220,14 @@ func _add_options() -> void:
 	_credits.offset_right = -90
 	_credits.closed.connect(_on_credits_closed)
 	add_child(_credits)
+	_bench = LockBench.new()
+	_bench.hide()
+	_bench.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_bench.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_bench.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_bench.offset_right = -90
+	_bench.closed.connect(_on_bench_closed)
+	add_child(_bench)
 
 
 func _add_fade() -> void:
@@ -366,6 +378,21 @@ func _on_credits_closed() -> void:
 	_set_menu_enabled(true)
 	create_tween().tween_property(_menu, "modulate:a", 1.0, 0.15)
 	_credits_button.grab_focus()
+
+
+func _on_bench() -> void:
+	_confirm.play()
+	_set_menu_enabled(false)
+	create_tween().tween_property(_menu, "modulate:a", 0.35, 0.15)
+	_bench.modulate.a = 0.0
+	_bench.open()
+	create_tween().tween_property(_bench, "modulate:a", 1.0, 0.2)
+
+
+func _on_bench_closed() -> void:
+	_set_menu_enabled(true)
+	create_tween().tween_property(_menu, "modulate:a", 1.0, 0.15)
+	_bench_button.grab_focus()
 
 
 func _on_quit() -> void:
