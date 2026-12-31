@@ -69,13 +69,14 @@ const SHOP_SIGNS: Array = [
 ## Units that can be opened, by side and slot, with what's left inside.
 const OPEN_SHOPS := {
 	Vector2i(1, 2): {"interior": "shelves", "stash": {"canned_food": 2}},
+	Vector2i(2, 6): {"interior": "workshop", "stash": {"scaffold_pole": 1}},
 }
 ## How the locked units look from the concourse (see Shop.front_style);
 ## any not listed are plain shuttered fronts.
 const FRONT_STYLES := {
 	Vector2i(0, 0): "boarded",
 	Vector2i(1, 0): "burnt", Vector2i(1, 3): "boarded",
-	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded",
+	Vector2i(2, 1): "awning", Vector2i(2, 2): "boarded", Vector2i(2, 7): "burnt",
 	Vector2i(3, 0): "caged", Vector2i(3, 3): "boarded", Vector2i(3, 4): "awning", Vector2i(3, 5): "burnt",
 }
 const FOUNTAIN_RADIUS := 6.0
@@ -331,14 +332,6 @@ func _build_shops(root: Node3D, side: int) -> void:
 			water.position = Vector3(NigoriMizu.center_x(), 0.0, SHOP_FRONT)
 			root.add_child(water)
 			continue
-		if LiftWorksFront.takes_slot(side, slot):
-			# A double unit too: a front, with the works behind a loading door.
-			if slot == LiftWorksFront.SLOTS[0]:
-				var lift_works := LiftWorksFront.new()
-				lift_works.name = "LiftWorksFront"
-				lift_works.position = Vector3(LiftWorksFront.center_x(), 0.0, SHOP_FRONT)
-				root.add_child(lift_works)
-			continue
 		if RationDepot.takes_slot(side, slot):
 			var depot := RationDepot.new()
 			depot.name = "RationDepot"
@@ -493,10 +486,10 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 	# (Not through the Morami crest.)
 	if not MoramiPharmacy.keeps_clear(side, -16.0) and not Residents.covers(side, -16.0):
 		MegablockKit.vent(root, Vector3(-16.0, 7.5, SHOP_FRONT), 180.0, true, 1.4)
-	if not RuneTech.covers(side, 20.0) and not LiftWorksFront.covers(side, 20.0):
+	if not RuneTech.covers(side, 20.0):
 		MegablockKit.vent(root, Vector3(20.0, 7.5, SHOP_FRONT), 180.0, false, 1.2)
 	_hook("atmo_hum", side_frame(side) * Vector3(-16.0, 7.5, SHOP_FRONT - 0.5))
-	if not RuneTech.covers(side, 20.0) and not LiftWorksFront.covers(side, 20.0):
+	if not RuneTech.covers(side, 20.0):
 		_hook("atmo_steam_vent", side_frame(side) * Vector3(20.0, 7.5, SHOP_FRONT - 0.4), {"direction": side_frame(side).basis * Vector3.BACK * -1.0, "strength": 0.5})
 	_posters(root, side)
 	_wall_grime(root, side)
@@ -563,9 +556,6 @@ func _build_concourse_dressing(root: Node3D, side: int) -> void:
 			continue
 		if EmploymentCentre.covers(side, spot.x):
 			continue
-		# Nor on the lift works' step.
-		if LiftWorksFront.covers(side, spot.x):
-			continue
 		MegablockKit.rubbish_pile(root, spot, size, side * 100 + i)
 		_clear(side, spot, 1.5)
 	for px: float in [-16.0, 0.0, 16.0]:
@@ -597,8 +587,6 @@ func _wall_grime(root: Node3D, side: int) -> void:
 		var size := Vector2(1.2, 3.0) if tall else Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.9, 1.4))
 		var y := 6.0 if tall else _rng.randf_range(0.9, 1.6)
 		if MoramiPharmacy.keeps_clear(side, px, 1.4) or RuneTech.covers(side, px, 1.0) or Residents.covers(side, px, 1.0) or (tall and MenYa.covers(side, px)):
-			continue
-		if LiftWorksFront.covers(side, px, 1.0):
 			continue
 		# Nor does anything go across Unclaimed Effects' sign.
 		if tall and UnclaimedOffice.covers(side, px, 1.0):
@@ -642,8 +630,6 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		if UnclaimedOffice.takes_slot(side, slot):
 			continue
 		if EastStair.takes_slot(side, slot) or PawnBrokers.takes_slot(side, slot) or SleepPods.takes_slot(side, slot) or ArataDenki.takes_slot(side, slot) or FukuBuns.takes_slot(side, slot) or NigoriMizu.takes_slot(side, slot) or RuneTech.takes_slot(side, slot) or Residents.takes_slot(side, slot) or MenYa.takes_slot(side, slot) or BoozerFront.takes_slot(side, slot) or MoramiPharmacy.takes_slot(side, slot) or TengokuParlour.takes_slot(side, slot) or EmploymentCentre.covers(side, cx):
-			continue
-		if LiftWorksFront.takes_slot(side, slot):
 			continue
 		if SumiBa.takes_slot(side, slot):
 			continue
@@ -697,8 +683,6 @@ func _posters(root: Node3D, side: int) -> void:
 		if DagMart.covers(side, px, 0.5):
 			continue
 		if MoramiPharmacy.keeps_clear(side, px) or FukuBuns.covers(side, px, 0.5) or RuneTech.covers(side, px, 0.5) or TengokuParlour.covers(side, px, 0.5) or Residents.covers(side, px, 0.5) or MenYa.covers(side, px, 0.5):
-			continue
-		if LiftWorksFront.covers(side, px, 0.5):
 			continue
 		if UnclaimedOffice.covers(side, px, 0.5):
 			continue
@@ -864,7 +848,7 @@ func _holo_advert(root: Node3D, xform: Transform3D, headline: String, strapline:
 		node.add_child(label)
 
 
-## The north hall: lifts up into the hab floors, all dead, and a chained
+## The north hall: the lift shafts, all welded shut, and a chained
 ## stair door.
 func _build_lift_lobby() -> void:
 	var root := _hall_shell(2, "LiftLobby")
@@ -872,18 +856,12 @@ func _build_lift_lobby() -> void:
 	# Stair door with a chain across it.
 	batch.box(MegablockKit.rusted_metal(), Vector3(0.1, 2.3, 1.3), Transform3D(Basis.IDENTITY, Vector3(-7.65, 1.15, 38.0)))
 	batch.rod(MegablockKit.flat(Color(0.3, 0.28, 0.25), 0.5, 0.8), 0.03, Vector3(-7.55, 1.4, 37.4), Vector3(-7.55, 1.0, 38.6))
-	batch.build(root, "Lifts")
-	# The three lifts' doors, and what works them (LiftCallPanel).
-	for i in 3:
-		add_child(LiftFront.make(i + 1, 0))
-	# A caged lamp that's still on, over Lift 2, so they can be found.
-	GrimeKit.cage_lamp(root, Vector3(0.0, 4.5, OUTER - 1.6))
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.76, 0.46)
-	lamp.light_energy = 2.4
-	lamp.omni_range = 9.0
-	lamp.position = Vector3(0.0, 3.9, OUTER - 2.6)
-	root.add_child(lamp)
+	batch.build(root, "StairDoor")
+	# The three shafts, plated over.
+	var lifts := SealedLifts.new()
+	lifts.name = "SealedLifts"
+	lifts.position = Vector3(0.0, 0.0, OUTER)
+	root.add_child(lifts)
 	var tube := OmniLight3D.new()
 	tube.light_color = Color(0.7, 0.85, 0.9)
 	tube.light_energy = 1.2
