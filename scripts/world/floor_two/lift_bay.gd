@@ -25,6 +25,7 @@ const PAID_FLAG := "kings_lift_paid"
 const TOLL := 20
 ## The line the barricades stand on, and the gap in it (z).
 const LINE_X := 38.5
+const SACKS_X := 38.08
 const GAP := Vector2(-1.8, -0.1)
 const NOTICE := "Three lift shafts with no lifts in them, going down into the dark. A draught comes up that smells of the ground floor. The Kings have already put up a toll board."
 const PIT := 3.4
@@ -178,8 +179,10 @@ static func _barricades(q: KingsQuarter) -> void:
 	var room := q.room_root(i)
 	var batch := q.batch_at(i, Vector3(LINE_X, 0.0, -1.0))
 	var iron := FurnitureKit.black_iron()
-	BrutalistKit.sandbags(batch, Vector3(LINE_X, 0.0, -4.0), Vector3(LINE_X, 0.0, GAP.x - 0.15), 4)
-	BrutalistKit.razor_wire(batch, Vector3(LINE_X, 1.05, -3.95), Vector3(LINE_X, 1.05, GAP.x - 0.2), 0.17)
+	# In front of the end of the old party wall, not through it.
+	var bags: Array[Vector3] = [Vector3(SACKS_X, 0.0, -4.0), Vector3(SACKS_X, 0.0, GAP.x - 0.15)]
+	BrutalistKit.sandbags(batch, bags[0], bags[1], 4)
+	BrutalistKit.sandbag_wire(batch, bags[0], bags[1], 4)
 	FurnitureKit.plate_barricade(room, Vector3(LINE_X, 0.0, 0.9), -90.0, 2.0, 1.75, 61)
 	BrutalistKit.spikes(batch, Vector3(LINE_X - 0.12, 0.35, 0.0), Vector3(LINE_X - 0.12, 0.35, 1.8), Vector3(-0.4, 0.18, 0.0), 0.3)
 	FurnitureKit.jersey_barrier(room, Vector3(40.45, 0.0, -1.2), 90.0, 1.6)

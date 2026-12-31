@@ -383,10 +383,10 @@ func _build_gatehouse() -> void:
 	# Sandbag walls out from the piers, topped with razor wire, funnelling
 	# whoever comes along the gallery past the men on the gate.
 	for side: float in [-1.0, 1.0]:
-		var from := Vector3(side * (PIER_X.y + 0.1), FLOOR_Y, FACADE_Z - 0.2)
-		var to := Vector3(side * (PIER_X.y + 1.0), FLOOR_Y, FACADE_Z - 0.5)
+		var from := Vector3(side * (PIER_X.y + 0.1), FLOOR_Y, FACADE_Z - 0.27)
+		var to := Vector3(side * (PIER_X.y + 1.0), FLOOR_Y, FACADE_Z - 0.55)
 		BrutalistKit.sandbags(batch, from, to, 4)
-		BrutalistKit.razor_wire(batch, from + Vector3(0.0, 0.85, 0.0), to + Vector3(0.0, 0.85, 0.0), 0.18)
+		BrutalistKit.sandbag_wire(batch, from, to, 4)
 	batch.build(self, "Gatehouse")
 	var words := Label3D.new()
 	words.text = "KINGS' STAIR  ·  TOLL 20 KIN"

@@ -160,23 +160,59 @@ static func sandbag(batch: MeshBatch, size: Vector3, foot: Transform3D, rng: Ran
 		batch.box(thread, Vector3(0.006, 0.006, size.z * 0.66), foot * Transform3D(Basis.IDENTITY, Vector3(x, size.y * 0.2 + 0.03, 0.0)), false)
 
 
-## A coil of razor wire from `from` to `to`, `radius` round.
+## A coil of razor wire from `from` to `to`, `radius` round, its loops a bit
+## uneven, with barbs along it. It wants something to lie on or hang from:
+## for the top of a sandbag wall use sandbag_wire().
 static func razor_wire(batch: MeshBatch, from: Vector3, to: Vector3, radius := 0.22) -> void:
-	var wire := MegablockKit.flat(Color(0.5, 0.5, 0.48), 0.4, 0.8)
+	const AROUND := 9
+	var wire := MegablockKit.flat(Color(0.42, 0.41, 0.39), 0.45, 0.8)
 	var along := to - from
 	var length := along.length()
 	var dir := along / length
 	var side := dir.cross(Vector3.UP).normalized()
 	var up := side.cross(dir).normalized()
-	var turns := int(length / 0.18)
-	var steps := turns * 6
+	var steps := maxi(int(length / 0.18), 1) * AROUND
 	var last := from + up * radius
 	for i in range(1, steps + 1):
-		var t := float(i) / steps
-		var angle := TAU * turns * t
-		var p := from + dir * length * t + (up * cos(angle) + side * sin(angle)) * radius
-		batch.rod(wire, 0.006, last, p)
+		var angle := TAU * i / AROUND
+		# Loops lean and vary, but all of them reach the bottom.
+		var wide := radius * (1.0 + 0.1 * sin(angle * 0.37 + from.x))
+		var p := from + dir * (length * i / steps + 0.03 * sin(angle * 0.61))
+		p += up * (cos(angle) * wide + wide - radius) + side * sin(angle) * wide
+		batch.rod(wire, 0.0045, last, p)
+		if i % 3 == 0:
+			var barb := ((p - last).normalized() + dir * (0.9 if i % 2 == 0 else -0.9)).normalized() * 0.028
+			batch.rod(wire, 0.003, p - barb, p + barb)
 		last = p
+
+
+## Razor wire along the top of a wall of sandbags() with the same `from`, `to`
+## and `rows`: the coil lies on the bags, round pickets driven down through
+## them, with strands pulled tight between.
+static func sandbag_wire(batch: MeshBatch, from: Vector3, to: Vector3, rows := 3, radius := 0.17) -> void:
+	var dir := (to - from).normalized()
+	var length := from.distance_to(to)
+	var top := Vector3.UP * (0.17 * rows + 0.02)
+	var start := from + dir * 0.1 + top
+	var end := to - dir * 0.1 + top
+	razor_wire(batch, start + Vector3.UP * radius, end + Vector3.UP * radius, radius)
+	var iron := MegablockKit.rusted_metal()
+	var strand := MegablockKit.flat(Color(0.42, 0.41, 0.39), 0.45, 0.8)
+	var side := dir.cross(Vector3.UP)
+	var pickets := maxi(roundi(length / 0.95), 1)
+	var last := Vector3.ZERO
+	var last_up := Vector3.UP
+	for k in pickets + 1:
+		var foot := start.lerp(end, lerpf(0.04, 0.96, float(k) / pickets))
+		var lean := (Vector3.UP + side * (0.07 if k % 2 == 0 else -0.05) + dir * (0.05 if k % 2 == 0 else -0.04)).normalized()
+		batch.rod(iron, 0.013, foot - lean * 0.15, foot + lean * (radius * 2.0 + 0.1), true)
+		for high: float in [radius * 0.7, radius * 2.0]:
+			# Twisted round the picket.
+			batch.rod(strand, 0.019, foot + lean * (high - 0.012), foot + lean * (high + 0.012), true)
+			if k > 0:
+				batch.rod(strand, 0.0035, last + last_up * high, foot + lean * high)
+		last = foot
+		last_up = lean
 
 
 ## A cast-iron weight plate standing on edge, face toward xform's +Z.

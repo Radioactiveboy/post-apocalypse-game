@@ -25,7 +25,7 @@ static func build(root: Node3D) -> void:
 	var batch := MeshBatch.new()
 	_fire(root, FIRE)
 	BrutalistKit.sandbags(batch, Vector3(POST_X, 0.0, edge + 0.3), Vector3(POST_X, 0.0, edge + 1.0), 4)
-	BrutalistKit.barbell(batch, Transform3D(Basis.from_euler(Vector3(0.0, PI / 2.0, 0.0)), Vector3(POST_X + 0.05, 1.0, edge + 0.72)), 1.1, 2)
+	BrutalistKit.barbell(batch, Transform3D(Basis.from_euler(Vector3(0.0, PI / 2.0, 0.0)), Vector3(POST_X + 0.05, 0.93, edge + 0.72)), 1.1, 2)
 	# The sign, scrap plate slung under the slab on chains, facing the doors.
 	var turn := Basis(Vector3.UP, PI / 2.0)
 	var at := Vector3(POST_X, tall - 0.72, (edge + face) / 2.0)
