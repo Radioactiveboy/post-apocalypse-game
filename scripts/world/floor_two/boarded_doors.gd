@@ -31,14 +31,17 @@ static func along(side: int) -> Array[float]:
 static func outside(root: Node3D, side: int) -> void:
 	var batch := MeshBatch.new()
 	for x in along(side):
+		# Sabo's front stands over that one.
+		if side == Sabos.SIDE and absf(x - Sabos.FRONT_X) < 2.0:
+			continue
 		_shut(root, batch, Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0.0, SecondFloor.FACADE_Z - 0.012)), side, x)
 	batch.build(root, "BoardedDoors", false)
 
 
 ## The same doors from inside a room that backs onto `side`'s fronts. `span`
-## is how much of the front is this room's, along the wall in KingsQuarter's
+## is how much of the front is this room's, along the wall in its grid's
 ## space.
-static func inside(q: KingsQuarter, i: int, side: int, span: Vector2) -> void:
+static func inside(q: RoomGrid, i: int, side: int, span: Vector2) -> void:
 	var north := side == 2
 	var out := Vector3.RIGHT if north else Vector3.BACK
 	for x in along(side):

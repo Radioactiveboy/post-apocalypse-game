@@ -7,6 +7,7 @@ extends Node3D
 ##   the gaps    firelight and shapes through the hole into the barrack, the
 ##               gate to the Court with its sign lit, the back ways glowing,
 ##               and the way to Floor 3 plated over as it is
+##   the shop    Sabo's front, lit up (Sabos)
 ##   the paint   KingsQuarter.GALLERY_MARKS, where the real ones are
 ##   the Court   its crown and colours (KingsLanding.court_front)
 ##
@@ -18,6 +19,7 @@ const GROUP := "floor_two_fronts"
 const DEEP := 2.6
 const FIRELIGHT := Color(1.0, 0.42, 0.13)
 const REDLIGHT := Color(0.9, 0.12, 0.06)
+const TUBELIGHT := Color(0.75, 0.85, 0.62)
 ## Decals are drawn from right across the atrium here, and from below.
 const SEEN_FROM := 85.0
 
@@ -45,9 +47,11 @@ func _build_side(root: Node3D, side: int) -> void:
 			_room(batch, KingsQuarter.NORTH_DOOR, REDLIGHT * 0.4, 0)
 		KingsStair.SIDE:
 			pass
-		_:
-			for gap in SecondFloor.openings(side):
-				_plate_over(batch, gap, side)
+		SouthRows.SIDE:
+			_plate_over(batch, FloorThreeStair.GAP, side)
+			_room(batch, SouthRows.EAST_WAY, TUBELIGHT * 0.4, 0)
+			_room(batch, SouthRows.WEST_WAY, TUBELIGHT * 0.25, 0)
+			Sabos.build_front(root)
 	batch.build(root, "Gaps", false)
 	for entry: Array in KingsQuarter.GALLERY_MARKS[side]:
 		MegablockKit.wall_decal(root, entry[0], Vector3(entry[1], entry[2], SecondFloor.FACADE_Z), entry[3], 180.0)

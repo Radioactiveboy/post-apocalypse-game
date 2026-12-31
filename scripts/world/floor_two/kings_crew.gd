@@ -48,6 +48,9 @@ const HALLS := "kings_two_halls"
 const STILL := "kings_two_still"
 const STAIR := "kings_two_stair"
 const LANDING := "kings_two_landing"
+## On the lift toll, and round the south side (both SouthFolk).
+const LIFTS := "kings_two_lifts"
+const SOUTH := "kings_two_south"
 
 const JUNKIE_OUTFITS: Array = [
 	["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
@@ -119,6 +122,8 @@ const GUARD_LINES := {
 	HALLS: ["Rents are due.", "Keep walking.", "Seen Tannis? Nobody's seen Tannis.", "Doors stay open. King's rule."],
 	LANDING: ["You're on two now. Two's ours.", "Court's across the way. Don't go in the Court.", "Bunks are straight round. Wipe your feet. Joke. Don't.", "Toll's downstairs. Up here you just behave."],
 	STAIR: ["Hear that? That's three.", "Hold it. Hold it... nah. Pipes.", "They were on the landing again last night.", "King says a week. King said a week last week."],
+	LIFTS: ["Lift's twenty.", "No lift yet. Still twenty.", "I heard it move. Did you hear it move?", "Nobody goes round the barrier. AROUND it. Not round it.", "First one out of that lift gets the pole."],
+	SOUTH: ["Rents Friday. It's always Friday.", "That door's held. So's that one.", "Sabo's is protected. By me. From me.", "Tenants' side. Don't get comfy.", "Something's knocking in the pipes. I don't do pipes."],
 }
 const JUNKIE_LINES: Array = ["Got a pin? Half a pin?", "It's loud. Is it loud?", "I used to lift. I did.", "Just till Friday.", "He said if I carry the crates. He said.", "Cold. Cold, cold, cold."]
 
@@ -180,8 +185,8 @@ func _exit_tree() -> void:
 ## Bakes the one navigation mesh everyone up here uses, from all of Floor 2's
 ## collision. Called once it's all standing (FloorTwo).
 func bake() -> void:
-	var from := Vector3(-24.0, SecondFloor.FLOOR_Y - 0.5, -44.0)
-	var to := Vector3(46.0, SecondFloor.FLOOR_Y + 2.6, 34.0)
+	var from := Vector3(-24.0, SecondFloor.FLOOR_Y - 0.5, -48.0)
+	var to := Vector3(56.0, SecondFloor.FLOOR_Y + 2.6, 43.0)
 	var mesh := NpcNavigation.bake_mesh(get_parent(), AABB(from, to - from), 0.5)
 	_map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(_map, NpcNavigation.CELL_SIZE)

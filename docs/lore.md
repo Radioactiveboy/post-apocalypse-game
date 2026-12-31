@@ -386,7 +386,23 @@ month: right now, the Kronos Kings.
   ground floor, 1 and 2.
 - The stair to **Floor 3**, on the south side, is barricaded with whatever
   came to hand. Things go bang above it. Tannis, the Crown the King sent up
-  to hold three, went with nine Kings and has four left.
+  to hold three, went with nine Kings and has four left. One of the five
+  missing is behind the boiler on 2: **Cobb**, who came back down the pipe
+  riser and hasn't told anyone.
+- Either side of that stair is what's left of the **tenants**, in seven flats
+  the Kings didn't want. **Marta Voss** (2-31) sews their singlets instead of
+  paying. **Hask Orlin** (2-33) is the last of eleven maintenance men and has
+  the run of the service corridors, which the Kings are too wide for. Three
+  families share 2-35. What the Kings take from people who can't pay is kept
+  in 2-34 with tags on, and 2-37's been empty since Friday.
+- **Etta Dray** (2-36) is the sister of Anselm Dray, who kept the block's three
+  lifts running for thirty-one years. The Kings have knocked through behind
+  their bunks to the dead shafts and put barricades and a toll in front, for
+  the day there's a lift. **Penny** takes the money.
+- **Sabo's General Provisions** *(placeholder)* on the south gallery has been in
+  the family forty-three years: **Old Sabo**, his daughter **Ilka**, who runs
+  it, and hers, **Vesna**. The Kings take forty Kin a week and the best shelf,
+  and leave **Haunch** there to protect them from Kings.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,

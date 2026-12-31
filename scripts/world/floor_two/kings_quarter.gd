@@ -11,6 +11,8 @@ extends RoomGrid
 ##                    the east gallery, and an alley behind it
 ##   flats            2-20 to 2-26 off the corridors, all the Kings' now
 ##                    (KingsFlats)
+##   the lift bay     behind the bunks, for when there are lifts, and the toll
+##                    in front of it (LiftBay)
 ##   the distillery   behind the east fronts, where the King holds court and
 ##                    his cooks make Kronos (KingsDistillery)
 ##
@@ -57,9 +59,10 @@ const GALLERY_MARKS: Array = [
 	[["kings_two", 5.5, 1.6, Vector2(1.7, 1.05)], ["kings_tax", -2.0, 2.88, Vector2(1.5, 0.94)]],
 ]
 ## Bags and boxes against the gallery's fronts, by side (x, z).
-const RUBBISH: Array = [[Vector2(6.4, 20.6), Vector2(-10.4, 20.6)], [Vector2(6.6, 20.6), Vector2(-12.6, 20.6)], [Vector2(2.2, 20.6), Vector2(-12.4, 20.6)], [Vector2(7.6, 20.6), Vector2(-13.0, 20.6)]]
+const RUBBISH: Array = [[Vector2(15.6, 20.6), Vector2(-15.0, 20.6)], [Vector2(6.6, 20.6), Vector2(-12.6, 20.6)], [Vector2(2.2, 20.6), Vector2(-12.4, 20.6)], [Vector2(7.6, 20.6), Vector2(-13.0, 20.6)]]
 
 var distillery: KingsDistillery
+var lift_gate: KingsGate
 
 
 func _init() -> void:
@@ -79,6 +82,7 @@ func _init() -> void:
 		["Flat2_25", "2-25", Rect2(16.4, 30.4, 8.0, 7.0), HEIGHT],
 		["Flat2_26", "2-26", Rect2(15.4, 22.4, 6.0, 5.0), HEIGHT],
 		["Distillery", "distillery", DISTILLERY, STILL_HEIGHT],
+		["LiftBay", "lifts", LiftBay.RECT, HEIGHT],
 	]
 	doors = [
 		[across_x(21.4, -NORTH_BREACH.y, -NORTH_BREACH.x), "open"],
@@ -94,12 +98,16 @@ func _init() -> void:
 		[across_z(19.4, 21.4, 30.4), "door"],  # 2-25
 		[across_z(17.4, 19.4, 27.4), "door"],  # 2-26
 		[across_x(BACK_DOOR.x, 42.4, 44.4), "door"],  # Alley -> distillery
+		[across_x(LiftBay.RECT.position.x, LiftBay.WAY_IN.x, LiftBay.WAY_IN.y), "gate"],  # Barrack -> lift bay
+		[across_x(LiftBay.RECT.end.x, LiftBay.RECT.position.y, LiftBay.RECT.end.y), "open"],  # LiftBay walls this side itself
+		[across_z(SouthRows.ALLEY_DOOR.x, SouthRows.ALLEY_DOOR.y, 44.4), "door"],  # Alley -> maintenance (SouthRows)
 	]
 
 
 func _ready() -> void:
 	lay_out()
 	KingsBarrack.dress(self, index_of("Barrack"))
+	lift_gate = LiftBay.dress(self, index_of("LiftBay"))
 	for i in areas.size():
 		if areas[i][1] == "corridor":
 			shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
@@ -121,7 +129,7 @@ func _ready() -> void:
 		lamp(i, Vector3(entry[1], HEIGHT - 0.1, entry[2]), entry[3], 1.3, 7.0, entry[4], r.size.y > r.size.x)
 	# Corridors and flats alike.
 	for i in areas.size():
-		if areas[i][0] in ["Barrack", "Distillery"]:
+		if areas[i][0] in ["Barrack", "Distillery", "LiftBay"]:
 			continue
 		var r := rect(i).grow(-0.35)
 		FloorGrime.strew(self, i, r, int(r.get_area() * 0.9), 2400 + i)
@@ -217,5 +225,5 @@ func _mark_corridors() -> void:
 		MegablockKit.barrel(room_root(alley), Vector3(10.95, 0.0, 36.0 + k * 0.72), k * 40.0)
 	var end := index_of("AlleyEnd")
 	painted(end, "kings_deliveries", Vector3(8.4, 2.82, 43.4), 1.5, 90.0)
-	mark(end, "kings_crown", Vector3(11.0, 1.6, 44.4), Vector2(1.5, 1.35), 180.0)
+	mark(end, "kings_crown", Vector3(13.4, 1.6, 42.6), Vector2(1.5, 1.35), -90.0)
 	MegablockKit.crate(room_root(end), Vector3(12.7, 0.0, 43.7), 12.0, "plastic")

@@ -241,7 +241,7 @@ static func _gate(q: KingsQuarter, i: int) -> void:
 	for side: float in [-1.0, 1.0]:
 		var x := -0.6 + side * 2.7
 		BrutalistKit.sandbags(batch, Vector3(x - 0.7, 0.0, 24.6), Vector3(x + 0.7, 0.0, 24.6), 4)
-		BrutalistKit.razor_wire(batch, Vector3(x - 0.7, 0.75, 24.6), Vector3(x + 0.7, 0.75, 24.6))
+		BrutalistKit.sandbag_wire(batch, Vector3(x - 0.7, 0.0, 24.6), Vector3(x + 0.7, 0.0, 24.6), 4)
 		# The leaves, slid back against the wall inside.
 		batch.box_at(MegablockKit.metal_panel(Color(0.36, 0.3, 0.26)), Vector3(1.9, 2.5, 0.1), Vector3(-0.6 + side * 3.0, 1.25, 21.68), false)
 		batch.box_at(MegablockKit.hazard_stripes(), Vector3(1.9, 0.22, 0.02), Vector3(-0.6 + side * 3.0, 0.35, 21.74), false)

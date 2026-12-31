@@ -56,7 +56,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, Sabos.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
@@ -81,6 +81,7 @@ func _run() -> void:
 			var crew := KingsCrew.find(self)
 			_check(not (crew.get_node("F2PinMan") as KingsSentry).is_up() and crew.king.is_up(), "the King killed on %s stays dead, and nobody else" % area)
 			_check(FloorTwo.state.get(KingsDistillery.BACK_KEY, false), "the way in picked open on %s stays open" % area)
+			_check(crew.quarter.lift_gate.is_open() and not (current_scene.find_child("South", true, false) as SouthRows).gate.is_open(), "the lift toll's paid and the service gate's still locked")
 			# Off the edge, or dead and back at the gate: no longer up there.
 			player.global_position = Vector3(6.0, 0.1, 20.0)
 			for i in 3:
@@ -100,6 +101,8 @@ func _run() -> void:
 		if foundry:
 			_check(FoundryShift.step() == FoundryShift.Step.POUR and foundry.ladle.level > 0.5 and foundry.ladle.position.distance_to(foundry.pour.position) < 4.0, "the full ladle's still hung over the moulds")
 			_check(FoundryShift.number("foundry_stacked") == 4 and is_equal_approx(foundry.pour.melt, 0.8), "the stack and the melt are kept")
+		if area == Sabos.AREA:
+			_check(not (current_scene.find_child("Sabos", true, false) as Sabos).minder.is_up(), "the King minding %s stays dead" % area)
 		if area == KingsGym.AREA:
 			_check(player.quests.stage("kings_trial") == "report" and DialogueState.has_flag("kings_trial_won"), "Eleventy's still beaten")
 		if area == BoozerToilets.AREA:
@@ -364,6 +367,8 @@ func _play(main: Node) -> void:
 	Laundrette.state["paid"] = true
 	FloorTwo.state[KingsDistillery.BACK_KEY] = true
 	FloorTwo.state["enemy:F2PinMan"] = {"carted": true}
+	FloorTwo.state["enemy:SabosHaunch"] = {"carted": true}
+	FloorTwo.state[LiftBay.GATE_KEY] = true
 	BoozerToilets.state["dead"] = {1: {"position": Vector3(-1.0, 0.0, -6.0), "facing": Vector3.RIGHT}}
 	Sewers.state["wheels"] = {"filter": true}
 	Luck.state = {"fortune": 5, "left": 13.5, "number": 41, "verse": 1, "tied": true}
