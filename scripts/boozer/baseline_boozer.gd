@@ -712,8 +712,7 @@ func _build_walls() -> void:
 	jukebox.rotation.y = PI / 2.0
 	add_child(jukebox)
 	powered.append(jukebox.glow)
-	var telly := FurnitureKit.wall_screen(self, Vector3(HALF_WIDTH, 2.35, -7.7), -90.0, Vector2(1.1, 0.62), Color(0.35, 0.75, 0.9), "HAULER LEAGUE\nDEPOT 7   0\nDEPOT 4   0\nABANDONED: SMOG", 0.0016)
-	powered.append(telly)
+	powered.append(NewsTv.put(self, Transform3D(Basis(Vector3.UP, -PI / 2.0 + 0.3) * Basis(Vector3.RIGHT, 0.14), Vector3(HALF_WIDTH - 0.62, 2.42, -7.6)), HEIGHT, Vector2(1.1, 0.64), "", 0.4, -12.0, 9.0))
 
 
 ## A coin-op dart board: a black cabinet, a lit ring and a score display. The

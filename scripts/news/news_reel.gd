@@ -21,8 +21,10 @@ const CARD := 9.0
 ## Between one item and the next.
 const GAP := 0.7
 const WIPE := 0.35
-## The presenter's mouths, by place in presenter.jpg: shut, half, open, blink, round.
-const MOUTHS: Array[int] = [0, 1, 2, 4, 1, 0, 1, 4, 2, 1]
+## He says who he is in one showing of the bulletin out of this many.
+const HELLOS := 3
+## The presenter in presenter.jpg: shut, half, open, blink, round.
+const BLINK := 3
 
 var items: Array[Dictionary] = []
 var at := 0
@@ -30,6 +32,10 @@ var time := 0.0
 
 var _length := 0.0
 var _number := -1
+var _edition := {}
+var _showing := 0
+## Kept hold of, or it's gone again before it's drawn.
+var _picture: Texture2D
 var _sheet: Texture2D = load("res://assets/news/reel/presenter.jpg")
 var _seal: Texture2D = load("res://assets/news/reel/seal.png")
 var _bold: Font = load(NewsKit.FONTS % NewsKit.TECH)
@@ -49,7 +55,8 @@ func start(edition: Dictionary) -> void:
 	if edition.is_empty() or int(edition["no"]) == _number:
 		return
 	_number = int(edition["no"])
-	items = NewsBulletins.bulletin(edition)
+	_edition = edition
+	_showing = 0
 	_begin(0)
 
 
@@ -69,6 +76,9 @@ func is_card() -> bool:
 
 
 func _begin(index: int) -> void:
+	if index == 0:
+		items = NewsBulletins.bulletin(_edition, (_number + _showing) % HELLOS == 0)
+		_showing += 1
 	at = index
 	time = 0.0
 	if is_card():
@@ -76,6 +86,7 @@ func _begin(index: int) -> void:
 		return
 	var clip := load(NewsBulletins.clip(items[at]["id"])) as AudioStream
 	_length = clip.get_length() + GAP
+	_picture = load(NewsReader.CUT % items[at]["art"]) if items[at].has("art") else null
 	spoken.emit(clip)
 
 
@@ -118,13 +129,13 @@ func _draw_seal() -> void:
 
 
 func _draw_presenter(item: Dictionary) -> void:
-	var said := time - (FANFARE if at == 0 else 0.0)
-	var frame := 0
-	if said > 0.1 and time < _length - GAP - 0.35:
-		# Near enough a mouth for a television.
-		frame = MOUTHS[posmod(int(said * 9.0) * 7 + int(said * 2.3), MOUTHS.size())]
-	if fmod(said, 3.7) < 0.13:
-		frame = 3
+	# As wide as the words are loud, and now and then round.
+	var moves: String = NewsTiming.CLIPS[item["id"]]["mouth"]
+	var beat := int(time * NewsTiming.RATE)
+	var wide := int(moves[beat]) if beat < moves.length() else 0
+	var frame := [0, 1, 4 if beat % 3 == 0 else 1, 2][wide] as int
+	if wide < 2 and fmod(time, 3.7) < 0.15:
+		frame = BLINK
 	var cell := Vector2(_sheet.get_width() / 3.0, _sheet.get_height() / 2.0)
 	draw_texture_rect_region(_sheet, Rect2(Vector2.ZERO, SIZE), Rect2(Vector2(frame % 3, frame / 3) * cell, cell))
 	draw_rect(Rect2(300.0, 188.0, 196.0, 22.0), Color(NAVY, 0.85))
@@ -134,10 +145,9 @@ func _draw_presenter(item: Dictionary) -> void:
 
 func _draw_item(item: Dictionary) -> void:
 	# The Tile's own picture, straightened out and made official.
-	var picture: Texture2D = load(NewsReader.CUT % item["art"])
 	var grow := 1.0 + 0.035 * time / _length
 	var box := Rect2(0.0, 0.0, 296.0, 222.0)
-	draw_texture_rect(picture, Rect2(box.get_center() - box.size * grow / 2.0, box.size * grow), false, Color(0.75, 0.62, 1.1))
+	draw_texture_rect(_picture, Rect2(box.get_center() - box.size * grow / 2.0, box.size * grow), false, Color(0.75, 0.62, 1.1))
 	draw_rect(Rect2(296.0, 0.0, SIZE.x - 296.0, 222.0), NAVY)
 	draw_rect(Rect2(296.0, 0.0, 3.0, 222.0), GOLD)
 	var kanji: String = item["kanji"]
@@ -153,17 +163,14 @@ func _draw_item(item: Dictionary) -> void:
 func _draw_caption(item: Dictionary) -> void:
 	draw_rect(Rect2(0.0, 222.0, SIZE.x, 66.0), Color(0.012, 0.03, 0.06, 0.94))
 	draw_rect(Rect2(0.0, 222.0, SIZE.x, 2.0), GOLD)
-	# One sentence at a time, for as long as its share of the words.
+	# One sentence at a time, as it's said.
 	var words: String = item["say"]
 	var parts := words.replace("? ", "?|").replace(". ", ".|").split("|")
-	var lead := FANFARE if at == 0 else 0.0
-	var along := clampf((time - lead) / maxf(_length - GAP - lead, 0.1), 0.0, 0.999) * words.length()
-	var shown := parts[-1]
-	for part in parts:
-		along -= part.length() + 1
-		if along < 0.0:
-			shown = part
-			break
+	var starts: Array = NewsTiming.CLIPS[item["id"]]["starts"]
+	var shown := parts[0]
+	for i in parts.size():
+		if time >= starts[i] - 0.15:
+			shown = parts[i]
 	var size_px := 19
 	while size_px > 12 and _plain.get_multiline_string_size(shown, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 32.0, size_px).y > 50.0:
 		size_px -= 1

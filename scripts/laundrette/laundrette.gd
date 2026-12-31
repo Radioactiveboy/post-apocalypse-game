@@ -330,6 +330,7 @@ func _build_public() -> void:
 	_sign("UNDER THE PROTECTION OF\nTHE KRONOS KINGS", Vector3(BOOTH_X - WALL / 2.0 - 0.03, 2.0, -7.9), -90.0, 24, Color(0.7, 0.1, 0.06), Color(0.75, 0.7, 0.6))
 	MegablockKit.litter(self, Vector3(0.6, 0.0, -2.4), 2.2, 10, 1407)
 	FurnitureKit.ceiling_fan(self, Vector3(-1.2, HEIGHT, -3.0), 0.4)
+	NewsTv.put(self, Transform3D(Basis(Vector3.UP, -PI / 2.0 + 0.5) * Basis(Vector3.RIGHT, 0.14), Vector3(HALF_WIDTH - 0.6, 2.4, -3.7)), HEIGHT, Vector2(0.78, 0.54), "", 0.42)
 
 
 ## Fenn's booth: the counter and its armoured glass across the front, the
