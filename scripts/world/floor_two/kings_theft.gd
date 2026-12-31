@@ -51,16 +51,25 @@ var _his_own_talk := ""
 ## Every box the Kings call theirs, by whose post it's on, once they're as
 ## they were left (FloorTwo).
 func settle() -> void:
-	for node in crew.quarter.find_children("*", "Area3D", true, false):
-		var box := node as KingsStash
-		if box == null or not box.is_theirs:
-			continue
-		var at := Vector2(box.position.x, box.position.z)
-		var post := KingsCrew.STILL if KingsQuarter.DISTILLERY.has_point(at) else KingsCrew.BARRACK if KingsQuarter.BARRACK.has_point(at) else KingsCrew.HALLS
-		_watched.append([box, box.contents.duplicate(), post])
+	for home: RoomGrid in [crew.quarter, crew.south]:
+		for node in home.find_children("*", "Area3D", true, false):
+			var box := node as KingsStash
+			if box and box.is_theirs:
+				_watched.append([box, box.contents.duplicate(), _post_of(box, home)])
 	# Long since noticed, if you've been away.
 	for post: String in _ledger():
 		_ledger()[post]["known"] = true
+
+
+func _post_of(box: KingsStash, home: RoomGrid) -> String:
+	if home == crew.south:
+		return KingsCrew.SOUTH
+	var at := Vector2(box.position.x, box.position.z)
+	if LiftBay.RECT.has_point(at):
+		return KingsCrew.LIFTS
+	if KingsQuarter.DISTILLERY.has_point(at):
+		return KingsCrew.STILL
+	return KingsCrew.BARRACK if KingsQuarter.BARRACK.has_point(at) else KingsCrew.HALLS
 
 
 func look(step: float) -> void:

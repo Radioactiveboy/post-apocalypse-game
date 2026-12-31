@@ -39,7 +39,7 @@ func _run() -> void:
 	SaveGame.prepare_new()
 	main = await _start()
 	_check(DialogueState.flags.is_empty(), "a new run starts with no flags")
-	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty(), "a new run starts with untouched flats")
+	_check(Apartments.state.is_empty() and Laundrette.state.is_empty() and BoozerToilets.state.is_empty() and Sewers.state.is_empty() and FloorTwo.state.is_empty() and FloorThree.state.is_empty(), "a new run starts with untouched flats")
 	_check(UnclaimedLedger.state.is_empty(), "and nothing of the dead's")
 	_check(ResidentsErrands.book()["job"].is_empty() and ResidentsPermits.held().is_empty(), "a new run starts with no permits and no errand")
 	_check(Luck.state.is_empty(), "a new run starts with no luck")
@@ -56,7 +56,7 @@ func _run() -> void:
 
 	# Saved indoors: back inside, with the way out where it was.
 	var loader := main.get_node("AreaLoader") as AreaLoader
-	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, Sabos.AREA, FloorTwo.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
+	for area: String in ["laundrette", BoozerToilets.AREA, Sewers.AREA, "apartment_1-01", KingsGym.AREA, Sabos.AREA, FloorTwo.AREA, FloorThree.AREA, DagboreDepot.AREA, MineWorkings.AREA, ORE_DRIVES, FoundryFloor.AREA]:
 		if area == ORE_DRIVES:
 			_an_ore_shift()
 			area = MineWorkings.AREA
@@ -76,6 +76,14 @@ func _run() -> void:
 		_check(loader.current == area, "loads back into %s (in %s)" % [area, loader.current])
 		_check(loader.way_out().is_equal_approx(way_out), "same way out of %s" % area)
 		var player: Node3D = main.get_node("Player")
+		if area == FloorThree.AREA:
+			_check(absf(player.global_position.y - ThirdFloor.FLOOR_Y) < 0.5, "player is up on %s" % area)
+			_check(FloorThree.state.get("test", 0) == 3, "what's been done on %s is remembered" % area)
+			player.global_position = Vector3(6.0, 0.1, 20.0)
+			for i in 3:
+				await physics_frame
+			_check(loader.current == "megablock", "dropping off %s leaves it" % area)
+			continue
 		if area == FloorTwo.AREA:
 			_check(absf(player.global_position.y - KingsStair.TOP_Y) < 0.5, "player is up on %s" % area)
 			var crew := KingsCrew.find(self)
@@ -366,6 +374,7 @@ func _play(main: Node) -> void:
 	Laundrette.state["beaten"] = true
 	Laundrette.state["paid"] = true
 	FloorTwo.state[KingsDistillery.BACK_KEY] = true
+	FloorThree.state["test"] = 3
 	FloorTwo.state["enemy:F2PinMan"] = {"carted": true}
 	FloorTwo.state["enemy:SabosHaunch"] = {"carted": true}
 	FloorTwo.state[LiftBay.GATE_KEY] = true

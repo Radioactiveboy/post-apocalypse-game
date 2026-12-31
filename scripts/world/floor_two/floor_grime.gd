@@ -29,7 +29,11 @@ const AMBER := Color(1.0, 0.55, 0.12)
 
 
 static var _soft_material: StandardMaterial3D
-static var _finishes: Dictionary[bool, ShaderMaterial] = {}
+## How high the floor being built is, which the finish measures damp and dirt
+## up from. Floor 3 sets it while it builds (FloorThree), and puts it back.
+static var ground := SecondFloor.FLOOR_Y
+## [fronts, ground] -> its material.
+static var _finishes: Dictionary[Array, ShaderMaterial] = {}
 static var _variants: Dictionary[String, Shader] = {}
 static var _solids: Dictionary[String, ShaderMaterial] = {}
 static var _irons: Dictionary[Color, StandardMaterial3D] = {}
@@ -38,26 +42,27 @@ static var _irons: Dictionary[Color, StandardMaterial3D] = {}
 ## What a room's surfaces are finished in. `fronts` is for the gallery, where
 ## it goes over doors and windows and lets them show.
 static func finish(fronts := false) -> ShaderMaterial:
-	if not _finishes.has(fronts):
+	var key := [fronts, ground]
+	if not _finishes.has(key):
 		var material := ShaderMaterial.new()
 		material.shader = SURFACE
 		if fronts:
 			material.shader = _variant("FRONTS")
-		material.set_shader_parameter("ground", SecondFloor.FLOOR_Y)
+		material.set_shader_parameter("ground", ground)
 		_give_textures(material)
-		_finishes[fronts] = material
-	return _finishes[fronts]
+		_finishes[key] = material
+	return _finishes[key]
 
 
 ## The same finish as something to build in, for the floors below: walls,
-## floors and ceilings can all be boxes of it, in one draw. `ground` is the
+## floors and ceilings can all be boxes of it, in one draw. `floor_y` is the
 ## height of the floor, and `top` how high the walls go. `look` sets any more
 ## of the shader's own numbers.
-static func solid(key: String, ground: float, top: float, look := {}) -> ShaderMaterial:
+static func solid(key: String, floor_y: float, top: float, look := {}) -> ShaderMaterial:
 	if not _solids.has(key):
 		var material := ShaderMaterial.new()
 		material.shader = _variant("SOLID")
-		material.set_shader_parameter("ground", ground)
+		material.set_shader_parameter("ground", floor_y)
 		material.set_shader_parameter("wall_top", top)
 		for uniform: String in look:
 			material.set_shader_parameter(uniform, look[uniform])
@@ -155,7 +160,8 @@ static func _lay(drawn: MeshInstance3D, reach: float) -> void:
 
 
 ## Cloth and card in any colour, all one material.
-static func _soft() -> StandardMaterial3D:
+## Cloth, card and paper: any colour, by the vertex.
+static func soft() -> StandardMaterial3D:
 	if _soft_material == null:
 		_soft_material = StandardMaterial3D.new()
 		_soft_material.vertex_color_use_as_albedo = true
@@ -178,11 +184,11 @@ static func _drop(batch: MeshBatch, at: Vector3, rng: RandomNumberGenerator) -> 
 			batch.cylinder(MegablockKit.rusted_metal(), 0.034, 0.05 + rng.randf() * 0.06, Transform3D(flat, at + Vector3.UP * 0.03), true, false, 8)
 		4, 5:  # A flattened box.
 			var card := Color(0.2, 0.145, 0.09).darkened(rng.randf() * 0.55)
-			batch.box(_soft(), Vector3(rng.randf_range(0.3, 0.8), 0.012, rng.randf_range(0.25, 0.6)), Transform3D(turn * Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03)), at + Vector3.UP * 0.008), false, card)
+			batch.box(soft(), Vector3(rng.randf_range(0.3, 0.8), 0.012, rng.randf_range(0.25, 0.6)), Transform3D(turn * Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03)), at + Vector3.UP * 0.008), false, card)
 		6:  # A rag.
 			var rag := RAGS[rng.randi() % RAGS.size()]
 			for fold in 3:
-				batch.bevel_box(_soft(), Vector3(rng.randf_range(0.14, 0.34), 0.045, rng.randf_range(0.1, 0.22)), Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), at + Vector3(rng.randf_range(-0.09, 0.09), 0.018 + fold * 0.014, rng.randf_range(-0.09, 0.09))), 0.02, false, rag)
+				batch.bevel_box(soft(), Vector3(rng.randf_range(0.14, 0.34), 0.045, rng.randf_range(0.1, 0.22)), Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), at + Vector3(rng.randf_range(-0.09, 0.09), 0.018 + fold * 0.014, rng.randf_range(-0.09, 0.09))), 0.02, false, rag)
 		_:  # Bits of the building.
 			for chip in 4:
 				var size := Vector3(rng.randf_range(0.04, 0.16), rng.randf_range(0.03, 0.08), rng.randf_range(0.04, 0.13))

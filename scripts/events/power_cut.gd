@@ -12,7 +12,7 @@ extends Node3D
 ## copies of dead ones.
 
 ## Nodes in these stay lit, whatever's under them.
-const OWN_SUPPLY: Array[String] = ["Alarm", "SleepPods", "MoramiPharmacy", "BurnBarrel", "BurnBarrels", "Townsfolk", "AtriumEvents"]
+const OWN_SUPPLY: Array[String] = ["Alarm", "SleepPods", "MoramiPharmacy", "BurnBarrel", "BurnBarrels", "Townsfolk", "AtriumEvents", "Muzzle"]
 ## Shader parameters that say how bright an unlit shader is.
 const SHADER_LEVELS: Array[String] = ["strength", "energy"]
 ## Lit windows up the tower: a few people have candles.
@@ -80,23 +80,23 @@ func resume(level: Node, interior: Node) -> void:
 				_backups.append(_lights[i])
 				_backup_colors.append(_lights[i].light_color)
 				_lights.remove_at(i)
+	for lamp in _gallery_lamps:
+		lamp.queue_free()
+	_gallery_lamps.clear()
 	if interior is FloorTwo:
-		_hang_gallery_lamps()
-	else:
-		for lamp in _gallery_lamps:
-			lamp.queue_free()
-		_gallery_lamps.clear()
+		_hang_gallery_lamps(0.0)
+	elif interior is FloorThree:
+		_hang_gallery_lamps(ThirdFloor.FLOOR_Y - SecondFloor.FLOOR_Y)
 	_connected = true
 	_show()
 
 
-func _hang_gallery_lamps() -> void:
-	if not _gallery_lamps.is_empty():
-		return
+## Along the gallery of the floor you're on, `up` metres above Floor 2's.
+func _hang_gallery_lamps(up: float) -> void:
 	for side in 4:
 		var frame := Megablock.side_frame(side)
 		for x in LAMP_SPOTS:
-			_gallery_lamps.append(_emergency_lamp(frame * Vector3(x, GALLERY_HEIGHT, GALLERY_LINE), frame.basis))
+			_gallery_lamps.append(_emergency_lamp(frame * Vector3(x, GALLERY_HEIGHT + up, GALLERY_LINE), frame.basis))
 
 
 func _look_in(node: Node) -> void:

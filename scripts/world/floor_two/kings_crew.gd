@@ -129,6 +129,7 @@ const JUNKIE_LINES: Array = ["Got a pin? Half a pin?", "It's loud. Is it loud?",
 
 var quarter: KingsQuarter
 var stair: FloorThreeStair
+var south: SouthRows
 var king: TheKing
 var theft: KingsTheft
 var guards: Array[KingsSentry] = []
@@ -387,6 +388,14 @@ func dialogue_action(action: String, player: Node) -> String:
 		"theft_pay", "theft_deny":
 			return theft.answer(action)
 	return ""
+
+
+## How many things are in a box (SouthFolk, Sabos, WarCrew).
+static func _count(box: Stash) -> int:
+	var total := 0
+	for id: String in box.contents:
+		total += int(box.contents[id])
+	return total
 
 
 func _seen_by(post: String) -> KingsSentry:

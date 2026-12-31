@@ -11,7 +11,7 @@ const BARRELS: Array[Vector3] = [Vector3(-11.0, 0.0, 9.5), Vector3(12.5, 0.0, -1
 ## Not when the shutters are about to change over, which moves lamps about.
 const CHANGEOVERS: Array[float] = [5.9, 21.9]
 ## Areas on the block's own supply, besides the block itself and its flats.
-const ON_MAINS: Array[String] = [FloorTwo.AREA, Sabos.AREA, KingsGym.AREA, Laundrette.AREA, BaselineBoozer.AREA, BoozerToilets.AREA]
+const ON_MAINS: Array[String] = [FloorTwo.AREA, FloorThree.AREA, Sabos.AREA, KingsGym.AREA, Laundrette.AREA, BaselineBoozer.AREA, BoozerToilets.AREA]
 
 var cut: PowerCut
 ## Whether somebody comes for you in the dark this time.

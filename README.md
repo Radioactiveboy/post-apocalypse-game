@@ -227,7 +227,7 @@ Everything behind the Floor 2 gallery that the Kings hold is in
   Maximus Vell, on his dais. He's level 24. There's a locked delivery door
   round the back, off the alley.
 - **The stair to Floor 3** (south side), barricaded, with a fight going on
-  somewhere above it. Shut for now.
+  above it. Ask Brick, at the bottom, and he'll let you up.
 - **The lift bay** (`lift_bay.gd`), through the back wall of the barrack behind
   the bunks: three empty shafts right over the sealed ones on the ground floor.
   In front of it are sandbags, plate, a concrete barrier and a barred gate, and
@@ -269,6 +269,34 @@ door and the gates are remembered between visits and saved.
 The Kings' graffiti is drawn by `tools/world/kings_graffiti.py`, and the soot,
 damp and mould over everything by `tools/world/kings_grime.py` (`FloorGrime`
 puts it on, with the rubbish).
+
+## Floor 3: the turf war
+
+Up Brick's stair, past everything the Kings have piled on it (a 15 second
+film, `scripts/world/floor_three/stair_climb.gd`, played by `RideScreen`), and
+into a fight. Everything's in `scripts/world/floor_three/`:
+
+- **The Kings' front** (`kings_front.gd`, south side): the head of the stair,
+  Tannis's redoubt, a sick bay, stores, and a flat of people who live there.
+- **The Boyz' front** (`boyz_front.gd`, north side): their line of bags, the
+  residents' committee chamber where Jakob sits, Ma Spanner's workshop (she
+  sells the guns), the armoury with the committee's chair wired up in it,
+  bunks, and round the west side the stair to Floor 4, barricaded. It goes
+  nowhere yet.
+- **Space for the lifts**: x -6.6..6.6, z -41.4..-47.6 is kept clear on the
+  north side, as on every floor.
+- **The gallery** (`war_gallery.gd`) is what they shoot across.
+
+`war_crew.gd` runs the war: a lull, a firefight, and most times a push, when
+two or three from each side meet hand to hand on the east or west gallery.
+People die, get carried off and get replaced, so it never ends. Nobody minds
+you until you hit one of them, or steal from the Kings in front of them; then
+that side's against you and the other likes you a bit more. Stray shots hurt.
+`war_fighter.gd` is one of them. Bullet holes, burns and blood are painted by
+`tools/world/war_paint.py` and thrown about by `WarDamage.ravage()`. From the
+ground you can see and hear it going on (`floor_three_fronts.gd`).
+
+    godot --headless --path . --script res://tools/world/check_floor_three.gd --fixed-fps 60      # or with only= or shots=, see the script
 
 ## Saving and loading
 

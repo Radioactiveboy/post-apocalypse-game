@@ -2016,6 +2016,10 @@ def add_weapons() -> None:
     import runetech
     for item in runetech.ORDER:
         BUILDERS.setdefault(item, runetech.icon_builder(item))
+    # And what Jakob's Boyz make.
+    import boyz
+    for item in boyz.ORDER:
+        BUILDERS.setdefault(item, boyz.icon_builder(item))
     # And the tools at Dagbore's outlet.
     import dagbore
     for item in dagbore.ORDER:

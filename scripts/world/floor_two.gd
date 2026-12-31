@@ -9,7 +9,8 @@ extends Node3D
 ##   Gallery   SecondFloor's collision and lamps
 ##   Quarter   the barrack, back corridors, flats and the King's distillery,
 ##             through the north and east fronts (KingsQuarter)
-##   Stair3    the stair to Floor 3, barricaded, on the south (FloorThreeStair)
+##   Stair3    the stair to Floor 3 (FloorThree), barricaded, on the south
+##             (FloorThreeStair)
 ##   South     flats, maintenance corridors and Sabo's front, on the south
 ##             (SouthRows, Sabos)
 ##   Crew      everyone up here, and what they'll stand for (KingsCrew)
@@ -30,6 +31,9 @@ const SUBTITLE := "Kronos Kings territory"
 ## save_key() -> save_state() of everything up here that's changed,
 ## KingsDistillery.BACK_KEY and KingsTheft.KEY. Saved and cleared for a new run by SaveGame.
 static var state := {}
+
+## You're coming down from Floor 3, not up from the block. Set before adding it.
+var from_stair3 := false
 
 var quarter: KingsQuarter
 var stair: FloorThreeStair
@@ -67,6 +71,7 @@ func _ready() -> void:
 	crew.name = "Crew"
 	crew.quarter = quarter
 	crew.stair = stair
+	crew.south = south
 	add_child(crew)
 	folk = SouthFolk.new()
 	folk.name = "SouthFolk"
@@ -109,10 +114,13 @@ func loading_line() -> String:
 
 ## Where the player appears: on the gallery outside the stair doors, facing
 ## the Kings' post along it (KingsLanding), the Court over the atrium beside it.
-## Or outside Sabo's, if that's where they've been.
+## Or outside Sabo's, if that's where they've been, or down from Floor 3, at the
+## foot of the barricade, facing out.
 func arrival() -> Transform3D:
 	if from_sabos:
 		return global_transform * Sabos.outside()
+	if from_stair3:
+		return global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.5, SecondFloor.FLOOR_Y + 0.1, FloorThreeStair.BARRICADE_Z - 1.6))
 	var top := global_transform * KingsStair.frame()
 	var local := Vector3(_door_mid(), KingsStair.TOP_Y + 0.1, KingsStair.FACADE_Z - 2.0)
 	return Transform3D(Basis.looking_at(top.basis * Vector3(-1.0, 0.0, -0.45).normalized()), top * local)

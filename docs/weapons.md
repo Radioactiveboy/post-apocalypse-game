@@ -95,6 +95,11 @@ rebuild the clips after changing it.
 
 ## Guns
 
+Jakob's Boyz' three (`pipe_pistol`, `slam_gun`, `rattler`) are built by
+`tools/weapons/boyz.py` and exported by `export_boyz.py` to
+`assets/weapons/boyz.glb`. A gun with `"misfire"` in `Guns.DEFS` sometimes
+only clicks, whoever's holding it.
+
 RuneTech's three: the T9 pistol, the Raido machine pistol and the Thurs
 shotgun. They're weapon-slot items like the rest, and rounds are ordinary items
 in the backpack.

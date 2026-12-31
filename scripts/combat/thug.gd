@@ -213,6 +213,8 @@ var _haymaker := false
 var _beckoning := 0.0
 ## Not everybody kicks.
 var _kicks := true
+## He can get down behind something. Set before he's added.
+var _crouches := false
 ## Punches still to follow the one he's throwing.
 var _follow_ups := 0
 ## What he opens with ("" the start of a combo), and from how far.
@@ -288,6 +290,7 @@ func _ready() -> void:
 	_model.name = "Model"
 	_model.model_path = "res://assets/characters/player.glb"
 	_model.extra_clips_path = "res://assets/characters/player_combat.glb"
+	_model.can_crouch = _crouches
 	add_child(_model)
 	_apply_look(_model)
 	_model.snap_facing(lurk_facing)

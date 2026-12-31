@@ -14,6 +14,7 @@ extends RefCounted
 const MODELS_PATH := "res://assets/weapons/weapons.glb"
 ## What RuneTech sells: guns, ammunition, armour and the baton (tools/weapons/export_runetech.py).
 const RUNETECH_PATH := "res://assets/weapons/runetech.glb"
+const BOYZ_PATH := "res://assets/weapons/boyz.glb"
 ## The tools from Dagbore's outlet (tools/weapons/export_dagbore.py).
 const DAGBORE_PATH := "res://assets/weapons/dagbore.glb"
 ## Things that are another's model in different metal: id -> [whose, tint].
@@ -204,7 +205,7 @@ static func step_speed(id: String, move: String, time: float) -> float:
 ## isn't one.
 static func mesh(id: String) -> Mesh:
 	if _meshes.is_empty():
-		for path: String in [MODELS_PATH, RUNETECH_PATH, DAGBORE_PATH]:
+		for path: String in [MODELS_PATH, RUNETECH_PATH, DAGBORE_PATH, BOYZ_PATH]:
 			var scene := load(path) as PackedScene if ResourceLoader.exists(path) else null
 			if scene == null:
 				continue

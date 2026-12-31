@@ -239,6 +239,12 @@ func _fire() -> void:
 		return
 	loaded[gun] = rounds() - 1
 	_cooldown = _def["interval"]
+	if randf() < Luck.bad(float(_def.get("misfire", 0.0))):
+		_play("dry")
+		message.emit("Click. That one was a dud.")
+		_cooldown += 0.25
+		changed.emit()
+		return
 	_shot_sound.play()
 	var from := muzzle()
 	_fx.flash(muzzle, ahead[1], 1.8 if int(_def["pellets"]) > 1 else 1.0)

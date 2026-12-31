@@ -6,8 +6,8 @@ extends Node3D
 ## remarks and what it costs to fight them.
 ##
 ## Take what's somebody's while they're looking and they'll say so, and it
-## goes on your conscience; what the Kings are holding in 2-34 or in the toll
-## tin gets you a fight instead.
+## goes on your conscience. What the Kings are holding in 2-34 and the toll tin
+## are KingsTheft's to mind, like the rest of their boxes.
 
 const TOLD_FLAG := "south_cobb_told"
 const LOOK_EVERY := 0.25
@@ -26,7 +26,7 @@ const SOUTH_GUARDS: Array = [
 var crew: KingsCrew
 var rows: SouthRows
 
-## [box, how much was in it, whose (an Npc's name) or the post it's on].
+## [box, how much was in it, whose (an Npc's name)].
 var _watched: Array = []
 var _look_in := 0.0
 
@@ -48,10 +48,8 @@ func _ready() -> void:
 func settle_boxes() -> void:
 	for owned: Array in [
 		["ButtonJar", "SouthMarta"], ["ToolChest", "SouthHask"], ["Suitcase", "SouthPia"], ["Bookshelf", "SouthEtta"], ["Bundle", "SouthCobb"],
-		["TakenGoods", KingsCrew.SOUTH], ["LiftTollTin", KingsCrew.LIFTS],
 	]:
-		var home: Node = crew.quarter if owned[1] == KingsCrew.LIFTS else rows
-		for node in home.find_children(owned[0] + "Stash*", "Area3D", true, false):
+		for node in rows.find_children(owned[0] + "Stash*", "Area3D", true, false):
 			# (2-32 has a bookshelf too, and nobody.)
 			if node.get_parent().name != "Flat2_32":
 				_watched.append([node, KingsCrew._count(node as Stash), owned[1]])
@@ -71,12 +69,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _taken(whose: String) -> void:
-	if whose in [KingsCrew.SOUTH, KingsCrew.LIFTS]:
-		var witness := crew._seen_by(whose)
-		if witness and not witness.is_engaged():
-			witness.warn(["That's HELD! That means it's OURS!", "Hand out of the tin. Hand OUT.", "Oi! That's been counted!"].pick_random())
-			witness.provoke()
-		return
 	var person := crew.get_node_or_null(whose) as BoozerPatron
 	if person == null or person.global_position.distance_to(crew._player.global_position) > SEES * Crouch.visibility(crew._player):
 		return
