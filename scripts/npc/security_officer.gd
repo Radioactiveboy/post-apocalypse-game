@@ -145,7 +145,7 @@ func nameplate_info() -> Dictionary:
 	var info := super.nameplate_info()
 	if _note != "":
 		info["detail"] = _note
-	info.merge({"fighting": _fight != Fight.NONE and _fight != Fight.RETURN, "health": _health / MAX_HEALTH, "level": level}, true)
+	info.merge({"fighting": _fight != Fight.NONE and _fight != Fight.RETURN, "after_you": is_engaged(), "health": _health / MAX_HEALTH, "level": level}, true)
 	return info
 
 

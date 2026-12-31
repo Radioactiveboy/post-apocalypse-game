@@ -274,7 +274,9 @@ puts it on, with the rubbish).
 
 Up Brick's stair, past everything the Kings have piled on it (a 15 second
 film, `scripts/world/floor_three/stair_climb.gd`, played by `RideScreen`), and
-into a fight. Everything's in `scripts/world/floor_three/`:
+into a fight. The film's shot in the place itself: both floors have the same
+stair (`scripts/world/floor_two/three_well.gd`), so change it there and the
+film goes with it. Everything's in `scripts/world/floor_three/`:
 
 - **The Kings' front** (`kings_front.gd`, south side): the head of the stair,
   Tannis's redoubt, a sick bay, stores, and a flat of people who live there.

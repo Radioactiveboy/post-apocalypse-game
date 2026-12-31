@@ -2,9 +2,9 @@ class_name FloorThreeStair
 extends Node3D
 ## The stair from Floor 2 up to Floor 3, through the south fronts (GAP), and
 ## why nobody's using it: the Kronos Kings hold this end of it and somebody
-## else holds the other. Two barricades, one across the foot and one on the
-## half landing, wire, sandbags and scorch marks, with whatever's going on up
-## there heard and seen through the gap at the top. The Kings on it will let you
+## else holds the other. A gate in a barricade across the hall, and the stair
+## behind it (ThreeWell), with whatever's going on up there heard and seen over
+## the top. The Kings on it will let you
 ## through once you've told Brick you're going (StairUp), and the climb past
 ## the rest of what they've put in the way is the ride up to FloorThree
 ## (StairClimb).
@@ -17,16 +17,15 @@ const SIDE := 0
 const GAP := Vector2(-2.0, 1.0)
 const HALL_X := Vector2(-4.4, 3.4)
 const FRONT_Z := 21.4
-const FOOT_Z := 25.8
-const STEPS := 12
-const RISE := 1.0 / 6.0
-const TREAD := 0.3
-const LANDING_Z := FOOT_Z + STEPS * TREAD
-const BACK_Z := 31.4
-const LANDING_Y := STEPS * RISE
-const HEIGHT := 5.6
+## The hall in front of the stair (ThreeWell) stops where it starts.
+const BACK_Z := ThreeWell.FOOT_Z
+const LANDING_Y := ThreeWell.LANDING_Y
+const HEIGHT := 3.7
+const LID_Y := 5.6
 const WALL := 0.3
-const FLIGHT_X := Vector2(-2.6, 1.6)
+## The gate, hung on its left, in line with the bottom flight.
+const GATE_X := Vector2(-2.6, -0.45)
+const GATE_TALL := 2.2
 const BARRICADE_Z := 25.1
 ## Brick's said you can go up (FloorTwoLines), and that you're asking now.
 const UP_FLAG := "kings_three_up"
@@ -54,6 +53,10 @@ class StairUp:
 		DialogueState.clear_flag(ASKED_FLAG)
 
 
+## Only the hall and the barricade, for StairClimb: Floor 3 has the stair.
+var filmed := false
+var gate: Node3D
+
 var _flash: OmniLight3D
 var _noise: AudioStreamPlayer3D
 var _next := 4.0
@@ -67,10 +70,12 @@ func _init() -> void:
 func _ready() -> void:
 	_concrete = MegablockKit.concrete()
 	_shell()
-	_flight()
 	_barricades()
 	_dressing()
-	_trouble()
+	set_process(not filmed)
+	if not filmed:
+		_stair()
+		_trouble()
 
 
 func _shell() -> void:
@@ -84,106 +89,111 @@ func _shell() -> void:
 	var deep := BACK_Z - FRONT_Z
 	batch.box_at(GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT), Vector3(wide, 0.02, deep), Vector3(mid_x, 0.012, mid_z), false)
 	batch.add_solid(Vector3(wide, 0.5, deep), Transform3D(Basis.IDENTITY, Vector3(mid_x, -0.25, mid_z)))
-	batch.box_at(_concrete, Vector3(wide + 0.6, 0.3, deep), Vector3(mid_x, HEIGHT + 0.15, mid_z))
+	batch.box_at(_concrete, Vector3(wide + 0.6, 0.28, deep), Vector3(mid_x, HEIGHT + 0.14, mid_z))
 	for x: float in [HALL_X.x - WALL / 2.0, HALL_X.y + WALL / 2.0]:
 		batch.box_at(_concrete, Vector3(WALL, HEIGHT, deep), Vector3(x, HEIGHT / 2.0, mid_z))
-	batch.box_at(_concrete, Vector3(wide + 0.6, HEIGHT, WALL), Vector3(mid_x, HEIGHT / 2.0, BACK_Z + WALL / 2.0))
+	# Across the back, either side of the stair.
+	for side: Array in [[HALL_X.x, ThreeWell.SIDES.x], [ThreeWell.LOW_X.y - 0.02, HALL_X.y]]:
+		batch.box_at(_concrete, Vector3(side[1] - side[0], HEIGHT, 0.1), Vector3((side[0] + side[1]) / 2.0, HEIGHT / 2.0, BACK_Z - 0.05), false)
 	# The back of the fronts, and over the way in.
 	for span in FirstFloor.spans_between(HALL_X.x, HALL_X.y, [GAP] as Array[Vector2]):
 		batch.box_at(_concrete, Vector3(span.y - span.x, HEIGHT, thick), Vector3((span.x + span.y) / 2.0, HEIGHT / 2.0, front))
 	batch.box_at(_concrete, Vector3(GAP.y - GAP.x, HEIGHT - 2.5, thick), Vector3((GAP.x + GAP.y) / 2.0, (HEIGHT + 2.5) / 2.0, front))
-	for half in 2:
-		var z := FRONT_Z + deep * (half + 0.5) / 2.0
-		FloorGrime.coat_floor(batch, Vector2(wide, deep / 2.0), Vector3(mid_x, 0.022, z))
-		FloorGrime.coat_ceiling(batch, Vector2(wide, deep / 2.0), Vector3(mid_x, HEIGHT, z))
-		FloorGrime.coat_wall(batch, Vector2(deep / 2.0, HEIGHT), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(HALL_X.x, HEIGHT / 2.0, z)))
-		FloorGrime.coat_wall(batch, Vector2(deep / 2.0, HEIGHT), Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(HALL_X.y, HEIGHT / 2.0, z)))
-	FloorGrime.coat_wall(batch, Vector2(wide, HEIGHT), Transform3D(Basis(Vector3.UP, PI), Vector3(mid_x, HEIGHT / 2.0, BACK_Z)))
+	FloorGrime.coat_floor(batch, Vector2(wide, deep), Vector3(mid_x, 0.022, mid_z))
+	FloorGrime.coat_ceiling(batch, Vector2(wide, deep), Vector3(mid_x, HEIGHT, mid_z))
+	FloorGrime.coat_wall(batch, Vector2(deep, HEIGHT), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(HALL_X.x, HEIGHT / 2.0, mid_z)))
+	FloorGrime.coat_wall(batch, Vector2(deep, HEIGHT), Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(HALL_X.y, HEIGHT / 2.0, mid_z)))
+	# Nobody gets past the barricade.
+	batch.add_solid(Vector3(wide, HEIGHT, 0.7), Transform3D(Basis.IDENTITY, Vector3(mid_x, HEIGHT / 2.0, BARRICADE_Z + 0.35)))
 	batch.build(self, "Shell", false)
 
 
-## The bottom flight up to the half landing, where the next one turns back
-## out of sight.
-func _flight() -> void:
+## The stair itself, and a dark lid where Floor 3 would be.
+func _stair() -> void:
+	var well := ThreeWell.new()
+	well.name = "Well"
+	add_child(well)
 	var batch := MeshBatch.new()
-	var wide := FLIGHT_X.y - FLIGHT_X.x
-	var x := (FLIGHT_X.x + FLIGHT_X.y) / 2.0
-	for k in STEPS:
-		var top := RISE * (k + 1)
-		batch.box_at(MegablockKit.concrete_floor(), Vector3(wide, top, TREAD), Vector3(x, top / 2.0, FOOT_Z + TREAD * (k + 0.5)), false)
-		batch.box_at(FurnitureKit.black_iron(), Vector3(wide, 0.03, 0.04), Vector3(x, top - 0.012, FOOT_Z + TREAD * k + 0.018), false)
-	batch.box_at(_concrete, Vector3(HALL_X.y - HALL_X.x, 0.3, BACK_Z - LANDING_Z), Vector3((HALL_X.x + HALL_X.y) / 2.0, LANDING_Y - 0.15, (LANDING_Z + BACK_Z) / 2.0), false)
-	# Solid either side under the landing, and cheek walls up the flight.
-	for side: Array in [[HALL_X.x, FLIGHT_X.x], [FLIGHT_X.y, HALL_X.y]]:
-		var w: float = side[1] - side[0]
-		batch.box_at(_concrete, Vector3(w, LANDING_Y, 0.25), Vector3(side[0] + w / 2.0, LANDING_Y / 2.0, LANDING_Z + 0.12), false)
-	for cheek: float in [FLIGHT_X.x - 0.09, FLIGHT_X.y + 0.09]:
-		var profile := PackedVector2Array([Vector2(FOOT_Z - 0.1, 0.0), Vector2(LANDING_Z, 0.0), Vector2(LANDING_Z, LANDING_Y + 0.9), Vector2(FOOT_Z - 0.1, 0.9)])
-		batch.prism(_concrete, profile, 0.18, Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(cheek, 0.0, 0.0)), false)
-	# The next flight's underside, going up to the left and round.
-	batch.box(_concrete, Vector3(3.6, 0.3, 1.9), Transform3D(Basis(Vector3.BACK, -0.5), Vector3(-2.4, LANDING_Y + 1.6, BACK_Z - 1.0)), false)
-	# One box for all of it: nobody gets past the first barricade.
-	batch.add_solid(Vector3(HALL_X.y - HALL_X.x, HEIGHT, BACK_Z - BARRICADE_Z), Transform3D(Basis.IDENTITY, Vector3((HALL_X.x + HALL_X.y) / 2.0, HEIGHT / 2.0, (BARRICADE_Z + BACK_Z) / 2.0)))
-	batch.build(self, "Flight", false)
+	var hole := ThreeWell.HOLE
+	var dark := MegablockKit.flat(Color(0.05, 0.043, 0.04), 0.95)
+	var middle := hole.get_center()
+	batch.box_at(dark, Vector3(hole.size.x + 0.6, 0.1, hole.size.y + 0.4), Vector3(middle.x, LID_Y, middle.y), false)
+	for x: float in [hole.position.x - 0.2, hole.end.x + 0.2]:
+		batch.box_at(dark, Vector3(0.1, LID_Y - HEIGHT, hole.size.y), Vector3(x, (LID_Y + HEIGHT) / 2.0, middle.y), false)
+	for z: float in [hole.position.y - 0.05, hole.end.y + 0.05]:
+		batch.box_at(dark, Vector3(hole.size.x + 0.6, LID_Y - HEIGHT, 0.1), Vector3(middle.x, (LID_Y + HEIGHT) / 2.0, z), false)
+	batch.build(self, "Lid", false)
 
 
 func _barricades() -> void:
-	# Across the foot: two lengths of plate that don't quite meet, and what
-	# they've stuffed the gap with.
-	FurnitureKit.plate_barricade(self, Vector3(-3.1, 0.0, BARRICADE_Z), 176.0, 2.7, 2.3, 31)
-	var shut := Basis(Vector3.UP, deg_to_rad(176.0))
-	MegablockKit.wall_decal(self, "kings_3_shut", Vector3(-3.1, 1.25, BARRICADE_Z) + shut.z * 0.105, RoomGrid.painted_size("kings_3_shut", 1.7), 176.0)
-	FurnitureKit.plate_barricade(self, Vector3(2.0, 0.0, BARRICADE_Z + 0.1), 185.0, 2.9, 2.0, 32)
+	# Lengths of plate either side, and the Kings' gate between.
+	FurnitureKit.plate_barricade(self, Vector3(-3.56, 0.0, BARRICADE_Z), 180.0, 1.6, 2.3, 31)
+	FurnitureKit.plate_barricade(self, Vector3(2.35, 0.0, BARRICADE_Z + 0.1), 182.0, 2.1, 2.0, 32)
+	_hang_gate()
 	var batch := MeshBatch.new()
 	var paint := FurnitureKit.paint(Color(0.45, 0.42, 0.36))
-	# A wardrobe on its end, a fridge on its side on a fridge, a door.
-	batch.bevel_box(Scenery.wood(Color(0.36, 0.26, 0.18)), Vector3(1.0, 2.1, 0.55), Transform3D(Basis.from_euler(Vector3(0.06, 0.12, -0.14)), Vector3(-1.1, 1.06, BARRICADE_Z)), 0.02, false)
-	batch.rod(FurnitureKit.bright_metal(), 0.015, Vector3(-1.02, 1.0, BARRICADE_Z - 0.31), Vector3(-0.98, 1.3, BARRICADE_Z - 0.31))
-	batch.bevel_box(paint, Vector3(0.72, 1.5, 0.66), Transform3D(Basis.from_euler(Vector3(0.0, -0.1, 0.1)), Vector3(-0.1, 0.76, BARRICADE_Z)), 0.05, false)
-	batch.bevel_box(paint, Vector3(1.45, 0.62, 0.62), Transform3D(Basis.from_euler(Vector3(0.0, 0.15, 0.2)), Vector3(-0.15, 1.85, BARRICADE_Z + 0.05)), 0.05, false)
-	batch.box(Scenery.wood(Color(0.3, 0.32, 0.3)), Vector3(0.85, 2.0, 0.06), Transform3D(Basis.from_euler(Vector3(-0.25, 0.1, 0.3)), Vector3(0.75, 1.2, BARRICADE_Z - 0.35)), false)
-	for k in 5:
-		var from := Vector3(-3.6 + k * 1.5, 0.1, BARRICADE_Z - 1.0 + 0.1 * (k % 2))
-		batch.rod(MegablockKit.rusted_metal(), 0.035, from, Vector3(-3.5 + k * 1.5, 1.7, BARRICADE_Z - 0.1), true)
-	BrutalistKit.razor_wire(batch, Vector3(HALL_X.x + 0.2, 2.5, BARRICADE_Z), Vector3(HALL_X.y - 0.2, 2.35, BARRICADE_Z), 0.3)
-	BrutalistKit.razor_wire(batch, Vector3(-4.0, 0.25, BARRICADE_Z - 0.75), Vector3(-1.6, 0.25, BARRICADE_Z - 0.7), 0.24)
-	BrutalistKit.razor_wire(batch, Vector3(0.9, 0.25, BARRICADE_Z - 0.8), Vector3(3.1, 0.25, BARRICADE_Z - 0.7), 0.24)
-	# The one on the landing has been hit harder.
-	for k in 6:
-		var x := FLIGHT_X.x + 0.35 + k * 0.7
-		batch.box(MegablockKit.metal_panel([Color(0.4, 0.3, 0.24), Color(0.3, 0.32, 0.32), Color(0.45, 0.4, 0.3)][k % 3]), Vector3(0.74, 1.5 + 0.35 * ((k * 5) % 3), 0.07), Transform3D(Basis.from_euler(Vector3(0.12 * ((k % 3) - 1), 0.0, 0.09 * ((k * 2) % 3 - 1))), Vector3(x, LANDING_Y + 0.8, LANDING_Z + 0.5)), false)
-	BrutalistKit.sandbags(batch, Vector3(FLIGHT_X.x + 0.1, LANDING_Y, LANDING_Z + 0.15), Vector3(FLIGHT_X.y - 0.1, LANDING_Y, LANDING_Z + 0.15), 3, false)
-	BrutalistKit.razor_wire(batch, Vector3(FLIGHT_X.x, LANDING_Y + 1.75, LANDING_Z + 0.45), Vector3(FLIGHT_X.y, LANDING_Y + 1.9, LANDING_Z + 0.45), 0.26)
-	# What's rolled back down the steps.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 303
-	for k in 24:
-		var step := rng.randi_range(0, STEPS - 1)
-		var s := Vector3(rng.randf_range(0.08, 0.34), rng.randf_range(0.06, 0.2), rng.randf_range(0.08, 0.26))
-		batch.box(_concrete, s, Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))), Vector3(rng.randf_range(FLIGHT_X.x + 0.2, FLIGHT_X.y - 0.2), RISE * (step + 1) + s.y * 0.4, FOOT_Z + TREAD * (step + 0.5))), false)
+	# What's stuffed in beside it: a wardrobe on its end, a fridge, a door.
+	batch.bevel_box(Scenery.wood(Color(0.36, 0.26, 0.18)), Vector3(0.9, 2.05, 0.5), Transform3D(Basis.from_euler(Vector3(0.03, 0.1, -0.06)), Vector3(0.24, 1.03, BARRICADE_Z)), 0.02, false)
+	batch.rod(FurnitureKit.bright_metal(), 0.015, Vector3(0.3, 1.0, BARRICADE_Z - 0.3), Vector3(0.33, 1.3, BARRICADE_Z - 0.3))
+	batch.bevel_box(paint, Vector3(0.7, 1.5, 0.6), Transform3D(Basis.from_euler(Vector3(0.0, -0.1, 0.05)), Vector3(1.05, 0.76, BARRICADE_Z - 0.05)), 0.05, false)
+	batch.box(Scenery.wood(Color(0.3, 0.32, 0.3)), Vector3(0.85, 2.0, 0.06), Transform3D(Basis.from_euler(Vector3(-0.22, 0.1, 0.25)), Vector3(1.2, 1.05, BARRICADE_Z - 0.55)), false)
+	for x: float in [-3.9, 0.35, 2.0, 3.0]:
+		batch.rod(MegablockKit.rusted_metal(), 0.035, Vector3(x, 0.1, BARRICADE_Z - 0.95), Vector3(x + 0.1, 1.7, BARRICADE_Z - 0.12), true)
+	# A girder across over the lot, for the wire to lie on.
+	var over := 2.5
+	batch.bevel_box(GrimeMaterials.rusted_metal(), Vector3(HALL_X.y - HALL_X.x, 0.16, 0.2), Transform3D(Basis.IDENTITY, Vector3((HALL_X.x + HALL_X.y) / 2.0, over, BARRICADE_Z + 0.12)), 0.01, false)
+	for x: float in [GATE_X.x - 0.12, GATE_X.y + 0.12]:
+		batch.bevel_box(GrimeMaterials.rusted_metal(), Vector3(0.14, over, 0.18), Transform3D(Basis.IDENTITY, Vector3(x, over / 2.0, BARRICADE_Z + 0.12)), 0.01, false)
+	BrutalistKit.razor_wire(batch, Vector3(HALL_X.x + 0.2, over + 0.33, BARRICADE_Z + 0.12), Vector3(HALL_X.y - 0.2, over + 0.33, BARRICADE_Z + 0.12), 0.25)
 	batch.build(self, "Barricade", false)
+	if filmed:
+		return
 	var door := StairUp.new()
 	door.name = "WayUp"
 	door.label = "Climb to Floor 3"
 	door.target = FloorThree.AREA
-	door.position = Vector3(-0.6, 0.0, BARRICADE_Z - 0.7)
-	door.size = Vector3(2.6, 2.2, 1.2)
+	door.position = Vector3((GATE_X.x + GATE_X.y) / 2.0, 0.0, BARRICADE_Z - 0.7)
+	door.size = Vector3(GATE_X.y - GATE_X.x, 2.2, 1.2)
 	add_child(door)
+
+
+## A sheet of plate on a frame, hung by its left side. StairClimb swings it.
+func _hang_gate() -> void:
+	gate = Node3D.new()
+	gate.name = "Gate"
+	gate.position = Vector3(GATE_X.x, 0.0, BARRICADE_Z)
+	add_child(gate)
+	var batch := MeshBatch.new()
+	var wide := GATE_X.y - GATE_X.x
+	var rust := GrimeMaterials.rusted_metal()
+	for k in 3:
+		var w := wide / 3.0
+		batch.bevel_box([rust, FurnitureKit.paint(Color(0.32, 0.34, 0.3)), GrimeMaterials.container_metal(Color(0.55, 0.3, 0.22))][k], Vector3(w + 0.03, GATE_TALL - 0.06 * k, 0.035), Transform3D(Basis(Vector3.BACK, 0.012 * (k - 1)), Vector3(w * (k + 0.5), 0.06 + GATE_TALL / 2.0, -0.02 * (k % 2))), 0.008, false)
+	for y: float in [0.3, GATE_TALL - 0.25]:
+		batch.bevel_box(rust, Vector3(wide, 0.1, 0.06), Transform3D(Basis.IDENTITY, Vector3(wide / 2.0, y, 0.06)), 0.01, false)
+		batch.cylinder(FurnitureKit.black_iron(), 0.04, 0.22, Transform3D(Basis.IDENTITY, Vector3(-0.02, y, 0.03)), true, false, 10)
+	var brace := Vector3(wide - 0.1, GATE_TALL - 0.3, 0.06) - Vector3(0.1, 0.35, 0.06)
+	batch.bevel_box(rust, Vector3(brace.length(), 0.09, 0.05), Transform3D(Basis(Vector3.BACK, atan2(brace.y, brace.x)), Vector3(wide / 2.0, GATE_TALL / 2.0 + 0.02, 0.06)), 0.01, false)
+	# A bar to pull it by.
+	batch.rod(FurnitureKit.bright_metal(), 0.018, Vector3(wide - 0.16, 0.95, -0.09), Vector3(wide - 0.16, 1.3, -0.09), true)
+	for k in 8:
+		var x := 0.14 + k * (wide - 0.28) / 7.0
+		batch.rod(rust, 0.011, Vector3(x, GATE_TALL - 0.1, 0.03), Vector3(x + 0.05 * (k % 3 - 1), GATE_TALL + 0.2, 0.05))
+	batch.build(gate, "Plate", false)
+	MegablockKit.wall_decal(gate, "kings_3_shut", Vector3(wide / 2.0, 1.25, -0.062), RoomGrid.painted_size("kings_3_shut", 1.6), 180.0)
 
 
 func _dressing() -> void:
 	var batch := MeshBatch.new()
-	for x: Array in [[-3.9, -2.7], [1.9, 3.0]]:
+	for x: Array in [[-4.2, -3.1], [1.9, 3.0]]:
 		BrutalistKit.sandbags(batch, Vector3(x[0], 0.0, 23.0), Vector3(x[1], 0.0, 23.0), 3)
 	batch.build(self, "Sandbags", false)
 	MegablockKit.crate(self, Vector3(2.9, 0.0, 22.0), 12.0, "military")
 	GrimeKit.model(self, "metal_stool_01", Vector3(-3.7, 0.0, 22.2), 0.0)
-	GrimeKit.model(self, "portable_searchlight", Vector3(-3.6, 0.0, 24.1), 160.0)
+	GrimeKit.model(self, "portable_searchlight", Vector3(-3.95, 0.0, 24.3), 160.0)
 	var out := WALL / 2.0 + 0.012
 	MegablockKit.wall_decal(self, "kings_three", Vector3(HALL_X.x + 0.012, 1.7, 23.4), Vector2(2.6, 1.6), 90.0)
 	MegablockKit.wall_decal(self, "kings_crown", Vector3(HALL_X.y - 0.012, 1.8, 23.4), Vector2(1.8, 1.6), -90.0)
-	MegablockKit.wall_decal(self, "scorch", Vector3(0.6, LANDING_Y + 1.9, BACK_Z - 0.012), Vector2(3.0, 2.6), 180.0)
-	MegablockKit.wall_decal(self, "scorch", Vector3(HALL_X.y - 0.012, 3.4, 28.2), Vector2(2.6, 2.4), -90.0)
 	for at: Vector3 in [Vector3(-0.4, 0.05, 24.0), Vector3(-2.8, 0.05, 22.6)]:
 		MegablockKit.decal(self, "scorch" if at.z > 23.0 else "oil", at, Vector3(2.0, 0.0, 1.7), at.x * 60.0)
 	MegablockKit.litter(self, Vector3(-0.5, 0.0, 23.2), 2.4, 30, 304)
@@ -195,8 +205,8 @@ func _dressing() -> void:
 		light.omni_range = spot[3]
 		light.position = spot[0]
 		add_child(PracticalLight.make(light, spot[4]))
-	GrimeKit.cage_lamp(self, Vector3(-0.5, HEIGHT - 2.1, FRONT_Z + 0.3), Color(1.0, 0.3, 0.15))
-	for hook: Array in [["atmo_dust", Vector3(-0.5, 2.8, 28.0), {"extents": Vector3(3.0, 2.5, 3.0), "strength": 2.0}], ["atmo_steam_vent", Vector3(1.0, LANDING_Y + 0.2, LANDING_Z + 0.9), {"direction": Vector3.UP, "strength": 0.6}]]:
+	GrimeKit.cage_lamp(self, Vector3(-0.5, HEIGHT - 0.45, FRONT_Z + 0.3), Color(1.0, 0.3, 0.15))
+	for hook: Array in [["atmo_dust", Vector3(-0.5, 2.0, 27.0), {"extents": Vector3(2.0, 2.0, 3.0), "strength": 2.0}], ["atmo_steam_vent", Vector3(-1.0, LANDING_Y + 0.2, 30.3), {"direction": Vector3.UP, "strength": 0.6}]]:
 		var marker := Marker3D.new()
 		marker.position = hook[1]
 		for key: String in hook[2]:
@@ -213,21 +223,21 @@ func _trouble() -> void:
 	glow.light_color = Color(1.0, 0.36, 0.14)
 	glow.light_energy = 1.8
 	glow.omni_range = 6.0
-	glow.position = Vector3(1.4, LANDING_Y + 2.4, BACK_Z - 1.0)
+	glow.position = Vector3(0.6, LANDING_Y + 2.9, 27.0)
 	add_child(PracticalLight.make(glow, PracticalLight.Kind.FIRE))
 	_flash = OmniLight3D.new()
 	_flash.name = "Flash"
 	_flash.light_color = Color(1.0, 0.8, 0.55)
 	_flash.light_energy = 0.0
 	_flash.omni_range = 9.0
-	_flash.position = Vector3(-1.6, LANDING_Y + 2.6, BACK_Z - 1.2)
+	_flash.position = Vector3(-0.8, LANDING_Y + 3.0, 28.4)
 	add_child(_flash)
 	_noise = AudioStreamPlayer3D.new()
 	_noise.name = "Noise"
 	_noise.bus = &"SFX"
 	_noise.unit_size = 6.0
 	_noise.max_distance = 45.0
-	_noise.position = Vector3(-1.0, LANDING_Y + 3.0, BACK_Z)
+	_noise.position = Vector3(0.6, LANDING_Y + 3.0, 26.5)
 	add_child(_noise)
 
 

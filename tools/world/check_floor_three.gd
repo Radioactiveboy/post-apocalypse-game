@@ -16,8 +16,9 @@ const K := "kings"
 const B := "boyz"
 const W := "world"
 const SHOTS: Array = [
-	["00-arrival", K, Vector3(-0.6, 1.9, 28.4), Vector3(-0.6, 1.4, 20.0)],
+	["00-arrival", K, Vector3(0.4, 1.9, 25.6), Vector3(-0.6, 1.4, 20.0)],
 	["01-stair-head", K, Vector3(-3.6, 1.9, 22.4), Vector3(1.6, 0.8, 30.0)],
+	["01b-down-the-stair", K, Vector3(0.6, 1.9, 24.0), Vector3(0.2, -1.4, 29.0)],
 	["02-gallery-south", K, Vector3(-9.4, 1.8, 20.2), Vector3(8.0, 1.2, 18.8)],
 	["03-across", K, Vector3(3.4, 1.9, 20.6), Vector3(-2.0, 1.2, -18.0)],
 	["04-redoubt", K, Vector3(4.2, 1.9, 30.4), Vector3(9.4, 0.9, 23.0)],
@@ -51,7 +52,7 @@ const SHOTS: Array = [
 	["43-line-out", W, Vector3(3.0, 1.7, 26.8), Vector3(3.0, 1.0, -20.0)],
 ]
 ## How far along the climb its stills are taken.
-const FILM: Array[float] = [0.02, 0.16, 0.25, 0.32, 0.45, 0.6, 0.72, 0.84, 0.9, 0.98]
+const FILM: Array[float] = [0.13, 0.26, 0.34, 0.44, 0.52, 0.6, 0.67, 0.74, 0.82, 0.98]
 
 var _shots := ""
 var _only := ""
@@ -76,11 +77,6 @@ func _initialize() -> void:
 
 func _run() -> void:
 	SaveGame.prepare_new()
-	if _shots != "" and _wants("film"):
-		await _film()
-	if _only == "film":
-		quit(0)
-		return
 	change_scene_to_file(SaveGame.GAME_SCENE)
 	await scene_changed
 	current_scene.get_node("AutoSave").set_process(false)
@@ -93,6 +89,8 @@ func _run() -> void:
 		# they're drawn).
 		RenderingServer.render_loop_enabled = false
 		await _go_up()
+		if _only == "" or "film" in _only:
+			await _film()
 		await _take_shots()
 		quit(0)
 		return
@@ -100,7 +98,7 @@ func _run() -> void:
 		print("- stair")
 		await _check_stair()
 	await _go_up()
-	for part: Array in [["place", _check_place], ["talk", _check_talk], ["war", _check_war], ["sides", _check_sides], ["chair", _check_chair], ["memory", _check_memory]]:
+	for part: Array in [["place", _check_place], ["talk", _check_talk], ["war", _check_war], ["sides", _check_sides], ["chair", _check_chair], ["labels", _check_labels], ["memory", _check_memory]]:
 		if _wants(part[0]):
 			print("- ", part[0])
 			await part[1].call()
@@ -143,7 +141,7 @@ func _check_stair() -> void:
 	await _go(FloorTwo.AREA)
 	var two := current_scene.find_child("FloorTwo", true, false) as FloorTwo
 	var door := two.stair.get_node("WayUp") as AreaDoor
-	_player.global_position = two.stair.to_global(Vector3(-0.6, 0.1, 23.6))
+	_player.global_position = two.stair.to_global(Vector3(-1.4, 0.1, 23.6))
 	await _physics(10)
 	door.interact(_player)
 	await _physics(5)
@@ -155,9 +153,25 @@ func _check_stair() -> void:
 	_check(DialogueState.has_flag(FloorThreeStair.UP_FLAG), "and then he lets you")
 	door.interact(_player)
 	await process_frame
-	_check(_loader().find_child("RideScreen", true, false) != null, "it's a climb, not a card")
+	var ride := _loader().find_child("RideScreen", true, false) as RideScreen
+	_check(ride != null, "it's a climb, not a card")
+	var climb := ride.stage as StairClimb
+	var nearest := INF
+	var widest := 0.0
+	var ended := Vector3.INF
 	while _loader().is_busy():
+		if is_instance_valid(climb) and climb.hall:
+			# Where he is from the gate, as it stands: +Z is behind it.
+			nearest = minf(nearest, climb.hall.gate.to_local(climb.hauler.global_position).z)
+			widest = maxf(widest, climb.hall.gate.rotation.y)
+			ended = climb.camera.global_position
 		await process_frame
+	_check(widest > 1.5 and nearest > 0.45, "the gate's opened and the King's kept behind it (%.2f m)" % nearest)
+	var arrived := current_scene.find_child("FloorThree", true, false) as FloorThree
+	_check(ended.distance_to(arrived.arrival().origin + Vector3.UP * 1.6) < 0.5, "the film stops where you're stood (%.2f m)" % ended.distance_to(arrived.arrival().origin + Vector3.UP * 1.6))
+	_check(_player.visible and root.get_camera_3d() != null and root.get_camera_3d().name != &"RideCamera" and arrived.kings.well.foot.visible and get_nodes_in_group(Nameplates.GROUP).size() > 0, "and it puts everything back")
+	await _physics(20)
+	_check(_player.global_position.distance_to(arrived.arrival().origin) < 0.4, "with nothing in your way")
 	_check(_loader().current == FloorThree.AREA, "and you're on Floor 3")
 	await _go(FloorTwo.AREA)
 	two = current_scene.find_child("FloorTwo", true, false) as FloorTwo
@@ -184,6 +198,16 @@ func _check_place() -> void:
 		var blocks := space.intersect_shape(_body(at, 0.26, 1.4, me), 4)
 		if not blocks.is_empty():
 			_check(false, "%s has room (%s, against %s)" % [person.name, _local(at), (blocks[0]["collider"] as Node).get_path()])
+	# Whoever's in bed is all of him in the bed, and not in the wall.
+	for person: Npc in _crew.people:
+		if not String(person.npc_id).begins_with("three_hurt"):
+			continue
+		var skeleton := person.model.get_skeleton()
+		var span := Vector2(INF, -INF)
+		for bone in skeleton.get_bone_count():
+			var x := _floor.kings.to_local(skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin).x
+			span = Vector2(minf(span.x, x), maxf(span.y, x))
+		_check(span.x > -12.5 and span.y < -10.0, "%s is on his bunk (x %.2f to %.2f)" % [person.npc_id, span.x, span.y])
 	# The lifts' shafts and the lobby before them.
 	var clear := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
@@ -377,6 +401,35 @@ func _hostile(side: String) -> bool:
 	return _crew.fighters.any(func(f: WarFighter) -> bool: return f.faction == side and f.is_engaged())
 
 
+## How a fight's going only shows from close to.
+func _check_labels() -> void:
+	var plates := root.find_children("*", "CanvasLayer", true, false).filter(func(node: Node) -> bool: return node is Nameplates)[0] as Nameplates
+	var who: WarFighter = _crew.side_of(WarCrew.KINGS)[0]
+	_quiet()
+	for gap: float in [12.0, 3.0]:
+		_stand(who.global_position + Vector3(0.0, 0.0, gap))
+		_player.set_physics_process(false)
+		var before := who.find_children("*", "Label3D", true, false).size()
+		CombatText.popup(who, "7", Color.WHITE)
+		var shown := who.find_children("*", "Label3D", true, false).size() > before
+		_check(shown == (gap < CombatText.SEEN_FROM), "a hit %d m away %s a number" % [gap, "has" if shown else "hasn't"])
+	_player.set_physics_process(true)
+	# Stood back from it, with them at each other's throats.
+	_stand(_floor.arrival().origin)
+	_crew.push()
+	var far := 0
+	var fights := 0
+	for k in 900:
+		await process_frame
+		for fighter in _crew.fighters:
+			fights += int(fighter.is_brawling())
+			var entry: Dictionary = plates._entries.get(fighter, {})
+			var gap := fighter.global_position.distance_to(_player.global_position)
+			if not entry.is_empty() and (entry["plate"] as Nameplate)._wanted and gap > Nameplates.PLATE_RANGE * Nameplates.RANGE_SLACK:
+				far += 1
+	_check(far == 0 and fights > 0, "nobody's label shows from across the floor (%d fighting, %d shown)" % [fights, far])
+
+
 ## Nobody shooting for a while.
 func _quiet() -> void:
 	_crew.cease_fire()
@@ -465,16 +518,19 @@ func _boxes() -> Array[KingsStash]:
 
 func _film() -> void:
 	var stage := StairClimb.new()
-	root.add_child(stage)
-	await _frames(12)
+	current_scene.add_child(stage)
+	stage.set_up(_floor, _player)
 	for along in FILM:
-		for k in 5:
-			stage.move(along, 0.05)
+		var from := stage.floor_three.get_meta("along", 0.1) as float
+		for k in 24:
+			stage.move(lerpf(from, along, (k + 1) / 24.0), 1.0 / 20.0)
 			await _frames(1)
+		stage.floor_three.set_meta("along", along)
 		stage.blink = 0.0
-		stage._flashes[1].light_energy = [4.0, 6.0, 9.0][stage._shot]
-		stage._tracers[1].visible = stage._shot > 0
-		await _still("film-%02d" % roundi(along * 100.0))
+		var called := "film-%02d" % roundi(along * 100.0)
+		if _wants("film") or _wants(called):
+			await _still(called)
+	stage.finish()
 	stage.queue_free()
 	await _frames(2)
 

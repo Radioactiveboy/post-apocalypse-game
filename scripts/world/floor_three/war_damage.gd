@@ -21,7 +21,7 @@ static var _wets := {}
 ## Shoots up area `i` of a RoomGrid: about `holes` lots of bullet holes on its
 ## walls, `burns` scorched places and `blood` bloody ones, cases and rubble
 ## on the floor.
-static func ravage(q: RoomGrid, i: int, holes: int, burns: int, blood: int, rng_seed: int) -> void:
+static func ravage(q: RoomGrid, i: int, holes: int, burns: int, blood: int, rng_seed: int, on := Rect2()) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	var batch := MeshBatch.new()
@@ -38,6 +38,8 @@ static func ravage(q: RoomGrid, i: int, holes: int, burns: int, blood: int, rng_
 				_on_wall(batch, q, walls, "war_blood_hand", rng, Vector2(0.9, 1.25))
 			else:
 				_on_wall(batch, q, walls, "war_blood_spray", rng, Vector2(0.9, 1.5))
+	if on.has_area():
+		r = on
 	for k in burns + 1:
 		on_floor(batch, "scorch", Vector3(rng.randf_range(r.position.x + 1.4, r.end.x - 1.4), 0.034, rng.randf_range(r.position.y + 1.4, r.end.y - 1.4)), rng)
 	for k in blood:

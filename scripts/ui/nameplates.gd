@@ -13,9 +13,13 @@ extends CanvasLayer
 ##   "height"    where its head is (m), for a creature with no CharacterModel.
 ##   "fighting", "down", "health" (0 to 1), "level" (see EnemyLevel;
 ##   the skulls are how far it is above the player's).
+##   "after_you" false if it's somebody else they're fighting.
 ## and a child called "Model" (CharacterModel), whose head the plate follows.
 ##
-## Fighters out of view keep their plate, pinned to the edge of the screen
+## You have to be close to see how a fight's going: PLATE_RANGE if it's you
+## they're fighting, RESULT_RANGE if it isn't.
+##
+## Whoever's fighting you out of view keeps their plate, pinned to the edge of the screen
 ## with a chevron towards them. Plates never overlap: the nearest person's
 ## stays put and the others stack above it.
 
@@ -27,6 +31,12 @@ const TAG_RANGE_OUT := 7.5
 const SPEAKING_RANGE := 12.0
 ## At most this many tags at once, nearest first, so a crowd stays readable.
 const MAX_TAGS := 4
+## Threat plates show inside this, on whoever's fighting you, and inside the
+## other on people fighting each other, or down.
+const PLATE_RANGE := 14.0
+const RESULT_RANGE := 7.0
+## Further out than they come in, so they don't flicker at the edge.
+const RANGE_SLACK := 1.15
 ## How long a threat plate stays after a fight breaks off.
 const LINGER := 2.0
 ## Clear of the head (m).
@@ -92,16 +102,19 @@ func _process(delta: float) -> void:
 			info["threat"] = EnemyLevel.skulls(info["level"], player_level)
 		var speaking := distance < SPEAKING_RANGE and OverheardLines.is_speaking(target)
 		var in_range := speaking or distance < (TAG_RANGE_OUT if known else TAG_RANGE)
-		var fighting: bool = info.get("fighting", false)
+		var after_you: bool = info.get("after_you", true)
+		var down: bool = info.get("down", false)
+		var reach := (PLATE_RANGE if after_you and not down else RESULT_RANGE) * (RANGE_SLACK if known else 1.0)
+		var fighting: bool = info.get("fighting", false) and (known or distance < reach)
 		if not known and not fighting and (not in_range or info.get("down", false) or not info.get("tag", true)):
 			continue
 		var entry := _entry(target)
 		if fighting:
+			entry["after_you"] = after_you
 			entry["linger"] = LINGER
 			entry["fought"] = true
 		else:
 			entry["linger"] = maxf(entry["linger"] - delta, 0.0)
-		var down: bool = info.get("down", false)
 		var after_fight: bool = entry["fought"] and entry["linger"] > 0.0
 		# Broken off but not over: hold the threat plate up a moment.
 		if after_fight and not down:
@@ -114,10 +127,10 @@ func _process(delta: float) -> void:
 		if not target.is_visible_in_tree():
 			plate.set_wanted(false)
 		elif down:
-			plate.set_wanted(entry["fought"] and not plate.is_finished())
+			plate.set_wanted(entry["fought"] and distance < reach and not plate.is_finished())
 			fights.append(row)
 		elif fighting or after_fight:
-			plate.set_wanted(true)
+			plate.set_wanted(distance < reach and (entry["after_you"] or entry["seen"]))
 			fights.append(row)
 		else:
 			entry["fought"] = false
@@ -135,7 +148,7 @@ func _process(delta: float) -> void:
 	var clock_left := (get_viewport().get_visible_rect().size.x - CLOCK_SIZE.x) / 2.0
 	var placed: Array[Rect2] = [Rect2(Vector2.ZERO, CARD_CORNER), Rect2(Vector2(clock_left, 0.0), CLOCK_SIZE)]
 	for row: Dictionary in fights + tags:
-		_place(camera, row["target"], row["entry"], fights.has(row), placed, delta)
+		_place(camera, row["target"], row["entry"], fights.has(row) and row["entry"]["after_you"], placed, delta)
 
 
 # --- Who ------------------------------------------------------------------------
@@ -150,7 +163,7 @@ func _entry(target: Node3D) -> Dictionary:
 	var skeleton := model.get_skeleton() if model else null
 	_entries[target] = {
 		"plate": plate, "height": FALLBACK_HEAD, "skeleton": skeleton, "head": _head_bone(skeleton),
-		"seen": false, "at": Vector3.INF, "linger": 0.0, "fought": false, "alpha": 1.0,
+		"seen": false, "at": Vector3.INF, "linger": 0.0, "fought": false, "after_you": true, "alpha": 1.0,
 	}
 	return _entries[target]
 
