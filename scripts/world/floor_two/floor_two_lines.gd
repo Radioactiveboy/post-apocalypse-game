@@ -434,6 +434,34 @@ const CONVERSATIONS := {
 
 	# Brick, holding the stair to Floor 3.
 	"kings_two_stair": {
+		"openings": [
+			# You've gone to climb over the plate (FloorThreeStair.StairUp).
+			{"if": "kings_three_asked", "next": "asked"},
+			{"if": "kings_three_up", "next": "open"},
+		],
+		"asked": {
+			"text": "Whoa! Off the plate. That's holding the wardrobe, and the wardrobe's holding the stair. You want to go UP? There's a war on up there. That's not me saying it. That's what it's called.",
+			"choices": [
+				{"text": "I'm going up. Shift the plate.", "next": "let_up"},
+				{"text": "Who's fighting?", "next": "war"},
+				{"text": "Maybe later.", "next": "bye"},
+			],
+		},
+		"war": {
+			"text": "Us and Jakob's Boyz. They came down from four with guns made out of taps. They've got the north side and we've got the south, and there's a gallery in the middle nobody's got. Tannis has a list of who's gone up. There's a second list.",
+			"choices": [
+				{"text": "I'm still going up. Shift the plate.", "next": "let_up"},
+				{"text": "Maybe later.", "next": "bye"},
+			],
+		},
+		"let_up": {
+			"text": "...All right. It's your head. Keep it down. I'll swing the plate, you go through quick, and don't touch ANYTHING with a wire on it. There's lads all the way up. Say \"Brick sent me\" before you go round a corner. BEFORE.",
+			"set": "kings_three_up",
+		},
+		"open": {
+			"text": ["Plate swings now. I oiled it. Say when.", "You came back DOWN? In one bit? Stay there, I'm getting the lads to look at you.", "Mind the wires. Third step, and the one after the third step."],
+			"choices_from": "menu",
+		},
 		"start": {
 			"text": "That's far enough. Stair's shut. That's a wardrobe, that is, and there's a reason for it. Three's not safe.",
 			"choices_from": "menu",
@@ -446,7 +474,7 @@ const CONVERSATIONS := {
 			"text": "Anything else? Keep your voice down.",
 			"choices": [
 				{"text": "Who's up there?", "next": "them"},
-				{"text": "I need to get to Floor 3.", "next": "up"},
+				{"text": "I need to get to Floor 3.", "next": "asked", "unless": "kings_three_up"},
 				{"text": "I thought three was Kings' ground.", "next": "ours"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "What happened to your shoulder?", "next": "dent"},
@@ -454,11 +482,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"them": {
-			"text": "Not Kings. They don't shout, that's what gets you. We shout, they don't. You just hear them being quiet, and then there's a hole in the wall.",
-			"choices_from": "menu",
-		},
-		"up": {
-			"text": "Everybody needs to get to three till they've been. When the King's sorted it, we take the plate down and you can stroll up. King says a week.",
+			"text": "Jakob's Boyz. They come down on the landing at night, and they don't shout, that's what gets you. We shout, they don't. You just hear them being quiet, and then there's a hole in the wall.",
 			"choices_from": "menu",
 		},
 		"ours": {

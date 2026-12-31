@@ -9,7 +9,8 @@ extends Node
 ## Areas: "megablock" (the ground floor, see Megablock), "wesland" (the
 ## Wesland Working Terminus, see WeslandTerminus), "kings_gym" (the
 ## Kronos Kings' gym on Floor 2, see KingsGym), "floor_two" (Floor 2:
-## the gallery and the Kings' quarter, up their stair, see FloorTwo), "laundrette" (Fenn's Wash &
+## the gallery and the Kings' quarter, up their stair, see FloorTwo), "floor_three" (the turf war up the next one,
+## see FloorThree), "laundrette" (Fenn's Wash &
 ## Fold on Floor 1, see Laundrette), "baseline_boozer" (the bar on the south
 ## concourse, see BaselineBoozer), "boozer_toilets" (out the back of it, see
 ## BoozerToilets), "underhive_sewers" (down the hole in those, see Sewers),
@@ -77,7 +78,12 @@ func travel(area: String) -> void:
 		FloorTwo.AREA:
 			var floor_two := FloorTwo.new()
 			floor_two.name = "FloorTwo"
+			floor_two.from_stair3 = current == FloorThree.AREA
 			enter(area, floor_two, FloorTwo.TITLE, FloorTwo.SUBTITLE, _outside_floor_two(), "Back down the Kings' stair")
+		FloorThree.AREA:
+			var floor_three := FloorThree.new()
+			floor_three.name = "FloorThree"
+			enter(area, floor_three, FloorThree.TITLE, FloorThree.SUBTITLE, _outside_floor_two(), "Back down the Kings' stair", RideScreen.climb() if current == FloorTwo.AREA else null)
 		Laundrette.AREA:
 			var laundrette := Laundrette.new()
 			laundrette.name = "Laundrette"

@@ -163,6 +163,22 @@ const DEFS := {
 		"broke": "No Kin? Then you'll have to go out as yourself. I'm sorry.",
 		"closed": "Shut for curfew. They need the dark to settle.",
 	},
+	# What they fight over Floor 3 with, from the woman who makes it (WarCrew).
+	"three_spanner": {
+		"title": "Ma Spanner's Bench",
+		"kicker": "Guns, mostly",
+		"keeper": "Ma Spanner",
+		"stock": {"pipe_pistol": 4, "slam_gun": 2, "rattler": 1, "pistol_rounds": 60, "shotgun_shells": 20},
+		"markup": 1.0,
+		"buys": ["scrap", "weapons", "copper_coil"],
+		"rate": 0.5,
+		"greeting": "All my own work. If it doesn't go off, bring it back. If it does and it shouldn't have, bring back what you can.",
+		"bought": ["Lovely. Arm's length, dear.", "That one's a good one. I think it's that one.", "Don't drop it. Don't lend it. Don't look down it."],
+		"sold": ["Ooh, that'll make a spring.", "I can get a barrel out of that.", "Waste not."],
+		"refuse": "I can't make a gun out of that. I've thought about it.",
+		"broke": "It's Kin or pipe, dear. I'm not a charity. I'm an armoury.",
+		"closed": "Not now, dear, I'm counting.",
+	},
 	# Cheap guns behind thick glass, on the west concourse (RuneTech).
 	"runetech": {
 		"title": "RuneTech",

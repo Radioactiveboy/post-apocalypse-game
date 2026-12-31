@@ -23,7 +23,7 @@ const TIERS: Array[Dictionary] = [
 const GROUPS: Array[String] = ["Residents", "Gangers", "Corpos"]
 
 ## Display order on the Reputation page.
-const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "local_thugs", "dagbore_industries", "morami_corporation"]
+const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "jakobs_boyz", "local_thugs", "dagbore_industries", "morami_corporation"]
 
 ## id -> what the page shows. "group" is one of GROUPS. "start" is the
 ## standing a new game begins at.
@@ -70,7 +70,7 @@ const DEFS := {
 		"art": "res://assets/ui/factions/kronos_kings.png",
 		"color": Color(0.95, 0.62, 0.22),
 		"start": 0,
-		"turf": "Happy Heights from the ground floor up to floor 2, run from the King's Court, an old distillery on floor 2. Floor 3 is being argued over",
+		"turf": "Happy Heights from the ground floor up to floor 2, run from the King's Court, an old distillery on floor 2. Floor 3 is being fought over, room by room",
 		"about": "The gang that holds the bottom of the Heights this month. Huge, stim-pumped on Kronos and not very bright, they take a cut of everything that moves on their floors. Rank is earned by lifting, and every argument is settled with fists in the Pit.",
 		"sways": "Pay the Kings' cut, sort out their problems and never make a Crown look small. Freelancing on their turf, dealing with the Saints or getting between a King and his Kronos will not go down well.",
 		"views": {
@@ -93,6 +93,39 @@ const DEFS := {
 			"trusted": {
 				"quote": "Lift with us. Kings forever.",
 				"text": "The King knows your name. Reps get out of your way, Crowns ask what you think, and there's a bench in the gym on floor 2 with your name scratched on it.",
+			},
+		},
+	},
+	"jakobs_boyz": {
+		"group": "Gangers",
+		"name": "Jakob's Boyz",
+		"short": "The Boyz",
+		"art": "res://assets/ui/factions/jakobs_boyz.png",
+		"color": Color(0.24, 0.66, 0.54),
+		"start": 0,
+		"turf": "The north and west of floor 3, and the stair above it. Whatever they left on floor 4 is shut behind a welded door",
+		"about": "Cutthroats who came down from floor 4 with guns made out of the plumbing, shot the floor 3 committee's deputy across the table and have been running the place since. Nobody downstairs had heard of them a month ago. The Kings want three back, the Boyz want two, and neither's got the bullets or the sense to stop.",
+		"sways": "They respect noise, spare rounds and anybody who's put a King on his back. Shooting at them, letting their prisoner go or saying what's behind that door out loud will get you shot at, more or less in your direction.",
+		"views": {
+			"despised": {
+				"quote": "That one! THAT one! Use the good ones!",
+				"text": "They've got your outline chalked on the workshop wall and they've been practising on it. The Boyz will open up the moment they see you, and somebody's been promised the good gun if they hit.",
+			},
+			"hostile": {
+				"quote": "Bang. That's a warning. Next one's got a bullet in.",
+				"text": "You've cost them people, or pipe. They'll start shooting on sight, and at that range even their guns get lucky.",
+			},
+			"neutral": {
+				"quote": "You a King? You don't look like a King. Stand over there where I can hit you.",
+				"text": "You're not big enough to be a King, which is all that's keeping you alive. Walk slowly, keep your hands out, and don't stand between them and the south side.",
+			},
+			"friendly": {
+				"quote": "Oi, don't shoot that one. That one's funny.",
+				"text": "They shout before you come round a corner, and most of them put the guns down while you talk. Somebody's offered to make you one. You've counted their fingers and said you'll think about it.",
+			},
+			"trusted": {
+				"quote": "Jakob says you're one of us. Pick a gun. Not that one.",
+				"text": "You eat at the committee's table with your boots on it. They'd follow you down that stair to two tomorrow, which is a good reason not to say so out loud.",
 			},
 		},
 	},

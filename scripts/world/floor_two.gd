@@ -9,7 +9,8 @@ extends Node3D
 ##   Gallery   SecondFloor's collision and lamps
 ##   Quarter   the barrack, back corridors, flats and the King's distillery,
 ##             through the north and east fronts (KingsQuarter)
-##   Stair3    the stair to Floor 3, barricaded, on the south (FloorThreeStair)
+##   Stair3    the stair to Floor 3 (FloorThree), barricaded, on the south
+##             (FloorThreeStair)
 ##   Crew      everyone up here, and what they'll stand for (KingsCrew)
 ##
 ## Unlike the other interiors it's built in place (in_place()), over the
@@ -27,6 +28,9 @@ const SUBTITLE := "Kronos Kings territory"
 ## save_key() -> save_state() of everything up here that's changed, and
 ## KingsDistillery.BACK_KEY. Saved and cleared for a new run by SaveGame.
 static var state := {}
+
+## You're coming down from Floor 3, not up from the block. Set before adding it.
+var from_stair3 := false
 
 var quarter: KingsQuarter
 var stair: FloorThreeStair
@@ -89,7 +93,10 @@ func loading_line() -> String:
 
 ## Where the player appears: on the gallery outside the stair doors, facing
 ## the Kings' post along it (KingsLanding), the Court over the atrium beside it.
+## Or down from Floor 3, at the foot of the barricade, facing out.
 func arrival() -> Transform3D:
+	if from_stair3:
+		return global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.5, SecondFloor.FLOOR_Y + 0.1, FloorThreeStair.BARRICADE_Z - 1.6))
 	var top := global_transform * KingsStair.frame()
 	var local := Vector3(_door_mid(), KingsStair.TOP_Y + 0.1, KingsStair.FACADE_Z - 2.0)
 	return Transform3D(Basis.looking_at(top.basis * Vector3(-1.0, 0.0, -0.45).normalized()), top * local)

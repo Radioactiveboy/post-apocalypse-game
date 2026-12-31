@@ -41,7 +41,7 @@ static func dress(q: KingsQuarter, i: int) -> void:
 	rng.seed = 2021
 	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT), HOLE)
 	for wall: Array in WALLS:
-		_broken_wall(q, i, wall, rng)
+		broken_wall(q, i, wall, rng)
 	_hole(q, i, rng)
 	_front_breach(q, i, rng)
 	_bunks(q, i, rng)
@@ -72,7 +72,7 @@ static func dress(q: KingsQuarter, i: int) -> void:
 
 ## A wall with `standing` stretches of it left, each ragged where it was
 ## broken off, rebar showing, and a line of rubble where the rest was.
-static func _broken_wall(q: KingsQuarter, i: int, wall: Array, rng: RandomNumberGenerator) -> void:
+static func broken_wall(q: RoomGrid, i: int, wall: Array, rng: RandomNumberGenerator) -> void:
 	var from := Vector3(wall[0].x, 0.0, wall[0].y)
 	var to := Vector3(wall[1].x, 0.0, wall[1].y)
 	var length := from.distance_to(to)
@@ -103,7 +103,7 @@ static func _broken_wall(q: KingsQuarter, i: int, wall: Array, rng: RandomNumber
 	_rubble(q, i, from + along * d, to, rng)
 
 
-static func _wall_box(q: KingsQuarter, i: int, concrete: Material, at: Vector3, turn: Basis, wide: float, tall: float, wall: Array) -> void:
+static func _wall_box(q: RoomGrid, i: int, concrete: Material, at: Vector3, turn: Basis, wide: float, tall: float, wall: Array) -> void:
 	var batch := q.batch_at(i, at)
 	var xform := Transform3D(turn, at + Vector3.UP * tall / 2.0)
 	batch.box(concrete, Vector3(wide, tall, THICK), xform)
@@ -117,7 +117,7 @@ static func _wall_box(q: KingsQuarter, i: int, concrete: Material, at: Vector3, 
 
 ## Broken blocks along the line a wall used to stand on, low enough to walk
 ## over.
-static func _rubble(q: KingsQuarter, i: int, from: Vector3, to: Vector3, rng: RandomNumberGenerator) -> void:
+static func _rubble(q: RoomGrid, i: int, from: Vector3, to: Vector3, rng: RandomNumberGenerator) -> void:
 	var length := from.distance_to(to)
 	for k in int(length * 3.0):
 		var at := from.lerp(to, rng.randf()) + Vector3(rng.randf_range(-0.35, 0.35), 0.0, rng.randf_range(-0.35, 0.35))

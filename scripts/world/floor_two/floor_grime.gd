@@ -26,21 +26,26 @@ const AMBER := Color(1.0, 0.55, 0.12)
 
 
 static var _soft_material: StandardMaterial3D
-static var _finishes: Dictionary[bool, ShaderMaterial] = {}
+## How high the floor being built is, which the finish measures damp and dirt
+## up from. Floor 3 sets it while it builds (FloorThree), and puts it back.
+static var ground := SecondFloor.FLOOR_Y
+## [fronts, ground] -> its material.
+static var _finishes: Dictionary[Array, ShaderMaterial] = {}
 static var _irons: Dictionary[Color, StandardMaterial3D] = {}
 
 
 ## What a room's surfaces are finished in. `fronts` is for the gallery, where
 ## it goes over doors and windows and lets them show.
 static func finish(fronts := false) -> ShaderMaterial:
-	if not _finishes.has(fronts):
+	var key := [fronts, ground]
+	if not _finishes.has(key):
 		var material := ShaderMaterial.new()
 		material.shader = SURFACE
 		if fronts:
 			var shader := Shader.new()
 			shader.code = SURFACE.code.replace("shader_type spatial;", "shader_type spatial;\n#define FRONTS")
 			material.shader = shader
-		material.set_shader_parameter("ground", SecondFloor.FLOOR_Y)
+		material.set_shader_parameter("ground", ground)
 		material.set_shader_parameter("filth", GrimeMaterials.decal(SHEET).albedo_texture)
 		for part: Array in [["wall", GrimeMaterials.concrete()], ["floor", GrimeMaterials.concrete_floor()]]:
 			material.set_shader_parameter(part[0] + "_colour", (part[1] as StandardMaterial3D).albedo_texture)
@@ -48,8 +53,8 @@ static func finish(fronts := false) -> ShaderMaterial:
 		material.set_shader_parameter("noise", load(GrimeMaterials.TEXTURES + "kings_noise.png"))
 		material.set_shader_parameter("brick_colour", load(GrimeMaterials.TEXTURES + "sewer_brick/sewer_brick_diff.jpg"))
 		material.set_shader_parameter("brick_bumps", load(GrimeMaterials.TEXTURES + "sewer_brick/sewer_brick_nor_gl.jpg"))
-		_finishes[fronts] = material
-	return _finishes[fronts]
+		_finishes[key] = material
+	return _finishes[key]
 
 
 ## Old steel for rails, frames and brackets: the rust's drawn small enough to
@@ -115,7 +120,8 @@ static func _lay(drawn: MeshInstance3D) -> void:
 
 
 ## Cloth and card in any colour, all one material.
-static func _soft() -> StandardMaterial3D:
+## Cloth, card and paper: any colour, by the vertex.
+static func soft() -> StandardMaterial3D:
 	if _soft_material == null:
 		_soft_material = StandardMaterial3D.new()
 		_soft_material.vertex_color_use_as_albedo = true
@@ -138,11 +144,11 @@ static func _drop(batch: MeshBatch, at: Vector3, rng: RandomNumberGenerator) -> 
 			batch.cylinder(MegablockKit.rusted_metal(), 0.034, 0.05 + rng.randf() * 0.06, Transform3D(flat, at + Vector3.UP * 0.03), true, false, 8)
 		4, 5:  # A flattened box.
 			var card := Color(0.2, 0.145, 0.09).darkened(rng.randf() * 0.55)
-			batch.box(_soft(), Vector3(rng.randf_range(0.3, 0.8), 0.012, rng.randf_range(0.25, 0.6)), Transform3D(turn * Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03)), at + Vector3.UP * 0.008), false, card)
+			batch.box(soft(), Vector3(rng.randf_range(0.3, 0.8), 0.012, rng.randf_range(0.25, 0.6)), Transform3D(turn * Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03)), at + Vector3.UP * 0.008), false, card)
 		6:  # A rag.
 			var rag := RAGS[rng.randi() % RAGS.size()]
 			for fold in 3:
-				batch.bevel_box(_soft(), Vector3(rng.randf_range(0.14, 0.34), 0.045, rng.randf_range(0.1, 0.22)), Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), at + Vector3(rng.randf_range(-0.09, 0.09), 0.018 + fold * 0.014, rng.randf_range(-0.09, 0.09))), 0.02, false, rag)
+				batch.bevel_box(soft(), Vector3(rng.randf_range(0.14, 0.34), 0.045, rng.randf_range(0.1, 0.22)), Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), at + Vector3(rng.randf_range(-0.09, 0.09), 0.018 + fold * 0.014, rng.randf_range(-0.09, 0.09))), 0.02, false, rag)
 		_:  # Bits of the building.
 			for chip in 4:
 				var size := Vector3(rng.randf_range(0.04, 0.16), rng.randf_range(0.03, 0.08), rng.randf_range(0.04, 0.13))

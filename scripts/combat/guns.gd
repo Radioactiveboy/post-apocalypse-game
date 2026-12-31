@@ -5,7 +5,7 @@ extends RefCounted
 ## A gun is an item worn in the "weapon" equipment slot, like a melee weapon
 ## (Weapons), but Gun fires it instead of Fists swinging it, and GunArms
 ## points it. The models are in assets/weapons/runetech.glb
-## (tools/weapons/export_runetech.py), one mesh per gun named by item id,
+## (tools/weapons/export_runetech.py) and boyz.glb (export_boyz.py), one mesh per gun named by item id,
 ## built round the grip: +Y runs up out of the fist and +Z down the barrel.
 
 ## Per gun:
@@ -19,7 +19,8 @@ extends RefCounted
 ## - "muzzle": the end of the barrel; "support": where the left hand holds,
 ##   and "wraps" if that's round the right hand and not under the barrel;
 ## - "stock": how far in front of the shoulder the grip sits, 0 for a pistol;
-## - "sound": GunSounds kind.
+## - "sound": GunSounds kind;
+## - "misfire": how often it only clicks. The round's gone all the same.
 const DEFS := {
 	"rune_pistol": {
 		"damage": 24.0, "pellets": 1, "range": 45.0, "ammo": "pistol_rounds", "magazine": 10,
@@ -35,6 +36,23 @@ const DEFS := {
 		"damage": 10.0, "pellets": 8, "range": 24.0, "ammo": "shotgun_shells", "magazine": 5,
 		"interval": 0.9, "auto": false, "reload": 0.55, "by_shell": true, "pump": true, "spread": Vector2(3.2, 5.0), "bloom": 0.0, "kick": 3.4,
 		"muzzle": Vector3(0.0, 0.097, 0.61), "support": Vector3(0.0, 0.05, 0.33), "wraps": false, "stock": 0.36, "sound": "shotgun",
+	},
+	# What Jakob's Boyz make on Floor 3 (tools/weapons/boyz.py): they hit as
+	# hard as the real thing, when they go off and where they point.
+	"pipe_pistol": {
+		"damage": 27.0, "pellets": 1, "range": 34.0, "ammo": "pistol_rounds", "magazine": 1,
+		"interval": 0.35, "auto": false, "reload": 0.95, "spread": Vector2(1.9, 5.0), "bloom": 1.2, "kick": 1.9, "misfire": 0.08,
+		"muzzle": Vector3(0.0, 0.083, 0.17), "support": Vector3(0.016, -0.012, 0.014), "wraps": true, "stock": 0.0, "sound": "pistol",
+	},
+	"slam_gun": {
+		"damage": 10.0, "pellets": 9, "range": 18.0, "ammo": "shotgun_shells", "magazine": 1,
+		"interval": 0.5, "auto": false, "reload": 1.05, "by_shell": true, "pump": true, "spread": Vector2(5.0, 7.5), "bloom": 0.0, "kick": 4.4, "misfire": 0.06,
+		"muzzle": Vector3(0.0, 0.088, 0.572), "support": Vector3(0.0, 0.05, 0.33), "wraps": false, "stock": 0.36, "sound": "shotgun",
+	},
+	"rattler": {
+		"damage": 11.0, "pellets": 1, "range": 30.0, "ammo": "pistol_rounds", "magazine": 18,
+		"interval": 0.115, "auto": true, "reload": 2.3, "spread": Vector2(2.6, 6.0), "bloom": 0.7, "kick": 0.65, "misfire": 0.05,
+		"muzzle": Vector3(0.0, 0.087, 0.31), "support": Vector3(0.0, 0.02, 0.15), "wraps": false, "stock": 0.29, "sound": "smg",
 	},
 }
 
@@ -52,7 +70,7 @@ static func is_ammo(id: String) -> bool:
 static func describe(id: String) -> String:
 	var def: Dictionary = DEFS[id]
 	var damage := "%d" % int(def["damage"]) if def["pellets"] == 1 else "%d x %d" % [int(def["damage"]), def["pellets"]]
-	return "Damage %s, holds %d %s%s" % [damage, def["magazine"], Items.display_name(def["ammo"]).to_lower(), ", fully automatic" if def["auto"] else ""]
+	return "Damage %s, holds %d %s%s" % [damage, def["magazine"], Items.display_name(def["ammo"]).to_lower(), ", fully automatic" if def["auto"] else ""] + (". Doesn't always go off" if def.has("misfire") else "")
 
 
 ## The guns that take this ammunition, for its tooltip.

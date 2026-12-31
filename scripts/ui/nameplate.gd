@@ -50,6 +50,7 @@ const FACTIONS := {
 	"": {"color": Color(0.72, 0.74, 0.78), "name": "Unaligned"},
 	"heights_dwellers": {"color": Color(0.36, 0.8, 0.76), "name": "Heights dweller"},
 	"kronos_kings": {"color": Color(1.0, 0.64, 0.2), "name": "Kronos Kings"},
+	"jakobs_boyz": {"color": Color(0.36, 0.86, 0.68), "name": "Jakob's Boyz"},
 	"local_thugs": {"color": Color(0.95, 0.34, 0.27), "name": "Local thugs"},
 	"wesland": {"color": Color(1.0, 0.45, 0.16), "name": "Wesland security"},
 	"morami": {"color": Color(0.3, 1.0, 0.78), "name": "Morami Corporation"},
@@ -425,6 +426,15 @@ func _draw_emblem(faction: String, c: Vector2, r: float, color: Color) -> void:
 				c + Vector2(0.0, -0.8) * r, c + Vector2(0.45, -0.05) * r, c + Vector2(1.0, -0.5) * r, c + Vector2(0.8, 0.35) * r,
 			]), color)
 			draw_rect(Rect2(c + Vector2(-0.8, 0.5) * r, Vector2(1.6, 0.28) * r), color)
+		"jakobs_boyz":
+			# The J on a length of pipe they spray on everything.
+			var hook := PackedVector2Array()
+			for k in 9:
+				hook.append(c + (Vector2(-0.12, 0.35) + Vector2.from_angle(PI * k / 8.0) * 0.42) * r)
+			hook.insert(0, c + Vector2(0.3, -0.62) * r)
+			draw_polyline(hook, color, r * 0.3)
+			draw_line(c + Vector2(-0.95, -0.72) * r, c + Vector2(0.95, -0.72) * r, color, r * 0.3)
+			draw_rect(Rect2(c + Vector2(0.62, -1.0) * r, Vector2(0.2, 0.56) * r), color)
 		"local_thugs":
 			# A spiked knuckle duster.
 			var hole := Color(0.08, 0.03, 0.03, color.a)

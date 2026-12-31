@@ -4,8 +4,10 @@ extends Node3D
 ## why nobody's using it: the Kronos Kings hold this end of it and somebody
 ## else holds the other. Two barricades, one across the foot and one on the
 ## half landing, wire, sandbags and scorch marks, with whatever's going on up
-## there heard and seen through the gap at the top. There's no Floor 3 yet;
-## when there is, this is the way to it.
+## there heard and seen through the gap at the top. The Kings on it will let you
+## through once you've told Brick you're going (StairUp), and the climb past
+## the rest of what they've put in the way is the ride up to FloorThree
+## (StairClimb).
 ##
 ## Built in the south side's frame, like KingsStair in the west's: local +Z
 ## leads into the block, and local y 0 is Floor 2.
@@ -26,10 +28,31 @@ const HEIGHT := 5.6
 const WALL := 0.3
 const FLIGHT_X := Vector2(-2.6, 1.6)
 const BARRICADE_Z := 25.1
-const SHUT := "Plate, wire and somebody's wardrobe, welded and wedged right up to the slab. There's no way over it, and by the sound of it no good reason to want one."
+## Brick's said you can go up (FloorTwoLines), and that you're asking now.
+const UP_FLAG := "kings_three_up"
+const ASKED_FLAG := "kings_three_asked"
 ## Seconds between one lot of trouble upstairs and the next.
 const TROUBLE_GAP := Vector2(6.0, 17.0)
 const SOUNDS := ["distant_boom", "distant_clang_1", "distant_clang_2", "distant_boom", "distant_clang_3"]
+
+
+## The way through the plate, by leave of whoever's minding it: Brick, while
+## he's on his feet.
+class StairUp:
+	extends AreaDoor
+
+	func interact(player: Node) -> void:
+		var crew := KingsCrew.find(get_tree())
+		var brick := crew.get_node_or_null("F2StairLeft") as KingsSentry if crew else null
+		if brick == null or not brick.is_up() or DialogueState.has_flag(UP_FLAG):
+			super.interact(player)
+			return
+		if brick.in_conversation or brick.is_brawling():
+			return
+		DialogueState.set_flag(ASKED_FLAG)
+		DialogueBox.open_for(brick, player)
+		DialogueState.clear_flag(ASKED_FLAG)
+
 
 var _flash: OmniLight3D
 var _noise: AudioStreamPlayer3D
@@ -139,10 +162,10 @@ func _barricades() -> void:
 		var s := Vector3(rng.randf_range(0.08, 0.34), rng.randf_range(0.06, 0.2), rng.randf_range(0.08, 0.26))
 		batch.box(_concrete, s, Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))), Vector3(rng.randf_range(FLIGHT_X.x + 0.2, FLIGHT_X.y - 0.2), RISE * (step + 1) + s.y * 0.4, FOOT_Z + TREAD * (step + 0.5))), false)
 	batch.build(self, "Barricade", false)
-	var door := AreaDoor.new()
+	var door := StairUp.new()
 	door.name = "WayUp"
 	door.label = "Climb to Floor 3"
-	door.locked_message = SHUT
+	door.target = FloorThree.AREA
 	door.position = Vector3(-0.6, 0.0, BARRICADE_Z - 0.7)
 	door.size = Vector3(2.6, 2.2, 1.2)
 	add_child(door)

@@ -23,6 +23,11 @@ const CYLINDER_SIDES := 12
 const CAMERA_IGNORES := "camera_ignores"
 
 ## Material -> SurfaceTool.
+const PILLOW_SIDES := 12
+
+## A round of directions, two triangles a panel, for pillow().
+static var _pillow: PackedVector3Array = []
+
 var _tools: Dictionary = {}
 var _shapes: Array[CollisionShape3D] = []
 ## Flat art painted or stuck on a wall (see mark_art).
@@ -241,6 +246,31 @@ func lathe(material: Material, profile: PackedVector2Array, xform: Transform3D, 
 				var at: Vector2 = corner[1]
 				var slope: Vector2 = corner[2]
 				_vertex(st, xform * (around * at.x + Vector3.UP * at.y), (xform.basis * (around * slope.x + Vector3.UP * slope.y)).normalized(), Vector2(at.x * TAU * i / sides, at.y), Color.WHITE)
+
+
+## A stuffed box, `size` over all: flat enough in the middle and soft all
+## round, for sandbags and sacks. No collision.
+func pillow(material: Material, size: Vector3, xform: Transform3D, color := Color.WHITE) -> void:
+	var st := _tool(material)
+	if _pillow.is_empty():
+		var rows := 5
+		for k in rows * PILLOW_SIDES:
+			var corners: Array[Vector3] = []
+			for step: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var around := TAU * (k % PILLOW_SIDES + step.x) / PILLOW_SIDES
+				var up := PI * (float(k / PILLOW_SIDES + step.y) / rows - 0.5)
+				corners.append(Vector3(cos(up) * cos(around), sin(up), cos(up) * sin(around)))
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				_pillow.append(corners[i])
+	for way in _pillow:
+		# A superellipsoid: squarer than an egg, rounder than a box.
+		var at := Vector3(_swell(way.x, 0.55), _swell(way.y, 0.7), _swell(way.z, 0.55)) * size / 2.0
+		var normal := Vector3(_swell(way.x, 1.45) / size.x, _swell(way.y, 1.3) / size.y, _swell(way.z, 1.45) / size.z)
+		_vertex(st, xform * at, (xform.basis * normal).normalized(), Vector2(at.x, at.z + at.y), color)
+
+
+static func _swell(value: float, power: float) -> float:
+	return signf(value) * pow(absf(value), power)
 
 
 ## One triangle in local space, wound to face `normal` (also local).
