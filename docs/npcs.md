@@ -63,6 +63,10 @@ Add an entry to `NpcCast.ATRIUM`:
 - `likes` are spot tasks from `NpcRoutine.TASKS`; repeat one to make it
   likelier. `"post": "cook"` pins someone to the first spot with that task
   for good (and lets them stand inside other collision, behind a counter).
+- `"commutes": true` with a `post` has them go home from it at curfew and walk
+  back in the morning (the queue at the Dagbore Employment Centre). The shop
+  needs an `NpcInterior` for them to walk through; give it a smaller
+  `clearance` if there's a tight squeeze. `tools/dagbore/queue_check.gd` checks it.
 - Spots are `Marker3D`s in the `npc_spot` group with a `task` and a `face`
   meta; the megablock places them in `_add_townsfolk()`.
 - Somewhere to sit or lean is a spot from `Townsfolk.add_perch()` with the

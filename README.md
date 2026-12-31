@@ -314,7 +314,8 @@ on to "Keep climbing to Floor 15", where it waits for the floors above.
 
 Dagbore Industries' labour office takes a double unit on the west concourse
 (`scripts/dagbore/employment_centre.gd`, `EmploymentCentre`). The clerk and
-the queue are in `NpcCast`. The terminals along the left wall open
+the queue are in `NpcCast`; the queue goes home at curfew and is back in the
+morning. The terminals along the left wall open
 `EnrolmentTerminal`: a photograph, three aptitude questions, a choice of line
 (Foundry 9 and Deep Shaft 7 are taking hands; the rest are "Pending open vacancies", see
 `DagboreLabour.OPEN_LINES`), a contract signed by holding your thumb to the glass, and a labour

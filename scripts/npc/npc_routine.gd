@@ -27,7 +27,8 @@ extends Node
 ## somewhere and watch, dismiss() lets them get on.
 ##
 ## Add it as a child of an Npc. With `post` set, the NPC stays at that spot
-## for good (a stall keeper) instead of wandering.
+## for good (a stall keeper) instead of wandering. One with a post who isn't
+## anchored to it commutes: home at curfew, and back to it in the morning.
 
 ## What each task looks like: how long it lasts (seconds), a clip held
 ## throughout ("crouch"), a clip repeated every so often, and how chatty.
@@ -153,6 +154,8 @@ const ATTENTION := 150.0
 
 ## Longest they'll spend walking home before they're simply gone.
 const HOME_TIMEOUT := 45.0
+## A commuter this near their post is at it.
+const AT_POST := 0.8
 const HOME_LINES: Array[String] = [
 	"Curfew. I'm off.",
 	"Not getting caught out after dark.",
@@ -317,6 +320,36 @@ func come_back() -> void:
 	npc.show()
 	npc.process_mode = Node.PROCESS_MODE_INHERIT
 	_wait(randf_range(0.2, 1.5))
+
+
+## Has a post, but goes home from it at night.
+func commutes() -> bool:
+	return post != null and not npc.anchored
+
+
+func _is_at_post() -> bool:
+	return Vector2(npc.global_position.x - post.global_position.x, npc.global_position.z - post.global_position.z).length() < AT_POST
+
+
+## Where a commuter should be by now, with no walking: the clock's jumped.
+func settle(night: bool, door: Vector3) -> void:
+	if npc.in_conversation or (night and _state == "away"):
+		return
+	if night:
+		npc.stop_action()
+		_leave_spot()
+		_body = null
+		_reacting = 0.0
+		_door = door
+		_vanish()
+	elif _state == "away":
+		_door = post.global_position
+		come_back()
+	elif not _is_at_post():
+		npc.stop()
+		npc.stop_action()
+		npc.global_position = post.global_position
+		_wait(0.2)
 
 
 func is_home() -> bool:
@@ -545,7 +578,7 @@ func _vanish() -> void:
 
 
 func _choose_next() -> void:
-	if post:
+	if post and (not commutes() or (not town.is_out_late(self) and _is_at_post())):
 		_spot = post
 		_start_task(post.get_meta("task", "watch"))
 		return
@@ -553,6 +586,11 @@ func _choose_next() -> void:
 		return
 	if town.is_out_late(self):
 		go_home(town.nearest_door(npc.global_position))
+		return
+	if post:
+		_spot = post
+		_state = "walk"
+		npc.walk_to(post.global_position)
 		return
 	if _set_out():
 		return
