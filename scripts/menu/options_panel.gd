@@ -11,6 +11,7 @@ const VOLUME_ROWS := [["Master", "Master volume"], ["Music", "Music"], ["SFX", "
 var sfx_preview: AudioStreamPlayer
 
 var _back: Button
+var _first_person: CheckButton
 
 
 func _ready() -> void:
@@ -39,6 +40,12 @@ func _ready() -> void:
 	MenuStyle.style_check(full)
 	full.toggled.connect(GameSettings.set_fullscreen)
 	column.add_child(full)
+	_first_person = CheckButton.new()
+	_first_person.text = "First person view  [V]"
+	_first_person.button_pressed = GameSettings.first_person
+	MenuStyle.style_check(_first_person)
+	_first_person.toggled.connect(GameSettings.set_first_person)
+	column.add_child(_first_person)
 	var effects := _slider_row(column, "Screen effects", 0.0, 1.0, 0.05, GameSettings.screen_effects, _percent)
 	effects.value_changed.connect(GameSettings.set_screen_effects)
 	var quality := _slider_row(column, "Graphics quality", 0.0, GameSettings.QUALITY_LEVELS.size() - 1, 1.0,
@@ -63,6 +70,8 @@ func _ready() -> void:
 
 
 func open() -> void:
+	# V may have changed it since.
+	_first_person.set_pressed_no_signal(GameSettings.first_person)
 	show()
 	_back.grab_focus.call_deferred()
 

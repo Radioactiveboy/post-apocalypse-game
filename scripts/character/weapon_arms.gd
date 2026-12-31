@@ -14,29 +14,35 @@ extends SkeletonModifier3D
 ## "ready", each the right hand's place from between the shoulders (his left,
 ## up, ahead, in m), which way the weapon points, and what the left hand does:
 ## "on" the shaft too, "up" in front to guard, or nothing. With no "carry" the
-## arm hangs as the animation has it.
+## arm hangs as the animation has it. "view" is where it's held out to be seen
+## from their own eyes (FirstPerson), in a fight or not.
 const HOLDS := {
 	"knife": {
 		"ready": [Vector3(-0.19, -0.3, 0.3), Vector3(0.25, 0.3, 0.9), "up"],
+		"view": [Vector3(-0.2, -0.13, 0.46), Vector3(0.3, 0.45, 0.85)],
 		"heft": 0.3,
 	},
 	"club": {
 		"ready": [Vector3(-0.27, -0.12, 0.24), Vector3(0.1, 0.85, 0.35), "up"],
+		"view": [Vector3(-0.22, -0.13, 0.46), Vector3(0.2, 0.85, 0.4)],
 		"heft": 0.7,
 	},
 	"heavy": {
 		"carry": [Vector3(-0.17, -0.12, 0.25), Vector3(0.0, 0.255, -0.24), ""],
 		"ready": [Vector3(-0.24, -0.16, 0.24), Vector3(-0.05, 0.95, -0.1), "up"],
+		"view": [Vector3(-0.22, -0.13, 0.46), Vector3(0.15, 0.9, 0.3)],
 		"heft": 1.0,
 	},
 	"bat": {
 		"carry": [Vector3(-0.17, -0.12, 0.25), Vector3(0.0, 0.255, -0.24), ""],
 		"ready": [Vector3(-0.17, -0.15, 0.27), Vector3(-0.3, 0.9, -0.3), "on"],
+		"view": [Vector3(-0.14, -0.14, 0.45), Vector3(-0.15, 0.9, 0.25)],
 		"heft": 1.0,
 	},
 	"pole": {
 		"carry": [Vector3(-0.17, -0.12, 0.25), Vector3(0.0, 0.255, -0.24), ""],
 		"ready": [Vector3(-0.1, -0.3, 0.4), Vector3(0.14, 0.2, 0.95), "on"],
+		"view": [Vector3(-0.14, -0.2, 0.4), Vector3(0.14, 0.25, 0.95)],
 		"heft": 1.2,
 	},
 }
@@ -60,10 +66,12 @@ const EASE := 7.0
 var hold := 0.0
 ## In a fight: the weapon comes up.
 var raised := false
+## Held out where their own eyes can see it.
+var in_view := false
 
 var _hold_eased := 0.0
 var _ready_eased := 0.0
-var _left_eased := 0.0
+var _view_eased := 0.0
 var _kind := {}
 var _second_grip := 0.0
 var _bones := {}
@@ -100,18 +108,20 @@ func take(id: String) -> void:
 
 ## How much the left hand is on the weapon, for closing its fingers.
 func left_on() -> float:
-	return _left_eased * _ready_eased * _hold_eased if not _kind.is_empty() and _kind["ready"][2] == "on" else 0.0
+	return maxf(_ready_eased * _ready_eased, _view_eased) * _hold_eased if not _kind.is_empty() and _kind["ready"][2] == "on" else 0.0
 
 
 func _process_modification_with_delta(delta: float) -> void:
 	_hold_eased = move_toward(_hold_eased, hold, EASE * delta)
 	_ready_eased = move_toward(_ready_eased, 1.0 if raised else 0.0, EASE * 0.6 * delta)
-	_left_eased = _ready_eased
+	_view_eased = move_toward(_view_eased, 1.0 if in_view else 0.0, EASE * 0.6 * delta)
 	var skeleton := get_skeleton()
 	if skeleton == null or _kind.is_empty():
 		return
 	var up := smoothstep(0.0, 1.0, _ready_eased)
-	var weight := smoothstep(0.0, 1.0, _hold_eased) * (1.0 if _kind.has("carry") else up)
+	var seen := smoothstep(0.0, 1.0, _view_eased)
+	var held_up := smoothstep(0.0, 1.0, _hold_eased)
+	var weight := held_up * (1.0 if _kind.has("carry") else maxf(up, seen))
 	if weight <= 0.001:
 		return
 	var before := {}
@@ -127,12 +137,16 @@ func _process_modification_with_delta(delta: float) -> void:
 	var carry_way: Array = _kind.get("carry", ready_way)
 	var at := (carry_way[0] as Vector3).lerp(ready_way[0], up)
 	var shaft := (carry_way[1] as Vector3).normalized().slerp((ready_way[1] as Vector3).normalized(), up)
+	if seen > 0.0:
+		at = at.lerp(_kind["view"][0], seen)
+		shaft = shaft.slerp((_kind["view"][1] as Vector3).normalized(), seen)
 	var hand := middle + chest * at + _sway(skeleton, "r", middle, delta)
 	shaft = _lag(hand - middle, (chest * shaft).normalized(), delta)
 	var grip := _grip(skeleton, "r", hand, shaft, RIGHT_ELBOW)
 	ArmIk.reach(skeleton, _bones, "r", grip * (_grips["r"] as Transform3D).affine_inverse(), chest * RIGHT_ELBOW)
 
-	var left_weight := up * weight
+	# Two hands on it as soon as it's up; a free one's only up in a fight.
+	var left_weight := held_up * (maxf(up, seen) if ready_way[2] == "on" else up)
 	if left_weight > 0.001:
 		if ready_way[2] == "on":
 			# On the shaft where the right hand has really got it.

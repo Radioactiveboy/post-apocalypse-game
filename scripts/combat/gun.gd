@@ -46,6 +46,9 @@ var trigger := false
 var loaded := {}
 ## Won't fire while this is false: dead, in a menu, mid-punch.
 var ready_to_fire := true
+## How far up the arms keep it between shots, 0 to 1: high enough to be in
+## view, for the first person view. It fires no sooner for it.
+var carried_up := 0.0
 
 var _player: CharacterBody3D
 var _inventory: Inventory
@@ -56,6 +59,7 @@ var _left_hand: GripModifier
 var _fx: GunFx
 var _def := {}
 var _raise := 0.0
+var _carry := 0.0
 var _up_left := 0.0
 var _cooldown := 0.0
 var _buffer := 0.0
@@ -217,7 +221,8 @@ func _physics_process(delta: float) -> void:
 	_raise = move_toward(_raise, 1.0 if up else 0.0, delta / (RAISE_TIME if up else LOWER_TIME))
 	if _arms:
 		_arms.hold = move_toward(_arms.hold, 1.0 if ready_to_fire else 0.0, delta / 0.15)
-		_arms.raise = _raise if not is_reloading() else maxf(_raise, 0.55)
+		_carry = move_toward(_carry, carried_up, delta / LOWER_TIME)
+		_arms.raise = maxf(_raise if not is_reloading() else maxf(_raise, 0.55), _carry)
 		_arms.aim = aim_point() - _shoulder()
 		_arms.reloading = reload_progress() if is_reloading() else -1.0
 		_left_hand.influence = _arms.hold * (1.0 if float(_def["stock"]) > 0.0 else _arms.raise)

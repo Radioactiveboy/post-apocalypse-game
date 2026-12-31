@@ -104,6 +104,8 @@ const ACTION_SLOTS := 3
 ## player, who has one of their own so their flashlight can pass over them.
 const RENDER_LAYER := 1 << 1
 const PLAYER_LAYER := 1 << 2
+## The same, as cameras count layers.
+const PLAYER_LAYER_NUMBER := 3
 ## Mesh parts too small to throw a shadow worth drawing (each of the eyes and
 ## teeth alone are thousands of triangles).
 const NO_SHADOW_PARTS: Array[String] = ["eyebrow", "eyelash", "high-poly", "low-poly", "eye", "teeth", "tongue", "moustache", "beard", "goatee"]
