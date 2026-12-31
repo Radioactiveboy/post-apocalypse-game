@@ -50,8 +50,8 @@ const SHOTS: Array = [
 	["42-shaft", W, Vector3(-16.6, 3.4, 16.8), Vector3(10.0, 0.4, -14.0)],
 	["43-line-out", W, Vector3(3.0, 1.7, 26.8), Vector3(3.0, 1.0, -20.0)],
 	# What the Boyz have painted along their front.
-	["44-mural", W, Vector3(-9.4, 1.9, -16.2), Vector3(-9.4, 1.6, -21.2)],
-	["45-warnings", W, Vector3(9.2, 1.9, -15.4), Vector3(9.2, 1.7, -21.2)],
+	["44-mural", W, Vector3(6.8, 1.9, -16.2), Vector3(6.8, 1.6, -21.2)],
+	["45-warnings", W, Vector3(-9.4, 1.9, -15.4), Vector3(-9.4, 1.7, -21.2)],
 ]
 ## How far along the climb its stills are taken.
 const FILM: Array[float] = [0.02, 0.16, 0.25, 0.32, 0.45, 0.6, 0.72, 0.84, 0.9, 0.98]
