@@ -9,6 +9,9 @@ extends SkeletonModifier3D
 ## the head go. Has to come after the modifiers that turn the head.
 
 const HEAD := "head"
+## What's shrunk: the neck and so the head on it, or from a step behind the
+## eyes (a raised guard) the neck would be in the way.
+const NECK := "neck_01"
 ## From the head bone to between the eyes and just clear of the face, with the
 ## body at rest, facing +Z (m).
 const EYES := Vector3(0.0, 0.045, 0.125)
@@ -25,6 +28,7 @@ var tucked := false
 var eyes := Vector3(0.0, STANDING, -0.15)
 
 var _head := -1
+var _neck := -1
 var _character: Node3D
 var _upright: Basis
 var _shadow: MeshInstance3D
@@ -32,7 +36,8 @@ var _shadow: MeshInstance3D
 
 func setup(skeleton: Skeleton3D, character: CharacterModel) -> bool:
 	_head = skeleton.find_bone(HEAD)
-	if _head == -1:
+	_neck = skeleton.find_bone(NECK)
+	if _head == -1 or _neck == -1:
 		return false
 	_character = character
 	_upright = skeleton.get_bone_global_rest(_head).basis.orthonormalized().inverse()
@@ -62,4 +67,4 @@ func _process_modification_with_delta(_delta: float) -> void:
 	_shadow.visible = tucked
 	if tucked:
 		_shadow.transform = to_character * turned * Transform3D(Basis.from_scale(SHADOW_SIZE), SHADOW_AT)
-		skeleton.set_bone_pose_scale(_head, Vector3.ONE * TINY)
+		skeleton.set_bone_pose_scale(_neck, Vector3.ONE * TINY)

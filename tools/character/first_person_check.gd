@@ -274,6 +274,11 @@ func _show_fists() -> void:
 	_hold(["block"], true)
 	await _ticks(30)
 	await _shot("fists_guard")
+	await _ticks(25)
+	await _shot("fists_guard_later")
+	_look(-30)
+	await _ticks(20)
+	await _shot("fists_guard_down")
 	_hold(["block"], false)
 	thug.queue_free()
 
