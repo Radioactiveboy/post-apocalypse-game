@@ -76,6 +76,14 @@ means the front looks toward +Z before `rot_y_deg` turns it.
 | `model(parent, asset, pos, rot_y_deg, scale, solid, variant)` | Any scan in `GrimeKit.MODEL_IDS`, with a fitted collision box when `solid` |
 | `mesh_box(parent, size, pos, material)`, `solid_box(body, size, pos, material)` | Plain boxes, the second with collision |
 
+## Plumbing, wiring and lamps
+
+`ServiceFittings` (`scripts/world/megablock/service_fittings.gd`) has the pipes, clamps,
+flanges, cable trays, fuse boxes and tube lamps of the ground floor's maintenance
+tunnels, each with whatever fixes it to the building. After changing the tunnels
+(`BackOfHouse`), run `tools/world/check_tunnels.gd`: it lists anything touching
+nothing and any pipe that stops in mid air.
+
 ## Example
 
 ```gdscript

@@ -41,6 +41,22 @@ const BACK_ROOMS: Array = [["den", "workshop"], ["water", "clinic"], ["cable_bay
 const ROOM_DOOR_IN := 0.5
 const ROOM_DOOR_OUT := 3.5
 const ROOM_HALF_DEPTH := (ROW_END - 0.3 - ROW_START) / 2.0
+## The pipes round the corridor's outer wall, [height, radius], over the doors
+## and cross alleys and under the east stair's landing. They run right round
+## the block, this far off the wall, and so does the tray above them.
+const PIPES: Array[Vector2] = [Vector2(3.7, 0.2), Vector2(4.1, 0.1), Vector2(4.36, 0.06)]
+const PIPE_OFF := 0.3
+const TRAY_Y := 6.0
+const PIPE_LINE := Megablock.OUTER - PIPE_OFF
+## The same round the back lane's outer wall.
+const LANE_PIPES: Array[Vector2] = [Vector2(3.7, 0.25), Vector2(4.15, 0.12), Vector2(6.9, 0.08)]
+const LANE_PIPE_LINE := LANE_END - PIPE_OFF
+## Where they climb over the cargo door, and how high.
+const CARGO_CLIMB: Array[Vector2] = [Vector2(4.4, 6.1), Vector2(4.85, 6.55)]
+## Half the width of the hall in the middle of the gate and lift sides.
+const HALL := Vector2(-8.0, 8.3)
+## From a wall to the middle of an air-con unit on it.
+const AIRCON_OFF := 0.18
 const CARGO_NAMES: Array[String] = ["CARGO 14-S", "CARGO 3-E", "CARGO 9-N", "CARGO 11-W"]
 ## The transit gate's blast doors (south side) open onto the Hive outside,
 ## so the gate's outer lock housing fills the back lane behind them: the
@@ -59,38 +75,15 @@ func _init(owner_level: Megablock) -> void:
 
 
 ## Pipes, conduit, cables and grime along one side's corridor. `gaps` are
-## [from, to] x ranges the corridor doesn't run through (the halls).
+## [from, to] x ranges the corridor doesn't run through (the halls), or where
+## the east stair's landing crosses it.
 func build_corridor(root: Node3D, side: int, gaps: Array[Vector2], doors: Array[float]) -> void:
 	var frame := Megablock.side_frame(side)
 	var runs := _runs(gaps)
-	var batch := MeshBatch.new()
-	var pipe := MegablockKit.metal_panel(Color(0.5, 0.47, 0.42))
-	var rust := MegablockKit.rusted_metal()
 	var wall_z := Megablock.OUTER - 0.3
+	_corridor_pipes(root, side, gaps, doors)
 	for run in runs:
-		# Pipe bundle along the outer wall, a cable tray higher up.
-		batch.rod(rust, 0.2, Vector3(run.x, 2.6, wall_z), Vector3(run.y, 2.6, wall_z))
-		batch.rod(pipe, 0.1, Vector3(run.x, 3.1, wall_z - 0.05), Vector3(run.y, 3.1, wall_z - 0.05))
-		batch.rod(pipe, 0.06, Vector3(run.x, 3.4, wall_z - 0.05), Vector3(run.y, 3.4, wall_z - 0.05))
-		batch.box(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), Vector3(run.y - run.x, 0.08, 0.6), Transform3D(Basis.IDENTITY, Vector3((run.x + run.y) / 2.0, 6.0, wall_z - 0.3)), false)
-		var x := run.x + 1.5
-		while x < run.y - 1.0:
-			# Brackets, and conduit boxes with a dim indicator now and then
-			# (none across the doorways into the back rooms).
-			if _near_any(x, doors, 2.6):
-				x += 4.0
-				continue
-			batch.box(pipe, Vector3(0.1, 1.2, 0.35), Transform3D(Basis.IDENTITY, Vector3(x, 2.9, wall_z - 0.1)), false)
-			if _rng.randf() < 0.35:
-				batch.box(MegablockKit.metal_panel(Color(0.4, 0.42, 0.4)), Vector3(0.6, 0.8, 0.25), Transform3D(Basis.IDENTITY, Vector3(x + 0.8, 1.4, wall_z - 0.15)), false)
-				batch.box(MegablockKit.glow(Color(1.0, 0.2, 0.1) if _rng.randf() < 0.5 else Color(0.3, 1.0, 0.4), 3.0), Vector3(0.05, 0.05, 0.02), Transform3D(Basis.IDENTITY, Vector3(x + 0.95, 1.65, wall_z - 0.28)), false)
-			x += 4.0
-		# Emissive strip lights on the back wall of the shops, mostly dead.
-		var lx := run.x + 3.0
-		while lx < run.y - 2.0:
-			var live := _rng.randf() < 0.4
-			batch.box(MegablockKit.glow(Color(0.7, 0.9, 0.8), 2.5 if live else 0.05), Vector3(1.2, 0.08, 0.1), Transform3D(Basis.IDENTITY, Vector3(lx, 3.6, CORRIDOR_START + 0.06)), false)
-			lx += 6.0
+		_wall_lamps(root, side, run)
 		MegablockKit.litter(root, Vector3((run.x + run.y) / 2.0, 0.0, 42.4), (run.y - run.x) / 2.0, int((run.y - run.x) * 1.5), side * 31 + int(run.x))
 		for i in 2:
 			var px := _rng.randf_range(run.x + 1.0, run.y - 1.0)
@@ -101,21 +94,132 @@ func build_corridor(root: Node3D, side: int, gaps: Array[Vector2], doors: Array[
 		level.add_hook("atmo_dust", frame * Vector3(mid.x, 3.0, 42.4), {"extents": (frame.basis * Vector3((run.y - run.x) / 2.0, 3.0, 1.6)).abs(), "strength": 0.6})
 		# Along the corridor's length, as nobody's swept back here in years.
 		FloorGrime.strew_under(root, Rect2(run.x + 0.3, CORRIDOR_START + 0.2, run.y - run.x - 0.6, wall_z - CORRIDOR_START - 0.3), int((run.y - run.x) * 1.4), 3200 + side * 10 + int(run.x), 0.0, 14.0)
-	batch.build(root, "ServiceCorridor", false)
 	MegablockKit.wall_decal(root, "stencil_warning", Vector3(runs[0].x + 3.0, 1.6, Megablock.OUTER - 0.01), Vector2(1.4, 1.0), 180.0)
 
 
+## The pipes, cable tray and fuse boxes along the corridor's outer wall. They
+## carry on through the corner rooms into the next side's, so the only ends
+## are in the walls of the halls.
+func _corridor_pipes(root: Node3D, side: int, gaps: Array[Vector2], doors: Array[float]) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7100 + side
+	var wall_z := Megablock.OUTER
+	var hall := side != EastStair.SIDE and not gaps.is_empty()
+	var spans: Array[Vector2] = [Vector2(-PIPE_LINE, PIPE_LINE)]
+	if hall:
+		spans = [Vector2(-PIPE_LINE, HALL.x), Vector2(HALL.y, PIPE_LINE)]
+	var materials: Array[Material] = [ServiceFittings.rusty(), ServiceFittings.painted(), ServiceFittings.rusty()]
+	for span in spans:
+		# In lengths, for the web's limit on lights to a mesh.
+		var pieces := roundi((span.y - span.x) / 12.0)
+		for i in pieces:
+			var a := lerpf(span.x, span.y, float(i) / pieces)
+			var b := lerpf(span.x, span.y, float(i + 1) / pieces)
+			var batch := MeshBatch.new()
+			for p in PIPES.size():
+				var line := PIPES[p]
+				var from := Vector3(a, line.x, PIPE_LINE)
+				var to := Vector3(b, line.x, PIPE_LINE)
+				batch.rod(materials[p], line.y, from, to)
+				if is_equal_approx(b, PIPE_LINE):
+					ServiceFittings.tee(batch, materials[p], line.y, to)
+				for s: float in [-1.0, 1.0]:
+					if hall and is_equal_approx(a if s > 0.0 else b, HALL.y if s > 0.0 else HALL.x):
+						ServiceFittings.flange(batch, line.y, from if s > 0.0 else to, Vector3.RIGHT * s)
+			# A rack every few metres, and a joint in the big pipe between.
+			var racks := roundi((b - a) / ServiceFittings.SPACING)
+			for k in racks:
+				var x := lerpf(a, b, (k + 0.5) / racks)
+				batch.box(ServiceFittings.steel(), Vector3(0.12, 1.15, 0.05), Transform3D(Basis.IDENTITY, Vector3(x, 3.98, wall_z - 0.02)), false)
+				for line in PIPES:
+					ServiceFittings.clamp_to(batch, line.y, Vector3(x, line.x, PIPE_LINE), Vector3.RIGHT, Vector3(0.0, 0.0, PIPE_OFF), false)
+				var joint := Vector3(lerpf(a, b, (k + 0.5) / racks) + 1.7, PIPES[0].x, PIPE_LINE)
+				var next := Vector3(joint.x - 1.5, joint.y, joint.z)
+				if joint.x > b - 0.4 or _near_any(joint.x, CROSS_X, 2.6):
+					continue
+				var roll := rng.randf()
+				if roll < 0.35:
+					ServiceFittings.lag(batch, PIPES[0].y, next, joint - Vector3(rng.randf_range(0.1, 0.6), 0.0, 0.0))
+				elif roll < 0.5:
+					ServiceFittings.valve(batch, PIPES[0].y, joint, Vector3.RIGHT, Vector3.FORWARD)
+				else:
+					for s: float in [-0.05, 0.05]:
+						ServiceFittings._ring(batch, ServiceFittings.rusty(), PIPES[0].y * 1.3, 0.06, joint + Vector3(s, 0.0, 0.0), Vector3.RIGHT)
+				# It's been weeping down the wall from there for years.
+				if roll > 0.4 and not _near_any(joint.x, doors, 2.0):
+					MegablockKit.wall_decal(root, "rust_streak" if roll < 0.75 else "leak", Vector3(joint.x, 2.55, wall_z - 0.004), Vector2(0.9, 2.2), 180.0)
+			# Fuse boxes, clear of the doorways and what's painted by them.
+			var x := a + 1.6
+			while x < b - 0.5:
+				if rng.randf() < 0.5 and not _near_any(x, doors, 3.0) and not _near_any(x, [-29.0], 1.4) and _tray_over(x, gaps) and not (side == EmploymentCentre.SIDE and absf(x) < 7.0):
+					ServiceFittings.fuse_box(batch, Vector3(x, 1.5, wall_z), Vector3.FORWARD, TRAY_Y, rng.randf() < 0.5, rng.randf() < 0.3)
+				x += 2.9
+			batch.build(root, "ServicePipes", false)
+	var trays: Array[Vector2] = []
+	var start := -wall_z + ServiceFittings.TRAY_WIDTH
+	for gap in gaps:
+		trays.append(Vector2(start, gap.x))
+		start = gap.y
+	trays.append(Vector2(start, wall_z))
+	for run in trays:
+		var pieces := maxi(roundi((run.y - run.x) / 12.0), 1)
+		for i in pieces:
+			var batch := MeshBatch.new()
+			ServiceFittings.tray(batch, lerpf(run.x, run.y, float(i) / pieces), lerpf(run.x, run.y, float(i + 1) / pieces), TRAY_Y, wall_z, rng, i == pieces - 1 and is_equal_approx(run.y, wall_z))
+			batch.build(root, "CableTray", false)
+
+
+## Whether there's cable tray along the corridor's wall above `x`.
+static func _tray_over(x: float, gaps: Array[Vector2]) -> bool:
+	for gap in gaps:
+		if x > gap.x - 0.5 and x < gap.y + 0.5:
+			return false
+	return true
+
+
+## Tube lamps along the shops' back wall, mostly dead, each on its own feed
+## from the ceiling. None across the mouth of the alley.
+func _wall_lamps(root: Node3D, side: int, run: Vector2) -> void:
+	var mouths: Array[float] = []
+	for key in Megablock.ALLEY_SLOTS:
+		if key.x == side:
+			mouths.append(-Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * (key.y + 0.5))
+	var batch := MeshBatch.new()
+	var x := run.x + 3.0
+	while x < run.y - 2.0:
+		var live := _rng.randf() < 0.4
+		if not _near_any(x, mouths, ALLEY_HALF + 1.0):
+			var at := Vector3(x, 4.1, CORRIDOR_START)
+			var place := ServiceFittings.batten(batch, at, Vector3.BACK)
+			ServiceFittings.tube(batch, MegablockKit.glow(Color(0.7, 0.9, 0.8), 2.5) if live else MegablockKit.flat(ServiceFittings.DEAD_TUBE, 0.4), place)
+			ServiceFittings.conduit(batch, at + Vector3(0.5, 0.06, 0.035), Megablock.CEILING, Vector3.FORWARD)
+		x += 6.0
+	batch.build(root, "WallLamps", false)
+
+
 ## Lights for the corridor: one near each given x (the alley mouths and the
-## middle of stretches with no alley).
+## middle of stretches with no alley), on an arm out from the outer wall.
 func light_corridor(root: Node3D, xs: Array[float]) -> void:
 	for x in xs:
+		var steel := ServiceFittings.steel()
+		var fixture := MeshBatch.new()
+		var end := Vector3(x, 5.2, 42.3)
+		var wall := Vector3(x, 5.2, Megablock.OUTER)
+		fixture.box(steel, Vector3(0.07, 0.07, wall.z - end.z), Transform3D(Basis.IDENTITY, (end + wall) / 2.0), false)
+		fixture.rod(steel, 0.018, end + Vector3(0.0, 0.0, 0.1), wall + Vector3(0.0, 0.55, 0.0))
+		fixture.box(steel, Vector3(0.18, 0.85, 0.03), Transform3D(Basis.IDENTITY, wall + Vector3(0.0, 0.22, -0.01)), false)
+		ServiceFittings.slack(fixture, end + Vector3(0.04, 0.0, 0.05), Vector3(x + 0.04, TRAY_Y, Megablock.OUTER - ServiceFittings.TRAY_WIDTH), 0.12, 0.01)
+		var tubes := MeshBatch.new()
+		var glow := MegablockKit.glow(Color(0.75, 0.9, 0.85), 3.0).duplicate() as StandardMaterial3D
+		ServiceFittings.tube(tubes, glow, ServiceFittings.batten(fixture, end + Vector3(0.0, -0.03, 0.12), Vector3.DOWN))
+		fixture.build(root, "CorridorLamp", false)
 		var light := OmniLight3D.new()
 		light.name = "CorridorLight"
 		light.light_color = Color(0.75, 0.9, 0.85)
-		light.light_energy = 1.3
+		light.light_energy = 1.9
 		light.omni_range = 13.0
-		light.position = Vector3(x, 3.4, 42.0)
-		root.add_child(PracticalLight.make(light, PracticalLight.Kind.FLUORESCENT))
+		light.position = end + Vector3(0.0, -0.5, 0.12)
+		ServiceFittings.link(root, tubes, light, glow, PracticalLight.Kind.FLUORESCENT)
 
 
 ## An alley through a shop slot from the concourse to the corridor, with a
@@ -143,9 +247,20 @@ func build_alley(root: Node3D, side: int, cx: float) -> void:
 	for span: Vector2 in [Vector2(cx - half, cx - a - 0.3), Vector2(cx + a + 0.3, cx + half)]:
 		batch.box(wall, Vector3(span.y - span.x, h, Shop.BACK_WALL), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, h / 2.0, CORRIDOR_START - Shop.BACK_WALL / 2.0)))
 	# Pipes up the walls and a grate down the middle.
-	var pipe := MegablockKit.metal_panel(Color(0.45, 0.43, 0.4))
-	batch.rod(pipe, 0.08, Vector3(cx - a + 0.12, 0.0, front + 2.0), Vector3(cx - a + 0.12, h, front + 2.0))
-	batch.rod(MegablockKit.rusted_metal(), 0.14, Vector3(cx + a - 0.18, 2.8, front + fz), Vector3(cx + a - 0.18, 2.8, CORRIDOR_START))
+	var riser := Vector3(cx - a + 0.12, 0.0, front + 2.0)
+	batch.rod(ServiceFittings.painted(), 0.08, riser, riser + Vector3.UP * h)
+	for y: float in [0.6, 2.9, 5.2, 7.5]:
+		ServiceFittings.clamp_to(batch, 0.08, riser + Vector3.UP * y, Vector3.UP, Vector3.LEFT * 0.12)
+	# The other comes out of the header, along the wall and over the corridor
+	# into the pipes there.
+	var branch := Vector3(cx + a - 0.22, PIPES[1].x, front + fz)
+	var main := Vector3(branch.x, branch.y, PIPE_LINE)
+	batch.rod(ServiceFittings.rusty(), 0.11, branch, main)
+	ServiceFittings.flange(batch, 0.11, branch, Vector3.BACK)
+	ServiceFittings.tee(batch, ServiceFittings.rusty(), 0.13, main)
+	for z: float in [front + 2.0, front + 5.0, front + 8.0]:
+		ServiceFittings.clamp_to(batch, 0.11, Vector3(branch.x, branch.y, z), Vector3.BACK, Vector3.RIGHT * 0.22)
+	ServiceFittings.valve(batch, 0.11, Vector3(branch.x, branch.y, front + 6.6), Vector3.BACK, Vector3.DOWN)
 	batch.box(MegablockKit.floor_grate(), Vector3(0.6, 0.02, depth - 1.0), Transform3D(Basis.IDENTITY, Vector3(cx, 0.011, front + fz + depth / 2.0)), false)
 	batch.box(MegablockKit.flat(Color(0.02, 0.02, 0.02)), Vector3(0.6, 0.01, depth - 1.0), Transform3D(Basis.IDENTITY, Vector3(cx, 0.004, front + fz + depth / 2.0)), false)
 	batch.build(root, "Alley")
@@ -153,7 +268,7 @@ func build_alley(root: Node3D, side: int, cx: float) -> void:
 	MegablockKit.decal(root, "puddle", Vector3(cx, 0.0, front + 5.0), Vector3(1.6, 0.0, 2.4))
 	MegablockKit.litter(root, Vector3(cx, 0.0, front + 4.0), 1.4, 25, 900 + side)
 	MegablockKit.cable_run(root, Vector3(cx - a, 5.0, front + 1.0), Vector3(cx + a, 4.6, front + 6.0), 0.6, 3)
-	level.add_hook("atmo_steam_vent", frame * Vector3(cx + a - 0.18, 2.8, front + 5.5), {"direction": frame.basis * Vector3.LEFT, "strength": 0.4})
+	level.add_hook("atmo_steam_vent", frame * Vector3(cx + a - 0.22, PIPES[1].x, front + 5.5), {"direction": frame.basis * Vector3.LEFT, "strength": 0.4})
 	level.add_hook("atmo_drip", frame * Vector3(cx, h - 0.2, front + 3.0))
 
 
@@ -169,31 +284,40 @@ func build_corner_room(root: Node3D, side: int) -> void:
 	var c := Vector3(36.3, 0.0, 36.0)
 	match kind:
 		"generator":
-			batch.box(dark, Vector3(5.0, 2.4, 3.0), Transform3D(Basis.IDENTITY, c + Vector3(0.0, 1.2, 0.0)))
-			batch.box(hazard, Vector3(5.1, 0.3, 3.1), Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.15, 0.0)), false)
-			for i in 4:
-				batch.cylinder(steel, 0.35, 0.8, Transform3D(Basis(Vector3.BACK, PI / 2.0), c + Vector3(-1.8 + i * 1.2, 2.0, 1.55)), true)
-			for x: float in [-1.5, 1.5]:
-				batch.rod(MegablockKit.rusted_metal(), 0.3, c + Vector3(x, 2.4, 0.0), c + Vector3(x, Megablock.CEILING, 0.0))
+			_generator(batch, c)
 			# Control desk with live readouts.
 			batch.box(steel, Vector3(2.4, 1.1, 0.7), Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.55, -2.4)))
 			for i in 6:
 				batch.box(MegablockKit.glow([Color(0.3, 1.0, 0.4), Color(1.0, 0.6, 0.1), Color(1.0, 0.15, 0.1)][i % 3], 3.0), Vector3(0.12, 0.08, 0.02), Transform3D(Basis.IDENTITY, c + Vector3(-0.9 + i * 0.36, 0.9, -2.76)), false)
 			# Mesh cage round it.
-			for z: float in [-1.9, 1.9]:
+			for z: float in [-1.9, 2.2]:
 				batch.quad(MegablockKit.railing_mesh(), Vector2(6.0, 2.6), Transform3D(Basis.IDENTITY, c + Vector3(0.0, 1.3, z)), Color.WHITE, true)
+				for x: float in [-3.0, 0.0, 3.0]:
+					batch.rod(ServiceFittings.steel(), 0.03, c + Vector3(x, 0.0, z), c + Vector3(x, 2.65, z), true)
+				for y: float in [0.06, 2.6]:
+					batch.rod(ServiceFittings.steel(), 0.025, c + Vector3(-3.0, y, z), c + Vector3(3.0, y, z))
 			level.add_hook("atmo_hum", frame * (c + Vector3(0.0, 1.5, 0.0)), {"strength": 1.0})
 			level.add_hook("atmo_steam_vent", frame * (c + Vector3(1.5, 6.0, 0.0)), {"direction": Vector3.UP, "strength": 0.6})
 		"pumps":
 			for i in 2:
 				var tank := c + Vector3(-1.4 + i * 2.9, 0.0, 0.0)
-				batch.cylinder(MegablockKit.rusted_metal(), 1.2, 3.6, Transform3D(Basis.IDENTITY, tank + Vector3(0.0, 1.8, 0.0)), true, true)
-				batch.cylinder(dark, 1.25, 0.15, Transform3D(Basis.IDENTITY, tank + Vector3(0.0, 3.0, 0.0)), true)
-				batch.rod(steel, 0.18, tank + Vector3(0.0, 3.6, 0.0), tank + Vector3(0.0, Megablock.CEILING, 0.0))
+				batch.cylinder(ServiceFittings.rusty(), 1.2, 3.6, Transform3D(Basis.IDENTITY, tank + Vector3(0.0, 1.8, 0.0)), true, true, 24)
+				for y: float in [0.12, 1.0, 2.2, 3.4]:
+					batch.cylinder(dark, 1.24, 0.09, Transform3D(Basis.IDENTITY, tank + Vector3(0.0, y, 0.0)), true, false, 24)
+				batch.lathe(ServiceFittings.rusty(), PackedVector2Array([Vector2(1.2, 3.6), Vector2(1.0, 3.8), Vector2(0.55, 3.93), Vector2(0.0, 3.97)]), Transform3D(Basis.IDENTITY, tank), 24)
+				batch.rod(ServiceFittings.painted(), 0.18, tank + Vector3(0.0, 3.9, 0.0), tank + Vector3(0.0, Megablock.CEILING, 0.0))
+				ServiceFittings.flange(batch, 0.18, tank + Vector3(0.0, Megablock.CEILING, 0.0), Vector3.DOWN)
+				# A sight glass up its side, a third full.
+				batch.rod(steel, 0.02, tank + Vector3(0.5, 0.7, -1.13), tank + Vector3(0.5, 2.9, -1.13))
+				batch.rod(MegablockKit.flat(Color(0.12, 0.2, 0.16), 0.2), 0.026, tank + Vector3(0.5, 0.8, -1.13), tank + Vector3(0.5, 1.5, -1.13))
+				for y: float in [0.7, 2.9]:
+					batch.rod(steel, 0.03, tank + Vector3(0.5, y, -1.0), tank + Vector3(0.5, y, -1.16), true)
 				# A valve wheel on each.
 				batch.cylinder(MegablockKit.flat(Color(0.55, 0.12, 0.1), 0.6, 0.4), 0.3, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), tank + Vector3(0.0, 1.4, -1.3)), true)
-			batch.rod(steel, 0.15, c + Vector3(-1.4, 0.8, -1.2), c + Vector3(-1.4, 0.8, -3.8))
-			batch.rod(steel, 0.15, c + Vector3(-1.4, 0.8, -3.8), c + Vector3(-4.0, 0.8, -3.8))
+				batch.rod(dark, 0.05, tank + Vector3(0.0, 1.4, -1.15), tank + Vector3(0.0, 1.4, -1.3))
+			var out: Array[Vector3] = [c + Vector3(-1.4, 0.8, -1.1), c + Vector3(-1.4, 0.8, -3.7), c + Vector3(-4.0, 0.8, -3.7)]
+			ServiceFittings.pipe(batch, ServiceFittings.painted(), 0.15, out)
+			ServiceFittings.flange(batch, 0.15, out[2], Vector3.RIGHT)
 			batch.add_solid(Vector3(6.0, 3.6, 2.6), Transform3D(Basis.IDENTITY, c + Vector3(0.05, 1.8, 0.0)))
 			MegablockKit.decal(root, "puddle", c + Vector3(0.0, 0.0, -2.0), Vector3(4.0, 0.0, 2.0), 15.0)
 			for k in 2:
@@ -220,6 +344,7 @@ func build_corner_room(root: Node3D, side: int) -> void:
 			root.add_child(stash)
 			level.burn_barrel(root, c + Vector3(0.8, 0.0, 1.0))
 		"storage":
+			_stock(batch, c)
 			for i in 3:
 				_shelf_row(batch, steel, Transform3D(Basis.IDENTITY, c + Vector3(-2.0 + i * 2.2, 0.0, -2.0)))
 			MegablockKit.crate(root, c + Vector3(-1.0, 0.0, 1.6), 10.0)
@@ -229,14 +354,81 @@ func build_corner_room(root: Node3D, side: int) -> void:
 			MegablockKit.barrel(root, c + Vector3(2.9, 0.0, 0.5), 75.0)
 	batch.build(root, "MaintenanceRoom")
 	MegablockKit.litter(root, c, 4.5, 50, 950 + side)
-	var light := OmniLight3D.new()
-	light.name = "RoomLight"
-	light.light_color = Color(0.8, 0.9, 0.75) if kind != "squat" else Color(1.0, 0.7, 0.4)
-	light.light_energy = 1.4
-	light.omni_range = 12.0
-	light.position = c + Vector3(0.0, 4.5, 0.0)
-	root.add_child(PracticalLight.make(light, PracticalLight.Kind.FLUORESCENT if kind != "squat" else PracticalLight.Kind.STEADY))
+	if kind == "squat":
+		_lane_lamp(root, c + Vector3(0.0, 4.8, 0.0), Color(1.0, 0.7, 0.4), PracticalLight.Kind.STEADY, 1.4, 12.0)
+	else:
+		# A pair of tubes on long rods from the ceiling.
+		var color := Color(0.8, 0.9, 0.75)
+		var glow := MegablockKit.glow(color, 3.0).duplicate() as StandardMaterial3D
+		var fixture := MeshBatch.new()
+		var tubes := MeshBatch.new()
+		var at := c + Vector3(0.0, 5.0, 0.0)
+		for z: float in [-0.14, 0.14]:
+			ServiceFittings.tube(tubes, glow, ServiceFittings.batten(fixture, at + Vector3(0.0, 0.0, z), Vector3.DOWN, 1.8), 1.8)
+		for x: float in [-0.75, 0.75]:
+			fixture.box(ServiceFittings.steel(), Vector3(0.06, 0.04, 0.44), Transform3D(Basis.IDENTITY, at + Vector3(x, 0.02, 0.0)), false)
+			fixture.rod(ServiceFittings.steel(), 0.014, at + Vector3(x, 0.02, 0.0), Vector3(at.x + x, Megablock.CEILING, at.z))
+		fixture.build(root, "RoomLamp", false)
+		var light := OmniLight3D.new()
+		light.name = "RoomLight"
+		light.light_color = color
+		light.light_energy = 1.4
+		light.omni_range = 12.0
+		light.position = at + Vector3(0.0, -0.45, 0.0)
+		ServiceFittings.link(root, tubes, light, glow, PracticalLight.Kind.FLUORESCENT)
 	level.add_hook("atmo_dust", frame * (c + Vector3(1.5, 3.0, 1.5)), {"extents": Vector3(5.5, 3.0, 5.5), "strength": 0.7})
+
+
+## The block's old diesel set: a louvred steel casing on a plinth, four
+## exhaust drums along its side and two flues up through the ceiling.
+func _generator(batch: MeshBatch, c: Vector3) -> void:
+	var casing := MegablockKit.metal_panel(Color(0.24, 0.29, 0.24))
+	var dark := MegablockKit.metal_panel(Color(0.16, 0.16, 0.16))
+	var iron := ServiceFittings.steel()
+	batch.box(MegablockKit.hazard_stripes(), Vector3(5.1, 0.3, 3.1), Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.15, 0.0)), false)
+	batch.bevel_box(casing, Vector3(5.0, 2.1, 3.0), Transform3D(Basis.IDENTITY, c + Vector3(0.0, 1.35, 0.0)), 0.06)
+	for z: float in [-1.0, 1.0]:
+		# Corner posts, and three access panels with slats and a handle.
+		for x: float in [-2.46, -0.83, 0.83, 2.46]:
+			batch.box(iron, Vector3(0.09, 2.0, 0.06), Transform3D(Basis.IDENTITY, c + Vector3(x, 1.35, z * 1.51)), false)
+		for x: float in [-1.65, 0.0, 1.65]:
+			batch.box(dark, Vector3(1.3, 0.85, 0.02), Transform3D(Basis.IDENTITY, c + Vector3(x, 1.0, z * 1.505)), false)
+			for k in 7:
+				batch.box(casing, Vector3(1.3, 0.09, 0.02), Transform3D(Basis(Vector3.RIGHT, z * 0.6), c + Vector3(x, 0.64 + k * 0.12, z * 1.53)), false)
+			batch.box(iron, Vector3(0.18, 0.03, 0.05), Transform3D(Basis.IDENTITY, c + Vector3(x, 1.56, z * 1.52)), false)
+	for i in 4:
+		var drum := c + Vector3(-1.8 + i * 1.2, 2.05, 1.6)
+		batch.cylinder(ServiceFittings.rusty(), 0.33, 1.0, Transform3D(Basis(Vector3.BACK, PI / 2.0), drum), true, false, 18)
+		for x: float in [-0.46, 0.0, 0.46]:
+			batch.cylinder(iron, 0.35, 0.05, Transform3D(Basis(Vector3.BACK, PI / 2.0), drum + Vector3(x, 0.0, 0.0)), true, false, 18)
+	for x: float in [-1.5, 1.5]:
+		var foot := c + Vector3(x, 2.4, 0.0)
+		var top := Vector3(foot.x, Megablock.CEILING, foot.z)
+		batch.rod(ServiceFittings.rusty(), 0.3, foot, top)
+		ServiceFittings.flange(batch, 0.3, foot, Vector3.UP)
+		ServiceFittings.flange(batch, 0.3, top, Vector3.DOWN)
+		ServiceFittings.lag(batch, 0.3, foot + Vector3.UP * 0.5, foot + Vector3.UP * 2.3)
+		for y: float in [5.4, 7.4]:
+			ServiceFittings._ring(batch, iron, 0.36, 0.12, Vector3(foot.x, y, foot.z), Vector3.UP)
+
+
+## What's left on the storeroom's shelves: cartons, tins and a few gaps.
+func _stock(batch: MeshBatch, c: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7300
+	for i in 3:
+		for y: float in [0.22, 0.92, 1.62]:
+			var x := -0.8
+			while x < 0.7:
+				var wide := rng.randf_range(0.2, 0.45)
+				var at := c + Vector3(-2.0 + i * 2.2 + x + wide / 2.0, y, -2.0 + rng.randf_range(-0.08, 0.08))
+				var roll := rng.randf()
+				if roll < 0.45:
+					var tall := rng.randf_range(0.15, 0.42)
+					batch.box(FloorGrime.soft(), Vector3(wide - 0.03, tall, rng.randf_range(0.3, 0.45)), Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)), at + Vector3.UP * tall / 2.0), false, Color(0.24, 0.175, 0.11).darkened(rng.randf() * 0.5))
+				elif roll < 0.7:
+					batch.cylinder(ServiceFittings.rusty(), 0.09, 0.24, Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.12), true)
+				x += wide + 0.03
 
 
 func _shelf_row(batch: MeshBatch, material: Material, xform: Transform3D) -> void:
@@ -404,7 +596,7 @@ func _sealed_face(batch: MeshBatch, root: Node3D, side: int, mid: float, index: 
 			for k in 3:
 				batch.box(MegablockKit.flat(Color(0.3, 0.22, 0.14), 0.95), Vector3(1.7, 0.2, 0.05), Transform3D(Basis(Vector3.BACK, _rng.randf_range(-0.2, 0.2)), Vector3(door_x, 0.6 + k * 0.7, z + 0.11)), false)
 		1:
-			GrimeKit.aircon_unit(root, Vector3(mid + 1.6, 2.8, z + 0.35), 0.0)
+			GrimeKit.aircon_unit(root, Vector3(mid + 1.6, 2.8, z + AIRCON_OFF), 0.0)
 		2:
 			MegablockKit.vent(root, Vector3(mid + 1.8, 3.2, z + 0.02), 0.0, true, 1.0)
 		3:
@@ -418,10 +610,23 @@ func _cross_alley(batch: MeshBatch, root: Node3D, side: int, cx: float) -> void:
 	var mid_z := ROW_START + length / 2.0
 	batch.box(MegablockKit.floor_grate(), Vector3(0.6, 0.02, length), Transform3D(Basis.IDENTITY, Vector3(cx, 0.011, mid_z)), false)
 	batch.box(MegablockKit.flat(Color(0.02, 0.02, 0.02)), Vector3(0.6, 0.01, length), Transform3D(Basis.IDENTITY, Vector3(cx, 0.004, mid_z)), false)
-	var pipe := MegablockKit.metal_panel(Color(0.45, 0.43, 0.4))
-	batch.rod(MegablockKit.rusted_metal(), 0.15, Vector3(cx - CROSS_HALF + 0.2, 3.2, ROW_START), Vector3(cx - CROSS_HALF + 0.2, 3.2, ROW_END))
-	batch.rod(pipe, 0.07, Vector3(cx + CROSS_HALF - 0.12, 0.0, mid_z + 1.5), Vector3(cx + CROSS_HALF - 0.12, Megablock.CEILING, mid_z + 1.5))
-	batch.box(MegablockKit.glow(Color(1.0, 0.8, 0.5), 2.0 if side % 2 == 0 else 0.05), Vector3(0.2, 0.2, 0.2), Transform3D(Basis.IDENTITY, Vector3(cx, 3.6, mid_z)), false)
+	# A main from the corridor's pipes, along the wall and over the back lane
+	# to the ones there.
+	var x := cx - CROSS_HALF + 0.25
+	var y := PIPES[0].x
+	batch.rod(ServiceFittings.rusty(), 0.15, Vector3(x, y, PIPE_LINE), Vector3(x, y, LANE_PIPE_LINE))
+	ServiceFittings.tee(batch, ServiceFittings.rusty(), PIPES[0].y, Vector3(x, y, PIPE_LINE))
+	ServiceFittings.tee(batch, ServiceFittings.rusty(), LANE_PIPES[0].y, Vector3(x, y, LANE_PIPE_LINE))
+	for z: float in [ROW_START + 1.0, mid_z, ROW_END - 1.0]:
+		ServiceFittings.clamp_to(batch, 0.15, Vector3(x, y, z), Vector3.BACK, Vector3.LEFT * 0.25)
+	ServiceFittings.hanger(batch, 0.15, Vector3(x, y, (ROW_END + LANE_END) / 2.0), Vector3.BACK, Megablock.CEILING)
+	ServiceFittings.lag(batch, 0.15, Vector3(x, y, ROW_START + 1.6), Vector3(x, y, mid_z - 0.5))
+	ServiceFittings.valve(batch, 0.15, Vector3(x, y, mid_z + 1.4), Vector3.BACK, Vector3.RIGHT)
+	var riser := Vector3(cx + CROSS_HALF - 0.12, 0.0, mid_z + 1.5)
+	batch.rod(ServiceFittings.painted(), 0.07, riser, riser + Vector3.UP * Megablock.CEILING)
+	for k: float in [0.6, 2.9, 5.2, 7.5]:
+		ServiceFittings.clamp_to(batch, 0.07, riser + Vector3.UP * k, Vector3.UP, Vector3.RIGHT * 0.12)
+	ServiceFittings.bulkhead_lamp(batch, Vector3(cx + CROSS_HALF, 2.9, mid_z - 0.6), Vector3.LEFT, MegablockKit.glow(Color(1.0, 0.8, 0.5), 2.5) if side % 2 == 0 else MegablockKit.flat(ServiceFittings.DEAD_TUBE, 0.4), Megablock.CEILING)
 	MegablockKit.decal(root, "puddle", Vector3(cx, 0.0, mid_z + _rng.randf_range(-2.0, 2.0)), Vector3(2.0, 0.0, 3.0), _rng.randf() * 360.0)
 	MegablockKit.litter(root, Vector3(cx, 0.0, mid_z), 1.3, 18, 1200 + side * 7 + int(cx))
 	MegablockKit.wall_decal(root, ["graffiti_1", "graffiti_3"][(side + int(cx > 0.0)) % 2], Vector3(cx - CROSS_HALF + 0.01, 1.5, mid_z - 1.0), Vector2(2.2, 1.2), 90.0)
@@ -620,19 +825,8 @@ func build_back_lane(root: Node3D, side: int) -> void:
 
 	var batch := MeshBatch.new()
 	var steel := MegablockKit.metal_panel(Color(0.45, 0.43, 0.4))
-	var rust := MegablockKit.rusted_metal()
 	var wall_z := LANE_END - 0.3
-	var x0 := -ROW_START
-	var x1 := LANE_END - 0.3
-	# Pipes along the outer wall, with drops to the floor now and then.
-	batch.rod(rust, 0.25, Vector3(x0, 3.6, wall_z), Vector3(x1, 3.6, wall_z))
-	batch.rod(steel, 0.12, Vector3(x0, 4.3, wall_z - 0.05), Vector3(x1, 4.3, wall_z - 0.05))
-	batch.rod(steel, 0.08, Vector3(x0, 6.5, wall_z - 0.05), Vector3(x1, 6.5, wall_z - 0.05))
-	var x := x0 + 6.0
-	while x < x1 - 2.0:
-		batch.rod(steel, 0.1, Vector3(x, 0.0, wall_z - 0.05), Vector3(x, 3.6, wall_z - 0.05))
-		batch.box(steel, Vector3(0.12, 1.2, 0.4), Transform3D(Basis.IDENTITY, Vector3(x + 2.0, 3.9, wall_z - 0.15)), false)
-		x += 11.0 + _rng.randf_range(-2.0, 2.0)
+	_lane_pipes(root, side)
 	# The cargo door in the middle: big, sealed, striped. (Not on the gate
 	# side, where the middle of the lane is the gate's lock housing.)
 	if side == GATE_SIDE:
@@ -681,6 +875,64 @@ func build_back_lane(root: Node3D, side: int) -> void:
 	level.add_hook("atmo_drip", frame * Vector3(26.0, h - 0.2, mid_z + 1.0))
 
 
+## The pipes along the back lane's outer wall, joining up with the next side's
+## at the corner. They climb over the cargo door, or on the gate side go into
+## the bulkheads, and drop to the floor now and then.
+func _lane_pipes(root: Node3D, side: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7200 + side
+	var gate := side == GATE_SIDE
+	var to_wall := Vector3(0.0, 0.0, PIPE_OFF)
+	var materials: Array[Material] = [ServiceFittings.rusty(), ServiceFittings.painted(), ServiceFittings.rusty()]
+	if not gate:
+		var over := MeshBatch.new()
+		for p in CARGO_CLIMB.size():
+			var line := LANE_PIPES[p]
+			var climb := CARGO_CLIMB[p]
+			var points: Array[Vector3] = [Vector3(-7.0, line.x, LANE_PIPE_LINE), Vector3(-climb.x, line.x, LANE_PIPE_LINE), Vector3(-climb.x, climb.y, LANE_PIPE_LINE), Vector3(climb.x, climb.y, LANE_PIPE_LINE), Vector3(climb.x, line.x, LANE_PIPE_LINE), Vector3(7.0, line.x, LANE_PIPE_LINE)]
+			ServiceFittings.pipe(over, materials[p], line.y, points)
+			for x: float in [-2.5, 2.5]:
+				ServiceFittings.clamp_to(over, line.y, Vector3(x, climb.y, LANE_PIPE_LINE), Vector3.RIGHT, to_wall)
+		over.rod(materials[2], LANE_PIPES[2].y, Vector3(-7.0, LANE_PIPES[2].x, LANE_PIPE_LINE), Vector3(7.0, LANE_PIPES[2].x, LANE_PIPE_LINE))
+		over.build(root, "LanePipes", false)
+	var inner := GATE_HALF if gate else 7.0
+	for span: Vector2 in [Vector2(-LANE_PIPE_LINE, -inner), Vector2(inner, LANE_PIPE_LINE)]:
+		var pieces := roundi((span.y - span.x) / 12.0)
+		for i in pieces:
+			var a := lerpf(span.x, span.y, float(i) / pieces)
+			var b := lerpf(span.x, span.y, float(i + 1) / pieces)
+			var batch := MeshBatch.new()
+			for p in LANE_PIPES.size():
+				var line := LANE_PIPES[p]
+				batch.rod(materials[p], line.y, Vector3(a, line.x, LANE_PIPE_LINE), Vector3(b, line.x, LANE_PIPE_LINE))
+				if is_equal_approx(b, LANE_PIPE_LINE):
+					ServiceFittings.tee(batch, materials[p], line.y, Vector3(b, line.x, LANE_PIPE_LINE))
+				if gate and is_equal_approx(minf(absf(a), absf(b)), inner):
+					var s := signf(a + b)
+					ServiceFittings.flange(batch, line.y, Vector3(s * (GATE_HALF + BULKHEAD / 2.0 + 0.15), line.x, LANE_PIPE_LINE), Vector3.RIGHT * s)
+			var racks := roundi((b - a) / ServiceFittings.SPACING)
+			for k in racks:
+				var x := lerpf(a, b, (k + 0.5) / racks)
+				for line in LANE_PIPES:
+					ServiceFittings.clamp_to(batch, line.y, Vector3(x, line.x, LANE_PIPE_LINE), Vector3.RIGHT, to_wall)
+				var at := Vector3(x + 1.3, LANE_PIPES[0].x, LANE_PIPE_LINE)
+				if at.x > b - 0.5 or _near_any(at.x, CROSS_X, 2.6):
+					continue
+				var roll := rng.randf()
+				if roll < 0.3:
+					ServiceFittings.lag(batch, LANE_PIPES[0].y, at - Vector3(1.1, 0.0, 0.0), at + Vector3(0.3, 0.0, 0.0))
+				elif roll < 0.62:
+					# A drain to the floor, with its stopcock.
+					var foot := Vector3(at.x, 0.0, at.z)
+					batch.rod(materials[1], 0.1, foot, at)
+					ServiceFittings.tee(batch, materials[0], LANE_PIPES[0].y, at)
+					ServiceFittings._ring(batch, ServiceFittings.steel(), 0.17, 0.08, foot + Vector3.UP * 0.04, Vector3.UP)
+					ServiceFittings.valve(batch, 0.1, foot + Vector3.UP * 1.25, Vector3.UP, Vector3.FORWARD)
+					ServiceFittings.clamp_to(batch, 0.1, foot + Vector3.UP * 2.3, Vector3.UP, to_wall)
+					MegablockKit.wall_decal(root, "leak", Vector3(at.x, 1.5, LANE_END - 0.004), Vector2(1.3, 2.8), 180.0)
+			batch.build(root, "LanePipes", false)
+
+
 ## Whether `x` (give or take `margin`) on this side's back lane is inside the
 ## transit gate's lock housing, out of reach.
 static func gate_blocks(side: int, x: float, margin: float) -> bool:
@@ -695,10 +947,11 @@ func _cargo_door(batch: MeshBatch, steel: Material, side: int) -> void:
 		batch.box(steel, Vector3(5.8, 0.1, 0.08), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8 + k * 0.9, LANE_END - 0.42)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(6.0, 0.5, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.25, LANE_END - 0.44)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(7.0, 0.4, 0.34), Transform3D(Basis.IDENTITY, Vector3(0.0, 5.6, LANE_END - 0.27)), false)
-	batch.box(MegablockKit.glow(Color(1.0, 0.25, 0.1), 2.5), Vector3(0.3, 0.3, 0.1), Transform3D(Basis.IDENTITY, Vector3(4.0, 5.0, LANE_END - 0.35)), false)
+	batch.box(MegablockKit.glow(Color(1.0, 0.25, 0.1), 2.5), Vector3(0.3, 0.3, 0.1), Transform3D(Basis.IDENTITY, Vector3(3.8, 5.0, LANE_END - 0.35)), false)
+	batch.box(steel, Vector3(0.38, 0.38, 0.32), Transform3D(Basis.IDENTITY, Vector3(3.8, 5.0, LANE_END - 0.15)), false)
 	if side != EmploymentCentre.SIDE:
 		# (There it would shine through the wall into the CompanyOutlet.)
-		level.add_hook("atmo_beacon", Megablock.side_frame(side) * Vector3(4.0, 5.0, LANE_END - 0.5), {"color": Color(1.0, 0.25, 0.1)})
+		level.add_hook("atmo_beacon", Megablock.side_frame(side) * Vector3(3.8, 5.0, LANE_END - 0.5), {"color": Color(1.0, 0.25, 0.1)})
 
 
 ## The two bulkheads across the gate side's lane, either side of the transit
@@ -737,11 +990,13 @@ func _gate_bulkheads(batch: MeshBatch, root: Node3D) -> void:
 		batch.rod(chain, 0.03, Vector3(face + s * 0.38, 1.7, hatch_z - 0.7), Vector3(face + s * 0.38, 0.7, hatch_z + 0.7))
 		batch.rod(chain, 0.03, Vector3(face + s * 0.38, 0.7, hatch_z - 0.7), Vector3(face + s * 0.38, 1.7, hatch_z + 0.7))
 		# A fat conduit running into the housing up high.
-		batch.rod(rust, 0.3, Vector3(face + s * 3.0, 8.4, zc + 0.6), Vector3(face, 8.4, zc + 0.6))
+		var feed: Array[Vector3] = [Vector3(face, 8.4, zc + 0.6), Vector3(face + s * 3.0, 8.4, zc + 0.6), Vector3(face + s * 3.0, h, zc + 0.6)]
+		ServiceFittings.pipe(batch, ServiceFittings.rusty(), 0.3, feed)
 		batch.cylinder(steel, 0.42, 0.12, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(face + s * 0.1, 8.4, zc + 0.6)), true)
 		# Red beacon over it all.
 		var beacon := Vector3(face + s * 0.3, 8.0, zc - 1.4)
 		batch.box(MegablockKit.glow(Color(1.0, 0.15, 0.05), 3.0), Vector3(0.2, 0.3, 0.3), Transform3D(Basis.IDENTITY, beacon), false)
+		batch.box(steel, Vector3(0.34, 0.38, 0.38), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.12, beacon.y, beacon.z)), false)
 		level.add_hook("atmo_beacon", beacon, {"color": Color(1.0, 0.15, 0.05)})
 		var light := OmniLight3D.new()
 		light.name = "BulkheadLight"
@@ -775,8 +1030,8 @@ func _corner_yard(batch: MeshBatch, root: Node3D, side: int) -> void:
 	MegablockKit.crate(root, Vector3(56.6, 0.0, 56.4), 15.0)
 	MegablockKit.crate(root, Vector3(55.2, 0.0, 56.8), -20.0)
 	MegablockKit.crate(root, Vector3(56.2, 1.0, 56.5), 40.0)
-	GrimeKit.aircon_unit(root, Vector3(53.5, 3.2, LANE_END - 0.4), 180.0)
-	MegablockKit.vent(root, Vector3(LANE_END - 0.02, 5.0, 50.0), -90.0, true, 1.4)
+	GrimeKit.aircon_unit(root, Vector3(53.5, 5.0, LANE_END - AIRCON_OFF), 180.0)
+	MegablockKit.vent(root, Vector3(LANE_END - 0.005, 5.3, 50.0), -90.0, true, 1.4)
 	MegablockKit.rubbish_pile(root, Vector3(45.8, 0.0, 51.0), 1.3, 600 + side)
 	MegablockKit.litter(root, c, 5.0, 40, 1700 + side)
 	MegablockKit.decal(root, "oil", c + Vector3(-1.0, 0.0, 0.5), Vector3(3.0, 0.0, 3.0), 45.0)
@@ -789,32 +1044,55 @@ func _corner_yard(batch: MeshBatch, root: Node3D, side: int) -> void:
 ## A wheelie dumpster, lid half open. Solid.
 func _dumpster(batch: MeshBatch, root: Node3D, pos: Vector3, rot_y_deg: float) -> void:
 	var basis := Basis(Vector3.UP, deg_to_rad(rot_y_deg))
-	var body := MegablockKit.metal_panel([Color(0.2, 0.32, 0.22), Color(0.35, 0.3, 0.15), Color(0.22, 0.25, 0.32)][_rng.randi() % 3])
-	batch.box(body, Vector3(1.9, 1.15, 1.1), Transform3D(basis, pos + basis * Vector3(0.0, 0.72, 0.0)))
-	batch.box(MegablockKit.metal_panel(Color(0.15, 0.15, 0.15)), Vector3(1.95, 0.06, 1.15), Transform3D(basis, pos + basis * Vector3(0.0, 1.3, 0.0)), false)
-	batch.box(MegablockKit.flat(Color(0.12, 0.12, 0.12), 0.8), Vector3(1.9, 0.05, 1.1), Transform3D(basis * Basis(Vector3.RIGHT, -0.5), pos + basis * Vector3(0.0, 1.45, 0.6)), false)
+	var body := MegablockKit.metal_panel([Color(0.13, 0.2, 0.15), Color(0.23, 0.19, 0.1), Color(0.14, 0.165, 0.2)][_rng.randi() % 3])
+	var iron := ServiceFittings.steel()
+	batch.bevel_box(body, Vector3(1.9, 1.15, 1.1), Transform3D(basis, pos + basis * Vector3(0.0, 0.72, 0.0)), 0.04)
+	batch.bevel_box(iron, Vector3(1.98, 0.09, 1.18), Transform3D(basis, pos + basis * Vector3(0.0, 1.27, 0.0)), 0.02, false)
+	# Pressed ribs, and the sleeves the lorry's forks go in.
+	for z: float in [-0.56, 0.56]:
+		for x: float in [-0.62, 0.0, 0.62]:
+			batch.box(body, Vector3(0.1, 0.95, 0.05), Transform3D(basis, pos + basis * Vector3(x, 0.72, z)), false)
+	for x: float in [-1.0, 1.0]:
+		batch.box(iron, Vector3(0.12, 0.16, 0.8), Transform3D(basis, pos + basis * Vector3(x, 0.95, 0.0)), false)
+	# Two lids hinged along the back, one shut and one propped on the rubbish.
+	var lid := MegablockKit.flat(Color(0.035, 0.037, 0.035), 0.75)
+	for x: float in [-0.48, 0.48]:
+		var turn := basis * Basis(Vector3.RIGHT, 0.0 if x < 0.0 else -0.4)
+		var hinge := pos + basis * Vector3(x, 1.34, -0.55)
+		batch.bevel_box(lid, Vector3(0.93, 0.05, 1.12), Transform3D(turn, hinge + turn * Vector3(0.0, 0.0, 0.56)), 0.02, false)
+		batch.box(lid, Vector3(0.7, 0.03, 0.1), Transform3D(turn, hinge + turn * Vector3(0.0, 0.035, 0.95)), false)
+	GrimeKit.model(root, "trashbag", pos + basis * Vector3(0.48, 1.05, 0.05), 40.0, 0.8, false)
 	for wx: float in [-0.75, 0.75]:
 		for wz: float in [-0.4, 0.4]:
 			batch.cylinder(MegablockKit.flat(Color(0.08, 0.08, 0.08), 0.8), 0.07, 0.08, Transform3D(basis * Basis(Vector3.BACK, PI / 2.0), pos + basis * Vector3(wx, 0.07, wz)), true)
 	GrimeKit.model(root, "trashbag", pos + basis * Vector3(1.4, 0.0, 0.2), _rng.randf() * 360.0, 1.0, false)
 
 
-## A caged work lamp on a bracket, with its light.
-func _lane_lamp(root: Node3D, pos: Vector3, color: Color, kind: PracticalLight.Kind) -> void:
-	var bulb := MegablockKit.glow(color, 3.0)
+## A caged work lamp on a rod from the ceiling, with its light.
+func _lane_lamp(root: Node3D, pos: Vector3, color: Color, kind: PracticalLight.Kind, energy := 1.5, reach := 14.0) -> void:
+	var steel := ServiceFittings.steel()
 	var fixture := MeshBatch.new()
-	fixture.box(bulb, Vector3(0.25, 0.25, 0.25), Transform3D(Basis.IDENTITY, pos), false)
-	fixture.box(MegablockKit.flat(Color(0.15, 0.15, 0.15), 0.5, 0.6), Vector3(0.5, 0.08, 0.5), Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.2, 0.0)), false)
-	fixture.rod(MegablockKit.metal_panel(Color(0.3, 0.3, 0.3)), 0.03, pos + Vector3(0.0, 0.2, 0.0), pos + Vector3(0.0, Megablock.CEILING - pos.y, 0.0))
-	var mesh := fixture.build(root, "LaneLamp", false)
+	# A tin shade, the lampholder in it, and the cage round the bulb.
+	fixture.lathe(steel, PackedVector2Array([Vector2(0.3, 0.1), Vector2(0.27, 0.13), Vector2(0.1, 0.24), Vector2(0.05, 0.32), Vector2(0.0, 0.32)]), Transform3D(Basis.IDENTITY, pos), 14)
+	fixture.lathe(steel, PackedVector2Array([Vector2(0.0, 0.225), Vector2(0.1, 0.225), Vector2(0.265, 0.12), Vector2(0.3, 0.1)]), Transform3D(Basis.IDENTITY, pos), 14)
+	fixture.cylinder(steel, 0.045, 0.14, Transform3D(Basis.IDENTITY, pos + Vector3(0.0, 0.16, 0.0)), true)
+	for k in 6:
+		var out := Vector3(cos(TAU * k / 6.0), 0.0, sin(TAU * k / 6.0))
+		fixture.rod(steel, 0.006, pos + out * 0.13 + Vector3.UP * 0.2, pos + out * 0.13 + Vector3.DOWN * 0.08)
+		fixture.rod(steel, 0.006, pos + out * 0.13 + Vector3.DOWN * 0.08, pos + Vector3.DOWN * 0.15)
+	fixture.rod(steel, 0.022, pos + Vector3.UP * 0.3, Vector3(pos.x, Megablock.CEILING, pos.z))
+	fixture.cylinder(steel, 0.11, 0.05, Transform3D(Basis.IDENTITY, Vector3(pos.x, Megablock.CEILING - 0.02, pos.z)), true)
+	fixture.build(root, "LaneLamp", false)
+	var glow := MegablockKit.glow(color, 3.0).duplicate() as StandardMaterial3D
+	var bulb := MeshBatch.new()
+	bulb.lathe(glow, PackedVector2Array([Vector2(0.0, -0.1), Vector2(0.05, -0.085), Vector2(0.075, -0.03), Vector2(0.06, 0.03), Vector2(0.03, 0.1)]), Transform3D(Basis.IDENTITY, pos), 10)
 	var light := OmniLight3D.new()
 	light.name = "LaneLight"
 	light.light_color = color
-	light.light_energy = 1.5
-	light.omni_range = 14.0
+	light.light_energy = energy
+	light.omni_range = reach
 	light.position = pos + Vector3(0.0, -0.3, 0.0)
-	root.add_child(PracticalLight.make(light, kind, bulb if kind != PracticalLight.Kind.STEADY else null))
-	light.set_meta("emissive_mesh", light.get_path_to(mesh))
+	ServiceFittings.link(root, bulb, light, glow, kind)
 
 
 ## The Kronos Kings' mark on their alley: a red lamp in the mouth and their
@@ -824,17 +1102,18 @@ func mark_turf(root: Node3D, side: int, cx: float) -> void:
 	var front := Megablock.SHOP_FRONT
 	var a := ALLEY_HALF
 	var lamp_glow := MegablockKit.glow(Color(1.0, 0.12, 0.08), 4.0)
+	# A tube on the underside of the header.
 	var fixture := MeshBatch.new()
-	fixture.box(lamp_glow, Vector3(0.9, 0.08, 0.1), Transform3D(Basis.IDENTITY, Vector3(cx, 3.6, front + 0.5)), false)
-	var mesh := fixture.build(root, "TurfLamp", false)
+	var tubes := MeshBatch.new()
+	ServiceFittings.tube(tubes, lamp_glow, ServiceFittings.batten(fixture, Vector3(cx, 3.78, front + Shop.FRONT_WALL / 2.0), Vector3.DOWN))
+	fixture.build(root, "TurfLamp", false)
 	var light := OmniLight3D.new()
 	light.name = "TurfLight"
 	light.light_color = Color(1.0, 0.18, 0.12)
 	light.light_energy = 2.0
 	light.omni_range = 8.0
 	light.position = Vector3(cx, 3.3, front + 1.2)
-	root.add_child(PracticalLight.make(light, PracticalLight.Kind.NEON, lamp_glow))
-	light.set_meta("emissive_mesh", light.get_path_to(mesh))
+	ServiceFittings.link(root, tubes, light, lamp_glow, PracticalLight.Kind.NEON)
 	MegablockKit.wall_decal(root, "graffiti_3", Vector3(cx - (a + Shop.WIDTH / 2.0) / 2.0, 1.4, front - 0.005), Vector2(2.2, 1.3), 180.0)
 	level.add_hook("atmo_crowd", Megablock.side_frame(side) * Vector3(cx, 1.6, front + 1.0), {"strength": 0.3})
 

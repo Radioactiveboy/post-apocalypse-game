@@ -179,7 +179,7 @@ static func _drop(batch: MeshBatch, at: Vector3, rng: RandomNumberGenerator) -> 
 			batch.cylinder(MegablockKit.glow(AMBER, 1.2), 0.009, 0.03, Transform3D(flat, at + flat * Vector3(0.0, 0.06, 0.0) + Vector3.UP * 0.012), true, false, 6)
 		2:  # A bottle.
 			var glass := MegablockKit.flat(Color(0.08, 0.08, 0.04), 0.15, 0.1)
-			batch.lathe(glass, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.036, 0.0), Vector2(0.036, 0.15), Vector2(0.013, 0.2), Vector2(0.014, 0.26), Vector2(0.0, 0.26)]), Transform3D(flat if rng.randf() < 0.7 else turn, at + (Vector3.UP * 0.036 if rng.randf() < 0.7 else Vector3.ZERO)), 8)
+			batch.lathe(glass, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.036, 0.0), Vector2(0.036, 0.15), Vector2(0.013, 0.2), Vector2(0.014, 0.26), Vector2(0.0, 0.26)]), Transform3D(flat, at + Vector3.UP * 0.036) if rng.randf() < 0.7 else Transform3D(turn, at + Vector3.DOWN * 0.02), 8)
 		3:  # A can, stood on.
 			batch.cylinder(MegablockKit.rusted_metal(), 0.034, 0.05 + rng.randf() * 0.06, Transform3D(flat, at + Vector3.UP * 0.03), true, false, 8)
 		4, 5:  # A flattened box.
