@@ -115,37 +115,41 @@ static func aged(color: Color, roughness := 0.75) -> StandardMaterial3D:
 
 static func _wear() -> ImageTexture:
 	if _wear_texture == null:
-		var patch := FastNoiseLite.new()
-		patch.seed = 44
-		patch.frequency = 0.008
-		patch.fractal_octaves = 4
-		var streak := FastNoiseLite.new()
-		streak.seed = 45
-		streak.frequency = 0.06
-		var fine := FastNoiseLite.new()
-		fine.seed = 46
-		fine.frequency = 0.3
-		var flakes := FastNoiseLite.new()
-		flakes.seed = 47
-		flakes.frequency = 0.0075
-		flakes.fractal_octaves = 6
-		flakes.fractal_gain = 0.62
+		var patch := _noise(44, 0.016, 4, 0.5)
+		var streak := _noise(45, 0.12, 1, 0.5, 15)
+		var fine := _noise(46, 0.45, 1, 0.5)
+		var flakes := _noise(47, 0.015, 6, 0.62)
 		var image := Image.create(WEAR_PIXELS, WEAR_PIXELS, false, Image.FORMAT_RGB8)
 		for x in WEAR_PIXELS:
 			for y in WEAR_PIXELS:
-				# Folded at the middle, so it tiles.
-				var u := absi(x * 2 - WEAR_PIXELS)
-				var v := absi(y * 2 - WEAR_PIXELS)
-				var level := 0.86 + patch.get_noise_2d(u, v) * 0.28 + fine.get_noise_2d(u, v) * 0.05
-				level -= maxf(streak.get_noise_2d(u, v * 0.06) - 0.15, 0.0) * 0.35
+				var grain := _at(fine, x, y)
+				var level := 0.86 + _at(patch, x, y) * 0.28 + grain * 0.05
+				level -= maxf(_at(streak, x, y) - 0.15, 0.0) * 0.35
 				level = clampf(level, 0.5, 1.0) * 0.9
 				# Flaked off, down to whatever's black underneath.
-				var flake := flakes.get_noise_2d(u, v) + fine.get_noise_2d(u, v) * 0.05
-				level *= lerpf(1.0, 0.42, smoothstep(0.26, 0.29, flake))
+				level *= lerpf(1.0, 0.42, smoothstep(0.26, 0.29, _at(flakes, x, y) + grain * 0.05))
 				image.set_pixel(x, y, Color(level, level * lerpf(0.88, 1.0, level), level * lerpf(0.7, 0.99, level)))
 		image.generate_mipmaps()
 		_wear_texture = ImageTexture.create_from_image(image)
 	return _wear_texture
+
+
+## Noise that joins up with itself at the edges, stretched down the picture
+## `stretch` times over.
+static func _noise(noise_seed: int, frequency: float, octaves: int, gain: float, stretch := 1) -> Image:
+	var noise := FastNoiseLite.new()
+	noise.seed = noise_seed
+	noise.frequency = frequency
+	noise.fractal_octaves = octaves
+	noise.fractal_gain = gain
+	var image := noise.get_seamless_image(WEAR_PIXELS, WEAR_PIXELS / stretch, false, false, 0.25, false)
+	if stretch > 1:
+		image.resize(WEAR_PIXELS, WEAR_PIXELS, Image.INTERPOLATE_CUBIC)
+	return image
+
+
+static func _at(image: Image, x: int, y: int) -> float:
+	return image.get_pixel(x, y).r * 2.0 - 1.0
 
 
 ## A pile of files lying flat on `foot`, `tall` metres of them, squared up by
