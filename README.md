@@ -27,7 +27,9 @@ switch tabs). Left click punches: a jab first, and click again quickly
 to carry on into crosses, hooks, body shots, uppercuts and haymakers. Each punch costs stamina. Hold right click to block, Q rolls out of
 the way and C crouches (see [Blocking, dodging and
 crouching](#blocking-dodging-and-crouching)). With a gun in hand left click fires,
-right click aims and R reloads (see [RuneTech](#runetech)). A training dummy stands just inside the
+right click aims and R reloads (see [RuneTech](#runetech)). V switches between
+the view over the shoulder and first person (see [First person
+view](#first-person-view)). A training dummy stands just inside the
 gate hall barricade to practise on.
 
 ## Blocking, dodging and crouching
@@ -54,6 +56,23 @@ them should check `is_evading()` first, as `Fists` does. To check it all:
 
 ```sh
 godot --headless --fixed-fps 60 --path . --script res://tools/combat/check_defence.gd    # or with shots=, see the script
+```
+
+## First person view
+
+V, or "First person view" in Options, looks out of the survivor's own eyes
+instead of over their shoulder. It's remembered in `user://settings.cfg` with
+the other options. You see their real body, so clothes, wraps, weapons and
+every punch are the same ones everyone else sees. The body always faces where
+you look, so there's no sprinting backwards, and E goes for what you're looking
+at. Conversations, dying and being knocked out are still seen from outside.
+
+`scripts/character/first_person.gd` moves the player's camera in to the eyes and
+`scripts/character/head_tuck.gd` finds them and hides the head. Where a weapon is
+held to be in view is `"view"` in `scripts/character/weapon_arms.gd`. To check it:
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/character/first_person_check.gd    # or with shots=, see the script
 ```
 
 ## Flashlight
@@ -222,7 +241,7 @@ and how to make something new get saved, is in
 The game opens on the title screen (`scenes/main_menu.tscn`): Continue (the
 latest save, once there is one), New Game, Load Game, Options and Quit (desktop only).
 Options has volume sliders for Master, Music, Effects and Ambience, full
-screen, a screen effects strength slider and mouse sensitivity. Changes apply
+screen, first person view, a screen effects strength slider and mouse sensitivity. Changes apply
 at once and are saved to `user://settings.cfg` by the `GameSettings` autoload
 (`scripts/settings/game_settings.gd`).
 

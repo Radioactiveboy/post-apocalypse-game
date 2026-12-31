@@ -115,6 +115,12 @@ static func is_floored(who: Node) -> bool:
 	return there != null and there._phase in ["falling", "rising"]
 
 
+## True while `who` is on the floor for any reason, or getting up from it.
+static func is_down(who: Node) -> bool:
+	var there := who.get_node_or_null(NODE_NAME) as Reactions if is_instance_valid(who) else null
+	return there != null and there._phase != ""
+
+
 func _ready() -> void:
 	_thump = AudioStreamPlayer3D.new()
 	_thump.bus = &"SFX"
