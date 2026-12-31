@@ -358,20 +358,15 @@ func glow_light(i: int, pos: Vector3, color: Color, energy: float, light_range: 
 	return light
 
 
-## A label on a wall; `rot_y_deg` turns it from facing +Z.
-func plate(i: int, text: String, pos: Vector3, rot_y_deg: float, color := Color(0.85, 0.8, 0.65), pixel_size := 0.0022) -> Label3D:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = 56
-	label.pixel_size = pixel_size
-	label.outline_size = 0
-	label.modulate = color
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var out := Basis(Vector3.UP, deg_to_rad(rot_y_deg)) * Vector3.BACK
-	label.position = pos + out * (_face(pos, out) + 0.02)
-	label.rotation_degrees.y = rot_y_deg
-	room_root(i).add_child(label)
-	return label
+## Something written on a wall by hand (tools/world/kings_graffiti.py), as
+## tall as its words need at `width`; `rot_y_deg` turns it from facing +Z.
+func painted(i: int, kind: String, pos: Vector3, width: float, rot_y_deg: float) -> void:
+	mark(i, kind, pos, painted_size(kind, width), rot_y_deg)
+
+
+static func painted_size(kind: String, width: float) -> Vector2:
+	var picture := GrimeMaterials.decal(kind).albedo_texture.get_size()
+	return Vector2(width, width * picture.y / picture.x)
 
 
 func stash(i: int, label_text: String, description: String, contents: Dictionary, pos: Vector3, lock_level := 0) -> KingsStash:

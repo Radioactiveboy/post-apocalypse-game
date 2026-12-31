@@ -8,6 +8,9 @@ extends Node3D
 ##   paid the toll.
 ## - The distillery isn't. Be seen in there without a pass (PASS_FLAG, from
 ##   the man on the gate) and you get one warning and WARNING_TIME to go.
+##   Before any of that Slate stops you at the gate and says so (_hold_at_the_gate):
+##   the first time you step up to it without a pass, and every time after
+##   until you've got one or told him you're going in anyway.
 ## - Nobody takes the Kings' things. Be seen doing it (_watched) and that
 ##   post goes for you. Unseen, it's nobody's business.
 ##
@@ -23,10 +26,18 @@ const FACTION := "kronos_kings"
 const PASS_FLAG := "kings_still_pass"
 ## The Kings like you well enough to let you see the King for nothing.
 const LIKED_FLAG := "kings_two_liked"
+## Only set while Slate's stopping you, to pick what he opens with.
+const HELD_FLAG := "kings_gate_held"
 const LIKED := 15
 const FIGHT_STANDING := -12
 const WARNING_TIME := 5.0
 const LOOK_EVERY := 0.2
+## Stepping past `z` between these `x`s is walking up to the King's gate.
+const GATE_X := Vector2(-3.2, 2.0)
+const GATE_Z := Vector2(20.25, 24.5)
+## Where Slate puts you back to, and how far you go before a dare's forgotten.
+const GATE_BACK := 19.5
+const GATE_FORGET := 8.0
 const REMARK_GAP := Vector2(5.0, 12.0)
 const REMARK_RANGE := 13.0
 ## People further off than this aren't drawn or run.
@@ -41,18 +52,18 @@ const LANDING := "kings_two_landing"
 const JUNKIE_OUTFITS: Array = [
 	["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"],
 	["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes02"],
-	["male_worksuit01", "shoes03"],
+	["male_worksuit01", "toigo_ankle_boots_male"],
 	["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02", "wdg_scruffy_beard"],
 ]
 
 ## [post, name, at, looks at, armed, face seed].
 const GUARDS: Array = [
 	# Outside the stair doors, the first you see of them (KingsLanding).
-	[LANDING, "LandingMan", Vector3(0.3, 0.0, -20.3), Vector3(-3.6, 0.0, -19.4), true, 6012],
-	[LANDING, "LandingFire", Vector3(1.1, 0.0, -19.5), Vector3(-2.6, 0.0, -19.4), false, 6023],
+	[LANDING, "LandingMan", Vector3(-0.9, 0.0, -18.42), Vector3(-3.6, 0.0, -19.4), true, 6012],
+	[LANDING, "LandingFire", Vector3(1.3, 0.0, -18.72), Vector3(-2.6, 0.0, -19.4), false, 6023],
 	# On the corner, and by the fire outside the barrack.
-	[LANDING, "CornerMan", Vector3(18.6, 0.0, -17.9), Vector3(6.0, 0.0, -19.0), true, 6034],
-	[BARRACK, "BreachFire", Vector3(18.9, 0.0, -10.6), Vector3(17.4, 0.0, -9.6), false, 6045],
+	[LANDING, "CornerMan", Vector3(20.5, 0.0, -20.5), Vector3(12.0, 0.0, -18.4), true, 6034],
+	[BARRACK, "BreachFire", Vector3(18.6, 0.0, -10.75), Vector3(17.4, 0.0, -9.6), false, 6045],
 	# On the distillery's gate, out on the gallery.
 	[STILL, "GateLeft", Vector3(-3.5, 0.0, 20.2), Vector3(-3.5, 0.0, 10.0), true, 6101],
 	[STILL, "GateRight", Vector3(2.3, 0.0, 20.2), Vector3(2.3, 0.0, 10.0), true, 6112],
@@ -60,7 +71,7 @@ const GUARDS: Array = [
 	[STILL, "SandbagsLeft", Vector3(-3.3, 0.0, 25.7), Vector3(-1.2, 0.0, 20.0), true, 6123],
 	[STILL, "SandbagsRight", Vector3(2.1, 0.0, 25.7), Vector3(0.4, 0.0, 20.0), true, 6134],
 	[STILL, "StillsMan", Vector3(-10.7, 0.0, 34.4), Vector3(-10.4, 0.0, 24.0), true, 6145],
-	[STILL, "LabMinder", Vector3(2.7, 0.0, 33.6), Vector3(8.0, 0.0, 32.0), true, 6156],
+	[STILL, "LabMinder", Vector3(2.9, 0.0, 35.7), Vector3(1.6, 0.0, 28.0), true, 6156],
 	[STILL, "KingsLeft", Vector3(-3.7, 0.0, 38.9), Vector3(-2.4, 0.0, 24.0), true, 6167],
 	[STILL, "KingsRight", Vector3(2.5, 0.0, 38.9), Vector3(1.2, 0.0, 24.0), true, 6178],
 	# In the barrack.
@@ -103,6 +114,10 @@ var _look_in := 0.0
 var _remark_in := 6.0
 var _warned := -1.0
 var _fought := false
+## On the gallery's side of the King's gate, so the next step is through it.
+var _outside_gate := true
+## You've told Slate you're going in whatever he says.
+var _dared := false
 
 
 static func find(tree: SceneTree) -> KingsCrew:
@@ -161,6 +176,7 @@ func nav_map() -> RID:
 func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
+	_hold_at_the_gate()
 	_look_in -= delta
 	if _look_in <= 0.0:
 		_look_in = LOOK_EVERY
@@ -198,6 +214,32 @@ func _size_up() -> void:
 func in_distillery() -> bool:
 	var at := quarter.global_transform.affine_inverse() * _player.global_position
 	return KingsQuarter.DISTILLERY.has_point(Vector2(at.x, at.z)) and at.y > -1.0
+
+
+## Slate steps in front of anyone going in to the King without a pass, and
+## they hear what happens to people who do before they can.
+func _hold_at_the_gate() -> void:
+	var at := quarter.global_transform.affine_inverse() * _player.global_position
+	if absf(at.y) > 2.0:
+		return
+	if at.z < GATE_Z.x or at.z > GATE_Z.y or at.x < GATE_X.x or at.x > GATE_X.y:
+		# In by the back way, or well inside: it's too late to be stopped.
+		_outside_gate = at.z < GATE_Z.x
+		if _dared and _outside_gate and Vector2(at.x + 0.6, at.z - KingsQuarter.DISTILLERY.position.y).length() > GATE_FORGET:
+			_dared = false
+		return
+	if not _outside_gate or _dared or DialogueState.has_flag(PASS_FLAG) or _player.get("input_locked") or _player.get("stats").dead:
+		return
+	var slate := get_node_or_null("F2GateLeft") as KingsSentry
+	if slate == null or not slate.is_up() or slate.in_conversation or guards.any(func(guard: KingsSentry) -> bool: return guard.is_engaged()):
+		return
+	# A hand in the chest, back to where he wants them.
+	var back := quarter.to_global(Vector3(clampf(at.x, GATE_X.x + 0.9, GATE_X.y), at.y, GATE_BACK))
+	_player.set("velocity", Vector3.ZERO)
+	DialogueState.set_flag(HELD_FLAG)
+	DialogueBox.open_for(slate, _player)
+	DialogueState.clear_flag(HELD_FLAG)
+	create_tween().tween_property(_player, "global_position", back, 0.25)
 
 
 func _mind_the_still(step: float) -> void:
@@ -256,6 +298,8 @@ func dialogue_action(action: String, player: Node) -> String:
 			karma.record("Fed a junkie in the Kings' barrack", 3)
 		"wren_pin":
 			karma.record("Gave a junkie another pin", -3)
+		"gate_dare":
+			_dared = true
 	return ""
 
 
@@ -375,7 +419,7 @@ func _add_cooks() -> void:
 		_person({
 			"id": "kings_cook_%d" % k, "role": "Cook", "idle": ["Idle", "Idle_Hands_On_Hips", "Idle"][k],
 			"look": {
-				"outfit": ["male_worksuit01", "shoes03", "toigo_gloves_short"],
+				"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"], "boots": Color(0.35, 0.34, 0.32),
 				"top": [Color(0.6, 0.58, 0.5), Color(0.45, 0.5, 0.48), Color(0.55, 0.48, 0.4)][k], "bald": k == 1,
 				"height": 0.96 + 0.02 * k, "build": 0.94,
 				"gear": [["respirator", Color(0.9, 0.55, 0.15)], ["goggles", Color(1.0, 0.6, 0.2)], ["apron", Color(0.16, 0.15, 0.14)]],
@@ -389,7 +433,7 @@ func _add_cooks() -> void:
 	_person({
 		"id": "kings_doc_pell", "name": "Doc Pell", "role": "Head cook", "dialogue": "kings_two_pell", "idle": "Idle_Hands_Behind", "faction": FACTION,
 		"look": {
-			"outfit": ["male_worksuit01", "shoes03", "toigo_gloves_short"],
+			"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"], "boots": Color(0.35, 0.34, 0.32),
 			"top": Color(0.72, 0.7, 0.62), "hair": Color(1.5, 1.45, 1.4), "height": 0.97, "build": 0.84,
 			"gear": [["goggles", Color(0.6, 0.8, 0.9)], ["apron", Color(0.12, 0.12, 0.13)]],
 		},

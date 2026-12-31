@@ -107,7 +107,9 @@ func _flight() -> void:
 func _barricades() -> void:
 	# Across the foot: two lengths of plate that don't quite meet, and what
 	# they've stuffed the gap with.
-	FurnitureKit.plate_barricade(self, Vector3(-3.1, 0.0, BARRICADE_Z), 176.0, 2.7, 2.3, 31, "3 = SHUT", Color(0.9, 0.2, 0.1))
+	FurnitureKit.plate_barricade(self, Vector3(-3.1, 0.0, BARRICADE_Z), 176.0, 2.7, 2.3, 31)
+	var shut := Basis(Vector3.UP, deg_to_rad(176.0))
+	MegablockKit.wall_decal(self, "kings_3_shut", Vector3(-3.1, 1.25, BARRICADE_Z) + shut.z * 0.105, RoomGrid.painted_size("kings_3_shut", 1.7), 176.0)
 	FurnitureKit.plate_barricade(self, Vector3(2.0, 0.0, BARRICADE_Z + 0.1), 185.0, 2.9, 2.0, 32)
 	var batch := MeshBatch.new()
 	var paint := FurnitureKit.paint(Color(0.45, 0.42, 0.36))
@@ -162,14 +164,7 @@ func _dressing() -> void:
 	for at: Vector3 in [Vector3(-0.4, 0.05, 24.0), Vector3(-2.8, 0.05, 22.6)]:
 		MegablockKit.decal(self, "scorch" if at.z > 23.0 else "oil", at, Vector3(2.0, 0.0, 1.7), at.x * 60.0)
 	MegablockKit.litter(self, Vector3(-0.5, 0.0, 23.2), 2.4, 30, 304)
-	var sign := Label3D.new()
-	sign.text = "FLOOR 3"
-	sign.font_size = 72
-	sign.pixel_size = 0.004
-	sign.outline_size = 0
-	sign.modulate = Color(0.85, 0.8, 0.65)
-	sign.position = Vector3((GAP.x + GAP.y) / 2.0, 3.0, FRONT_Z + RoomGrid.FRONT_SKIN + out)
-	add_child(sign)
+	MegablockKit.wall_decal(self, "kings_floor_3", Vector3((GAP.x + GAP.y) / 2.0, 3.0, FRONT_Z + RoomGrid.FRONT_SKIN + out), RoomGrid.painted_size("kings_floor_3", 1.9), 0.0)
 	for spot: Array in [[Vector3(-0.5, 2.9, 23.2), Color(1.0, 0.45, 0.25), 1.5, 6.5, PracticalLight.Kind.FLUORESCENT], [Vector3(2.4, 2.2, 24.2), Color(1.0, 0.7, 0.42), 0.9, 4.5, PracticalLight.Kind.STEADY]]:
 		var light := OmniLight3D.new()
 		light.light_color = spot[1]

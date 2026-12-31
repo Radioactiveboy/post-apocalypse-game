@@ -10,7 +10,39 @@ extends RefCounted
 const CONVERSATIONS := {
 	# Slate, on the distillery's gate.
 	"kings_two_gate": {
-		"openings": [{"if": "kings_still_pass", "next": "passed"}],
+		"openings": [
+			{"if": "kings_still_pass", "next": "passed"},
+			{"if": ["kings_gate_held", "kings_gate_told"], "next": "held_again"},
+			{"if": "kings_gate_held", "next": "held"},
+		],
+		# He's stopped you walking in (KingsCrew._hold_at_the_gate).
+		"held": {
+			"text": "OI. Stop. Feet. Stop your feet. That's the King in there, and nobody goes in to the King without permission. You haven't got permission. Walk in without it and every King in that room hits you until you're flat. That's not me being funny. I don't do funny.",
+			"set": "kings_gate_told",
+			"choices_from": "held_menu",
+		},
+		"held_again": {
+			"text": ["Feet! No permission, no King. They WILL flatten you.", "What did I say? Permission. Or they flatten you. It's not a hard one.", "Stop. Still not on the list. Still going to get flattened."],
+			"choices_from": "held_menu",
+		},
+		"held_menu": {
+			"text": "So?",
+			"choices": [
+				{"text": "The Kings know my face by now.", "next": "liked", "if": "kings_two_liked", "unless": ["kings_still_pass", "kings_rep"]},
+				{"text": "I'm a Rep. Brask gave me the rag.", "next": "rep", "if": "kings_rep", "unless": "kings_still_pass"},
+				{"text": "How do I get permission?", "next": "permission", "unless": "kings_still_pass"},
+				{"text": "Would sixty Kin be permission?", "next": "bribed", "cost": {"imperial_kin": 60}, "unless": ["kings_still_pass", "kings_two_liked", "kings_rep"]},
+				{"text": "All right. I'll stay out.", "next": "stay_out", "unless": "kings_still_pass"},
+				{"text": "I'm going in anyway.", "next": "dared", "do": "gate_dare", "unless": "kings_still_pass"},
+				{"text": "I'm going.", "next": "bye", "if": "kings_still_pass"},
+			],
+		},
+		"permission": {
+			"text": "Three ways. One: do jobs for Brask, down the gym, till the Kings like you. Two: be a Rep. Three: sixty Kin, to me, and I find you on the list. Then you come and tell me, and THEN you go in. That order.",
+			"choices_from": "held_menu",
+		},
+		"stay_out": {"text": "Good. See? Everybody's still got teeth."},
+		"dared": {"text": "...Right. I said it. I did say it. They'll shout once. When they shout, you've got about five seconds to be back out here. After that I'm not looking."},
 		"start": {
 			"text": "Stop. This is the Court. Says so, up there. I did the crown. You on the list? Hold still. ...No. You're not milk, and you're not eggs.",
 			"choices_from": "menu",

@@ -107,6 +107,10 @@ func _ready() -> void:
 	_mark_corridors()
 	_mark_gallery()
 	KingsFlats.dress(self)
+	for flat: String in ["Barrack", "Flat2_20", "Flat2_21"]:
+		var r := rect(index_of(flat))
+		BoardedDoors.inside(self, index_of(flat), 2, Vector2(r.position.y, r.end.y))
+	BoardedDoors.inside(self, index_of("Distillery"), 1, Vector2(DISTILLERY.position.x, DISTILLERY.end.x))
 	distillery = KingsDistillery.new()
 	distillery.name = "Works"
 	add_child(distillery)
@@ -136,6 +140,7 @@ func _mark_gallery() -> void:
 		for entry: Array in GALLERY_MARKS[side]:
 			MegablockKit.wall_decal(root, entry[0], Vector3(entry[1], entry[2], face), entry[3], 180.0)
 		_foul_front(root, side)
+		BoardedDoors.outside(root, side)
 		if side == 1:
 			CourtGate.build(root, EAST_GATE)
 			KingsLanding.court_front(root, EAST_GATE)
@@ -194,7 +199,7 @@ func _mark_corridors() -> void:
 	GrimeKit.model(room_root(back), "metal_trash_can", Vector3(9.95, 0.0, 28.1), 0.0)
 	MegablockKit.rubbish_pile(room_root(back), Vector3(10.0, 0.0, 29.7), 0.6, 2210)
 	FurnitureKit.bench(room_root(back), Vector3(23.8, 0.0, 29.95), 180.0, 2.0)
-	plate(back, "FLATS 2-20 TO 2-26\nALL RENTS TO THE KINGS", Vector3(15.4, 2.75, 30.4), 180.0)
+	painted(back, "kings_rents", Vector3(18.0, 2.6, 30.4), 2.2, 180.0)
 	var way := index_of("EastWayIn")
 	mark(way, "kings_crown", Vector3(11.4, 1.6, 24.4), Vector2(1.5, 1.35), 90.0)
 	mark(way, "kings_crown", Vector3(14.4, 1.7, 24.6), Vector2(1.5, 1.34), -90.0)
@@ -205,6 +210,6 @@ func _mark_corridors() -> void:
 	for k in 3:
 		MegablockKit.barrel(room_root(alley), Vector3(10.95, 0.0, 36.0 + k * 0.72), k * 40.0)
 	var end := index_of("AlleyEnd")
-	plate(end, "DELIVERIES", Vector3(8.4, 2.75, 43.4), 90.0)
+	painted(end, "kings_deliveries", Vector3(8.4, 2.82, 43.4), 1.5, 90.0)
 	mark(end, "kings_crown", Vector3(11.0, 1.6, 44.4), Vector2(1.5, 1.35), 180.0)
 	MegablockKit.crate(room_root(end), Vector3(12.7, 0.0, 43.7), 12.0, "plastic")
