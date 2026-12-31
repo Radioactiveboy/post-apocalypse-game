@@ -1041,8 +1041,7 @@ func body_position() -> Vector3:
 	return at
 
 
-## His own navigation map, which covers his alley and the service corridor
-## behind it, where the townsfolk's doesn't reach.
+## His own navigation map, which covers his patch and no more.
 func navigation_map() -> RID:
 	return _nav_map
 
