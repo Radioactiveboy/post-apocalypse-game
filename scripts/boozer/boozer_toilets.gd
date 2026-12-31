@@ -116,7 +116,7 @@ func rats_alive() -> int:
 # --- The room --------------------------------------------------------------------------
 
 func _build_shell() -> void:
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_room()
 	var wall_tiles := BoozerKit.tiles(GLAZE)
 	var mid := -DEPTH / 2.0
 	# The floor and ceiling in quarters, so every part gets the lights near it.
@@ -283,7 +283,7 @@ func _build_trough() -> void:
 ## that goes down a good deal further than it should.
 func _build_hole() -> void:
 	var batch := MeshBatch.new()
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_room()
 	var tiles := BoozerKit.tiles(Color(0.34, 0.35, 0.34), 0.22)
 	batch.cylinder(MegablockKit.flat(Color(0.006, 0.007, 0.008), 1.0), 0.66, 0.012, Transform3D(Basis.IDENTITY, HOLE + Vector3(0.0, 0.008, 0.0)), true, false, 20)
 	for i in 12:

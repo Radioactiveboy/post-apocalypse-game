@@ -46,7 +46,7 @@ static func _back_wall(batch: MeshBatch, height: float) -> void:
 	var half := Shop.WIDTH / 2.0
 	var z := Shop.DEPTH + Shop.BACK_WALL / 2.0
 	for hole: Array in [[-half, HATCH.position.x, 0.0, height], [HATCH.end.x, half, 0.0, height], [HATCH.position.x, HATCH.end.x, 0.0, HATCH.position.y], [HATCH.position.x, HATCH.end.x, HATCH.end.y, height]]:
-		batch.box(MegablockKit.concrete(), Vector3(hole[1] - hole[0], hole[3] - hole[2], Shop.BACK_WALL), _at(Vector3((hole[0] + hole[1]) / 2.0, (hole[2] + hole[3]) / 2.0, z)))
+		batch.box(MegablockKit.old_concrete(), Vector3(hole[1] - hole[0], hole[3] - hole[2], Shop.BACK_WALL), _at(Vector3((hole[0] + hole[1]) / 2.0, (hole[2] + hole[3]) / 2.0, z)))
 	var lino := FurnitureKit.vinyl(Color(0.12, 0.045, 0.045))
 	batch.box(lino, Vector3(ROOM_X - TengokuParlour.LEFT, 0.016, Shop.DEPTH - TengokuParlour.FLOOR_BREAK), _at(Vector3((ROOM_X + TengokuParlour.LEFT) / 2.0, 0.006, (Shop.DEPTH + TengokuParlour.FLOOR_BREAK) / 2.0)), false)
 

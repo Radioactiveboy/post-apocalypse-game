@@ -137,7 +137,7 @@ func _build_shell(batch: MeshBatch) -> void:
 	var deep := HallOfNames.DEPTH
 	var wide := HallOfNames.WIDTH
 	var height := Megablock.CEILING
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	batch.box_at(concrete, Vector3(HallOfNames.SIDE_WALL, height, deep - front), Vector3(LEFT - HallOfNames.SIDE_WALL / 2.0, height / 2.0, (deep + front) / 2.0))
 	batch.box_at(concrete, Vector3(wide, height, HallOfNames.BACK_WALL), Vector3(0.0, height / 2.0, deep + HallOfNames.BACK_WALL / 2.0))
 	batch.box_at(concrete, Vector3(0.04, height, deep - front), Vector3(RIGHT - 0.02, height / 2.0, (deep + front) / 2.0), false)

@@ -53,7 +53,7 @@ func _ready() -> void:
 	_unit = Apartments.unit(unit_id)
 	_room = _unit.get("room", {})
 	_wall = MegablockKit.metal_panel(Color(0.42, 0.44, 0.4))
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_room()
 	_dark = MegablockKit.metal_panel(Color(0.2, 0.2, 0.2))
 	_steel = MegablockKit.metal_panel(Color(0.45, 0.45, 0.43))
 	_wood = MegablockKit.flat(Color(0.3, 0.22, 0.15), 0.85)
@@ -95,7 +95,7 @@ func arrival() -> Transform3D:
 func _build_shell() -> void:
 	var batch := MeshBatch.new()
 	var mid := -DEPTH / 2.0
-	batch.box(MegablockKit.concrete_floor(), Vector3(HALF_WIDTH * 2.0, 0.4, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.2, mid)))
+	batch.box(MegablockKit.old_room(), Vector3(HALF_WIDTH * 2.0, 0.4, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.2, mid)))
 	batch.box(_concrete, Vector3(HALF_WIDTH * 2.0, 0.3, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, HEIGHT + 0.15, mid)))
 	for side: float in [-1.0, 1.0]:
 		batch.box(_wall, Vector3(WALL, HEIGHT, DEPTH), Transform3D(Basis.IDENTITY, Vector3(side * (HALF_WIDTH + WALL / 2.0), HEIGHT / 2.0, mid)))

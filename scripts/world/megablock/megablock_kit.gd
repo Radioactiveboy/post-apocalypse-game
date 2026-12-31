@@ -19,6 +19,26 @@ static func concrete_floor() -> StandardMaterial3D:
 	return GrimeMaterials.concrete_floor()
 
 
+## What the ground floor's walls, floors and ceilings are built in: the same
+## concrete after sixty years of paint, leaks and feet, as on Floor 2
+## (FloorGrime). It knows how high it is, so build with old_gallery() on
+## Floor 1 and old_room() in an interior behind a loading screen; for loose
+## lumps and anything seen from far off there's concrete().
+static func old_concrete() -> ShaderMaterial:
+	return FloorGrime.solid("ground", 0.0, Megablock.CEILING, {
+		"paint": Color(0.15, 0.25, 0.25), "paint_to": 1.9, "sound": 0.035,
+		"tile_size": 0.6, "lino_dark": Vector3(0.05, 0.075, 0.07), "lino_pale": Vector3(0.25, 0.235, 0.18),
+	})
+
+
+static func old_gallery() -> ShaderMaterial:
+	return FloorGrime.solid("gallery", FirstFloor.FLOOR_Y, 3.3, {"paint": Color(0.33, 0.27, 0.14)})
+
+
+static func old_room() -> ShaderMaterial:
+	return FloorGrime.solid("room", 0.0, 3.2, {"paint": Color(0.33, 0.27, 0.14)})
+
+
 ## Painted, rusting steel. Tints are given dark-ish here (as the level was
 ## first dressed); they're lifted to suit the kit's scan.
 static func metal_panel(tint := Color(0.5, 0.5, 0.5)) -> StandardMaterial3D:

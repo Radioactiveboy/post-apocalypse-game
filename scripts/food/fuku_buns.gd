@@ -153,7 +153,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
 	_rng.seed = 2929
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_dark = MegablockKit.metal_panel(Color(0.17, 0.17, 0.18))
 	_timber = BoozerKit.wood(Color(0.62, 0.48, 0.38), 0.8)
 	# First, so it's one of the lamps that light the back wall there.

@@ -115,7 +115,7 @@ static func find(tree: SceneTree) -> RationDepot:
 func _ready() -> void:
 	add_to_group(GROUP)
 	_rng.seed = 418
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_iron = FurnitureKit.black_iron()
 	_planks = BoozerKit.wood(Color(0.62, 0.56, 0.48), 0.9)
 	_upright = FurnitureKit.paint(Color(0.1, 0.2, 0.32))
@@ -537,7 +537,7 @@ func _build_shell(batch: MeshBatch) -> void:
 	var mid_z := (DEPTH + FRONT_WALL) / 2.0
 	batch.box(_concrete, Vector3(SIDE_WALL, frontage_height, DEPTH - FRONT_WALL), _at(LEFT - SIDE_WALL / 2.0, frontage_height / 2.0, mid_z))
 	batch.box(_concrete, Vector3(WIDTH, frontage_height, BACK_WALL), _at(0.0, frontage_height / 2.0, DEPTH + BACK_WALL / 2.0))
-	batch.box(MegablockKit.concrete_floor(), Vector3(RIGHT - LEFT, 0.02, DEPTH), _at((LEFT + RIGHT) / 2.0, 0.004, DEPTH / 2.0), false)
+	batch.box(MegablockKit.old_concrete(), Vector3(RIGHT - LEFT, 0.02, DEPTH), _at((LEFT + RIGHT) / 2.0, 0.004, DEPTH / 2.0), false)
 	# Teal to shoulder height and an orange line, all the way round.
 	var teal := FurnitureKit.paint(TEAL)
 	var stripe := FurnitureKit.paint(Color(0.55, 0.26, 0.07))

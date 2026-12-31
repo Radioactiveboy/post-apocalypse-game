@@ -91,11 +91,13 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 	var frame := _side(side)
 	var y := base_y + f * floor_height
 	var dead := f in DEAD_FLOORS
-	var concrete := MegablockKit.concrete()
+	# Floor 1 is walked right through, and has the slab over it for a ceiling.
+	var concrete: Material = MegablockKit.old_gallery() if f == 0 else MegablockKit.concrete()
+	var slab: Material = MegablockKit.old_gallery() if f <= 1 else concrete
 	var depth := facade_z - shaft_half
 	# Gallery slab, owning the corner on this side's +X end.
 	var slab_len := shaft_half + facade_z
-	_shadowed_box(batch, concrete, Vector3(slab_len, 0.5, depth), frame * Transform3D(Basis.IDENTITY, Vector3((facade_z - shaft_half) / 2.0, y - 0.25, shaft_half + depth / 2.0)))
+	_shadowed_box(batch, slab, Vector3(slab_len, 0.5, depth), frame * Transform3D(Basis.IDENTITY, Vector3((facade_z - shaft_half) / 2.0, y - 0.25, shaft_half + depth / 2.0)))
 	# Dirty fascia strip along the slab edge.
 	batch.box(MegablockKit.metal_panel(Color(0.35, 0.33, 0.3)), Vector3(shaft_half * 2.0, 0.3, 0.05), frame * Transform3D(Basis.IDENTITY, Vector3(0.0, y - 0.3, shaft_half - 0.03)), false)
 	# Apartment fronts, likewise owning their corner.

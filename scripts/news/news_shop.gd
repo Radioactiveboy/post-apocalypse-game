@@ -101,7 +101,7 @@ static func find(tree: SceneTree) -> NewsShop:
 func _ready() -> void:
 	add_to_group(GROUP)
 	_rng.seed = 4118
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_charred = BoozerKit.wood(Color(0.11, 0.1, 0.1), 0.95)
 	_wood = BoozerKit.wood(Color(0.5, 0.42, 0.36), 0.8)
 	# In parts, since the web renderer only lights each mesh with the nearest

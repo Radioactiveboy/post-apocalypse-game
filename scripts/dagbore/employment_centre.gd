@@ -121,7 +121,7 @@ static func covers(side: int, x: float) -> bool:
 
 
 func _ready() -> void:
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_clad = MegablockKit.metal_panel(STEEL)
 	_dark = MegablockKit.flat(Color(0.075, 0.07, 0.066), 0.45, 0.3)
 	for entry in DagboreLabour.LINES:

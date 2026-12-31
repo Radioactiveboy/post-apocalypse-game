@@ -8,6 +8,9 @@ extends RefCounted
 ## coats on as it builds, and strew() and cables() dress an area. Nothing here
 ## is solid.
 ##
+## The ground floor and Floor 1 are built in the same finish by solid(), which
+## MegablockKit.old_concrete(), old_gallery() and old_room() give out.
+##
 ## The coats are one picture with four parts, so a whole tile of a room's
 ## walls, floor and ceiling adds a single draw.
 
@@ -27,6 +30,8 @@ const AMBER := Color(1.0, 0.55, 0.12)
 
 static var _soft_material: StandardMaterial3D
 static var _finishes: Dictionary[bool, ShaderMaterial] = {}
+static var _variants: Dictionary[String, Shader] = {}
+static var _solids: Dictionary[String, ShaderMaterial] = {}
 static var _irons: Dictionary[Color, StandardMaterial3D] = {}
 
 
@@ -37,19 +42,48 @@ static func finish(fronts := false) -> ShaderMaterial:
 		var material := ShaderMaterial.new()
 		material.shader = SURFACE
 		if fronts:
-			var shader := Shader.new()
-			shader.code = SURFACE.code.replace("shader_type spatial;", "shader_type spatial;\n#define FRONTS")
-			material.shader = shader
+			material.shader = _variant("FRONTS")
 		material.set_shader_parameter("ground", SecondFloor.FLOOR_Y)
-		material.set_shader_parameter("filth", GrimeMaterials.decal(SHEET).albedo_texture)
-		for part: Array in [["wall", GrimeMaterials.concrete()], ["floor", GrimeMaterials.concrete_floor()]]:
-			material.set_shader_parameter(part[0] + "_colour", (part[1] as StandardMaterial3D).albedo_texture)
-			material.set_shader_parameter(part[0] + "_bumps", (part[1] as StandardMaterial3D).normal_texture)
-		material.set_shader_parameter("noise", load(GrimeMaterials.TEXTURES + "kings_noise.png"))
-		material.set_shader_parameter("brick_colour", load(GrimeMaterials.TEXTURES + "sewer_brick/sewer_brick_diff.jpg"))
-		material.set_shader_parameter("brick_bumps", load(GrimeMaterials.TEXTURES + "sewer_brick/sewer_brick_nor_gl.jpg"))
+		_give_textures(material)
 		_finishes[fronts] = material
 	return _finishes[fronts]
+
+
+## The same finish as something to build in, for the floors below: walls,
+## floors and ceilings can all be boxes of it, in one draw. `ground` is the
+## height of the floor, and `top` how high the walls go. `look` sets any more
+## of the shader's own numbers.
+static func solid(key: String, ground: float, top: float, look := {}) -> ShaderMaterial:
+	if not _solids.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = _variant("SOLID")
+		material.set_shader_parameter("ground", ground)
+		material.set_shader_parameter("wall_top", top)
+		for uniform: String in look:
+			material.set_shader_parameter(uniform, look[uniform])
+		_give_textures(material)
+		# It's a plain surface: DrawDistance takes other shaders for lights.
+		material.set_meta(DrawDistance.UNLIT_SURFACE, true)
+		_solids[key] = material
+	return _solids[key]
+
+
+static func _variant(define: String) -> Shader:
+	if not _variants.has(define):
+		var shader := Shader.new()
+		shader.code = SURFACE.code.replace("shader_type spatial;", "shader_type spatial;\n#define " + define)
+		_variants[define] = shader
+	return _variants[define]
+
+
+static func _give_textures(material: ShaderMaterial) -> void:
+	material.set_shader_parameter("filth", GrimeMaterials.decal(SHEET).albedo_texture)
+	for part: Array in [["wall", GrimeMaterials.concrete()], ["floor", GrimeMaterials.concrete_floor()]]:
+		material.set_shader_parameter(part[0] + "_colour", (part[1] as StandardMaterial3D).albedo_texture)
+		material.set_shader_parameter(part[0] + "_bumps", (part[1] as StandardMaterial3D).normal_texture)
+	material.set_shader_parameter("noise", load(GrimeMaterials.TEXTURES + "kings_noise.png"))
+	material.set_shader_parameter("brick_colour", load(GrimeMaterials.TEXTURES + "sewer_brick/sewer_brick_diff.jpg"))
+	material.set_shader_parameter("brick_bumps", load(GrimeMaterials.TEXTURES + "sewer_brick/sewer_brick_nor_gl.jpg"))
 
 
 ## Old steel for rails, frames and brackets: the rust's drawn small enough to
@@ -93,6 +127,12 @@ const RANGE := 24.0
 ## What's underfoot over an area (x, z), most of it along the walls: spent
 ## pins, bottles, cans, rags, flattened boxes and bits of the building.
 static func strew(q: RoomGrid, i: int, area: Rect2, count: int, rng_seed: int) -> void:
+	strew_under(q.room_root(i), area, count, rng_seed)
+
+
+## The same anywhere: `floor_y` is the floor's height under `root`, and it's
+## gone past `reach`.
+static func strew_under(root: Node3D, area: Rect2, count: int, rng_seed: int, floor_y := 0.0, reach := RANGE) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	var patches := {}
@@ -101,17 +141,17 @@ static func strew(q: RoomGrid, i: int, area: Rect2, count: int, rng_seed: int) -
 		if rng.randf() < 0.65:
 			# Kicked to one side.
 			spot[k % 2] = 0.04 + rng.randf() * 0.09 if rng.randf() < 0.5 else 0.96 - rng.randf() * 0.09
-		var at := Vector3(area.position.x + area.size.x * spot.x, 0.02, area.position.y + area.size.y * spot.y)
+		var at := Vector3(area.position.x + area.size.x * spot.x, floor_y + 0.02, area.position.y + area.size.y * spot.y)
 		var patch := Vector2i(floori(at.x / PATCH), floori(at.z / PATCH))
 		if not patches.has(patch):
 			patches[patch] = MeshBatch.new()
 		_drop(patches[patch], at, rng)
 	for patch: Vector2i in patches:
-		_lay((patches[patch] as MeshBatch).build(q.room_root(i), "Strewn", false))
+		_lay((patches[patch] as MeshBatch).build(root, "Strewn", false), reach)
 
 
-static func _lay(drawn: MeshInstance3D) -> void:
-	drawn.visibility_range_end = RANGE
+static func _lay(drawn: MeshInstance3D, reach: float) -> void:
+	drawn.visibility_range_end = reach
 
 
 ## Cloth and card in any colour, all one material.

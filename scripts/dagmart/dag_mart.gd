@@ -123,7 +123,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
 	_rng.seed = 2424
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	# In parts, since the web renderer only lights each mesh with the nearest
 	# few lamps.
 	for part: Array in [["Front", _build_frontage], ["Canopy", _build_canopy], ["Shell", _build_shell], ["Hall", _build_hall], ["Ceiling", _build_ceiling], ["Chiller", _build_chiller], ["Island0", _build_island.bind(0)], ["Island1", _build_island.bind(1)], ["Fridges", _build_fridges], ["Counter", _build_counter], ["BackShelf", _build_back_shelf], ["Magazines", _build_magazines], ["Posters", _build_posters], ["Spilt", _build_spilt], ["Smears", DagMartGrime.smear_glass]]:

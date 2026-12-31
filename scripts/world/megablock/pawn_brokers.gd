@@ -58,7 +58,7 @@ static func takes_slot(side: int, slot: int) -> bool:
 
 func _ready() -> void:
 	_rng.seed = 5150
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_steel = MegablockKit.metal_panel(Color(0.45, 0.47, 0.46))
 	_dark = MegablockKit.metal_panel(Color(0.2, 0.2, 0.21))
 	_bars = MegablockKit.flat(Color(0.09, 0.09, 0.1), 0.45, 0.8)

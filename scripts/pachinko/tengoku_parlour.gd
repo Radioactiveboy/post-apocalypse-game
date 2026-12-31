@@ -249,7 +249,7 @@ func _place_people() -> void:
 # --- The room ---------------------------------------------------------------------------
 
 func _build_shell(batch: MeshBatch) -> void:
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	var wide := RIGHT - LEFT
 	var mid := (LEFT + RIGHT) / 2.0
 	batch.box(concrete, Vector3(Shop.SIDE_WALL, frontage_height, DEPTH - FRONT_WALL), Transform3D(Basis.IDENTITY, Vector3(LEFT - Shop.SIDE_WALL / 2.0, frontage_height / 2.0, (DEPTH + FRONT_WALL) / 2.0)))

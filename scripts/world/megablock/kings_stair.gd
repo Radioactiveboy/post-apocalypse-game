@@ -96,8 +96,8 @@ var _keep_out: CollisionShape3D
 
 func _ready() -> void:
 	transform = frame()
-	_concrete = MegablockKit.concrete()
-	_floor = MegablockKit.concrete_floor()
+	_concrete = MegablockKit.old_gallery()
+	_floor = MegablockKit.old_gallery()
 	_steel = MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	_dark = MegablockKit.metal_panel(Color(0.2, 0.19, 0.18))
 	_build_shell()
@@ -312,7 +312,7 @@ static func build_f2_door(root: Node3D, inside: bool) -> void:
 	var width := F2_DOOR.y - F2_DOOR.x
 	var door_z := (FACADE_Z + INNER_Z) / 2.0
 	# Tower's front is cut to the slab below; fill the threshold.
-	batch.box(MegablockKit.concrete_floor(), Vector3(width, 0.5, INNER_Z - FACADE_Z + 0.02), _at(Vector3(mid, TOP_Y - 0.25, door_z)), false)
+	batch.box(MegablockKit.old_gallery(), Vector3(width, 0.5, INNER_Z - FACADE_Z + 0.02), _at(Vector3(mid, TOP_Y - 0.25, door_z)), false)
 	# Two plated leaves, a hazard band low down and a wired window each.
 	var leaf_paint := MegablockKit.metal_panel(Color(0.36, 0.3, 0.26))
 	for side: float in [-1.0, 1.0]:

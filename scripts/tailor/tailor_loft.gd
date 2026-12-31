@@ -53,7 +53,7 @@ func _ready() -> void:
 # --- The room ----------------------------------------------------------------------
 
 func _build_shell(batch: MeshBatch) -> void:
-	var slab := MegablockKit.concrete()
+	var slab := MegablockKit.old_concrete()
 	var boards := FukuGrime.dirty(Color(0.26, 0.21, 0.17), 0.85)
 	var wide := RIGHT - LEFT
 	var mid := (LEFT + RIGHT) / 2.0

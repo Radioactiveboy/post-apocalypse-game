@@ -118,7 +118,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
 	_rng.seed = 5150
-	_concrete = MegablockKit.concrete()
+	_concrete = MegablockKit.old_concrete()
 	_dark = MegablockKit.metal_panel(Color(0.17, 0.17, 0.18))
 	# First, so it's one of the lamps that light the back wall there.
 	_lamp("BackDoorLamp", Vector3(BACK_DOOR_X + 0.5, 2.5, DEPTH + BACK_WALL + 0.8), WARM, 2.2, 5.0)

@@ -216,6 +216,9 @@ Everything behind the Floor 2 gallery that the Kings hold is in
 
 Walls, floors and ceilings are all one shader, `kings_surface.gdshader`
 (chipped paint, brick, lino, cracks), put on by `FloorGrime.coat_*()`.
+The ground floor, its shops and Floor 1 are built in the same finish: use
+`MegablockKit.old_concrete()`, `old_gallery()` (Floor 1) or `old_room()`
+(interiors behind a loading screen) for walls, floors and ceilings there.
 `gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
 
 None of the old front doors along the gallery opens, so each is planked,

@@ -99,6 +99,8 @@ func build_corridor(root: Node3D, side: int, gaps: Array[Vector2], doors: Array[
 		level.add_hook("atmo_drip", frame * Vector3(mid.x + 2.0, Megablock.CEILING - 0.2, 42.0))
 		level.add_hook("atmo_hum", frame * Vector3(mid.x, 2.6, wall_z - 0.2), {"strength": 0.5})
 		level.add_hook("atmo_dust", frame * Vector3(mid.x, 3.0, 42.4), {"extents": (frame.basis * Vector3((run.y - run.x) / 2.0, 3.0, 1.6)).abs(), "strength": 0.6})
+		# Along the corridor's length, as nobody's swept back here in years.
+		FloorGrime.strew_under(root, Rect2(run.x + 0.3, CORRIDOR_START + 0.2, run.y - run.x - 0.6, wall_z - CORRIDOR_START - 0.3), int((run.y - run.x) * 1.4), 3200 + side * 10 + int(run.x), 0.0, 14.0)
 	batch.build(root, "ServiceCorridor", false)
 	MegablockKit.wall_decal(root, "stencil_warning", Vector3(runs[0].x + 3.0, 1.6, Megablock.OUTER - 0.01), Vector2(1.4, 1.0), 180.0)
 
@@ -121,7 +123,7 @@ func light_corridor(root: Node3D, xs: Array[float]) -> void:
 func build_alley(root: Node3D, side: int, cx: float) -> void:
 	var frame := Megablock.side_frame(side)
 	var batch := MeshBatch.new()
-	var wall := MegablockKit.concrete()
+	var wall := MegablockKit.old_concrete()
 	var front := Megablock.SHOP_FRONT
 	var h := Megablock.CEILING
 	var half := Shop.WIDTH / 2.0
@@ -357,7 +359,7 @@ func build_back_rooms(root: Node3D, side: int) -> void:
 ## x = `at` if `along_z`), full height, with door openings: each is
 ## (from, to, height) along the wall, in order.
 func _wall(batch: MeshBatch, from: float, to: float, at: float, thick: float, openings: Array[Vector3], along_z := false) -> void:
-	var wall := MegablockKit.concrete()
+	var wall := MegablockKit.old_concrete()
 	var h := Megablock.CEILING
 	var pieces: Array[Vector4] = []
 	var cursor := from
@@ -437,7 +439,7 @@ func _back_room(root: Node3D, side: int, kind: String, c: Vector3, east: bool) -
 	var steel := MegablockKit.metal_panel(Color(0.42, 0.42, 0.4))
 	var dark := MegablockKit.metal_panel(Color(0.22, 0.22, 0.22))
 	var rust := MegablockKit.rusted_metal()
-	var concrete := MegablockKit.concrete()
+	var concrete := MegablockKit.old_concrete()
 	# A lower ceiling, as in the shops.
 	batch.box(concrete, Vector3(half.x * 2.0, 0.3, half.y * 2.0), Transform3D(Basis.IDENTITY, c + Vector3(0.0, ROOM_CEILING + 0.15, 0.0)), false)
 	var light_color := Color(0.8, 0.9, 0.85)
@@ -613,7 +615,7 @@ func build_back_lane(root: Node3D, side: int) -> void:
 		var a := lerpf(from, to, float(i) / pieces)
 		var b := lerpf(from, to, float(i + 1) / pieces)
 		var wall := MeshBatch.new()
-		wall.box(MegablockKit.concrete(), Vector3(b - a, h, 0.6), Transform3D(Basis.IDENTITY, Vector3((a + b) / 2.0, h / 2.0, LANE_END + 0.3)))
+		wall.box(MegablockKit.old_concrete(), Vector3(b - a, h, 0.6), Transform3D(Basis.IDENTITY, Vector3((a + b) / 2.0, h / 2.0, LANE_END + 0.3)))
 		wall.build(root, "OuterWall%d" % i)
 
 	var batch := MeshBatch.new()
@@ -717,7 +719,7 @@ func _gate_bulkheads(batch: MeshBatch, root: Node3D) -> void:
 		var face := s * (GATE_HALF + BULKHEAD / 2.0)
 		var rot := deg_to_rad(s * 90.0)
 		# The wall itself, solid, then the plate on its lane face.
-		batch.box(MegablockKit.concrete(), Vector3(BULKHEAD, h, length), Transform3D(Basis.IDENTITY, Vector3(s * GATE_HALF, h / 2.0, zc)))
+		batch.box(MegablockKit.old_concrete(), Vector3(BULKHEAD, h, length), Transform3D(Basis.IDENTITY, Vector3(s * GATE_HALF, h / 2.0, zc)))
 		for z: float in [z0 + 0.25, LANE_END - 0.25]:
 			batch.box(steel, Vector3(0.35, h, 0.45), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.17, h / 2.0, z)))
 		batch.box(plate, Vector3(0.14, 7.2, length - 0.9), Transform3D(Basis.IDENTITY, Vector3(face + s * 0.07, 3.6, zc)), false)
