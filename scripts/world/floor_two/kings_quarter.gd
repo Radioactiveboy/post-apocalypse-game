@@ -138,9 +138,10 @@ func _mark_gallery() -> void:
 		root.transform = transform.affine_inverse() * Megablock.side_frame(side) * Transform3D(Basis.IDENTITY, Vector3(0.0, SecondFloor.FLOOR_Y, 0.0))
 		add_child(root)
 		for entry: Array in GALLERY_MARKS[side]:
-			MegablockKit.wall_decal(root, entry[0], Vector3(entry[1], entry[2], face), entry[3], 180.0)
+			MegablockKit.wall_decal(root, entry[0], Vector3(entry[1], entry[2], face - 0.012), entry[3], 180.0)
 		_foul_front(root, side)
 		BoardedDoors.outside(root, side)
+		GalleryIron.dress(root, side)
 		if side == 1:
 			CourtGate.build(root, EAST_GATE)
 			KingsLanding.court_front(root, EAST_GATE)
@@ -158,17 +159,22 @@ func _foul_front(root: Node3D, side: int) -> void:
 	var edge := SecondFloor.EDGE_Z
 	var batch := MeshBatch.new()
 	var gaps := SecondFloor.openings(side)
-	for span in FirstFloor.spans_between(-edge, edge, gaps):
-		var pieces := maxi(ceili((span.y - span.x) / 5.0), 1)
-		var wide := (span.y - span.x) / pieces
-		for k in pieces:
-			# Over the doors and windows as well: nobody's cleaned those.
-			FloorGrime.coat_wall(batch, Vector2(wide, tall), Transform3D(Basis(Vector3.UP, PI), Vector3(span.x + wide * (k + 0.5), tall / 2.0, face - 0.012)))
-	for k in 8:
-		var x := -edge + edge * (k + 0.5) / 4.0
+	# A flat's width at a time, seen through where it has a door and window.
+	var doors_at := BoardedDoors.along(side)
+	for span in FirstFloor.spans_between(-face, face, gaps):
+		var from := span.x
+		while from < span.y - 0.01:
+			var unit := floorf((from + 0.01 + edge) / Tower.UNIT_SPACING) * Tower.UNIT_SPACING - edge
+			var to := minf(unit + Tower.UNIT_SPACING, span.y)
+			var lived_in := doors_at.any(func(x: float) -> bool: return x > unit and x < unit + Tower.UNIT_SPACING)
+			FloorGrime.coat_wall(batch, Vector2(to - from, tall), Transform3D(Basis(Vector3.UP, PI), Vector3((from + to) / 2.0, tall / 2.0, face - 0.012)), Color(1.0, 1.0, 1.0, 0.0 if lived_in else 1.0), true)
+			from = to
+	for k in 9:
+		# The last is the corner past the railing's end.
+		var x := -edge + edge * (k + 0.5) / 4.0 if k < 8 else (edge + face) / 2.0
 		var middle := (edge + face) / 2.0
-		FloorGrime.coat_floor(batch, Vector2(edge / 4.0, face - edge), Vector3(x, 0.006, middle))
-		FloorGrime.coat_ceiling(batch, Vector2(edge / 4.0, face - edge), Vector3(x, tall, middle))
+		FloorGrime.coat_floor(batch, Vector2(edge / 4.0 if k < 8 else face - edge, face - edge), Vector3(x, 0.006, middle), true)
+		FloorGrime.coat_ceiling(batch, Vector2(edge / 4.0 if k < 8 else face - edge, face - edge), Vector3(x, tall, middle), true)
 	FloorGrime.sling(batch, Vector3(-17.0, tall - 0.06, face - 0.5), Vector3(-1.0, tall - 0.06, face - 0.9), 0.05, 4)
 	FloorGrime.sling(batch, Vector3(-1.0, tall - 0.06, face - 0.9), Vector3(17.0, tall - 0.06, face - 0.4), 0.07, 3)
 	batch.build(root, "Grime", false)

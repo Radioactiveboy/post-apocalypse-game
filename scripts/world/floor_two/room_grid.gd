@@ -56,7 +56,7 @@ static func across_x(x: float, z0: float, z1: float) -> Rect2:
 ## A node per area, and the walls between them.
 func lay_out() -> void:
 	_concrete = MegablockKit.concrete()
-	_dark = MegablockKit.metal_panel(Color(0.22, 0.21, 0.2))
+	_dark = FloorGrime.iron(Color(0.36, 0.33, 0.31))
 	for i in areas.size():
 		var room := Node3D.new()
 		room.name = areas[i][0]
@@ -252,7 +252,7 @@ func _wall_piece(run: Array, from: float, to: float) -> void:
 		# A dirty skirting band along the foot of it, both faces.
 		for s: float in [-1.0, 1.0]:
 			var off := Vector3(s * (thick / 2.0 + 0.01), 0.0, 0.0) if vertical else Vector3(0.0, 0.0, s * (thick / 2.0 + 0.01))
-			batch.box_at(MegablockKit.metal_panel(Color(0.28, 0.27, 0.25)), Vector3(0.02, 0.4, length) if vertical else Vector3(length, 0.4, 0.02), Vector3(pos.x, 0.2, pos.z) + shift + off, false)
+			batch.box_at(_dark, Vector3(0.02, 0.4, length) if vertical else Vector3(length, 0.4, 0.02), Vector3(pos.x, 0.2, pos.z) + shift + off, false)
 	if kind != "door":
 		return
 	# A steel frame round it, both faces, and a hazard strip on the head.

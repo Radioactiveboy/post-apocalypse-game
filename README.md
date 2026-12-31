@@ -192,6 +192,10 @@ Everything behind the Floor 2 gallery that the Kings hold is in
 - **The stair to Floor 3** (south side), barricaded, with a fight going on
   somewhere above it. Shut for now.
 
+Walls, floors and ceilings are all one shader, `kings_surface.gdshader`
+(chipped paint, brick, lino, cracks), put on by `FloorGrime.coat_*()`.
+`gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
+
 None of the old front doors along the gallery opens, so each is planked,
 barred or plated over, inside as well as out (`boarded_doors.gd`). The Kings'
 signs are painted by `tools/world/kings_graffiti.py`: add one to its `SIGNS`.

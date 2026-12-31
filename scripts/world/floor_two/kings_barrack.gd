@@ -36,9 +36,6 @@ const LAMPS: Array = [
 ]
 
 
-static var _papers := {}
-
-
 static func dress(q: KingsQuarter, i: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2021
@@ -114,18 +111,8 @@ static func _wall_box(q: KingsQuarter, i: int, concrete: Material, at: Vector3, 
 	for side: float in [-1.0, 1.0]:
 		var paint: Color = wall[3] if side < 0.0 else wall[4]
 		var face := xform * Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0.0, -0.06, side * (THICK / 2.0 + 0.006)))
-		batch.quad(_paper(paint), Vector2(wide - 0.04, tall - 0.24), face)
-		FloorGrime.coat_wall(batch, Vector2(wide - 0.04, tall - 0.12), face)
+		FloorGrime.coat_wall(batch, Vector2(wide - 0.02, tall - 0.12), face, paint)
 		batch.box(MegablockKit.flat(paint.darkened(0.45), 0.9), Vector3(wide, 0.14, 0.02), xform * Transform3D(Basis.IDENTITY, Vector3(0.0, -tall / 2.0 + 0.07, side * (THICK / 2.0 + 0.01))), false)
-
-
-## Painted paper gone brown and patchy: the block's concrete, in a colour.
-static func _paper(color: Color) -> StandardMaterial3D:
-	if not _papers.has(color):
-		var paper := MegablockKit.concrete().duplicate() as StandardMaterial3D
-		paper.albedo_color = Color(color.r * 1.9, color.g * 1.9, color.b * 1.9)
-		_papers[color] = paper
-	return _papers[color]
 
 
 ## Broken blocks along the line a wall used to stand on, low enough to walk

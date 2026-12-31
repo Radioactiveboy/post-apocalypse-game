@@ -60,6 +60,11 @@ const SHOTS: Array = [
 	["53-shut", Q, Vector3(18.4, 1.7, 2.6), Vector3(21.2, 1.2, 0.4)],
 	["54-shut-in", Q, Vector3(-14.6, 1.8, 25.0), Vector3(-13.0, 1.2, 21.4)],
 	["55-shut-east", Q, Vector3(-9.6, 1.7, 17.9), Vector3(-9.8, 1.2, 21.2)],
+	["60-rail", Q, Vector3(-9.6, 1.6, 20.4), Vector3(-7.6, 0.9, 18.0)],
+	["61-pillar", Q, Vector3(-3.0, 1.7, 18.6), Vector3(-5.6, 1.4, 21.0)],
+	["62-corner", Q, Vector3(17.0, 1.7, 17.4), Vector3(19.8, 1.2, 20.6)],
+	["63-partition", Q, Vector3(27.0, 1.7, -4.8), Vector3(29.4, 1.3, -2.9)],
+	["64-hall-wall", Q, Vector3(28.4, 1.7, 13.4), Vector3(26.4, 1.2, 10.6)],
 	["52-doors", Q, Vector3(18.0, 1.8, 9.0), Vector3(21.4, 1.5, 4.0)],
 	["51-gallery-north", W, Vector3(10.0, 17.0, -19.4), Vector3(-6.0, 16.6, -21.0)],
 ]
