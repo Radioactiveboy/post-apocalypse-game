@@ -11,8 +11,8 @@ extends RefCounted
 ##
 ## Each has a strip curtain to walk in through (StripCurtain), a sheeted
 ## window beside it, a bench along the back wall under a hood, and a side
-## table and shelves along the near wall. The cooks (KingsCrew) stand at the
-## bench, at LABS[k] + 2.
+## table and shelves along the near wall. The cooks work round each one
+## (KingsCrew._cooking()), so keep the middle of the floor clear.
 
 const LAB := KingsDistillery.LAB
 const X := KingsDistillery.LAB_X
@@ -191,7 +191,7 @@ func _bench_and_hood() -> void:
 			_small.rod(foil, 0.112, p - way * 0.018, p + way * 0.018)
 	_q.hook(_i, "atmo_steam_vent", bench + Vector3(-0.1, 1.3, 0.3), {"direction": Vector3.UP, "strength": 0.3})
 	# Leads, off a socket board screwed to the wall.
-	var board := _at(8.17, 1.45, 0.55)
+	var board := _at(8.225, 1.45, 0.55)
 	_small.box_at(MegablockKit.flat(Color(0.75, 0.72, 0.62), 0.6), Vector3(0.05, 0.12, 0.5), board, false)
 	for n in 4:
 		_small.box_at(MegablockKit.flat(Color(0.06, 0.06, 0.06), 0.7), Vector3(0.07, 0.06, 0.06), board + Vector3(-0.04, 0.0, -0.18 + n * 0.12), false)

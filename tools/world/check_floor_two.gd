@@ -31,6 +31,7 @@ const SHOTS: Array = [
 	["11-still-in", Q, Vector3(-0.6, 1.8, 22.6), Vector3(-1.0, 1.8, 40.0)],
 	["12-stills", Q, Vector3(-3.4, 1.9, 29.0), Vector3(-15.0, 2.2, 34.0)],
 	["13-vats", Q, Vector3(-5.6, 2.2, 38.6), Vector3(-16.0, 1.6, 27.0)],
+	["18c-bunks", Q, Vector3(-9.4, 1.9, 39.8), Vector3(-8.0, 0.6, 43.4)],
 	["14-labs", Q, Vector3(1.6, 1.9, 28.0), Vector3(8.0, 1.0, 25.6)],
 	["14b-curtain", Q, Vector3(2.0, 1.7, 29.4), Vector3(5.4, 1.2, 27.6)],
 	["15b-behind", Q, Vector3(7.0, 1.7, 30.4), Vector3(3.6, 1.2, 27.4)],
@@ -41,6 +42,7 @@ const SHOTS: Array = [
 	["15-lab", Q, Vector3(4.4, 1.7, 33.2), Vector3(7.9, 1.1, 34.4)],
 	["16-king", Q, Vector3(-0.6, 1.7, 34.6), Vector3(-0.6, 1.5, 41.4)],
 	["17-king-close", Q, Vector3(0.6, 1.9, 37.8), Vector3(-0.7, 1.75, 41.2)],
+	["18b-back", Q, Vector3(-4.0, 2.4, 38.6), Vector3(-12.0, 0.8, 43.6)],
 	["18-still-back", Q, Vector3(5.0, 2.4, 43.6), Vector3(-6.0, 1.6, 26.0)],
 	["20-long-hall", Q, Vector3(27.8, 1.8, 26.6), Vector3(27.9, 1.4, 10.0)],
 	["21-back-hall", Q, Vector3(10.4, 1.8, 28.8), Vector3(28.0, 1.3, 28.8)],
@@ -66,7 +68,11 @@ const SHOTS: Array = [
 	["63-partition", Q, Vector3(27.0, 1.7, -4.8), Vector3(29.4, 1.3, -2.9)],
 	["64-hall-wall", Q, Vector3(28.4, 1.7, 13.4), Vector3(26.4, 1.2, 10.6)],
 	["52-doors", Q, Vector3(18.0, 1.8, 9.0), Vector3(21.4, 1.5, 4.0)],
+	["65-hall-box", Q, Vector3(27.5, 1.6, 9.6), Vector3(29.3, 1.7, 11.4)],
+	["66-hall-pipes", Q, Vector3(27.0, 1.8, 13.4), Vector3(29.3, 2.7, 10.6)],
 	["51-gallery-north", W, Vector3(10.0, 17.0, -19.4), Vector3(-6.0, 16.6, -21.0)],
+	# Last, as it's still night after it.
+	["70-bunks-night", Q, Vector3(-9.4, 1.9, 39.8), Vector3(-8.0, 0.6, 43.4)],
 ]
 
 var _shots := ""
@@ -105,7 +111,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: Array in [["place", _check_place], ["talk", _check_talk], ["gate", _check_gate], ["curtains", _check_curtains], ["still", _check_still], ["boxes", _check_boxes], ["fight", _check_fight], ["memory", _check_memory]]:
+	for part: Array in [["place", _check_place], ["talk", _check_talk], ["gate", _check_gate], ["curtains", _check_curtains], ["still", _check_still], ["boxes", _check_boxes], ["theft", _check_theft], ["rounds", _check_rounds], ["night", _check_night], ["fight", _check_fight], ["memory", _check_memory]]:
 		if _only == "" or part[0] in _only.split(","):
 			print("- ", part[0])
 			await part[1].call()
@@ -286,7 +292,7 @@ func _check_talk() -> void:
 		if id != "":
 			spoken.append(id)
 	for id: String in FloorTwoLines.CONVERSATIONS:
-		_check(id in spoken, "somebody says %s" % id)
+		_check(id in spoken or id == KingsTheft.TALK, "somebody says %s" % id)
 
 
 ## Every line goes somewhere that exists.
@@ -422,6 +428,166 @@ func _check_boxes() -> void:
 	await _fresh()
 
 
+## Robbing the King with his back to you, being told to take your hand out of
+## it, and what comes of it when nobody saw.
+func _check_theft() -> void:
+	var coffer: KingsStash = _boxes().filter(func(each: KingsStash) -> bool: return each.label == "King's coffer")[0]
+	var king := _crew.king
+	DialogueState.set_flag(KingsCrew.PASS_FLAG)
+	_toughen()
+	_put(Vector3(2.9, KingsDistillery.DAIS_Y + 0.1, 40.5))
+	king.beat = []
+	await _physics(20)
+	king._model.snap_facing(Vector3(king.global_position - _player.global_position) * Vector3(1, 0, 1))
+	king.lurk_facing = -king._model.global_basis.z
+	LootMenu.open_for(coffer, _player)
+	await _seconds(0.5)
+	_check(_crew.theft._told_off == coffer and not _anyone_engaged(), "go in the King's coffer and you're told to get out of it")
+	coffer.take("imperial_kin", 20, _player.inventory)
+	(get_first_node_in_group(LootMenu.GROUP) as LootMenu).close()
+	await _seconds(0.5)
+	_check(king.is_engaged(), "take from it behind the King's back and he goes for you")
+	_check(_crew.theft.owed(KingsCrew.STILL) == 0, "and that's it settled")
+	await _fresh()
+	# Nobody there to see: it's missed, and then you're asked.
+	for way_out: String in ["theft_pay", "theft_deny", "caught", "leave"]:
+		var box: KingsStash = _boxes().filter(func(each: KingsStash) -> bool: return each.label == "Crown's locker")[0]
+		_put(Vector3(-0.6, 0.1, 18.6))
+		await _physics(20)
+		_player.inventory.add("imperial_kin", 500)
+		_player.inventory.remove("kronos", _player.inventory.count("kronos"))
+		box.take("imperial_kin", 30, _player.inventory)
+		if way_out == "caught":
+			box.take("kronos", 1, _player.inventory)
+		await _seconds(0.5)
+		var due := 30 if way_out != "caught" else 30 + Items.value("kronos")
+		_check(not _anyone_engaged() and _crew.theft.owed(KingsCrew.HALLS) == due, "%s: taken unseen, %d Kin gone" % [way_out, due])
+		_crew.theft._missed_in[KingsCrew.HALLS] = 0.1
+		await _seconds(0.5)
+		var guard: KingsSentry = _crew.get_node("F2TallysMan")
+		_player.global_position = guard.global_position + guard.lurk_facing * 2.0 + Vector3.UP * 0.1
+		await _seconds(0.6)
+		_check(_box() != null and _box().is_open() and guard.in_conversation, "a man off that post stops you")
+		var kin: int = _player.inventory.count("imperial_kin")
+		if way_out == "leave":
+			_box().close()
+		else:
+			var action := "theft_deny" if way_out == "caught" else way_out
+			for n in _box()._choices.size():
+				if _box()._choices[n][0].get("do", "") == action:
+					_box()._pick(n)
+					break
+			if way_out == "theft_pay":
+				_check(_player.inventory.count("imperial_kin") == kin - due, "it costs what it was worth")
+			_box().close()
+		await _seconds(0.5)
+		var fights: bool = way_out in ["caught", "leave"]
+		_check(guard.is_engaged() == fights and _crew.theft.owed(KingsCrew.HALLS) == 0, "%s: %s" % [way_out, "he goes for you" if fights else "he lets you go"])
+		_check(guard.dialogue_id != KingsTheft.TALK, "and has his own say back")
+		await _fresh()
+
+
+## Everywhere anyone goes has room to stand and a way there, and they go.
+func _check_rounds() -> void:
+	var space := _floor.get_world_3d().direct_space_state
+	var everyone := _crew.bodies()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.24
+	shape.height = 1.4
+	var body := PhysicsShapeQueryParameters3D.new()
+	body.shape = shape
+	body.exclude = everyone
+	await _physics(30)
+	var places := 0
+	for person: Node3D in (_crew.guards as Array) + (_crew.people as Array):
+		var stops: Array = []
+		if person is KingsSentry:
+			for stop: Array in (person as KingsSentry).beat:
+				stops.append(stop[0])
+		elif person is KingsHand:
+			for stop: Dictionary in (person as KingsHand).rounds:
+				stops.append(stop["at"])
+			if not (person as KingsHand).bed.is_empty():
+				stops.append((person as KingsHand).bed["at"])
+		for a in stops.size():
+			var b: int = (a + 1) % stops.size()
+			if a == b:
+				continue
+			places += 1
+			body.transform.origin = stops[b] + Vector3.UP * 1.0
+			var on := space.intersect_shape(body, 1)
+			if not on.is_empty():
+				_check(false, "%s has room at stop %d %s (%s)" % [person.name, b, _local(stops[b]), (on[0]["collider"] as Node).get_path()])
+			var points: Array[Vector3] = (person.get("way") as Callable).call(stops[a], stops[b])
+			var last: Vector3 = stops[a]
+			for point in points:
+				var length := _flat(last, point)
+				for step in ceili(length / 0.2):
+					var at := last.lerp(point, step * 0.2 / length)
+					body.transform.origin = Vector3(at.x, SecondFloor.FLOOR_Y + 1.35 if person == _crew.king else SecondFloor.FLOOR_Y + 1.0, at.z)
+					var hit := space.intersect_shape(body, 1)
+					if not hit.is_empty():
+						_check(false, "%s has a clear way from stop %d to %d (%s hits %s)" % [person.name, a, b, _local(at), (hit[0]["collider"] as Node).get_path()])
+						last = Vector3.INF
+						break
+				if last == Vector3.INF:
+					break
+				last = point
+	_check(places > 50, "%d places people go" % places)
+	# Half a minute by the doors, and half in with the cooks.
+	for where: Array in [[Vector3(-3.6, 0.1, -19.6), "by the stair doors"], [Vector3(1.4, 0.1, 30.0), "at the labs"]]:
+		DialogueState.set_flag(KingsCrew.PASS_FLAG)
+		_put(where[0])
+		await _seconds(0.5)
+		var from := {}
+		var near: Array = ((_crew.guards as Array) + (_crew.people as Array)).filter(func(each: Node3D) -> bool: return each.global_position.distance_to(_player.global_position) < 13.0 and (each is KingsHand or (each is KingsSentry and not (each as KingsSentry).beat.is_empty())))
+		for person: Node3D in near:
+			from[person] = person.global_position
+		var moved := {}
+		for k in 30:
+			await _seconds(1.0)
+			for person: Node3D in near:
+				if _flat(person.global_position, from[person]) > 0.4:
+					moved[person] = true
+		_check(moved.size() >= ceili(near.size() * 0.7), "%s, %d of %d move about in half a minute" % [where[1], moved.size(), near.size()])
+	# And they get where they're going.
+	for hand: KingsHand in get_nodes_in_group(KingsHand.GROUP):
+		if hand.name.begins_with("KingsCook") or hand.npc_id == "kings_doc_pell":
+			for k in 40:
+				if not hand.is_going():
+					break
+				await _seconds(1.0)
+			_check(not hand.is_going(), "%s gets there (%s)" % [hand.name, _local(hand.global_position)])
+
+
+## Late, the cooks turn in; in the morning they're back at it.
+func _check_night() -> void:
+	var clock := HiveClock.find(self)
+	var cooks: Array = get_nodes_in_group(KingsHand.GROUP).filter(func(hand: KingsHand) -> bool: return not hand.bed.is_empty())
+	_check(cooks.size() == 4, "%d cooks have a bed" % cooks.size())
+	DialogueState.set_flag(KingsCrew.PASS_FLAG)
+	_put(Vector3(-0.6, 0.1, 37.0))
+	await _seconds(0.5)
+	_check(cooks.all(func(hand: KingsHand) -> bool: return not hand.is_asleep()), "they're up in the day")
+	clock.set_process(false)
+	clock.sleep(fposmod(23.0 - clock.hour, 24.0))
+	for k in 60:
+		await _seconds(1.0)
+		if cooks.all(func(hand: KingsHand) -> bool: return hand._night == "asleep"):
+			break
+	for hand: KingsHand in cooks:
+		_check(hand._night == "asleep", "%s goes to bed (%s)" % [hand.name, _local(hand.global_position)])
+	clock.sleep(8.0)
+	await _seconds(4.0)
+	_check(cooks.all(func(hand: KingsHand) -> bool: return not hand.is_asleep() and hand.collision_layer == 1), "and they're up again in the morning")
+	clock.sleep(16.5)
+	await _fresh()
+	_put(Vector3(-0.6, 0.1, 17.0))
+	await _seconds(0.5)
+	_check(get_nodes_in_group(KingsHand.GROUP).filter(func(hand: KingsHand) -> bool: return hand._night == "asleep").size() == 4, "come up late and they're in bed already")
+	clock.set_process(true)
+
+
 func _check_fight() -> void:
 	# The King can be beaten, and stays beaten.
 	_put(Vector3(-0.6, 0.1, 37.0))
@@ -510,6 +676,12 @@ func _take_shots() -> void:
 		_player.velocity = Vector3.ZERO
 		_player.set_physics_process(false)
 		_camera.look_at_from_position(from, at)
+		if (shot[0] as String).ends_with("-night"):
+			_player.global_position.x += 70.0
+			await _physics(2)
+			HiveClock.find(self).sleep(fposmod(23.5 - HiveClock.find(self).hour, 24.0))
+			await _physics(4)
+			_player.global_position.x -= 70.0
 		await _seconds(0.5)
 		await _frames(6)
 		await RenderingServer.frame_post_draw

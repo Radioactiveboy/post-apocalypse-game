@@ -8,6 +8,28 @@ extends RefCounted
 ## Kings; kings_rep is Brask's (KingsTrialQuest); met_the_king is set by your first audience.
 
 const CONVERSATIONS := {
+	# Anyone off a post that's had something go missing (KingsTheft).
+	"kings_two_theft": {
+		"start": {
+			"text": ["Stop there. Somebody's been in the {theft_box}. That's {theft_owed} Kin of ours gone. And here's you.", "You. Don't move. The {theft_box}'s light by {theft_owed} Kin, and I didn't take it, and HE didn't take it."],
+			"choices": [
+				{"text": "It was me. Here's what it was worth.", "next": "short", "do": "theft_pay"},
+				{"text": "Wasn't me. Turn my pockets out if you like.", "next": "let_off", "do": "theft_deny"},
+				{"text": "And if it was?", "next": "fight"},
+			],
+		},
+		"paid": {"text": "...Huh. Nobody's ever done that. I don't know what happens now. Go on. Go. Before I think of something."},
+		"short": {
+			"text": "That's not {theft_owed}. I can count as far as that not being {theft_owed}.",
+			"choices": [
+				{"text": "It's all I've got.", "next": "fight"},
+				{"text": "Fine. Then it wasn't me. Look for yourself.", "next": "let_off", "do": "theft_deny"},
+			],
+		},
+		"let_off": {"text": ["Kin's Kin. Can't tell whose. But I've got your face now. I've got it up here, with the other things.", "Nothing with a crown on it. Hm. Go on, then. I'm watching that box. And you. One eye each."]},
+		"caught": {"text": "Kin, fluff, and... what's this? That's a pin. That's got a CROWN on it. That was in the {theft_box}! He's GOT it ON him!"},
+		"fight": {"text": ["Wrong answer. LADS!", "Heh. I hoped you'd say that."]},
+	},
 	# Slate, on the distillery's gate.
 	"kings_two_gate": {
 		"openings": [

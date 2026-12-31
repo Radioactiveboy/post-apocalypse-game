@@ -48,6 +48,7 @@ func dress(q: KingsQuarter, i: int) -> void:
 	_overhead(q, i)
 	_walls(q, i)
 	_stores(q, i)
+	_bunks(q, i)
 	_back_door()
 	_filth(q, i)
 
@@ -306,6 +307,32 @@ static func _stores(q: KingsQuarter, i: int) -> void:
 	MegablockKit.litter(room, Vector3(-3.0, 0.0, 30.0), 5.0, 40, 2030)
 	MegablockKit.decal(room, "oil", Vector3(-10.6, 0.05, 30.0), Vector3(2.6, 0.0, 2.0), 30.0)
 	MegablockKit.decal(room, "dirt", Vector3(-0.6, 0.05, 28.0), Vector3(4.0, 0.0, 3.4), 80.0)
+
+
+## Where the cooks sleep, against the back wall with the still for warmth, and
+## a blanket hung between them and the throne.
+static func _bunks(q: KingsQuarter, i: int) -> void:
+	var room := q.room_root(i)
+	var back := KingsQuarter.DISTILLERY.end.y - RoomGrid.WALL / 2.0
+	for k in KingsCrew.COOKS_BUNKS.size():
+		var at := KingsCrew.COOKS_BUNKS[k]
+		FurnitureKit.bunk(room, at, 180.0, [Color(0.3, 0.33, 0.28), Color(0.4, 0.13, 0.1), Color(0.3, 0.27, 0.22), Color(0.22, 0.27, 0.36)][k])
+		if k > 0:
+			GrimeKit.model(room, ["", "modified_thermos", "binder_notebook", "vintage_electric_kettle"][k], at + Vector3(-0.65, 0.0, 0.55), k * 70.0, 1.0, false)
+	var batch := q.batch_at(i, Vector3(-8.4, 0.0, 43.0))
+	# Aprons on a rail over the beds, and the line the blanket's on.
+	batch.box_at(Scenery.wood(Color(0.3, 0.23, 0.16)), Vector3(5.0, 0.1, 0.03), Vector3(-8.45, 1.9, back - 0.015), false)
+	for k in 6:
+		var peg := Vector3(-10.6 + k * 0.86, 1.88, back - 0.03)
+		batch.rod(FurnitureKit.bright_metal(), 0.01, peg, peg + Vector3(0.0, 0.03, -0.08), true)
+		if k % 2 == 0:
+			batch.box(MegablockKit.flat([Color(0.13, 0.12, 0.11), Color(0.36, 0.33, 0.25), Color(0.4, 0.38, 0.33)][k / 2], 0.5), Vector3(0.4, 0.72, 0.025), Transform3D(Basis(Vector3.BACK, 0.03 * (k - 2)), peg + Vector3(0.0, -0.38, -0.05)), false)
+	# A caged bulb left on over them.
+	batch.box_at(MegablockKit.glow(Color(1.0, 0.62, 0.3), 2.2), Vector3(0.09, 0.13, 0.09), Vector3(-8.45, 2.1, back - 0.09), false)
+	batch.box_at(FurnitureKit.black_iron(), Vector3(0.14, 0.05, 0.18), Vector3(-8.45, 2.19, back - 0.09), false)
+	q.glow_light(i, Vector3(-8.45, 1.95, back - 0.45), Color(1.0, 0.62, 0.3), 1.0, 4.2, PracticalLight.Kind.STEADY)
+	batch.rod(FurnitureKit.black_iron(), 0.025, Vector3(-5.55, 0.0, 41.95), Vector3(-5.55, 2.1, 41.95))
+	FurnitureKit.curtain(room, Vector3(-5.55, 2.05, 41.95), Vector3(-5.55, 2.05, back), 1.85, Color(0.34, 0.3, 0.24))
 
 
 # --- The way round the back --------------------------------------------------------------------

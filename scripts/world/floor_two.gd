@@ -24,8 +24,8 @@ const AREA := "floor_two"
 const TITLE := "Happy Heights  //  Floor 2"
 const SUBTITLE := "Kronos Kings territory"
 
-## save_key() -> save_state() of everything up here that's changed, and
-## KingsDistillery.BACK_KEY. Saved and cleared for a new run by SaveGame.
+## save_key() -> save_state() of everything up here that's changed,
+## KingsDistillery.BACK_KEY and KingsTheft.KEY. Saved and cleared for a new run by SaveGame.
 static var state := {}
 
 var quarter: KingsQuarter
