@@ -242,7 +242,7 @@ func _burned_flat() -> void:
 	for k in 4:
 		var foot := Vector3(-8.0 + k * 1.5, 0.0, 40.9)
 		batch.rod(burnt, 0.05, foot, foot + Vector3(-0.7 + k * 0.35, 2.8, -0.2))
-	for corner: Vector3 in [Vector3(-9.0, 0.05, 35.4), Vector3(-3.0, 0.05, 40.4), Vector3(-6.0, 0.052, 37.8)]:
+	for corner: Vector3 in [Vector3(-9.0, 0.05, 36.2), Vector3(-3.0, 0.05, 40.4), Vector3(-6.0, 0.052, 37.8)]:
 		MegablockKit.decal(room, "scorch", corner, Vector3(3.4, 0.0, 3.2), corner.x * 40.0)
 	WarDamage.fire(room, Vector3(-2.7, 0.0, 40.3), 0.45)
 	glow_light(i, Vector3(-5.6, 2.4, 37.4), Color(0.6, 0.7, 0.9), 0.6, 5.5, PracticalLight.Kind.FLUORESCENT)

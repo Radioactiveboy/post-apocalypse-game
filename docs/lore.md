@@ -386,7 +386,13 @@ month: right now, the Kronos Kings.
   ground floor, 1 and 2.
 - The stair to **Floor 3**, on the south side, is barricaded with whatever
   came to hand. Things go bang above it. Tannis, the Crown the King sent up
-  to hold three, went with nine Kings and has four left.
+  to hold three, went with nine Kings and has four left. **Brick**, at the
+  bottom of the stair, lets you up if you ask him and he's in a mood to.
+- **Floor 3** is a war. The Kings hold the south side, from the head of the
+  stair; **Jakob's Boyz** hold the north, and the galleries between are
+  nobody's. The people who lived there are in one back flat, or gone.
+- The stair to **Floor 4**, on the west side, is the Boyz' and is welded shut
+  from below. Jakob says nobody goes up. He doesn't say what comes down.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
@@ -420,13 +426,29 @@ Happy Heights, and that part is sewerways. It's where the Sub-Rats come from.
 
 ## Gangs
 
+### Jakob's Boyz *(details are placeholders)*
+
+Cutthroats who came down from higher up with what they had on, asked Floor
+3's residents' committee for a flat each, and shot it when it was put under
+"matters arising". They've run the floor since, from the committee's own
+chamber. Lean where the Kings are huge, in dead men's jackets with something
+verdigris green on: a scarf, a rag, a lick of paint.
+
+- **Jakob** is neat, smiling, and has all ten fingers. He wants Floor 2 next.
+- **Ma Spanner**, seventy at least, makes their guns out of the block's own
+  plumbing and bed frames. Two in ten don't go off. The point, says Jakob, is
+  that nobody knows which two. She'll sell to anyone.
+- **Orrin Vale** was chair of the committee for forty years, and is what's
+  left of it. They keep him wired to a gas main in the armoury.
+- Their mark is a **J** hung off a length of pipe.
+
 ### The Kronos Kings
 
 The gang running Happy Heights' lower floors: the ground-floor concourses,
 floor 1 and floor 2. Hulking, stim-pumped and not very bright, they operate
 out of **floor 2**, where they have a huge gymnasium (the block's old
 corporate wellness centre), a barrack and the King's Court, in an old distillery. They say
-floor 3 is theirs too. Somebody up there disagrees.
+floor 3 is theirs too. Jakob's Boyz disagree.
 
 - **Kronos**, the drug they are named after, is a glowing amber endurance
   and strength stimulant, once a corporate formula for keeping crystal-mine

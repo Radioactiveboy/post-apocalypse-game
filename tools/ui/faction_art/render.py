@@ -508,7 +508,7 @@ def build_jakobs_boyz(paths):
         assign(dark, Mat("Black").set(Base_Color=(0.004, 0.004, 0.004, 1), Roughness=1.0).mat)
         parts += [hole, dark]
     # The J: plumbing, painted their green, hung off a crossbar of more of it.
-    paint = base.painted_metal("BoyzGreen", (0.05, 0.42, 0.32), 0.3, 0.55, 26.0)
+    paint = base.painted_metal("BoyzGreen", (0.05, 0.42, 0.32), 0.45, 0.36, 26.0)
     bare = base.rust_metal("Fitting", (0.3, 0.27, 0.22), 0.4, 60.0, 0.4)
     z = 0.02
     hook = [(0.022, 0.1 - 0.012 * k, z) for k in range(12)]
@@ -541,7 +541,7 @@ def build_jakobs_boyz(paths):
     for o in gun:
         if o.parent is None:
             o.parent = hold
-    hold.matrix_world = base.Matrix.Translation((0.052, -0.13, 0.045)) @ base.Matrix.Rotation(math.radians(14), 4, "Z") @ base.Matrix(((0, 1, 0, 0), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1))) @ base.Matrix.Scale(0.95, 4)
+    hold.matrix_world = base.Matrix.Translation((0.085, -0.19, 0.045)) @ base.Matrix.Rotation(math.radians(14), 4, "Z") @ base.Matrix(((0, 1, 0, 0), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1))) @ base.Matrix.Scale(0.8, 4)
     pivot("BoyzPivot", parts + [hold], (78, 0, 0))
     return parts + gun, dict(azimuth=-12, elevation=8)
 

@@ -36,7 +36,7 @@ builds anything, the player is restored next, and once the level is up
   rest of whoever it is. Older saves without it use the old death pose.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
-  (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`
+  (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo` (and `FloorThree`)
   does it for all its boxes and guards at once, from their own `save_state()`.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 

@@ -777,7 +777,7 @@ func _parcel() -> Pickup:
 func _lit() -> int:
 	var count := 0
 	for node in current_scene.get_node("Megablock").find_children("*", "Light3D", true, false):
-		if (node as Light3D).visible and not node.get_parent().name.begins_with("EmergencyLamp"):
+		if (node as Light3D).visible and not node.get_parent().name.begins_with("EmergencyLamp") and node.name != "Muzzle":
 			count += 1
 	return count
 

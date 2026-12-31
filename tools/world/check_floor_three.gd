@@ -477,9 +477,9 @@ func _film() -> void:
 	await _frames(2)
 
 
-func _still(called: String) -> void:
+func _still(called: String, drawn := 4) -> void:
 	RenderingServer.render_loop_enabled = true
-	await _frames(4)
+	await _frames(drawn)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(_shots.path_join(called + ".png"))
 	print("saved %s, %d draw calls" % [called, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
@@ -513,6 +513,47 @@ func _take_shots() -> void:
 			_crew.open_fire()
 		await _seconds(1.2)
 		await _still(shot[0])
+
+
+	if _wants("action"):
+		await _shoot_the_shooting()
+		await _shoot_the_brawl()
+
+
+## Over the shoulder of one from each side, as he fires.
+func _shoot_the_shooting() -> void:
+	for side: String in [WarCrew.KINGS, WarCrew.BOYZ]:
+		_crew.open_fire()
+		_crew._phase_left = 60.0
+		var south := 1.0 if side == WarCrew.KINGS else -1.0
+		var who: WarFighter = _crew.side_of(side).filter(func(f: WarFighter) -> bool: return f.piece == "rattler" and absf(f.global_position.z) < 21.0)[0]
+		var at := who.post + Vector3(south * 1.3, 1.75, south * 2.0)
+		_player.global_position = at + Vector3.DOWN * 1.6
+		_camera.look_at_from_position(at, who.post + Vector3(south * -1.2, 1.1, south * -5.0))
+		for k in 1800:
+			var before := who._shots
+			await physics_frame
+			if who._up and who._shots < before and who._raise > 0.8:
+				break
+		await _still("50-firing-" + side, 1)
+
+
+## The nearest thing to a referee.
+func _shoot_the_brawl() -> void:
+	_player.global_position = Vector3(19.0, ThirdFloor.FLOOR_Y + 0.2, 9.0)
+	_crew.push()
+	for k in 1500:
+		await physics_frame
+		if _crew._met:
+			break
+	await _seconds(2.5)
+	for k in 3:
+		await _seconds(1.0)
+		var middle := Vector3.ZERO
+		for fighter in _crew._pushing:
+			middle += fighter.global_position / _crew._pushing.size()
+		_camera.look_at_from_position(Vector3(20.7, middle.y + 1.9, middle.z + 3.6), middle + Vector3.UP * 0.9)
+		await _still("51-brawl-%d" % k)
 
 
 # --- Helpers -------------------------------------------------------------------------
