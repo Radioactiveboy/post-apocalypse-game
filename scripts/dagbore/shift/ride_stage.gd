@@ -12,6 +12,8 @@ var environment: Environment
 var time := 0.0
 ## How hard the ride's throwing you about just now.
 var rough := 1.0
+## Filmed out in the game's world, which has its own air, not on a set.
+var on_location := false
 
 var _shot := -1
 
@@ -21,6 +23,19 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if not on_location:
+		_make_air()
+	camera = Camera3D.new()
+	camera.name = "RideCamera"
+	camera.far = 3000.0
+	camera.near = 0.08
+	add_child(camera)
+	_build()
+	if not on_location:
+		camera.make_current()
+
+
+func _make_air() -> void:
 	environment = Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -33,13 +48,6 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
-	camera = Camera3D.new()
-	camera.name = "RideCamera"
-	camera.far = 3000.0
-	camera.near = 0.08
-	add_child(camera)
-	_build()
-	camera.make_current()
 
 
 ## Builds the set. For each kind of ride.
@@ -55,6 +63,11 @@ func move(along: float, delta: float) -> void:
 
 
 func _film(_along: float, _delta: float) -> void:
+	pass
+
+
+## The film's over, and the game's about to show again.
+func finish() -> void:
 	pass
 
 

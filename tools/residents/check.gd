@@ -39,7 +39,7 @@ func _run() -> void:
 		await _take_shots()
 		quit(0)
 		return
-	for part: Array in [["office", _check_office], ["places", _check_places], ["jobs", _check_jobs], ["permits", _check_permits], ["days", _check_days]]:
+	for part: Array in [["office", _check_office], ["places", _check_places], ["jobs", _check_jobs], ["permits", _check_permits], ["days", _check_days], ["hall", _check_hall]]:
 		if _only == "" or _only == part[0]:
 			print("- ", part[0])
 			await _new_game()
@@ -237,6 +237,103 @@ func _check_days() -> void:
 	_check(before != ResidentsErrands.book()["offers"], "different slips")
 
 
+## In at the back, round the counter, up the stair, and the meeting.
+func _check_hall() -> void:
+	var up := Residents.UPSTAIRS
+	var door := _office.corner.door
+	_put(Vector3(7.4, 0.05, 6.7))
+	await _physics(10)
+	_check(_player.focus_target() == door, "the back door's in reach from the alley (%s)" % _player.focus_target())
+	await _walk([Vector3(5.6, 0.0, 6.7)])
+	_check(_where().x > Residents.EDGE, "and shut (%s)" % _where())
+	door.interact(_player)
+	await _seconds(1.0)
+	await _walk([Vector3(5.2, 0.0, 6.7), Vector3(2.6, 0.0, 6.3), Vector3(0.4, 0.0, 6.45), Vector3(-2.2, 0.0, 6.0), Vector3(-3.2, 0.0, 5.4), Vector3(-3.2, 0.0, 3.5)])
+	_check(_where().distance_to(Vector3(-3.2, _where().y, 3.5)) < 0.4, "through the back office and out by the staff way (%s)" % _where())
+	_check(_office._remarked, "which Hanada mentions")
+	await _walk([Vector3(-1.2, 0.0, 2.6), Vector3(0.7, 0.0, 1.6), Vector3(1.4, 0.0, 1.05), Vector3(3.3, 0.0, 0.9), Vector3(4.9, 0.0, 0.95), Vector3(5.1, 0.0, 2.0), Vector3(5.1, 0.0, 7.4), Vector3(3.3, 0.0, 7.4), Vector3(2.9, 0.0, 6.5)])
+	_check(_where().y > up - 0.1 and _where().x < 3.6, "through the arch and up the stair to the hall (%s)" % _where())
+	_check(_office.hall.has_player() and _office.hall.visible, "which knows you're there")
+	for spot: Array in [["the minutes", Vector3(-0.2, up + 0.2, 7.95), "Minutes"], ["the ballot box", Vector3(2.4, up, 7.3), "BallotBox"], ["the past chairs", Vector3(-3.0, up, 4.1), "PastChairs"]]:
+		_put((spot[1] as Vector3) + Vector3.UP * 0.05)
+		await _physics(15)
+		_check(_player.focus_target() == _office.get_node(spot[2] as String), "%s in reach (%s)" % [spot[0], _player.focus_target()])
+	for id: String in ["residents_minutes", "residents_biscuits", "residents_tamsin"]:
+		_check_conversation(id)
+	for id: String in ResidentsMeeting.TOPICS:
+		var said := (ResidentsMeeting.TOPICS[id]["lines"] as Array).map(func(line: Array) -> String: return line[0])
+		_check(said.all(func(who: String) -> bool: return who == "chair" or ResidentsMeeting.MEMBERS.any(func(m: Dictionary) -> bool: return m["id"] == who)), "\"%s\" is said by members" % id)
+	# Six o'clock.
+	var meeting := _office.meeting
+	_check(not meeting.in_session, "nobody meets before six")
+	_clock.advance(1.5)
+	await _seconds(1.0)
+	_check(not meeting.in_session, "nor sits down out of thin air")
+	_put(Vector3(8.0, 0.05, -14.0))
+	await _seconds(1.0)
+	_check(meeting.in_session and meeting.members.all(func(m: Npc) -> bool: return m.visible), "they're in once you've looked away")
+	_put(Vector3(3.0, up + 0.05, 5.6))
+	await _seconds(0.6)
+	var first := ResidentsMeeting.agenda()[0]
+	await _hear_out(meeting)
+	_check(DialogueState.has_flag("residents_sat_in") and ResidentsMeeting.heard() == [first], "sit through an item and it's minuted (%s)" % [ResidentsMeeting.heard()])
+	_check(_player.global_position.y > up - 0.2, "with the floor still under you")
+	_clock.advance(2.7)
+	await _seconds(1.0)
+	_check(meeting.in_session, "nobody vanishes at nine with you looking")
+	_put(Vector3(8.0, 0.05, -14.0))
+	await _seconds(1.0)
+	_check(not meeting.in_session, "but they do go home")
+	meeting.call_meeting("toll")
+	_check(meeting.in_session and ResidentsMeeting.agenda()[0] == "toll", "a meeting can be called")
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(ResidentsErrands.book()))
+	ResidentsErrands.load_state(kept)
+	_check(ResidentsMeeting.agenda()[0] == "toll" and ResidentsMeeting.heard() == [first], "and that's all saved")
+	_put(Vector3(3.0, up + 0.05, 5.6))
+	await _seconds(0.6)
+	await _hear_out(meeting)
+	_check("toll" in ResidentsMeeting.heard() and String(ResidentsErrands.book()["called"]) == "", "until it's been heard")
+	# Curfew.
+	_clock.advance(2.0)
+	await _seconds(1.5)
+	_check(_office.hours.is_open, "she won't lock you in the hall")
+	_put(Vector3(7.4, 0.05, 6.7))
+	await _seconds(2.6)
+	_check(not _office.hours.is_open and door.locked and not door.is_open, "then the back door's bolted")
+	door.interact(_player)
+	_check(not door.is_open and _said[-1].contains("Bolted"), "from the alley")
+	_put(Vector3(5.2, 0.05, 6.7))
+	door.interact(_player)
+	_check(door.is_open, "but not from inside")
+
+
+func _hear_out(meeting: ResidentsMeeting) -> void:
+	var done := [false]
+	meeting.topic_done.connect(func(_id: String, _heard: bool) -> void: done[0] = true, CONNECT_ONE_SHOT)
+	for i in 40:
+		meeting._wait = 0.0
+		await _physics(4)
+		if done[0]:
+			return
+
+
+## Walks the player through `points`, in the office's space, as far as they'll go.
+func _walk(points: Array) -> void:
+	for point: Vector3 in points:
+		for i in 260:
+			var way := point - _where()
+			way.y = 0.0
+			if way.length() < 0.12:
+				break
+			_player.velocity = _office.global_basis * (way.normalized() * 3.0) + Vector3(0.0, -2.0, 0.0)
+			_player.move_and_slide()
+			await physics_frame
+
+
+func _where() -> Vector3:
+	return _office.to_local(_player.global_position)
+
+
 # --- Pictures ------------------------------------------------------------------------
 
 func _take_shots() -> void:
@@ -263,6 +360,8 @@ func _take_shots() -> void:
 	]:
 		if _wanted(shot[0]):
 			await _look(shot[0], _office.to_global(shot[1]), _office.to_global(shot[2]))
+	if _wanted("5"):
+		await _shoot_corner()
 	DialogueState.set_flag(ResidentsPermits.REGISTERED)
 	if _wanted("2"):
 		var number := 20
@@ -283,7 +382,7 @@ func _take_shots() -> void:
 		_office.errands.refresh()
 	if _wanted("3"):
 		_camera.look_at_from_position(_office.to_global(Vector3(-1.2, 1.7, 1.5)), _office.to_global(Vector3(-3.7, 1.5, 2.8)))
-		var screens: Array = [["30-board", func() -> void: ResidentsBoardScreen.open_for(_player)], ["31-missing", func() -> void: ResidentsPapersScreen.open_for(_player, "missing")], ["32-complaints", func() -> void: ResidentsPapersScreen.open_for(_player, "complaints")]]
+		var screens: Array = [["34-minutes", func() -> void: ResidentsPapersScreen.open_for(_player, "minutes")], ["30-board", func() -> void: ResidentsBoardScreen.open_for(_player)], ["31-missing", func() -> void: ResidentsPapersScreen.open_for(_player, "missing")], ["32-complaints", func() -> void: ResidentsPapersScreen.open_for(_player, "complaints")]]
 		_office.dialogue_action("residents_complain_toll", _player)
 		for screen: Array in screens:
 			if not _wanted(screen[0]):
@@ -311,8 +410,45 @@ func _take_shots() -> void:
 		await _look("40-shut", _office.to_global(Vector3(-2.4, 1.9, -9.0)), _office.to_global(Vector3(0.2, 3.5, 0.0)))
 
 
+## The corner, the way in at the back, and the hall upstairs in session.
+func _shoot_corner() -> void:
+	var up := Residents.UPSTAIRS
+	for shot: Array in [
+		["50-corner", Vector3(12.0, 1.9, -8.0), Vector3(3.6, 3.7, 0.5)],
+		["51-alley", Vector3(9.0, 1.7, -1.6), Vector3(6.2, 2.6, 5.0)],
+		["52-back-door", Vector3(8.6, 1.7, 4.2), Vector3(6.3, 1.5, 6.9)],
+		["53-over", Vector3(1.2, 1.9, -11.5), Vector3(1.2, 4.6, 0.0)],
+	]:
+		if _wanted(shot[0]):
+			await _look(shot[0], _office.to_global(shot[1]), _office.to_global(shot[2]))
+	if _only != "" and Array(_only.split(",")).all(func(want: String) -> bool: return want in ["50", "51", "52", "53"] or not want.begins_with("5")):
+		return
+	_clock.advance(2.0)
+	await _seconds(1.0)
+	_put(Vector3(3.0, up + 0.05, 5.2))
+	await _seconds(0.5)
+	for shot: Array in [
+		["54-office", Vector3(3.5, 1.75, 6.7), Vector3(-2.0, 1.2, 6.3)],
+		["55-lobby", Vector3(5.7, 1.7, 8.0), Vector3(3.9, 1.3, 6.2)],
+		["56-foot", Vector3(2.9, 1.7, 0.75), Vector3(5.6, 1.5, 1.6)],
+		["57-stair", Vector3(5.1, 1.7, 0.6), Vector3(5.1, 3.2, 5.0)],
+		["58-hall", Vector3(3.3, up + 1.75, 7.9), Vector3(-1.2, up + 0.75, 3.2)],
+		["59-stage", Vector3(1.8, up + 1.7, 1.2), Vector3(-0.8, up + 1.1, 7.5)],
+		["5a-nook", Vector3(2.0, up + 1.7, 4.4), Vector3(5.6, up + 1.0, 1.2)],
+		["5b-table", Vector3(-0.4, up + 1.35, 1.0), Vector3(0.2, up + 0.7, 4.6)],
+		["5c-chairs", Vector3(1.0, up + 1.7, 5.6), Vector3(-3.7, up + 1.5, 4.0)],
+		["5d-staff", Vector3(-2.2, 1.7, 2.4), Vector3(-3.0, 1.4, 5.0)],
+	]:
+		if _wanted(shot[0]):
+			if shot[0] in ["55-lobby", "57-stair"]:
+				# (What the web lights depends on where the player is.)
+				_put(Vector3(4.2, 0.05, 0.9) if shot[0] == "55-lobby" else Vector3(5.4, 0.05, 8.0))
+				await _seconds(0.5)
+			await _look(shot[0], _office.to_global(shot[1]), _office.to_global(shot[2]))
+
+
 func _wanted(shot: String) -> bool:
-	return _only == "" or shot.begins_with(_only) or (shot.length() == 1 and _only.begins_with(shot))
+	return _only == "" or Array(_only.split(",")).any(func(want: String) -> bool: return shot.begins_with(want) or (shot.length() == 1 and want.begins_with(shot)))
 
 
 func _look(shot: String, from: Vector3, at: Vector3) -> void:

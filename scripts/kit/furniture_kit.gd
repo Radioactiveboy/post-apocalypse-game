@@ -691,7 +691,7 @@ static func rug(parent: Node3D, pos: Vector3, size := Vector2(1.8, 1.2), rot_y_d
 	var flat := Basis(Vector3.RIGHT, -PI / 2.0)
 	batch.bevel_box(cloth(color), Vector3(size.x, 0.012, size.y), _at(0.0, 0.006, 0.0), 0.004, false)
 	var band := 0.08
-	var y := 0.0125
+	var y := 0.015
 	batch.quad(cloth(trim), Vector2(size.x - 0.1, band), Transform3D(flat, Vector3(0.0, y, size.y / 2.0 - 0.1)))
 	batch.quad(cloth(trim), Vector2(size.x - 0.1, band), Transform3D(flat, Vector3(0.0, y, -size.y / 2.0 + 0.1)))
 	batch.quad(cloth(trim), Vector2(band, size.y - 0.28), Transform3D(flat, Vector3(size.x / 2.0 - 0.1, y, 0.0)))

@@ -202,9 +202,10 @@ centre's old court boards, canvas and tiles (`gym_finish.gd`).
 Through the curtain in the court's back right corner is the Sweatbox
 (`kings_sweatbox.gd`), the old locker room, where the Kings go when they're
 done: a wall of speakers, sofas, a bar in the showers and a sauna. The music's
-two tracks made by `tools/audio/gym_music.py`; you hear it thump through the
+four CC0 (public domain) industrial and hard techno tracks from the Free Music
+Archive, listed in `tools/audio/sweatbox_tracks.py`; you hear it thump through the
 wall from the gym, and the score gives way to it as you get near
-(`sweatbox_sound.gd`). Subs, on the decks, talks, and will put the other one
+(`sweatbox_sound.gd`). Subs, on the decks, talks, and will put another one
 on if you ask. These are all in `scripts/world/kings_gym/`.
 
 `tools/kings/check.gd` checks the gym (that everyone's feet are on the
@@ -250,6 +251,12 @@ The ground floor, its shops and Floor 1 are built in the same finish: use
 (interiors behind a loading screen) for walls, floors and ceilings there.
 `gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
 
+Anything flat against that concrete shows in front of it, because the shader
+draws the concrete a hair further off. Other surfaces still have to be kept
+apart by hand, or they flicker. This lists the ones that aren't:
+
+    godot --headless --path . --script res://tools/world/check_overlaps.gd      # or with min= or floor_two, see the script
+
 None of the old front doors along the gallery opens, so each is planked,
 barred or plated over, inside as well as out (`boarded_doors.gd`). The Kings'
 signs are painted by `tools/world/kings_graffiti.py`: add one to its `SIGNS`.
@@ -274,7 +281,9 @@ puts it on, with the rubbish).
 
 Up Brick's stair, past everything the Kings have piled on it (a 15 second
 film, `scripts/world/floor_three/stair_climb.gd`, played by `RideScreen`), and
-into a fight. Everything's in `scripts/world/floor_three/`:
+into a fight. The film's shot in the place itself: both floors have the same
+stair (`scripts/world/floor_two/three_well.gd`), so change it there and the
+film goes with it. Everything's in `scripts/world/floor_three/`:
 
 - **The Kings' front** (`kings_front.gd`, south side): the head of the stair,
   Tannis's redoubt, a sick bay, stores, and a flat of people who live there.
@@ -332,7 +341,9 @@ ash); when one has played through, the next crossfades in, though never in the
 middle of a fight.
 
 The music and UI sounds are synthesised by scripts in `tools/audio/` (needs
-`numpy`, `scipy` and `ffmpeg`), so they have no third-party licences:
+`numpy`, `scipy` and `ffmpeg`), so they have no third-party licences
+(the exception is the Sweatbox's techno, `assets/audio/music/sweatbox_*`, which
+is CC0; `tools/audio/sweatbox_tracks.py` says where each track's from):
 
 ```sh
 python3 tools/audio/menu_music.py assets/audio/music/hive_city_theme.ogg
@@ -778,6 +789,25 @@ regular say is in `residents_lines.gd`.
   Kings on the stair.
 - There's a complaints book, a ticket machine, a pot of tea on the mats once a
   day, and a board of missing persons outside.
+- **The corner** (`ResidentsCorner`): the building turns down the thug's alley,
+  two floors high. There's a back door in the alley to the office behind the
+  counter (bolted through curfew, though it opens from inside), and a staff way
+  round the end of the counter. An arch by the mats leads to the stair.
+- **The meeting hall** upstairs (`ResidentsHall`) is only drawn while you're in
+  the building. The three members who still come meet there from six till nine
+  every evening and go through the agenda out loud (`ResidentsMeeting`). Sit
+  through an item and it goes in the minutes (flag `residents_sat_in`).
+
+**To use the meetings in a quest**, add an item to `ResidentsMeeting.TOPICS`
+(a title, how it's minuted, and who says what), then:
+
+    var meeting := Residents.find(get_tree()).meeting
+    meeting.call_meeting("your_item")      # top of the agenda, whatever the hour, till it's been heard
+    meeting.topic_done.connect(...)        # (id, whether the player was there for it)
+
+`ResidentsMeeting.heard()` lists what the player's sat through, and is saved.
+`ResidentsHall` has `seat(i)`, `seat_facing(i)`, `lectern_point()` and
+`has_player()` for putting people in the room.
 
     godot --headless --path . --script res://tools/residents/check.gd      # or with only= or shots=, see the script
 
@@ -1054,7 +1084,12 @@ into `assets/depot/`, lettering included.
 
 A small shop on the north concourse (`scripts/sleep_pods/sleep_pods.gd`,
 `SleepPods`) in one of the empty units, open through curfew: fifteen beds in
-drawers down one wall and Wendel Crake behind the counter. Pay him 10 Kin and
+drawers down one wall and Wendel Crake behind the counter. It was No. 4 cold
+store once and still looks it: rusting enamel, iced-up pipes, 引出し宿 ("drawer
+inn") painted over the old sign and a sleeper in neon above (`PodNeon`). Each
+drawer's window shows whether there's anyone in it, and the board of lamps over
+the bench (空室案内, vacancies) shows all fifteen. The parts are in `PodKit`, and
+the pictures in `assets/sleep_pods` are painted by `tools/sleep_pods/paint.py`. Pay him 10 Kin and
 he gives you one of the pods that's free at the time (more by day, fewer at
 night); its lamp turns blue. Get into it (`PodSleep`) and choose how long to
 sleep, 1 to 12 hours. The panel shows when you'd wake and what it does: eight
@@ -1068,6 +1103,10 @@ to relieve the last, who walks back up. The company shops' guards change over
 twice a day too (docs/npcs.md, "Guards' shifts"). Press E
 to talk to him, look him over or start a fight if you must: he's the toll gate's fighter in a leaner
 body, and the Kings will think less of you.
+
+To check it all, or take pictures of it:
+
+    godot --headless --path . --script res://tools/sleep_pods/check.gd      # or with shots=, see the script
 
 **Bad wiring** (`scripts/sleep_pods/bad_wiring_quest.gd`): the pod lights
 stutter. Ask Crake about it and he opens the back shutter onto the service

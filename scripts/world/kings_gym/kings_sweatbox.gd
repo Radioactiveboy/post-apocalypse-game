@@ -587,7 +587,7 @@ func _king(id: String, face_seed: int, at: Vector3, toward: Vector3, idle: Strin
 	return npc
 
 
-## "Put the other one on" (SweatboxLines).
+## "Put another one on" (SweatboxLines).
 func dialogue_action(action: String, _player: Node) -> String:
 	if action == "sweatbox_next":
 		sound.next()

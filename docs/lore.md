@@ -343,6 +343,12 @@ month: right now, the Kronos Kings.
   thirty years ago; his slip is still on the missing-persons board
   *(placeholder)*. **Osbert Tull** has been next in the queue since spring
   *(placeholder)*.
+  Upstairs is the members' meeting hall. Six hundred people once planned a rent
+  strike in it, and won *(placeholder)*. Now three come, every evening at six:
+  **Hisae Aso**, who has minuted every word for 26 years; **Linton Babb**, who's
+  there for the biscuits; and **Tamsin Ferrel**, who is Any Other Business and
+  would like somebody to count the Kings *(all placeholders)*. Hanada votes
+  from her counter, by knocking on the ceiling with a broom.
 - Not every unit on the concourse is just shuttered. Some are boarded up,
   one or two are burnt out, Dagbore has caged and repossessed others, and a
   few have someone selling scraps off a table under a torn awning.

@@ -93,7 +93,7 @@ func _build_frontage(batch: MeshBatch) -> void:
 		_barred_window(batch, window)
 	# Kick plates, and a steel ledge over the openings.
 	var plate := MegablockKit.metal_panel(Color(0.5, 0.48, 0.45))
-	for span: Vector2 in [Vector2(-half, door.x), Vector2(door.y, half)]:
+	for span: Vector2 in [Vector2(-half, door.x - 0.01), Vector2(door.y + 0.01, half)]:
 		batch.box(plate, Vector3(span.y - span.x, 0.7, 0.06), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, 0.35, -0.03)), false)
 	batch.box(plate, Vector3(WIDTH, 0.15, 0.5), Transform3D(Basis.IDENTITY, Vector3(0.0, 5.6, -0.2)), false)
 	# A heavy door frame, and the security grille folded back against it.

@@ -64,6 +64,7 @@ func nameplate_info() -> Dictionary:
 	info["detail"] = Nameplate.FACTIONS[faction]["name"]
 	if is_fighting() and _player and _player.global_position.distance_to(global_position) < RINGSIDE:
 		info["fighting"] = true
+		info["after_you"] = is_instance_valid(_foe) and _foe.is_in_group(PLAYER_GROUP)
 	return info
 
 

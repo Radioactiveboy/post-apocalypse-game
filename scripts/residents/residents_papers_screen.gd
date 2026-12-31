@@ -1,8 +1,9 @@
 class_name ResidentsPapersScreen
 extends DagboreScreen
 ## Things to read at the Residents' Association: the missing-person slips
-## outside ("missing"), and the complaints book ("complaints"), with yours in
-## it and what's been done about them.
+## outside ("missing"), the complaints book ("complaints"), with yours in
+## it and what's been done about them, and the minutes in the hall upstairs
+## ("minutes"), with today's agenda and whatever you've sat through.
 ##
 ## Esc or E closes it.
 
@@ -33,6 +34,8 @@ static func open_for(for_player: Node, what: String) -> void:
 func _build() -> void:
 	if _what == "missing":
 		_build_missing()
+	elif _what == "minutes":
+		_build_minutes()
 	else:
 		_build_complaints()
 
@@ -81,6 +84,37 @@ func _build_complaints() -> void:
 		answer.custom_minimum_size.x = 270
 		line.add_child(answer)
 		list.add_child(rule(Color(ResidentsBoardScreen.INK_DIM, 0.5)))
+	stack.add_child(words("[ESC] LEAVE", 11, Color(0.72, 0.70, 0.56), 500, 1))
+
+
+func _build_minutes() -> void:
+	var stack := ResidentsBoardScreen.shell(frame, "議事録", "MINUTES OF THE MEETING")
+	var page := PanelContainer.new()
+	page.add_theme_stylebox_override("panel", ResidentsBoardScreen.paper(1, false, 30.0))
+	stack.add_child(page)
+	var list := column(9)
+	list.custom_minimum_size = Vector2(640, 380)
+	page.add_child(list)
+	list.add_child(ResidentsBoardScreen.sign_words("Tonight, six till nine. Shoes off.", 20, ResidentsBoardScreen.INK, true))
+	var today := ResidentsMeeting.agenda()
+	for i in today.size():
+		list.add_child(ResidentsBoardScreen.sign_words("%d.  %s" % [i + 1, ResidentsMeeting.TOPICS[today[i]]["title"]], 17, ResidentsBoardScreen.INK, true))
+	list.add_child(rule(Color(ResidentsBoardScreen.INK_DIM, 0.5)))
+	list.add_child(ResidentsBoardScreen.sign_words("Present: H. Aso, L. Babb, T. Ferrel. The chair, through the floor.\nApologies: M. Orren (since spring), M. Hanada (thirty years).", 15, ResidentsBoardScreen.INK, true))
+	list.add_child(rule(Color(ResidentsBoardScreen.INK_DIM, 0.5)))
+	if ResidentsMeeting.heard().is_empty():
+		list.add_child(ResidentsBoardScreen.sign_words("Also present: nobody.", 17, ResidentsBoardScreen.INK, true))
+	for id: String in ResidentsMeeting.heard():
+		var line := row(18)
+		list.add_child(line)
+		var what := ResidentsBoardScreen.sign_words("%s. You were also present." % ResidentsMeeting.TOPICS[id]["title"], 16, ResidentsBoardScreen.INK, true)
+		what.custom_minimum_size.x = 340
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_child(what)
+		var answer := ResidentsBoardScreen.sign_words(ResidentsMeeting.TOPICS[id]["minute"], 15, ResidentsBoardScreen.STAMP)
+		answer.custom_minimum_size.x = 270
+		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_child(answer)
 	stack.add_child(words("[ESC] LEAVE", 11, Color(0.72, 0.70, 0.56), 500, 1))
 
 

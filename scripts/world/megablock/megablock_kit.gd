@@ -27,6 +27,8 @@ static func concrete_floor() -> StandardMaterial3D:
 static func old_concrete() -> ShaderMaterial:
 	return FloorGrime.solid("ground", 0.0, Megablock.CEILING, {
 		"paint": Color(0.15, 0.25, 0.25), "paint_to": 1.9, "sound": 0.035,
+		# Its ceiling is level with Floor 1's floor, which has to be the one you see.
+		"gives_way": 0.0008,
 		"tile_size": 0.6, "lino_dark": Vector3(0.05, 0.075, 0.07), "lino_pale": Vector3(0.25, 0.235, 0.18),
 	})
 

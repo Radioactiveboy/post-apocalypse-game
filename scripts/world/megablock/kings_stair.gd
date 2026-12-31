@@ -47,6 +47,7 @@ const F2_DOOR := Vector2(0.6, 2.6)
 const F2_GAP := Vector2(F2_DOOR.x + X_OFFSET, F2_DOOR.y + X_OFFSET)
 const LINTEL := FirstFloor.LINTEL_Y - FLOOR_Y
 const WALL := 0.3
+const LINING := 0.02
 ## Inner faces of the stair hall's side walls.
 const HALL_X := Vector2(-3.1, 3.1)
 const FOOT_Z := 24.0
@@ -137,7 +138,7 @@ func _build_shell() -> void:
 	for x: float in [HALL_X.x - WALL / 2.0, HALL_X.y + WALL / 2.0]:
 		batch.box(_concrete, Vector3(WALL, height, depth), _at(Vector3(x, bottom + height / 2.0, mid_z)))
 	batch.box(_concrete, Vector3(HALL_X.y - HALL_X.x + WALL * 2.0, height, WALL), _at(Vector3(0.0, bottom + height / 2.0, BACK_Z + WALL / 2.0)))
-	batch.box(_concrete, Vector3(HALL_X.y - HALL_X.x + WALL * 2.0, 0.3, depth + 0.4), _at(Vector3(0.0, ROOF_Y + 0.15, mid_z - 0.2)))
+	batch.box(_concrete, Vector3(HALL_X.y - HALL_X.x + WALL * 2.0, 0.3, depth + 0.38), _at(Vector3(0.0, ROOF_Y + 0.15, mid_z - 0.19)))
 	# The Floor 2 front over the landing (Tower draws it; FirstFloor has the
 	# first floor's), so the camera stays in, with the way out onto the
 	# Floor 2 gallery cut through it.
@@ -145,15 +146,15 @@ func _build_shell() -> void:
 	for span in FirstFloor.spans_between(full.x, full.y, [F2_DOOR] as Array[Vector2]):
 		batch.add_solid(Vector3(span.y - span.x, ROOF_Y - TOP_Y, 0.4), _at(Vector3((span.x + span.y) / 2.0, (TOP_Y + ROOF_Y) / 2.0, FACADE_Z + 0.2)))
 	batch.add_solid(Vector3(F2_DOOR.y - F2_DOOR.x, ROOF_Y - TOP_Y - LINTEL, 0.4), _at(Vector3((F2_DOOR.x + F2_DOOR.y) / 2.0, TOP_Y + LINTEL + (ROOF_Y - TOP_Y - LINTEL) / 2.0, FACADE_Z + 0.2)))
-	# Inside face of the fronts, so the hall doesn't show Tower's back faces:
-	# round the gate below, round the Floor 2 door above.
+	# Inside face of the fronts, standing LINING clear of Tower's back faces so
+	# those don't show through it: round the gate below, round the Floor 2 door above.
 	for level: Array in [[FLOOR_Y, TOP_Y, OPENING], [TOP_Y, ROOF_Y, F2_DOOR]]:
 		var bottom_y: float = level[0]
 		var top_y: float = level[1]
 		var gap: Vector2 = level[2]
 		for span: Vector2 in [Vector2(HALL_X.x, gap.x), Vector2(gap.y, HALL_X.y)]:
-			batch.box(_concrete, Vector3(span.y - span.x, top_y - bottom_y, 0.1), _at(Vector3((span.x + span.y) / 2.0, (bottom_y + top_y) / 2.0, INNER_Z - 0.05)), false)
-		batch.box(_concrete, Vector3(gap.y - gap.x, top_y - bottom_y - LINTEL, 0.1), _at(Vector3((gap.x + gap.y) / 2.0, bottom_y + LINTEL + (top_y - bottom_y - LINTEL) / 2.0, INNER_Z - 0.05)), false)
+			batch.box(_concrete, Vector3(span.y - span.x, top_y - bottom_y, 0.1), _at(Vector3((span.x + span.y) / 2.0, (bottom_y + top_y) / 2.0, INNER_Z - 0.05 + LINING)), false)
+		batch.box(_concrete, Vector3(gap.y - gap.x, top_y - bottom_y - LINTEL, 0.1), _at(Vector3((gap.x + gap.y) / 2.0, bottom_y + LINTEL + (top_y - bottom_y - LINTEL) / 2.0, INNER_Z - 0.05 + LINING)), false)
 	# Ribbed panels up the side walls: the brutalist rhythm of the place.
 	# Round the gym doors they stop under the landing, so they don't run
 	# through the door frame.
@@ -336,7 +337,7 @@ static func build_f2_door(root: Node3D, inside: bool) -> void:
 	var over := Vector3(mid, TOP_Y + LINTEL + 0.42, FACADE_Z)
 	MegablockKit.wall_decal(root, "kings_stair_gym", over, RoomGrid.painted_size("kings_stair_gym", 1.5), 180.0)
 	if inside:
-		over.z = INNER_Z + 0.002
+		over.z = INNER_Z + LINING + 0.004
 		MegablockKit.wall_decal(root, "kings_floor_2", over, RoomGrid.painted_size("kings_floor_2", 1.7), 0.0)
 
 
