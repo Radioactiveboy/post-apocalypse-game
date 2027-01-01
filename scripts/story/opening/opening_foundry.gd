@@ -1,9 +1,10 @@
 class_name OpeningFoundry
 extends RideStage
 ## The end of the survivor's shift, for OpeningFilm: skimming Number Two
-## ladle on the floor of Foundry 9 (the real one, FoundryFloor, with whoever's
-## on it), and then the handset goes. Four shots: the hall, across the ladle,
-## the handset, and who's looking at it.
+## ladle on the floor of Foundry 9 (the real one, FoundryFloor, with the rest
+## of the shift at it, OpeningShift), and then the handset goes. Five shots:
+## the hall, the pouring line, across the ladle, the handset, and who's
+## looking at it.
 
 ## Off the floor, to see into the ladle.
 const STEP := 0.3
@@ -21,6 +22,8 @@ var _rake: Node3D
 var _sparks: CPUParticles3D
 var _scraped := 0
 var _head := Vector3.INF
+var _shift: OpeningShift
+var _held := Transform3D.IDENTITY
 
 
 func _make_air() -> void:
@@ -47,6 +50,8 @@ func _build() -> void:
 	_floor.ladle._skin.set_shader_parameter("glare", 0.24)
 	_floor.skim.lay_slag()
 	_floor._great_time = 6.4
+	_shift = OpeningShift.new(_floor)
+	add_child(_shift)
 	var step := MeshBatch.new()
 	step.box(MegablockKit.metal_panel(Color(0.2, 0.18, 0.17)), Vector3(1.3, 0.04, 0.95), Transform3D(Basis.IDENTITY, Vector3(0.0, STEP - 0.02, 2.05)), false)
 	step.box(MegablockKit.metal_panel(Color(0.25, 0.22, 0.2)), Vector3(1.26, STEP - 0.05, 0.9), Transform3D(Basis.IDENTITY, Vector3(0.0, STEP / 2.0 - 0.03, 2.05)), false)
@@ -100,12 +105,13 @@ func _film(along: float, delta: float) -> void:
 	var skim := _floor.skim
 	var frame := skim.global_transform
 	if _cut_to(shot):
-		handset.visible = shot >= 2
-		_sparks.emitting = shot < 2
+		handset.visible = shot >= 3
+		_sparks.emitting = shot < 3
 		_you.use_clip("idle", "Idle")
-		environment.tonemap_exposure = [1.5, 1.4, 1.2, 1.05][shot]
+		environment.tonemap_exposure = [1.5, 1.35, 1.4, 1.2, 1.05][shot]
 	_you.update_locomotion(0.0, true, 6.5)
-	if shot < 2:
+	_shift.work(time, delta)
+	if shot < 3:
 		_work(frame, delta)
 	else:
 		_answer(frame, shot, part)
@@ -113,20 +119,27 @@ func _film(along: float, delta: float) -> void:
 	var drift := Vector3(sin(time * 0.7), sin(time * 1.1 + 1.0), sin(time * 0.6 + 2.0))
 	match shot:
 		0:
-			var on := smoothstep(0.0, 1.0, part) * 0.5 + part * 0.5
-			camera.fov = 46.0
-			camera.position = Vector3(1.6, 3.6, -11.0).lerp(Vector3(-2.2, 2.6, -16.4), on)
-			camera.look_at(Vector3(-4.6, 2.0, -29.0).lerp(Vector3(-5.9, 1.6, -24.0), on))
+			# Down out of the roof, over everybody's heads.
+			var on := smoothstep(0.0, 1.0, part) * 0.6 + part * 0.4
+			camera.fov = 50.0
+			camera.position = Vector3(4.7, 5.6, -13.4).lerp(Vector3(0.9, 2.2, -17.2), on)
+			camera.look_at(Vector3(-0.8, 0.9, -28.0).lerp(Vector3(-1.9, 1.7, -28.0), on))
 		1:
+			# Along the moulds, with the stream coming down.
+			camera.fov = 40.0
+			camera.position = Vector3(lerpf(11.3, 10.9, part), lerpf(2.5, 2.1, part), lerpf(-17.9, -18.9, part)) + drift * 0.01
+			camera.look_at(Vector3(8.5, 1.45, -21.5))
+		2:
 			camera.fov = 36.0
 			camera.position = frame * (Vector3(lerpf(0.75, 0.35, part), lerpf(1.72, 1.66, part), -1.35) + drift * 0.008)
 			camera.look_at(frame * Vector3(0.0, 1.38, 1.4))
-		2:
-			var face := handset.global_transform
+		3:
+			# Where it's about to be: it isn't put there till the hand is.
+			var face := _held
 			camera.fov = 42.0
 			camera.position = face * Vector3(lerpf(0.10, 0.06, part), lerpf(0.055, 0.03, part), lerpf(0.27, 0.225, part)) + drift * 0.0015
 			camera.look_at(face * Vector3(0.004, 0.008, 0.0), face.basis.y)
-		3:
+		4:
 			camera.fov = 30.0
 			var head := _pose.mouth + Vector3(0.0, 0.06, 0.0)
 			_head = head if _head == Vector3.INF else _head.lerp(head, 1.0 - exp(-delta * 3.0))
@@ -173,11 +186,12 @@ func _answer(frame: Transform3D, shot: int, part: float) -> void:
 	_rake.global_transform = frame * Transform3D(Basis.looking_at(Vector3(-0.12, -0.42, -1.0), Vector3.UP), Vector3(0.52, _floor.skim.surface() + 0.1, 0.1))
 	_pose.left_at = Vector3.INF
 	_pose.lean = 0.02
-	_pose.bow = 0.16 if shot == 2 else lerpf(0.2, 0.05, smoothstep(0.55, 0.95, part))
+	_pose.bow = 0.16 if shot == 3 else lerpf(0.2, 0.05, smoothstep(0.55, 0.95, part))
 	_pose.take(handset)
 	var breath := 0.006 * sin(time * 1.6)
-	_pose.right_at = frame * Vector3(0.06, 1.27 + STEP + breath, 1.56)
-	# Leaning back, to face the face.
-	_pose.right_way = frame.basis * Vector3(0.0, 0.88, -0.46)
-	_pose.right_fingers = frame.basis * Vector3(-1.0, 0.0, 0.0)
-	_you.look_at_point(handset.global_position)
+	var at := frame * Vector3(0.05, 1.34 + STEP + breath, 1.57)
+	# Tipped back, to face the face.
+	var to := (frame.basis * Vector3(-0.06, 0.62, 0.78)).normalized()
+	_pose.cradle(at, to)
+	_held = Transform3D(Basis(_pose.handset_up.cross(to), _pose.handset_up, to), at)
+	_you.look_at_point(at)

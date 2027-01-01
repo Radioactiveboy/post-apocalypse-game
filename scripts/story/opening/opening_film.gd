@@ -25,6 +25,26 @@ const DRIFT := 0.12
 const SCORE := -3.0
 const UNDER := -14.0
 const DIPS := 24.0
+## Over everything it's shot through: a dark edge, and the grain of the stock.
+const STOCK := """
+shader_type canvas_item;
+uniform float clock = 0.0;
+uniform float much = 1.0;
+
+float hash(vec2 p) {
+	p = fract(p * vec2(443.897, 441.423));
+	p += dot(p, p.yx + 19.19);
+	return fract((p.x + p.y) * p.x);
+}
+
+void fragment() {
+	vec2 off = (UV - 0.5) * vec2(1.0, 0.86);
+	float edge = smoothstep(0.30, 0.78, length(off)) * 0.48 * much;
+	float grain = (hash(floor(UV * vec2(1280.0, 720.0)) / 720.0 + fract(floor(clock * 24.0) * 0.137)) - 0.5) * 0.065 * much;
+	float over = 1.0 - (1.0 - edge) * (1.0 - abs(grain));
+	COLOR = vec4(vec3(grain > 0.0 ? grain / max(over, 0.001) : 0.0), over);
+}
+"""
 const SMALL := Color(0.86, 0.8, 0.7)
 
 ## Set by New Game, for the next world to be built. Loads and tests don't.
@@ -41,6 +61,7 @@ var _stages := {}
 var _hall: OpeningHall
 var _in_hall := false
 var _canvas: Control
+var _stock: ColorRect
 var _shot := -1
 var _score: AudioStreamPlayer
 var _hum: AudioStreamPlayer
@@ -84,6 +105,14 @@ func _ready() -> void:
 	_player.set("input_locked", true)
 	_player.set_physics_process(false)
 	GameMusic.drown(get_tree(), 0.0)
+	_stock = ColorRect.new()
+	_stock.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stock := ShaderMaterial.new()
+	stock.shader = Shader.new()
+	stock.shader.code = STOCK
+	_stock.material = stock
+	add_child(_stock)
 	_canvas = Control.new()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -162,7 +191,10 @@ func _show(which: int) -> void:
 
 func _process(delta: float) -> void:
 	_canvas.queue_redraw()
+	(_stock.material as ShaderMaterial).set_shader_parameter("clock", time)
+	(_stock.material as ShaderMaterial).set_shader_parameter("much", 1.0 - smoothstep(OpeningScript.LENGTH - 1.5, OpeningScript.LENGTH, time))
 	if over:
+		_stock.hide()
 		_lift = move_toward(_lift, 0.0, delta / LETS_GO)
 		return
 	if not running:
@@ -369,7 +401,10 @@ func _draw_words(size: Vector2, unit: float) -> void:
 	var big := int(25 * unit)
 	var y := size.y * (1.0 - BARS) - 26.0 * unit
 	var words: String = said[1]
-	_canvas.draw_string_outline(font, Vector2(0.0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, big, int(7 * unit), Color(0.0, 0.0, 0.0, 0.8))
+	# A soft dark bed as well as an edge: the city's lights are bright behind it.
+	for wide: float in [26.0, 18.0, 12.0]:
+		_canvas.draw_string_outline(font, Vector2(0.0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, big, int(wide * unit), Color(0.0, 0.0, 0.0, 0.22))
+	_canvas.draw_string_outline(font, Vector2(0.0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, big, int(7 * unit), Color(0.0, 0.0, 0.0, 0.9))
 	_canvas.draw_string(font, Vector2(0.0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, big, Color(0.97, 0.94, 0.88))
 	if said[0] != "":
 		var name_font := MenuStyle.font(700, 2)

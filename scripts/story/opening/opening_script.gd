@@ -10,8 +10,8 @@ const SOUNDS := "res://assets/audio/opening/%s.ogg"
 
 ## [when, which set, which of its shots]. Each lasts until the next.
 const SHOTS: Array = [
-	[0.0, Set.FOUNDRY, 0], [6.5, Set.FOUNDRY, 1], [11.0, Set.FOUNDRY, 2], [16.2, Set.FOUNDRY, 3],
-	[20.6, Set.RIDE, 0], [27.4, Set.ORBIT, 0],
+	[0.0, Set.FOUNDRY, 0], [4.6, Set.FOUNDRY, 1], [7.2, Set.FOUNDRY, 2], [11.0, Set.FOUNDRY, 3], [16.2, Set.FOUNDRY, 4],
+	[20.6, Set.RIDE, 0], [27.4, Set.ORBIT, 0], [37.5, Set.ORBIT, 2],
 	[43.5, Set.RIDE, 1], [48.0, Set.RIDE, 2], [53.5, Set.RIDE, 3],
 	[58.5, Set.ORBIT, 1], [75.6, Set.NONE, 0], [82.4, Set.HALL, 0], [87.2, Set.HALL, 1],
 ]

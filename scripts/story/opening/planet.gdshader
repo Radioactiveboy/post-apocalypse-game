@@ -46,6 +46,19 @@ vec3 shown(vec3 light, bool web) {
 	return web ? pow(max(light, vec3(0.0)), vec3(1.0 / 2.2)) : light;
 }
 
+// How the land lies at `d`: what's pale is high, near enough.
+float lie(vec3 d, float near) {
+	float across = length(d.xy);
+	vec2 way = vec2(d.x, -d.y) / max(across, 0.00001) * atan(across, d.z) * 0.5;
+	float far_one = dot(texture(planet_ground, 0.5 + way / planet_reach).rgb, vec3(0.33));
+	return mix(far_one, dot(texture(palace_ground, 0.5 + way / palace_reach).rgb, vec3(0.33)), near);
+}
+
+float shade(vec3 d) {
+	float across = length(d.xy);
+	return texture(planet_smog, 0.5 + vec2(d.x, -d.y) / max(across, 0.00001) * atan(across, d.z) * 0.5 / planet_reach).r;
+}
+
 void fragment() {
 	vec3 d = normalize(out_way);
 	float across = length(d.xy);
@@ -73,8 +86,15 @@ void fragment() {
 	float day = smoothstep(-0.06, 0.42, high);
 	// Low sun comes through a lot of muck.
 	vec3 sunlight = mix(vec3(1.0, 0.36, 0.12), vec3(1.0, 0.86, 0.68), smoothstep(0.0, 0.5, high)) * day * 1.7;
-	vec3 seen = ground * sunlight;
-	seen = mix(seen, vec3(0.52, 0.34, 0.2) * sunlight, smog * 0.34);
+	// Hills, canyons and the edges of blocks: lit on the side the sun's on.
+	vec3 toward = normalize(normalize(sun) - d * high) * mix(0.0022, 0.0006, near);
+	float slope = lie(d - toward, near) - lie(d + toward, near);
+	float low_sun = 1.0 - smoothstep(0.25, 0.95, high);
+	float relief = clamp(1.0 + slope * mix(3.0, 9.0, low_sun), 0.25, 2.3);
+	// And what the smog keeps off it.
+	relief *= 1.0 - 0.55 * smoothstep(0.1, 0.8, shade(normalize(d + toward * 6.0)));
+	vec3 seen = ground * sunlight * relief;
+	seen = mix(seen, vec3(0.52, 0.34, 0.2) * sunlight, smog * 0.12);
 	float night = 1.0 - smoothstep(-0.12, 0.3, high);
 	seen += lights * mix(0.1, 1.0, night) * lit * (1.0 - 0.45 * smog);
 	// What the smog catches of it, from underneath.

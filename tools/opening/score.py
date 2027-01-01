@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Writes the opening film's music, assets/audio/opening/score.ogg, to the
-film's own clock (OpeningScript), and the handset's call tone, call.ogg. D
-minor, and it ends on the title screen's tune: the instruments are
-tools/audio/menu_music.py's.
+film's own clock (OpeningScript), and its odd sounds: the handset's call tone,
+call.ogg, and a hand on thick cloth, pat_*.ogg. It's in D minor, and it ends on
+the title screen's tune: the instruments are tools/audio/menu_music.py's.
 
     pip install numpy scipy
     python3 tools/opening/score.py        # and ffmpeg
@@ -212,6 +212,16 @@ def call():
 	return static_filter(x, "band", [300, 6000]) * 0.7
 
 
+def pat(k):
+	"""A flat hand on thick cloth."""
+	n = int(0.22 * SR)
+	t = np.arange(n) / SR
+	thud = np.sin(2 * np.pi * np.cumsum(95 + 15 * k + 90 * np.exp(-t / 0.012)) / SR) * np.exp(-t / 0.032)
+	cloth = static_filter(RNG.standard_normal(n), "band", [420 + 90 * k, 2600]) * np.exp(-t / (0.028 + 0.006 * k))
+	brush = static_filter(RNG.standard_normal(n), "band", [1600, 5200]) * np.clip(t / 0.03, 0, 1) * np.exp(-t / 0.055)
+	return (thud * 0.55 + cloth * 0.75 + brush * 0.28) * np.minimum(t / 0.002, 1) * 0.6
+
+
 def write(x, name, quality):
 	out = ROOT / "assets/audio/opening"
 	out.mkdir(parents=True, exist_ok=True)
@@ -221,5 +231,7 @@ def write(x, name, quality):
 
 
 if __name__ == "__main__":
+	for take in range(3):
+		write(pat(take), f"pat_{take + 1}", 4)
 	write(call(), "call", 4)
 	write(score(), "score", 5)

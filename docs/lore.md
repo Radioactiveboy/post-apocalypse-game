@@ -21,6 +21,9 @@ industry that houses billions.
 The biggest city on it, and in the galaxy, is the **Hives of the Jade
 Palace**, spread over the rust-coloured ground round the Palace like a blight.
 Happy Heights is one block of it. The opening film shows it from orbit.
+House Takahashi's frigates keep station over it, black hulls with the House's
+twelve-petalled sun on a crimson shield down either side. What people carry is a
+civic-issue digi-device; calls come out of wages, and the line is listened to.
 
 - **The inner city**, the Jade Palace, is virtually one building: a ceremonial city of the ruling
   elite and the corporations' boards, clean, guarded and mostly unseen by

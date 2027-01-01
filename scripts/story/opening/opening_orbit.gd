@@ -1,8 +1,9 @@
 class_name OpeningOrbit
 extends RideStage
 ## Ichiro Prime from orbit, for OpeningFilm: a dead rust-coloured world with
-## the city grown over it, out from the Jade Palace. Twice: drawing back off
-## the Palace until it's all in the picture, and round on the night side,
+## the city grown over it, out from the Jade Palace. Three times: drawing back
+## off the Palace until it's all in the picture, with an ore hauler climbing
+## out past it; the House's frigates going by; and round on the night side,
 ## lit from end to end, before it drops back in.
 ##
 ## The planet's painted by tools/opening/planet.py. It's RADIUS across the
@@ -10,7 +11,9 @@ extends RideStage
 
 const RADIUS := 100.0
 const MAPS := "res://assets/opening/%s.jpg"
-const SUNS: Array[Vector3] = [Vector3(0.85, 0.42, 0.24), Vector3(-0.66, 0.46, -0.5)]
+const SUNS: Array[Vector3] = [Vector3(0.85, 0.42, 0.24), Vector3(-0.66, 0.46, -0.5), Vector3(0.85, 0.42, 0.24)]
+## How high the smog lies.
+const SMOG := 1.016
 ## How far the second shot's gone when it starts to fall.
 const DROPS := 0.70
 const SHIPS := 900
@@ -39,7 +42,14 @@ var _planet: ShaderMaterial
 var _air: ShaderMaterial
 var _ships: ShaderMaterial
 var _sun: DirectionalLight3D
+var _fill: DirectionalLight3D
+var _smog: ShaderMaterial
+var _towers: ShaderMaterial
 var _hauler: Node3D
+var _far_haulers: Array[Node3D] = []
+var _frigates: Array[Node3D] = []
+## Where the camera was when it started to fall.
+var _left := Transform3D.IDENTITY
 
 
 func _make_air() -> void:
@@ -58,6 +68,10 @@ func _build() -> void:
 		for map: String in ["ground", "lights", "smog"]:
 			_planet.set_shader_parameter("%s_%s" % [which, map], load(MAPS % ("%s_%s" % [which, map])))
 	_ball(RADIUS, _planet, 192)
+	_smog = _shader("smog")
+	_smog.set_shader_parameter("planet_smog", load(MAPS % "planet_smog"))
+	_ball(RADIUS * SMOG, _smog, 128)
+	_build_towers()
 	_air = _shader("air")
 	_air.set_shader_parameter("radius", RADIUS)
 	_ball(RADIUS * 1.16, _air, 96)
@@ -66,8 +80,17 @@ func _build() -> void:
 	_sun.light_color = Color(1.0, 0.8, 0.6)
 	_sun.light_energy = 4.0
 	add_child(_sun)
+	# Off the planet, onto the shady side of whatever's going by.
+	_fill = DirectionalLight3D.new()
+	_fill.light_color = Color(0.72, 0.62, 0.62)
+	_fill.light_energy = 0.9
+	add_child(_fill)
 	_build_ships()
-	_build_hauler()
+	_hauler = OpeningShips.hauler(self)
+	for k in 2:
+		_far_haulers.append(OpeningShips.hauler(self))
+	for k in 3:
+		_frigates.append(OpeningShips.frigate(self, 5 + k))
 
 
 func _shader(which: String) -> ShaderMaterial:
@@ -119,65 +142,146 @@ func _build_ships() -> void:
 	add_child(points)
 
 
-## An ore hauler on its way out, close enough to see its lights. Its nose is -Z.
-func _build_hauler() -> void:
-	_hauler = Node3D.new()
-	add_child(_hauler)
-	var hull := MegablockKit.metal_panel(Color(0.34, 0.27, 0.21))
-	var dark := MegablockKit.metal_panel(Color(0.16, 0.15, 0.15))
-	var warm := MegablockKit.glow(Color(1.0, 0.72, 0.4), 4.0)
-	var batch := MeshBatch.new()
-	batch.box(dark, Vector3(0.35, 0.35, 11.0), _put(0.0, 0.0, 0.0), false)
-	for k in 7:
-		for s: float in [-1.0, 1.0]:
-			var tone := MegablockKit.metal_panel([Color(0.42, 0.24, 0.13), Color(0.27, 0.26, 0.24), Color(0.35, 0.3, 0.2)][(k * 2 + int(s > 0.0)) % 3])
-			batch.bevel_box(tone, Vector3(0.95, 1.05, 1.12), _put(s * 0.62, 0.05 * sin(k * 2.0), -3.6 + k * 1.24), 0.04, false)
-			batch.box(warm, Vector3(0.03, 0.05, 0.12), _put(s * 1.11, 0.36, -3.6 + k * 1.24), false)
-	batch.bevel_box(hull, Vector3(1.5, 1.1, 1.9), _put(0.0, 0.15, -5.7), 0.2, false)
-	batch.bevel_box(hull, Vector3(0.8, 0.6, 0.9), _put(0.0, 0.95, -5.5), 0.08, false)
-	for k in 6:
-		batch.box(warm, Vector3(0.07, 0.05, 0.02), _put(-0.27 + k * 0.11, 1.0, -5.96), false)
-		for s: float in [-1.0, 1.0]:
-			batch.box(warm, Vector3(0.02, 0.05, 0.09), _put(s * 0.76, 0.3 - 0.22 * (k % 2), -6.4 + k * 0.25), false)
-	batch.bevel_box(hull, Vector3(2.0, 1.5, 1.6), _put(0.0, 0.0, 5.7), 0.12, false)
-	for spot: Vector2 in [Vector2(-0.55, 0.3), Vector2(0.55, 0.3), Vector2(-0.55, -0.4), Vector2(0.55, -0.4)]:
-		batch.cylinder(dark, 0.34, 0.5, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(spot.x, spot.y, 6.7)), true, false, 16)
-		batch.cylinder(MegablockKit.glow(Color(0.55, 0.8, 1.0), 8.0), 0.26, 0.04, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(spot.x, spot.y, 6.96)), true, false, 16)
-	batch.build(_hauler, "Hauler", false)
-	pin(_hauler)
+## The city, stood up: thousands of towers, each only as tall as the city's
+## thick where it is (towers.gdshader), thickest round the Palace; and the
+## Palace itself, ring inside ring of them.
+func _build_towers() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1313
+	var spots: Array[Transform3D] = []
+	var skins: Array[Color] = []
+	var stand := func(angle: float, around: float, wide: float, deep: float, tall: float, jade: float, turn: float) -> void:
+		var up := Vector3(sin(angle) * cos(around), sin(angle) * sin(around), cos(angle))
+		var side := up.cross(Vector3(0.31, 0.9, 0.2)).normalized().rotated(up, turn)
+		spots.append(Transform3D(Basis(side * wide, up * tall, side.cross(up) * deep), up * RADIUS * 0.9995))
+		skins.append(Color(rng.randf(), jade, 0.0, 0.0))
+	# Round about, streets and all; then the rest of the world, bigger and fewer.
+	for k in 8500:
+		var angle := 0.064 + 0.36 * pow(rng.randf(), 0.8)
+		var tall := 0.16 + 1.15 * pow(rng.randf(), 3.0) * (1.25 - angle)
+		stand.call(angle, rng.randf() * TAU, rng.randf_range(0.10, 0.34), rng.randf_range(0.10, 0.34), tall, 0.0, 0.4)
+	# In clumps: a place has its own sort of height to it.
+	for k in 620:
+		var angle := rng.randf_range(0.36, 1.75)
+		var around := rng.randf() * TAU
+		var big := rng.randf_range(0.5, 1.25)
+		for n in 22:
+			var off := Vector2(rng.randfn(), rng.randfn()) * 0.026 * big
+			stand.call(angle + off.x, around + off.y / sin(angle), rng.randf_range(0.12, 0.42), rng.randf_range(0.12, 0.42), big * (0.16 + 1.15 * pow(rng.randf(), 2.6) * exp(-off.length() * 14.0)), 0.0, 0.4)
+	# The hives proper: you can see these ones from the moon.
+	for k in 150:
+		var angle := 0.085 + 1.5 * pow(rng.randf(), 1.5)
+		var around := rng.randf() * TAU
+		var wide := rng.randf_range(0.45, 1.0)
+		var tall := rng.randf_range(1.6, 4.2)
+		for n in 3:
+			stand.call(angle, around, wide * (1.0 - 0.3 * n), wide * (1.0 - 0.3 * n), tall * [0.5, 0.78, 1.0][n], 0.0, 0.4)
+	# The Jade Palace.
+	for n in 6:
+		stand.call(0.0, 0.0, 1.5 - n * 0.24, 1.5 - n * 0.24, [1.5, 2.5, 3.4, 4.3, 5.2, 6.6][n], 1.0, 0.4)
+	for ring: Array in [[0.014, 10, 2.2, 0.34], [0.027, 18, 1.5, 0.36], [0.041, 30, 1.0, 0.36], [0.054, 44, 1.35, 0.3]]:
+		for k: int in ring[1]:
+			var around := TAU * k / float(ring[1])
+			stand.call(ring[0], around, ring[3], ring[3], ring[2] * (1.0 if k % 2 == 0 else 0.62), 1.0, around)
+			stand.call(ring[0], around, ring[3] * 0.5, ring[3] * 0.5, ring[2] * (1.4 if k % 2 == 0 else 0.8), 1.0, around)
+	for k in 420:
+		stand.call(rng.randf_range(0.009, 0.053), rng.randf() * TAU, rng.randf_range(0.08, 0.24), rng.randf_range(0.08, 0.24), rng.randf_range(0.12, 0.6), 1.0, 0.4)
+	_towers = _shader("towers")
+	_towers.set_shader_parameter("planet_ground", load(MAPS % "planet_ground"))
+	var box := BoxMesh.new()
+	box.material = _towers
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = box
+	many.instance_count = spots.size()
+	for i in spots.size():
+		many.set_instance_transform(i, spots[i])
+		many.set_instance_custom_data(i, skins[i])
+	var city := MultiMeshInstance3D.new()
+	city.name = "Towers"
+	city.multimesh = many
+	city.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(city)
 
 
 func _film(along: float, _delta: float) -> void:
 	var shot := int(along)
 	var part := along - shot
 	if _cut_to(shot):
-		_planet.set_shader_parameter("sun", SUNS[shot])
-		_air.set_shader_parameter("sun", SUNS[shot])
+		for material: ShaderMaterial in [_planet, _air, _smog, _towers]:
+			material.set_shader_parameter("sun", SUNS[shot])
 		_sun.look_at_from_position(SUNS[shot], Vector3.ZERO)
 		_hauler.visible = shot == 0
+		for ship in _far_haulers + _frigates:
+			ship.visible = shot == 2
+		for k in [1, 2]:
+			_frigates[k].visible = shot > 0
 	_ships.set_shader_parameter("clock", time)
-	if shot == 0:
-		# Straight up off the Palace, and out.
-		var gone := smoothstep(0.0, 1.0, part) * 0.75 + part * 0.25
-		var high := RADIUS * (1.0 + 0.10 * pow(17.0, gone))
-		var tip := lerpf(0.05, 0.42, gone)
-		var turn := lerpf(-1.9, -0.7, gone)
-		camera.fov = 50.0
-		camera.position = Vector3(sin(tip) * cos(turn), sin(tip) * sin(turn), cos(tip)) * high
-		var target := Vector3(0.0, 0.0, RADIUS).lerp(Vector3(26.0, 10.0, 0.0), smoothstep(0.1, 0.8, gone))
-		camera.look_at(target, Vector3(sin(lerpf(0.5, 0.0, gone)), 1.0, 0.0))
-		var past := (part - 0.62) / 0.38
-		_hauler.position = camera.position + camera.basis * Vector3(lerpf(-17.0, 7.5, past), lerpf(-7.0, -1.2, past), lerpf(-12.0, -34.0, past))
-		_hauler.basis = camera.basis * Basis(Vector3.UP, -2.33) * Basis(Vector3.FORWARD, 0.35)
-	else:
-		var fall := clampf((part - DROPS) / (1.0 - DROPS), 0.0, 1.0)
-		var high := RADIUS * lerpf(lerpf(2.55, 2.15, part), 1.012, pow(fall, 1.7))
-		var tip := lerpf(0.75, 0.38, part) * (1.0 - smoothstep(0.0, 1.0, fall) * 0.93)
-		var turn := lerpf(2.5, 3.1, part)
-		camera.fov = lerpf(48.0, 72.0, fall * fall)
-		camera.position = Vector3(sin(tip) * cos(turn), sin(tip) * sin(turn), cos(tip)) * high
-		camera.look_at(Vector3(-24.0, 3.0, 0.0).lerp(Vector3(0.0, 0.0, RADIUS), smoothstep(0.0, 0.55, fall)), Vector3(0.12, 1.0, 0.0))
+	_smog.set_shader_parameter("clock", time)
+	OpeningShips.run(time)
+	match shot:
+		0:
+			_draw_back(part)
+		1:
+			_night(part)
+		2:
+			_parade(part)
+	_fill.basis = camera.basis * Basis.looking_at(Vector3(0.35, -0.25, -1.0))
 
 
-static func _put(x: float, y: float, z: float) -> Transform3D:
-	return Transform3D(Basis.IDENTITY, Vector3(x, y, z))
+## Up off the Palace's roofs, and out.
+func _draw_back(part: float) -> void:
+	var gone := smoothstep(0.0, 1.0, part) * 0.7 + part * 0.3
+	var high := RADIUS * (1.0 + 0.075 * pow(21.0, gone))
+	var tip := lerpf(0.12, 0.42, gone)
+	var turn := lerpf(-1.9, -0.7, gone)
+	camera.fov = 50.0
+	camera.position = Vector3(sin(tip) * cos(turn), sin(tip) * sin(turn), cos(tip)) * high
+	var target := Vector3(0.0, 0.0, RADIUS * 1.01).lerp(Vector3(26.0, 10.0, 0.0), smoothstep(0.15, 0.85, gone))
+	camera.look_at(target, Vector3(sin(lerpf(0.5, 0.0, gone)), 1.0, 0.0))
+	# The hauler comes up from under, close by, and goes off ahead.
+	var past := (part - 0.50) / 0.50
+	_lay(_hauler, Vector3(-19.0, -9.5, -13.0).lerp(Vector3(9.0, 1.2, -36.0), past), Vector3(28.0, 10.7, -23.0), 0.25)
+
+
+## Round the dark side, and down into it.
+func _night(part: float) -> void:
+	var fall := clampf((part - DROPS) / (1.0 - DROPS), 0.0, 1.0)
+	var high := RADIUS * lerpf(lerpf(2.55, 2.15, part), 1.03, pow(fall, 1.7))
+	var tip := lerpf(lerpf(0.75, 0.38, part), 0.17, smoothstep(0.0, 1.0, fall))
+	var turn := lerpf(2.5, 3.1, part)
+	camera.fov = lerpf(48.0, 72.0, fall * fall)
+	camera.position = Vector3(sin(tip) * cos(turn), sin(tip) * sin(turn), cos(tip)) * high
+	camera.look_at(Vector3(-24.0, 3.0, 0.0).lerp(Vector3(0.0, 0.0, RADIUS), smoothstep(0.0, 0.55, fall)), Vector3(0.12, 1.0, 0.0))
+
+	# Two of the House's, keeping an eye on it. They keep their own course when
+	# the camera falls away from them.
+	var way := Vector3(46.0, 9.0, -6.0)
+	var falling := camera.transform
+	if fall <= 0.0:
+		_left = falling
+	camera.transform = _left
+	_lay(_frigates[1], Vector3(-58.0, -16.0, -62.0) + way * part * 1.7, way, 0.08)
+	_lay(_frigates[2], Vector3(-92.0, -12.0, -92.0) + way * part * 1.9, way, 0.08)
+	camera.transform = falling
+
+
+## The House, going by.
+func _parade(part: float) -> void:
+	camera.fov = 48.0
+	var turn := lerpf(-0.62, -0.54, part)
+	camera.position = Vector3(sin(0.62) * cos(turn), sin(0.62) * sin(turn), cos(0.62)) * RADIUS * 1.62
+	camera.look_at(Vector3(-62.0, 34.0, 62.0), Vector3(0.25, 1.0, 0.0))
+	var way := Vector3(33.0, 0.6, -14.0)
+	_lay(_frigates[0], Vector3(-23.0, 0.3, -14.5) + way * part, way, 0.10)
+	_lay(_frigates[1], Vector3(-40.0, 11.5, -58.0) + way * part * 0.9, way, 0.10)
+	_lay(_frigates[2], Vector3(-16.0, -12.0, -70.0) + way * part * 0.9, way, 0.10)
+	for k in 2:
+		_lay(_far_haulers[k], Vector3(36.0 + k * 22.0, -19.0 + k * 5.0, -74.0 - k * 9.0) + Vector3(-15.0, 7.0, 2.0) * part, Vector3(-15.0, 7.0, 2.0), 0.0)
+
+
+## Puts a ship at `at` heading along `way`, both from where the camera is.
+func _lay(ship: Node3D, at: Vector3, way: Vector3, roll: float) -> void:
+	ship.position = camera.position + camera.basis * at
+	ship.basis = camera.basis * Basis.looking_at(way.normalized()) * Basis(Vector3.BACK, roll)

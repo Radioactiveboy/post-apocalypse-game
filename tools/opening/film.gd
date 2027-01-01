@@ -33,16 +33,18 @@ func _one_set() -> void:
 	var stage: RideStage = [OpeningFoundry, OpeningOrbit, OpeningRide][which].new()
 	root.add_child(stage)
 	for at: String in String(_args["at"]).split(","):
-		for k in 6:
-			var time := float(at) - 0.5 + (k + 1) / 12.0
+		for k in 12:
+			# Only the last few want drawing.
+			RenderingServer.render_loop_enabled = k > 9
+			var time := float(at) - 1.0 + (k + 1) / 12.0
 			var shot := OpeningScript.shot_at(float(at))
 			var row: Array = OpeningScript.SHOTS[shot]
-			stage.time = time - 0.1
+			stage.time = time - 1.0 / 12.0
 			if which == OpeningScript.Set.FOUNDRY:
 				var foundry := stage as OpeningFoundry
 				foundry.handset.screen = OpeningHandset.Screen.TALKING if time > OpeningScript.ANSWERED else OpeningHandset.Screen.RINGING
 				foundry.speaking = not OpeningScript.said(time).is_empty()
-			stage.move(int(row[2]) + clampf((time - float(row[0])) / (OpeningScript.shot_end(shot) - float(row[0])), 0.0, 0.9999), 0.1)
+			stage.move(int(row[2]) + clampf((time - float(row[0])) / (OpeningScript.shot_end(shot) - float(row[0])), 0.0, 0.9999), 1.0 / 12.0)
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%05.1f.png" % [_args["shots"], float(at)])
