@@ -348,8 +348,8 @@ WarCrew itself does about it is still to be built.
 
     godot --headless --path . --script res://tools/world/check_far_fire.gd --fixed-fps 60
 
-The Boyz shoot down at the Kings as well, which is why the railings on Floors 1
-and 2 are boarded up to the slab, right round (`scripts/world/megablock/kings_boards.gd`):
+That far gunfire only ever goes straight across Floor 3. It's in case the Boyz
+ever shoot down at the Kings that the railings on Floors 1 and 2 are boarded up to the slab, right round (`scripts/world/megablock/kings_boards.gd`):
 plywood, planks, flat doors and tin on scaffold poles, solid to people, bullets and the
 camera. Each side has slots and blown-out holes to see the fight through; which bay
 is which is `ROWS`.

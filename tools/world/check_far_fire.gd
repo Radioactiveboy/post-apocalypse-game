@@ -1,7 +1,7 @@
 extends SceneTree
 ## Checks the war on Floor 3 as it's seen from everywhere else (FarFire), and
 ## the boards that keep it off Floors 1 and 2 (KingsBoards): there are tracers
-## in plain view from every floor up to 6, they stop for a lull, and for good when the war does, they're put
+## in plain view from every floor up to 6, they go across and not up or down, they stop for a lull, and for good when the war does, they're put
 ## away while you're up there yourself, and a shot down from Floor 3 at
 ## somebody on 1 or 2 hits wood. Exits with 1 if anything's wrong:
 ##
@@ -63,6 +63,8 @@ func _check_boards() -> void:
 func _check_seen(fire: FarFire) -> void:
 	var space := fire.get_world_3d().direct_space_state
 	var seen := {}
+	var low := INF
+	var high := -INF
 	fire.open_fire()
 	for k in 720:
 		await physics_frame
@@ -71,19 +73,14 @@ func _check_seen(fire: FarFire) -> void:
 		for tracer in fire._tracers:
 			if not tracer.visible:
 				continue
+			low = minf(low, tracer.global_position.y - ThirdFloor.FLOOR_Y)
+			high = maxf(high, tracer.global_position.y - ThirdFloor.FLOOR_Y)
 			for entry: Array in EYES:
 				if not seen.get(entry[0], {}).has(tracer) and space.intersect_ray(PhysicsRayQueryParameters3D.create(entry[1], tracer.global_position, 1)).is_empty():
 					seen.get_or_add(entry[0], {})[tracer] = true
 	for entry: Array in EYES:
 		_check(seen.get(entry[0], {}).size() >= 8, "from %s you can see it (%d tracers)" % [entry[0], seen.get(entry[0], {}).size()])
-	# One burst in three or so of the Boyz' goes down at the boards.
-	for k in 1200:
-		if fire._holes.any(func(hole: Node3D) -> bool: return hole.visible):
-			break
-		if fire.phase != FarFire.Phase.FIREFIGHT:
-			fire.open_fire()
-		await physics_frame
-	_check(fire._holes.any(func(hole: Node3D) -> bool: return hole.visible), "some of it goes into the boards")
+	_check(low > 0.0 and high < Megablock.FLOOR_HEIGHT - 0.5, "all of it stays on Floor 3 (%.1f to %.1f m up from its deck)" % [low, high])
 
 
 func _check_rounds(fire: FarFire) -> void:
