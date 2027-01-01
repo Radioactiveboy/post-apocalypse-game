@@ -186,6 +186,7 @@ func _forge(time: float) -> void:
 		var ring := WorldSounds.emitter(self, -3.0, 1.0, 60.0)
 		ring.position = ANVIL + Vector3.UP
 		ring.stream = load("res://assets/audio/dagbore/pick_%d.ogg" % (struck % 4 + 1))
+		ring.bus = OpeningScript.DIN
 		ring.pitch_scale = 0.8
 		ring.finished.connect(ring.queue_free)
 		ring.play()

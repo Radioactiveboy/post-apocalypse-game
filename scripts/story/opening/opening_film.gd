@@ -24,6 +24,8 @@ const DRIFT := 0.12
 ## gets from one to the other (dB a second).
 const SCORE := -3.0
 const UNDER := -14.0
+## The same for the foundry's own din, under Mum: hers is a bad line.
+const DIN_UNDER := -12.0
 const DIPS := 24.0
 ## Over everything it's shot through: a dark edge, and the grain of the stock.
 const STOCK := """
@@ -178,6 +180,13 @@ func _build(which: int) -> void:
 	film.add_child(stage)
 	_views[which] = view
 	_stages[which] = stage
+	if which == OpeningScript.Set.FOUNDRY:
+		# On a bus of its own, so the whole place can be turned down at once.
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, OpeningScript.DIN)
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, &"SFX")
+		for sound: AudioStreamPlayer3D in stage.find_children("*", "AudioStreamPlayer3D", true, false):
+			sound.bus = OpeningScript.DIN
 
 
 ## Shows one place, and only that one's heard.
@@ -245,6 +254,8 @@ func _run_call(foundry: OpeningFoundry) -> void:
 		_ring.play()
 	foundry.handset.screen = OpeningHandset.Screen.TALKING if time >= OpeningScript.ANSWERED else OpeningHandset.Screen.RINGING
 	foundry.speaking = not OpeningScript.said(time).is_empty()
+	var din := AudioServer.get_bus_index(OpeningScript.DIN)
+	AudioServer.set_bus_volume_db(din, move_toward(AudioServer.get_bus_volume_db(din), DIN_UNDER if OpeningScript.talking(time + 0.35) else 0.0, DIPS * get_process_delta_time()))
 
 
 func _speak() -> void:
@@ -317,6 +328,9 @@ func _end(skipped: bool) -> void:
 
 
 func _exit_tree() -> void:
+	var din := AudioServer.get_bus_index(OpeningScript.DIN)
+	if din > 0:
+		AudioServer.remove_bus(din)
 	if not over:
 		get_tree().paused = false
 		_game_view.disable_3d = false

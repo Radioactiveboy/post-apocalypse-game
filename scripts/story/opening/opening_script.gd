@@ -36,6 +36,8 @@ const VOICES: Array = [
 	[60.0, "destiny", [[0.1, 2.5, "You are one of billions."], [2.7, 7.5, "And yet, without knowing it, your life is about to change."], [8.15, 12.9, "One man's destiny, to change the future of the entire galaxy..."], [13.3, 15.3, "...starts at rock bottom."]]],
 	[84.0, "driver", [[0.1, 2.5, "Happy Heights! End of the line!"], [2.9, 4.6, "Come on, get a move on."], [4.65, 6.4, "I haven't got all night."]]],
 ]
+## The bus the foundry's own sounds are on, while it's up.
+const DIN := &"OpeningDin"
 ## Who's talking, over their words, if it isn't plain.
 const SPEAKERS := {"mother": "MUM", "driver": "CARRIER DRIVER"}
 
