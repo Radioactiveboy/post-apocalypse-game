@@ -52,11 +52,11 @@ func _stair_head() -> void:
 	batch.box_at(MegablockKit.flat(Color(0.012, 0.012, 0.014)), Vector3(2.3, 2.3, 0.05), Vector3(-15.1, 1.15, 25.21), false)
 	batch.bevel_box(FloorGrime.iron(Color(0.36, 0.38, 0.35)), Vector3(1.3, 2.3, 0.1), Transform3D(Basis(Vector3.UP, 0.5), Vector3(-16.0, 1.15, 24.8)), 0.02, false)
 	for k in 3:
-		batch.box_at(MegablockKit.concrete_floor(), Vector3(2.2, 0.04, 0.26), Vector3(-15.1, 0.03 - 0.0 * k, 24.3 + k * 0.28), false)
+		batch.box_at(MegablockKit.concrete_floor(), Vector3(2.2, 0.04, 0.26), Vector3(-15.1, 0.03, 24.3 + k * 0.28), false)
 		batch.box_at(FurnitureKit.black_iron(), Vector3(2.2, 0.045, 0.03), Vector3(-15.1, 0.035, 24.18 + k * 0.28), false)
 	BrutalistKit.sandbags(batch, Vector3(-14.2, 0.0, 22.2), Vector3(-14.2, 0.0, 23.4), 3)
 	lamp(0, Vector3(-15.1, HEIGHT - 0.1, 23.2), BoyzFront.GREEN, 1.2, 6.5, PracticalLight.Kind.STEADY, true)
-	painted(0, "boyz_four", Vector3(-16.6, 1.7, 23.4), 1.4, 90.0)
+	painted(0, "boyz_four", Vector3(-16.41, 1.7, 23.4), 1.4, 90.0)
 	var door := AreaDoor.new()
 	door.name = "WayDown"
 	door.label = "Down to Floor 3"

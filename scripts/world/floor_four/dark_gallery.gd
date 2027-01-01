@@ -111,8 +111,14 @@ func _welds() -> void:
 	# On the dark side of the plate, sliding out over it towards the rail.
 	door.transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(WestDeck.WELD_X + 0.4, 0.0, WestDeck.WELD_DOOR_Z))
 	_side(3).add_child(door)
-	for spot: Array in [[2, NorthDeck.WELD_X + 0.3, 90.0, "night_sealed"], [2, NorthDeck.WELD_X - 0.3, -90.0, "night_let_us"], [3, WestDeck.WELD_X - 0.3, -90.0, "night_ears"]]:
-		MegablockKit.wall_decal(_side(spot[0]), spot[3], Vector3(spot[1], 1.55, 19.0), RoomGrid.painted_size(spot[3], 1.5), spot[2])
+	# What's written on it is on a sheet of its own: the plates are all angles.
+	for spot: Array in [[2, NorthDeck.WELD_X, 90.0, "night_sealed"], [2, NorthDeck.WELD_X, -90.0, "night_let_us"], [3, WestDeck.WELD_X, -90.0, "night_ears"]]:
+		var out := signf(spot[2])
+		var size := RoomGrid.painted_size(spot[3], 1.5)
+		var sheet := MeshBatch.new()
+		sheet.box_at(FloorGrime.iron(Color(0.3, 0.29, 0.28)), Vector3(0.03, size.y + 0.16, size.x + 0.12), Vector3(spot[1] + out * 0.285, 1.55, 19.0), false)
+		sheet.build(_side(spot[0]), "Sheet", false)
+		MegablockKit.wall_decal(_side(spot[0]), spot[3], Vector3(spot[1] + out * 0.31, 1.55, 19.0), size, spot[2])
 
 
 ## The Floor 5 gallery, in pieces, on this one.

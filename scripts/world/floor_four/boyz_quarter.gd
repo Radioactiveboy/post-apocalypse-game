@@ -131,7 +131,7 @@ static func _bunks(q: NorthDeck) -> void:
 	GrimeKit.model(room, "vintage_suitcase", Vector3(-9.2, 0.0, 33.9), 24.0)
 	GrimeKit.model(room, "plastic_crate_03", Vector3(-6.2, 0.0, 34.6), 0.0)
 	GrimeKit.model(room, "Television_01", Vector3(-6.2, 0.36, 34.6), 160.0, 0.8, false)
-	q.painted(i, "night_bunks", Vector3(-7.9, 2.35, 35.4), 2.9, 180.0)
+	q.painted(i, "night_bunks", Vector3(-5.9, 2.35, 35.4), 2.3, 180.0)
 	q.painted(i, "boyz_tag", Vector3(-12.6, 2.45, 33.2), 1.6, 90.0)
 	q.stash(i, "footlocker", "Socks, a green scarf and a letter to somebody called Dot that gets as far as 'we had to'.", {"imperial_kin": 9, "bandage_roll": 1}, Vector3(-10.4, 0.0, 30.6)).is_theirs = false
 	MegablockKit.crate(room, Vector3(-10.4, 0.0, 30.6), 84.0, "military")
