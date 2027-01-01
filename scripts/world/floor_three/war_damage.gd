@@ -14,6 +14,8 @@ const BRASS := Color(0.62, 0.42, 0.14)
 const RED_CARD := Color(0.42, 0.05, 0.04)
 ## Off the wall, past whatever's painted there.
 const OUT := 0.02
+## The whole picture, once: MeshBatch.quad() would repeat it every metre.
+const WHOLE := Rect2(0.0, 0.0, 1.0, 1.0)
 
 static var _wets := {}
 
@@ -88,7 +90,7 @@ static func _on_wall(batch: MeshBatch, _q: RoomGrid, walls: Array, kind: String,
 
 ## A mark standing on a wall at `at`, facing `out`.
 static func on_wall(batch: MeshBatch, kind: String, at: Vector3, out: Vector3, size := Vector2.ZERO) -> void:
-	batch.quad(GrimeMaterials.decal(kind), size if size != Vector2.ZERO else SIZES[kind], Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at))
+	batch.quad_from_sheet(GrimeMaterials.decal(kind), size if size != Vector2.ZERO else SIZES[kind], Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at), WHOLE)
 
 
 static func on_floor(batch: MeshBatch, kind: String, at: Vector3, rng: RandomNumberGenerator) -> void:
@@ -96,7 +98,7 @@ static func on_floor(batch: MeshBatch, kind: String, at: Vector3, rng: RandomNum
 	# Never the same spill twice.
 	if kind == "war_blood_pool":
 		size *= Vector2(rng.randf_range(0.6, 1.25), rng.randf_range(0.6, 1.25))
-	batch.quad(_wet(kind) if kind.begins_with("war_blood") else GrimeMaterials.decal(kind), size * rng.randf_range(0.8, 1.2), Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0), at))
+	batch.quad_from_sheet(_wet(kind) if kind.begins_with("war_blood") else GrimeMaterials.decal(kind), size * rng.randf_range(0.8, 1.2), Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0), at), WHOLE)
 
 
 ## Blood lying on a floor: near black till the light catches it.

@@ -117,6 +117,8 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 		_shadowed_box(batch, concrete, Vector3(span.y - span.x, floor_height, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, y + floor_height / 2.0 - 0.5, facade_z + 0.2)))
 	var lintel := 3.0
 	for gap in gaps:
+		# The floor carries on through, or there's a trough between the gallery and the room.
+		batch.box(slab, Vector3(gap.y - gap.x, 0.5, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((gap.x + gap.y) / 2.0, y - 0.25, facade_z + 0.2)), false)
 		_shadowed_box(batch, concrete, Vector3(gap.y - gap.x, floor_height - lintel, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((gap.x + gap.y) / 2.0, y - 0.5 + lintel + (floor_height - lintel) / 2.0, facade_z + 0.2)))
 	_build_railing(batch, frame, y, dead, f <= 2)
 	_build_units(batch, frame, y, dead, gaps)

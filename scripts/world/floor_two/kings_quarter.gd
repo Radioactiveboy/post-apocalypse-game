@@ -183,6 +183,10 @@ func _foul_front(root: Node3D, side: int) -> void:
 		var middle := (edge + face) / 2.0
 		FloorGrime.coat_floor(batch, Vector2(edge / 4.0 if k < 8 else face - edge, face - edge), Vector3(x, 0.006, middle), true)
 		FloorGrime.coat_ceiling(batch, Vector2(edge / 4.0 if k < 8 else face - edge, face - edge), Vector3(x, tall, middle), true)
+	# The stairs have thresholds of their own.
+	for gap in gaps:
+		if gap != FloorThreeStair.GAP and gap != KingsStair.F2_GAP:
+			FloorGrime.threshold(batch, gap, face)
 	FloorGrime.sling(batch, Vector3(-17.0, tall - 0.06, face - 0.5), Vector3(-1.0, tall - 0.06, face - 0.9), 0.05, 4)
 	FloorGrime.sling(batch, Vector3(-1.0, tall - 0.06, face - 0.9), Vector3(17.0, tall - 0.06, face - 0.4), 0.07, 3)
 	batch.build(root, "Grime", false)
