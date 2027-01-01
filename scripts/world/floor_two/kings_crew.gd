@@ -119,11 +119,11 @@ const BUNK_TOP := 0.5
 const GUARD_LINES := {
 	STILL: ["Hands where I can count 'em.", "King's in.", "Don't breathe the steam. That's ours.", "Doc says don't touch the glass. So don't.", "Two hundred pins by shift end. Or eleventy. Whatever's more."],
 	BARRACK: ["Kings' floor. Walk small.", "You lift, bro?", "Nobody touch my bunk.", "Whose turn is it on the bench? Mine. It's mine.", "Skinny on the floor."],
-	HALLS: ["Rents are due.", "Keep walking.", "Seen Tannis? Nobody's seen Tannis.", "Doors stay open. King's rule."],
-	LANDING: ["You're on two now. Two's ours.", "Court's across the way. Don't go in the Court.", "Bunks are straight round. Wipe your feet. Joke. Don't.", "Toll's downstairs. Up here you just behave."],
+	HALLS: ["Rents are due.", "Keep walking.", "Seen Tannis? Nobody's seen Tannis.", "Doors stay open. King's rule.", "Don't lean on the boards. They're busy."],
+	LANDING: ["You're on two now. Two's ours.", "Court's across the way. Don't go in the Court.", "Bunks are straight round. Wipe your feet. Joke. Don't.", "Toll's downstairs. Up here you just behave.", "Boards are up. Jakob can't shoot wood. Well, he can. That's all he can shoot."],
 	STAIR: ["Hear that? That's three.", "Hold it. Hold it... nah. Pipes.", "They were on the landing again last night.", "King says a week. King said a week last week."],
 	LIFTS: ["Lift's twenty.", "No lift yet. Still twenty.", "I heard it move. Did you hear it move?", "Nobody goes round the barrier. AROUND it. Not round it.", "First one out of that lift gets the pole."],
-	SOUTH: ["Rents Friday. It's always Friday.", "That door's held. So's that one.", "Sabo's is protected. By me. From me.", "Tenants' side. Don't get comfy.", "Something's knocking in the pipes. I don't do pipes."],
+	SOUTH: ["Rents Friday. It's always Friday.", "That door's held. So's that one.", "Sabo's is protected. By me. From me.", "Tenants' side. Don't get comfy.", "Keep your face out of the looking hole. It's for looking.", "Something's knocking in the pipes. I don't do pipes."],
 }
 const JUNKIE_LINES: Array = ["Got a pin? Half a pin?", "It's loud. Is it loud?", "I used to lift. I did.", "Just till Friday.", "He said if I carry the crates. He said.", "Cold. Cold, cold, cold."]
 

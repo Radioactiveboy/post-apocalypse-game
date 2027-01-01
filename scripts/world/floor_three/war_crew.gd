@@ -30,6 +30,9 @@ const TANNIS_DEAD := "tannis_dead"
 const JAKOB_DEAD := "jakob_dead"
 ## Somebody saw you let him out.
 const FREED_SEEN := "three_chair_seen"
+## The war's finished, for good. Set it and the shooting seen from the other
+## floors (FarFire) stops there and then, and stays stopped in the save.
+const WAR_OVER := "three_war_over"
 
 enum Phase { LULL, FIREFIGHT, PUSH, TRUCE }
 

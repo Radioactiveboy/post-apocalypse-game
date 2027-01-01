@@ -346,6 +346,11 @@ SIGNS = {
     "kings_towel": ([("WHO TOOK MY TOWEL", 1, "marker", INK), ("NOT ME", 1, "marker", (150, 12, 8)), ("WAS YOU", 1.1, "marker", INK)], dict(width=768, card=True)),
     "kings_no_slow": ([("NO SLOW SONGS", 1, "brush", RUST), ("EVER AGAIN", .8, "brush", RUST)], {}),
     "kings_showers": ([("SHOWERS", 1.1, "brush", WHITE), ("BROKE", 1, "spray", RUST), ("DRINK BEER", 1, "spray", GOLD)], dict(width=768)),
+    # On the inside of the boards over the railings (KingsBoards).
+    "kings_heads_down": ([("HEADS DOWN", 1.2, "spray", RUST), ("HE CANT SHOOT WOOD", .8, "brush", WHITE)], {}),
+    "kings_look_hole": ([("LOOKING HOLE", 1, "brush", WHITE), ("NOT A FACE HOLE", .85, "spray", RUST)], dict(width=768)),
+    "kings_good_wood": ([("GOOD WOOD", 1.15, "spray", GOLD), ("DONT LEAN", 1, "brush", WHITE)], dict(width=768)),
+    "kings_holes": ([("HOLES TODAY", 1, "marker", INK), ("ELEVENTY", 1.2, "marker", (150, 12, 8))], dict(width=768, card=True)),
     "kings_not_a_door": ([("NOT A", 1, "brush", WHITE), ("DOOR", 1.2, "brush", WHITE)], dict(width=512)),
 }
 

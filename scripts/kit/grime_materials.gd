@@ -62,6 +62,20 @@ static func container_metal(tint := Color(0.75, 0.72, 0.7)) -> StandardMaterial3
 	return _scan("container_side", tint, 0.5)
 
 
+## Plywood, planks and old doors. The tint's per vertex (MeshBatch's colour),
+## so a wall of odd boards is one draw.
+static func timber() -> StandardMaterial3D:
+	var key := "timber"
+	if not _cache.has(key):
+		var material := _build("plywood", Color.WHITE, 0.7)
+		material.vertex_color_use_as_albedo = true
+		material.vertex_color_is_srgb = true
+		material.metallic = 0.0
+		material.metallic_texture = null
+		_cache[key] = material
+	return _cache[key]
+
+
 ## Roller-shutter slats. Mapped in the object's own space (not the world),
 ## so the texture moves with the shutter when it rolls up. `rusty` picks the
 ## corroded scan; otherwise the painted one.
