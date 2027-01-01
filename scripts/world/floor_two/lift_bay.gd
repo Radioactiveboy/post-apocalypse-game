@@ -11,8 +11,9 @@ extends RefCounted
 ##   the wall    a barred gate (KingsGate), the toll man's to open
 ##   the bay     three empty shafts, barred
 ##
-## The shafts are real holes with nothing in them. When there are lifts,
-## _shaft() is what to replace.
+## The first has a landing for Lift 1 (LiftLanding). The other two are real
+## holes with nothing in them: when there are lifts, _shaft() is what to
+## replace.
 ##
 ## In KingsQuarter's space: +X leads away from the north gallery, and the
 ## shafts are at z = -LiftCore.ACROSS.
@@ -34,7 +35,9 @@ const PIT := 3.4
 static func dress(q: KingsQuarter, i: int) -> KingsGate:
 	q.shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
 	_back_wall(q, i)
-	for k in LiftCore.ACROSS.size():
+	# Lift 1's own landing, and two dead shafts.
+	LiftLanding.place(q, "2", Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(LiftCore.FRONT_Z, 0.0, -LiftCore.ACROSS[0])))
+	for k in range(1, LiftCore.ACROSS.size()):
 		_shaft(q, i, k)
 	_dress_bay(q, i)
 	_barricades(q)
@@ -100,7 +103,7 @@ static func _shaft(q: KingsQuarter, i: int, k: int) -> void:
 		batch.box_at(frame, Vector3(0.14, LiftCore.DOOR_HEIGHT, 0.26), Vector3(face, LiftCore.DOOR_HEIGHT / 2.0, z + s * (half + 0.11)), false)
 	batch.box_at(frame, Vector3(0.14, 0.36, LiftCore.DOORWAY + 0.48), Vector3(face, LiftCore.DOOR_HEIGHT + 0.16, z), false)
 	batch.box_at(MegablockKit.hazard_stripes(), Vector3(0.3, 0.03, LiftCore.DOORWAY), Vector3(x - 0.04, 0.03, z), false)
-	UnclaimedKit.words(q.room_root(i), str(k + 1), Vector3(face - 0.08, LiftCore.DOOR_HEIGHT + 0.16, z), -90.0, 0.21, SealedLifts.YELLOW, UnclaimedKit.STENCIL)
+	UnclaimedKit.words(q.room_root(i), str(k + 1), Vector3(face - 0.08, LiftCore.DOOR_HEIGHT + 0.16, z), -90.0, 0.21, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 	_shut(batch, k, Vector3(x - 0.02, 0.0, z), half)
 	batch.add_solid(Vector3(0.2, LiftCore.DOOR_HEIGHT, LiftCore.DOORWAY), Transform3D(Basis.IDENTITY, Vector3(x, LiftCore.DOOR_HEIGHT / 2.0, z)))
 	# The call plate, prised off.
@@ -169,7 +172,7 @@ static func _dress_bay(q: KingsQuarter, i: int) -> void:
 	look.size = Vector3(1.2, 2.2, 2.4)
 	look.position = Vector3(43.6, 0.0, 0.0)
 	look.marker = Vector3(0.6, 1.3, 0.0)
-	look.use = func(player: Node) -> void: player.message.emit(NOTICE)
+	look.use = func(player: Node) -> void: player.message.emit(NOTICE if not DialogueState.has_flag(LiftStops.RUNNING) else "One shaft with a lift in it, which is one more than there was. The Kings' toll board has had a second nought painted on, and then painted out again.")
 	room.add_child(look)
 
 

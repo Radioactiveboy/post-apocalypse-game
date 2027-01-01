@@ -15,6 +15,10 @@ const STING := "res://assets/audio/ui/quest_update.ogg"
 const STING_DB := -4.0
 ## Seconds the banner stays up, between fading in and out.
 const BANNER_HOLD := 4.5
+## How big the banner's title is, and the most room it gets before it's made
+## smaller.
+const BANNER_TITLE := 34
+const BANNER_WIDE := 640.0
 const BRASS := Color(0.9, 0.7, 0.32)
 ## The waypoint goes when you're this close (m).
 const ARRIVE_DISTANCE := 3.0
@@ -183,6 +187,8 @@ func _show_banner(kind: String, title: String, objective: String) -> void:
 		await _complete.finished
 	_banner_kind.text = kind
 	_banner_title.text = title.to_upper()
+	var wide := _banner_title.get_theme_font("font").get_string_size(_banner_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, BANNER_TITLE).x
+	_banner_title.add_theme_font_size_override("font_size", mini(BANNER_TITLE, int(BANNER_TITLE * BANNER_WIDE / maxf(wide, 1.0))))
 	_banner_objective.text = objective
 	if _banner_tween:
 		_banner_tween.kill()
@@ -300,7 +306,7 @@ func _build_banner(root: Control) -> void:
 	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(title_row)
 	title_row.add_child(_rule(true))
-	_banner_title = MenuStyle.label("", 34, UiStyle.TEXT, 800, 6)
+	_banner_title = MenuStyle.label("", BANNER_TITLE, UiStyle.TEXT, 800, 6)
 	_banner_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
 	_banner_title.add_theme_constant_override("shadow_offset_y", 2)
 	title_row.add_child(_banner_title)

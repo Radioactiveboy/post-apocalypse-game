@@ -8,6 +8,16 @@ extends RefCounted
 
 const TEXTURES := "res://assets/kit/textures/"
 const DECALS := "res://assets/kit/decals/"
+## What order decals are drawn in where they overlap: stains, then anything
+## painted on, then what's happened to the wall since, from the bottom up.
+const DECAL_UNDER: Array[String] = ["dirt", "leak", "rust_streak", "litter", "oil", "puddle", "sewer_tide", "water_mould", "water_slime"]
+const DECAL_PAINT := 2
+const DECAL_OVER: Array[String] = [
+	"scorch", "war_burn", "war_holes_1", "war_holes_2", "war_holes_3",
+	"war_blood_pool", "war_blood_drag", "war_blood_spray", "war_blood_hand",
+]
+## Blood spilt just now goes over the lot (BloodFx).
+const DECAL_TOP := DECAL_PAINT + 10
 
 static var _cache: Dictionary[String, StandardMaterial3D] = {}
 
@@ -50,6 +60,20 @@ static func floor_grate(tint := Color.WHITE) -> StandardMaterial3D:
 ## Corrugated cargo-container steel, for crates and shipping boxes.
 static func container_metal(tint := Color(0.75, 0.72, 0.7)) -> StandardMaterial3D:
 	return _scan("container_side", tint, 0.5)
+
+
+## Plywood, planks and old doors. The tint's per vertex (MeshBatch's colour),
+## so a wall of odd boards is one draw.
+static func timber() -> StandardMaterial3D:
+	var key := "timber"
+	if not _cache.has(key):
+		var material := _build("plywood", Color.WHITE, 0.7)
+		material.vertex_color_use_as_albedo = true
+		material.vertex_color_is_srgb = true
+		material.metallic = 0.0
+		material.metallic_texture = null
+		_cache[key] = material
+	return _cache[key]
 
 
 ## Roller-shutter slats. Mapped in the object's own space (not the world),
@@ -121,8 +145,13 @@ static func decal(kind: String) -> StandardMaterial3D:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_BACK
 	material.roughness = 0.9
-	# Keep blended layers from sorting behind the surface they sit on.
-	material.render_priority = 1
+	# Keep blended layers from sorting behind the surface they sit on, and
+	# each other: two with the same priority swap over as the camera turns.
+	material.render_priority = DECAL_PAINT
+	if DECAL_UNDER.has(kind):
+		material.render_priority = 1
+	elif DECAL_OVER.has(kind):
+		material.render_priority = DECAL_PAINT + 1 + DECAL_OVER.find(kind)
 	match kind:
 		"kings_grime":
 			# On the wall before anybody painted on it.

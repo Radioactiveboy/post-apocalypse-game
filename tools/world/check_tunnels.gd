@@ -127,7 +127,7 @@ func _on_shell(box: AABB) -> bool:
 
 func _in_alley(side: int, x: float) -> bool:
 	for key in Megablock.ALLEY_SLOTS:
-		if key.x == side and absf(x + Megablock.SHOP_FRONT - Megablock.SLOT_WIDTH * (key.y + 0.5)) < BackOfHouse.ALLEY_HALF:
+		if key.x == side and absf(x - BackOfHouse.alley_x(key)) < BackOfHouse.ALLEY_HALF:
 			return true
 	return false
 

@@ -55,6 +55,7 @@ const FACTIONS := {
 	"wesland": {"color": Color(1.0, 0.45, 0.16), "name": "Wesland security"},
 	"morami": {"color": Color(0.3, 1.0, 0.78), "name": "Morami Corporation"},
 	"dagbore": {"color": Color(0.90, 0.62, 0.32), "name": "Dagbore Industries"},
+	"drax": {"color": Color(0.78, 0.96, 0.2), "name": "Drax Industries"},
 	"vermin": {"color": Color(0.74, 0.72, 0.42), "name": "Vermin"},
 	"recyclers": {"color": Color(0.66, 0.82, 0.34), "name": "Recycler crew"},
 }

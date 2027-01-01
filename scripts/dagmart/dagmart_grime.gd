@@ -91,4 +91,4 @@ static func smear_glass(batch: MeshBatch) -> void:
 
 
 static func _smear(batch: MeshBatch, kind: String, at: Vector3, size: Vector2) -> void:
-	batch.quad(GrimeMaterials.decal(kind), size, Transform3D(Basis(Vector3.UP, PI), at))
+	batch.quad_from_sheet(GrimeMaterials.decal(kind), size, Transform3D(Basis(Vector3.UP, PI), at), Rect2(0.0, 0.0, 1.0, 1.0))

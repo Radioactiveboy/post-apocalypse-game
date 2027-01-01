@@ -16,6 +16,8 @@ extends Node3D
 ##   lost_child  who needs walking back to a parent across the concourse
 ##   courier     who's dropped something
 ##   stickup     after curfew: two of them, and they want your Kin
+##   cold_night  while the block's heating is off (LiftPower): somebody sits down
+##               by the fountain, and may not get up
 ##   turf_war    after curfew: Kings and local thugs, and no referee
 ##
 ## After curfew the townsfolk are at home, and only the ones marked "night"
@@ -39,6 +41,7 @@ const EVENTS := {
 	"busker": {"script": preload("res://scripts/events/busker.gd"), "weight": 0.9},
 	"lost_child": {"script": preload("res://scripts/events/lost_child.gd"), "weight": 0.8},
 	"courier": {"script": preload("res://scripts/events/courier.gd"), "weight": 0.9},
+	"cold_night": {"script": preload("res://scripts/events/cold_night.gd"), "weight": 1.6, "night": true},
 	"stickup": {"script": preload("res://scripts/events/stickup.gd"), "weight": 1.2, "night": true, "day": false},
 	"turf_war": {"script": preload("res://scripts/events/turf_war.gd"), "weight": 1.2, "night": true, "day": false},
 }

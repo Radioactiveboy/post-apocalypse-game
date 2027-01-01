@@ -2,8 +2,8 @@ class_name FloorThreeFronts
 extends Node3D
 ## Floor 3 as the rest of the block sees it while it isn't loaded: fires and
 ## shapes through the holes in its fronts, each side's paint where the real
-## ones are (WarGallery.MARKS), and now and then the flash of a gun. FloorThree
-## hides it while the real thing's there. Like FloorTwoFronts, next floor up.
+## ones are (WarGallery.MARKS), and the shooting (FarFire). FloorThree hides it
+## while the real thing's there. Like FloorTwoFronts, next floor up.
 
 const GROUP := "floor_three_fronts"
 const DEEP := 2.6
@@ -11,27 +11,12 @@ const FIRELIGHT := Color(1.0, 0.42, 0.13)
 const GREENLIGHT := Color(0.25, 0.7, 0.52)
 const REDLIGHT := Color(0.9, 0.12, 0.06)
 const SEEN_FROM := 85.0
-const FLASH_GAP := Vector2(0.09, 0.4)
-const LULL := Vector2(9.0, 26.0)
-## Further than this from the atrium, nobody's looking.
-const FAR := 70.0
 
-var _flashes: Array[OmniLight3D] = []
-var _bang: AudioStreamPlayer3D
-var _next := 5.0
-var _left := 0
-var _rng := RandomNumberGenerator.new()
+var fire: FarFire
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	_bang = AudioStreamPlayer3D.new()
-	_bang.bus = &"SFX"
-	_bang.volume_db = -12.0
-	_bang.unit_size = 6.0
-	_bang.max_distance = 60.0
-	_bang.max_polyphony = 4
-	add_child(_bang)
 	for side in 4:
 		var root := Node3D.new()
 		root.name = "Fronts" + Megablock.SIDE_NAMES[side].capitalize()
@@ -47,43 +32,9 @@ func _ready() -> void:
 			MegablockKit.wall_decal(root, entry[0], Vector3(entry[1], entry[2], ThirdFloor.FACADE_Z - 0.014), RoomGrid.painted_size(entry[0], entry[3]), 180.0)
 		for node in root.find_children("Decal_*", "GeometryInstance3D", true, false):
 			(node as GeometryInstance3D).visibility_range_end = SEEN_FROM
-		if side % 2 == 0:
-			var light := OmniLight3D.new()
-			light.name = "Muzzle"
-			light.light_color = Color(1.0, 0.75, 0.4)
-			light.light_energy = 0.0
-			light.omni_range = 11.0
-			light.visible = false
-			light.position = Vector3(5.0, 1.4, ThirdFloor.EDGE_Z + 1.4)
-			root.add_child(light)
-			_flashes.append(light)
-
-
-## Somebody's always shooting up there.
-func _process(delta: float) -> void:
-	for light in _flashes:
-		if light.visible:
-			light.light_energy = move_toward(light.light_energy, 0.0, delta * 60.0)
-			light.visible = light.light_energy > 0.0
-	_next -= delta
-	if _next > 0.0 or not is_visible_in_tree():
-		return
-	var eye := get_viewport().get_camera_3d()
-	if eye == null or Vector2(eye.global_position.x, eye.global_position.z).length() > FAR:
-		_next = 3.0
-		return
-	if _left <= 0:
-		_left = _rng.randi_range(4, 14)
-	_left -= 1
-	_next = _rng.randf_range(FLASH_GAP.x, FLASH_GAP.y) if _left > 0 else _rng.randf_range(LULL.x, LULL.y)
-	var light := _flashes[_rng.randi() % _flashes.size()]
-	light.position.x = _rng.randf_range(-13.0, 15.0)
-	light.light_energy = 5.0
-	light.visible = true
-	_bang.stream = GunSounds.shot(["pistol", "smg", "pistol", "shotgun"][_rng.randi() % 4])
-	_bang.pitch_scale = _rng.randf_range(0.8, 1.1)
-	_bang.global_position = light.global_position
-	_bang.play()
+	fire = FarFire.new()
+	fire.name = "Fire"
+	add_child(fire)
 
 
 ## A shallow box behind a gap with a lit back wall, and things in the way.

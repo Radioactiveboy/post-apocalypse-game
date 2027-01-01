@@ -256,7 +256,7 @@ Everything behind the Floor 2 gallery that the Kings hold is in
 - **The lift bay** (`lift_bay.gd`), through the back wall of the barrack behind
   the bunks: three empty shafts right over the sealed ones on the ground floor.
   In front of it are sandbags, plate, a concrete barrier and a barred gate, and
-  Penny, who takes a 20 Kin toll for lifts that don't exist yet. Where the
+  Penny, who takes a 20 Kin toll for lifts that, to begin with, don't run. Where the
   lifts go on every floor is in `scripts/world/megablock/lift_core.gd`: keep
   that space clear when you build a floor.
 - **The south side** (`south_rows.gd`, `south_flats.gd`), either side of the
@@ -273,7 +273,8 @@ Walls, floors and ceilings are all one shader, `kings_surface.gdshader`
 The ground floor, its shops and Floor 1 are built in the same finish: use
 `MegablockKit.old_concrete()`, `old_gallery()` (Floor 1) or `old_room()`
 (interiors behind a loading screen) for walls, floors and ceilings there.
-`gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
+`gallery_iron.gd` rusts and bolts up the railings, ducts and pipes. The boards
+over the railings are `kings_boards.gd` (see Floor 3).
 
 Anything flat against that concrete shows in front of it, because the shader
 draws the concrete a hair further off. Other surfaces still have to be kept
@@ -314,22 +315,94 @@ film goes with it. Everything's in `scripts/world/floor_three/`:
 - **The Boyz' front** (`boyz_front.gd`, north side): their line of bags, the
   residents' committee chamber where Jakob sits, Ma Spanner's workshop (she
   sells the guns), the armoury with the committee's chair wired up in it,
-  bunks, and round the west side the stair to Floor 4, barricaded. It goes
-  nowhere yet.
+  bunks, and round the west side the stair to Floor 4
+  (`floor_four_stair.gd`).
+- **The sides** (`east_rows.gd` and `west_rows.gd`, on `war_rows.gd`): seven
+  flats to duck into, most with their fronts blown out, and behind them the
+  maintenance tunnels. Those run from the Kings' back hall round to the Boyz'
+  rooms on both sides, so you can cross the floor without crossing the
+  gallery, with a cistern, boilers, a meter room, stores and people hiding off
+  them. In the south-east corner is a riser shaft with a ladder to Floor 4,
+  hatch shut (`HATCH_TO`).
 - **Space for the lifts**: x -6.6..6.6, z -41.4..-47.6 is kept clear on the
   north side, as on every floor.
 - **The gallery** (`war_gallery.gd`) is what they shoot across.
 
 `war_crew.gd` runs the war: a lull, a firefight, and most times a push, when
 two or three from each side meet hand to hand on the east or west gallery.
+Every two or three rounds somebody rings a bell for the kettle and there's a
+truce: about a minute and a half with no shooting at all, and a second bell ten
+seconds before it's over. The times are constants at the top.
 People die, get carried off and get replaced, so it never ends. Nobody minds
 you until you hit one of them, or steal from the Kings in front of them; then
 that side's against you and the other likes you a bit more. Stray shots hurt.
 `war_fighter.gd` is one of them. Bullet holes, burns and blood are painted by
 `tools/world/war_paint.py` and thrown about by `WarDamage.ravage()`. From the
-ground you can see and hear it going on (`floor_three_fronts.gd`).
+other floors you can see and hear it going on, with nobody in it: tracers, flashes,
+sparks and smoke (`far_fire.gd`, in `floor_three_fronts.gd`), in the same rounds
+of fighting and quiet. It belongs to the block, so any floor built in place over
+it (`in_place()`), 5 and 6 included when they come, sees it without doing
+anything. To end the war as seen from there, set the flag `WarCrew.WAR_OVER`
+(`three_war_over`): it stops at once and is saved with the other flags. What
+WarCrew itself does about it is still to be built.
+
+    godot --headless --path . --script res://tools/world/check_far_fire.gd --fixed-fps 60
+
+That far gunfire only ever goes straight across Floor 3. It's in case the Boyz
+ever shoot down at the Kings that the railings on Floors 1 and 2 are boarded up to the slab, right round (`scripts/world/megablock/kings_boards.gd`):
+plywood, planks, flat doors and tin on scaffold poles, solid to people, bullets and the
+camera. Each side has slots and blown-out holes to see the fight through; which bay
+is which is `ROWS`.
 
     godot --headless --path . --script res://tools/world/check_floor_three.gd --fixed-fps 60      # or with only= or shots=, see the script
+
+## Floor 4: the plant deck
+
+Up the Boyz' stair. The north side is where Jakob's Boyz come from and still
+sleep. The rest is welded off, dark, and not empty. Everything's in
+`scripts/world/floor_four/`, put together by `scripts/world/floor_four.gd`:
+
+- **The Boyz' side** (`north_deck.gd`, `boyz_quarter.gd`): the mess and the lift
+  hall, bunks, a wash house, Jakob's, the little ones' and Nan Tallow's flats,
+  the control room, and the boiler hall, with the plate Peg minds. The lift
+  lobby, x -7.6..7.4, z -41.4..-44.4, is in the same place as on every floor.
+- **The run and the switchroom** (`switchroom.gd`), behind the lifts.
+- **The Rows** (`south_deck.gd`): hot bunks, the foreman's flat, a schoolroom.
+- **The air plant** (`east_deck.gd`): the fan, and the stair to Floor 5, which
+  is shut from above.
+- **The west side** (`west_deck.gd`): the pumps, a skybridge, and a door in
+  the weld that makes a short cut once it's open.
+
+`plant_kit.gd` has the machines (boilers, switchgear, the fan and its belt,
+pumps, ducts, control desks) and `plant_fittings.gd` what's on the walls and
+under the roof, the tables, and what was left behind by whoever let the gas out.
+The check below measures every prop against the walls, roof, floor, doorways and
+each other (`only=fit`), so run it after moving anything.
+
+`night_watch.gd` runs what happens there: the lights, the fan, what makes a
+noise and who hears it, the things you see that aren't there, and the end of it,
+when the fan clears the gas and the night shift scream and drop one by one.
+`plant_gas.gd` is the gas: how thick it is where, what it does to you, and the
+Boyz' respirator, whose filters last three or four minutes each and change
+themselves from your bag.
+
+`night_shift.gd` is one of the night shift. They're blind and hunt by ear:
+creeping is nearly silent, walking isn't, and running brings them. They can be
+knocked down, and while there's gas they get up again. There are three kinds
+(`scripts/creatures/mutant_look.gd`): reachers, crawlers and bloats, sculpted
+and painted by `tools/character/mutants.py`. `mutant_pose.gd` bends whatever
+clip they're playing: folded over and twitching, or scuttling on hands and feet
+with each one placed where it lands. `python3 tools/character/mutants.py
+assets/characters` makes them again.
+
+The job (**Night shift**, from Nan Tallow) is in
+`scripts/story/night_shift_quest.gd`. The writing on the walls is drawn by
+`tools/world/night_paint.py`. The sounds are made by
+`tools/audio/night_shift_sounds.py` and `tools/audio/mutant_sounds.py`, the
+second from screams, shrieks and croaks generated with
+[ElevenLabs](https://elevenlabs.io) (`tools/audio/recordings/mutants`).
+
+    godot --headless --path . --script res://tools/world/check_floor_four.gd --fixed-fps 60      # or with only= or shots=, see the script
 
 ## Saving and loading
 
@@ -366,8 +439,10 @@ middle of a fight.
 
 The music and UI sounds are synthesised by scripts in `tools/audio/` (needs
 `numpy`, `scipy` and `ffmpeg`), so they have no third-party licences
-(the exception is the Sweatbox's techno, `assets/audio/music/sweatbox_*`, which
-is CC0; `tools/audio/sweatbox_tracks.py` says where each track's from):
+(the exceptions are the Sweatbox's techno, `assets/audio/music/sweatbox_*`, which
+is CC0, and the gunfire and blows in `assets/audio/combat`, built from CC0
+recordings: `tools/audio/sweatbox_tracks.py` and `gun_combat_sounds.py` say where
+each is from):
 
 ```sh
 python3 tools/audio/menu_music.py assets/audio/music/hive_city_theme.ogg
@@ -402,9 +477,9 @@ conversation or menu is closed. Every quest should end on such a stage.
 The first quest is **Get home** (`scripts/story/get_home_quest.gd`): called
 home from days on the line at the Dagbore foundry, the survivor heads for the
 family hab on Floor 15. It comes up a few seconds after the opening film and points at the hab
-lifts in the north lobby. They're welded shut (`SealedLifts`), and reading the
-order on them sends you to the east stair; reaching the first floor moves it
-on to "Keep climbing to Floor 15", where it waits for the floors above.
+lifts in the north lobby. They're out of service, and trying one,
+or being told so by somebody there, sends you to the east stair; reaching the
+first floor moves it on to "Keep climbing to Floor 15", where it waits for the floors above.
 
 ### The opening film
 
@@ -424,6 +499,54 @@ caption and line, in seconds. The planet's maps, the score and the voices are
 made by `tools/opening/` (`planet.py`, `score.py`, `voices.py`), and
 `tools/opening/film.gd` takes stills of any moment or writes it all out as a
 video.
+
+## The lift hall
+
+`scripts/lifts/` is the north lobby and everyone in it:
+
+| File | What it does |
+| --- | --- |
+| `lift_hall.gd` | The three passenger lifts, under the shafts on the floors above (`LiftCore`), their board (`led_ticker.gd`) and the hall itself |
+| `cargo_lift.gd` | The caged cargo lift, which goes up and down by itself and won't take you |
+| `lift_office.gd` | The lift office, let into the side wall |
+| `lift_commotion.gd` | The crowd: who's here when, what they do, and the PA announcement |
+| `lift_lines.gd` | Who they are and what they say |
+| `lift_kit.gd` | Materials, lettering and signs |
+| `passenger_lift.gd` | Lift 1, which you can stand in: where it is, where it's going and its doors |
+| `lift_car.gd`, `lift_shaft.gd` | The car, and the shaft that goes past the window |
+| `lift_landing.gd` | Its doors on each floor, and what's in the way of them |
+| `lift_riders.gd`, `lift_rider.gd` | The people who get in and out |
+| `lift_stops.gd` | The floors, who holds each, and what it takes to stop there |
+| `machine_screen.gd` | What the lift's screens are drawn with: `lift_panel.gd` (pick a floor) and `power_board.gd` (pick who goes without) |
+
+The hall is full until the first curfew (the flag `lifts_first_day_done`).
+After that only the regulars come, by day. What they've told you about Floor 4
+goes in the journal as one lead, which grows with the flags `lift_rumour`,
+`lift_crates` and `lift_smell`.
+
+### Hold the doors
+
+Getting Lift 1 going, in three quests (`scripts/story/lift_quest.gd`), after
+*Night shift*:
+
+1. **The motor room** (`motor_room.gd`), on Floor 4 behind the lifts. Get the
+   key from Jakob (or off the hook), find it's no good, have Ma Spanner build a Digi-Deck,
+   and hack the lock. Then take the power from somebody (`lift_power.gd`).
+2. **Every floor wants something**: a queue on the ground, a toll on Floor 2,
+   and the plates off Floor 3.
+3. **Who signed for it**: what's in the cargo lift after curfew, whose badge it
+   is, and who you tell. Telling Jakob or the King ends the war on Floor 3.
+
+What people say is `lift_quest_lines.gd`, laid over their own conversations by
+`DialogueLibrary`. The cold deaths are `scripts/events/cold_night.gd`, and the
+company behind it is in `scripts/drax/`.
+
+Riding, `AreaLoader` loads the next floor while you're between two, with no
+loading screen. `tools/world/check_lift.gd` rides it to every floor and
+`tools/story/check_lift_quest.gd` plays the quests through.
+
+After writing new Japanese in `scripts/lifts`, run `tools/ui/lift_fonts.py`.
+`tools/lifts/check.gd` plays the lot through.
 
 ## The Dagbore Employment Centre
 

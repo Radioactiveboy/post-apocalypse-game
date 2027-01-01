@@ -57,7 +57,7 @@ func _add_sparks() -> void:
 	sparks.color_ramp = _ramp([0.0, 0.7, 1.0], [Color(1.0, 0.75, 0.3, 1.0), Color(1.0, 0.4, 0.05, 0.8), Color(0.6, 0.1, 0.0, 0.0)])
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.025, 0.025)
-	quad.material = _material(MegablockKit._soft_blot(), true)
+	quad.material = _material(MegablockKit.soft_blot(), true)
 	sparks.mesh = quad
 	add_child(sparks)
 
@@ -78,7 +78,7 @@ func _add_smoke() -> void:
 	smoke.color_ramp = _ramp([0.0, 0.2, 1.0], [Color(0.15, 0.13, 0.12, 0.0), Color(0.15, 0.13, 0.12, 0.35), Color(0.2, 0.19, 0.18, 0.0)])
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.6, 0.6)
-	quad.material = _material(MegablockKit._soft_blot(), false)
+	quad.material = _material(MegablockKit.soft_blot(), false)
 	smoke.mesh = quad
 	add_child(smoke)
 

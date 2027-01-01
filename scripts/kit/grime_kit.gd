@@ -309,6 +309,7 @@ static func crate(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, kind := "cargo
 			return model(parent, "cardboard_box_01", pos, rot_y_deg)
 	var body := StaticBody3D.new()
 	body.name = "CargoCrate"
+	body.set_meta(Surfaces.IS, Surfaces.SHEET)
 	body.position = pos
 	body.rotation_degrees.y = rot_y_deg
 	parent.add_child(body)
@@ -796,6 +797,7 @@ static func solid_box(body: Node3D, size: Vector3, pos: Vector3, material: Mater
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	collision.position = pos
+	collision.set_meta(Surfaces.STUFF, material)
 	body.add_child(collision)
 	return instance
 

@@ -21,7 +21,7 @@ extends RoomGrid
 
 const SIDE := 2
 const HEIGHT := 3.2
-const STAIR_HEIGHT := 5.6
+const STAIR_HEIGHT := 6.8
 ## The ways in, as x ranges of the fronts in their own side's frame, for
 ## ThirdFloor.FACADE_OPENINGS. The west side's local x is minus z here.
 const LINE_GATE := Vector2(-2.6, 1.4)
@@ -55,6 +55,9 @@ const DAMAGE: Array = [
 	["Flat3_17", 3, 6, 1], ["BackWay", 4, 0, 1], ["BackWayDown", 4, 1, 1], ["Stair4", 7, 1, 2], ["WestFlat", 9, 4, 3],
 ]
 
+## The way up to Floor 4.
+var stair: FloorFourStair
+
 
 func _init() -> void:
 	transform = Megablock.side_frame(SIDE) * Transform3D(Basis.IDENTITY, Vector3(0.0, ThirdFloor.FLOOR_Y, 0.0))
@@ -79,12 +82,15 @@ func _init() -> void:
 		[across_x(21.4, -STAIR_GATE.y, -STAIR_GATE.x), "gate"],
 		[across_x(21.4, -WEST_BREACH.y, -WEST_BREACH.x), "open"],
 		[across_z(-2.6, 1.4, 29.4), "gate"],
+		[across_x(-16.6, 25.4, 27.4), "door"],  # Maintenance, east (EastRows)
+		[across_x(25.4, 26.4, 28.4), "door"],  # and west (WestRows)
 		[across_x(7.4, 24.4, 26.4), "door"],
 		[across_x(-7.6, 23.4, 27.4), "open"],
 		[across_x(7.4, 31.4, 33.4), "door"],
 		[across_x(-7.6, 32.4, 34.4), "door"],
 		[across_x(17.4, 27.4, 29.4), "door"],
 		[across_z(22.4, 25.4, 16.4), "gate"],
+		[across_z(2.4, 6.4, LiftCore.FRONT_Z), "open"],  # Lift 1 (LiftLanding walls it)
 	]
 
 
@@ -96,6 +102,7 @@ func _ready() -> void:
 			corridor(i)
 	_line()
 	_chamber()
+	_key_hook()
 	_lift_lobby()
 	_workshop()
 	_armoury()
@@ -103,9 +110,9 @@ func _ready() -> void:
 	_flat_17()
 	_back_way()
 	_west_flat()
-	var up := FloorFourStair.new()
-	up.name = "FloorFourStair"
-	room_root(index_of("Stair4")).add_child(up)
+	stair = FloorFourStair.new()
+	stair.name = "FloorFourStair"
+	room_root(index_of("Stair4")).add_child(stair)
 	for entry: Array in LAMPS:
 		lamp(index_of(entry[0]), Vector3(entry[1], HEIGHT - 0.1, entry[2]), entry[3], entry[4], 7.5, entry[5])
 	for k in DAMAGE.size():
@@ -208,12 +215,59 @@ func _boarded_hole(i: int) -> void:
 
 ## x -7.6 .. 7.4, z 41.4 .. 44.4. Kept clear for the lifts: only the dead
 ## fronts on the back wall, and what's painted there.
+## Where Jakob keeps the lift motor room's key, if you don't care to ask him:
+## on a nail, in plain sight of anybody who's looking your way.
+func _key_hook() -> void:
+	var i := index_of("Chamber")
+	var at := Vector3(-7.42, 1.5, 38.8)
+	var batch := batch_at(i, at)
+	batch.bevel_box(FurnitureKit.black_iron(), Vector3(0.04, 0.34, 0.6), Transform3D(Basis.IDENTITY, at), 0.01, false)
+	for k in 4:
+		batch.rod(FurnitureKit.bright_metal(), 0.006, at + Vector3(0.02, 0.06, -0.21 + 0.14 * k), at + Vector3(0.06, 0.08, -0.21 + 0.14 * k))
+	if DialogueState.has_flag(MotorRoom.KEY) or DialogueState.has_flag(WarCrew.JAKOB_DEAD):
+		return
+	var key := Node3D.new()
+	key.name = "MotorKey"
+	key.position = at + Vector3(0.045, 0.0, 0.07)
+	add_child(key)
+	var hung := MeshBatch.new()
+	hung.cylinder(FurnitureKit.bright_metal(), 0.022, 0.006, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(0.0, 0.05, 0.0)), true, false, 12)
+	hung.box_at(FurnitureKit.bright_metal(), Vector3(0.006, 0.13, 0.012), Vector3(0.0, -0.03, 0.0), false)
+	hung.box_at(FurnitureKit.bright_metal(), Vector3(0.006, 0.014, 0.034), Vector3(0.0, -0.085, 0.012), false)
+	hung.box_at(MegablockKit.flat(Color(0.14, 0.5, 0.3), 0.7), Vector3(0.008, 0.09, 0.05), Vector3(0.01, -0.02, 0.05), false)
+	hung.build(key, "Key", false)
+	var spot := DagboreSpot.new()
+	spot.name = "KeyHook"
+	spot.verb = "Take"
+	spot.label = "Key with a green tag"
+	spot.size = Vector3(1.5, 2.0, 1.5)
+	spot.position = Vector3(-6.8, 0.0, 38.87)
+	spot.marker = Vector3(-0.6, 1.5, 0.0)
+	spot.use = func(player: Node) -> void:
+		if not DialogueState.has_flag("motor_asked"):
+			player.message.emit("A nail board, and one key on it, on a green tag. MOTOR RM. Jakob's hung it where he can see it.")
+			return
+		if DialogueState.has_flag(MotorRoom.KEY):
+			return
+		DialogueState.set_flag(MotorRoom.KEY)
+		(player.inventory as Inventory).add(MotorRoom.KEY, 1)
+		(player.karma as Karma).record("Stole a key off Jakob's wall", -2)
+		key.queue_free()
+		spot.queue_free()
+		var crew := WarCrew.find(get_tree())
+		if crew:
+			crew.missed_something(player)
+	add_child(spot)
+
+
 func _lift_lobby() -> void:
 	var i := index_of("LiftLobby")
 	var face := LiftCore.FRONT_Z - RoomGrid.WALL / 2.0
 	var frame := MegablockKit.metal_panel(Color(0.34, 0.33, 0.3))
 	var plates: Array[Material] = [GrimeMaterials.rusted_metal(Color(0.5, 0.44, 0.4)), MegablockKit.metal_panel(Color(0.32, 0.35, 0.33))]
-	for k in LiftCore.ACROSS.size():
+	# Lift 1 has a landing of its own, behind plates of its own.
+	LiftLanding.place(self, "3", Transform3D(Basis.IDENTITY, Vector3(LiftCore.ACROSS[0], 0.0, LiftCore.FRONT_Z)), true)
+	for k in range(1, LiftCore.ACROSS.size()):
 		var x := LiftCore.ACROSS[k]
 		var batch := batch_at(i, Vector3(x, 0.0, face))
 		for s: float in [-1.0, 1.0]:
@@ -316,10 +370,10 @@ func _bunks() -> void:
 	FurnitureKit.bunk(room, Vector3(-15.5, 0.0, 24.6), 90.0, BLANKETS[3])
 	GrimeKit.model(room, "trashbag", Vector3(-8.6, 0.0, 28.8), 20.0)
 	GrimeKit.model(room, "plastic_crate_03", Vector3(-9.9, 0.0, 28.6), 12.0)
-	painted(i, "boyz_bleed", Vector3(-16.6, 1.9, 27.0), 2.0, 90.0)
+	painted(i, "boyz_bleed", Vector3(-15.2, 1.9, 21.4), 2.0, 0.0)
 	painted(i, "boyz_tag", Vector3(-9.8, 2.1, 29.4), 2.0, 180.0)
-	stash(i, "kitbag", "A docker's kitbag with somebody else's name on it, under that somebody else's, and under that yours if you leave it long enough.", {"imperial_kin": 17, "shiv": 1, "ration_bar": 1}, Vector3(-13.0, 0.0, 26.0)).is_theirs = false
-	GrimeKit.model(room, "vintage_suitcase", Vector3(-13.0, 0.0, 26.0), 30.0)
+	stash(i, "kitbag", "A docker's kitbag with somebody else's name on it, under that somebody else's, and under that yours if you leave it long enough.", {"imperial_kin": 17, "shiv": 1, "ration_bar": 1}, Vector3(-13.6, 0.0, 24.4)).is_theirs = false
+	GrimeKit.model(room, "vintage_suitcase", Vector3(-13.6, 0.0, 24.4), 30.0)
 	hook(i, "atmo_dust", Vector3(-12.0, 1.6, 25.4), {"extents": world_extents(Vector3(4.3, 1.5, 3.8)), "strength": 1.8})
 
 
@@ -346,7 +400,7 @@ func _flat_17() -> void:
 func _back_way() -> void:
 	var i := index_of("BackWay")
 	mark(i, "boyz_mark", Vector3(21.0, 1.7, 26.4), Vector2(1.5, 1.5), 0.0)
-	GrimeKit.model(room_root(i), "trashbag", Vector3(24.8, 0.0, 28.8), 40.0)
+	GrimeKit.model(room_root(i), "trashbag", Vector3(20.0, 0.0, 28.8), 40.0)
 	var down := index_of("BackWayDown")
 	painted(down, "boyz_three", Vector3(25.4, 1.8, 22.0), 2.6, -90.0)
 	BrutalistKit.sandbags(batch_at(down, Vector3(23.2, 0.0, 18.2)), Vector3(22.7, 0.0, 18.2), Vector3(23.9, 0.0, 18.2), 4)

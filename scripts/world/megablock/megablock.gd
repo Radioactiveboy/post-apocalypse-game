@@ -413,7 +413,7 @@ func _build_back_of_house(root: Node3D, side: int) -> void:
 	var lights: Array[float] = []
 	for key in ALLEY_SLOTS:
 		if key.x == side:
-			lights.append(-SHOP_FRONT + SLOT_WIDTH * (key.y + 0.5))
+			lights.append(BackOfHouse.alley_x(key))
 	if hall:
 		# The half of the corridor without an alley gets its own light.
 		lights.append(20.0 if lights[0] < 0.0 else -20.0)
@@ -654,6 +654,9 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
 			# The thug's alley has its own tag on the left (BackOfHouse.mark_turf).
+			# The lift office has a sign on the left of its one (LiftOffice).
+			if side == LiftCore.SIDE:
+				continue
 			if key != THUG_ALLEY:
 				spots.append(Vector3(cx - out, 1.4, SHOP_FRONT - 0.005))
 			spots.append(Vector3(cx + out, 1.4, SHOP_FRONT - 0.005))
@@ -860,33 +863,18 @@ func _holo_advert(root: Node3D, xform: Transform3D, headline: String, strapline:
 		node.add_child(label)
 
 
-## The north hall: the lift shafts, all welded shut, and a chained
+## The north hall: the lifts (LiftHall), and a chained
 ## stair door.
 func _build_lift_lobby() -> void:
 	var root := _hall_shell(2, "LiftLobby")
-	var batch := MeshBatch.new()
-	# Stair door with a chain across it.
-	batch.box(MegablockKit.rusted_metal(), Vector3(0.1, 2.3, 1.3), Transform3D(Basis.IDENTITY, Vector3(-7.65, 1.15, 38.0)))
-	batch.rod(MegablockKit.flat(Color(0.3, 0.28, 0.25), 0.5, 0.8), 0.03, Vector3(-7.55, 1.4, 37.4), Vector3(-7.55, 1.0, 38.6))
-	batch.build(root, "StairDoor")
-	# The three shafts, plated over.
-	var lifts := SealedLifts.new()
-	lifts.name = "SealedLifts"
-	lifts.position = Vector3(0.0, 0.0, OUTER)
-	root.add_child(lifts)
-	var tube := OmniLight3D.new()
-	tube.light_color = Color(0.7, 0.85, 0.9)
-	tube.light_energy = 1.2
-	tube.omni_range = 10.0
-	tube.position = Vector3(0.0, 6.0, 40.0)
-	root.add_child(PracticalLight.make(tube, PracticalLight.Kind.FLUORESCENT))
+	# The lifts, the cargo lift and the lift office.
+	var hall := LiftHall.new()
+	hall.name = "LiftHall"
+	root.add_child(hall)
 	var frame := side_frame(2)
 	_hook("atmo_hum", frame * Vector3(4.5, 3.0, OUTER - 1.0))
 	_hook("atmo_dust", frame * Vector3(0.0, 4.0, 38.0), {"extents": Vector3(7.0, 4.0, 5.5)})
-	MegablockKit.rubbish_pile(root, Vector3(5.5, 0.0, 41.8), 1.4, 31)
-	MegablockKit.litter(root, Vector3(0.0, 0.0, 38.0), 6.0, 50, 32)
-	MegablockKit.decal(root, "puddle", Vector3(-2.0, 0.0, 37.0), Vector3(3.0, 0.0, 2.0), 20.0)
-	_hook("atmo_drip", frame * Vector3(-2.0, CEILING - 0.1, 37.0))
+	_hook("atmo_drip", frame * Vector3(-1.0, CEILING - 0.1, 40.6))
 
 
 ## Side walls and a header over the opening, shared by both halls.
@@ -905,6 +893,8 @@ func _hall_shell(side: int, node_name: String) -> Node3D:
 	batch.box(concrete, Vector3(16.0, 2.8, 0.6), Transform3D(Basis.IDENTITY, Vector3(0.0, CEILING - 1.4, SHOP_FRONT + 0.3)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(16.0, 0.3, 0.64), Transform3D(Basis.IDENTITY, Vector3(0.0, CEILING - 2.8, SHOP_FRONT + 0.3)), false)
 	for wx: float in [-7.7, 7.7]:
+		if side == LiftCore.SIDE and wx > 0.0:
+			continue  # The lift office.
 		batch.box(MegablockKit.metal_panel(Color(0.45, 0.45, 0.42)), Vector3(0.05, 1.2, depth - 1.0), Transform3D(Basis.IDENTITY, Vector3(wx, 0.6, SHOP_FRONT + depth / 2.0)), false)
 	batch.build(root, "Shell")
 	return root
@@ -1143,9 +1133,15 @@ func _build_kings_stair() -> void:
 	var war := FloorThreeFronts.new()
 	war.name = "FloorThreeFronts"
 	add_child(war)
+	var plant := FloorFourFronts.new()
+	plant.name = "FloorFourFronts"
+	add_child(plant)
 	var signs := FloorTwoSigns.new()
 	signs.name = "FloorTwoSigns"
 	add_child(signs)
+	var boards := KingsBoards.new()
+	boards.name = "KingsBoards"
+	add_child(boards)
 
 
 # --- Hooks ------------------------------------------------------------------

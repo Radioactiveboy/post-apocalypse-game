@@ -119,11 +119,11 @@ const BUNK_TOP := 0.5
 const GUARD_LINES := {
 	STILL: ["Hands where I can count 'em.", "King's in.", "Don't breathe the steam. That's ours.", "Doc says don't touch the glass. So don't.", "Two hundred pins by shift end. Or eleventy. Whatever's more."],
 	BARRACK: ["Kings' floor. Walk small.", "You lift, bro?", "Nobody touch my bunk.", "Whose turn is it on the bench? Mine. It's mine.", "Skinny on the floor."],
-	HALLS: ["Rents are due.", "Keep walking.", "Seen Tannis? Nobody's seen Tannis.", "Doors stay open. King's rule."],
-	LANDING: ["You're on two now. Two's ours.", "Court's across the way. Don't go in the Court.", "Bunks are straight round. Wipe your feet. Joke. Don't.", "Toll's downstairs. Up here you just behave."],
+	HALLS: ["Rents are due.", "Keep walking.", "Seen Tannis? Nobody's seen Tannis.", "Doors stay open. King's rule.", "Don't lean on the boards. They're busy."],
+	LANDING: ["You're on two now. Two's ours.", "Court's across the way. Don't go in the Court.", "Bunks are straight round. Wipe your feet. Joke. Don't.", "Toll's downstairs. Up here you just behave.", "Boards are up. Jakob can't shoot wood. Well, he can. That's all he can shoot."],
 	STAIR: ["Hear that? That's three.", "Hold it. Hold it... nah. Pipes.", "They were on the landing again last night.", "King says a week. King said a week last week."],
 	LIFTS: ["Lift's twenty.", "No lift yet. Still twenty.", "I heard it move. Did you hear it move?", "Nobody goes round the barrier. AROUND it. Not round it.", "First one out of that lift gets the pole."],
-	SOUTH: ["Rents Friday. It's always Friday.", "That door's held. So's that one.", "Sabo's is protected. By me. From me.", "Tenants' side. Don't get comfy.", "Something's knocking in the pipes. I don't do pipes."],
+	SOUTH: ["Rents Friday. It's always Friday.", "That door's held. So's that one.", "Sabo's is protected. By me. From me.", "Tenants' side. Don't get comfy.", "Keep your face out of the looking hole. It's for looking.", "Something's knocking in the pipes. I don't do pipes."],
 }
 const JUNKIE_LINES: Array = ["Got a pin? Half a pin?", "It's loud. Is it loud?", "I used to lift. I did.", "Just till Friday.", "He said if I carry the crates. He said.", "Cold. Cold, cold, cold."]
 
@@ -545,7 +545,7 @@ func _add_cooks() -> void:
 			"face": {"seed": 6501 + k * 7, "age": 0.3 + 0.15 * k},
 			"voice": {"pitch": 128.0 + k * 14.0, "vowels": "eia", "rasp": 0.25, "rate": 1.1},
 			"examine": "A cook in a rubber apron, eyes on the flask. The back of the respirator's been signed by everybody who wore it before.",
-			"lines": ["Two more degrees. Two.", "Don't bump the bench. Please don't bump the bench.", "That's cloudy. Doc? It's cloudy.", "Mask on or get out."],
+			"lines": ["That was eleven days' work in that flask.", "Is it the fuse? Tell me it's the fuse.", "King's going to want somebody's arms for this.", "It sets, when it's cold. We'll have to CHIP it out."] if KingsLabs.is_dark() else ["Two more degrees. Two.", "Don't bump the bench. Please don't bump the bench.", "That's cloudy. Doc? It's cloudy.", "Mask on or get out."],
 		}, at, at + Vector3(2.0, 0.0, 0.1))
 		_give_bed(cook as KingsHand, k)
 	var pell: Vector3 = bench.call(3)
@@ -559,7 +559,7 @@ func _add_cooks() -> void:
 		"face": {"seed": 6531, "race": "caucasian", "age": 0.9},
 		"voice": {"pitch": 118.0, "vowels": "eai", "rasp": 0.3, "rate": 1.0},
 		"examine": "Thin, old and upright, in a rubber apron somebody's hosed down. Shiny scars run up both hands and under the cuffs. The only person on this floor who's looked at a clock today.",
-		"lines": ["Not that one. The other one. The one that ISN'T on fire.", "I had a pension.", "Lab two, that's boiling. It should not be boiling."],
+		"lines": ["I can't distil in the dark. Nobody can distil in the dark.", "There's about a week of it left in the block. Then we'll all see.", "I had a pension."] if KingsLabs.is_dark() else ["Not that one. The other one. The one that ISN'T on fire.", "I had a pension.", "Lab two, that's boiling. It should not be boiling."],
 	}, pell, pell + Vector3(2.0, 0.0, 0.0))
 	_give_bed(doc as KingsHand, 3)
 
@@ -574,6 +574,13 @@ static func _cooking(k: int) -> Array:
 		made.merge(more)
 		return made
 	var carried := {"time": Vector2(3.0, 5.0), "with": true}
+	if KingsLabs.is_dark():
+		# Nothing to stir. They stand about in what light there is, and have it out.
+		return [
+			["", "argue"],
+			stop.call(5.3, 2.2, 7.0, 2.2, ["", "explain"], {"time": Vector2(9.0, 16.0)}),
+			stop.call(6.95, 2.95, 8.0, 3.05, ["counter", ""], {"time": Vector2(8.0, 14.0)}),
+		]
 	match k:
 		0:
 			return [

@@ -138,6 +138,7 @@ func _check_life() -> void:
 
 
 ## A crate is picked up at one stack and put down at the other.
+## They may be off for a meal across the block first, so it gets a while.
 func _check_haul() -> void:
 	var routine := _town.routine_of("dunmore")
 	routine.npc.forget_perch()
@@ -146,7 +147,7 @@ func _check_haul() -> void:
 	routine.wander_chance = 0.0
 	routine._wait(0.1)
 	var carried := false
-	for i in 80:
+	for i in 160:
 		await _pause(1.0)
 		if routine.npc.carried() == "crate":
 			carried = true

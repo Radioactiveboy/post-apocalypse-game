@@ -38,7 +38,7 @@ const DEFS := {
 		"color": Color(0.36, 0.72, 0.7),
 		"start": 0,
 		"turf": "The hab floors, galleries and atrium of Happy Heights",
-		"about": "The ordinary people of the Heights: hab families, stall keepers, shaft workers' widows and old-timers who remember when the lifts worked. No guns and no gym, just a residents' association that still meets, each other, and long memories.",
+		"about": "The ordinary people of the Heights: hab families, stall keepers, shaft workers' widows and old-timers who remember when the lifts stopped at every floor. No guns and no gym, just a residents' association that still meets, each other, and long memories.",
 		"sways": "Trade fair, help your neighbours and keep trouble out of the atrium. Theft, bloodshed where the kids play and running errands for the gangs will be remembered.",
 		"views": {
 			"despised": {
@@ -103,7 +103,7 @@ const DEFS := {
 		"art": "res://assets/ui/factions/jakobs_boyz.png",
 		"color": Color(0.24, 0.66, 0.54),
 		"start": 0,
-		"turf": "The north and west of floor 3, and the stair above it. Whatever they left on floor 4 is shut behind a welded door",
+		"turf": "The north and west of floor 3, and the stair above it. The rest of floor 4, and whoever was on it, is shut behind a welded door",
 		"about": "They were Mechanicators, who ran the block's heat, light and water from the plant deck on floor 4 until the wages stopped. A month ago they came down in welding masks behind Jakob, a warlord in black boiler plate, shot the floor 3 committee's deputy across the table and have been running the place since. Their mark is a masked skull under a saw blade, and they stencil it on everything, people included. The Kings want three back, the Boyz want two, and neither's got the bullets or the sense to stop.",
 		"sways": "They respect noise, spare rounds and anybody who's put a King on his back. They've time for a good tool, too. Shooting at them, letting their prisoner go or saying what's behind that door out loud will get you shot at, more or less in your direction.",
 		"views": {

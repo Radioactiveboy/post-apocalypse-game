@@ -10,6 +10,10 @@ extends Node3D
 ## east or west gallery with poles and blades. Whoever's killed lies there a
 ## while, and somebody comes out of the back to take his place. Nobody wins.
 ##
+## Every two or three times round there's a truce: somebody rings the bell for
+## the kettle, both sides put the guns down for a minute and a half, and it's
+## rung again when time's up.
+##
 ## They'll let the player walk about in it. Hurting one side sets that side
 ## on them and costs them its good opinion, for a little of the other's; and
 ## a side that thinks badly enough of them (HATED) starts on sight.
@@ -26,10 +30,20 @@ const TANNIS_DEAD := "tannis_dead"
 const JAKOB_DEAD := "jakob_dead"
 ## Somebody saw you let him out.
 const FREED_SEEN := "three_chair_seen"
+## The war's finished, for good: they've been told who it was did for Floor 4,
+## and it was neither of them (docs/lore.md, Drax Industries). Set it and they
+## stand down here, and the shooting seen from the other floors (FarFire)
+## stops there and then, and stays stopped in the save.
+const WAR_OVER := "three_war_over"
 
-enum Phase { LULL, FIREFIGHT, PUSH }
+enum Phase { LULL, FIREFIGHT, PUSH, TRUCE, PEACE }
 
-const LULL_TIME := Vector2(7.0, 13.0)
+const LULL_TIME := Vector2(10.0, 16.0)
+## How long a truce is, how many rounds of fighting come between, and how long
+## before it's over they're told.
+const TRUCE_TIME := Vector2(80.0, 110.0)
+const ROUNDS := Vector2i(2, 3)
+const LAST_ORDERS := 10.0
 const FIRE_TIME := Vector2(14.0, 22.0)
 const PUSH_TIME := 26.0
 ## A push follows this many firefights in ten.
@@ -92,8 +106,22 @@ const BOY_REMARKS: Array = ["Is it loaded? Look down it. Is it?", "Jakob says tw
 const KING_SHOUTS: Array = ["Put the PIPE down!", "KINGS' THREE!", "Come and LIFT something!", "Eleventy of us up here! ELEVENTY!", "You shoot like you squat!"]
 const BOY_SHOUTS: Array = ["Who turned your lights on? WE did!", "BOYZ!", "You're all OUT OF ORDER!", "Tell your King we want TWO!", "Come and get SERVICED!"]
 
+const KING_TRUCE: Array = ["Kettle's on. Nobody say anything clever.", "You can hear the pipes when it stops.", "Two sugars. There isn't any. Two anyway.", "I can see one of them waving. Do I wave?", "Stretch. STRETCH. You'll seize up."]
+const BOY_TRUCE: Array = ["That's me break. That's a legal break.", "Who's got the biscuits? We had biscuits.", "Listen to that. That's a healthy boiler, that is.", "I don't mind them, when they're quiet.", "Put it down before it goes off. It's on its break too."]
+const KING_PEACE: Array = ["So it was never them. It was never US, either.", "A crate. All this for somebody's CRATE.", "He's showing me how the boiler works. I'm showing him squats.", "I shot at that one for three weeks. His name's Colin.", "King'll want to know who to hit, then.", "It's so quiet. Is it always this quiet?"]
+const BOY_PEACE: Array = ["We ran from a gas bottle with a badge on it. Best of the trade.", "Forty-one. I've got all the names.", "They're not bad, the Kings. They hold the ladder.", "I'll have those holes plugged by Friday. Which Friday? A Friday.", "Drax. I'll remember that. I'll have it TATTOOED.", "First thing anybody's asked me to mend in a month."]
+const CALL_PEACE: Array = ["STAND DOWN!", "It wasn't them! IT WASN'T THEM!", "That's it! That's the lot! Guns DOWN!"]
+## Round the kettle on the west gallery, once it's over: who comes from his
+## post, and where he stands by it.
+const KETTLE := Vector2(-19.3, 1.2)
+const ROUND_IT := {"KGateLeft": 0.3, "KReserve": 1.5, "KGateRight": 2.5, "BGateLeft": 3.6, "BGateRight": 4.6, "BWorkshop": 5.6}
+const CALL_TRUCE: Array = ["KETTLE!", "Hold it! HOLD IT! Kettle!", "That's the bell! Guns DOWN!"]
+const CALL_TIME: Array = ["That's TIME!", "Drink up! DRINK UP!", "Last mouthful! Get your heads down!"]
+
 var kings: KingsFront
 var boyz: BoyzFront
+var east: EastRows
+var west: WestRows
 var fighters: Array[WarFighter] = []
 var people: Array[Npc] = []
 var tannis: WarFighter
@@ -105,6 +133,10 @@ var _player: Node3D
 var _map := RID()
 var _region := RID()
 var _phase_left := 5.0
+## Rounds till the next truce.
+var _rounds := ROUNDS.x
+var _warned := false
+var _bell: AudioStreamPlayer3D
 var _look_in := 0.0
 var _mark_in := 0.0
 var _remark_in := 5.0
@@ -132,12 +164,22 @@ func _ready() -> void:
 	_fx = WarFx.new()
 	_fx.name = "Fx"
 	add_child(_fx)
+	_bell = AudioStreamPlayer3D.new()
+	_bell.name = "Bell"
+	_bell.stream = load("res://assets/audio/events/pit_bell.ogg")
+	_bell.bus = &"SFX"
+	_bell.unit_size = 14.0
+	_bell.max_distance = 110.0
+	_bell.position = Vector3(0.0, ThirdFloor.FLOOR_Y + 2.0, 0.0)
+	add_child(_bell)
 	for post: Array in KING_POSTS:
 		_enlist(post, KINGS)
 	for post: Array in BOY_POSTS:
 		_enlist(post, BOYZ)
 	_add_leaders()
 	_add_people()
+	if DialogueState.has_flag(WAR_OVER):
+		_stand_down(true)
 
 
 func _exit_tree() -> void:
@@ -151,8 +193,8 @@ func _exit_tree() -> void:
 
 ## One navigation mesh for everybody, over the whole floor.
 func bake() -> void:
-	var from := Vector3(-35.0, ThirdFloor.FLOOR_Y - 0.5, -46.0)
-	var to := Vector3(24.0, ThirdFloor.FLOOR_Y + 2.6, 42.5)
+	var from := Vector3(-44.0, ThirdFloor.FLOOR_Y - 0.5, -46.0)
+	var to := Vector3(43.0, ThirdFloor.FLOOR_Y + 2.6, 42.5)
 	var mesh := NpcNavigation.bake_mesh(get_parent(), AABB(from, to - from), 0.5)
 	_map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(_map, NpcNavigation.CELL_SIZE)
@@ -175,6 +217,8 @@ func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
 	_phase_left -= delta
+	if phase != Phase.PEACE and DialogueState.has_flag(WAR_OVER):
+		_stand_down(false)
 	match phase:
 		Phase.LULL:
 			if _phase_left <= 0.0:
@@ -184,9 +228,15 @@ func _physics_process(delta: float) -> void:
 				if randf() < PUSH_CHANCE:
 					push()
 				else:
-					cease_fire()
+					_round_over()
 		Phase.PUSH:
 			_run_push()
+		Phase.TRUCE:
+			if not _warned and _phase_left < LAST_ORDERS:
+				_warned = true
+				_ring(CALL_TIME)
+			if _phase_left <= 0.0:
+				open_fire()
 	_look_in -= delta
 	if _look_in <= 0.0:
 		_look_in = LOOK_EVERY
@@ -195,11 +245,11 @@ func _physics_process(delta: float) -> void:
 		_mind_the_boxes()
 		_see_to_the_dead(LOOK_EVERY)
 		_see_to_the_chair()
-		if phase == Phase.LULL:
+		if is_quiet():
 			for fighter in fighters:
 				fighter.patch_up(MEND * LOOK_EVERY)
 	_mark_in -= delta
-	if _mark_in <= 0.0 and phase != Phase.LULL:
+	if _mark_in <= 0.0 and not is_quiet():
 		_mark_in = randf_range(2.0, 4.0)
 		_pick_targets()
 	_remark_in -= delta
@@ -219,6 +269,104 @@ func open_fire() -> void:
 	_mark_in = 0.0
 	for fighter in fighters:
 		fighter.firing = fighter.piece != ""
+		if not fighter.is_named:
+			fighter.lines.assign(KING_REMARKS if fighter.faction == KINGS else BOY_REMARKS)
+
+
+## Nobody's shooting at anybody.
+func is_quiet() -> bool:
+	return phase == Phase.LULL or phase == Phase.TRUCE or phase == Phase.PEACE
+
+
+## It's over. Everybody puts it down for good, and some of each side go and
+## stand round the same kettle; `already` if that was a while ago.
+func _stand_down(already: bool) -> void:
+	cease_fire()
+	phase = Phase.PEACE
+	_pushing.clear()
+	_fought.clear()
+	var middle := Vector3(KETTLE.x, ThirdFloor.FLOOR_Y, KETTLE.y)
+	_put_kettle_on(middle)
+	for fighter in fighters:
+		_make_peace(fighter)
+		if fighter.is_named:
+			continue
+		var turn: float = ROUND_IT.get(("K" if fighter.faction == KINGS else "B") + String((fighter.get_meta("post") as Array)[0]), -1.0)
+		if turn < 0.0:
+			fighter.recall()
+			continue
+		var at := middle + Vector3(cos(turn), 0.0, sin(turn)) * 1.15
+		fighter.post = at
+		fighter.post_facing = (middle - at).normalized()
+		# Anybody too far off to be seen is asleep, and would never get there.
+		if already or not (_in_sight(fighter.global_position) or _in_sight(at)):
+			fighter.position = at
+			fighter.recall()
+		else:
+			fighter.advance(at)
+	if not already:
+		_ring(CALL_PEACE)
+
+
+func _make_peace(fighter: WarFighter) -> void:
+	if not fighter.is_named:
+		fighter.lines.assign(KING_PEACE if fighter.faction == KINGS else BOY_PEACE)
+
+
+## On an ammunition box, on a ring somebody's taken off a cooker.
+func _put_kettle_on(at: Vector3) -> void:
+	var batch := MeshBatch.new()
+	batch.bevel_box(GrimeMaterials.rusted_metal(Color(0.4, 0.46, 0.36)), Vector3(0.62, 0.34, 0.4), Transform3D(Basis(Vector3.UP, 0.4), Vector3(0.0, 0.17, 0.0)), 0.02)
+	batch.cylinder(FurnitureKit.black_iron(), 0.14, 0.05, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.365, 0.0)), true, false, 18)
+	batch.cylinder(MegablockKit.glow(Color(0.35, 0.6, 1.0), 3.0), 0.09, 0.012, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.395, 0.0)), true, false, 18)
+	batch.lathe(FurnitureKit.bright_metal(), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.13, 0.0), Vector2(0.135, 0.05), Vector2(0.1, 0.15), Vector2(0.045, 0.19), Vector2(0.0, 0.2)]), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.41, 0.0)))
+	batch.rod(FurnitureKit.bright_metal(), 0.014, Vector3(0.1, 0.48, 0.0), Vector3(0.2, 0.58, 0.0))
+	for k in 5:
+		var turn := k * 1.3
+		batch.cylinder(FurnitureKit.bright_metal(), 0.04, 0.09, Transform3D(Basis.IDENTITY, Vector3(cos(turn) * 0.46, 0.045, sin(turn) * 0.44)), true, false, 12)
+	var stove := Node3D.new()
+	stove.name = "Kettle"
+	stove.position = at
+	add_child(stove)
+	batch.build(stove, "Kettle")
+	var glow := OmniLight3D.new()
+	glow.position = Vector3(0.0, 1.5, 0.0)
+	glow.light_color = Color(1.0, 0.74, 0.46)
+	glow.light_energy = 1.3
+	glow.omni_range = 4.5
+	glow.distance_fade_enabled = true
+	glow.distance_fade_begin = 22.0
+	glow.distance_fade_length = 5.0
+	stove.add_child(glow)
+
+
+## Everybody stops, for long enough to have a look round.
+func call_truce() -> void:
+	cease_fire()
+	phase = Phase.TRUCE
+	_phase_left = randf_range(TRUCE_TIME.x, TRUCE_TIME.y)
+	_rounds = randi_range(ROUNDS.x, ROUNDS.y)
+	_warned = false
+	for fighter in fighters:
+		if not fighter.is_named:
+			fighter.lines.assign(KING_TRUCE if fighter.faction == KINGS else BOY_TRUCE)
+	_ring(CALL_TRUCE)
+
+
+func _ring(words: Array) -> void:
+	_bell.play()
+	for side: String in [KINGS, BOYZ]:
+		var up := side_of(side).filter(func(fighter: WarFighter) -> bool: return not fighter.is_named and fighter.is_free())
+		if not up.is_empty():
+			(up.pick_random() as WarFighter)._say(_strings(words))
+
+
+func _round_over() -> void:
+	_rounds -= 1
+	if _rounds <= 0:
+		call_truce()
+	else:
+		cease_fire()
 
 
 func cease_fire() -> void:
@@ -263,7 +411,7 @@ func _run_push() -> void:
 				fighter._disengage()
 			fighter.recall()
 		_pushing.clear()
-		cease_fire()
+		_round_over()
 		return
 	# They pile in as soon as they're near enough, and pick on the next one.
 	for fighter in _pushing:
@@ -325,6 +473,9 @@ func _see_to_the_dead(step: float) -> void:
 			fighters.erase(fighter)
 			fighter.queue_free()
 			break
+	# Nobody else comes, once it's over.
+	if phase == Phase.PEACE:
+		return
 	for entry: Array in _empty:
 		entry[2] = float(entry[2]) - step
 		if float(entry[2]) > 0.0:
@@ -408,6 +559,16 @@ func _mind_the_boxes() -> void:
 				break
 
 
+## Something's gone off Jakob's wall: whoever saw it go has a view on it.
+func missed_something(player: Node3D) -> void:
+	for fighter in side_of(BOYZ):
+		if fighter.is_free() and fighter.sees_player() and fighter.global_position.distance_to(player.global_position) < CHAIR_SEEN:
+			fighter.warn("Oi! That's off the WALL! Put it back!")
+			if phase != Phase.PEACE:
+				fighter.provoke()
+			return
+
+
 ## Whose is whose, once everything's as it was left (FloorThree). The boxes
 ## that were somebody's home before all this are nobody's now.
 func settle_boxes() -> void:
@@ -460,7 +621,7 @@ func _somebody_speaks() -> void:
 		return
 	var near: Array = []
 	near.append_array(people)
-	if phase == Phase.LULL:
+	if is_quiet():
 		near.append_array(fighters)
 	near = near.filter(func(person: Node3D) -> bool: return person.global_position.distance_to(_player.global_position) < REMARK_RANGE)
 	near.shuffle()
@@ -515,7 +676,7 @@ func _station(fighter: WarFighter, node_name: String, at: Vector3, toward: Vecto
 	fighter.has_cover = cover
 	fighter.ground = nav_map
 	fighter.fx = _fx
-	fighter.firing = fighter.piece != "" and phase != Phase.LULL
+	fighter.firing = fighter.piece != "" and not is_quiet()
 	fighter.add_to_group(GameMusic.ENEMY_GROUP)
 	add_child(fighter)
 	fighter.engaged_changed.connect(_on_engaged.bind(fighter))
@@ -546,7 +707,7 @@ func _add_leaders() -> void:
 	jakob.health_build = 1.9
 	jakob.damage_build = 1.45
 	jakob.look = BoyzLook.jakob()
-	_name(jakob, "three_jakob", "Jakob", "Warlord of three", "three_jakob", JAKOB_DEAD, {"imperial_kin": 85, "final_notice": 1, "rivets": 24, "data_slate": 1})
+	_name(jakob, "three_jakob", "Jakob", "Warlord of three", "three_jakob", JAKOB_DEAD, {"imperial_kin": 85, "final_notice": 1, "rivets": 24, "data_slate": 1, MotorRoom.KEY: 1})
 	jakob.voice = {"pitch": 66.0, "vowels": "oau", "rasp": 0.65, "rate": 0.82}
 	jakob.body_description = "Jakob, with the boiler gone out. It takes a while to find the man in it. He's about fifty, with a burn down one side of his face and all ten fingers, and MECHANICATOR FIRST CLASS tattooed over his heart, with FIRST scratched out."
 	jakob.examine = "Black plate, an inch of it, riveted shut. There's a boiler on his back to carry the weight and half a saw blade let into his helmet, and something green burning behind the slits. He hasn't moved. The boiler's ticking."
@@ -632,6 +793,45 @@ func _add_people() -> void:
 		"examine": "He's got a hand cupped to one ear and a pencil in the other. He's keeping score of something, in fives, down the edge of a newspaper.",
 		"lines": ["Shotgun. That's a shotgun.", "Two hundred and six since breakfast.", "Quieter than Tuesday."],
 	}, Vector3(14.85, 0.0, 38.85), Vector3(13.8, 0.0, 38.4))
+	_add_hiders()
+
+
+## The ones in the flats and behind them, out of the way of it.
+func _add_hiders() -> void:
+	_person(east, {
+		"id": "three_odile", "name": "Odile Marsh", "role": "Tenant, 3-22", "idle": "Idle_Arms_Crossed", "faction": "heights_dwellers",
+		"look": {"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"], "top": Color(0.34, 0.42, 0.5), "hair": Color(1.3, 1.28, 1.25), "height": 0.9, "build": 0.95, "gear": [["scarf", Color(0.55, 0.2, 0.16)]]},
+		"face": {"seed": 7101, "race": "african", "age": 0.8}, "voice": {"pitch": 150.0, "vowels": "oea", "rasp": 0.2, "rate": 0.9},
+		"examine": "She's swept. There's a hole in her wall you could drive a cart through and a war on the other side of it, and she's swept up to the edge.",
+		"lines": ["Wipe your feet. I don't care what's on them.", "Thirty-one years. They can go round.", "That hole's new. I'm having that off the committee."],
+	}, Vector3(-4.6, 0.0, 26.6), Vector3(-6.6, 0.0, 22.0))
+	_person(east, {
+		"id": "three_bram", "name": "Bram Teller", "role": "Hiding", "idle": "Idle_Weary", "faction": "heights_dwellers",
+		"look": {"outfit": ["male_worksuit01", "shoes03", "wdg_scruffy_beard"], "top": Color(0.36, 0.34, 0.28), "hair": Color(0.3, 0.24, 0.2), "height": 0.98, "build": 1.0},
+		"face": {"seed": 7111, "race": "caucasian", "age": 0.5}, "voice": {"pitch": 112.0, "vowels": "aoe", "rasp": 0.2, "rate": 0.95},
+		"examine": "He's got a torch in one hand and the other flat on the wall, feeling for the next one.",
+		"lines": ["That was the east side. That was us, last week.", "Use the tunnels. Nobody shoots at a pipe.", "When the bell goes, that's when you run for water."],
+	}, Vector3(-9.2, 0.0, 32.6), Vector3(-11.0, 0.0, 30.6))
+	_person(east, {
+		"id": "three_sunniva", "name": "Sunniva Lind", "role": "Hiding", "idle": "Idle", "faction": "heights_dwellers", "seat": 0.46,
+		"look": {"outfit": ["toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "shoes02"], "top": Color(0.5, 0.34, 0.4), "hair": Color(0.5, 0.32, 0.18), "height": 0.94, "build": 0.88},
+		"face": {"seed": 7121, "race": "caucasian", "age": 0.3}, "voice": {"pitch": 184.0, "vowels": "iea", "rasp": 0.05, "rate": 1.05},
+		"examine": "She's darning a sock by a lantern. It isn't her sock. She's done the whole bag.",
+		"lines": ["Is it stopped or is it just stopped here?", "Count the tins again. Slower.", "I was going to paint that flat."],
+	}, Vector3(-12.15, 0.0, 34.0), Vector3(-10.9, 0.0, 33.6))
+	# One of each, who've both had enough.
+	_person(west, {
+		"id": "three_pell", "name": "Pell", "role": "Was a King", "idle": "Idle", "faction": "heights_dwellers", "seat": 0.46,
+		"look": KingsLook.gym(5, {"height": 1.04, "build": 1.16}, false), "face": {"seed": 7131, "race": "african", "age": 0.3}, "voice": {"pitch": 84.0, "vowels": "aou", "rasp": 0.4, "rate": 0.9},
+		"examine": "He's turned his vest inside out. You can still see the crown through it.",
+		"lines": ["I went to find a toilet. That was nine days ago.", "Don't tell Tannis. Tell Tannis I was brave.", "He cheats. I don't mind it."],
+	}, Vector3(24.05, 0.0, 33.9), Vector3(25.0, 0.0, 33.6))
+	_person(west, {
+		"id": "three_ratch", "name": "Ratch", "role": "Was one of the Boyz", "idle": "Idle", "faction": "heights_dwellers", "seat": 0.46,
+		"look": BoyzLook.boy(4), "face": {"seed": 7141, "race": "caucasian", "age": 0.35}, "voice": {"pitch": 124.0, "vowels": "eia", "rasp": 0.3, "rate": 1.15},
+		"examine": "He's unscrewed every bolt off his coat and he's playing cards with them for stakes. He's winning.",
+		"lines": ["Jakob thinks I'm a casualty. I AM a casualty.", "I only came for the boilers.", "Whose go is it? It's always my go."],
+	}, Vector3(25.95, 0.0, 33.3), Vector3(25.0, 0.0, 33.6))
 
 
 ## As KingsCrew's, in either side's frame.

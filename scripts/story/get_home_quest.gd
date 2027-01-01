@@ -3,7 +3,8 @@ extends Node
 ## Runs the first quest, "Get home" (see QuestLog.QUESTS): the survivor is
 ## back from a shift at the Dagbore foundry and heads for the family hab on
 ## Floor 15. It starts a moment after the game does; finding the lifts
-## in the north lobby welded shut (SealedLifts) moves it on to finding another way up,
+## in the north hall out of service (LiftHall), or being told so by somebody
+## there (LiftLines), moves it on to finding another way up,
 ## and climbing the east stair to the first floor moves it on again. Points
 ## the QuestTracker's waypoint at each objective.
 

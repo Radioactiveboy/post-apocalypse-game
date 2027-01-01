@@ -267,6 +267,8 @@ func _make_visual(id: String) -> Node3D:
 			var head_holder := Node3D.new()
 			head_holder.add_child(helmet)
 			return head_holder
+		PlantGas.MASK:
+			return NpcGear.fitted("respirator", Items.color(id))
 		"kings_rag":
 			return ThugLook.face_rag()
 		"scrap_pauldron":

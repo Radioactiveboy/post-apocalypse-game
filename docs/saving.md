@@ -34,19 +34,33 @@ builds anything, the player is restored next, and once the level is up
   `Wounds.save_of()` and `load_onto()`. Blood on the floor isn't.
 - **How a body lies**: `Reactions.save_state()` and `load_state()`, in with the
   rest of whoever it is. Older saves without it use the old death pose.
+- **A back door or an office door** (`BoothDoor` and its kind, such as
+  `LiftOfficeDoor`) is kept in `Apartments.state` with the flats' doors.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`
-  (and `FloorThree`) does it for all its boxes and guards at once, from their own `save_state()`,
+  (like `FloorThree` and `FloorFour`) does it for all its boxes and guards at once, from their own `save_state()`,
   and `Sabos`, the shop up there, keeps its own in the same place. Gates
-  (`KingsGate`) are in there too, under their `state_key`.
+  (`KingsGate`) are in there too, under their `state_key`. On Floor 4 what's
+  switched on, opened or already happened is in `DialogueState` flags that
+  start `four_`; `NightWatch` puts the floor right from them, and keeps where
+  the dead fell in `FloorFour.state`, as `PlantGas` does what's left in the
+  respirator's filter.
+- **Lift 1** (`PassengerLift`) saves which floor it's at. Everything else about
+  it, and about *Hold the doors*, is in `DialogueState` flags: `lift_running`,
+  `lift_power_heating`, `_lab` or `_floor_six` (where the power came from, and
+  `heating_mended` for when it's put right), `lift_queue`, `kings_lift_paid`
+  and `lift_cut_three` (each floor letting it stop), `motor_*`, `tech_found`,
+  `pell_told`, `drax_visit` and `drax_gone`, and `three_war_over`, which Floor
+  3 stands down from when it's built (`WarCrew`).
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 
 Men-ya's wall of masks is worked out from how many times you've been
 (`MaskWall`), and which mask a shopkeeper was robbed by is in
 `DialogueState.words` (`Disguise`), so both come back with the flags.
 
-Not saved: where townsfolk are, who else is asleep in the pods, the curfew
+Not saved: where townsfolk are (nor the crowd in the lift hall, nor how far
+up the cargo lift is, nor who was in Lift 1 with you), who else is asleep in the pods, the curfew
 thugs (there are fresh ones each night), a raid on the sleep pods that's half
 way through (that it's happened, and what Dozer owes you, are), a guard on his
 way to or from his shift (who's on follows from the hour and who's alive; only

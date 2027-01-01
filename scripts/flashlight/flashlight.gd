@@ -88,6 +88,8 @@ var _next_dip := 0.0
 var _dip_left := 0.0
 var _dip := 1.0
 var _carried := false
+## Left of a fright: the beam gutters, whatever's in the batteries (spook()).
+var _spooked := 0.0
 
 
 func _ready() -> void:
@@ -206,6 +208,11 @@ func change_batteries() -> bool:
 	return true
 
 
+## Makes the beam stutter and all but go out for `seconds` (Floor 4).
+func spook(seconds: float) -> void:
+	_spooked = seconds
+
+
 func switch_off() -> void:
 	if is_on:
 		_switch(false)
@@ -260,6 +267,9 @@ func _drain(delta: float) -> void:
 ## 1 while it burns steadily; drops for a moment at a time as the batteries
 ## give out.
 func _flicker(delta: float) -> float:
+	if _spooked > 0.0:
+		_spooked -= delta
+		return 0.02 if fmod(_spooked, 0.37) < 0.29 else 0.6
 	if charge > FLICKER:
 		return 1.0
 	if _dip_left > 0.0:

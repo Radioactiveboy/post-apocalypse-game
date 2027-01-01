@@ -122,6 +122,26 @@ withdrawn: every hand now carries a **labour card**. The foundry and
 Shaft 7 are the two still hiring. Shaft 7 always has the
 most vacancies, and nobody in the office will say where the last crews went.
 
+## Drax Industries
+
+A chemical weapons company that also sells weaponry to **House Takahashi**.
+They're new to the galaxy and out to make a name. People tell stories: that
+Drax views Hivers as little more than cattle to be tested on, and that they
+experiment on people in their labs as a matter of course.
+
+- **The mark** is a drop of something with horns, like a skull in a gas mask,
+  in chlorine green, bone white and black. They say it on posters: "BREATHE
+  EASY. WE'VE TESTED IT."
+- **Contractors** are Drax's soldiers: sealed bone-white plate with hazard
+  trim, a full respirator helmet with a green visor, and a Drax carbine. They
+  don't talk.
+- **Julian Ashgrove** is the sales representative who looks after the lower
+  hives: a white suit, good teeth, no mask. He signed for Floor 4 in the motor
+  room's log. He's charming about it.
+
+What they did to Floor 4 is further down (**Floor 4**). The player finds out
+in *Hold the doors: Who signed for it*.
+
 ## The Morami Corporation
 
 Physicians to House Takahashi. Morami's medicine has stretched the Emperor's
@@ -203,10 +223,32 @@ month: right now, the Kronos Kings.
   hand on Number Two ladle, never clocked off; the ladle weighed eighty kilos
   heavy that night and passed inspection. A hand who's dead leaves his debts to
   his next of kin, and a hand who's only late doesn't.
-- The **hab lift lobby** on the north side used to lead up into the tower; the
-  three shafts have been plated over and welded. The survivor's family lives up on **Floor 15**, and the
-  first quest, *Get home*, starts with them back from a shift at the Dagbore
-  foundry, finding the lifts welded shut and having to climb.
+- The **lift hall** on the north side is the way up into the tower. The three
+  **hab lifts** ran express from the ground to the floors above the fifth, past
+  landings on 2 and 3 that were shut years ago. They're worked from Floor 4,
+  and three nights ago, at ten past four in the morning, they stopped, all at
+  once, with the air. The PA calls it a technical failure in Floor 4's systems.
+  Nobody on Floor 4 answers. The survivor's family lives up on **Floor 15**,
+  and the first quest, *Get home*, starts with them back from a shift at the
+  Dagbore foundry, finding half the block stood in the hall shouting and having
+  to climb.
+  - **Percy Lund** opens and shuts the doors and is the only one at the window
+    of the **lift office**, a shopfront with four windows and a deep room behind
+    it. **Osgood Fell**, the Superintendent of Lifts, is behind the cabinet.
+    There's a Digi-Lock on the door. Ask Percy about the speaking line, then to
+    be let in, and he gives you the code: 0410, for when it all stopped. Inside
+    are the board, the open line to Floor 4, the night log (crates, masks, a
+    name scraped off) and the lost property.
+  - What people there say is that something terrible happened to the
+    Mechanicators. **Deke Rowan**'s cousin **Corrin** is one of them. **Agnes
+    Coil** saw men with masks take crates up to Floor 4 the day before, with the
+    names scraped off. **Brack** knocks on the doors, and something knocks
+    back. There's a sweet smell down the shaft. Nobody there knows what any of
+    it means, or whose doing it was, and they mustn't *(until the player does)*.
+  - The **cargo lift** is on Dagbore's own circuit and still goes up and down
+    to its bonded store, a steel box under the hall's ceiling. It won't carry anything alive. Above the
+    store there's a plant run as far as Floor 4, for machinery, that's been
+    stuck since the same night.
 - Most shop units are shuttered and locked. A few can be opened; they have
   been stripped nearly bare.
 - The atrium floor holds a dried-up memorial fountain to the block's
@@ -425,18 +467,62 @@ month: right now, the Kronos Kings.
   families share 2-35. What the Kings take from people who can't pay is kept
   in 2-34 with tags on, and 2-37's been empty since Friday.
 - **Etta Dray** (2-36) is the sister of Anselm Dray, who kept the block's three
-  lifts running for thirty-one years. The Kings have knocked through behind
-  their bunks to the dead shafts and put barricades and a toll in front, for
-  the day there's a lift. **Penny** takes the money.
+  lifts running for thirty-one years, until he went down the shaft and the
+  landing here was shut. The Kings have knocked through behind their bunks to
+  the shafts and put barricades and a toll in front, for the day one stops. **Penny** takes the money.
 - **Sabo's General Provisions** *(placeholder)* on the south gallery has been in
   the family forty-three years: **Old Sabo**, his daughter **Ilka**, who runs
   it, and hers, **Vesna**. The Kings take forty Kin a week and the best shelf,
   and leave **Haunch** there to protect them from Kings.
 - **Floor 3** is a war. The Kings hold the south side, from the head of the
   stair; **Jakob's Boyz** hold the north, and the galleries between are
-  nobody's. The people who lived there are in one back flat, or gone.
-- The stair to **Floor 4**, on the west side, is the Boyz' and is welded shut
-  from below. Jakob says nobody goes up. He doesn't say what comes down.
+  nobody's. The people who lived there are in one back flat, or hiding off
+  the maintenance tunnels, or gone. **Odile Marsh** in 3-22 hasn't moved and
+  sweeps up after it. Every so often a bell goes for the kettle and both sides
+  stop, for as long as it takes to drink one. Nobody remembers agreeing to it.
+  **Pell**, a King, and **Ratch**, one of the Boyz, have both deserted to the
+  same cupboard and play cards.
+- The Boyz can see down the shaft from three, so the Kings have **boarded up
+  the railings** on 1 and 2 with every sheet, plank and front door they could
+  find. They're proud of it. Most of what comes down stops in the wood, and
+  the gallery's dark for it. There are slots to look out of, and holes nobody
+  cut. Anyone in the block who looks up can see the fight.
+- The stair to **Floor 4**, on the west side, is the Boyz'. It goes home.
+- **Floor 4** *(details are placeholders)* is the **plant deck**: the block's
+  heat, light, water and air. The Boyz have the north side, round the stair,
+  the boiler hall and the lifts. They've welded the gallery shut both ways and
+  nobody goes past it. Three nights before you come home, at ten past four in
+  the morning, somebody switched off the great fan, the air and the lift drive,
+  in the proper order, signed for it, and let a gas into the deck. It smelt of
+  pear drops. The night crew was forty-one. Eleven died in their beds. The
+  rest changed: skin like wax grown over their eyes, limbs too long or too
+  many, and most of them down on their hands. They hunt by ear and can't be
+  killed while there's gas to breathe. Jakob had the doors welded while they
+  were still knocking. **Nan Tallow**, whose husband Emery was the night
+  foreman, held the torch. **Peg** minds the plate that lets you in, **Ines
+  Vold** runs plant control and wants her lifts back, and **Wick** is the only
+  one in there who didn't breathe it.
+  Starting the fan clears the gas and kills them, all of them, one by one. The
+  Boyz don't know that till you tell them (**Night shift**).
+- **Who did it** was **Drax Industries**, trying it out on people nobody would
+  count. *The player isn't told this on Floor 4, and nobody there knows.* They
+  only get pieces: crates with the marks scraped off, where a few letters are
+  left; a House Takahashi customs band; a camera on a tripod; a clipboard
+  ("the client will be pleased"); somebody in a good suit and a better mask,
+  watching; and talk of a new firm that thinks of Hivers as cattle.
+- **The lifts come back** *(Hold the doors)* once somebody finds Lift 1 the
+  power: out of the block's heating, the Kings' lab, or Floor 6, a hab block.
+  Nobody finds out who did it, but everybody lives with it. Without heating,
+  people from upstairs come down to the fountain to get warm, and some of them
+  die there, until it's mended *(not built)*. Without its power the Kings' lab
+  makes no more Kronos *(what comes of that, and of Floor 6, isn't built)*.
+- **The proof** is a Drax technician, dead in the cargo lift, with a case. Doc
+  Pell worked for people like that once and knows what it is. Given to Jakob,
+  or to the King, it ends the war on Floor 3: it was never the Kings. Both
+  sides stand round one kettle on the west gallery. Sold back to Ashgrove, it
+  doesn't.
+- The stair to **Floor 5** is on the east side of 4, past the fan. Somebody up
+  there holds the door shut, and lets the one in the suit in.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
@@ -473,9 +559,10 @@ Happy Heights, and that part is sewerways. It's where the Sub-Rats come from.
 ### Jakob's Boyz *(details are placeholders)*
 
 Ex-**Mechanicators**: the people who oversaw the technical running of the
-block, its heat, light, water and air, from the **plant deck** on Floor 4. (The
+block, its heat, light, water and air, from the **plant deck** on Floor 4, where most of
+them still sleep. (The
 maintenance men, like Hask Orlin, only fixed what they were told to.) The wages
-stopped, then the parts, then something else did. They came down with their
+stopped, then the parts. They came down with their
 tools and their families, asked Floor 3's residents' committee for a flat each,
 and shot it when it was put under "matters arising". They've run the floor
 since, from the committee's own chamber.

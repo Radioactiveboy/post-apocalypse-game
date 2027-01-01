@@ -3,6 +3,9 @@ extends CanvasLayer
 ## Character card (headshot, health readout and survival gauges), the interact marker and death screen.
 ## Built in code; call bind() with the player's stats.
 
+## How wide a message gets before it takes another line.
+const MESSAGE_WIDE := 490.0
+
 var _stats: SurvivalStats
 var _card: CharacterCard
 var _marker: InteractMarker
@@ -42,6 +45,10 @@ func _ready() -> void:
 	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE, 58)
 	_message_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Between the Bio-Monitor and the quest panel, on as many lines as it takes.
+	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message_label.offset_left = -MESSAGE_WIDE / 2.0
+	_message_label.offset_right = MESSAGE_WIDE / 2.0
 	root.add_child(_message_label)
 
 	_stim_glow = ColorRect.new()

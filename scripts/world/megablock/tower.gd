@@ -103,7 +103,7 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 	# Apartment fronts, likewise owning their corner.
 	var wall_len := facade_z * 2.0 + 0.4
 	# Ways back into the block come out through the fronts of the first
-	# three floors.
+	# four floors.
 	var gaps: Array[Vector2] = []
 	if f == 0:
 		gaps = FirstFloor.openings(side)
@@ -111,14 +111,18 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 		gaps = SecondFloor.openings(side)
 	elif f == 2:
 		gaps = ThirdFloor.openings(side)
+	elif f == 3:
+		gaps = FourthFloor.openings(side)
 	var left := -wall_len / 2.0 + 0.2
 	var right := wall_len / 2.0 + 0.2
 	for span in FirstFloor.spans_between(left, right, gaps):
 		_shadowed_box(batch, concrete, Vector3(span.y - span.x, floor_height, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, y + floor_height / 2.0 - 0.5, facade_z + 0.2)))
 	var lintel := 3.0
 	for gap in gaps:
+		# The floor carries on through, or there's a trough between the gallery and the room.
+		batch.box(slab, Vector3(gap.y - gap.x, 0.5, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((gap.x + gap.y) / 2.0, y - 0.25, facade_z + 0.2)), false)
 		_shadowed_box(batch, concrete, Vector3(gap.y - gap.x, floor_height - lintel, 0.4), frame * Transform3D(Basis.IDENTITY, Vector3((gap.x + gap.y) / 2.0, y - 0.5 + lintel + (floor_height - lintel) / 2.0, facade_z + 0.2)))
-	_build_railing(batch, frame, y, dead, f <= 2)
+	_build_railing(batch, frame, y, dead, f <= 3, FourthFloor.bridge_gap(side) if f == 3 else Vector2.ZERO)
 	_build_units(batch, frame, y, dead, gaps)
 	# Some galleries have washing strung out over the shaft; the walkable
 	# first floor always has some on the north and south sides.
@@ -129,10 +133,10 @@ func _build_floor(batch: MeshBatch, f: int, side: int) -> void:
 		_build_laundry(batch, frame, y, f * 4 + side)
 
 
-## On the galleries you can walk (`walkable`: the first three floors)
+## On the galleries you can walk (`walkable`: the first four floors)
 ## no length is missing, since the railing's collision runs all along; the
 ## roll still happens so the rest of the tower looks the same.
-func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool, walkable := false) -> void:
+func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool, walkable := false, gap := Vector2.ZERO) -> void:
 	var steel := MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
 	var z := shaft_half + 0.08
 	var segments := int(shaft_half * 2.0 / 3.0)
@@ -141,10 +145,29 @@ func _build_railing(batch: MeshBatch, frame: Transform3D, y: float, dead: bool, 
 		var missing := _rng.randf() < (0.45 if dead else 0.06)
 		if missing and not walkable:
 			continue
-		batch.box(steel, Vector3(0.08, 1.1, 0.08), frame * Transform3D(Basis.IDENTITY, Vector3(x0, y + 0.55, z)), false)
+		if x0 <= gap.x or x0 >= gap.y or gap == Vector2.ZERO:
+			batch.box(steel, Vector3(0.08, 1.1, 0.08), frame * Transform3D(Basis.IDENTITY, Vector3(x0, y + 0.55, z)), false)
 		var sag := _rng.randf_range(-0.06, 0.0) if _rng.randf() < 0.2 else 0.0
+		if gap != Vector2.ZERO and x0 < gap.y and x0 + 3.0 > gap.x:
+			_short_rails(batch, frame, y, x0, gap)
+			continue
 		batch.box(steel, Vector3(3.0, 0.07, 0.1), frame * Transform3D(Basis(Vector3.FORWARD, sag), Vector3(x0 + 1.5, y + 1.1, z)), false)
 		batch.quad(MegablockKit.railing_mesh(), Vector2(3.0, 0.9), frame * Transform3D(Basis(Vector3.UP, PI), Vector3(x0 + 1.5, y + 0.55, z)))
+
+
+## What's left of a length of railing with a skybridge coming in across it.
+func _short_rails(batch: MeshBatch, frame: Transform3D, y: float, x0: float, gap: Vector2) -> void:
+	var steel := MegablockKit.metal_panel(Color(0.4, 0.38, 0.35))
+	var z := shaft_half + 0.08
+	for span in FirstFloor.spans_between(x0, x0 + 3.0, [gap] as Array[Vector2]):
+		var wide := span.y - span.x
+		if wide < 0.1:
+			continue
+		var mid := (span.x + span.y) / 2.0
+		batch.box(steel, Vector3(wide, 0.07, 0.1), frame * Transform3D(Basis.IDENTITY, Vector3(mid, y + 1.1, z)), false)
+		batch.quad(MegablockKit.railing_mesh(), Vector2(wide, 0.9), frame * Transform3D(Basis(Vector3.UP, PI), Vector3(mid, y + 0.55, z)))
+		for x: float in [span.x + 0.04, span.y - 0.04]:
+			batch.box(steel, Vector3(0.08, 1.1, 0.08), frame * Transform3D(Basis.IDENTITY, Vector3(x, y + 0.55, z)), false)
 
 
 ## Units overlapping any of `gaps` (x ranges) are left out; their random

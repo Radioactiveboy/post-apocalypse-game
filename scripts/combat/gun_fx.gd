@@ -44,7 +44,7 @@ func _ready() -> void:
 		_holes.append(_piece(hole))
 	for i in 4:
 		_puffs.append(_puff())
-	_flash = _piece(_star())
+	_flash = _piece(star())
 	_light = OmniLight3D.new()
 	_light.light_color = FIRE
 	_light.omni_range = 7.0
@@ -59,7 +59,7 @@ func _ready() -> void:
 func flash(muzzle: Callable, along: Vector3, size: float) -> void:
 	_flash_left = FLASH_TIME
 	_flash.visible = true
-	_flash.global_basis = (_upright(along) * Basis(Vector3.UP, randf() * TAU)).scaled(Vector3.ONE * size * randf_range(0.8, 1.2))
+	_flash.global_basis = (upright(along) * Basis(Vector3.UP, randf() * TAU)).scaled(Vector3.ONE * size * randf_range(0.8, 1.2))
 	_muzzle = muzzle
 	_flash.global_position = muzzle.call()
 	_light.visible = true
@@ -77,14 +77,14 @@ func tracer(from: Vector3, to: Vector3) -> void:
 func impact(at: Vector3, normal: Vector3, hole: bool) -> void:
 	var puff := _puffs[_next_puff]
 	_next_puff = (_next_puff + 1) % _puffs.size()
-	puff.global_transform = Transform3D(_upright(normal), at)
+	puff.global_transform = Transform3D(upright(normal), at)
 	puff.color = Color(0.5, 0.47, 0.42) if hole else Color(0.4, 0.05, 0.04)
 	puff.restart()
 	if not hole:
 		return
 	var mark := _holes[_next_hole]
 	_next_hole = (_next_hole + 1) % HOLES
-	mark.global_transform = Transform3D(_upright(normal), at)
+	mark.global_transform = Transform3D(upright(normal), at)
 	mark.visible = true
 
 
@@ -104,28 +104,28 @@ func _process(delta: float) -> void:
 		var from: Vector3 = flight[0]
 		var way: Vector3 = (flight[1] as Vector3) - from
 		var along := minf(float(flight[2]) + TRACER_LENGTH / 2.0, way.length() - 0.3)
-		_tracers[i].global_transform = Transform3D(_ahead(way), from + way.normalized() * along)
+		_tracers[i].global_transform = Transform3D(ahead(way), from + way.normalized() * along)
 		flight[2] = float(flight[2]) + TRACER_SPEED * delta
 		if float(flight[2]) > way.length():
 			_flights[i] = []
 
 
 ## A tongue of fire down +Y and a ring of shorter ones leaning out round it.
-func _star() -> Mesh:
+static func star() -> Mesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_tongue(tool, Vector3.UP * 0.26, 0.026)
+	tongue(tool, Vector3.UP * 0.26, 0.026)
 	for i in 5:
 		var round_it := Vector2.from_angle(TAU * i / 5.0)
-		_tongue(tool, Vector3(round_it.x * 0.09, 0.075, round_it.y * 0.09), 0.013)
+		tongue(tool, Vector3(round_it.x * 0.09, 0.075, round_it.y * 0.09), 0.013)
 	var mesh := tool.commit()
 	mesh.surface_set_material(0, MegablockKit.glow(FIRE, 4.0))
 	return mesh
 
 
 ## A long thin diamond from the origin to `tip`.
-static func _tongue(tool: SurfaceTool, tip: Vector3, width: float) -> void:
-	var frame := _upright(tip)
+static func tongue(tool: SurfaceTool, tip: Vector3, width: float) -> void:
+	var frame := upright(tip)
 	var belly := tip * 0.3
 	for i in 4:
 		var a := belly + frame * (Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 4.0) * width)
@@ -171,10 +171,10 @@ func _puff() -> CPUParticles3D:
 
 
 ## +Y along `way`.
-static func _upright(way: Vector3) -> Basis:
+static func upright(way: Vector3) -> Basis:
 	return Basis(Quaternion(Vector3.UP, way.normalized())) if way.normalized().y > -0.999 else Basis(Vector3.RIGHT, PI)
 
 
 ## Z along `way`.
-static func _ahead(way: Vector3) -> Basis:
+static func ahead(way: Vector3) -> Basis:
 	return Basis.looking_at(way, Vector3.RIGHT if absf(way.normalized().y) > 0.99 else Vector3.UP)

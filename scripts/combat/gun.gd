@@ -34,6 +34,9 @@ const BUFFER_TIME := 0.3
 const HIT_MASK := 3
 const SHOULDER := 1.45
 const CROUCHED_SHOULDER := 0.98
+## How long an empty case is in the air, and a shell once it's pumped out (s).
+const CASE_FALLS := 0.42
+const HULL_FALLS := 0.75
 const BLOOM_MAX := 4.0
 const BLOOM_SETTLE := 7.0
 
@@ -66,8 +69,12 @@ var _buffer := 0.0
 var _bloom := 0.0
 var _reload_left := -1.0
 var _reload_time := 1.0
+## How many of this reload's sounds (GunSounds.WORKS) have been.
+var _reload_heard := 0
 var _shot_sound: AudioStreamPlayer3D
-var _clatter: AudioStreamPlayer3D
+## Taken in turn, so one click doesn't cut off the last.
+var _clatter: Array[AudioStreamPlayer3D] = []
+var _next_clatter := 0
 
 
 func bind(player: CharacterBody3D, inventory: Inventory, camera: Camera3D, model: CharacterModel) -> void:
@@ -79,8 +86,9 @@ func bind(player: CharacterBody3D, inventory: Inventory, camera: Camera3D, model
 	_fx = GunFx.new()
 	_fx.name = "GunFx"
 	add_child(_fx)
-	_shot_sound = _speaker(3.0, 60.0, 6)
-	_clatter = _speaker(-8.0, 16.0, 3)
+	_shot_sound = _speaker(4.0, 80.0, 6)
+	for k in 3:
+		_clatter.append(_speaker(0.0, 16.0, 1))
 
 
 ## Takes up a gun, or puts it away with anything that isn't one.
@@ -99,8 +107,7 @@ func arm(id: String) -> void:
 	_cooldown = 0.3
 	if gun != "":
 		_shot_sound.stream = GunSounds.shot(_def["sound"])
-		for kind: String in ["dry", "shell", "pump"] if _def.has("by_shell") else ["dry", "magazine_out", "magazine_in", "slide"]:
-			GunSounds.clatter(kind)
+		GunSounds.warm(_def)
 		if _arms == null:
 			_add_arms()
 	if _arms:
@@ -207,6 +214,7 @@ func _physics_process(delta: float) -> void:
 		_up_left = 0.0
 	if is_reloading():
 		_reload_left -= delta
+		_hear_reload()
 		if _reload_left < 0.0:
 			_finish_reload()
 	var wanted: bool = _buffer > 0.0 or (trigger and _def["auto"])
@@ -263,6 +271,8 @@ func _fire() -> void:
 		var person := target is CharacterBody3D
 		if pellet < 4:
 			_fx.impact(to, hit["normal"], not person)
+			if not person and not (target and target.has_method("take_hit")):
+				CombatAudio.bullet(self, hit, 1.0 if int(_def["pellets"]) == 1 else 0.4)
 		if target and target.has_method("take_hit"):
 			var into := HitZones.along(target, line[0], line[1])
 			if not landed_at.has(target):
@@ -279,6 +289,8 @@ func _fire() -> void:
 		_arms.kick(1.0 if float(_def["kick"]) > 1.0 else 0.6)
 	if _def.has("pump"):
 		_work_pump()
+	if _def.has("drops"):
+		_drop_case()
 	fired.emit(gun)
 	changed.emit()
 	get_tree().call_group(HEARS_SHOTS, "heard_shot", _player.global_position, _player)
@@ -291,6 +303,23 @@ func _work_pump() -> void:
 			_play("pump")
 			if _arms:
 				_arms.pump())
+
+
+## The empty, landing on whatever they're stood on.
+func _drop_case() -> void:
+	var what: String = _def["drops"]
+	get_tree().create_timer(HULL_FALLS if what == "hull" else CASE_FALLS, false).timeout.connect(func() -> void:
+		if not is_inside_tree():
+			return
+		var out := _player.global_position - _player.global_basis.z * 0.2 + Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.7, 0.7))
+		var floor_hit := _trace_down(out)
+		if not floor_hit.is_empty() and Surfaces.of(floor_hit) != Surfaces.SOFT:
+			CombatAudio.play(self, what, floor_hit["position"], -2.0, 14.0))
+
+
+func _trace_down(from: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.6, from + Vector3.DOWN * 3.0, 1, [_player.get_rid()])
+	return _player.get_world_3d().direct_space_state.intersect_ray(query)
 
 
 ## Where a shot starts and which way it goes, up to `off` degrees out: from
@@ -329,9 +358,21 @@ func _trace(from: Vector3, way: Vector3, reach := -1.0) -> Dictionary:
 func _start_reload() -> void:
 	_reload_time = _def["reload"]
 	_reload_left = _reload_time
-	if not _def.has("by_shell"):
-		_play("magazine_out")
+	_reload_heard = 0
+	_hear_reload()
 	changed.emit()
+
+
+## Out, in and shut, as the hands get to each.
+func _hear_reload() -> void:
+	var works: Array = GunSounds.WORKS[_def["works"]]
+	var leads: Array = GunSounds.LEADS[_def["works"]]
+	var half := 0.0 if _def.has("by_shell") else _reload_time * 0.5
+	var due: Array[float] = [INF, half + float(leads[0]), float(leads[1])]
+	while _reload_heard < works.size() and _reload_left <= due[_reload_heard]:
+		if works[_reload_heard] != "":
+			_play(works[_reload_heard])
+		_reload_heard += 1
 
 
 func _finish_reload() -> void:
@@ -341,13 +382,10 @@ func _finish_reload() -> void:
 	if taken > 0 and _inventory.remove(_def["ammo"], taken):
 		loaded[gun] = rounds() + taken
 	if _def.has("by_shell"):
-		_play("shell")
 		if rounds() < int(_def["magazine"]) and spare() > 0:
 			_start_reload()
 			return
 		_work_pump()
-	else:
-		_play("slide")
 	changed.emit()
 
 
@@ -388,6 +426,7 @@ func _speaker(volume_db: float, reach: float, voices: int) -> AudioStreamPlayer3
 	speaker.bus = &"SFX"
 	speaker.volume_db = volume_db
 	speaker.unit_size = 6.0
+	speaker.max_db = volume_db
 	speaker.max_distance = reach
 	speaker.max_polyphony = voices
 	speaker.position.y = SHOULDER
@@ -396,5 +435,6 @@ func _speaker(volume_db: float, reach: float, voices: int) -> AudioStreamPlayer3
 
 
 func _play(kind: String) -> void:
-	_clatter.stream = GunSounds.clatter(kind)
-	_clatter.play()
+	_next_clatter = (_next_clatter + 1) % _clatter.size()
+	_clatter[_next_clatter].stream = GunSounds.clatter(kind)
+	_clatter[_next_clatter].play()

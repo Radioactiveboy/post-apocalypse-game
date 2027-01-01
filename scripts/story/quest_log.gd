@@ -40,7 +40,7 @@ const QUESTS := {
 				"id": "find_way_up",
 				"objective": "Find another way up to Floor 15",
 				"place": "Hab lift lobby, north side",
-				"text": "The lifts are gone. All three shafts plated over and welded, with an order pasted on the steel saying stairs exist. Fifteen floors up, and no way to get there that doesn't mean climbing.\n\nThere's a stair hall off the east concourse. If it isn't sealed, that's the way up.",
+				"text": "The lifts are out, all three of them, and have been for three nights. The lift office says it's a technical failure in Floor 4's systems. Half the block's stood outside shouting, because the only other way home goes through floors that belong to somebody. Fifteen of them, and no way to get there that doesn't mean climbing.\n\nThere's a stair hall off the east concourse. If it isn't sealed, that's the way up.",
 			},
 			{
 				"id": "keep_climbing",
@@ -327,6 +327,182 @@ const QUESTS := {
 				"rewards": ["35 Kin", "A drink on the house every visit"],
 				"place": "The Baseline Boozer, south concourse",
 				"text": "Goro paid me, and the first one's on the house whenever I'm in. He's bolting a plate over the hole.\n\nOld Tamaki says there are floors under the ground floor, and doors down there with numbers on. I didn't believe him. I've seen the hole now.",
+			},
+		],
+	},
+	# "Hold the doors": the lift, in three (LiftQuest). Into the motor room, and
+	# what it runs on.
+	"motor_room": {
+		"title": "Hold the doors: The motor room",
+		"stages": [
+			{
+				"id": "key",
+				"objective": "Get the motor room key from Jakob",
+				"place": "The Boyz' front, Floor 3",
+				"text": "Ines Vold has been over the lifts with her ear. Lift one's sound. It only wants power, and the thing that gives it power is in the motor room, behind the shafts on Floor 4, and that's locked.\n\nShe thinks Jakob has the key and won't say so. He had the shafts plated over before he'd got his boots off. He's afraid of what might come down. I can ask him, or I can find where he keeps it.",
+			},
+			{
+				"id": "lock",
+				"objective": "Try the key in the motor room door",
+				"place": "The run, Floor 4",
+				"text": "A long key on a green tag. MOTOR RM. The door's in the run, the two-metre gap behind the lift shafts.",
+			},
+			{
+				"id": "deck",
+				"objective": "Ask Ma Spanner for something to open a Digi-Lock",
+				"place": "Workshop, Floor 3",
+				"text": "The key doesn't fit, because the lock's been changed. There's a Digi-Lock in the door now, white and brand new, and somebody's ground the maker's badge off it. It's left a bright patch, a funny shape. Horns?\n\nMa Spanner on Floor 3 makes things. She'll want a circuit board and two copper coils. Arata Denki on the ground floor sells both.",
+			},
+			{
+				"id": "hack",
+				"objective": "Hack the Digi-Lock on the motor room",
+				"place": "The run, Floor 4",
+				"text": "It's the lid of a bread bin with a board in it, and it'll open any Digi-Lock there is. She's scratched MA'S on the back.",
+			},
+			{
+				"id": "power",
+				"objective": "Find the lift some power",
+				"place": "Motor room, Floor 4",
+				"text": "I'm in. The machine's beautiful. Whoever changed the lock took the feed out as well, neatly, and taped the ends.\n\nThere's a board on the end wall with three feeds on it that could be put to the lift instead. Somebody's on the end of every one of them.",
+			},
+			{
+				"id": "ride",
+				"objective": "Ride the lift",
+				"place": "Lift lobby, Floor 4",
+				"text": "I threw it. The wheel went round. Somewhere, somebody's lights went out, and nobody knows it was me.\n\nLift one's moving for the first time since that night. I ought to go and stand in it.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "Lift one is running",
+				"rewards": ["A lift between floors", "A hacking deck that opens any Digi-Lock", "Jakob's Boyz standing"],
+				"place": "Lift one",
+				"text": "It works. There's a window in the back, and you can see the whole block go by.\n\nIt opens on the ground and on Floor 4. Every other landing has somebody stood on it who wants something.",
+			},
+		],
+	},
+	"every_floor": {
+		"title": "Hold the doors: Every floor wants something",
+		"stages": [
+			{
+				"id": "queue",
+				"objective": "Find somebody who can make the crowd queue",
+				"place": "Residents' Association, ground floor",
+				"text": "Everybody in the block wants to be in that lift, and it holds eight. Somebody's going to get hurt at those doors.\n\nIf anyone can make these people stand in a line, it's Kiku Hanada at the Residents' Association. She'll have a number for them.",
+			},
+			{
+				"id": "two",
+				"objective": "Pay the Kings' toll for the Floor 2 landing",
+				"place": "Lift bay, Floor 2",
+				"text": "The Kings have put a gate across their landing, and a man with a tin. Twenty Kin, and it's open for good. Or be somebody they like.",
+			},
+			{
+				"id": "three",
+				"objective": "Cut open the landing on Floor 3",
+				"place": "Lift lobby, Floor 3",
+				"text": "Jakob had the doors on three plated over. The Boyz have a cutter. It takes a while and it lights you up like a shop window, so not while they're shooting. When they break for the kettle, or when they've stopped for good.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "Lift one stops at every landing it can",
+				"rewards": ["The lift stops on the ground, 2, 3 and 4", "Karma", "Heights dwellers standing"],
+				"place": "Lift one",
+				"text": "Ground, two, three and four. Above that they've bolted their doors from the inside. They heard what happened on Floor 4, and nobody up there's opening up till somebody tells them it's over.",
+			},
+		],
+	},
+	"who_signed": {
+		"title": "Hold the doors: Who signed for it",
+		"stages": [
+			{
+				"id": "meet",
+				"objective": "Meet the cargo lift after curfew",
+				"place": "Lift hall, ground floor",
+				"text": "Percy Lund in the lift office showed me a booking sheet. The night it all stopped, two people took the cargo lift up to Floor 4. \"Livestock inspection. 41 head.\" Dagbore's stamp, only it isn't.\n\nTwo went up and one came down. There's still a car booked out, with seventy-one kilos in it. Now it's got power, it'll come down by itself, after ten at night.",
+			},
+			{
+				"id": "badge",
+				"objective": "Find out whose badge was ground off",
+				"place": "Happy Heights",
+				"text": "A technician in a sealed white suit, three days dead. The seal had gone at the neck. Empty gas bottles. A camera on a stand, pointed at nothing now. And a case, with a brochure in it.\n\nThere's a patch ground off everything they had with them, always the same shape: a drop, with horns. It was on the motor room lock too. They don't want anybody to see it. So somewhere they must be showing it off. Or I could ask a chemist: Doc Pell on two, or that man at Morami.",
+			},
+			{
+				"id": "pell",
+				"objective": "Ask a chemist what was in the bottles",
+				"place": "Doc Pell, Floor 2, or Morami",
+				"text": "It was on a wall the whole time, lit up, with a smiling family on it. DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI.\n\nA chemist could tell me what they were supplying. Doc Pell, in the Kings' labs, or Renji Seto at Morami.",
+			},
+			{
+				"id": "rep",
+				"objective": "Decide who sees the proof",
+				"place": "Jakob or Tannis, Floor 3; Fude, Renji Seto or the man from Drax, ground floor",
+				"text": "It was a demonstration. Forty-one people, so that somebody could show a list of buyers how long it takes. House Takahashi's at the top. There's to be a second one, on a hab floor. The number's torn off.\n\nDrax will send somebody for that case. He'll be down by the lifts in the morning, and he'll have soldiers with him.\n\nI've the only copy. Jakob thinks he's fighting for a reason, and so does Tannis across from him. Either of them would stop if they read this. Fude would put it on every screen in the block. Morami would pay. So would Drax.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "Somebody knows who did it",
+				"rewards": ["Depends who you told"],
+				"place": "Happy Heights",
+				"text": "It's out of my hands now.\n\nThere's a second demonstration coming. A hab floor, and I don't know which. Floor 15's a hab floor.",
+			},
+		],
+	},
+	# Across the dark side of Floor 4, to start the fan (NightShiftQuest, NightWatch).
+	"night_shift": {
+		"title": "Night shift",
+		"stages": [
+			{
+				"id": "run",
+				"objective": "Get through the plate in the boiler hall",
+				"place": "Boiler hall, Floor 4",
+				"text": "Three nights ago somebody stopped the big fan on Floor 4 and something got into the air. Forty-one of the night crew were the other side of it. Jakob's Boyz welded the deck shut with them still in there. They're not themselves, Nan Tallow says, and didn't say what they are.\n\nStart the fan and the gas clears. She's given me a respirator and four filters. Three or four minutes each. Peg minds a plate at the back of the boiler hall that lets into the run, behind the lifts. They can't see. They can hear a shoelace. Crouch, go slow, and stop when they stop.",
+			},
+			{
+				"id": "light",
+				"objective": "Throw the three breakers in the switchroom",
+				"place": "Switchroom, Floor 4",
+				"text": "The bar's down behind me. The run goes along behind the lift shafts in the dark and comes out in the switchroom. Three breakers and the power's back.\n\nThere's something in there. I can hear tapping, and then I can hear it on the wall.",
+			},
+			{
+				"id": "crank",
+				"objective": "Find the fan's hand crank in 4-31",
+				"place": "The Rows, south side, Floor 4",
+				"text": "Light. I liked it better before I could see.\n\nI've seen what they are now. They were people.\n\nThe fan's belt has to be wound on by hand before it'll start, and the crank hangs in the shift foreman's room: 4-31, on the Rows, round on the south side. That's where they slept.",
+			},
+			{
+				"id": "air",
+				"objective": "Wind on the fan belt and start the fan",
+				"place": "Air hall, east side, Floor 4",
+				"text": "I've got the crank. All the beds on the Rows are empty now.\n\nThree turns and then the button. Every one of them will hear it, and it takes a while to get up to speed. Have somewhere to be.",
+			},
+			# (From when the stair to five was the end of it: for old saves.)
+			{
+				"id": "stair",
+				"objective": "Tell Nan Tallow what happened",
+				"place": "4-03, Floor 4",
+				"text": "The fan's running. Nan Tallow ought to know.",
+			},
+			{
+				"id": "report",
+				"objective": "Tell Nan Tallow what happened",
+				"place": "4-03, Floor 4",
+				"text": "The belt caught, the gas went, and they screamed. All of them at once. Then they dropped, one after another, till there was only the fan.\n\nIt was the gas that was keeping them up. I didn't know. I don't think Nan Tallow did. She's in 4-03, on the Boyz' side. There's a door in the west weld with the bar on my side of it.",
+			},
+			{
+				"id": "tell",
+				"objective": "Tell Ines Vold the deck's clear",
+				"place": "Plant control, Floor 4",
+				"text": "I told her. She said it was a kindness with a terrible face on.\n\nSomebody did this. There were crates, with the marks scraped off. There was a man in a good suit, taking notes. Nobody'll say a name.\n\nIt was Ines on the dials who ran the lifts. She'll want to know she can get at them.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "The air's clean on Floor 4, and nobody's left on the night shift",
+				"rewards": ["Kin, for a holiday", "Jakob's Boyz standing", "A respirator"],
+				"place": "Plant control, Floor 4",
+				"text": "The Boyz are going in to fetch their people out. Nan Tallow's saying the names.\n\nThe lift drive's on that deck. There's no power to it, the motor room's locked, and the key's gone. Ines wants a day to look it over and write a list, and then she'll want me. If she gets a car moving, it's the whole block in a minute.",
 			},
 		],
 	},

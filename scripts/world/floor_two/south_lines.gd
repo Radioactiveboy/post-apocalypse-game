@@ -40,7 +40,7 @@ const CONVERSATIONS := {
 		"sold": {"text": "Ta. Mind the barrier. You go round it. Everyone tries to go over it."},
 		"liked": {"text": "Oh, it's YOU. Yeah. Go on. Don't tell anyone it was free, or they'll all want to be liked."},
 		"none": {
-			"text": "Not YET. King says when there's a lift, everyone on the block's going to want a go on it, and they've all got to walk past me. That's called getting in early.",
+			"text": "They used to go PAST. Then they stopped going. King says when there's one that stops here, everyone on the block's going to want a go on it, and they've all got to walk past me. That's called getting in early.",
 			"choices_from": "menu",
 		},
 		"bags": {
@@ -48,7 +48,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"down": {
-			"text": "Straight down. Ground floor, behind the plates. And straight up. I shouted up it once. Somebody shouted back, and it wasn't what I'd shouted.",
+			"text": "Straight down. Ground floor, where everybody's shouting. And straight up. I shouted up it once. Somebody shouted back, and it wasn't what I'd shouted.",
 			"choices_from": "menu",
 		},
 		"who": {
@@ -143,7 +143,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"lifts": {
-			"text": "Shafts are sound. I've been down two of them on a rope. Rails are true. What you want's a motor, a car and a man like Anselm Dray, and we had one of those. Ask Etta.",
+			"text": "They ran till this week. They just never stopped for us. Cars went past that wall day and night, and then three nights ago they didn't. Shafts are sound, I've been down on a rope to look. It's Four that drives them. Go and ask Four, if you can find anybody who'll answer.",
 			"choices_from": "menu",
 		},
 		"who": {
@@ -225,7 +225,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"lifts": {
-			"text": "My brother kept all three running for thirty-one years. Then the motors wanted parts, and the parts wanted signing for, and nobody would sign. He went down with a torch to see what he could do. They welded it shut on the ground floor afterwards, so as not to have to look.",
+			"text": "My brother kept all three running for thirty-one years. Then this floor's doors wanted parts, and the parts wanted signing for, and nobody would sign. He went down with a torch to see what he could do. They shut this landing afterwards, so as not to have to look. The cars still went by. You could set a clock by them, until the other night.",
 			"choices_from": "menu",
 		},
 		"toll": {
