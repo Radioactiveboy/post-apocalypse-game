@@ -56,8 +56,6 @@ const WOODS: Array[Color] = [
 const PAINTS: Array[Color] = [Color(0.34, 0.46, 0.44), Color(0.56, 0.3, 0.22), Color(0.4, 0.44, 0.52), Color(0.62, 0.56, 0.36)]
 const SPLINTERS := Color(1.0, 0.95, 0.85)
 
-static var _hole: Mesh
-
 var _rng := RandomNumberGenerator.new()
 var _batch: MeshBatch
 ## What's up in this bay that a bullet could've gone through: [rect, z].
@@ -234,19 +232,6 @@ static func _tear(batch: MeshBatch, xform: Transform3D, size: float, rng: Random
 			edge.append(Vector3(out.x * 1.5, out.y * 0.8, ring[3]))
 		for k in POINTS:
 			batch.triangle(ring[0], Vector3(0.0, 0.0, ring[3]), edge[k], edge[(k + 1) % POINTS], xform, ring[1])
-
-
-## One of those by itself, for a round that's just come through (FarFire).
-static func hole() -> Mesh:
-	if _hole == null:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 5
-		var batch := MeshBatch.new()
-		_tear(batch, Transform3D.IDENTITY, 0.036, rng)
-		var holder := Node3D.new()
-		_hole = batch.build(holder, "Hole", false).mesh
-		holder.free()
-	return _hole
 
 
 func _wood() -> Color:
