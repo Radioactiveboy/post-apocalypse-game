@@ -66,6 +66,8 @@ func _shoot_up(root: Node3D, side: int) -> void:
 		var wide := edge / 4.0 if k < 8 else face - edge
 		FloorGrime.coat_floor(grime, Vector2(wide, face - edge), Vector3(x, 0.006, middle), true)
 		FloorGrime.coat_ceiling(grime, Vector2(wide, face - edge), Vector3(x, tall, middle), true)
+	for gap in gaps:
+		FloorGrime.threshold(grime, gap, face)
 	grime.build(root, "Grime", false)
 	# In halves, for the web renderer's limit on lights per mesh.
 	for half in 2:

@@ -196,7 +196,7 @@ static func _make_kit() -> void:
 	_wet.albedo_texture = load(SPLASHES)
 	_wet.albedo_color = Color(0.24, 0.004, 0.006, 0.94)
 	_wet.roughness = 0.2
-	_wet.render_priority = 1
+	_wet.render_priority = GrimeMaterials.DECAL_TOP
 	_dry = _wet.duplicate()
 	_dry.albedo_color = Color(0.1, 0.016, 0.01, 0.88)
 	_dry.roughness = 0.75

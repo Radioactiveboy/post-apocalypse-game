@@ -140,7 +140,10 @@ void fragment() {
 		float stuck = 1.0 - smoothstep(0.545, 0.56, flakes + (papered ? 0.0 : (1.0 - low) * 0.05));
 		float lifted = smoothstep(0.52, 0.545, flakes) * stuck;
 		colour = mix(colour, coat * (0.55 + 0.5 * grain) * (1.0 + lifted * 0.5), stuck * 0.86);
-		shine = mix(shine, 0.55, stuck * low);
+		// Old gloss: dull, and thick enough to fill the concrete, or a lamp along
+		// the wall makes it look wet.
+		shine = mix(shine, 0.74, stuck * low);
+		bumps = mix(bumps, vec3(0.5, 0.5, 1.0), stuck * low * 0.55);
 		if (!papered) {
 			// A darker line where the green stops.
 			colour *= 1.0 - 0.6 * (1.0 - smoothstep(0.018, 0.026, abs(high - paint_to))) * stuck;
