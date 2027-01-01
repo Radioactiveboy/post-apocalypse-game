@@ -174,12 +174,10 @@ func _build_side(side: int) -> void:
 		for span: Vector2 in [Vector2(CONCOURSE_INNER, OUTER + 0.6), Vector2(OUTER + 0.6, BACK_OUTER)]:
 			var batch := MeshBatch.new()
 			var area := Rect2(x, span.x, width, span.y - span.x)
-			# The east stair and the cargo lift go up through holes in it.
+			# The east stair goes up through a hole in it.
 			var pieces: Array[Rect2] = [area]
 			if side == EastStair.SIDE:
 				pieces = _cut(area, EastStair.CEILING_HOLE)
-			elif side == LiftCore.SIDE:
-				pieces = _cut(area, CargoLift.HATCH)
 			for piece in pieces:
 				batch.box(MegablockKit.old_concrete(), Vector3(piece.size.x, CEILING_THICKNESS, piece.size.y), Transform3D(Basis.IDENTITY, Vector3(piece.get_center().x, CEILING + CEILING_THICKNESS / 2.0, piece.get_center().y)))
 			batch.build(root, "Ceiling%d%s" % [strip, "" if span.x < OUTER else "Back"])
@@ -862,7 +860,7 @@ func _holo_advert(root: Node3D, xform: Transform3D, headline: String, strapline:
 		node.add_child(label)
 
 
-## The north hall: the lift shafts, all welded shut, and a chained
+## The north hall: the lifts (LiftHall), and a chained
 ## stair door.
 func _build_lift_lobby() -> void:
 	var root := _hall_shell(2, "LiftLobby")

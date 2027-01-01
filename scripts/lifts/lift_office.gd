@@ -45,11 +45,11 @@ static func _at(x: float, y: float, z: float) -> Transform3D:
 func _shell() -> void:
 	var batch := MeshBatch.new()
 	var wall := MegablockKit.metal_panel(Color(0.34, 0.42, 0.37))
-	batch.box_at(MegablockKit.flat(Color(0.13, 0.15, 0.13), 0.55), Vector3(WIDE, 0.03, DEEP), Vector3(0.0, 0.016, -DEEP / 2.0), false)
+	batch.box_at(MegablockKit.flat(Color(0.13, 0.15, 0.13), 0.55), Vector3(WIDE - 0.14, 0.03, DEEP - 0.07), Vector3(0.0, 0.016, -DEEP / 2.0 + 0.02), false)
 	batch.box_at(wall, Vector3(WIDE, HEIGHT, 0.05), Vector3(0.0, HEIGHT / 2.0, -DEEP + 0.025), false)
 	for s: float in [-1.0, 1.0]:
 		batch.box_at(wall, Vector3(0.06, HEIGHT, DEEP), Vector3(s * (WIDE / 2.0 - 0.03), HEIGHT / 2.0, -DEEP / 2.0))
-	batch.box_at(MegablockKit.metal_panel(Color(0.25, 0.26, 0.25)), Vector3(WIDE, 0.06, DEEP), Vector3(0.0, HEIGHT - 0.3, -DEEP / 2.0), false)
+	batch.box_at(MegablockKit.metal_panel(Color(0.25, 0.26, 0.25)), Vector3(WIDE - 0.14, 0.06, DEEP - 0.07), Vector3(0.0, HEIGHT - 0.3, -DEEP / 2.0 + 0.02), false)
 	# Ceiling pipes, low enough to hit your head on.
 	for k in 3:
 		batch.rod(ServiceFittings.rusty(), 0.05, Vector3(-WIDE / 2.0, HEIGHT - 0.44, -0.5 - k * 0.16), Vector3(WIDE / 2.0, HEIGHT - 0.44, -0.5 - k * 0.16))
@@ -123,14 +123,14 @@ func _fascia() -> void:
 	var steel := MegablockKit.metal_panel(Color(0.28, 0.33, 0.31))
 	# A hood leaning out over the counter.
 	var hood := PackedVector2Array([Vector2(-0.1, GLASS_TOP), Vector2(0.3, GLASS_TOP + 0.02), Vector2(0.42, GLASS_TOP + 0.16), Vector2(0.3, HEIGHT + 0.12), Vector2(-0.3, HEIGHT + 0.16), Vector2(-0.3, GLASS_TOP)])
-	batch.prism(steel, hood, WIDE + 0.1, Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3.ZERO), true)
+	batch.prism(steel, hood, WIDE + 0.1, Transform3D(Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT), Vector3.ZERO), true)
 	batch.box_at(MegablockKit.glow(TEAL, 1.5), Vector3(WIDE - 0.1, 0.03, 0.03), Vector3(0.0, GLASS_TOP + 0.02, 0.33), false)
 	batch.build(self, "Hood")
 	# The hood's face leans back by this much.
 	var lean := rad_to_deg(atan2(0.12, HEIGHT + 0.12 - GLASS_TOP - 0.16))
 	var face := Node3D.new()
 	face.name = "Fascia"
-	face.position = Vector3(0.0, (GLASS_TOP + 0.16 + HEIGHT + 0.12) / 2.0, 0.37)
+	face.position = Vector3(0.0, (GLASS_TOP + 0.16 + HEIGHT + 0.12) / 2.0, 0.364)
 	face.rotation_degrees.x = -lean
 	add_child(face)
 	LiftKit.lettering(face, "運転室", Vector3(-1.9, 0.0, 0.01), 0.0, 0.56, TEAL.lightened(0.3), false, false, true)

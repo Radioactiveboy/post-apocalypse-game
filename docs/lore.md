@@ -181,10 +181,28 @@ month: right now, the Kronos Kings.
   hand on Number Two ladle, never clocked off; the ladle weighed eighty kilos
   heavy that night and passed inspection. A hand who's dead leaves his debts to
   his next of kin, and a hand who's only late doesn't.
-- The **hab lift lobby** on the north side used to lead up into the tower; the
-  three shafts have been plated over and welded. The survivor's family lives up on **Floor 15**, and the
-  first quest, *Get home*, starts with them back from a shift at the Dagbore
-  foundry, finding the lifts welded shut and having to climb.
+- The **lift hall** on the north side is the way up into the tower. The three
+  **hab lifts** ran express from the ground to the floors above the fifth, past
+  landings on 2 and 3 that were shut years ago. They're worked from Floor 4,
+  and three nights ago, at ten past four in the morning, they stopped, all at
+  once, with the air. The PA calls it a technical failure in Floor 4's systems.
+  Nobody on Floor 4 answers. The survivor's family lives up on **Floor 15**,
+  and the first quest, *Get home*, starts with them back from a shift at the
+  Dagbore foundry, finding half the block stood in the hall shouting and having
+  to climb.
+  - **Percy Lund** opens and shuts the doors and is the only one at the window
+    of the **lift office**. **Osgood Fell**, the Superintendent of Lifts, is
+    behind the cabinet.
+  - What people there say is that something terrible happened to the
+    Mechanicators. **Deke Rowan**'s cousin **Corrin** is one of them. **Agnes
+    Coil** saw men with masks take crates up to Floor 4 the day before, with the
+    names scraped off. **Brack** knocks on the doors, and something knocks
+    back. There's a sweet smell down the shaft. Nobody there knows what any of
+    it means, or whose doing it was, and they mustn't *(until the player does)*.
+  - The **cargo lift** is on Dagbore's own circuit and still goes up and down
+    to its bonded store, a steel box under the hall's ceiling. It won't carry anything alive. Above the
+    store there's a plant run as far as Floor 4, for machinery, that's been
+    stuck since the same night.
 - Most shop units are shuttered and locked. A few can be opened; they have
   been stripped nearly bare.
 - The atrium floor holds a dried-up memorial fountain to the block's
@@ -403,9 +421,9 @@ month: right now, the Kronos Kings.
   families share 2-35. What the Kings take from people who can't pay is kept
   in 2-34 with tags on, and 2-37's been empty since Friday.
 - **Etta Dray** (2-36) is the sister of Anselm Dray, who kept the block's three
-  lifts running for thirty-one years. The Kings have knocked through behind
-  their bunks to the dead shafts and put barricades and a toll in front, for
-  the day there's a lift. **Penny** takes the money.
+  lifts running for thirty-one years, until he went down the shaft and the
+  landing here was shut. The Kings have knocked through behind their bunks to
+  the shafts and put barricades and a toll in front, for the day one stops. **Penny** takes the money.
 - **Sabo's General Provisions** *(placeholder)* on the south gallery has been in
   the family forty-three years: **Old Sabo**, his daughter **Ilka**, who runs
   it, and hers, **Vesna**. The Kings take forty Kin a week and the best shelf,

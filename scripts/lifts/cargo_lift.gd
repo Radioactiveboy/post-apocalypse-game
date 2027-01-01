@@ -1,7 +1,8 @@
 class_name CargoLift
 extends Node3D
 ## The cargo lift: a caged steel tower at the side of the lift hall, from the
-## floor up through a hatch in the ceiling to Dagbore's bonded store. It's on
+## floor up into Dagbore's bonded store, a windowless steel box hung under the
+## ceiling (over that's the first floor's boiler room, FirstFloorBackways). It's on
 ## the company's own circuit, so it never stopped. It goes up loaded, comes
 ## down with something else on, and waits for nobody. Its gates stay shut with
 ## a person anywhere near: it weighs them and refuses them.
@@ -13,14 +14,14 @@ const CENTRE := Vector3(-5.35, 0.0, 36.0)
 ## The cage, and the platform inside it.
 const HALF := Vector2(2.2, 2.3)
 const DECK := Vector2(3.5, 3.8)
-## The hole in the ceiling (x, z), in the side's frame.
-const HATCH := Rect2(-5.35 - 1.85, 36.0 - 2.0, 3.7, 4.0)
+## The underside of the store.
+const STORE_Y := 5.9
 const LOW := 0.22
-const HIGH := 11.05
+const HIGH := 6.12
 ## Seconds: loading on the floor, the klaxon first, the ride, and out of sight.
 const WAIT := 20.0
 const WARN := 3.2
-const RIDE := 14.0
+const RIDE := 10.0
 const AWAY := 15.0
 const ORANGE := Color(1.0, 0.5, 0.08)
 const REFUSED := [
@@ -34,6 +35,8 @@ var phase := Phase.LOADING
 var _clock := 0.0
 var _deck: Node3D
 var _weight: Node3D
+var _ropes: Node3D
+var _light: OmniLight3D
 var _wheels: Array[Node3D] = []
 var _loads: Array[Node3D] = []
 var _load := 0
@@ -48,13 +51,13 @@ func _ready() -> void:
 	_build_tower()
 	_build_gates()
 	_build_signs()
-	_build_shaft()
+	_build_store()
 	_build_deck()
 	_build_head()
 	_lamps = LiftKit.bulb(ORANGE, false, 4.0)
 	var lamps := MeshBatch.new()
 	for x: float in [-HALF.x, HALF.x]:
-		for y: float in [3.5, 6.2]:
+		for y: float in [3.3, 5.5]:
 			lamps.bevel_box(_lamps, Vector3(0.1, 0.16, 0.08), Transform3D(Basis.IDENTITY, Vector3(x, y, -HALF.y - 0.17)), 0.02, false)
 	lamps.build(self, "Lamps", false)
 	_beacon = WarningBeacon.new()
@@ -94,42 +97,25 @@ static func _paint() -> StandardMaterial3D:
 func _build_tower() -> void:
 	var steel := _paint()
 	var iron := LiftKit.dark()
-	# In two heights, for the web's limit on lights to a mesh.
-	for part in 2:
-		var y0 := 0.0 if part == 0 else 5.0
-		var batch := MeshBatch.new()
-		for x: float in [-HALF.x, HALF.x]:
-			for z: float in [-HALF.y, HALF.y]:
-				_column(batch, steel, Vector3(x, y0, z), 5.0)
-				if part == 0:
-					batch.box_at(MegablockKit.hazard_stripes(), Vector3(0.36, 1.1, 0.36), Vector3(x, 0.55, z))
-		for y: float in ([3.0] if part == 0 else [5.8, 8.6]):
-			for z: float in [-HALF.y, HALF.y]:
-				batch.bevel_box(steel, Vector3(HALF.x * 2.0, 0.26, 0.18), Transform3D(Basis.IDENTITY, Vector3(0.0, y, z)), 0.03, false)
-			for x: float in [-HALF.x, HALF.x]:
-				batch.bevel_box(steel, Vector3(0.18, 0.26, HALF.y * 2.0), Transform3D(Basis.IDENTITY, Vector3(x, y, 0.0)), 0.03, false)
-		# Braces over the gates, on the faces that show.
-		for span: Vector2 in ([Vector2(3.1, 5.0)] if part == 0 else [Vector2(5.0, 5.7), Vector2(5.9, 8.5)]):
-			for s: float in [-1.0, 1.0]:
-				# The brace from 3.1 to 5.7 is cut where the halves meet.
-				var a := 0.0
-				var b := 1.0
-				if span.x == 3.1:
-					b = 1.9 / 2.6
-				elif span.x == 5.0:
-					a = 1.9 / 2.6
-				var xa := lerpf(-s * HALF.x, s * HALF.x, a)
-				var xb := lerpf(-s * HALF.x, s * HALF.x, b)
-				var za := lerpf(-s * HALF.y, s * HALF.y, a)
-				var zb := lerpf(-s * HALF.y, s * HALF.y, b)
-				batch.rod(steel, 0.045, Vector3(xa, span.x, -HALF.y), Vector3(xb, span.y, -HALF.y))
-				batch.rod(steel, 0.045, Vector3(HALF.x, span.x, za), Vector3(HALF.x, span.y, zb))
-				batch.rod(steel, 0.045, Vector3(xa, span.x, HALF.y), Vector3(xb, span.y, HALF.y))
-		# The platform's rails.
-		for z: float in [-1.0, 1.0]:
-			batch.box_at(iron, Vector3(0.12, 5.0, 0.16), Vector3(-HALF.x + 0.2, y0 + 2.5, z), false)
-			batch.box_at(FurnitureKit.bright_metal(), Vector3(0.06, 5.0, 0.05), Vector3(-HALF.x + 0.28, y0 + 2.5, z), false)
-		batch.build(self, "Tower%d" % part)
+	var batch := MeshBatch.new()
+	for x: float in [-HALF.x, HALF.x]:
+		for z: float in [-HALF.y, HALF.y]:
+			_column(batch, steel, Vector3(x, 0.0, z), STORE_Y)
+			batch.box_at(MegablockKit.hazard_stripes(), Vector3(0.36, 1.1, 0.36), Vector3(x, 0.55, z))
+	for z: float in [-HALF.y, HALF.y]:
+		batch.bevel_box(steel, Vector3(HALF.x * 2.0, 0.26, 0.18), Transform3D(Basis.IDENTITY, Vector3(0.0, 3.0, z)), 0.03, false)
+	for x: float in [-HALF.x, HALF.x]:
+		batch.bevel_box(steel, Vector3(0.18, 0.26, HALF.y * 2.0), Transform3D(Basis.IDENTITY, Vector3(x, 3.0, 0.0)), 0.03, false)
+	# Braces over the gates, on the faces that show.
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-HALF.y, HALF.y]:
+			batch.rod(steel, 0.045, Vector3(-s * HALF.x, 3.1, z), Vector3(s * HALF.x, STORE_Y, z))
+		batch.rod(steel, 0.045, Vector3(HALF.x, 3.1, -s * HALF.y), Vector3(HALF.x, STORE_Y, s * HALF.y))
+	# The platform's rails.
+	for z: float in [-1.0, 1.0]:
+		batch.box_at(iron, Vector3(0.12, STORE_Y, 0.16), Vector3(-HALF.x + 0.2, STORE_Y / 2.0, z), false)
+		batch.box_at(FurnitureKit.bright_metal(), Vector3(0.06, STORE_Y, 0.05), Vector3(-HALF.x + 0.28, STORE_Y / 2.0, z), false)
+	batch.build(self, "Tower")
 	# The pit: springs and a black drop.
 	var pit := MeshBatch.new()
 	pit.box_at(LiftKit.void_black(), Vector3(DECK.x, 0.012, DECK.y), Vector3(0.0, 0.008, 0.0), false)
@@ -216,23 +202,43 @@ func _build_signs() -> void:
 	LiftKit.plate(self, Vector3(0.9, 2.2, -HALF.y - 0.09), 180.0, "頭上注意", "MIND YOUR HEAD  MIND THE REST", 1.1, Color(0.66, 0.46, 0.08))
 
 
-## What shows of the shaft above the ceiling.
-func _build_shaft() -> void:
+## The store: plate, ribs and rivets, with a hole in the floor the size of
+## the platform.
+func _build_store() -> void:
 	var batch := MeshBatch.new()
-	var dark := MegablockKit.flat(Color(0.06, 0.055, 0.05), 0.95)
-	var y0 := Megablock.CEILING
-	var tall := 4.7
+	var plate := MegablockKit.metal_panel(Color(0.34, 0.33, 0.31))
+	var iron := LiftKit.dark()
+	var top := Megablock.CEILING - 0.01
+	var tall := top - STORE_Y
+	var mid := STORE_Y + tall / 2.0
+	var out := HALF + Vector2(0.22, 0.22)
 	for s: float in [-1.0, 1.0]:
-		batch.box_at(dark, Vector3(0.1, tall, 4.2), Vector3(s * 1.9, y0 + tall / 2.0, 0.0), false)
-		batch.box_at(dark, Vector3(3.9, tall, 0.1), Vector3(0.0, y0 + tall / 2.0, s * 2.05), false)
-	batch.box_at(dark, Vector3(3.9, 0.1, 4.2), Vector3(0.0, y0 + tall, 0.0), false)
-	for s: float in [-1.0, 1.0]:
-		batch.box_at(MegablockKit.hazard_stripes(), Vector3(3.9, 0.3, 0.06), Vector3(0.0, y0 - 0.14, s * 2.02), false)
-		batch.box_at(MegablockKit.hazard_stripes(), Vector3(0.06, 0.3, 4.1), Vector3(s * 1.87, y0 - 0.14, 0.0), false)
-	var mesh := batch.build(self, "Shaft")
-	# Nor does any sun get down it.
-	mesh.layers |= DrawDistance.SUN_LAYER
-	LiftKit.keep(mesh)
+		batch.box_at(plate, Vector3(out.x * 2.0, tall, 0.1), Vector3(0.0, mid, s * (out.y - 0.05)))
+		for k in 5:
+			var x := lerpf(-out.x + 0.14, out.x - 0.14, k / 4.0)
+			batch.bevel_box(iron, Vector3(0.16, tall, 0.12), Transform3D(Basis.IDENTITY, Vector3(x, mid, s * (out.y + 0.03))), 0.03, false)
+		# The floor of it, round the hole.
+		batch.box_at(iron, Vector3(out.x * 2.0 - 0.2, 0.1, out.y - DECK.y / 2.0 - 0.14), Vector3(0.0, STORE_Y + 0.06, s * (out.y + DECK.y / 2.0 - 0.04) / 2.0), false)
+		batch.box_at(iron, Vector3(out.x - DECK.x / 2.0 - 0.14, 0.1, DECK.y + 0.06), Vector3(s * (out.x + DECK.x / 2.0 - 0.04) / 2.0, STORE_Y + 0.061, 0.0), false)
+		batch.box_at(MegablockKit.hazard_stripes(), Vector3(out.x * 2.0 + 0.04, 0.34, 0.03), Vector3(0.0, STORE_Y + 0.19, s * (out.y + 0.1)), false)
+	batch.box_at(plate, Vector3(0.1, tall, out.y * 2.0 - 0.2), Vector3(out.x - 0.05, mid, 0.0))
+	batch.box_at(MegablockKit.hazard_stripes(), Vector3(0.03, 0.34, out.y * 2.0 + 0.04), Vector3(out.x + 0.1, STORE_Y + 0.19, 0.0), false)
+	for k in 5:
+		var z := lerpf(-out.y + 0.14, out.y - 0.14, k / 4.0)
+		batch.bevel_box(iron, Vector3(0.12, tall, 0.16), Transform3D(Basis.IDENTITY, Vector3(out.x + 0.03, mid, z)), 0.03, false)
+	batch.box_at(LiftKit.void_black(), Vector3(out.x * 2.0 - 0.3, 0.02, out.y * 2.0 - 0.3), Vector3(0.0, top - 0.05, 0.0), false)
+	# A plate to carry the sign on each face that shows, and lamps over it.
+	batch.bevel_box(iron, Vector3(3.3, 1.1, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 7.45, -out.y - 0.12)), 0.02, false)
+	batch.bevel_box(iron, Vector3(0.06, 1.1, 3.3), Transform3D(Basis.IDENTITY, Vector3(out.x + 0.12, 7.45, 0.0)), 0.02, false)
+	for k in 3:
+		batch.box_at(MegablockKit.glow(LiftKit.RED, 1.4), Vector3(0.24, 0.07, 0.06), Vector3(-1.0 + k, 8.2, -out.y - 0.12), false)
+		batch.box_at(MegablockKit.glow(LiftKit.RED, 1.4), Vector3(0.06, 0.07, 0.24), Vector3(out.x + 0.12, 8.2, -1.0 + k), false)
+	batch.build(self, "Store")
+	for face in 2:
+		var at := Vector3(0.0, 7.45, -out.y - 0.155) if face == 0 else Vector3(out.x + 0.155, 7.45, 0.0)
+		var rot := 180.0 if face == 0 else 90.0
+		LiftKit.lettering(self, "保税倉庫", at + Vector3(0.0, 0.16, 0.0), rot, 0.66, LiftKit.CREAM)
+		UnclaimedKit.words(self, "DAGBORE BONDED STORE", at + Vector3(0.0, -0.36, 0.0), rot, 0.2, LiftCore.YELLOW * 1.4, UnclaimedKit.STENCIL)
 
 
 # --- What moves -----------------------------------------------------------------
@@ -262,22 +268,30 @@ func _build_deck() -> void:
 	light.omni_range = 7.0
 	light.position = Vector3(-0.9, 2.7, 0.0)
 	_deck.add_child(light)
+	_light = light
 	_loads = [_bonded(), _drums(), _machine()]
 	for i in _loads.size():
 		_loads[i].visible = i == _load
 	LiftKit.keep(_deck)
-	# The counterweight passes it going the other way, outside the cage's back.
+	# The counterweight passes it going the other way, two falls of rope to one.
 	_weight = Node3D.new()
 	_weight.name = "Counterweight"
-	_weight.position = Vector3(0.9, HIGH - LOW, HALF.y - 0.2)
+	_weight.position = Vector3(0.9, 4.9, HALF.y - 0.16)
 	add_child(_weight)
 	var slab := MeshBatch.new()
 	slab.bevel_box(MegablockKit.rusted_metal(), Vector3(1.3, 1.5, 0.16), Transform3D.IDENTITY, 0.03, false)
 	slab.box_at(MegablockKit.hazard_stripes(), Vector3(1.3, 0.16, 0.18), Vector3(0.0, -0.66, 0.0), false)
-	slab.rod(FurnitureKit.bright_metal(), 0.02, Vector3(-0.3, 0.7, 0.0), Vector3(-0.3, 11.0, 0.0))
-	slab.rod(FurnitureKit.bright_metal(), 0.02, Vector3(0.3, 0.7, 0.0), Vector3(0.3, 11.0, 0.0))
 	slab.build(_weight, "Slab", false)
 	LiftKit.keep(_weight)
+	# Its ropes, a metre long and stretched to fit.
+	_ropes = Node3D.new()
+	_ropes.name = "Ropes"
+	add_child(_ropes)
+	var ropes := MeshBatch.new()
+	for s: float in [-1.0, 1.0]:
+		ropes.rod(FurnitureKit.bright_metal(), 0.02, Vector3(s * 0.3, 0.0, 0.0), Vector3(s * 0.3, 1.0, 0.0))
+	ropes.build(_ropes, "Pair", false)
+	LiftKit.keep(_ropes)
 
 
 func _new_load(node_name: String) -> Node3D:
@@ -341,12 +355,12 @@ func _machine() -> Node3D:
 	return root
 
 
-## The sheaves the cables run over, under the ceiling.
+## The sheaves the cables run over, high on the side of the store.
 func _build_head() -> void:
 	for k in 2:
 		var wheel := Node3D.new()
 		wheel.name = "Sheave%d" % k
-		wheel.position = Vector3(HALF.x + 0.02, 9.15, -0.9 + 1.8 * k)
+		wheel.position = Vector3(HALF.x + 0.42, 9.2, -0.9 + 1.8 * k)
 		add_child(wheel)
 		var batch := MeshBatch.new()
 		var flat_on := Basis(Vector3.BACK, PI / 2.0)
@@ -391,7 +405,11 @@ func _lift_to(t: float) -> void:
 	var y := lerpf(LOW, HIGH, lerpf(t, eased, 0.6))
 	var moved := y - _deck.position.y
 	_deck.position.y = y
-	_weight.position.y = HIGH - y + 0.9
+	_weight.position.y = 0.95 + (HIGH - y) * 0.65
+	_ropes.position = _weight.position + Vector3(0.0, 0.7, 0.0)
+	_ropes.scale.y = STORE_Y + 0.1 - _ropes.position.y
+	# Nothing of it shows once it's in the store.
+	_light.visible = y < STORE_Y - 1.0
 	for wheel in _wheels:
 		wheel.rotate_x(moved / 0.56)
 
@@ -423,7 +441,7 @@ func _enter(next: Phase) -> void:
 		Phase.AWAY:
 			_ride.stop()
 			LiftKit.light_bulb(_lamps, false)
-			LiftKit.sound(self, "gear_home", Vector3(0.0, 10.0, 0.0), -4.0, 26.0)
+			LiftKit.sound(self, "gear_home", Vector3(0.0, 7.0, 0.0), -4.0, 26.0)
 			# Whatever comes down isn't what went up.
 			_load = (_load + 1) % _loads.size()
 			for i in _loads.size():

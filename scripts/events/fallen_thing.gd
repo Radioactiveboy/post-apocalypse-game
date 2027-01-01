@@ -22,7 +22,7 @@ const PEOPLE := {
 		"name": "Lift fitter",
 		"look": {"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"], "top": Color(1.0, 0.62, 0.3), "hair": Color(0.4, 0.35, 0.3)},
 		"face": {"seed": 6611, "race": "caucasian", "age": 0.45},
-		"body": "A lift fitter in orange overalls, harness still buckled. The strap's been cut clean through. There's a work order in his top pocket for a lift that hasn't run in nine years.",
+		"body": "A lift fitter in orange overalls, harness still buckled. The strap's been cut clean through. There's a work order in his top pocket: HAB LIFTS, FLOOR 4, ALL CARS, URGENT. It's three days old.",
 		"loot": {"scrap": 2, "imperial_kin": 6, "batteries": 1}, "wear": {"feet": "hobnail_boots"},
 	},
 	"clerk": {
