@@ -413,7 +413,7 @@ func _build_back_of_house(root: Node3D, side: int) -> void:
 	var lights: Array[float] = []
 	for key in ALLEY_SLOTS:
 		if key.x == side:
-			lights.append(-SHOP_FRONT + SLOT_WIDTH * (key.y + 0.5))
+			lights.append(BackOfHouse.alley_x(key))
 	if hall:
 		# The half of the corridor without an alley gets its own light.
 		lights.append(20.0 if lights[0] < 0.0 else -20.0)
@@ -654,6 +654,9 @@ func _tag_spots(side: int) -> Array[Vector3]:
 		if key in ALLEY_SLOTS:
 			var out := (BackOfHouse.ALLEY_HALF + SLOT_WIDTH / 2.0) / 2.0
 			# The thug's alley has its own tag on the left (BackOfHouse.mark_turf).
+			# The lift office has a sign on the left of its one (LiftOffice).
+			if side == LiftCore.SIDE:
+				continue
 			if key != THUG_ALLEY:
 				spots.append(Vector3(cx - out, 1.4, SHOP_FRONT - 0.005))
 			spots.append(Vector3(cx + out, 1.4, SHOP_FRONT - 0.005))

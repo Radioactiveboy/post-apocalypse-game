@@ -41,7 +41,7 @@ func _run() -> void:
 	_player.message.connect(func(text: String) -> void: _messages.append(text))
 	await _stand(Vector3(3.0, 0.1, 40.2))
 	await _pause(1.5)
-	for check: String in ["lines", "lifts", "posts", "pa", "talk", "cargo", "days"]:
+	for check: String in ["lines", "lifts", "posts", "pa", "talk", "office", "cargo", "days"]:
 		if _only.is_empty() or _only.has(check):
 			await call("_check_" + check)
 	print("Lift hall: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
@@ -89,6 +89,7 @@ func _check_lifts() -> void:
 	_check(DialogueState.has_flag(LiftHall.SMELL_FLAG) and _lead().contains("sweet") == false and _lead().contains("Sweet"), "the smell's in the journal")
 	_check(_blocked(Vector3(-2.5, 1.2, 36.0), Vector3(-5.0, 1.2, 36.0)) and _blocked(Vector3(-5.3, 1.2, 32.5), Vector3(-5.3, 1.2, 36.0)), "nor can the cargo lift be walked into")
 	_check(_blocked(Vector3(6.0, 1.8, 37.3), Vector3(9.0, 1.8, 37.3)), "nor the office")
+	_check(_blocked(Vector3(6.0, 1.2, 33.4), Vector3(9.0, 1.2, 33.4)), "its door's shut")
 
 
 ## Everybody's stood on the floor where they should be.
@@ -129,7 +130,7 @@ func _check_pa() -> void:
 
 ## Talking to the clerk through the glass, and getting the rumour.
 func _check_talk() -> void:
-	await _stand(Vector3(6.95, 0.1, 37.6))
+	await _stand(Vector3(6.75, 0.1, 37.5))
 	await _pause(0.5)
 	var clerk := _crowd._find("lift_clerk").npc
 	var zone := clerk.get_node("TalkZone") as Area3D
@@ -139,6 +140,49 @@ func _check_talk() -> void:
 	_check(_lead().contains("Mechanicators") and _lead().contains("Corrin"), "and it's in the journal")
 	await _converse("lift_agnes", ["anything odd", "tell anybody"])
 	_check(_lead().contains("Agnes Coil"), "with what Agnes saw")
+
+
+## Percy gives you the code if you've asked him the right thing, the door
+## lets you in and shuts behind you, and there's something to find.
+func _check_office() -> void:
+	var door := (_hall.get_node("LiftOffice") as LiftOffice).door
+	await _stand(Vector3(6.3, 0.1, 33.55))
+	await _pause(0.3)
+	_check(_player._interact_area.get_overlapping_areas().has(door), "the office door's in reach")
+	door.interact(_player)
+	var menu := get_first_node_in_group(DoorMenu.GROUP) as DoorMenu
+	_check(menu != null and menu.is_open() and menu._is_digital(), "it has a Digi-Lock")
+	menu.close()
+	await _converse("lift_clerk", ["spoken to Floor Four", "Let me in", "breathing"])
+	_check(DialogueState.has_flag(LiftOfficeDoor.CODE_FLAG), "the clerk tells you the code")
+	await _stand(Vector3(6.3, 0.1, 33.55))
+	door.interact(_player)
+	await _until(func() -> bool: return door.is_open(), "which opens it")
+	await _pause(1.0)
+	var body := _player as CharacterBody3D
+	var in_way := KinematicCollision3D.new()
+	if body.test_move(body.global_transform.translated(Vector3.UP * 0.1), Megablock.side_frame(LiftCore.SIDE).basis * Vector3(2.4, 0.0, 0.0), in_way):
+		print("        ", in_way.get_collider(), " ", _crowd.to_local(in_way.get_position()))
+		_check(false, "wide enough to walk in")
+	_check(Apartments.state_of(LiftOfficeDoor.UNIT)["unlocked"], "and it's saved as unlocked")
+	await _until(func() -> bool: return _said("LiftMaud"), "they all see you go")
+	await _stand(Vector3(9.3, 0.1, 35.2))
+	await _until(func() -> bool: return not door.is_open(), "it shuts behind you")
+	await _pause(1.0)
+	_check(_blocked(Vector3(6.0, 1.2, 33.4), Vector3(9.0, 1.2, 33.4)), "right to")
+	var office := _hall.get_node("LiftOffice")
+	_messages.clear()
+	for spot: String in ["BoardSpot", "LogSpot", "LineSpot"]:
+		(office.get_node(spot) as DagboreSpot).interact(_player)
+	_check(_messages.size() == 3 and _lead().contains("night log") and _lead().contains("speaking line"), "what's in there goes in the journal")
+	_check((office.get_node("LostProperty") as Stash).contents.size() == 3, "and there's the lost property")
+	await _stand(Vector3(10.2, 0.1, 39.15))
+	await _pause(0.5)
+	var fell := _crowd._find("lift_super").npc.get_node("TalkZone") as Area3D
+	_check(_player._interact_area.get_overlapping_areas().has(fell), "you can find Mr Fell")
+	await _stand(Vector3(8.6, 0.1, 33.55))
+	door.interact(_player)
+	await _until(func() -> bool: return door.is_open(), "and it lets you out")
 
 
 ## It goes up into the store and comes back down with something else on.

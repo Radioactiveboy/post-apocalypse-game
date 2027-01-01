@@ -34,6 +34,8 @@ builds anything, the player is restored next, and once the level is up
   `Wounds.save_of()` and `load_onto()`. Blood on the floor isn't.
 - **How a body lies**: `Reactions.save_state()` and `load_state()`, in with the
   rest of whoever it is. Older saves without it use the old death pose.
+- **A back door or an office door** (`BoothDoor` and its kind, such as
+  `LiftOfficeDoor`) is kept in `Apartments.state` with the flats' doors.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`

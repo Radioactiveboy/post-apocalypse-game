@@ -191,8 +191,12 @@ month: right now, the Kronos Kings.
   Dagbore foundry, finding half the block stood in the hall shouting and having
   to climb.
   - **Percy Lund** opens and shuts the doors and is the only one at the window
-    of the **lift office**. **Osgood Fell**, the Superintendent of Lifts, is
-    behind the cabinet.
+    of the **lift office**, a shopfront with four windows and a deep room behind
+    it. **Osgood Fell**, the Superintendent of Lifts, is behind the cabinet.
+    There's a Digi-Lock on the door. Ask Percy about the speaking line, then to
+    be let in, and he gives you the code: 0410, for when it all stopped. Inside
+    are the board, the open line to Floor 4, the night log (crates, masks, a
+    name scraped off) and the lost property.
   - What people there say is that something terrible happened to the
     Mechanicators. **Deke Rowan**'s cousin **Corrin** is one of them. **Agnes
     Coil** saw men with masks take crates up to Floor 4 the day before, with the
