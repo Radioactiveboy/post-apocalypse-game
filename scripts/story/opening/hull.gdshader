@@ -100,8 +100,15 @@ void fragment() {
 	vec2 lean = lean_a * 0.55 + lean_b * 0.35 * (0.35 + 0.65 * busy) + lean_c * 0.4 * packed;
 	ALBEDO = skin;
 	ROUGHNESS = clamp(0.62 - shine * 0.5 + 0.3 * wear, 0.4, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	METALLIC = 0.25;
 	SPECULAR = 0.35;
+#else
+	// The desktop renderer's glow turns a low sun's glint off the flank into a white bar.
+	ROUGHNESS = max(ROUGHNESS, 0.7);
+	METALLIC = 0.0;
+	SPECULAR = 0.12;
+#endif
 	NORMAL = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * normalize(n + du * lean.x + dv * lean.y), 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
 	EMISSION = glow * glare;
 }
