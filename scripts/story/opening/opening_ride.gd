@@ -207,9 +207,9 @@ func _light_him(delta: float, bump: Vector3) -> void:
 func _read(part: float) -> void:
 	_sit_still()
 	var into := _cabin.global_transform * _facing
-	camera.fov = lerpf(33.0, 27.0, part)
+	camera.fov = lerpf(46.0, 38.0, part)
 	var screen := handset.global_transform
-	camera.global_position = screen * Vector3(0.10, 0.13, 0.42) + _rattle(0.25)
+	camera.global_position = screen * Vector3(0.085, 0.015, 0.27) + _rattle(0.25)
 	camera.look_at(screen * Vector3(0.0, 0.008, 0.0), (into.basis.y + screen.basis.y * 0.6).normalized())
 
 
