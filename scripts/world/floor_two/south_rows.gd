@@ -169,7 +169,7 @@ func _dress_ways() -> void:
 		var at: Vector3 = signs[words][0]
 		var turn := -90.0 if words == "SERVICE E" else 180.0
 		var out := Basis(Vector3.UP, deg_to_rad(turn)) * Vector3.BACK
-		UnclaimedKit.words(room_root(signs[words][1]), words, at + out * 0.2, turn, 0.16, SealedLifts.YELLOW, UnclaimedKit.STENCIL)
+		UnclaimedKit.words(room_root(signs[words][1]), words, at + out * 0.2, turn, 0.16, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 
 
 ## Somebody's washing across the hall, over head height.

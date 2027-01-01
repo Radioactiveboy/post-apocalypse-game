@@ -11,13 +11,15 @@ extends Node
 
 ## True as an announcement starts, false when it ends.
 signal announcing(on: bool)
+## An event's announcement is starting: which, and which take (from 1).
+signal event_announced(event: String, take: int)
 
 const DIR := "res://assets/audio/pa/"
 ## How many pa_NN.ogg clips there are (listed by number, not by reading the
 ## folder, which doesn't work the same in exported builds).
 const CLIP_COUNT := 20
 ## Event announcements: name -> how many pa_<name>_N.ogg takes there are.
-const EVENTS := {"recyclers": 2, "lockpick": 2, "curfew_warning": 1, "curfew": 2, "curfew_end": 2, "blackout": 2, "blackout_end": 2, "gathering": 1}
+const EVENTS := {"recyclers": 2, "lockpick": 2, "curfew_warning": 1, "curfew": 2, "curfew_end": 2, "blackout": 2, "blackout_end": 2, "gathering": 1, "lifts": 2}
 const GROUP := "pa_system"
 ## Seconds from an event to its announcement (or from the one playing
 ## finishing, if the PA is busy).
@@ -84,7 +86,9 @@ func _announce() -> void:
 		return
 	if _pending != "":
 		var takes: Array[AudioStream] = _event_clips[_pending]
-		_player.stream = takes[_rng.randi() % takes.size()]
+		var take := _rng.randi() % takes.size()
+		_player.stream = takes[take]
+		event_announced.emit(_pending, take + 1)
 		_pending = ""
 	else:
 		_player.stream = _clips[_next()]
@@ -102,6 +106,11 @@ func queue_event(event: String) -> void:
 	_pending = event
 	if not _player.playing:
 		_timer.start(EVENT_DELAY)
+
+
+## Something's playing, or an event's about to be.
+func is_busy() -> bool:
+	return _pending != "" or (_player != null and _player.playing)
 
 
 func _on_finished() -> void:

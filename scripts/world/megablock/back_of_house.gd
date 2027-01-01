@@ -246,7 +246,11 @@ func build_alley(root: Node3D, side: int, cx: float) -> void:
 	batch.box(MegablockKit.hazard_stripes(), Vector3(a * 2.0 + 0.3, 0.25, fz + 0.06), Transform3D(Basis.IDENTITY, Vector3(cx, 3.9, front + fz / 2.0)), false)
 	# This slot's own left dividing wall (the neighbour's right), the alley's
 	# side walls, and back walls closing the dead space either side.
-	if not corner:
+	if side == LiftCore.SIDE and is_equal_approx(cx - half, LiftOffice.WALL_X):
+		# The lift office is let into this one from the hall.
+		var open: Array[Vector3] = [Vector3(LiftOffice.FROM_Z, LiftOffice.TO_Z, LiftOffice.HEIGHT)]
+		_wall(batch, front + fz, front + fz + depth, cx - half + Shop.SIDE_WALL / 2.0, Shop.SIDE_WALL, open, true)
+	elif not corner:
 		batch.box(wall, Vector3(Shop.SIDE_WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(cx - half + Shop.SIDE_WALL / 2.0, h / 2.0, front + fz + depth / 2.0)))
 	for x: float in [cx - a - 0.15, cx + a + 0.15]:
 		if corner and x < cx:
@@ -507,6 +511,9 @@ func build_corridor_wall(root: Node3D, side: int) -> void:
 		openings.append(Vector3(-TransitGate.OPENING.x, TransitGate.OPENING.x, TransitGate.OPENING.y))
 	if side == EmploymentCentre.SIDE:
 		openings.append(Vector3(CompanyOutlet.DOOR_X - DOOR_WIDTH / 2.0, CompanyOutlet.DOOR_X + DOOR_WIDTH / 2.0, DOOR_HEIGHT))
+	if side == LiftCore.SIDE:
+		for x in LiftCore.ACROSS:
+			openings.append(Vector3(x - LiftCore.DOORWAY / 2.0, x + LiftCore.DOORWAY / 2.0, LiftHall.DOOR_HEIGHT))
 	openings.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
 	_wall(batch, -Megablock.OUTER, Megablock.OUTER + 0.6, Megablock.OUTER + 0.3, 0.6, openings)
 	batch.build(root, "CorridorWall")

@@ -234,7 +234,7 @@ func _riser(i: int) -> void:
 		batch.cylinder(rust, float(entry[2]) + 0.05, 0.06, _at(Vector3(entry[0], 1.6, entry[1])), true, false, 12)
 	batch.add_solid(Vector3(0.8, 3.0, 0.7), _at(Vector3(-32.95, 1.5, 33.9)))
 	batch.add_solid(Vector3(0.7, 3.0, 1.1), _at(Vector3(-30.05, 1.5, 33.6)))
-	UnclaimedKit.words(room, "RISER 4  ^", Vector3(-29.78, 2.0, 31.9), -90.0, 0.26, SealedLifts.YELLOW, UnclaimedKit.STENCIL)
+	UnclaimedKit.words(room, "RISER 4  ^", Vector3(-29.78, 2.0, 31.9), -90.0, 0.26, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 	mark(i, "leak", Vector3(-33.6, 2.0, 32.0), Vector2(1.5, 2.2), 90.0)
 	MegablockKit.decal(room, "puddle", Vector3(-31.4, 0.05, 32.8), Vector3(2.0, 0.0, 1.7), 20.0)
 	glow_light(i, Vector3(-31.6, 2.6, 31.6), SODIUM, 1.1, 5.0)

@@ -133,7 +133,7 @@ func _way_up() -> void:
 	batch.box_at(MegablockKit.flat(Color(0.01, 0.01, 0.01)), Vector3(0.34, 0.07, 0.02), Vector3(x, TOP_Y + 1.62, z + 0.052), false)
 	batch.box_at(MegablockKit.glow(Color(1.0, 0.78, 0.45), 2.2), Vector3(1.5, 0.02, 0.02), Vector3(x, TOP_Y + 0.012, z + 0.056), false)
 	batch.build(self, "TopDoor", false)
-	UnclaimedKit.words(self, "4", Vector3(x, TOP_Y + 1.95, z + 0.06), 0.0, 0.34, SealedLifts.YELLOW, UnclaimedKit.STENCIL)
+	UnclaimedKit.words(self, "4", Vector3(x, TOP_Y + 1.95, z + 0.06), 0.0, 0.34, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 	GrimeKit.cage_lamp(self, Vector3(-15.3, BoyzFront.STAIR_HEIGHT - 0.05, FRONT_Z + 1.9), Color(1.0, 0.35, 0.15))
 	var door := AreaDoor.new()
 	door.name = "WayUp"

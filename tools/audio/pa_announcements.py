@@ -116,6 +116,11 @@ EVENT_LINES = {
 	"gathering": [
 		(WOMAN, "Unlicensed gathering detected in the atrium. More than five residents constitute a riot. Disperse."),
 	],
+	# The lift hall, for as long as the lifts are out (LiftCommotion).
+	"lifts": [
+		(MAN, "Attention, residents. Hab lifts one, two and three are out of service, due to a technical failure in the systems on Floor Four. Engineers have been informed."),
+		(WOMAN, "Notice. The hab lifts remain out of service. Floor Four is not responding. This is a technical matter. Residents are reminded that stairs exist."),
+	],
 }
 
 # --- Helpers --------------------------------------------------------------
