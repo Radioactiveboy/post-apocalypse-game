@@ -8,12 +8,14 @@ extends SceneTree
 ##     godot --path . --script res://tools/world/check_lift.gd --fixed-fps 60 -- shots=/tmp/lift-shots
 ##     (and again with --rendering-method gl_compatibility)
 ##
-## "only=" picks shots whose names start with one of a list, by comma.
+## "only=" picks shots whose names start with one of a list, by comma. "to="
+## picks the trips, so "to=4,3" and "to=2,g" can be run side by side.
 
 const INSIDE := Vector3(-0.3, 0.05, 0.3)
 
 var _shots := ""
 var _only := ""
+var _to := "4,3,2,g"
 var _failed := 0
 var _player: CharacterBody3D
 var _lift: PassengerLift
@@ -28,6 +30,8 @@ func _initialize() -> void:
 			DirAccess.make_dir_recursive_absolute(_shots)
 		if arg.begins_with("only="):
 			_only = arg.trim_prefix("only=")
+		if arg.begins_with("to="):
+			_to = arg.trim_prefix("to=")
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_size = Vector2i(1280, 720)
 	_run.call_deferred()
@@ -49,7 +53,8 @@ func _run() -> void:
 		return
 	await _check_shut()
 	await _check_ride()
-	await _check_memory()
+	if _lift.at == "g":
+		await _check_memory()
 	print("The lift: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
 	quit(0 if _failed == 0 else 1)
 
@@ -83,7 +88,7 @@ func _check_ride() -> void:
 	DialogueState.set_flag("kings_lift_paid")
 	DialogueState.set_flag(LiftStops.CUT)
 	DialogueState.set_flag(LiftStops.QUEUE)
-	for to: String in ["4", "3", "2", "g"]:
+	for to: String in _to.split(","):
 		await _ride(to)
 
 
@@ -136,6 +141,8 @@ func _take_shots() -> void:
 	DialogueState.set_flag(LiftStops.RUNNING)
 	DialogueState.set_flag(LiftPower.PREFIX + LiftPower.LAB)
 	DialogueState.set_flag(LiftStops.QUEUE)
+	for flag: String in ["four_run", "four_light", "four_crank", "four_air", "four_done"]:
+		DialogueState.set_flag(flag)
 	_lift.call_to("g")
 	await _until(func() -> bool: return _lift.state == PassengerLift.State.OPEN, 20.0)
 	await _shot("01-open", "g", Vector3(-1.6, 1.7, -4.6), Vector3(0.3, 1.4, 1.0))
@@ -198,8 +205,11 @@ func _shot_car(called: String, from: Vector3, to: Vector3) -> void:
 
 func _save(called: String, mine := false) -> void:
 	_player.visible = not mine
+	var over: Array = current_scene.find_children("*", "CanvasLayer", true, false).filter(func(layer: CanvasLayer) -> bool: return layer.visible) if mine else []
 	if mine:
 		_camera.make_current()
+		for layer: CanvasLayer in over:
+			layer.hide()
 	RenderingServer.render_loop_enabled = true
 	for k in 4:
 		await process_frame
@@ -207,6 +217,8 @@ func _save(called: String, mine := false) -> void:
 	root.get_texture().get_image().save_png(_shots.path_join(called + ".png"))
 	RenderingServer.render_loop_enabled = false
 	_player.visible = true
+	for layer: CanvasLayer in over:
+		layer.show()
 
 
 # --- Helpers --------------------------------------------------------------------------
