@@ -354,6 +354,44 @@ func corridor(i: int) -> void:
 	hook(i, "atmo_dust", center + Vector3.UP * 1.6, {"extents": world_extents(Vector3(r.size.x / 2.0, 1.5, r.size.y / 2.0)), "strength": 0.5})
 
 
+## More pipes for a maintenance corridor() than it has: a fat lagged one and its valves
+## at head height on the other wall, and cable along the roof.
+func pipework(i: int) -> void:
+	var r := rect(i)
+	var along_x := r.size.x >= r.size.y
+	var length := maxf(r.size.x, r.size.y)
+	if length < 4.0:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2750 + i
+	var lagging := FurnitureKit.cloth(Color(0.42, 0.4, 0.34))
+	var step := Vector3.RIGHT if along_x else Vector3.BACK
+	# (The corridor's own pipes are on the -Z or +X wall.)
+	var a := Vector3(r.position.x + 0.2, height(i) - 0.32, r.end.y - 0.3) if along_x else Vector3(r.position.x + 0.3, height(i) - 0.32, r.position.y + 0.2)
+	var d := 0.0
+	while d < length - 0.5:
+		var piece := minf(3.0, length - 0.4 - d)
+		var from := a + step * d
+		var batch := batch_at(i, from + step * piece / 2.0)
+		batch.rod(lagging if rng.randf() < 0.7 else MegablockKit.rusted_metal(), 0.13, from, from + step * piece)
+		batch.cylinder(MegablockKit.rusted_metal(), 0.17, 0.05, Transform3D(Basis(Vector3.BACK, PI / 2.0) if along_x else Basis(Vector3.RIGHT, PI / 2.0), from + step * 0.05), true, false, 10)
+		if rng.randf() < 0.5:
+			var valve := from + step * piece * 0.5 + Vector3.DOWN * 0.16
+			batch.rod(FurnitureKit.black_iron(), 0.015, valve + Vector3.UP * 0.1, valve + Vector3.DOWN * 0.08)
+			batch.cylinder(MegablockKit.flat(Color(0.45, 0.08, 0.05), 0.6), 0.08, 0.02, Transform3D(Basis.IDENTITY, valve + Vector3.DOWN * 0.08), true, false, 10)
+		d += 3.0
+	var cable := batch_at(i, Vector3(r.get_center().x, 0.0, r.get_center().y))
+	var middle := Vector3(r.get_center().x, height(i) - 0.05, r.get_center().y)
+	for k in 3:
+		var off := (Vector3.BACK if along_x else Vector3.RIGHT) * (0.25 + 0.06 * k)
+		cable.rod(FurnitureKit.black_iron(), 0.014, middle + off - step * (length / 2.0 - 0.3), middle + off + step * (length / 2.0 - 0.3))
+	var leak := a + step * length * 0.6 + Vector3.DOWN * 0.3
+	if i % 2 == 0:
+		hook(i, "atmo_steam_vent", leak, {"direction": Vector3.DOWN, "strength": 0.35})
+	else:
+		hook(i, "atmo_hum", leak)
+
+
 ## A plate bolted to the wall with an arm out under each pipe and a strap over it.
 static func _pipe_bracket(batch: MeshBatch, turn: Basis, p: Vector3, h: float, gap: float) -> void:
 	var iron := FurnitureKit.black_iron()

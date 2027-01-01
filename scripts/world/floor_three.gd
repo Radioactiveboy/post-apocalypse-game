@@ -13,6 +13,9 @@ extends Node3D
 ##   BoyzFront   the north side: the line, the committee's hall with Jakob in
 ##               it, the workshop, the way to Floor 4 (FloorFourStair), and
 ##               the space the lifts are to have
+##   EastRows    the flats down the east side, blown out most of them, and the
+##   WestRows    maintenance tunnels and rooms behind, from the Kings' back
+##               hall round to the Boyz; the same on the west (WarRows)
 ##   Crew        everyone up here, and the fighting (WarCrew)
 ##
 ## Rebuilt on every visit from `state`. The named dead stay dead; the rest of
@@ -26,8 +29,15 @@ const SUBTITLE := "Nobody's territory"
 ## cleared for a new run by SaveGame.
 static var state := {}
 
+## Set before it's added, by AreaLoader: you've come down from Floor 4, by the
+## stair or the riser's ladder, not up from Floor 2.
+var from_stair4 := false
+var from_riser := false
+
 var kings: KingsFront
 var boyz: BoyzFront
+var east: EastRows
+var west: WestRows
 var crew: WarCrew
 
 var _keepers := {}
@@ -49,11 +59,19 @@ func _ready() -> void:
 	boyz = BoyzFront.new()
 	boyz.name = "BoyzFront"
 	add_child(boyz)
+	east = EastRows.new()
+	east.name = "EastRows"
+	add_child(east)
+	west = WestRows.new()
+	west.name = "WestRows"
+	add_child(west)
 	FloorGrime.ground = SecondFloor.FLOOR_Y
 	crew = WarCrew.new()
 	crew.name = "Crew"
 	crew.kings = kings
 	crew.boyz = boyz
+	crew.east = east
+	crew.west = west
 	add_child(crew)
 	var exit := AreaDoor.new()
 	exit.name = "Exit"
@@ -88,8 +106,12 @@ func loading_line() -> String:
 
 
 ## At the top of the stair, behind the Kings' last sandbags, facing the gate
-## and whatever's going on through it.
+## and whatever's going on through it. Or wherever you've come down from four.
 func arrival() -> Transform3D:
+	if from_stair4:
+		return boyz.stair.top()
+	if from_riser:
+		return east.riser_foot()
 	return global_transform * Transform3D(Basis.IDENTITY, Vector3(0.2, ThirdFloor.FLOOR_Y + 0.1, 24.7))
 
 

@@ -412,9 +412,14 @@ month: right now, the Kronos Kings.
   and leave **Haunch** there to protect them from Kings.
 - **Floor 3** is a war. The Kings hold the south side, from the head of the
   stair; **Jakob's Boyz** hold the north, and the galleries between are
-  nobody's. The people who lived there are in one back flat, or gone.
-- The stair to **Floor 4**, on the west side, is the Boyz' and is welded shut
-  from below. Jakob says nobody goes up. He doesn't say what comes down.
+  nobody's. The people who lived there are in one back flat, or hiding off
+  the maintenance tunnels, or gone. **Odile Marsh** in 3-22 hasn't moved and
+  sweeps up after it. Every so often a bell goes for the kettle and both sides
+  stop, for as long as it takes to drink one. Nobody remembers agreeing to it.
+  **Pell**, a King, and **Ratch**, one of the Boyz, have both deserted to the
+  same cupboard and play cards.
+- The stair to **Floor 4**, on the west side, is the Boyz', and the door at the
+  top is welded shut from below. Jakob says nobody goes up. He doesn't say what comes down.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,

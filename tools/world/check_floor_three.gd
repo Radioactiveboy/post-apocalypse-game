@@ -15,6 +15,8 @@ extends SceneTree
 const K := "kings"
 const B := "boyz"
 const W := "world"
+const E := "east"
+const V := "west"
 const SHOTS: Array = [
 	["00-arrival", K, Vector3(0.4, 1.9, 25.6), Vector3(-0.6, 1.4, 20.0)],
 	["01-stair-head", K, Vector3(-3.6, 1.9, 22.4), Vector3(1.6, 0.8, 30.0)],
@@ -43,13 +45,39 @@ const SHOTS: Array = [
 	["31-bunks", B, Vector3(-8.4, 1.9, 28.6), Vector3(-14.6, 0.8, 23.0)],
 	["32-flat-17", B, Vector3(-8.2, 1.9, 36.6), Vector3(-14.4, 0.7, 31.4)],
 	["33-back-way", B, Vector3(18.0, 1.8, 28.4), Vector3(25.0, 1.3, 27.6)],
-	["34-stair-4", B, Vector3(22.0, 1.9, 9.6), Vector3(29.6, 2.4, 13.0)],
-	["35-stair-4-door", B, Vector3(28.6, 3.6, 12.6), Vector3(31.4, 3.2, 12.1)],
+	["34-stair-4", V, Vector3(-9.2, 1.9, 22.2), Vector3(-15.0, 2.6, 29.6)],
+	["35-stair-4-post", V, Vector3(-11.0, 3.6, 28.2), Vector3(-14.0, 2.9, 32.6)],
+	["35b-stair-4-door", V, Vector3(-15.3, 5.0, 26.9), Vector3(-15.25, 5.1, 21.6)],
 	["36-west-flat", B, Vector3(28.6, 1.9, 6.6), Vector3(22.0, 0.8, 0.4)],
 	["40-west", W, Vector3(-20.4, 1.8, 15.4), Vector3(-19.0, 1.2, -8.0)],
 	["41-east", W, Vector3(20.4, 1.8, -15.4), Vector3(19.0, 1.2, 8.0)],
 	["42-shaft", W, Vector3(-16.6, 3.4, 16.8), Vector3(10.0, 0.4, -14.0)],
 	["43-line-out", W, Vector3(3.0, 1.7, 26.8), Vector3(3.0, 1.0, -20.0)],
+	# The sides.
+	["60-flat-21", E, Vector3(-9.4, 1.9, 22.2), Vector3(-15.4, 0.8, 26.6)],
+	["61-flat-22", E, Vector3(-8.0, 1.8, 22.2), Vector3(-3.6, 0.9, 27.6)],
+	["62-flat-23", E, Vector3(3.8, 1.9, 27.6), Vector3(-1.6, 0.8, 22.4)],
+	["63-flat-24", E, Vector3(5.0, 1.9, 22.2), Vector3(10.0, 0.7, 27.4)],
+	["64-flat-25", E, Vector3(12.0, 1.9, 27.6), Vector3(16.6, 0.8, 22.6)],
+	["65-flat-26", E, Vector3(17.6, 1.9, 34.0), Vector3(12.6, 0.7, 29.8)],
+	["66-run-south", E, Vector3(-31.0, 1.7, 29.4), Vector3(-10.0, 1.2, 29.4)],
+	["67-riser", E, Vector3(-33.1, 1.7, 30.8), Vector3(-31.2, 2.7, 34.2)],
+	["68-cistern", E, Vector3(-18.4, 1.9, 31.0), Vector3(-24.0, 1.0, 35.6)],
+	["69-shelter", E, Vector3(-7.4, 1.8, 30.9), Vector3(-12.0, 0.8, 34.4)],
+	["70-meters", E, Vector3(9.8, 1.8, 33.8), Vector3(5.0, 1.2, 30.2)],
+	["71-run-north", E, Vector3(2.0, 1.7, 35.4), Vector3(20.0, 1.2, 35.4)],
+	["72-lamp-store", E, Vector3(16.6, 1.9, 37.0), Vector3(11.0, 0.7, 41.0)],
+	["73-run-boyz", E, Vector3(26.4, 1.7, 33.0), Vector3(26.4, 1.2, 20.0)],
+	["80-flat-31", V, Vector3(8.8, 1.9, 27.6), Vector3(3.6, 0.8, 22.6)],
+	["81-flat-32", V, Vector3(10.0, 1.9, 27.4), Vector3(16.0, 0.8, 23.0)],
+	["82-drying", V, Vector3(29.6, 1.8, 27.8), Vector3(24.0, 1.1, 22.6)],
+	["83-boiler", V, Vector3(17.6, 1.9, 31.0), Vector3(13.0, 1.0, 36.0)],
+	["84-cupboard", V, Vector3(22.0, 1.8, 30.9), Vector3(25.6, 0.8, 34.6)],
+	["85-records", V, Vector3(-2.9, 1.9, 37.0), Vector3(1.6, 0.7, 41.4)],
+	["86-plant", V, Vector3(-6.4, 1.9, 37.0), Vector3(-12.4, 1.1, 41.4)],
+	["87-run-west", V, Vector3(3.0, 1.7, 35.4), Vector3(-20.0, 1.2, 35.4)],
+	["88-east-front", W, Vector3(17.8, 1.8, 9.0), Vector3(21.4, 1.5, -3.0)],
+	["89-west-front", W, Vector3(-18.0, 1.8, 1.0), Vector3(-21.4, 1.4, 11.0)],
 	# What the Boyz have painted along their front.
 	["44-mural", W, Vector3(6.8, 1.9, -16.2), Vector3(6.8, 1.6, -21.2)],
 	["45-warnings", W, Vector3(-9.4, 1.9, -15.4), Vector3(-9.4, 1.7, -21.2)],
@@ -101,7 +129,7 @@ func _run() -> void:
 		print("- stair")
 		await _check_stair()
 	await _go_up()
-	for part: Array in [["place", _check_place], ["talk", _check_talk], ["war", _check_war], ["sides", _check_sides], ["chair", _check_chair], ["labels", _check_labels], ["memory", _check_memory]]:
+	for part: Array in [["place", _check_place], ["climb", _check_climb], ["truce", _check_truce], ["talk", _check_talk], ["war", _check_war], ["sides", _check_sides], ["chair", _check_chair], ["labels", _check_labels], ["memory", _check_memory]]:
 		if _wants(part[0]):
 			print("- ", part[0])
 			await part[1].call()
@@ -227,18 +255,82 @@ func _check_place() -> void:
 	var start := _floor.arrival().origin
 	for fighter in _crew.fighters:
 		_check_walk(map, start, fighter.post, fighter.name)
-	for front: RoomGrid in [_floor.kings, _floor.boyz]:
+	for front: RoomGrid in [_floor.kings, _floor.boyz, _floor.east, _floor.west]:
 		for i in front.areas.size():
 			var middle := front.rect(i).get_center()
-			_check_walk(map, start, front.to_global(Vector3(middle.x, 0.0, middle.y)), front.areas[i][0], 3.4)
+			_check_walk(map, start, front.to_global(Vector3(middle.x, 0.0, middle.y)), front.areas[i][0], 1.0 if front.areas[i][1] == "service" else 3.4)
 	for spot in WarCrew.CONTESTED:
 		_check_walk(map, start, Vector3(spot.x, ThirdFloor.FLOOR_Y, spot.y), "the fighting", 0.8)
 	_quiet()
 	for box_node in _boxes():
 		if not await _in_reach(box_node):
 			_check(false, "%s in reach at %s" % [box_node.name, _local(box_node.global_position)])
-	_check(_boxes().size() >= 14, "%d places to search" % _boxes().size())
+	_check(_boxes().size() >= 31, "%d places to search" % _boxes().size())
 	_player.global_position = _floor.arrival().origin
+
+
+## On foot to the top of the stair, and to the foot of the riser.
+func _check_climb() -> void:
+	_quiet()
+	var stair := _floor.find_child("FloorFourStair", true, false) as FloorFourStair
+	_stand(stair.to_global(Vector3(-15.4, 0.1, 23.9)))
+	_player.set_physics_process(false)
+	for spot: Vector3 in [Vector3(-12.6, 0.0, 23.8), Vector3(-12.6, 2.0, 28.9), Vector3(-14.0, 2.0, 29.1), Vector3(-14.0, 2.0, 31.5), Vector3(-15.5, 2.0, 31.3), Vector3(-15.5, 2.0, 28.9), Vector3(-15.5, 4.0, 24.8), Vector3(-15.3, 4.0, 22.5)]:
+		var short := await _walk_to(stair.to_global(spot))
+		if short > 0.35:
+			_check(false, "stuck on the way up, at %s going to %s" % [stair.to_local(_player.global_position).snappedf(0.01), spot])
+			break
+	_check(absf(_player.global_position.y - ThirdFloor.FLOOR_Y - 4.0) < 0.15, "you can walk to the top (%.2f m up)" % (_player.global_position.y - ThirdFloor.FLOOR_Y))
+	_player.set_physics_process(true)
+	for entry: Array in [[stair, "WayUp", stair.to_global(Vector3(-15.2, 4.05, 22.6)), Vector3.FORWARD], [_floor.east, "Hatch", _floor.east.to_global(Vector3(-31.6, 0.05, 32.4)), Vector3.BACK]]:
+		var door := (entry[0] as Node).find_child(entry[1], true, false) as AreaDoor
+		_stand(entry[2])
+		(_player.get_node("Model") as Node3D).global_rotation.y = 0.0
+		await _physics(8)
+		_check(_player.focus_target() == door, "%s is in reach" % entry[1])
+		var said: Array[String] = []
+		var heard := func(text: String) -> void: said.append(text)
+		_player.connect("message", heard)
+		door.interact(_player)
+		_player.disconnect("message", heard)
+		_check(said.size() == 1 and _loader().current == FloorThree.AREA, "and %s stays shut, and says so" % entry[1])
+
+
+## In a straight line, as the player would. How far short it stopped.
+func _walk_to(spot: Vector3) -> float:
+	var body := _player as CharacterBody3D
+	for k in 400:
+		var way := Vector3(spot.x - body.global_position.x, 0.0, spot.z - body.global_position.z)
+		if way.length() < 0.15:
+			break
+		way = way.normalized() * 2.5
+		body.velocity = Vector3(way.x, body.velocity.y - 9.8 / 60.0 if not body.is_on_floor() else -0.5, way.z)
+		body.move_and_slide()
+		await physics_frame
+	return body.global_position.distance_to(spot)
+
+
+## They stop, they stay stopped, they're told, and they start again.
+func _check_truce() -> void:
+	_stand(_floor.arrival().origin)
+	_crew.open_fire()
+	for k in _crew._rounds:
+		_check(_crew.phase != WarCrew.Phase.TRUCE, "there's fighting first")
+		_crew.open_fire()
+		_crew._round_over()
+	_check(_crew.phase == WarCrew.Phase.TRUCE and _crew._phase_left >= 60.0 and _crew._bell.playing, "then a bell, and it stops (%d s)" % roundi(_crew._phase_left))
+	await _seconds(3.0)
+	var rounds := {}
+	for fighter in _crew.fighters:
+		rounds[fighter] = fighter._shots
+	await _seconds(12.0)
+	_check(_crew.fighters.all(func(f: WarFighter) -> bool: return not f.firing and not f.is_brawling()), "nobody's at it")
+	_check(_crew.fighters.all(func(f: WarFighter) -> bool: return not rounds.has(f) or f._shots >= rounds[f]), "nobody fires")
+	_crew._phase_left = WarCrew.LAST_ORDERS + 0.5
+	await _seconds(1.5)
+	_check(_crew._warned and _crew.phase == WarCrew.Phase.TRUCE, "they're told before it's over")
+	await _seconds(WarCrew.LAST_ORDERS + 0.5)
+	_check(_crew.phase == WarCrew.Phase.FIREFIGHT and _crew._rounds >= WarCrew.ROUNDS.x, "and then it starts again")
 
 
 func _body(at: Vector3, radius: float, tall: float, exclude: Array) -> PhysicsShapeQueryParameters3D:
@@ -302,7 +394,7 @@ func _check_war() -> void:
 	_crew._phase_left = minf(_crew._phase_left, 5.0)
 	# Half the steps, or it takes longer than it lasts.
 	Engine.physics_ticks_per_second = 30
-	var started := {WarCrew.Phase.LULL: 0, WarCrew.Phase.FIREFIGHT: 0, WarCrew.Phase.PUSH: 0}
+	var started := {WarCrew.Phase.LULL: 0, WarCrew.Phase.FIREFIGHT: 0, WarCrew.Phase.PUSH: 0, WarCrew.Phase.TRUCE: 0}
 	var last := -1
 	var lost := {WarCrew.KINGS: 0, WarCrew.BOYZ: 0}
 	var brawls := 0
@@ -563,6 +655,10 @@ func _take_shots() -> void:
 		var frame := Transform3D.IDENTITY
 		if shot[1] == K:
 			frame = _floor.kings.global_transform
+		elif shot[1] == E:
+			frame = _floor.east.global_transform
+		elif shot[1] == V:
+			frame = _floor.west.global_transform
 		elif shot[1] == B:
 			frame = _floor.boyz.global_transform
 		else:
