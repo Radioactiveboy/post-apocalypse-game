@@ -43,7 +43,7 @@ func can_start() -> bool:
 		return false
 	if is_instance_valid(director.fallen) and not director.fallen.is_queued_for_deletion():
 		return false
-	_spot = stage(1.3, 5.0, 16.0)
+	_spot = stage(2.0, 5.0, 16.0)
 	return _spot != Vector3.INF
 
 

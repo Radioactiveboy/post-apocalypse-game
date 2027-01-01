@@ -111,7 +111,7 @@ func _card(k: int) -> Rect2:
 func _paint() -> void:
 	heading("動力盤", "TAKE POWER FROM", "DRIVE 4-A HAS NO FEED  //  SOMEBODY HAS TO GO WITHOUT", [["A  D", "choose"], ["HOLD E", "throw it"], ["ESC", "walk away"]] if _taken == "" else [["E", "leave it"]])
 	words_right("%d KW" % NEEDS, Vector2(face.size.x - 48.0, 74.0), _led, 34, LAMP, 0.8)
-	words_right("NEEDED", Vector2(face.size.x - 150.0, 74.0), _small, 10, DIM)
+	words_right("NEEDED", Vector2(face.size.x - 164.0, 74.0), _small, 10, DIM)
 	for k in 3:
 		_paint_card(k)
 	_paint_gauge()
@@ -159,7 +159,7 @@ func _paint_card(k: int) -> void:
 	var y := card.end.y - 62.0
 	words("ON YOUR CONSCIENCE", Vector2(left, y), _small, 9, Color(DIM, fade))
 	for n in 5:
-		var heavy: bool = n < int(def["level"]) + 1
+		var heavy: bool = n < int(def["level"])
 		face.draw_rect(Rect2(left + wide - 90.0 + n * 18.0, y - 9.0, 14.0, 9.0), Color(ALARM if heavy else DIM, (0.95 if heavy else 0.25) * fade), heavy, -1.0 if heavy else 1.0)
 	var bar := Rect2(left - 8.0, card.end.y - 48.0, wide + 16.0, 32.0)
 	plate(bar, 8.0, Color(tint, 0.08 + 0.1 * on), Color(tint, (0.3 + 0.6 * on) * fade), 1.5)

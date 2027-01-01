@@ -195,7 +195,7 @@ func _check_ground() -> void:
 	cargo._enter(CargoLift.Phase.LOADING)
 	await _seconds(0.5)
 	if _shots != "":
-		await _shot("10-technician", hall, Vector3(-2.6, 1.9, 34.6), Vector3(-5.2, 0.5, 36.2))
+		await _shot("10-technician", current_scene, cargo.to_global(Vector3(-1.1, 2.0, -1.7)), cargo.to_global(Vector3(0.8, 0.1, 0.1)))
 	gate.interact(_player)
 	await _physics(30)
 	_check(_player.inventory.count("drax_case") == 1 and _stage("who_signed") == "badge", "you find the case (%s)" % _stage("who_signed"))
@@ -203,7 +203,7 @@ func _check_ground() -> void:
 	await _physics(30)
 	_check(_stage("who_signed") == "pell", "the advert's got their badge on (%s)" % _stage("who_signed"))
 	if _shots != "":
-		await _shot("11-advert", hall, Vector3(-3.6, 1.8, 39.0), Vector3(-7.6, 3.2, 40.6))
+		await _shot("11-advert", hall, Vector3(-5.0, 2.6, 39.9), Vector3(-7.6, 3.2, 40.6))
 	_say("kings_two_pell", "lq_badge")
 	await _physics(30)
 	_check(_stage("who_signed") == "rep", "Doc Pell knows what it is (%s)" % _stage("who_signed"))
@@ -272,7 +272,7 @@ func _check_peace() -> void:
 	_check(crew.phase == WarCrew.Phase.PEACE, "and nobody starts again")
 	_check(near.call(WarFighter.KINGS) > 1 and near.call(WarFighter.BOYZ) > 1, "some of each are round the same kettle (%d, %d)" % [near.call(WarFighter.KINGS), near.call(WarFighter.BOYZ)])
 	if _shots != "":
-		_camera.look_at_from_position(middle + Vector3(1.4, 1.75, 4.2), middle + Vector3(0.0, 0.9, 0.0))
+		_camera.look_at_from_position(middle + Vector3(0.5, 2.3, -3.4), middle + Vector3(0.0, 0.7, 0.0))
 		await _save("20-kettle", true)
 	await _go("megablock")
 	await _go(FloorThree.AREA)
@@ -290,9 +290,14 @@ func _check_lab() -> void:
 	print("  (%d lamps still going in the distillery)" % lit.size())
 	if _shots != "":
 		var q := lab.get_parent().get_parent() as Node3D
+		# What's lit goes by where you are.
+		_player.global_position = q.to_global(Vector3(-0.6, 0.1, 30.0))
+		await _seconds(2.0)
 		for k in 2:
 			_camera.look_at_from_position(q.to_global(Vector3(KingsDistillery.LAB_X + 1.4, 1.7, KingsDistillery.LABS[k] + 0.6)), q.to_global(Vector3(KingsDistillery.LAB_X + KingsDistillery.LAB.x - 0.6, 1.2, KingsDistillery.LABS[k] + 3.4)))
 			await _save("30-lab-%d" % (k + 1), true)
+		_camera.look_at_from_position(q.to_global(Vector3(-0.6, 2.0, 40.0)), q.to_global(Vector3(-2.0, 1.6, 30.0)))
+		await _save("31-distillery", true)
 
 
 # --- Helpers ------------------------------------------------------------------------------
@@ -356,8 +361,12 @@ func _shot(called: String, frame: Node3D, from: Vector3, to: Vector3) -> void:
 
 func _save(called: String, mine := false) -> void:
 	_player.visible = not mine
+	# Nothing over the picture, unless it's what the picture's of.
+	var over: Array = current_scene.find_children("*", "CanvasLayer", true, false).filter(func(layer: CanvasLayer) -> bool: return layer.visible) if mine else []
 	if mine:
 		_camera.make_current()
+		for layer: CanvasLayer in over:
+			layer.hide()
 	RenderingServer.render_loop_enabled = true
 	for k in 4:
 		await process_frame
@@ -365,6 +374,8 @@ func _save(called: String, mine := false) -> void:
 	root.get_texture().get_image().save_png(_shots.path_join(called + ".png"))
 	RenderingServer.render_loop_enabled = false
 	_player.visible = true
+	for layer: CanvasLayer in over:
+		layer.show()
 
 
 func _until(done: Callable, most: float) -> void:

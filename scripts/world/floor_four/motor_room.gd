@@ -87,8 +87,8 @@ func _process(delta: float) -> void:
 
 func _light_up() -> void:
 	var running := DialogueState.has_flag(LiftStops.RUNNING)
-	_lamp.light_color = Color(1.0, 0.8, 0.52) if running else Color(1.0, 0.22, 0.12)
-	_lamp.light_energy = 2.6 if running else 1.5
+	_lamp.light_color = Color(1.0, 0.8, 0.52) if running else Color(1.0, 0.34, 0.2)
+	_lamp.light_energy = 2.8 if running else 2.6
 	if running and not _hum.playing:
 		_hum.play.call_deferred()
 

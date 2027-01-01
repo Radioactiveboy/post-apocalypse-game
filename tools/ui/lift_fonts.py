@@ -23,7 +23,7 @@ LATIN = {chr(c) for c in range(0x20, 0x7F)}
 
 def main() -> None:
 	used = set(LATIN)
-	for script in (ROOT / "scripts/lifts").glob("*.gd"):
+	for script in [*(ROOT / "scripts/lifts").glob("*.gd"), ROOT / "scripts/story/lift_power.gd", ROOT / "scripts/world/floor_four/motor_room.gd"]:
 		used |= {c for c in script.read_text(encoding="utf-8") if ord(c) > 0x2E7F}
 	for source in map(Path, sys.argv[1:]):
 		options = subset.Options(layout_features=[], hinting=False, name_IDs=["*"])

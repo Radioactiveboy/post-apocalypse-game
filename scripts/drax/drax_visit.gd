@@ -69,6 +69,8 @@ func _bring() -> void:
 	_rep.name = "DraxRep"
 	_rep.position = REP
 	add_child(_rep)
+	# A model's facing is measured from whatever it's in, and the hall's turned round.
+	_rep.global_rotation = Vector3.ZERO
 	_turn(_rep)
 	for k in GUARDS.size():
 		if _down.has(k):

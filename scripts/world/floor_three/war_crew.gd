@@ -329,6 +329,15 @@ func _put_kettle_on(at: Vector3) -> void:
 	stove.position = at
 	add_child(stove)
 	batch.build(stove, "Kettle")
+	var glow := OmniLight3D.new()
+	glow.position = Vector3(0.0, 1.5, 0.0)
+	glow.light_color = Color(1.0, 0.74, 0.46)
+	glow.light_energy = 1.3
+	glow.omni_range = 4.5
+	glow.distance_fade_enabled = true
+	glow.distance_fade_begin = 22.0
+	glow.distance_fade_length = 5.0
+	stove.add_child(glow)
 
 
 ## Everybody stops, for long enough to have a look round.
