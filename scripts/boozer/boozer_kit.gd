@@ -42,6 +42,7 @@ static func wood(tint := Color.WHITE, roughness := 0.5) -> StandardMaterial3D:
 	if not _made.has(key):
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = _wood_texture()
+		material.set_meta(Surfaces.IS, Surfaces.WOOD)
 		material.albedo_color = tint
 		material.roughness = roughness
 		_made[key] = material
@@ -94,6 +95,7 @@ static func tiles(tint: Color, roughness := 0.3) -> StandardMaterial3D:
 	if not _made.has(key):
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = _tile_texture()
+		material.set_meta(Surfaces.IS, Surfaces.CONCRETE)
 		material.albedo_color = tint
 		material.roughness = roughness
 		material.uv1_scale = Vector3.ONE / 1.2
