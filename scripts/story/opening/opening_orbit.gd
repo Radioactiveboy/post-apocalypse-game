@@ -275,9 +275,9 @@ func _night(part: float) -> void:
 ## The House, holding station: a reminder.
 func _parade(part: float) -> void:
 	camera.fov = lerpf(40.0, 37.0, part)
-	_fill.light_energy = 1.7
+	_fill.light_energy = 2.6
 	var here := _over(2.0, 0.62, -0.60)
-	_station(here, Vector3(1.0, 3.0, -68.0), Vector3(-0.50, 0.0, 0.86))
+	_station(here, Vector3(1.0, 3.0, -68.0), Vector3(-0.66, 0.0, 0.75))
 	# In under the crest of her, and along.
 	var on := smoothstep(0.0, 1.0, part) * 0.5 + part * 0.5
 	camera.transform = here * Transform3D(Basis.IDENTITY, Vector3(-6.0, -3.0, 4.0).lerp(Vector3(-19.0, 0.5, -22.0), on))

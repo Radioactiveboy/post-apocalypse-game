@@ -37,7 +37,7 @@ static func _ink(plate := 3.4, windows := 0.22) -> ShaderMaterial:
 
 
 static func _bone(plate := 2.6, windows := 0.3) -> ShaderMaterial:
-	return _hull(Color(0.56, 0.50, 0.45), plate, windows)
+	return _hull(Color(0.40, 0.355, 0.32), plate, windows)
 
 
 static func _dark() -> ShaderMaterial:
