@@ -25,6 +25,10 @@ const FUSE_GATE := Vector2(-18.6, -16.6)
 const WELD_X := -13.6
 ## The steel plate into the run, and its doorway.
 const HATCH := Vector3(15.4, 0.0, 45.1)
+## Along each room, what goes right up through the roof (PlantFittings.roof).
+const CLEAR: Dictionary[String, Array] = {"Mess": [30.7, 31.1], "Heat": [21.4, 28.6], "Light": [-34.9, -25.6, -15.9]}
+## The box of filters by it.
+const FILTER_BOX := Vector3(13.9, 0.0, 44.2)
 
 
 func _init() -> void:
@@ -69,6 +73,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	main_pipe = FloorGrime.iron(Color(0.44, 0.39, 0.36))
 	lay_out()
 	for i in areas.size():
 		shell(i, GrimeMaterials.concrete_floor(RoomGrid.FLOOR_TINT))
@@ -77,12 +82,11 @@ func _ready() -> void:
 	BoyzQuarter.dress(self)
 	Switchroom.dress(self)
 	for i in areas.size():
+		PlantFittings.roof(self, i, 4620 + i, CLEAR.get(areas[i][0], []), height(i) < 4.0)
 		if areas[i][0] == "LiftLobby":
 			continue
 		var r := rect(i).grow(-0.35)
 		FloorGrime.strew(self, i, r, int(r.get_area() * (0.25 if areas[i][0] in ["Heat", "Light"] else 0.5)), 4600 + i)
-		if height(i) < 4.0:
-			FloorGrime.cables(self, i, r, 2, 4620 + i)
 	finish()
 
 

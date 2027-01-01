@@ -2,9 +2,9 @@ class_name FloorFour
 extends Node3D
 ## Floor 4 of Happy Heights: the plant deck, which made the heat, light, water
 ## and air for the fifteen floors under it, and where Jakob's Boyz come from.
-## One night in the spring the air stopped. Everybody who was asleep woke up
-## wrong, and went back to work; everybody who was up welded the galleries
-## shut on them. Loaded as its own area up the stair from Floor 3
+## Three nights ago somebody stopped the big fan and let something into the
+## air, to see what it did. Everybody on the night crew got up wrong, and the
+## Boyz welded the galleries shut on them. Loaded as its own area up the stair from Floor 3
 ## (FloorFourStair), in place over the block, as FloorThree is.
 ##
 ##   Gallery     FourthFloor's collision, and the weld (DarkGallery)
@@ -17,6 +17,7 @@ extends Node3D
 ##   Watch       the night shift, the machinery and the frights (NightWatch)
 ##
 ## Rebuilt on every visit from `state` and from the flags in NightWatch.
+## (Who did it nobody up here knows, and nothing up here says: docs/lore.md.)
 
 ## The rooms are past this, in any direction; the gallery's this side of it.
 const WALL_AT := 21.6
@@ -69,6 +70,7 @@ func _ready() -> void:
 		if is_ancestor_of(node):
 			_keepers[node] = node.call("save_key")
 	_put_back()
+	watch.lay_them_out()
 	get_tree().set_group(FloorFourFronts.GROUP, "visible", false)
 	# Once the collision's all in the tree.
 	watch.bake.call_deferred()

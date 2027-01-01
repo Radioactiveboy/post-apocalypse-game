@@ -1,14 +1,16 @@
 class_name NightShiftQuest
 extends Node
 ## Runs "Night shift" (QuestLog.QUESTS): across the dark side of Floor 4, to
-## start the fan that clears the stair to Floor 5. Nan Tallow's conversation
-## (FloorFourLines "four_tallow") starts it and ends it. What's been done is
+## start the fan and clear the gas, and back to tell the Boyz what it did to
+## the forty-one. Nan Tallow's conversation (FloorFourLines "four_tallow")
+## starts it, and Ines Vold's ("four_dials") ends it, with what she wants next:
+## the lifts. What's been done is
 ## in NightWatch's flags, in any order; the stage is the first thing that
 ## hasn't been.
 
 const QUEST := "night_shift"
 ## Stage -> the flag that finishes it.
-const STEPS: Array = [["run", "four_run"], ["light", "four_light"], ["crank", "four_crank"], ["air", "four_air"], ["stair", "four_stair"]]
+const STEPS: Array = [["run", "four_run"], ["light", "four_light"], ["crank", "four_crank"], ["air", "four_air"], ["report", "four_told_nan"]]
 
 var _quests: QuestLog
 var _tracker: QuestTracker
@@ -46,7 +48,7 @@ static func stage_now() -> String:
 	for step: Array in STEPS:
 		if not DialogueState.has_flag(step[1]):
 			return step[0]
-	return "report"
+	return "tell"
 
 
 func _move_on() -> void:
@@ -78,8 +80,8 @@ func _point() -> void:
 			target = floor_four.south.to_global(SouthDeck.CRANK + Vector3.UP * 1.5)
 		"air":
 			target = floor_four.east.to_global(EastDeck.CRANK + Vector3.UP * 1.2)
-		"stair":
-			target = floor_four.east.to_global(EastDeck.TOP + Vector3.UP * 1.4)
 		"report":
 			target = floor_four.north.to_global(Vector3(20.1, 1.5, 27.2))
+		"tell":
+			target = floor_four.north.to_global(Vector3(11.6, 1.5, 35.0))
 	_tracker.set_waypoint(QUEST, target, FloorFour.AREA)

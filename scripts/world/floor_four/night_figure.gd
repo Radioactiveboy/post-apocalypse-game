@@ -1,8 +1,9 @@
 class_name NightFigure
 extends Node3D
-## Somebody stood where there's nobody (NightWatch): the end of the run, the
-## skybridge, a chair in 4-31. Nothing to touch. It goes when you look away,
-## or when you get near, or when your light does.
+## Somebody watching (NightWatch): at the end of the run, over the skybridge, in
+## a chair in 4-31, writing. A good dark suit, and a mask nobody on this floor
+## could afford. Who it is nobody says. They're gone when you look away, or get
+## near, or when your light goes.
 
 var _model: CharacterModel
 
@@ -13,14 +14,12 @@ func _ready() -> void:
 	_model.model_path = Npc.MODEL_PATH
 	_model.extra_clips_path = Npc.CLIPS_PATH
 	add_child(_model)
-	var look := NightShift.shift_look(41)
-	# The foreman's: a good coat, and the mask with the window in it.
-	look["outfit"] = ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"]
-	look["top"] = Color(0.16, 0.17, 0.18)
-	look["height"] = 1.1
-	look["build"] = 0.92
-	look["gear"] = [["weld_plate", Color(0.3, 0.29, 0.28)], ["apron", Color(0.07, 0.06, 0.06)]]
-	NpcLook.apply(_model, look)
+	NpcLook.apply(_model, {
+		"outfit": ["toigo_male_suit_3", "shoes02", "toigo_gloves_short"], "top": Color(0.1, 0.1, 0.12), "legs": Color(0.1, 0.1, 0.12), "wraps": Color(0.05, 0.05, 0.05), "boots": Color(0.05, 0.05, 0.05),
+		"hair": Color(0.5, 0.5, 0.52), "height": 1.06, "build": 0.88, "skin": Color(0.95, 0.9, 0.88),
+		"gear": [["respirator", Color(0.85, 0.87, 0.9)], ["goggles", Color(0.8, 0.9, 1.0)]],
+		"face": NpcCast.face_for({"seed": 7741, "race": "caucasian", "age": 0.6}),
+	})
 	_model.use_clip("idle", "Idle_Weary")
 	_model.add_action("sit", ["Sit"], true)
 	visible = false

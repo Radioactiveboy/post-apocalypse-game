@@ -1,8 +1,12 @@
 class_name NightWatch
 extends Node3D
 ## Runs the dark side of Floor 4 (FloorFour): what the night shift can hear,
-## the machinery and what starting it does, and everything up here that's only
-## there to frighten you.
+## the gas (PlantGas), the machinery and what starting it does, and everything
+## up here that's only there to frighten you.
+##
+## Starting the fan clears the gas, and the gas is all that's keeping the night
+## shift going: they scream, and then they drop, one at a time (_end_them()).
+## Where each one fell is saved with the floor (FloorFour.state).
 ##
 ## Every sound the player makes is a radius (the constants), handed to each
 ## of the shift (NightShift.hear()). Running machinery hides it (QUIET).
@@ -13,11 +17,13 @@ extends Node3D
 ##   four_run          you've been through the plate into the run
 ##   four_breaker_0-2  the switchroom's breakers, and four_light, all three
 ##   four_crank        the fan's hand crank, out of 4-31
-##   four_air          the fan's running, and the stair's clear
+##   four_air          the fan's running, and the gas is going
+##   four_quiet        the last of them's dropped
 ##   four_pump         the water's on (nobody asked you to)
 ##   four_stair        you've been up to the door to Floor 5
 ##   four_weld_open    the bar's off the door in the west weld
-##   four_watch        you've Emery Tallow's watch
+##   four_watch        you've the clipboard off the chair in 4-31, and Emery
+##                     Tallow's watch, which was clipped to it
 ##   four_done         you've told her (conversation)
 ##   four_seen_*       something that only happens once
 
@@ -46,7 +52,13 @@ const HOOT_GAP := Vector2(70.0, 115.0)
 const HOOT_FOR := 7.0
 const CALL_AGAIN := 18.0
 const FAN_TIME := 13.0
-const GAS_HARM := 5.0
+## From the fan's first breath to the first scream; how long they all scream;
+## and how long between one dropping and the next, at the start and by the end.
+const TILL_SCREAMS := 2.4
+const SCREAMING := 8.0
+const DROP_GAP := Vector2(1.5, 3.4)
+## Filters in the box by the hatch: enough to have this many.
+const FILTERS := 4
 ## How near one has to be for your heart to go.
 const AFRAID := 11.0
 ## The shift: [name, standing with its nose to the wall till the lights come
@@ -64,6 +76,25 @@ const SHIFT: Array = [
 	["Orderly", false, [["south", 15.4, 28.9, 90.0], ["south", -3.9, 29.6, 0.0], ["south", 7.9, 29.6, 0.0]]],
 	["Pumpman", false, [["west", 12.2, 29.8, 0.0], ["west", 17.9, 29.8, 0.0], ["west", 14.9, 35.9, 0.0]]],
 ]
+## What each of them's turned into (MutantLook), and the ones that go on their backs.
+const KINDS: Dictionary[String, String] = {
+	"Warden": "bloat",
+	"Line0": "reacher",
+	"Line1": "crawler",
+	"Line2": "reacher",
+	"Line3": "crawler",
+	"Line4": "bloat",
+	"Walker": "crawler",
+	"Fitter0": "reacher",
+	"Fitter1": "crawler",
+	"Orderly": "reacher",
+	"Pumpman": "bloat",
+	"Sleeper0": "crawler",
+	"Sleeper1": "reacher",
+	"Sleeper2": "crawler",
+	"Sleeper3": "bloat",
+}
+const FLIPPED: Array[String] = ["Line3", "Fitter1", "Sleeper2"]
 ## The ones out of the beds, once you've taken the crank: outside the door.
 const RISEN: Array = [
 	["Sleeper0", [["south", -0.9, 28.3, 0.0], ["south", -4.0, 23.0, 180.0]]],
@@ -85,7 +116,7 @@ const FIGURES: Array = [
 	["four_seen_bridge", "four_crank", "south", "EntryE", ["east", 18.0, 0.0, 19.6], 9.0],
 	["four_seen_air", "four_air", "east", "Air", ["east", 4.9, 0.0, 22.6], 8.0],
 	["four_seen_top", "four_air", "east", "Stair5", ["east", -13.6, 2.0, 32.6], 5.5],
-	["four_seen_last", "four_stair", "west", "WaterFront", ["west", 3.0, 0.0, 19.8], 6.5],
+	["four_seen_last", "four_quiet", "west", "WaterFront", ["west", 3.0, 0.0, 19.8], 6.5],
 ]
 const ALL_BREAKERS: Array[String] = ["four_breaker_0", "four_breaker_1", "four_breaker_2"]
 
@@ -111,9 +142,12 @@ var _call_wait := 0.0
 var _fan_speed := 0.0
 var _cranked := 0
 var _cranking := 0.0
-var _gas: CPUParticles3D
-var _gas_tick := 0.0
-var _told_gas := false
+var gas: PlantGas
+## Seconds since the fan caught, or -1; and who's still to drop, first first.
+var _ending := -1.0
+var _dying: Array[NightShift] = []
+var _drop_in := 0.0
+var _bodies: Dictionary = {}
 var _seat_shown := false
 var _watched := 0.0
 var _showing := -1
@@ -134,10 +168,16 @@ static func find(tree: SceneTree) -> NightWatch:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(SaveGame.GROUP)
 	_player = get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as CharacterBody3D
 	_dread = _flat_loop("dread_loop", -9.0)
 	_heart = _flat_loop("heart", -5.0)
+	gas = PlantGas.new()
+	gas.name = "Gas"
+	gas.watch = self
+	add_child(gas)
 	_hatch()
+	_filter_box()
 	_breakers()
 	_crank()
 	_fan()
@@ -253,25 +293,27 @@ func _physics_process(delta: float) -> void:
 	if _listen_in <= 0.0:
 		_listen_in = EVERY
 		_hear_the_player()
+		_switches["filters"].label = "Take filters" if has("four_asked") and not has("four_air") else ""
 	var here := _player.global_position
 	var dark := not is_boyz_side(here)
-	_darken(1.0 if dark else 0.3, delta)
+	_darken((0.72 if has("four_quiet") else 1.0) if dark else 0.3, delta)
 	_pulse(delta, dark)
 	_call_wait = maxf(_call_wait - delta, 0.0)
 	_turn_the_fan(delta)
-	_breathe(delta)
+	_end_them(delta)
 	_ring(delta)
 	_haunt(delta)
 	_sit(delta)
 	if dark:
-		if has("four_run"):
+		if has("four_run") and not has("four_air"):
 			_hoot_in -= delta
 			if _hoot_in <= 0.0:
 				hoot()
 		if area_of("north", here) in ["Run", "Niche"]:
 			_done("four_run")
 		_see_to_the_school(here)
-	_knocks(delta, here)
+	if not has("four_air"):
+		_knocks(delta, here)
 
 
 ## A noise, at a place: whoever can hear it does.
@@ -372,6 +414,8 @@ func _enlist(called: String, number: int, jobs: Array, still: bool, dozing := fa
 	var one := NightShift.new()
 	one.name = called
 	one.number = number
+	one.kind = KINDS.get(called, "reacher")
+	one.flipped = called in FLIPPED
 	one.asleep = still
 	one.dozing = dozing
 	one.ground = nav_map
@@ -417,12 +461,32 @@ func _hatch() -> void:
 	hatch.self_closing = true
 	hatch.position = NorthDeck.HATCH + Vector3(0.0, 0.0, 0.3)
 	hatch.refuses = func(_by: Node) -> String:
-		return "" if has("four_asked") else "Somebody's sat with their back against it, and they're not moving. \"Not without Nan Tallow says so. She's in 4-03, by the dials.\""
+		if has("four_asked"):
+			return "" if has("four_air") or PlantGas.owns_mask(_player) else "Peg puts an arm across it. \"Where's your face? No mask, no door. There's a spare in the box, there. And take filters.\""
+		return "Somebody's sat with their back against it, and they're not moving. \"Not without Nan Tallow says so. She's in 4-03, by the dials.\""
 	floor_four.north.add_child(hatch)
 	hatch.shut.connect(func() -> void:
 		if not is_boyz_side(_player.global_position) and not has("four_seen_bar"):
 			_done("four_seen_bar")
 			_tell("Peg, through the steel: \"That's the bar down. Knock when you want in. Knock QUIET.\""))
+
+
+## Peg's box of filters by the hatch, with a mask in it if you've lost yours.
+func _filter_box() -> void:
+	var spot := PlantSwitch.make(floor_four.north, "FilterBox", NorthDeck.FILTER_BOX, "", "Filters", Vector3(1.2, 1.8, 1.2))
+	spot.marker_height = 1.1
+	_switches["filters"] = spot
+	spot.used.connect(func(_by: Node) -> void:
+		var bag := _player.get("inventory") as Inventory
+		var got := 0
+		if not PlantGas.owns_mask(_player):
+			got += bag.add(PlantGas.MASK, 1)
+		var short := FILTERS - bag.count(PlantGas.FILTER)
+		if short > 0:
+			got += bag.add(PlantGas.FILTER, short)
+		if got > 0:
+			PlantKit.once(self, "filter_change", spot.global_position + Vector3.UP, -6.0, 4.0)
+		_tell("You've %d filters. Peg counts them out loud anyway." % bag.count(PlantGas.FILTER) if got > 0 else "You've all the filters Peg'll let you have at once." if short <= 0 else "There's no room in your bag."))
 
 
 func _breakers() -> void:
@@ -499,24 +563,32 @@ func _crank() -> void:
 		_crank_model.visible = false
 		_done("four_crank")
 		PlantKit.once(self, "sting_2", _player.global_position + Vector3.UP * 1.5, -10.0, 8.0)
-		_tell("The crank for the big fan. It's warm, as if somebody's just put it down. Out in the corridor there's the sound of a lot of blankets.")
+		_tell("The crank for the big fan. Behind you, out in the corridor, blankets slide off beds. Then hands on the floor. A lot of hands.")
 		_raise_the_rows(true))
-	# What he'd on his wrist, once he's not wearing it.
+	# What's left on his chair, once he isn't in it.
 	_watch_model = Node3D.new()
-	_watch_model.name = "Watch"
-	_watch_model.position = SouthDeck.FOREMAN + Vector3(0.1, 0.5, 0.05)
+	_watch_model.name = "Clipboard"
+	_watch_model.position = SouthDeck.FOREMAN + Vector3(0.0, 0.49, 0.1)
+	_watch_model.rotation.y = 0.3
 	south.add_child(_watch_model)
-	var watch := MeshBatch.new()
-	watch.cylinder(steel, 0.03, 0.012, Transform3D(Basis.IDENTITY, Vector3.ZERO), true, false, 16)
-	watch.box_at(FurnitureKit.vinyl(Color(0.16, 0.1, 0.06)), Vector3(0.2, 0.006, 0.022), Vector3.ZERO, false)
-	watch.build(_watch_model, "Mesh", false)
-	var pick := PlantSwitch.make(south, "WatchBench", SouthDeck.FOREMAN + Vector3(0.0, 0.0, -0.3), "", "E. Tallow, shift foreman", Vector3(1.2, 1.6, 1.4))
+	var left_there := MeshBatch.new()
+	left_there.box_at(FurnitureKit.paint(Color(0.1, 0.1, 0.11)), Vector3(0.24, 0.008, 0.33), Vector3.ZERO, false)
+	left_there.box_at(MegablockKit.flat(Color(0.86, 0.86, 0.82)), Vector3(0.21, 0.004, 0.29), Vector3(0.0, 0.006, 0.01), false)
+	for k in 9:
+		left_there.box_at(MegablockKit.flat(Color(0.1, 0.1, 0.14)), Vector3(0.1 + 0.07 * sin(k * 2.3) * sin(k * 2.3), 0.001, 0.006), Vector3(-0.015, 0.0085, -0.09 + k * 0.024), false)
+	left_there.box_at(steel, Vector3(0.1, 0.014, 0.03), Vector3(0.0, 0.01, -0.15), false)
+	# The watch, in a bag with a tag on.
+	left_there.cylinder(steel, 0.02, 0.01, Transform3D(Basis.IDENTITY, Vector3(0.05, 0.016, 0.06)), true, false, 16)
+	left_there.box_at(FurnitureKit.vinyl(Color(0.16, 0.1, 0.06)), Vector3(0.018, 0.005, 0.16), Vector3(0.05, 0.012, 0.06), false)
+	left_there.box_at(MegablockKit.flat(Color(0.75, 0.6, 0.1)), Vector3(0.05, 0.002, 0.03), Vector3(-0.03, 0.01, 0.13), false)
+	left_there.build(_watch_model, "Mesh", false)
+	var pick := PlantSwitch.make(south, "WatchBench", SouthDeck.FOREMAN + Vector3(0.0, 0.0, -0.3), "", "On the chair", Vector3(1.2, 1.6, 1.4))
 	pick.marker_height = 0.75
 	pick.used.connect(func(_by: Node) -> void:
 		pick.label = ""
 		_watch_model.visible = false
 		_done("four_watch")
-		_tell("A wristwatch with E.T. scratched on the back, stopped at ten past four. The strap's still bent to somebody's wrist. The bench is warm."))
+		_tell("\"DAY 3. Exposed 41. Dead in bed 11. Ambulant 15. Removed for study 15. Sight lost in all, hearing remarkable. They do not tire. CLIENT WILL BE PLEASED.\" No name, no firm. Clipped to it, in a bag with a tag on, a wristwatch: E.T., stopped at ten past four."))
 	_switches["watch"] = pick
 	_watch_model.visible = false
 
@@ -529,25 +601,6 @@ func _fan() -> void:
 		_start_running()
 	spot.used.connect(_turn_over.bind(spot))
 	_switches["fan"] = spot
-	var room := east.room_root(east.index_of("Stair5"))
-	_gas = CPUParticles3D.new()
-	_gas.name = "Gas"
-	_gas.amount = 70
-	_gas.lifetime = 7.0
-	_gas.preprocess = 7.0
-	_gas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_gas.emission_box_extents = Vector3(4.4, 1.5, 3.6)
-	_gas.gravity = Vector3.ZERO
-	_gas.initial_velocity_min = 0.05
-	_gas.initial_velocity_max = 0.2
-	_gas.angle_max = 360.0
-	_gas.scale_amount_min = 1.6
-	_gas.scale_amount_max = 3.2
-	_gas.color_ramp = AtmosphereFx.fade_ramp(Color(0.34, 0.42, 0.16, 0.2), 0.3, 0.5)
-	_gas.mesh = AtmosphereFx.quad(1.5, AtmosphereFx.particle_material(AtmosphereFx.soft_dot()))
-	_gas.position = Vector3(EastDeck.GAS.get_center().x, 1.9, EastDeck.GAS.get_center().y)
-	_gas.emitting = not has("four_air")
-	room.add_child(_gas)
 
 
 ## Three goes round by hand, and then the button. Everybody hears all of it.
@@ -573,7 +626,7 @@ func _turn_over(_by: Node, spot: PlantSwitch) -> void:
 	spot.label = ""
 	_cranking = FAN_TIME
 	PlantKit.once(self, "fan_start", at("east", EastDeck.FAN.x, EastDeck.FAN.z, 3.0), 4.0, 22.0)
-	_tell("Something the size of a room clears its throat. Every one of them heard that. Hold out till it's up to speed.")
+	_tell("The belt slaps, slips, and catches. Every one of them heard that. Hold out till she's up to speed.")
 	for k in 4:
 		get_tree().create_timer(0.4 + k * 2.6, false).timeout.connect(func() -> void:
 			if is_inside_tree():
@@ -589,10 +642,9 @@ func _turn_the_fan(delta: float) -> void:
 				_done("four_air")
 				_start_running()
 				PlantLamp.switch_all(get_tree(), "air", true)
-				_gas.emitting = false
-				for one in shift:
-					one.settle()
-				_tell("The air moves. All round you they lower their hands, turn round, and go back to work.")
+				gas.clear()
+				_ending = 0.0
+				_tell("She's up. The belt bites, the whole hall leans on you, and the yellow starts to go out of the air.")
 	elif not has("four_air"):
 		_fan_speed = move_toward(_fan_speed, 0.0, delta * 0.3)
 	if _fan_speed > 0.0:
@@ -640,20 +692,71 @@ func _top() -> void:
 			_tell("Held shut from the Floor 5 side. Whoever's got it isn't letting go tonight."))
 
 
-func _breathe(delta: float) -> void:
-	if has("four_air"):
+# --- The end of them ------------------------------------------------------------------------
+
+## The gas goes, and they can't be without it: first they all scream, and then
+## they drop, one by one, the furthest first, and the nearest last of all.
+func _end_them(delta: float) -> void:
+	if _ending < 0.0:
 		return
-	var local := floor_four.east.to_local(_player.global_position)
-	if not EastDeck.GAS.has_point(Vector2(local.x, local.z)) or local.y < -1.0 or local.y > 6.0:
-		_gas_tick = 0.0
+	var before := _ending
+	_ending += delta
+	if before < TILL_SCREAMS and _ending >= TILL_SCREAMS:
+		for one in shift:
+			get_tree().create_timer(randf() * 1.1, false).timeout.connect(one.agonise)
+		PlantKit.once(self, "far_howl", Vector3(0.0, FourthFloor.FLOOR_Y + 3.0, 0.0), 5.0, 45.0)
+		PlantKit.once(self, "sting_2", _player.global_position + Vector3.UP * 2.0, -4.0, 20.0)
+		_tell("They scream. All of them, all over the deck, at once.")
+		_dying = shift.duplicate()
+		_dying.sort_custom(func(a: NightShift, b: NightShift) -> bool: return a.global_position.distance_squared_to(_player.global_position) > b.global_position.distance_squared_to(_player.global_position))
+		_drop_in = SCREAMING
+	if _ending < TILL_SCREAMS:
 		return
-	_gas_tick += delta
-	if _gas_tick > 0.6:
-		_gas_tick -= 0.6
-		_player.stats.damage(GAS_HARM * 0.6)
-		if not _told_gas:
-			_told_gas = true
-			_tell("The stair's full of it. It tastes of coins. There's no getting up there till the fan's running.")
+	_drop_in -= delta
+	if _drop_in > 0.0:
+		return
+	if not _dying.is_empty():
+		var one: NightShift = _dying.pop_front()
+		one.expire()
+		var gone := 1.0 - float(_dying.size()) / shift.size()
+		_drop_in = lerpf(DROP_GAP.x, DROP_GAP.y, gone * gone) * randf_range(0.8, 1.2)
+		if _dying.size() == 1:
+			_drop_in += 2.5
+			_tell("One left. It's stopped screaming. It's trying to say something.")
+		elif _dying.is_empty():
+			_drop_in = 4.5
+		return
+	_ending = -1.0
+	_done("four_quiet")
+	_tell("And then there's only the fan. They were fitters, and stokers, and somebody's husband. Nan Tallow ought to hear it from you.")
+
+
+func save_key() -> String:
+	return "night_watch"
+
+
+## Where they all fell. (Leave while they're dying, and they'll have died.)
+func save_state() -> Dictionary:
+	if not has("four_air"):
+		return {}
+	var lie := {}
+	for one in shift:
+		if one.state == NightShift.State.DEAD:
+			lie[String(one.name)] = one.save_body()
+	return {"bodies": lie}
+
+
+func load_state(saved: Dictionary) -> void:
+	_bodies = saved.get("bodies", {})
+
+
+## Dead where they dropped. After FloorFour's put everything back.
+func lay_them_out() -> void:
+	if not has("four_air") or _ending >= 0.0:
+		return
+	DialogueState.set_flag("four_quiet")
+	for one in shift:
+		one.lie_dead(_bodies.get(String(one.name), {}))
 
 
 # --- The telephone, and the buttons ---------------------------------------------------------
@@ -668,11 +771,11 @@ func _phone_line() -> void:
 		_hang_up()
 		_done("four_seen_phone")
 		PlantKit.once(self, "phone_voice", spot.global_position + Vector3.UP * 1.5, 3.0, 4.0)
-		_tell("A man's voice, quite polite, a long way down the wire. \"Shift foreman. You're ten minutes late.\" Then, not into the phone: \"It's in the fuse store.\""))
+		_tell("A voice, quite polite, a long way down the wire. \"Is that one of ours?\" A page turns. \"No. Masked. It came in from the other side.\" Then, not into the phone: \"It's in the fuse store. Let it run.\""))
 
 
 func _ring(delta: float) -> void:
-	if not has("four_light") or has("four_seen_phone"):
+	if not has("four_light") or has("four_seen_phone") or has("four_air"):
 		return
 	if _phone_left > 0.0:
 		_phone_left -= delta
@@ -716,7 +819,7 @@ func _call_points() -> void:
 				_tell("It clicks. It wants a moment.")
 				return
 			_call_wait = CALL_AGAIN
-			_tell("A click. Then, in a few seconds, from the far end, a voice that's been dead a year starts reading out the shift.")
+			_tell("A click. Then, in a few seconds, from the far end, a voice that's been dead three nights starts reading out the shift.")
 			get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
 				if is_inside_tree():
 					PlantKit.once(self, "tannoy", speaker, 4.0, 14.0))
@@ -771,7 +874,7 @@ func _gone(flag: String, gap: float) -> void:
 func _sit(_delta: float) -> void:
 	if has("four_watch") or has("four_seen_seat"):
 		if has("four_seen_seat") and not has("four_watch") and _switches["watch"].label == "":
-			_switches["watch"].label = "Pick up the watch"
+			_switches["watch"].label = "Read the clipboard"
 			_watch_model.visible = true
 		return
 	var near := area_of("south", _player.global_position) in ["Rows", "Foreman"]

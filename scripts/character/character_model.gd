@@ -139,6 +139,10 @@ const VIEW_MARGIN := 2.5
 ## The render layer for all of its meshes: RENDER_LAYER or PLAYER_LAYER. Set
 ## before it's added to the tree.
 var render_layer := RENDER_LAYER
+## Set before it's added to the tree for a body whose limbs aren't the
+## survivor's length (the mutants): clips then only turn its bones, and leave
+## them as long as they are.
+var own_bones := false
 
 ## Loaded scenes (the model and clip files) by path, kept for the session.
 ## Godot drops a resource from its cache once nothing holds it, and a spawned
@@ -785,9 +789,9 @@ func _load_clips(model: Node3D, clips_path: String, library_name: String) -> voi
 	for bone in skeleton.get_bone_count():
 		if not LooseCloth.is_loose_bone(skeleton.get_bone_name(bone)):
 			bones.append(skeleton.get_bone_name(bone))
-	var key := "%s|%s|%d" % [clips_path, skeleton_path, ",".join(bones).hash()]
+	var key := "%s|%s|%d" % [clips_path, skeleton_path, (",".join(bones) + ("+own" if own_bones else "")).hash()]
 	if not _fitted.has(key):
-		_fitted[key] = _fit_clips(clips_path, skeleton, skeleton_path)
+		_fitted[key] = _fit_clips(clips_path, skeleton, skeleton_path, own_bones)
 	var clips: Dictionary = _fitted[key]
 	var library := AnimationLibrary.new()
 	for clip: String in clips:
@@ -796,7 +800,7 @@ func _load_clips(model: Node3D, clips_path: String, library_name: String) -> voi
 
 
 ## The clips of a file, fitted to `skeleton`: clip name -> Animation, looping.
-static func _fit_clips(clips_path: String, skeleton: Skeleton3D, skeleton_path: String) -> Dictionary:
+static func _fit_clips(clips_path: String, skeleton: Skeleton3D, skeleton_path: String, only_turns := false) -> Dictionary:
 	var fitted := {}
 	var scene := _scene(clips_path)
 	if scene == null:
@@ -815,7 +819,7 @@ static func _fit_clips(clips_path: String, skeleton: Skeleton3D, skeleton_path: 
 				var bone := path.get_concatenated_subnames()
 				if bone == "" and path.get_name_count() > 0:
 					bone = String(path.get_name(path.get_name_count() - 1))
-				if skeleton.find_bone(bone) == -1:
+				if skeleton.find_bone(bone) == -1 or only_turns and bone != "pelvis" and animation.track_get_type(track) != Animation.TYPE_ROTATION_3D:
 					animation.remove_track(track)
 				else:
 					animation.track_set_path(track, NodePath("%s:%s" % [skeleton_path, bone]))

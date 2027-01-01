@@ -449,15 +449,27 @@ month: right now, the Kronos Kings.
 - **Floor 4** *(details are placeholders)* is the **plant deck**: the block's
   heat, light, water and air. The Boyz have the north side, round the stair,
   the boiler hall and the lifts. They've welded the gallery shut both ways and
-  nobody goes past it. In the spring, at ten past four in the morning, the
-  great fan stopped. Everybody asleep on the Rows, forty-one of them, got up
-  wrong and went to work. Jakob had the doors welded while they were still
-  knocking. They've their masks welded on now, so they can't see, and they
-  don't like noise. **Nan Tallow**, whose husband Emery was the night foreman,
-  held the torch. **Peg** minds the plate that lets you in, and **Wick** is the
-  only one in there who was awake.
+  nobody goes past it. Three nights before you come home, at ten past four in
+  the morning, somebody switched off the great fan, the air and the lift drive,
+  in the proper order, signed for it, and let a gas into the deck. It smelt of
+  pear drops. The night crew was forty-one. Eleven died in their beds. The
+  rest changed: skin like wax grown over their eyes, limbs too long or too
+  many, and most of them down on their hands. They hunt by ear and can't be
+  killed while there's gas to breathe. Jakob had the doors welded while they
+  were still knocking. **Nan Tallow**, whose husband Emery was the night
+  foreman, held the torch. **Peg** minds the plate that lets you in, **Ines
+  Vold** runs plant control and wants her lifts back, and **Wick** is the only
+  one in there who didn't breathe it.
+  Starting the fan clears the gas and kills them, all of them, one by one. The
+  Boyz don't know that till you tell them (**Night shift**).
+- **Who did it** was **Drax Industries**, trying it out on people nobody would
+  count. *The player isn't told this on Floor 4, and nobody there knows.* They
+  only get pieces: crates with the marks scraped off, where a few letters are
+  left; a House Takahashi customs band; a camera on a tripod; a clipboard
+  ("the client will be pleased"); somebody in a good suit and a better mask,
+  watching; and talk of a new firm that thinks of Hivers as cattle.
 - The stair to **Floor 5** is on the east side of 4, past the fan. Somebody up
-  there holds the door shut.
+  there holds the door shut, and lets the one in the suit in.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
@@ -497,7 +509,7 @@ Ex-**Mechanicators**: the people who oversaw the technical running of the
 block, its heat, light, water and air, from the **plant deck** on Floor 4, where most of
 them still sleep. (The
 maintenance men, like Hask Orlin, only fixed what they were told to.) The wages
-stopped, then the parts, then the air. They came down with their
+stopped, then the parts. They came down with their
 tools and their families, asked Floor 3's residents' committee for a flat each,
 and shot it when it was put under "matters arising". They've run the floor
 since, from the committee's own chamber.

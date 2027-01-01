@@ -43,7 +43,9 @@ builds anything, the player is restored next, and once the level is up
   and `Sabos`, the shop up there, keeps its own in the same place. Gates
   (`KingsGate`) are in there too, under their `state_key`. On Floor 4 what's
   switched on, opened or already happened is in `DialogueState` flags that
-  start `four_`; `NightWatch` puts the floor right from them.
+  start `four_`; `NightWatch` puts the floor right from them, and keeps where
+  the dead fell in `FloorFour.state`, as `PlantGas` does what's left in the
+  respirator's filter.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 
 Men-ya's wall of masks is worked out from how many times you've been
