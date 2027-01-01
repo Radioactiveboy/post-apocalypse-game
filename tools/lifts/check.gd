@@ -80,6 +80,11 @@ func _check_lifts() -> void:
 	for i in 3:
 		var x := LiftCore.ACROSS[i]
 		_check(_blocked(Vector3(x, 1.2, 43.2), Vector3(x, 1.2, 46.0)), "lift %d's doorway is blocked" % (i + 1))
+		if i == 0:
+			# It's going to run one day, so it has a landing, which says what's
+			# wrong itself (LiftLanding). tools/world/check_lift.gd tries it.
+			_check(LiftLanding.find(self, "g") != null, "lift 1's got a landing")
+			continue
 		await _stand(Vector3(x, 0.1, 43.0) if i != 1 else Vector3(x - 0.5, 0.1, 43.0))
 		var spot := _hall.get_node("Lift%d" % (i + 1)) as DagboreSpot
 		_messages.clear()

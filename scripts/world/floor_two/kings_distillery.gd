@@ -10,6 +10,9 @@ extends Node3D
 ## it. There's another: the delivery door off the back alley (BACK_DOOR),
 ## which has a security lock on it (lockpick, level 3) and nobody watching.
 ## Whether that's been picked is kept in FloorTwo.state.
+##
+## If its power's gone to run the lift (LiftPower), the lamps are out and the
+## stills are cold, and it's as dark as that while you're in it.
 
 const HEIGHT := KingsQuarter.STILL_HEIGHT
 const COPPER := Color(0.62, 0.34, 0.19)
@@ -27,10 +30,40 @@ const VATS: Array[Vector3] = [Vector3(-7.6, 0.0, 27.4), Vector3(-7.6, 0.0, 31.8)
 const LABS: Array[float] = [22.4, 26.9, 31.4, 35.9]
 const LAB_X := 3.8
 const LAB := Vector2(4.45, 4.1)
+## How dark it gets in here with the power gone (Atmosphere.gloom).
+const POWER_GONE := 0.8
 
 var back_lock: DagboreSpot
 var _q: KingsQuarter
 var _leaf: AnimatableBody3D
+var _dark := 0.0
+
+
+func _ready() -> void:
+	set_process(KingsLabs.is_dark())
+
+
+func _process(delta: float) -> void:
+	var player := get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
+	if player == null or _q == null:
+		return
+	var at := _q.to_local(player.global_position)
+	var inside := absf(at.y - 1.0) < HEIGHT and KingsQuarter.DISTILLERY.has_point(Vector2(at.x, at.z))
+	var to := move_toward(_dark, POWER_GONE if inside else 0.0, delta * 0.9)
+	if to != _dark:
+		_dark = to
+		_set_gloom(_dark)
+
+
+func _exit_tree() -> void:
+	if _dark > 0.0:
+		_set_gloom(0.0)
+
+
+func _set_gloom(amount: float) -> void:
+	var atmosphere := get_tree().get_first_node_in_group("atmosphere") as Atmosphere
+	if atmosphere:
+		atmosphere.set_gloom(amount)
 
 
 func dress(q: KingsQuarter, i: int) -> void:
@@ -108,7 +141,8 @@ static func _still(q: KingsQuarter, i: int, at: Vector3) -> void:
 	batch.cylinder(FurnitureKit.bright_metal(), 0.3, 0.55, Transform3D(Basis.IDENTITY, cond + Vector3(0.0, 0.28, 0.0)), false, false)
 	batch.cylinder(MegablockKit.glow(LIQUOR, 1.4), 0.28, 0.02, Transform3D(Basis.IDENTITY, cond + Vector3(0.0, 0.48, 0.0)), true)
 	batch.add_solid(Vector3(1.0, 4.4, 1.0), Transform3D(Basis.IDENTITY, cond + Vector3(0.0, 2.2, 0.0)))
-	q.glow_light(i, at + Vector3(2.6, 0.7, 0.0), Color(1.0, 0.45, 0.15), 1.5, 5.0, PracticalLight.Kind.FIRE)
+	if not KingsLabs.is_dark():
+		q.glow_light(i, at + Vector3(2.6, 0.7, 0.0), Color(1.0, 0.45, 0.15), 1.5, 5.0, PracticalLight.Kind.FIRE)
 	q.hook(i, "atmo_steam_vent", at + Vector3(0.5, 4.4, 0.3), {"direction": Vector3.UP, "strength": 0.4})
 
 
@@ -133,7 +167,7 @@ static func _vat(q: KingsQuarter, i: int, at: Vector3) -> void:
 	batch.add_solid(Vector3(2.0, 1.7, 2.0), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.85, 0.0)))
 	batch.add_solid(Vector3(2.0, 1.7, 2.0), Transform3D(Basis(Vector3.UP, PI / 4.0), at + Vector3(0.0, 0.85, 0.0)))
 	MegablockKit.decal(q.room_root(i), "puddle", at + Vector3(1.5, 0.05, 0.6), Vector3(1.6, 0.0, 1.3), at.z * 30.0)
-	q.glow_light(i, at + Vector3(0.0, 2.3, 0.0), BrutalistKit.KRONOS_AMBER, 1.7, 5.5)
+	q.glow_light(i, at + Vector3(0.0, 2.3, 0.0), BrutalistKit.KRONOS_AMBER, 0.5 if KingsLabs.is_dark() else 1.7, 5.5)
 	q.hook(i, "atmo_steam_vent", at + Vector3(0.0, 1.5, 0.0), {"direction": Vector3.UP, "strength": 0.5})
 
 
@@ -271,7 +305,11 @@ static func _overhead(q: KingsQuarter, i: int) -> void:
 		q.batch_at(i, at).rod(MegablockKit.flat(COPPER, 0.4, 0.8), 0.05, at + Vector3(-2.0, 5.2, 0.0), at + Vector3(-0.6, 5.2, 0.0))
 		q.batch_at(i, at).rod(MegablockKit.flat(COPPER, 0.4, 0.8), 0.05, at + Vector3(-0.6, 5.2, 0.0), at + Vector3(-0.6, 2.1, 0.0), true)
 	for at: Vector3 in [Vector3(-0.6, HEIGHT, 27.0), Vector3(-0.6, HEIGHT, 33.2), Vector3(-10.6, HEIGHT, 24.6), Vector3(-10.6, HEIGHT, 41.0), Vector3(6.4, HEIGHT, 42.0)]:
-		FurnitureKit.pendant_lamp(q.room_root(i), at, 2.6, KingsQuarter.SODIUM, 1.9, 9.0)
+		if not KingsLabs.is_dark():
+			FurnitureKit.pendant_lamp(q.room_root(i), at, 2.6, KingsQuarter.SODIUM, 1.9, 9.0)
+	if KingsLabs.is_dark():
+		# The battery light over the way out, and what the vats give off.
+		q.glow_light(i, Vector3(-0.6, 3.4, 30.0), Color(1.0, 0.1, 0.05), 0.8, 9.0)
 	q.hook(i, "atmo_hum", Vector3(-10.0, 3.0, 33.0), {"strength": 1.0})
 	q.hook(i, "atmo_hum", Vector3(7.7, 4.0, 31.0), {"strength": 0.6})
 	q.hook(i, "atmo_dust", Vector3(-3.0, 3.0, 32.0), {"extents": q.world_extents(Vector3(11.0, 3.0, 10.0)), "strength": 1.6})

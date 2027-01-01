@@ -46,8 +46,8 @@ const DUDS := {
 const MISFIRE := 0.09
 const SHOT_REACH := 60.0
 ## Shots before he gets down again, seconds up before the first, and down.
-const BURSTS := {"pipe_pistol": Vector2i(1, 2), "slam_gun": Vector2i(1, 1), "rattler": Vector2i(4, 9), "final_notice": Vector2i(2, 4)}
-const RELOADS := {"pipe_pistol": 1.1, "slam_gun": 1.4, "rattler": 0.12, "final_notice": 0.5}
+const BURSTS := {"pipe_pistol": Vector2i(1, 2), "slam_gun": Vector2i(1, 1), "rattler": Vector2i(4, 9), "final_notice": Vector2i(2, 4), "drax_carbine": Vector2i(3, 5)}
+const RELOADS := {"pipe_pistol": 1.1, "slam_gun": 1.4, "rattler": 0.12, "final_notice": 0.5, "drax_carbine": 0.13}
 const LOOK_FIRST := Vector2(0.45, 0.9)
 const STAY_DOWN := Vector2(1.6, 4.4)
 const STANDING := 1.8
@@ -285,6 +285,8 @@ func _lurk() -> Vector3:
 			return Vector3.ZERO
 		if _flat(_going - global_position).length() < 1.0:
 			_going = Vector3.INF
+			if home == post:
+				lurk_facing = post_facing
 			return Vector3.ZERO
 		var heading := _path_direction(_going)
 		if heading != Vector3.ZERO:

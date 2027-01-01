@@ -39,6 +39,17 @@ var _glass: MeshBatch
 var _rng := RandomNumberGenerator.new()
 
 
+## With its power gone to the lift.
+static func is_dark() -> bool:
+	return LiftPower.choice() == LiftPower.LAB
+
+
+## A lamp, a flame or something that shines: none of them do with the power
+## gone to the lift (LiftPower).
+static func _lit(color: Color, strength: float) -> StandardMaterial3D:
+	return MegablockKit.flat(color.darkened(0.82), 0.5) if is_dark() else MegablockKit.glow(color, strength)
+
+
 static func build(q: KingsQuarter, i: int, k: int) -> void:
 	var lab := KingsLabs.new()
 	lab._q = q
@@ -88,7 +99,7 @@ static func _put(pos: Vector3, turn := 0.0) -> Transform3D:
 
 
 static func _liquor(pale := false) -> Material:
-	return MegablockKit.glow(PALE if pale else AMBER, 0.3)
+	return _lit(PALE if pale else AMBER, 0.3)
 
 
 static func _sheet() -> StandardMaterial3D:
@@ -177,7 +188,12 @@ func _bench_and_hood() -> void:
 	for y: float in [1.2, 2.2, 3.1]:
 		_small.cylinder(FurnitureKit.black_iron(), 0.185, 0.05, _put(hood + Vector3(0.0, y, 0.0)), false, false, 12)
 	var tint: Color = [Color(1.0, 0.66, 0.3), Color(1.0, 0.72, 0.4), Color(1.0, 0.4, 0.2), Color(0.85, 0.92, 0.8)][_k]
-	_batch.box_at(MegablockKit.glow(tint, 2.2), Vector3(0.05, 0.04, 1.3), hood + Vector3(-0.42, -0.03, 0.0), false)
+	_batch.box_at(_lit(tint, 2.2), Vector3(0.05, 0.04, 1.3), hood + Vector3(-0.42, -0.03, 0.0), false)
+	if is_dark():
+		# One battery lamp between two labs, and nothing on the boil.
+		if _k % 2 == 1:
+			_q.glow_light(_i, hood + Vector3(-0.6, -0.2, 0.0), Color(1.0, 0.1, 0.05), 0.5, 4.0, PracticalLight.Kind.STEADY)
+		return
 	_q.glow_light(_i, hood + Vector3(-0.6, -0.2, 0.0), tint, 1.7, 4.8, PracticalLight.Kind.FLUORESCENT if _k == 1 else PracticalLight.Kind.STEADY)
 	# Foil duct, round from the far side and into the hood.
 	var foil := MegablockKit.flat(Color(0.62, 0.62, 0.6), 0.35, 0.8)
@@ -255,7 +271,7 @@ func _reactor() -> void:
 	var base := _at(BENCH_X + 0.02, TOP, 1.75)
 	# The mantle, and the flask sat in it, two thirds full.
 	_batch.lathe(FurnitureKit.gunmetal(), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.24, 0.0), Vector2(0.27, 0.05), Vector2(0.27, 0.2), Vector2(0.22, 0.21)]), _put(base), 18)
-	_small.box_at(MegablockKit.glow(Color(1.0, 0.15, 0.05), 2.5), Vector3(0.02, 0.025, 0.05), base + Vector3(-0.27, 0.08, 0.0), false)
+	_small.box_at(_lit(Color(1.0, 0.15, 0.05), 2.5), Vector3(0.02, 0.025, 0.05), base + Vector3(-0.27, 0.08, 0.0), false)
 	_ball(base + Vector3(0.0, 0.3, 0.0), 0.22, 0.6, false)
 	# Three necks: the condenser, a dropping funnel and a thermometer.
 	_glass.rod(glass, 0.035, base + Vector3(0.0, 0.5, 0.0), base + Vector3(0.0, 0.66, 0.0))
@@ -296,7 +312,7 @@ func _boil() -> void:
 		for leg in 4:
 			var a := TAU * leg / 4.0 + 0.4
 			_small.rod(iron, 0.012, ring + Vector3(cos(a) * 0.24, 0.0, sin(a) * 0.24), ring + Vector3(cos(a) * 0.2, 0.12, sin(a) * 0.2))
-		_small.cylinder(MegablockKit.glow(Color(0.2, 0.45, 1.0), 2.4), 0.13, 0.03, _put(ring + Vector3(0.0, 0.085, 0.0)), false, false, 14)
+		_small.cylinder(_lit(Color(0.2, 0.45, 1.0), 2.4), 0.13, 0.03, _put(ring + Vector3(0.0, 0.085, 0.0)), false, false, 14)
 		_small.cylinder(iron, 0.15, 0.025, _put(ring + Vector3(0.0, 0.05, 0.0)), true, false, 14)
 		_pot(ring + Vector3(0.0, 0.125, 0.0), r, 0.42 + 0.06 * (n % 2), n)
 		_hose(ring + Vector3(-0.15, 0.05, 0.0), _at(6.1, 0.5, 3.6), 0.3)
@@ -336,7 +352,7 @@ func _drying() -> void:
 		var lamp := _at(BENCH_X - 0.1, TOP + 0.72, 0.95 + n * 1.08)
 		_small.rod(iron, 0.006, lamp + Vector3(0.0, 0.1, 0.0), lamp + Vector3(0.0, 0.65, 0.0))
 		_small.lathe(FurnitureKit.gunmetal(), PackedVector2Array([Vector2(0.15, 0.0), Vector2(0.1, 0.09), Vector2(0.04, 0.13), Vector2(0.03, 0.2)]), _put(lamp), 14)
-		_small.cylinder(MegablockKit.glow(Color(1.0, 0.16, 0.05), 3.5), 0.055, 0.05, _put(lamp + Vector3(0.0, 0.01, 0.0)), true, false, 12)
+		_small.cylinder(_lit(Color(1.0, 0.16, 0.05), 3.5), 0.055, 0.05, _put(lamp + Vector3(0.0, 0.01, 0.0)), true, false, 12)
 	# A bakery rack of more of it, by the drums.
 	var rack := _at(7.0, 0.0, 3.72)
 	for x: float in [-0.38, 0.38]:
@@ -370,7 +386,7 @@ func _tray(xform: Transform3D, size: Vector2, n: int) -> void:
 	for side: float in [-1.0, 1.0]:
 		_small.box(steel, Vector3(0.012, 0.045, size.y), xform * _put(Vector3(side * size.x / 2.0, 0.022, 0.0)), false)
 		_small.box(steel, Vector3(size.x, 0.045, 0.012), xform * _put(Vector3(0.0, 0.022, side * size.y / 2.0)), false)
-	var slab := MegablockKit.glow(Color(0.7, 0.2, 0.02), 0.22)
+	var slab := _lit(Color(0.7, 0.2, 0.02), 0.22)
 	if n % 3 == 0:
 		_small.box(slab, Vector3(size.x - 0.05, 0.016, size.y - 0.05), xform * _put(Vector3(0.0, 0.02, 0.0)), false)
 		return

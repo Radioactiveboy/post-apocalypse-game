@@ -39,6 +39,27 @@ const PEOPLE := {
 		"body": "You've never seen a coat this clean. From sixty floors up at least, and he still smells of soap. Whoever he argued with had a balcony.",
 		"loot": {"imperial_kin": 27, "wrist_chrono": 1}, "wear": {},
 	},
+	# Didn't fall: sat down, and didn't get up (ColdNight).
+	"cold_ada": {
+		"name": "Ada Fenwick", "cold": true,
+		"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02"], "top": Color(0.52, 0.5, 0.6), "legs": Color(0.3, 0.3, 0.34), "hair": Color(1.5, 1.5, 1.55), "height": 0.88, "build": 0.84, "skin": Color(0.8, 0.88, 1.0), "gear": [["scarf", Color(0.44, 0.2, 0.2)], ["hair_bun", Color(0.7, 0.7, 0.7)]]},
+		"face": {"seed": 9811, "race": "caucasian", "age": 1.0},
+		"body": "An old woman in two coats and a scarf, with her hands tucked in her sleeves. There's frost on her eyelashes. In her pocket there's a card for reporting heating faults, and it's been punched eleven times.",
+		"loot": {"imperial_kin": 3}, "wear": {},
+	},
+	"cold_bram": {
+		"name": "Bram Oduya", "cold": true,
+		"look": {"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03"], "top": Color(0.5, 0.5, 0.42), "hair": Color(1.4, 1.4, 1.4), "height": 0.95, "build": 0.88, "skin": Color(0.78, 0.86, 1.0), "gear": [["scarf", Color(0.3, 0.34, 0.42)], ["beanie", Color(0.32, 0.26, 0.2)]]},
+		"face": {"seed": 9822, "race": "african", "age": 0.95},
+		"body": "An old man with newspaper folded inside his shirt, front page outwards. He's put his shoes side by side next to him, the way you would at the end of a bed. He isn't wearing any socks. He'd got them on his hands.",
+		"loot": {"imperial_kin": 2, "batteries": 1}, "wear": {},
+	},
+}
+const COLD_LINES := {
+	"first": ["They're stone cold.", "Is that... oh, no. Oh, love.", "It was the heating. I said. I SAID."],
+	"others": ["That's the heating, that is.", "Third this week.", "In this day and age.", "Lift's working, though."],
+	"recyclers": ["Somebody call the crew. Gently."],
+	"stale": ["Nobody's even put a coat over them."],
 }
 const CRATE_LOOT := {"canned_food": 3, "water": 2, "ration_bar": 2, "bandage_roll": 1}
 const WASHER_LOOT := {"scrap": 4, "imperial_kin": 3}
@@ -204,6 +225,10 @@ func _lie(facing: float) -> void:
 	_model.rotation.y = facing
 	_model.hold_end("death")
 	_body.active = true
+	if PEOPLE[kind].get("cold", false):
+		set_meta("witness_lines", COLD_LINES)
+		add_to_group(Thug.BODY_GROUP)
+		return
 	set_meta("witness_lines", {
 		"first": EventLines.LINES["splat_first"], "others": EventLines.LINES["splat_others"],
 		"recyclers": EventLines.LINES["splat_recyclers"], "stale": EventLines.LINES["splat_stale"],

@@ -7,7 +7,12 @@ extends Node3D
 ## down with something else on, and waits for nobody. Its gates stay shut with
 ## a person anywhere near: it weighs them and refuses them.
 ##
-## Only for looking at. Nothing it does needs saving. The node sits on the floor
+## Once Lift 1 has its power back, so does the plant run over the store, up to
+## Floor 4, and there's a car still booked out on it. After curfew, with that on
+## somebody's mind (LiftQuest "who_signed"), it brings down what's been in it
+## since the night Floor 4 stopped: a technician, and what they had with them.
+##
+## Otherwise it's only for looking at, and nothing it does needs saving. The node sits on the floor
 ## in the middle of the cage, in the north side's frame (LiftHall).
 
 const CENTRE := Vector3(-5.35, 0.0, 36.0)
@@ -45,6 +50,8 @@ var _beacon: WarningBeacon
 var _lamps: StandardMaterial3D
 var _ride: AudioStreamPlayer3D
 var _tries := 0
+## Somebody from Drax, and not in `_loads`: they only come down the once.
+var _technician: Node3D
 
 
 func _ready() -> void:
@@ -380,6 +387,11 @@ func _build_head() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _technician == null and phase == Phase.AWAY and _is_awaited():
+		_load_technician()
+	elif _technician and phase == Phase.LOADING:
+		# It doesn't go up again till they've been seen to.
+		_clock = 0.0 if not DialogueState.has_flag(LiftQuest.TECH_FOUND) else _clock
 	match phase:
 		Phase.LOADING:
 			if _clock > WAIT:
@@ -443,13 +455,72 @@ func _enter(next: Phase) -> void:
 			LiftKit.light_bulb(_lamps, false)
 			LiftKit.sound(self, "gear_home", Vector3(0.0, 7.0, 0.0), -4.0, 26.0)
 			# Whatever comes down isn't what went up.
+			if _technician:
+				_technician.queue_free()
+				_technician = null
 			_load = (_load + 1) % _loads.size()
 			for i in _loads.size():
 				_loads[i].visible = i == _load
 
 
+## It's after curfew, and somebody's been told to be here.
+func _is_awaited() -> bool:
+	var clock := HiveClock.find(get_tree())
+	return DialogueState.has_flag("who_signed_told") and not DialogueState.has_flag(LiftQuest.TECH_FOUND) and clock != null and clock.curfew
+
+
+## In a white suit, on their side, with three empty bottles, a camera that's
+## still on its stand, and a case.
+func _load_technician() -> void:
+	for each in _loads:
+		each.visible = false
+	_technician = _new_load("Technician")
+	_technician.visible = true
+	var model := CharacterModel.new()
+	model.name = "Model"
+	model.model_path = Npc.MODEL_PATH
+	model.extra_clips_path = Npc.CLIPS_PATH
+	model.position = Vector3(0.9, 0.0, -0.5)
+	model.rotation.y = 1.9
+	_technician.add_child(model)
+	var clips: Array[String] = []
+	clips.assign(Npc.ACTIONS["death"][0])
+	model.add_action("death", clips, false)
+	NpcLook.apply(model, {
+		"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"], "top": Color(1.9, 1.95, 1.85), "boots": Color(0.9, 0.9, 0.85),
+		"wraps": Color(0.9, 0.92, 0.87), "skin": Color(0.72, 0.8, 0.74), "bald": true, "height": 0.98, "build": 0.95,
+		"face": NpcCast.face_for({"seed": 4242, "race": "asian", "age": 0.3}), "gear": [["respirator", DraxKit.BONE], ["hood_wrap", DraxKit.BONE]],
+	})
+	model.hold_end("death")
+	for spot: Array in [[Vector3(-0.5, 0.0, 0.9), 0.0], [Vector3(-0.15, 0.0, 1.1), 0.5], [Vector3(0.3, 0.14, 1.3), PI / 2.0]]:
+		var stand := Basis(Vector3.BACK, spot[1]) if spot[1] > 1.0 else Basis(Vector3.UP, PI / 2.0 + spot[1])
+		DraxKit.cylinder(_technician, Transform3D(stand, spot[0]))
+	var batch := MeshBatch.new()
+	# The camera, looking at where there isn't anything now.
+	var eye := Vector3(0.3, 1.35, -1.35)
+	for k in 3:
+		batch.rod(LiftKit.dark(), 0.014, eye, Vector3(eye.x + cos(k * TAU / 3.0) * 0.36, 0.0, eye.z + sin(k * TAU / 3.0) * 0.36))
+	batch.bevel_box(DraxKit.bone(), Vector3(0.24, 0.16, 0.12), Transform3D(Basis.IDENTITY, eye + Vector3(0.0, 0.08, 0.0)), 0.02, false)
+	batch.cylinder(LiftKit.dark(), 0.045, 0.1, Transform3D(Basis(Vector3.BACK, PI / 2.0), eye + Vector3(0.16, 0.08, 0.0)), true, false, 16)
+	batch.bevel_box(DraxKit.bone(), Vector3(0.5, 0.16, 0.36), Transform3D(Basis(Vector3.UP, 0.4), Vector3(1.15, 0.08, 0.55)), 0.03, false)
+	batch.build(_technician, "Things", false)
+	DraxKit.patch(_technician, Vector3(1.36, 0.1, 0.47), 113.0, 0.1)
+	_load = -1
+
+
 func _refuse(player: Node) -> void:
+	if _technician and phase == Phase.LOADING and not DialogueState.has_flag(LiftQuest.TECH_FOUND):
+		_find_technician(player)
+		return
 	LiftKit.sound(self, "relay_2", Vector3(HALF.x, 1.5, 1.5), -2.0, 14.0)
 	if player.has_signal("message"):
 		player.emit_signal("message", REFUSED[_tries % REFUSED.size()])
 	_tries += 1
+
+
+## The gate lets go: it isn't a live load, and it never was weighed as one.
+func _find_technician(player: Node) -> void:
+	DialogueState.set_flag(LiftQuest.TECH_FOUND)
+	LiftKit.sound(self, "gear_home", Vector3(HALF.x, 1.5, 0.0), 0.0, 20.0)
+	(player.inventory as Inventory).add("drax_case", 1)
+	player.message.emit("DEAD LOAD, 71 KG, says the plate, and for once the gate lets go. A technician in a sealed white suit, three days gone. The neck seal's split. Three empty bottles, a camera on a stand, and a white case. Every one of them has the same patch ground off it: a drop, with horns. You take the case.")

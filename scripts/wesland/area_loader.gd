@@ -53,6 +53,30 @@ var _outside := Transform3D.IDENTITY
 var _leaving := ""
 ## The current interior is built in place, over the block (see enter()).
 var _in_place := false
+## How high up the player was, coming into it.
+var _came_in_at := 0.0
+## The player's shut in the lift between floors (PassengerLift): areas change
+## round them with no card up, and nobody moves them or holds them still.
+var _aboard := false
+var _unseen: UnseenScreen
+
+
+## No card at all, for changing areas where the player can't see out.
+class UnseenScreen extends LoadingScreen:
+	func _ready() -> void:
+		pass
+
+	func _process(_delta: float) -> void:
+		pass
+
+	func show_card(_title: String, _subtitle: String, _line := "") -> void:
+		pass
+
+	func progress(_to: float, _over: float) -> void:
+		pass
+
+	func hide_card() -> void:
+		pass
 
 
 func _ready() -> void:
@@ -60,6 +84,21 @@ func _ready() -> void:
 	_screen = LoadingScreen.new()
 	_screen.name = "LoadingScreen"
 	add_child(_screen)
+	_unseen = UnseenScreen.new()
+	_unseen.name = "UnseenScreen"
+	add_child(_unseen)
+
+
+## Shut in the lift, and then out of it again at the landing it's got to.
+func board() -> void:
+	_aboard = true
+
+
+func alight() -> void:
+	_aboard = false
+	_came_in_at = player.global_position.y
+	if player.has_method("refresh_prompt"):
+		player.call("refresh_prompt")
 
 
 func bind(the_player: CharacterBody3D, level: Node3D) -> void:
@@ -120,7 +159,7 @@ func travel(area: String) -> void:
 
 ## Moving between areas right now.
 func is_busy() -> bool:
-	return _busy
+	return _busy or _aboard
 
 
 ## True if `node` is part of the interior the player is in.
@@ -162,14 +201,17 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 		return
 	_busy = true
 	var card := _card_for(ride)
-	player.set("input_locked", true)
+	if _aboard:
+		ride = null
+	else:
+		player.set("input_locked", true)
 	_outside = outside
 	_leaving = leaving
 	current_title = title
 	await card.show_card(title, subtitle, interior.call("loading_line") if interior.has_method("loading_line") else "")
 	moving.emit()
 	var started := Time.get_ticks_msec()
-	var least := ride.seconds if ride else MIN_LOAD_TIME
+	var least := ride.seconds if ride else 0.0 if _aboard else MIN_LOAD_TIME
 	card.progress(0.35 if ride == null else 0.06, 0.3)
 	# Most interiors are built off at INTERIOR_ORIGIN with the block hidden;
 	# one with in_place() (FloorTwo) goes where it stands, the block drawn
@@ -186,6 +228,7 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	_set_indoor_atmosphere(not _in_place)
 	await card.progress(0.8 if ride == null else 0.12, 0.35)
 	var arrival: Transform3D = _interior.call("arrival")
+	_came_in_at = arrival.origin.y
 	_place_player(arrival)
 	# A couple of frames for the new area's shaders and lights.
 	for i in 3:
@@ -197,8 +240,11 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 
 ## The card to show: the ride, if there is one, or the usual one.
 func _card_for(ride: RideScreen) -> LoadingScreen:
+	if ride and _aboard:
+		ride.free()
+		return _unseen
 	if ride == null:
-		return _screen
+		return _unseen if _aboard else _screen
 	ride.name = "RideScreen"
 	add_child(ride)
 	return ride
@@ -211,7 +257,8 @@ func leave(ride: RideScreen = null) -> void:
 			ride.free()
 		return
 	_busy = true
-	player.set("input_locked", true)
+	if not _aboard:
+		player.set("input_locked", true)
 	var card := _card_for(ride)
 	await card.show_card(BLOCK_TITLE, "%s  //  %s" % [BLOCK_ZONE, _leaving])
 	moving.emit()
@@ -227,9 +274,10 @@ func leave(ride: RideScreen = null) -> void:
 func _arrive(area: String, card: LoadingScreen) -> void:
 	current = area
 	area_changed.emit(area)
-	player.set("input_locked", false)
+	if not _aboard:
+		player.set("input_locked", false)
 	await card.hide_card()
-	if card != _screen:
+	if card != _screen and card != _unseen:
 		card.queue_free()
 	_busy = false
 
@@ -237,7 +285,7 @@ func _arrive(area: String, card: LoadingScreen) -> void:
 func _physics_process(_delta: float) -> void:
 	# Died inside (respawning puts the player back at the gate), or dropped
 	# off Floor 2: bring the megablock back without a loading card.
-	if current != "megablock" and not _busy and _interior and _is_outside():
+	if current != "megablock" and not _busy and not _aboard and _interior and _is_outside():
 		_leave_interior()
 		current = "megablock"
 		area_changed.emit(current)
@@ -246,8 +294,7 @@ func _physics_process(_delta: float) -> void:
 ## The player's got out of the interior without using its door.
 func _is_outside() -> bool:
 	if _in_place:
-		var arrival: Transform3D = _interior.call("arrival")
-		return player.global_position.y < arrival.origin.y - DROP
+		return player.global_position.y < _came_in_at - DROP
 	return player.global_position.distance_to(_interior.global_position) > 200.0
 
 
@@ -302,6 +349,8 @@ func _outside_floor_two() -> Transform3D:
 
 ## Puts the player at `xform`'s origin with the camera looking along its -Z.
 func _place_player(xform: Transform3D) -> void:
+	if _aboard:
+		return
 	player.global_position = xform.origin
 	player.velocity = Vector3.ZERO
 	var forward := -xform.basis.z

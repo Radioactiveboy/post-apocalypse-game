@@ -277,6 +277,9 @@ func area_of(called: String, who: Vector3) -> String:
 func is_boyz_side(who: Vector3) -> bool:
 	var north := floor_four.north.to_local(who)
 	var west := floor_four.west.to_local(who)
+	# In the lift, between floors (PassengerLift), is neither.
+	if absf(north.x) > 120.0 or absf(north.z) > 120.0:
+		return true
 	if north.z > FourthFloor.EDGE_Z - 1.0:
 		return north.x > NorthDeck.WELD_X and north.z < 45.4
 	return west.z > FourthFloor.EDGE_Z - 1.0 and west.x < WestDeck.WELD_X

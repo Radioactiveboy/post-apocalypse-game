@@ -100,6 +100,26 @@ withdrawn: every hand now carries a **labour card**. The foundry and
 Shaft 7 are the two still hiring. Shaft 7 always has the
 most vacancies, and nobody in the office will say where the last crews went.
 
+## Drax Industries
+
+A chemical weapons company that also sells weaponry to **House Takahashi**.
+They're new to the galaxy and out to make a name. People tell stories: that
+Drax views Hivers as little more than cattle to be tested on, and that they
+experiment on people in their labs as a matter of course.
+
+- **The mark** is a drop of something with horns, like a skull in a gas mask,
+  in chlorine green, bone white and black. They say it on posters: "BREATHE
+  EASY. WE'VE TESTED IT."
+- **Contractors** are Drax's soldiers: sealed bone-white plate with hazard
+  trim, a full respirator helmet with a green visor, and a Drax carbine. They
+  don't talk.
+- **Julian Ashgrove** is the sales representative who looks after the lower
+  hives: a white suit, good teeth, no mask. He signed for Floor 4 in the motor
+  room's log. He's charming about it.
+
+What they did to Floor 4 is further down (**Floor 4**). The player finds out
+in *Hold the doors: Who signed for it*.
+
 ## The Morami Corporation
 
 Physicians to House Takahashi. Morami's medicine has stretched the Emperor's
@@ -468,6 +488,17 @@ month: right now, the Kronos Kings.
   left; a House Takahashi customs band; a camera on a tripod; a clipboard
   ("the client will be pleased"); somebody in a good suit and a better mask,
   watching; and talk of a new firm that thinks of Hivers as cattle.
+- **The lifts come back** *(Hold the doors)* once somebody finds Lift 1 the
+  power: out of the block's heating, the Kings' lab, or Floor 6, a hab block.
+  Nobody finds out who did it, but everybody lives with it. Without heating,
+  people from upstairs come down to the fountain to get warm, and some of them
+  die there, until it's mended *(not built)*. Without its power the Kings' lab
+  makes no more Kronos *(what comes of that, and of Floor 6, isn't built)*.
+- **The proof** is a Drax technician, dead in the cargo lift, with a case. Doc
+  Pell worked for people like that once and knows what it is. Given to Jakob,
+  or to the King, it ends the war on Floor 3: it was never the Kings. Both
+  sides stand round one kettle on the west gallery. Sold back to Ashgrove, it
+  doesn't.
 - The stair to **Floor 5** is on the east side of 4, past the fan. Somebody up
   there holds the door shut, and lets the one in the suit in.
 

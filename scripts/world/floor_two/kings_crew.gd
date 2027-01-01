@@ -545,7 +545,7 @@ func _add_cooks() -> void:
 			"face": {"seed": 6501 + k * 7, "age": 0.3 + 0.15 * k},
 			"voice": {"pitch": 128.0 + k * 14.0, "vowels": "eia", "rasp": 0.25, "rate": 1.1},
 			"examine": "A cook in a rubber apron, eyes on the flask. The back of the respirator's been signed by everybody who wore it before.",
-			"lines": ["Two more degrees. Two.", "Don't bump the bench. Please don't bump the bench.", "That's cloudy. Doc? It's cloudy.", "Mask on or get out."],
+			"lines": ["That was eleven days' work in that flask.", "Is it the fuse? Tell me it's the fuse.", "King's going to want somebody's arms for this.", "It sets, when it's cold. We'll have to CHIP it out."] if KingsLabs.is_dark() else ["Two more degrees. Two.", "Don't bump the bench. Please don't bump the bench.", "That's cloudy. Doc? It's cloudy.", "Mask on or get out."],
 		}, at, at + Vector3(2.0, 0.0, 0.1))
 		_give_bed(cook as KingsHand, k)
 	var pell: Vector3 = bench.call(3)
@@ -559,7 +559,7 @@ func _add_cooks() -> void:
 		"face": {"seed": 6531, "race": "caucasian", "age": 0.9},
 		"voice": {"pitch": 118.0, "vowels": "eai", "rasp": 0.3, "rate": 1.0},
 		"examine": "Thin, old and upright, in a rubber apron somebody's hosed down. Shiny scars run up both hands and under the cuffs. The only person on this floor who's looked at a clock today.",
-		"lines": ["Not that one. The other one. The one that ISN'T on fire.", "I had a pension.", "Lab two, that's boiling. It should not be boiling."],
+		"lines": ["I can't distil in the dark. Nobody can distil in the dark.", "There's about a week of it left in the block. Then we'll all see.", "I had a pension."] if KingsLabs.is_dark() else ["Not that one. The other one. The one that ISN'T on fire.", "I had a pension.", "Lab two, that's boiling. It should not be boiling."],
 	}, pell, pell + Vector3(2.0, 0.0, 0.0))
 	_give_bed(doc as KingsHand, 3)
 
@@ -574,6 +574,13 @@ static func _cooking(k: int) -> Array:
 		made.merge(more)
 		return made
 	var carried := {"time": Vector2(3.0, 5.0), "with": true}
+	if KingsLabs.is_dark():
+		# Nothing to stir. They stand about in what light there is, and have it out.
+		return [
+			["", "argue"],
+			stop.call(5.3, 2.2, 7.0, 2.2, ["", "explain"], {"time": Vector2(9.0, 16.0)}),
+			stop.call(6.95, 2.95, 8.0, 3.05, ["counter", ""], {"time": Vector2(8.0, 14.0)}),
+		]
 	match k:
 		0:
 			return [

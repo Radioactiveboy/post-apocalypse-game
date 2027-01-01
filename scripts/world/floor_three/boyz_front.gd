@@ -90,6 +90,7 @@ func _init() -> void:
 		[across_x(-7.6, 32.4, 34.4), "door"],
 		[across_x(17.4, 27.4, 29.4), "door"],
 		[across_z(22.4, 25.4, 16.4), "gate"],
+		[across_z(2.4, 6.4, LiftCore.FRONT_Z), "open"],  # Lift 1 (LiftLanding walls it)
 	]
 
 
@@ -101,6 +102,7 @@ func _ready() -> void:
 			corridor(i)
 	_line()
 	_chamber()
+	_key_hook()
 	_lift_lobby()
 	_workshop()
 	_armoury()
@@ -213,12 +215,59 @@ func _boarded_hole(i: int) -> void:
 
 ## x -7.6 .. 7.4, z 41.4 .. 44.4. Kept clear for the lifts: only the dead
 ## fronts on the back wall, and what's painted there.
+## Where Jakob keeps the lift motor room's key, if you don't care to ask him:
+## on a nail, in plain sight of anybody who's looking your way.
+func _key_hook() -> void:
+	var i := index_of("Chamber")
+	var at := Vector3(-7.42, 1.5, 38.8)
+	var batch := batch_at(i, at)
+	batch.bevel_box(FurnitureKit.black_iron(), Vector3(0.04, 0.34, 0.6), Transform3D(Basis.IDENTITY, at), 0.01, false)
+	for k in 4:
+		batch.rod(FurnitureKit.bright_metal(), 0.006, at + Vector3(0.02, 0.06, -0.21 + 0.14 * k), at + Vector3(0.06, 0.08, -0.21 + 0.14 * k))
+	if DialogueState.has_flag(MotorRoom.KEY) or DialogueState.has_flag(WarCrew.JAKOB_DEAD):
+		return
+	var key := Node3D.new()
+	key.name = "MotorKey"
+	key.position = at + Vector3(0.045, 0.0, 0.07)
+	add_child(key)
+	var hung := MeshBatch.new()
+	hung.cylinder(FurnitureKit.bright_metal(), 0.022, 0.006, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(0.0, 0.05, 0.0)), true, false, 12)
+	hung.box_at(FurnitureKit.bright_metal(), Vector3(0.006, 0.13, 0.012), Vector3(0.0, -0.03, 0.0), false)
+	hung.box_at(FurnitureKit.bright_metal(), Vector3(0.006, 0.014, 0.034), Vector3(0.0, -0.085, 0.012), false)
+	hung.box_at(MegablockKit.flat(Color(0.14, 0.5, 0.3), 0.7), Vector3(0.008, 0.09, 0.05), Vector3(0.01, -0.02, 0.05), false)
+	hung.build(key, "Key", false)
+	var spot := DagboreSpot.new()
+	spot.name = "KeyHook"
+	spot.verb = "Take"
+	spot.label = "Key with a green tag"
+	spot.size = Vector3(1.5, 2.0, 1.5)
+	spot.position = Vector3(-6.8, 0.0, 38.87)
+	spot.marker = Vector3(-0.6, 1.5, 0.0)
+	spot.use = func(player: Node) -> void:
+		if not DialogueState.has_flag("motor_asked"):
+			player.message.emit("A nail board, and one key on it, on a green tag. MOTOR RM. Jakob's hung it where he can see it.")
+			return
+		if DialogueState.has_flag(MotorRoom.KEY):
+			return
+		DialogueState.set_flag(MotorRoom.KEY)
+		(player.inventory as Inventory).add(MotorRoom.KEY, 1)
+		(player.karma as Karma).record("Stole a key off Jakob's wall", -2)
+		key.queue_free()
+		spot.queue_free()
+		var crew := WarCrew.find(get_tree())
+		if crew:
+			crew.missed_something(player)
+	add_child(spot)
+
+
 func _lift_lobby() -> void:
 	var i := index_of("LiftLobby")
 	var face := LiftCore.FRONT_Z - RoomGrid.WALL / 2.0
 	var frame := MegablockKit.metal_panel(Color(0.34, 0.33, 0.3))
 	var plates: Array[Material] = [GrimeMaterials.rusted_metal(Color(0.5, 0.44, 0.4)), MegablockKit.metal_panel(Color(0.32, 0.35, 0.33))]
-	for k in LiftCore.ACROSS.size():
+	# Lift 1 has a landing of its own, behind plates of its own.
+	LiftLanding.place(self, "3", Transform3D(Basis.IDENTITY, Vector3(LiftCore.ACROSS[0], 0.0, LiftCore.FRONT_Z)), true)
+	for k in range(1, LiftCore.ACROSS.size()):
 		var x := LiftCore.ACROSS[k]
 		var batch := batch_at(i, Vector3(x, 0.0, face))
 		for s: float in [-1.0, 1.0]:

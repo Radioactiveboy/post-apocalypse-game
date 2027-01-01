@@ -24,6 +24,7 @@ const MESSAGE := "HAB LIFTS 1-2-3 OUT OF SERVICE   全機運行停止   TECHNICA
 ## What the ladders of lamps between the lifts call at. The lifts run
 ## express from the ground to the floors over the fifth.
 const CALLS: Array[String] = ["48", "40", "36", "30", "24", "22", "15", "10", "6", "5", "4", "3", "2", "G"]
+const RUNNING_MESSAGE := "HAB LIFT 1 IN SERVICE   一号機運転中   GROUND - 2 - 3 - 4   MIND THE DOORS   HAB LIFTS 2-3 REMAIN OUT OF SERVICE   PLEASE TAKE A NUMBER   "
 const CAR_Y := 1.42
 ## Heard at the gap in lift 2's doors. Nobody knows what it means yet.
 const SMELL_FLAG := "lift_smell"
@@ -34,10 +35,38 @@ const TRIED := [
 ]
 
 
+var _first_board: Array[Label3D] = []
+var _ticker: LedTicker
+var _was := ""
+
+
+## Lift 1's own board, and the long one, once there's something else to say.
+func _process(_delta: float) -> void:
+	if not DialogueState.has_flag(LiftStops.RUNNING):
+		return
+	var lift := PassengerLift.find(get_tree())
+	if lift == null:
+		return
+	var now := "here" if lift.is_at("g") else "coming" if lift.is_coming("g") else lift.shown_floor()
+	if now == _was:
+		return
+	if _was == "" and _ticker:
+		_ticker.message = RUNNING_MESSAGE
+		_ticker.modulate = Color(0.4, 1.0, 0.7)
+	_was = now
+	_first_board[0].text = {"here": "開 G", "coming": "到着中"}.get(now, "%s 階" % now)
+	_first_board[0].modulate = LiftKit.JADE
+	_first_board[1].text = {"here": "IN SERVICE", "coming": "COMING DOWN"}.get(now, "IN SERVICE")
+	_first_board[1].modulate = LiftKit.JADE
+
+
 func _ready() -> void:
 	for i in LiftCore.ACROSS.size():
-		_shaft(i)
 		_portal(i)
+		if i == 0:
+			_first_landing()
+			continue
+		_shaft(i)
 		_doors(i)
 		_spot(i)
 	_stuck_car()
@@ -125,12 +154,27 @@ func _portal(i: int) -> void:
 	batch.box_at(MegablockKit.glow(LiftKit.RED, 1.2), Vector3(2.3, 0.03, 0.02), Vector3(x, 3.1, FRONT - 0.665), false)
 	batch.build(self, "Portal%d" % (i + 1))
 	LiftKit.led(self, str(i + 1), Vector3(x + 0.86, 3.44, FRONT - 0.667), 180.0, 0.62, LiftKit.CYAN)
-	LiftKit.led(self, ["運行停止", "故障 1.4m", "空 EMPTY"][i], Vector3(x - 0.3, 3.5, FRONT - 0.667), 180.0, 0.3, LiftKit.RED)
-	LiftKit.led(self, ["OUT OF SERVICE", "CAR STUCK", "CAR NOT FOUND"][i], Vector3(x - 0.3, 3.24, FRONT - 0.667), 180.0, 0.14, Color(1.0, 0.55, 0.2))
+	var state := LiftKit.led(self, ["運行停止", "故障 1.4m", "空 EMPTY"][i], Vector3(x - 0.3, 3.5, FRONT - 0.667), 180.0, 0.3, LiftKit.RED)
+	var words := LiftKit.led(self, ["OUT OF SERVICE", "CAR STUCK", "CAR NOT FOUND"][i], Vector3(x - 0.3, 3.24, FRONT - 0.667), 180.0, 0.14, Color(1.0, 0.55, 0.2))
+	if i == 0:
+		_first_board = [state, words]
+		return
 	# Nobody gets past, however the doors are.
 	var block := MeshBatch.new()
 	block.add_solid(Vector3(2.2, DOOR_HEIGHT, 0.3), Transform3D(Basis.IDENTITY, Vector3(x, DOOR_HEIGHT / 2.0, FRONT + 0.3)))
 	block.build(self, "Doorway%d" % (i + 1))
+
+
+## Lift 1's end of things here (LiftLanding): the one that can be mended.
+func _first_landing() -> void:
+	var landing := LiftLanding.new()
+	landing.name = "LiftLanding"
+	landing.floor_id = "g"
+	landing.bare = true
+	landing.tall = Megablock.CEILING
+	landing.deep = 0.3
+	landing.position = Vector3(LiftCore.ACROSS[0], 0.0, LiftCore.FRONT_Z)
+	add_child(landing)
 
 
 func _doors(i: int) -> void:
@@ -285,6 +329,7 @@ func _board() -> void:
 	ticker.name = "Ticker"
 	ticker.fit(0.46, 12.0)
 	ticker.message = MESSAGE
+	_ticker = ticker
 	ticker.modulate = Color(1.0, 0.3, 0.1)
 	ticker.position = Vector3(6.0, BOARD_Y, FRONT - 0.72)
 	ticker.rotation_degrees.y = 180.0
@@ -397,6 +442,23 @@ func _bedding(pos: Vector3, rot: float, blanket: Color) -> void:
 
 
 func _notices() -> void:
+	# In plain sight the whole time: whose badge that is (DraxKit).
+	DraxKit.advert(self, Vector3(-7.58, 3.5, 40.6), 90.0, 1.5)
+	var advert := DagboreSpot.new()
+	advert.name = "DraxAdvert"
+	advert.verb = "Look at"
+	advert.label = "Advertisement"
+	advert.size = Vector3(1.6, 2.4, 2.0)
+	advert.marker = Vector3(-0.5, 2.2, 0.0)
+	advert.position = Vector3(-6.9, 0.0, 40.6)
+	advert.use = func(player: Node) -> void:
+		if DialogueState.has_flag(LiftQuest.TECH_FOUND):
+			var first := not DialogueState.has_flag(DraxKit.KNOWN)
+			DialogueState.set_flag(DraxKit.KNOWN)
+			player.emit_signal("message", "A drop, with horns. It's the same shape. It's been on this wall the whole time, lit up: DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI. The family in the picture are breathing in." if first else "DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI. They're still smiling.")
+		else:
+			player.emit_signal("message", "DRAX INDUSTRIES. BREATHE EASY. A smiling family in a very clean room, and a green badge. Somebody's drawn moustaches on the children.")
+	add_child(advert)
 	var z := FRONT - 0.535
 	for spec: Array in [
 		[Vector3(3.16, 1.75, z), 2.0, "御知らせ", "HAB LIFTS 1, 2, 3\nOUT OF SERVICE\n\nTECHNICAL FAULT\nFLOOR 4 SYSTEMS\n\nENGINEERS HAVE\nBEEN INFORMED"],
@@ -405,10 +467,6 @@ func _notices() -> void:
 		[Vector3(-3.17, 1.7, z), -5.0, "尋ね人", "MISSING\nSINCE THE LIFTS\n\nWENT UP TO ASK\nHAS NOT\nCOME DOWN"],
 	]:
 		LiftKit.notice(self, spec[0], 180.0, spec[1], spec[2], spec[3], Vector2(0.34, 0.48))
-	# Paint on the shut doors.
-	UnclaimedKit.words(self, "WHO'S", Vector3(5.07, 2.0, FRONT + 0.108), 180.0, 0.26, Color(0.62, 0.06, 0.04), UnclaimedKit.STENCIL)
-	UnclaimedKit.words(self, "UP THERE?", Vector3(3.95, 1.98, FRONT + 0.108), 180.0, 0.17, Color(0.62, 0.06, 0.04), UnclaimedKit.STENCIL)
-	UnclaimedKit.words(self, "MY KIDS\nARE ON 22", Vector3(5.06, 0.56, FRONT + 0.108), 180.0, 0.16, Color(0.6, 0.55, 0.42), UnclaimedKit.STENCIL)
 
 
 ## Cable trays and pipes across the ceiling, hung signs, and the picture of

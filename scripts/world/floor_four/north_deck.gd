@@ -13,6 +13,7 @@ extends RoomGrid
 ##     heat          number one, which has never gone out, and number two
 ##   the way through, and what it comes out in (Switchroom)
 ##     the run       two metres wide, behind the lift shafts
+##     motor room    off it, and locked: what works the lifts (MotorRoom)
 ##     light         the switchroom for the whole lower block
 ##     fuse store    out onto the gallery the other side of the weld
 
@@ -49,6 +50,7 @@ func _init() -> void:
 		["Hatch", "run", Rect2(13.4, 45.4, 3.0, 3.0), 2.5],
 		["Run", "run", Rect2(-22.6, 48.4, 39.0, 2.0), 2.5],
 		["Niche", "niche", Rect2(-3.6, 50.4, 5.0, 4.0), 2.5],
+		["MotorRoom", "motor", MotorRoom.RECT, MotorRoom.HEIGHT],
 		["Light", "light", Rect2(-36.6, 30.4, 22.0, 18.0), 5.4],
 		["FuseStore", "fuse", Rect2(-24.6, 21.4, 10.0, 9.0), HEIGHT],
 	]
@@ -66,7 +68,9 @@ func _init() -> void:
 		[across_x(4.4, 38.4, 40.4), "door"],
 		[across_z(16.4, 19.4, 30.4), "gate"],
 		[across_z(14.4, 16.4, 45.4), "door"],
+		[across_z(2.4, 6.4, LiftCore.FRONT_Z), "open"],  # Lift 1 (LiftLanding walls it)
 		[across_z(-1.6, 0.4, 50.4), "gate"],
+		[across_z(MotorRoom.DOOR.x, MotorRoom.DOOR.y, 50.4), "door"],
 		[across_z(-21.6, -19.6, 48.4), "door"],
 		[across_z(-21.6, -19.6, 30.4), "door"],
 	]
@@ -81,6 +85,7 @@ func _ready() -> void:
 			corridor(i)
 	BoyzQuarter.dress(self)
 	Switchroom.dress(self)
+	MotorRoom.dress(self)
 	for i in areas.size():
 		PlantFittings.roof(self, i, 4620 + i, CLEAR.get(areas[i][0], []), height(i) < 4.0)
 		if areas[i][0] == "LiftLobby":

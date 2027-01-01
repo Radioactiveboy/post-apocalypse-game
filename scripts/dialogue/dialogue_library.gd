@@ -1559,6 +1559,8 @@ const CONVERSATIONS := {
 	},
 }
 
+## How often what they call out is about the lift, and what it's done.
+const LIFT_TALK := 0.25
 ## Short lines an NPC calls out when the player walks past, by dialogue id.
 const BARKS := {
 	"mask_maker": ["Hold still. No, not you.", "Who moved the maiden?", "First time in? Mind the step.", "Smaller. The smile wants to be smaller."],
@@ -1589,7 +1591,15 @@ const BARKS := {
 }
 
 
+## One person's, with whatever the lift's given them to say laid over it
+## (LiftQuestLines).
 static func get_conversation(id: String) -> Dictionary:
+	if LiftQuestLines.CONVERSATIONS.has(id):
+		return LiftQuestLines.CONVERSATIONS[id]
+	return LiftQuestLines.added_to(id, _lines_of(id))
+
+
+static func _lines_of(id: String) -> Dictionary:
 	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, SumiLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, FloorThreeLines.CONVERSATIONS, FloorFourLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS, SouthLines.CONVERSATIONS, SabosLines.CONVERSATIONS, LiftLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
@@ -1600,5 +1610,9 @@ static func get_conversation(id: String) -> Dictionary:
 
 
 static func random_bark(id: String) -> String:
+	if randf() < LIFT_TALK:
+		var rumour := LiftQuestLines.rumour()
+		if rumour != "":
+			return rumour
 	var lines: Array = BARKS.get(id, SewerLines.BARKS.get(id, NamesLines.BARKS.get(id, TengokuLines.BARKS.get(id, ResidentsLines.BARKS.get(id, [])))))
 	return lines.pick_random() if not lines.is_empty() else ""

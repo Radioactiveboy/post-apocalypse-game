@@ -245,7 +245,8 @@ func _check_place() -> void:
 	box.size = Vector3(13.0, 2.6, 2.6)
 	clear.shape = box
 	clear.transform = _floor.boyz.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 42.75))
-	_check(space.intersect_shape(clear, 4).is_empty(), "the lift lobby's clear")
+	var lobby := space.intersect_shape(clear, 4)
+	_check(lobby.is_empty(), "the lift lobby's clear %s" % [lobby.map(func(hit: Dictionary) -> String: return "%s %s" % [(hit["collider"] as Node).get_path(), (hit["collider"] as Node3D).global_position])])
 	_check(_way_round() == "", "you can walk right round the gallery %s" % _way_round())
 	var map := _crew.nav_map()
 	for i in 30:
