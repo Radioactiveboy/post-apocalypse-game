@@ -1,9 +1,10 @@
 class_name OpeningRide
 extends CarrierRide
 ## Dagbore's crew carrier taking the survivor home, for OpeningFilm: the road
-## CarrierRide films any other time, from the depot to Happy Heights. Four
+## CarrierRide films any other time, from the depot to Happy Heights. Five
 ## shots: up off the depot's stacks and into the smog (which is the way out
-## to orbit), alongside, in his seat, and home coming up ahead.
+## to orbit), alongside, in his seat, home coming up ahead, and the works it's
+## all for.
 
 ## Where the survivor sits (CarrierCabin): the empty place by the window.
 const SEAT_AT := Vector3(-1.27, CarrierCabin.FLOOR, 1.0)
@@ -66,7 +67,7 @@ func _film(along: float, delta: float) -> void:
 	for i in _trains.size():
 		_trains[i].position.z = wrapf(time * (46.0 if i % 2 == 0 else -38.0) + i * 330.0, -900.0, 400.0)
 	var bump := _rattle(1.0)
-	var z: float = [40.0, lerpf(-60.0, -172.0, part), lerpf(-150.0, -250.0, part), lerpf(-296.0, -396.0, 1.0 - pow(1.0 - part, 1.7))][shot]
+	var z: float = [40.0, lerpf(-60.0, -172.0, part), lerpf(-150.0, -250.0, part), lerpf(-296.0, -396.0, 1.0 - pow(1.0 - part, 1.7)), lerpf(-60.0, -90.0, part)][shot]
 	_carrier.position = Vector3(0.0, 0.05 + bump.y * 0.8, z)
 	_carrier.rotation.z = bump.x * 0.12
 	_wash.position = Vector3(ROAD_HALF - 1.4, 5.6, roundf((z - 1.0) / LAMP_GAP) * LAMP_GAP)
@@ -95,6 +96,11 @@ func _film(along: float, delta: float) -> void:
 			camera.look_at(Vector3(0.0, lerpf(22.0, 46.0, part), GATE_Z))
 			for i in _doors.size():
 				_doors[i].position.x = (-1.0 if i == 0 else 1.0) * lerpf(3.4, 9.6, smoothstep(0.2, 0.85, part))
+		4:
+			# Dagbore's front, and whose name's over it.
+			camera.fov = 48.0
+			camera.position = Vector3(lerpf(-46.0, -26.0, part), lerpf(30.0, 52.0, part), lerpf(-96.0, -84.0, part))
+			camera.look_at(Vector3(lerpf(6.0, 0.0, part), lerpf(56.0, 68.0, part), 40.0))
 	_wheels_dust.emitting = shot in [1, 3] and delta > 0.0
 
 

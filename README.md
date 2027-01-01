@@ -419,7 +419,7 @@ It's filmed live from the game's own places: the foundry floor is
 is `CarrierRide`'s with the hive carrying on past it, and the last scene is the
 gate hall itself. The planet's towers are one mesh many times over, each as tall
 as the city is thick where it stands (`towers.gdshader`), and the ships off it
-are in `OpeningShips`. `opening_script.gd` is the running order: every shot, fade,
+are in `OpeningShips` and, for the House's own, `OpeningFleet` (plated by `hull.gdshader`). `opening_script.gd` is the running order: every shot, fade,
 caption and line, in seconds. The planet's maps, the score and the voices are
 made by `tools/opening/` (`planet.py`, `score.py`, `voices.py`), and
 `tools/opening/film.gd` takes stills of any moment or writes it all out as a

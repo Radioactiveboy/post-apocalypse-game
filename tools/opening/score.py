@@ -21,10 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/audio"))
 from menu_music import SR, adsr, braam, hz, pluck, reverb_ir, riser, static_filter, supersaw, sweep_lowpass, tom  # noqa: E402
 
-LENGTH = 96.0
+LENGTH = 114.0
 RNG = np.random.default_rng(1322)
 # When each part of the film starts, as OpeningScript has it.
-CALL, RISE, ORBIT, RIDE, BILLIONS, TITLE, GATE = 11.0, 20.6, 27.4, 43.5, 58.5, 76.2, 82.6
+CALL, RISE, ORBIT, RIDE, BILLIONS, TITLE, GATE = 11.0, 20.6, 27.4, 45.0, 73.0, 94.5, 100.9
 DM, BB, GM, A, F, C = (50, 53, 57), (46, 50, 53), (43, 46, 50), (45, 49, 52), (41, 45, 48), (48, 52, 55)
 
 
@@ -129,33 +129,39 @@ def score():
 	# --- Ichiro Prime.
 	tape.add(boom(1.4), ORBIT, 0.8, wet=0.5)
 	tape.add(braam(50), ORBIT, 0.30, wet=0.5)
-	chords(tape, ORBIT, [DM, BB, GM, A], 4.05, 1.0)
+	chords(tape, ORBIT, [DM, BB, GM, A], 4.4, 1.0)
 	tape.add(boom(1.0), ORBIT + 10.1, 0.42, wet=0.5)
 	# The House gets brass.
-	for at, note, long in ((9.6, 50, 1.5), (10.9, 53, 1.2), (12.1, 57, 3.4)):
+	for at, note, long in ((9.9, 50, 1.5), (11.2, 53, 1.2), (12.5, 57, 4.2)):
 		for low in (0, -12):
 			tape.add(brass(note + low, long + 0.8), ORBIT + at, 0.12, wet=0.55)
 	# --- The road: wheels and lamps.
 	tape.add(boom(0.6), RIDE, 0.4, wet=0.4)
-	beat, bar = 0.2727, 0
+	beat, bar = 0.2727, 4.0
 	for step in range(int((BILLIONS - RIDE - 0.6) / beat)):
 		at = RIDE + step * beat
-		chord = (DM, F, C, GM)[int(step * beat / 3.75) % 4]
+		chord = (DM, F, C, GM)[int(step * beat / bar) % 4]
 		fade = min(1.0, step / 8, (BILLIONS - 0.6 - at) / 2.0)
 		note = chord[(0, 2, 1, 2, 0, 1, 2, 1)[step % 8]] + 12 * (1 + (step % 8 in (3, 6)))
-		tape.add(pluck(note, 1.0 if step % 4 == 0 else 0.6, 0.25 + 0.3 * step / 54), at, 0.15 * fade, pan=0.45 * np.sin(step * 0.9), wet=0.45)
+		tape.add(pluck(note, 1.0 if step % 4 == 0 else 0.6, 0.25 + 0.3 * min(step / 100, 1)), at, 0.15 * fade, pan=0.45 * np.sin(step * 0.9), wet=0.45)
 		if step % 4 == 0:
 			tape.add(boom(0.25), at, 0.17 * fade, wet=0.1)
-	for k, chord in enumerate((DM, F, C, GM)):
+	for k, chord in enumerate((DM, F, C, GM, DM, F, GM)):
 		for note in chord:
-			tape.add(strings(note, 4.7, 0.9, 1.1, 800), RIDE + k * 3.75, 0.08, wet=0.4)
-		tape.add(drone(chord[0] - 12 if chord[0] > 45 else chord[0], 4.5, 0.5, 0.8), RIDE + k * 3.75, 0.20, wet=0.15)
-	for at, note in ((9.4, 69), (10.5, 72), (11.6, 74), (13.1, 69)):
+			tape.add(strings(note, 5.0, 0.9, 1.1, 800), RIDE + k * bar, 0.08, wet=0.4)
+		tape.add(drone(chord[0] - 12 if chord[0] > 45 else chord[0], 4.8, 0.5, 0.8), RIDE + k * bar, 0.20, wet=0.15)
+	# The works, and who they're for.
+	for k in range(4):
+		tape.add(boom(0.5), RIDE + 5.2 + k * 1.714, 0.3, wet=0.4)
+		tape.add(anvil(62), RIDE + 6.06 + k * 1.714, 0.045, pan=0.35 * (-1) ** k, wet=0.75)
+	for at, note, long in ((7.4, 50, 2.0), (9.9, 53, 2.2)):
+		tape.add(brass(note, long), RIDE + at, 0.07, wet=0.55)
+	for at, note in ((22.4, 69), (23.5, 72), (24.6, 74), (26.1, 69)):
 		tape.add(bell(note), RIDE + at, 0.11, wet=0.8)
 	# --- One of billions: nearly nothing, then everything.
-	chords(tape, BILLIONS, [DM, BB], 4.0, 0.55, low=False)
-	chords(tape, BILLIONS + 8.0, [GM, A], 3.4, 1.0)
-	for at, note in ((2.6, 74), (4.2, 77), (5.7, 76), (7.2, 72), (8.6, 74)):
+	chords(tape, BILLIONS, [DM, BB], 5.0, 0.55, low=False)
+	chords(tape, BILLIONS + 10.0, [GM, DM, A], 3.6, 1.0)
+	for at, note in ((2.6, 74), (4.2, 77), (5.7, 76), (7.2, 72), (8.6, 74), (10.8, 69)):
 		tape.add(bell(note, soft=0.6), BILLIONS + at, 0.09, wet=0.9)
 	fall = TITLE - 0.75
 	tape.add(riser(5.2), fall - 5.2, 0.34, wet=0.35)

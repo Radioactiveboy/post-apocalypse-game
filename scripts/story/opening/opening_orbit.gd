@@ -17,6 +17,8 @@ const SMOG := 1.016
 ## How far the second shot's gone when it starts to fall.
 const DROPS := 0.70
 const SHIPS := 900
+## How big the House's ships are to it: nothing like, or you'd never see them.
+const FLEET := 0.5
 
 const SHIP := """
 shader_type spatial;
@@ -47,9 +49,7 @@ var _smog: ShaderMaterial
 var _towers: ShaderMaterial
 var _hauler: Node3D
 var _far_haulers: Array[Node3D] = []
-var _frigates: Array[Node3D] = []
-## Where the camera was when it started to fall.
-var _left := Transform3D.IDENTITY
+var _fleet: Node3D
 
 
 func _make_air() -> void:
@@ -79,6 +79,8 @@ func _build() -> void:
 	_sun = DirectionalLight3D.new()
 	_sun.light_color = Color(1.0, 0.8, 0.6)
 	_sun.light_energy = 4.0
+	_sun.directional_shadow_max_distance = 170.0
+	_sun.shadow_bias = 0.03
 	add_child(_sun)
 	# Off the planet, onto the shady side of whatever's going by.
 	_fill = DirectionalLight3D.new()
@@ -89,8 +91,16 @@ func _build() -> void:
 	_hauler = OpeningShips.hauler(self)
 	for k in 2:
 		_far_haulers.append(OpeningShips.hauler(self))
-	for k in 3:
-		_frigates.append(OpeningShips.frigate(self, 5 + k))
+	_fleet = Node3D.new()
+	add_child(_fleet)
+	OpeningFleet.flagship(_fleet)
+	var escort := OpeningFleet.frigate(_fleet)
+	# One each side of her, a little behind and not quite level.
+	escort.position = Vector3(-50.0, -9.0, 4.0)
+	escort.scale = Vector3.ONE * 1.2
+	var other := escort.duplicate() as Node3D
+	_fleet.add_child(other)
+	other.position = Vector3(50.0, -5.0, 8.0)
 
 
 func _shader(which: String) -> ShaderMaterial:
@@ -213,10 +223,12 @@ func _film(along: float, _delta: float) -> void:
 			material.set_shader_parameter("sun", SUNS[shot])
 		_sun.look_at_from_position(SUNS[shot], Vector3.ZERO)
 		_hauler.visible = shot == 0
-		for ship in _far_haulers + _frigates:
+		for ship in _far_haulers:
 			ship.visible = shot == 2
-		for k in [1, 2]:
-			_frigates[k].visible = shot > 0
+		_fleet.visible = shot > 0
+		# Only what's close by throws a shadow you'd see.
+		_sun.shadow_enabled = shot > 0
+		_fill.light_energy = 0.9
 	_ships.set_shader_parameter("clock", time)
 	_smog.set_shader_parameter("clock", time)
 	OpeningShips.run(time)
@@ -255,30 +267,36 @@ func _night(part: float) -> void:
 	camera.position = Vector3(sin(tip) * cos(turn), sin(tip) * sin(turn), cos(tip)) * high
 	camera.look_at(Vector3(-24.0, 3.0, 0.0).lerp(Vector3(0.0, 0.0, RADIUS), smoothstep(0.0, 0.55, fall)), Vector3(0.12, 1.0, 0.0))
 
-	# Two of the House's, keeping an eye on it. They keep their own course when
-	# the camera falls away from them.
-	var way := Vector3(46.0, 9.0, -6.0)
-	var falling := camera.transform
-	if fall <= 0.0:
-		_left = falling
-	camera.transform = _left
-	_lay(_frigates[1], Vector3(-58.0, -16.0, -62.0) + way * part * 1.7, way, 0.08)
-	_lay(_frigates[2], Vector3(-92.0, -12.0, -92.0) + way * part * 1.9, way, 0.08)
-	camera.transform = falling
+	# The House's, where they always are. It falls past them.
+	var first := Vector3(sin(0.75) * cos(2.5), sin(0.75) * sin(2.5), cos(0.75)) * RADIUS * 2.55
+	_station(Transform3D(Basis.IDENTITY, first).looking_at(Vector3(-24.0, 3.0, 0.0), Vector3(0.12, 1.0, 0.0)), Vector3(-44.0, -6.0, -106.0), Vector3(0.78, 0.03, 0.55), 0.6)
 
 
-## The House, going by.
+## The House, holding station: a reminder.
 func _parade(part: float) -> void:
-	camera.fov = 48.0
-	var turn := lerpf(-0.62, -0.54, part)
-	camera.position = Vector3(sin(0.62) * cos(turn), sin(0.62) * sin(turn), cos(0.62)) * RADIUS * 1.62
-	camera.look_at(Vector3(-62.0, 34.0, 62.0), Vector3(0.25, 1.0, 0.0))
-	var way := Vector3(33.0, 0.6, -14.0)
-	_lay(_frigates[0], Vector3(-23.0, 0.3, -14.5) + way * part, way, 0.10)
-	_lay(_frigates[1], Vector3(-40.0, 11.5, -58.0) + way * part * 0.9, way, 0.10)
-	_lay(_frigates[2], Vector3(-16.0, -12.0, -70.0) + way * part * 0.9, way, 0.10)
+	camera.fov = lerpf(40.0, 37.0, part)
+	_fill.light_energy = 1.7
+	var here := _over(2.0, 0.62, -0.60)
+	_station(here, Vector3(1.0, 3.0, -68.0), Vector3(-0.50, 0.0, 0.86))
+	# In under the crest of her, and along.
+	var on := smoothstep(0.0, 1.0, part) * 0.5 + part * 0.5
+	camera.transform = here * Transform3D(Basis.IDENTITY, Vector3(-6.0, -3.0, 4.0).lerp(Vector3(-19.0, 0.5, -22.0), on))
+	camera.look_at(here * Vector3(lerpf(-1.0, 1.5, on), lerpf(2.0, 5.0, on), -68.0), here.basis.y)
 	for k in 2:
-		_lay(_far_haulers[k], Vector3(36.0 + k * 22.0, -19.0 + k * 5.0, -74.0 - k * 9.0) + Vector3(-15.0, 7.0, 2.0) * part, Vector3(-15.0, 7.0, 2.0), 0.0)
+		_lay(_far_haulers[k], Vector3(52.0 + k * 22.0, -27.0 + k * 6.0, -104.0 - k * 9.0) + Vector3(-15.0, 7.0, 2.0) * part, Vector3(-15.0, 7.0, 2.0), 0.0)
+
+
+## Somewhere `high` times as far out as the ground, looking over the edge of the world.
+func _over(high: float, tip: float, turn: float) -> Transform3D:
+	var out := Vector3(sin(tip) * cos(turn), sin(tip) * sin(turn), cos(tip))
+	var flat := Transform3D(Basis.looking_at(-out, Vector3(0.25, 1.0, 0.0)), out * RADIUS * high)
+	return flat * Transform3D(Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, 0.40), Vector3.ZERO)
+
+
+## The fleet, with the flagship at `at` and her nose along `way`, both as seen from `from`.
+func _station(from: Transform3D, at: Vector3, way: Vector3, big := FLEET) -> void:
+	_fleet.transform = from * Transform3D(Basis.looking_at(way.normalized()), at)
+	_fleet.scale = Vector3.ONE * big
 
 
 ## Puts a ship at `at` heading along `way`, both from where the camera is.

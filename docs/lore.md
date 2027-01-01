@@ -12,6 +12,13 @@ maintains it any more. Everything is old, patched, filthy and too big for the
 people living in it. Light comes from sodium lamps, failing fluorescents and
 corporate advertising, rarely from the sky. Violence is ordinary.
 
+## The survivor
+
+One of Zone I-22's billions, working day chits at Dagbore's foundry. What they
+don't know, and the opening film tells the player, is that their genetic code
+holds a secret that will unravel the very existence of the Imperial dynasty.
+Nobody in the game says so, or what it is, until the story gets there.
+
 ## The planet
 
 **Ichiro Prime** is a *Hive World*: almost the whole habitable surface is
@@ -21,8 +28,10 @@ industry that houses billions.
 The biggest city on it, and in the galaxy, is the **Hives of the Jade
 Palace**, spread over the rust-coloured ground round the Palace like a blight.
 Happy Heights is one block of it. The opening film shows it from orbit.
-House Takahashi's frigates keep station over it, black hulls with the House's
-twelve-petalled sun on a crimson shield down either side. What people carry is a
+House Takahashi's flagship keeps station over it with a frigate either side: a
+palace with a hull under it, keeps and shrine gates on her decks, armoured in
+lacquered scales laced with crimson, a gold crest at the prow and the House's
+twelve-petalled sun on either flank. She doesn't go anywhere. She's a reminder. What people carry is a
 civic-issue digi-device; calls come out of wages, and the line is listened to.
 
 - **The inner city**, the Jade Palace, is virtually one building: a ceremonial city of the ruling
@@ -159,7 +168,7 @@ The typical layout:
 
 The game starts on the ground floor of **Happy Heights Megablock 1** ("the Heights" to
 locals), a megablock in **Zone I-22**, **Sector 14** *(placeholder)* of the
-outer city. Any mention of a Zone in the game means Zone I-22. The block was built by Dagbore Industries to house its shaft workers and
+outer city. Any mention of a Zone in the game means Zone I-22. It's an industrial district, built for one purpose: to fill the coffers of the corporations and of the House. The block was built by Dagbore Industries to house its shaft workers and
 sits in Dagbore territory, but the corp's people left long ago, only lately reopening an office, and the ground floor now belongs to whichever gang holds it this
 month: right now, the Kronos Kings.
 
