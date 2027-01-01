@@ -16,6 +16,10 @@ extends Area3D
 ## margin is (see LockpickGame).
 @export_range(1, 3) var lock_level := 1
 
+## A Digi-Lock (DigilockGame) rather than one a pick goes in. Hacking it takes
+## DigiLock.TOOL.
+@export var digital := false
+
 const LOCK_NAMES: Array[String] = ["A cheap tumbler latch", "A sturdy padlock", "A security-grade lock"]
 
 ## True once the player has looked inside.
@@ -73,7 +77,7 @@ func prompt() -> String:
 ## state tag with its colour.
 func prompt_info() -> Dictionary:
 	if locked:
-		return {"verb": "Pick lock", "name": title(), "tag": "LOCKED", "tag_color": Color(0.95, 0.32, 0.22)}
+		return {"verb": "Hack lock" if digital else "Pick lock", "name": title(), "tag": "LOCKED", "tag_color": Color(0.95, 0.32, 0.22)}
 	if searched and contents.is_empty():
 		return {"verb": "Search", "name": title(), "tag": "EMPTY", "tag_color": Color(0.6, 0.58, 0.52)}
 	return {"verb": "Search", "name": title(), "tag": "", "tag_color": Color.WHITE}
@@ -98,14 +102,14 @@ func examine_text() -> String:
 	var lines: PackedStringArray = []
 	lines.append(description if description != "" else "A %s, scuffed and dented like everything else down here." % label)
 	if locked:
-		lines.append(LOCK_NAMES[lock_level - 1] + ". Someone wanted this kept shut.")
+		lines.append(lock_name() + ". Someone wanted this kept shut.")
 	elif searched and contents.is_empty():
 		lines.append("You've already been through it. Nothing left.")
 	return "\n\n".join(lines)
 
 
 func lock_name() -> String:
-	return LOCK_NAMES[clampi(lock_level, 1, 3) - 1]
+	return DigiLock.lock_name(lock_level) if digital else LOCK_NAMES[clampi(lock_level, 1, 3) - 1]
 
 
 ## The contents as an ordered list of stacks, for the loot window.

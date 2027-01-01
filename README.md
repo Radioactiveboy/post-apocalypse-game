@@ -117,6 +117,30 @@ How each weapon fights is in `scripts/combat/weapons.gd`; the models,
 animations and icons are made by scripts in `tools/weapons/` (see
 `docs/weapons.md`).
 
+## Picking and hacking locks
+
+Two lock games, three levels each. Both can be tried without a run from
+**Lock Bench** on the main menu (`scripts/menu/lock_bench.gd`).
+
+- **Tumbler locks** (`scripts/loot/lockpick_game.gd`; the 3D lock is
+  `lock_model.gd`): find the pin that binds, hold click and push the mouse up
+  (or hold W) until its gap meets the shear line, and let go. Holding a
+  binding pin strains the pick, and past the line it soon snaps. Level 2 and 3
+  locks have spool pins, which hang up part way and need pushing twice.
+- **Digi-Locks** (`scripts/loot/digilock_game.gd`; the picture is
+  `digilock_dial.gdshader`): hold click or Space to brake a ring, and let go
+  when the glyph shown in the core is in the gate at the top. The trace fills
+  all the while, and jumps if you let go on the wrong glyph or are holding when
+  the red sweep crosses the gate.
+
+The Lockpicking skill widens the mark in both. To put a Digi-Lock on
+something, set `digital` on a `Stash`, a `KingsGate` or a flat's entry in
+`Apartments`, or call `LockPick.open_digital()`. Hacking one takes the item in
+`DigiLock.TOOL` (`digi_deck`), **which isn't in `Items.DEFS` yet**, so no
+Digi-Locks are placed in the world for now.
+
+`tools/loot/check_locks.gd` plays both and checks how they're offered.
+
 ## The back-alley thug
 
 Take the service alley off the south concourse, west of the gate hall (the

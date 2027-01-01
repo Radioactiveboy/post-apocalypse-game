@@ -45,6 +45,7 @@ var _option_list: VBoxContainer
 var _examine: Label
 var _window: Control
 var _lockpick: LockpickGame
+var _digilock: DigilockGame
 var _sound: AudioStreamPlayer
 ## Loot window parts, rebuilt each time it opens.
 var _loot_slots: Array[ItemSlot] = []
@@ -84,6 +85,10 @@ func _ready() -> void:
 	_lockpick.name = "Lockpick"
 	_lockpick.finished.connect(_on_lockpick_finished)
 	add_child(_lockpick)
+	_digilock = DigilockGame.new()
+	_digilock.name = "Digilock"
+	_digilock.finished.connect(_on_lockpick_finished)
+	add_child(_digilock)
 	_sound = AudioStreamPlayer.new()
 	_sound.bus = &"SFX"
 	_sound.max_polyphony = 3
@@ -123,6 +128,7 @@ func close() -> void:
 	_clear_window()
 	_menu.visible = false
 	_lockpick.visible = false
+	_digilock.visible = false
 	visible = false
 	var player := _player
 	_stash = null
@@ -215,7 +221,10 @@ func _show_menu() -> void:
 		_options.append(["search", "Search the body", true])
 	elif _stash.locked:
 		var picks: int = _player.inventory.count("lockpick")
-		_options.append(["lockpick", "Pick the lock  (%d)" % picks if picks > 0 else "Pick the lock  ·  no lockpicks", picks > 0])
+		if _stash.digital:
+			_options.append(DigiLock.option(_player.inventory))
+		else:
+			_options.append(["lockpick", "Pick the lock  (%d)" % picks if picks > 0 else "Pick the lock  ·  no lockpicks", picks > 0])
 		_options.append(["search", "Search  ·  locked", false])
 	else:
 		_options.append(["search", "Search", true])
@@ -298,6 +307,11 @@ func _choose(index: int) -> void:
 			_menu.visible = false
 			_shade.color = Color(0, 0, 0, 0.0)
 			_lockpick.start(_stash.lock_level, _player.inventory, _stash.title(), _player.progression.bonus("lockpicking"))
+		"digilock":
+			_mode = "lockpick"
+			_menu.visible = false
+			_shade.color = Color(0, 0, 0, 0.0)
+			_digilock.start(_stash.lock_level, _stash.title(), _player.progression.bonus("lockpicking"))
 		"leave":
 			close()
 
@@ -313,7 +327,7 @@ func _on_lockpick_finished(success: bool) -> void:
 		_show_menu()
 	else:
 		_show_menu()
-		if _player.inventory.count("lockpick") == 0:
+		if not _stash.digital and _player.inventory.count("lockpick") == 0:
 			_examine.text = "You're out of lockpicks."
 			_examine.visible = true
 

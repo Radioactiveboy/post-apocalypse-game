@@ -1,18 +1,26 @@
 class_name LockpickGame
 extends Control
-## The lock picking minigame: a cutaway of a pin tumbler lock under a work
-## lamp, with the world blurred and darkened behind it.
+## The lock picking minigame: a pin tumbler lock sawn in half under a work
+## lamp (LockModel, in 3D), with the world blurred and darkened behind it.
 ##
 ## Each pin is a brass key pin under a steel driver pin, pushed down by a
 ## spring. The tension wrench turns the plug a hair, so one pin at a time
-## binds. Lift that pin until the gap between its two halves sits on the
-## shear line (the plug's top edge) and let go: it sets with a click and the
-## next pin binds. Pins that aren't binding lift loose and fall straight back.
-## Lift too far and the pick strains; strain it too much and it snaps, costing
-## a lockpick and letting a set pin slip. Set every pin and the lock turns.
+## binds. Push that pin up until the gap between its two halves sits on the
+## shear line (the plug's top edge) and let go: it sets with a click, the plug
+## gives a little and the next pin binds. Pins that aren't binding ride up
+## loose and fall straight back.
 ##
-## Controls: mouse or A/D to move the pick between pins, hold the left mouse
-## button (or W, Up or Space) to lift, release to let go, Esc to give up.
+## A pin that's binding strains the pick for as long as you hold it up, and
+## pushing past the line strains it a lot more. At full strain it snaps,
+## costing a lockpick and letting a set pin slip.
+##
+## Better locks have spools (from SPOOLS): drivers shaped like cotton reels,
+## which hang up short of the line. The plug kicks as if it had set, but it
+## hasn't. Let go, then push it again to carry it the rest of the way.
+##
+## Controls: mouse or A/D to move the pick between pins. Hold the left mouse
+## button and push the mouse up to lift (it follows your hand, down as well as
+## up), or hold W, Up or Space to lift steadily. Let go to set. Esc to give up.
 ## Call start(), then wait for finished.
 
 signal finished(success: bool)
@@ -22,31 +30,37 @@ const PA_WARNING_CHANCE := 0.3
 
 ## Per lock level (Stash.lock_level 1 to 3).
 const PIN_COUNTS: Array[int] = [3, 4, 5]
+const SPOOLS: Array[int] = [0, 1, 2]
 ## How close to the shear line the gap has to be, in lift units (a key pin's
 ## full travel is about 1).
 const WINDOWS: Array[float] = [0.1, 0.075, 0.055]
-const LIFT_SPEEDS: Array[float] = [0.6, 0.72, 0.85]
-## A binding pin drags; a loose one flies up.
-const BINDING_SPEED := 0.65
-const LOOSE_SPEED := 1.35
+## Lifting with a key, in lift units a second.
+const LIFT_SPEEDS: Array[float] = [0.42, 0.5, 0.58]
+## The most a pin can move in a second however hard the mouse is pushed: a
+## binding pin drags, a loose one flies up.
+const BINDING_SPEED := 0.95
+const LOOSE_SPEED := 3.5
 const MAX_LIFT := 0.95
-## Strain is 0 to 1; at 1 the pick snaps.
+## How far short of the line a spool hangs up.
+const SPOOL_SHORT := 0.17
+## Strain is 0 to 1; at 1 the pick snaps. A second of holding a binding pin,
+## of holding it past the line, and letting go from there.
+const STRAIN_HOLD: Array[float] = [0.07, 0.1, 0.13]
+const STRAIN_PAST_LINE := 0.55
 const STRAIN_OVERSET := 0.22
-const STRAIN_AT_TOP := 0.8
-const STRAIN_DECAY := 0.06
+const STRAIN_DECAY := 0.09
 const PICK_SPEED := 14.0
-const WIN_TIME := 1.5
+## How far the plug gives for each pin set, and when a spool hangs up.
+const TURN_PER_PIN := 0.022
+const TURN_SPOOL := 0.05
+const WIN_TIME := 1.7
 const LOSE_TIME := 1.6
 
-const BRASS := Color(0.86, 0.66, 0.3)
-const BRASS_DARK := Color(0.45, 0.31, 0.12)
-const STEEL := Color(0.7, 0.72, 0.76)
-const STEEL_DARK := Color(0.26, 0.27, 0.3)
-const HOUSING := Color(0.16, 0.16, 0.17)
-const HOUSING_EDGE := Color(0.32, 0.31, 0.3)
-const SHEAR := Color(0.35, 0.95, 1.0)
+const SHEAR := LockModel.SHEAR
 const SET_GLOW := Color(1.0, 0.78, 0.3)
-const DANGER := Color(0.95, 0.25, 0.18)
+const DANGER := Color(1.0, 0.36, 0.26)
+const PLAIN := Color(0.9, 0.88, 0.84)
+const DIM := Color(0.68, 0.66, 0.62)
 
 const BACKDROP_SHADER := """
 shader_type canvas_item;
@@ -75,66 +89,122 @@ void fragment() {
 }
 """
 
-## Each pin: key (key pin length), lift (current), set, flash (0..1 after setting),
-## drop (0..1 bounce after falling back).
+## Each pin: key (key pin length), spool, caught (the spool's hung up), lift
+## (current), set, flash (0..1 after setting), drop (0..1 bounce after falling
+## back).
 var _pins: Array[Dictionary] = []
 var _order: Array[int] = []
 var _bind_step := 0
 var _level := 1
 var _window := 0.1
-var _lift_speed := 0.6
 var _target := 0
 var _pick_x := 0.0
 var _lifting := false
+## Lifting with the mouse: where it was pressed and how far it's gone since.
+var _by_mouse := false
+var _press_y := 0.0
+var _press_lift := 0.0
+var _hand := 0.0
 var _strain := 0.0
-var _at_top := false
+var _warned := false
+var _in_window := false
 var _inventory: Inventory
 var _state := "idle"  # idle, play, won, lost
 var _state_time := 0.0
 var _time := 0.0
 var _shake := 0.0
+var _turn := 0.0
 ## 0..1: a fresh pick sliding in after one snaps.
 var _pick_in := 1.0
 var _felt_pin := -1
-var _dust: Array[Vector3] = []
+## Sparks off the lock: position, velocity, life left, colour.
+var _sparks: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _font: Font
 var _bold: Font
 
-var _backdrop: ColorRect
-var _status: Label
-var _picks_label: Label
-var _pins_label: Label
-var _lock_label: Label
-var _title_label: Label
-var _strain_bar: ProgressBar
-var _face: LockFace
+var _model: LockModel
+var _front: Control
+var _halo: Control
+var _pool: TextureRect
+var _hud: LockHud
 var _sound: AudioStreamPlayer
+var _creak: AudioStreamPlayer
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_font = MenuStyle.font(500, 1)
-	_bold = MenuStyle.font(800, 4)
-	_backdrop = ColorRect.new()
-	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader := Shader.new()
-	shader.code = BACKDROP_SHADER
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	_backdrop.material = material
-	_backdrop.show_behind_parent = true
-	add_child(_backdrop)
-	_build_side_panel()
-	_sound = AudioStreamPlayer.new()
-	_sound.bus = &"SFX"
-	_sound.max_polyphony = 4
-	add_child(_sound)
-	for i in 40:
-		_dust.append(Vector3(randf(), randf(), randf()))
+	_font = MenuStyle.font(600, 2)
+	_bold = MenuStyle.font(900, 10)
+	add_child(make_backdrop(Color(1.0, 0.62, 0.32), 0.7))
+	# The lamp's pool of light on whatever's behind.
+	_pool = TextureRect.new()
+	_pool.texture = soft_spot()
+	_pool.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pool.modulate = Color(1.0, 0.6, 0.27, 0.34)
+	add_child(_pool)
+	_model = LockModel.new()
+	_model.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_model)
+	_halo = Control.new()
+	_halo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_halo.material = CanvasItemMaterial.new()
+	(_halo.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_halo.draw.connect(_draw_halo)
+	add_child(_halo)
+	_front = Control.new()
+	_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_front.draw.connect(_draw_front)
+	add_child(_front)
+	_hud = LockHud.new("PICKING THE LOCK", MenuStyle.AMBER, [
+		["MOUSE  /  A D", "choose a pin"], ["HOLD CLICK + PUSH UP  /  W", "lift it"],
+		["LET GO", "on the line to set it"], ["ESC", "give up"]])
+	add_child(_hud)
+	_sound = _player(4)
+	_creak = _player(1)
 	visible = false
+
+
+func _player(voices: int) -> AudioStreamPlayer:
+	var audio := AudioStreamPlayer.new()
+	audio.bus = &"SFX"
+	audio.max_polyphony = voices
+	add_child(audio)
+	return audio
+
+
+## A round glow, white in the middle and fading to nothing.
+static func soft_spot() -> Texture2D:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color.WHITE)
+	gradient.set_color(1, Color(1, 1, 1, 0))
+	gradient.add_point(0.35, Color(1, 1, 1, 0.38))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 128
+	texture.height = 128
+	return texture
+
+
+## The world behind a lock game, blurred, darkened and tinted.
+static func make_backdrop(tint: Color, darkness: float) -> ColorRect:
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := ShaderMaterial.new()
+	material.shader = Shader.new()
+	material.shader.code = BACKDROP_SHADER
+	material.set_shader_parameter("tint", tint)
+	material.set_shader_parameter("darkness", darkness)
+	backdrop.material = material
+	return backdrop
 
 
 ## Starts a lock of level 1 to 3 for a container called `title`, using
@@ -145,32 +215,31 @@ func start(level: int, inventory: Inventory, title: String, window_bonus: float 
 	_level = clampi(level, 1, 3)
 	_inventory = inventory
 	_window = WINDOWS[_level - 1] * (1.0 + window_bonus)
-	_lift_speed = LIFT_SPEEDS[_level - 1]
 	_pins.clear()
 	_order.clear()
-	var count := PIN_COUNTS[_level - 1]
-	for i in count:
+	for i in PIN_COUNTS[_level - 1]:
 		# Key pins of different lengths, so each gap sits at its own height.
-		_pins.append({"key": _rng.randf_range(0.28, 0.72), "lift": 0.0, "set": false, "flash": 0.0, "drop": 0.0})
+		_pins.append({"key": _rng.randf_range(0.28, 0.72), "spool": false, "caught": false, "lift": 0.0, "set": false, "flash": 0.0, "drop": 0.0})
 		_order.append(i)
 	_shuffle(_order)
+	# Never the first to bind, so the lock shows you an honest pin first.
+	for k in SPOOLS[_level - 1]:
+		_pins[_order[_order.size() - 1 - k]]["spool"] = true
 	_bind_step = 0
 	_target = 0
 	_pick_x = 0.0
 	_lifting = false
 	_strain = 0.0
-	_at_top = false
 	_pick_in = 0.0
 	_felt_pin = -1
 	_shake = 0.0
+	_turn = 0.0
+	_sparks.clear()
 	_state = "play"
 	_state_time = 0.0
-	_title_label.text = title.to_upper()
-	_lock_label.text = Stash.LOCK_NAMES[_level - 1]
-	_face.angle = 0.0
-	_face.gold = 0.0
-	_set_status("Feel for the pin that binds. Lift it to the shear line and let go.", UiStyle.TEXT)
-	_refresh_panel()
+	_model.build(_pins)
+	_hud.name_lock(title, Stash.LOCK_NAMES[_level - 1])
+	_hud.say("Feel for the pin that binds. Push it up to the line, then let go.", PLAIN)
 	visible = true
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
@@ -196,31 +265,41 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	var handled := true
+	var motion := event as InputEventMouseMotion
 	if event is InputEventKey and event.is_echo():
 		pass
 	elif event.is_action_pressed("release_mouse"):
 		_give_up()
 	elif _is_lift_event(event):
-		if event.is_pressed():
-			_lifting = true
-		elif _lifting:
+		var click := event as InputEventMouseButton
+		if event.is_pressed() and not _lifting:
+			_grab(click.position.y if click else 0.0, click != null)
+		elif not event.is_pressed() and _lifting and _by_mouse == (click != null):
 			_release()
 	elif not _lifting and _is_key(event, [KEY_A, KEY_LEFT]):
 		_move_pick(-1)
 	elif not _lifting and _is_key(event, [KEY_D, KEY_RIGHT]):
 		_move_pick(1)
-	elif event is InputEventMouseMotion and not _lifting:
-		var pin := _pin_under_mouse((event as InputEventMouseMotion).position)
-		if pin != -1 and pin != _target:
-			_target = pin
-			_felt_pin = -1
+	elif motion:
+		if _lifting:
+			if _by_mouse:
+				_hand = _press_lift + (_press_y - motion.position.y) / _model.travel_pixels()
+		else:
+			var pin := _model.pin_under(motion.position)
+			if pin != -1 and pin != _target:
+				_target = pin
+				_felt_pin = -1
 		handled = false
-	elif event is InputEventKey:
-		pass
-	else:
+	elif not event is InputEventKey:
 		handled = false
 	if handled:
 		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	# The button can come up in another window, where we'd never hear of it.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _lifting:
+		_lifting = false
 
 
 func _is_lift_event(event: InputEvent) -> bool:
@@ -241,11 +320,21 @@ func _move_pick(step: int) -> void:
 	_felt_pin = -1
 
 
+func _grab(mouse_y: float, by_mouse: bool) -> void:
+	_lifting = true
+	_by_mouse = by_mouse
+	_press_y = mouse_y
+	_press_lift = float(_pins[_target]["lift"])
+	_hand = _press_lift
+	_warned = false
+	_in_window = false
+
+
 func _give_up() -> void:
 	_lifting = false
 	_state = "lost"
 	_state_time = LOSE_TIME - 0.25
-	_set_status("You ease the pick out.", UiStyle.TEXT_DIM)
+	_hud.say("You ease the pick out.", DIM)
 
 
 # --- Play ----------------------------------------------------------------------
@@ -255,103 +344,144 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_shake = maxf(_shake - delta * 2.5, 0.0)
-	_pick_in = minf(_pick_in + delta * 2.2, 1.0)
+	_pick_in = minf(_pick_in + delta * 1.8, 1.0)
 	for i in _pins.size():
 		var pin := _pins[i]
 		pin["flash"] = maxf(float(pin["flash"]) - delta * 1.6, 0.0)
 		pin["drop"] = maxf(float(pin["drop"]) - delta * 3.0, 0.0)
 		if i != _target or not _lifting:
-			pin["lift"] = move_toward(float(pin["lift"]), 0.0, delta * 6.0)
-	for i in _dust.size():
-		var mote := _dust[i]
-		mote.y -= delta * (0.01 + mote.z * 0.02)
-		mote.x += sin(_time * 0.3 + i) * delta * 0.004
-		if mote.y < 0.0:
-			mote = Vector3(randf(), 1.0, randf())
-		_dust[i] = mote
-
+			pin["lift"] = move_toward(float(pin["lift"]), _resting_lift(pin), delta * 6.0)
+	_move_sparks(delta)
+	var turned := 0.0
 	match _state:
 		"play":
 			_play(delta)
+			turned = _bind_step * TURN_PER_PIN + (TURN_SPOOL if _spool_caught() else 0.0)
 		"won":
 			_state_time += delta
-			_face.angle = ease(minf(_state_time / 0.7, 1.0), -2.0) * PI / 2.0
-			_face.gold = minf(_state_time / 0.5, 1.0)
+			turned = PI / 2.0
 			if _state_time >= WIN_TIME:
 				_finish(true)
 		"lost":
 			_state_time += delta
 			if _state_time >= LOSE_TIME:
 				_finish(false)
-	_face.queue_redraw()
-	queue_redraw()
+	if _state == "won":
+		_turn = lerpf(_bind_step * TURN_PER_PIN, turned, ease(clampf((_state_time - 0.12) / 0.75, 0.0, 1.0), -2.4))
+	else:
+		_turn = lerpf(_turn, turned, 1.0 - exp(-delta * 16.0))
+	_model.position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake * 9.0
+	_model.show_state({
+		"pins": _pins, "target": _target, "pick_x": _pick_x, "binding": _binding_pin() if _state == "play" else -1,
+		"lifting": _lifting, "strain": _strain, "pick_in": _pick_in, "turn": _turn,
+		"won": minf(_state_time / 0.5, 1.0) if _state == "won" else 0.0, "time": _time}, delta)
+	var pool := Vector2(size.y * 2.1, size.y * 1.5)
+	_pool.size = pool
+	_pool.position = (size - pool) / 2.0 + (get_local_mouse_position() - size / 2.0).limit_length(size.x / 2.0) * 0.12
+	_halo.queue_redraw()
+	_front.queue_redraw()
 
 
-func _current() -> Dictionary:
-	return _pins[_target] if _target < _pins.size() else {}
+func _spool_caught() -> bool:
+	return _pins.any(func(pin: Dictionary) -> bool: return pin["caught"] and not pin["set"])
+
+
+## Where a pin sits when the pick's off it: at the bottom, unless it's a spool
+## that's hung up.
+func _resting_lift(pin: Dictionary) -> float:
+	return 1.0 - SPOOL_SHORT - float(pin["key"]) if pin["caught"] and not pin["set"] else 0.0
 
 
 func _play(delta: float) -> void:
 	_pick_x = move_toward(_pick_x, float(_target), delta * PICK_SPEED * maxf(absf(float(_target) - _pick_x), 0.3))
-	var pin := _current()
-	var arrived := absf(_pick_x - _target) < 0.05
+	var pin := _pins[_target]
+	var arrived := absf(_pick_x - _target) < 0.05 and _pick_in > 0.6
+	var binding := _target == _binding_pin()
 	# Resting the pick on the binding pin, you feel it: a tick and a tremor.
 	if arrived and not _lifting and _felt_pin != _target and not pin["set"]:
 		_felt_pin = _target
-		if _target == _binding_pin():
+		if binding:
 			_play_sound(LootSounds.tick(), -10.0, 1.0)
-			_set_status("That one's binding. Lift it gently.", UiStyle.ACCENT)
+			_hud.say("That one's binding. Push it up gently.", MenuStyle.AMBER)
 		else:
-			_set_status("Loose. It's not holding the plug.", UiStyle.TEXT_DIM)
+			_hud.say("Loose. It's not holding the plug.", DIM)
+	var creaking := false
 	if _lifting and arrived and not pin["set"]:
-		var binding := _target == _binding_pin()
-		var speed := _lift_speed * (BINDING_SPEED if binding else LOOSE_SPEED)
-		pin["lift"] = minf(float(pin["lift"]) + speed * delta, MAX_LIFT)
-		if pin["lift"] >= MAX_LIFT:
-			if not _at_top:
-				_at_top = true
-				_strain += 0.08
-				_set_status("Too far. The spring's bottomed out. Ease off!", DANGER)
-			_strain += STRAIN_AT_TOP * delta
-		_strain_check()
+		_lift(pin, binding, delta)
+		creaking = binding and float(pin["lift"]) > 0.05
 	else:
-		_at_top = false
 		_strain = maxf(_strain - STRAIN_DECAY * delta, 0.0)
-	_strain_bar.value = _strain * 100.0
-	_refresh_strain_color()
+	_creak_along(creaking, float(pin["lift"]) + float(pin["key"]))
+
+
+func _lift(pin: Dictionary, binding: bool, delta: float) -> void:
+	if not _by_mouse:
+		_hand += LIFT_SPEEDS[_level - 1] * (1.0 if binding else 2.0) * delta
+	var most := MAX_LIFT
+	var hung: bool = binding and pin["spool"] and not pin["caught"]
+	if hung:
+		most = 1.0 - SPOOL_SHORT - float(pin["key"])
+	_hand = minf(_hand, MAX_LIFT)
+	var speed := BINDING_SPEED if binding else LOOSE_SPEED
+	pin["lift"] = clampf(move_toward(float(pin["lift"]), _hand, speed * delta), _resting_lift(pin), most)
+	if not binding:
+		return
+	if hung and is_equal_approx(float(pin["lift"]), most):
+		pin["caught"] = true
+		_press_lift = most
+		_hand = most
+		_lifting = false
+		pin["flash"] = 0.35
+		_play_sound(LootSounds.false_set(), -3.0, 1.0)
+		_hud.say("It catches, but it isn't set. A spool. Push it again.", SHEAR)
+		return
+	var past := float(pin["lift"]) + float(pin["key"]) - 1.0
+	_strain += STRAIN_HOLD[_level - 1] * delta
+	if absf(past) <= _window:
+		if not _in_window:
+			_in_window = true
+			_play_sound(LootSounds.tick(), -5.0, 1.35)
+			_hud.say("There. Let go.", SHEAR)
+	else:
+		_in_window = false
+	if past > _window:
+		_strain += STRAIN_PAST_LINE * delta
+		if not _warned:
+			_warned = true
+			_hud.say("Too far. The pick's bending. Ease it down!", DANGER)
+	_strain_check()
 
 
 func _release() -> void:
 	_lifting = false
-	_at_top = false
-	var pin := _current()
-	if pin.is_empty() or pin["set"] or float(pin["lift"]) < 0.04:
+	var pin := _pins[_target]
+	var lift := float(pin["lift"])
+	if pin["set"] or lift - _resting_lift(pin) < 0.04:
 		return
-	var gap := float(pin["lift"]) + float(pin["key"])
-	var on_line := absf(gap - 1.0) <= _window
-	if _target == _binding_pin() and on_line:
+	var gap := lift + float(pin["key"])
+	if _target == _binding_pin() and absf(gap - 1.0) <= _window:
 		pin["set"] = true
 		pin["flash"] = 1.0
 		pin["lift"] = 0.0
 		_bind_step += 1
 		_felt_pin = -1
-		_play_sound(LootSounds.set_pin(), -4.0, _rng.randf_range(0.95, 1.08))
+		_spark(_model.shear_on_screen(_target), 14, SET_GLOW)
+		_play_sound(LootSounds.set_pin(), -4.0, 0.92 + 0.07 * _bind_step)
 		if _bind_step >= _pins.size():
 			_win()
 		else:
-			_set_status("Click. Pin set. Find the next one that binds.", SET_GLOW)
+			_hud.say("Click. It's set, and the plug gives. Find the next.", SET_GLOW)
+		return
+	pin["drop"] = 1.0
+	_play_sound(LootSounds.drop(), -8.0, _rng.randf_range(0.9, 1.1))
+	if _target != _binding_pin():
+		_hud.say("It springs back. That pin wasn't binding.", DIM)
+	elif gap > 1.0:
+		_strain += STRAIN_OVERSET
+		_hud.say("Overset. The pick bends as the pin slams down.", DANGER)
+		_strain_check()
 	else:
-		pin["drop"] = 1.0
-		_play_sound(LootSounds.drop(), -8.0, _rng.randf_range(0.9, 1.1))
-		if _target != _binding_pin():
-			_set_status("It springs back. That pin wasn't binding.", UiStyle.TEXT_DIM)
-		elif gap > 1.0:
-			_strain += STRAIN_OVERSET
-			_set_status("Overset. The pick bends as the pin slams down.", DANGER)
-			_strain_check()
-		else:
-			_set_status("Not high enough. It drops back.", UiStyle.TEXT_DIM)
-	_refresh_panel()
+		_hud.say("Not high enough. It drops back.", DIM)
 
 
 func _strain_check() -> void:
@@ -359,33 +489,35 @@ func _strain_check() -> void:
 		return
 	_strain = 0.0
 	_lifting = false
-	_at_top = false
 	_shake = 1.0
+	_spark(_model.shear_on_screen(_target) + Vector2(0.0, _model.travel_pixels()), 22, Color(0.85, 0.9, 1.0))
 	_play_sound(LootSounds.snap(), -2.0, 1.0)
 	_inventory.remove("lockpick", 1)
+	for pin in _pins:
+		pin["caught"] = false
 	# The tension slips and the last pin that set falls back.
 	if _bind_step > 0:
 		_bind_step -= 1
 		var slipped: Dictionary = _pins[_order[_bind_step]]
 		slipped["set"] = false
 		slipped["drop"] = 1.0
-	for pin in _pins:
-		pin["lift"] = 0.0
+	_pick_in = 0.0
+	_felt_pin = -1
 	if _inventory.count("lockpick") <= 0:
 		_state = "lost"
 		_state_time = 0.0
-		_set_status("SNAP. That was your last pick.", DANGER)
+		_hud.say("SNAP. That was your last pick.", DANGER)
 	else:
-		_pick_in = 0.0
-		_set_status("SNAP. The pick breaks and a pin slips. You fit another.", DANGER)
-	_refresh_panel()
+		_hud.say("SNAP. A pin slips. You fit another pick.", DANGER)
 
 
 func _win() -> void:
 	_state = "won"
 	_state_time = 0.0
 	_play_sound(LootSounds.unlock(), 0.0, 1.0)
-	_set_status("The plug turns. It's open.", SET_GLOW)
+	_hud.say("The plug turns. It's open.", SET_GLOW)
+	for i in _pins.size():
+		_spark(_model.shear_on_screen(i), 8, SET_GLOW)
 	# Now and then the PA happens to remind everyone about tampering.
 	if randf() < PA_WARNING_CHANCE:
 		PaSystem.announce_event(get_tree(), "lockpick")
@@ -395,6 +527,7 @@ func _finish(success: bool) -> void:
 	if _state == "idle":
 		return
 	_state = "idle"
+	_creak.stop()
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 0.2)
 	tween.tween_callback(func() -> void:
@@ -409,379 +542,118 @@ func _play_sound(stream: AudioStream, volume_db: float, pitch: float) -> void:
 	_sound.play()
 
 
-# --- Side panel ----------------------------------------------------------------
-
-func _build_side_panel() -> void:
-	var panel := PanelContainer.new()
-	var style := MenuStyle.panel_box()
-	style.set_content_margin_all(24.0)
-	style.bg_color = Color(0.03, 0.03, 0.035, 0.82)
-	panel.add_theme_stylebox_override("panel", style)
-	panel.anchor_left = 1.0
-	panel.anchor_right = 1.0
-	panel.anchor_top = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -400.0
-	panel.offset_right = -48.0
-	panel.offset_top = -300.0
-	panel.offset_bottom = 300.0
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	panel.add_child(column)
-
-	column.add_child(MenuStyle.label("PICKING THE LOCK", 11, MenuStyle.AMBER_DIM, 700, 4))
-	_title_label = MenuStyle.label("", 22, UiStyle.TEXT, 800, 2)
-	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_title_label)
-	_lock_label = UiStyle.label("", 13, UiStyle.TEXT_DIM)
-	column.add_child(_lock_label)
-
-	_face = LockFace.new()
-	_face.custom_minimum_size = Vector2(0, 150)
-	column.add_child(_face)
-
-	column.add_child(_rule())
-	_pins_label = MenuStyle.label("", 13, UiStyle.TEXT, 600, 2)
-	column.add_child(_pins_label)
-	var strain_row := HBoxContainer.new()
-	strain_row.add_theme_constant_override("separation", 10)
-	strain_row.add_child(MenuStyle.label("STRAIN", 11, UiStyle.TEXT_DIM, 700, 2))
-	_strain_bar = ProgressBar.new()
-	_strain_bar.show_percentage = false
-	_strain_bar.custom_minimum_size = Vector2(0, 10)
-	_strain_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_strain_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_strain_bar.add_theme_stylebox_override("background", UiStyle.box(Color(0, 0, 0, 0.6), UiStyle.EDGE_DIM, 1, 2))
-	_strain_bar.add_theme_stylebox_override("fill", UiStyle.box(STEEL, Color(0, 0, 0, 0), 0, 2))
-	strain_row.add_child(_strain_bar)
-	column.add_child(strain_row)
-	_picks_label = MenuStyle.label("", 13, UiStyle.TEXT, 600, 2)
-	column.add_child(_picks_label)
-
-	column.add_child(_rule())
-	_status = UiStyle.label("", 15, UiStyle.TEXT)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size.y = 64
-	column.add_child(_status)
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(spacer)
-	for line: Array in [["MOUSE  /  A D", "choose a pin"], ["HOLD CLICK  /  W", "lift"], ["RELEASE", "on the shear line to set"], ["ESC", "give up"]]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		var key := MenuStyle.label(line[0], 10, MenuStyle.AMBER, 700, 2)
-		key.custom_minimum_size.x = 140
-		row.add_child(key)
-		row.add_child(UiStyle.label(line[1], 12, UiStyle.TEXT_DIM))
-		column.add_child(row)
+## Metal under load: rises as the gap nears the line.
+func _creak_along(on: bool, gap: float) -> void:
+	if not on:
+		_creak.stop()
+		return
+	if not _creak.playing:
+		_creak.stream = LootSounds.creak()
+		_creak.play()
+	_creak.pitch_scale = clampf(0.6 + gap * 0.6, 0.6, 1.5)
+	_creak.volume_db = lerpf(-24.0, -10.0, clampf(_strain, 0.0, 1.0))
 
 
-func _rule() -> ColorRect:
-	var rule := ColorRect.new()
-	rule.color = Color(MenuStyle.AMBER_DIM, 0.4)
-	rule.custom_minimum_size.y = 1
-	return rule
+# --- Drawn over the lock ----------------------------------------------------------
+
+func _spark(at: Vector2, amount: int, color: Color) -> void:
+	for i in amount:
+		var way := Vector2.from_angle(_rng.randf_range(-PI, 0.0)) * _rng.randf_range(60.0, 330.0)
+		_sparks.append({"at": at, "speed": way, "life": _rng.randf_range(0.3, 0.8), "color": color})
 
 
-func _set_status(text: String, color: Color) -> void:
-	_status.text = text
-	_status.add_theme_color_override("font_color", color)
+func _move_sparks(delta: float) -> void:
+	for spark in _sparks:
+		spark["speed"] = (spark["speed"] as Vector2) * (1.0 - delta * 1.5) + Vector2(0.0, 620.0 * delta)
+		spark["at"] = (spark["at"] as Vector2) + (spark["speed"] as Vector2) * delta
+		spark["life"] = float(spark["life"]) - delta
+	_sparks = _sparks.filter(func(spark: Dictionary) -> bool: return spark["life"] > 0.0)
 
 
-func _refresh_panel() -> void:
-	var marks := ""
+## Light spilling from the shear line, brightest as a pin comes up to it.
+func _draw_halo() -> void:
 	for i in _pins.size():
-		marks += "■ " if _pins[_order[i]]["set"] and i < _bind_step else "□ "
-	_pins_label.text = "PINS   %s  %d / %d" % [marks, _bind_step, _pins.size()]
-	var picks := _inventory.count("lockpick") if _inventory else 0
-	_picks_label.text = "LOCKPICKS   × %d" % picks
-	_picks_label.add_theme_color_override("font_color", DANGER if picks <= 1 else UiStyle.TEXT)
-	_strain_bar.value = _strain * 100.0
+		var pin := _pins[i]
+		var strength := 0.0
+		var color := SHEAR
+		if pin["set"]:
+			color = SET_GLOW
+			strength = 0.3 + float(pin["flash"]) * 0.7
+		elif i == _target and _state == "play":
+			var near := clampf(1.0 - absf(float(pin["lift"]) + float(pin["key"]) - 1.0) / 0.3, 0.0, 1.0)
+			strength = 0.12 + near * near * 0.55
+		if strength > 0.0:
+			var across := _model.travel_pixels() * (1.1 + strength * 0.8)
+			var spot := Vector2(across, across * 0.8)
+			_halo.draw_texture_rect(_pool.texture, Rect2(_model.shear_on_screen(i) - spot / 2.0, spot), false, Color(color, strength))
 
 
-func _refresh_strain_color() -> void:
-	var fill := _strain_bar.get_theme_stylebox("fill") as StyleBoxFlat
-	fill.bg_color = STEEL.lerp(DANGER, clampf((_strain - 0.2) * 1.5, 0.0, 1.0))
-
-
-# --- Drawing -------------------------------------------------------------------
-
-## The housing's rectangle, left of the side panel.
-func _lock_rect() -> Rect2:
-	var space := Vector2(size.x - 460.0, size.y)
-	var width := minf(space.x * 0.78, 980.0)
-	var height := width * 0.56
-	var centre := Vector2(space.x * 0.5 + 20.0, size.y * 0.5)
-	return Rect2(centre - Vector2(width, height) / 2.0, Vector2(width, height))
-
-
-func _layout() -> Dictionary:
-	var r := _lock_rect()
-	var unit := r.size.y * 0.25
-	var chamber_top := r.position.y + r.size.y * 0.07
-	var shear := chamber_top + unit * 1.6
-	var rest := shear + unit
-	var plug_bottom := rest + unit * 0.62
-	var first := r.position.x + r.size.x * 0.3
-	var last := r.position.x + r.size.x * 0.88
-	var spacing := (last - first) / maxf(_pins.size() - 1, 1)
-	return {"rect": r, "unit": unit, "top": chamber_top, "shear": shear, "rest": rest, "plug_bottom": plug_bottom, "first": first, "spacing": spacing, "width": minf(spacing * 0.5, unit * 0.46)}
-
-
-func _pin_x(layout: Dictionary, index: float) -> float:
-	return layout["first"] + layout["spacing"] * index
-
-
-func _pin_under_mouse(at: Vector2) -> int:
-	var layout := _layout()
-	var r: Rect2 = layout["rect"]
-	if at.x < r.position.x - 40.0 or at.x > r.end.x + 40.0:
-		return -1
-	return clampi(roundi((at.x - layout["first"]) / layout["spacing"]), 0, _pins.size() - 1)
-
-
-func _draw() -> void:
+func _draw_front() -> void:
 	if _pins.is_empty():
 		return
-	var shake := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake * 10.0
-	draw_set_transform(shake)
-	var layout := _layout()
-	var r: Rect2 = layout["rect"]
-	_draw_lamp(r)
-	_draw_housing(layout)
+	for spark in _sparks:
+		var at: Vector2 = spark["at"]
+		var tail: Vector2 = spark["speed"]
+		_front.draw_line(at, at - tail * 0.035, Color(spark["color"], minf(float(spark["life"]) * 3.0, 1.0)), 2.0, true)
 	for i in _pins.size():
-		_draw_pin(layout, i)
-	_draw_shear_line(layout)
-	_draw_tools(layout)
-	_draw_heading(r)
+		var flash := float(_pins[i]["flash"])
+		if flash > 0.0 and _pins[i]["set"]:
+			_front.draw_arc(_model.shear_on_screen(i), 22.0 + (1.0 - flash) * 70.0, 0.0, TAU, 48, Color(SET_GLOW, flash * flash * 0.8), 3.0, true)
+	if _state == "play" and _pick_in >= 1.0:
+		_draw_pointer()
+	_draw_gauges()
 	if _state == "won":
-		_draw_unlocked(r)
-	draw_set_transform(Vector2.ZERO)
+		_draw_unlocked()
 
 
-## A warm pool of lamp light behind the lock, and dust drifting through it.
-func _draw_lamp(r: Rect2) -> void:
-	var centre := r.get_center() + Vector2(0, -r.size.y * 0.1)
-	var radius := r.size.x * 0.85
-	for i in 14:
-		var t := float(i) / 14.0
-		draw_circle(centre, radius * (1.0 - t * 0.9), Color(1.0, 0.62, 0.28, 0.012 + t * 0.006))
-	for mote in _dust:
-		var at := Vector2(r.position.x - r.size.x * 0.2 + mote.x * r.size.x * 1.4, r.position.y - r.size.y * 0.5 + mote.y * r.size.y * 2.0)
-		var glow := clampf(1.0 - at.distance_to(centre) / radius, 0.0, 1.0)
-		draw_circle(at, 1.0 + mote.z * 1.8, Color(1.0, 0.85, 0.6, 0.35 * glow))
+## A small bracket over the pin the pick's under, saying what you can feel.
+func _draw_pointer() -> void:
+	var top := _model.point_on_screen(Vector3(_model.pin_x(_pick_x), LockModel.BODY_TOP + 0.3, 0.1))
+	var color := DIM
+	var word := "LOOSE"
+	if _pins[_target]["set"]:
+		color = SET_GLOW
+		word = "SET"
+	elif _target == _binding_pin():
+		color = SHEAR if _pins[_target]["caught"] else MenuStyle.AMBER
+		word = "SPOOL" if _pins[_target]["caught"] else "BINDING"
+	_front.draw_colored_polygon(PackedVector2Array([top + Vector2(-6, -9), top + Vector2(6, -9), top]), color)
+	_front.draw_string(_font, top + Vector2(-60.0, -17.0), word, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 11, color)
 
 
-func _draw_housing(layout: Dictionary) -> void:
-	var r: Rect2 = layout["rect"]
-	var unit: float = layout["unit"]
-	# Drop shadow, then the steel body with a bevel.
-	draw_rect(Rect2(r.position + Vector2(14, 18), r.size), Color(0, 0, 0, 0.5))
-	draw_rect(r, HOUSING)
-	_vertical_gradient(r, Color(1, 1, 1, 0.07), Color(0, 0, 0, 0.25))
-	# Machined cutaway hatching.
-	var hatch := Color(1, 1, 1, 0.025)
-	var x := r.position.x - r.size.y
-	while x < r.end.x:
-		var a := Vector2(maxf(x, r.position.x), r.position.y + maxf(r.position.x - x, 0.0))
-		var b_x := minf(x + r.size.y, r.end.x)
-		var b := Vector2(b_x, r.position.y + (b_x - x))
-		draw_line(a, b, hatch, 2.0)
-		x += 16.0
-	draw_rect(r, HOUSING_EDGE, false, 3.0)
-	draw_line(r.position + Vector2(3, 3), Vector2(r.end.x - 3, r.position.y + 3), Color(1, 1, 1, 0.12), 2.0)
-	# Screws in the corners.
-	for corner: Vector2 in [r.position + Vector2(22, 22), Vector2(r.end.x - 22, r.position.y + 22), Vector2(r.position.x + 22, r.end.y - 22), r.end - Vector2(22, 22)]:
-		draw_circle(corner, 9.0, Color(0.1, 0.1, 0.1))
-		draw_circle(corner, 7.0, Color(0.42, 0.41, 0.39))
-		draw_line(corner + Vector2(-5, -2), corner + Vector2(5, 2), Color(0.08, 0.08, 0.08), 2.0)
+## Top right: a mark for each pin, the picks you've left, and the strain.
+func _draw_gauges() -> void:
+	var right := size.x - LockHud.EDGE
+	var y := 52.0
+	var count := _pins.size()
+	for i in count:
+		var box := Rect2(right - (count - i) * 30.0 + 8.0, y - 8.0, 22.0, 8.0)
+		var done := i < _bind_step
+		_front.draw_rect(box, Color(SET_GLOW, 0.95) if done else Color(1, 1, 1, 0.13))
+	_front.draw_string(_font, Vector2(right - 420.0, y), "PINS", HORIZONTAL_ALIGNMENT_RIGHT, 408.0 - count * 30.0, 11, DIM)
 
-	# The brass plug, from the shear line down.
-	var plug := Rect2(Vector2(r.position.x + 18.0, layout["shear"]), Vector2(r.size.x - 36.0, layout["plug_bottom"] - layout["shear"]))
-	var plug_color := BRASS.lerp(SET_GLOW, _won_glow())
-	draw_rect(plug, plug_color.darkened(0.25))
-	_vertical_gradient(plug, Color(1, 0.95, 0.8, 0.28), Color(0.2, 0.1, 0.0, 0.35))
-	draw_rect(plug, BRASS_DARK, false, 2.0)
-	# The keyway: a dark slot along the bottom of the plug for the pick.
-	var keyway := Rect2(Vector2(r.position.x, layout["rest"] + unit * 0.05), Vector2(r.size.x * 0.94, unit * 0.42))
-	draw_rect(keyway, Color(0.03, 0.025, 0.02))
-	draw_line(keyway.position, Vector2(keyway.end.x, keyway.position.y), Color(0, 0, 0, 0.8), 3.0)
+	y += 30.0
+	var picks := _inventory.count("lockpick") if _inventory else 0
+	var shown := mini(picks, 10)
+	var color := DANGER if picks <= 1 else Color(0.8, 0.83, 0.88)
+	for i in shown:
+		var x := right - 4.0 - i * 11.0
+		_front.draw_polyline(PackedVector2Array([Vector2(x - 3.0, y - 12.0), Vector2(x, y - 9.0), Vector2(x, y + 5.0)]), color, 2.0, true)
+	_front.draw_string(_font, Vector2(right - 420.0, y), "PICKS  %d" % picks, HORIZONTAL_ALIGNMENT_RIGHT, 408.0 - shown * 11.0, 11, color if picks <= 1 else DIM)
 
-	# Chambers bored through the housing and plug.
-	var width: float = layout["width"]
-	for i in _pins.size():
-		var cx := _pin_x(layout, i)
-		var bore := Rect2(Vector2(cx - width / 2.0 - 3.0, layout["top"]), Vector2(width + 6.0, layout["rest"] - layout["top"] + 4.0))
-		draw_rect(bore, Color(0.04, 0.04, 0.045))
-		draw_line(bore.position, Vector2(bore.position.x, bore.end.y), Color(0, 0, 0, 0.9), 3.0)
-		draw_line(Vector2(bore.end.x, bore.position.y), bore.end, Color(1, 1, 1, 0.06), 2.0)
+	y += 30.0
+	var bar := Rect2(right - 142.0, y - 8.0, 142.0, 8.0)
+	_front.draw_rect(bar, Color(1, 1, 1, 0.13))
+	var strain := clampf(_strain, 0.0, 1.0)
+	_front.draw_rect(Rect2(bar.position, Vector2(bar.size.x * strain, bar.size.y)), Color(0.8, 0.83, 0.88).lerp(DANGER, clampf(strain * 1.6 - 0.2, 0.0, 1.0)))
+	_front.draw_string(_font, Vector2(right - 420.0, y), "STRAIN", HORIZONTAL_ALIGNMENT_RIGHT, 266.0, 11, DANGER if strain > 0.6 else DIM)
 
 
-func _draw_pin(layout: Dictionary, i: int) -> void:
-	var pin := _pins[i]
-	var unit: float = layout["unit"]
-	var width: float = layout["width"]
-	var cx := _pin_x(layout, i)
-	var shear: float = layout["shear"]
-	var lift := float(pin["lift"])
-	var key_len := float(pin["key"]) * unit
-	var driver_len := (1.3 - float(pin["key"])) * unit
-	var bounce := sin(float(pin["drop"]) * PI * 3.0) * float(pin["drop"]) * unit * 0.06
-	var tremor := 0.0
-	if i == _target and i == _binding_pin() and _state == "play" and not pin["set"]:
-		tremor = sin(_time * (70.0 if _lifting else 9.0)) * unit * (0.012 if _lifting else 0.005)
-	var key_bottom: float = layout["rest"] - lift * unit + bounce + tremor
-	var driver_bottom := key_bottom - key_len
-	if pin["set"]:
-		# The driver is caught above the shear line; the key pin drops back.
-		key_bottom = layout["rest"] + bounce
-		driver_bottom = shear - 1.0
-	var driver_top := driver_bottom - driver_len
-	# Spring from the top of the chamber to the driver.
-	_draw_spring(Vector2(cx, layout["top"] + 2.0), Vector2(cx, driver_top), width * 0.42)
-	# Driver pin: steel, flat ends.
-	var driver := Rect2(Vector2(cx - width / 2.0, driver_top), Vector2(width, driver_len))
-	draw_rect(driver, STEEL_DARK.lerp(STEEL, 0.55))
-	draw_rect(Rect2(driver.position + Vector2(width * 0.15, 2), Vector2(width * 0.18, driver_len - 4)), Color(1, 1, 1, 0.35))
-	draw_rect(driver, STEEL_DARK, false, 1.5)
-	# Key pin: brass, rounded tip where the pick pushes.
-	var key_top := key_bottom - key_len
-	var tip := width * 0.35
-	var points := PackedVector2Array([
-		Vector2(cx - width / 2.0, key_top), Vector2(cx + width / 2.0, key_top),
-		Vector2(cx + width / 2.0, key_bottom - tip), Vector2(cx, key_bottom), Vector2(cx - width / 2.0, key_bottom - tip)])
-	var brass := BRASS.lerp(SET_GLOW, float(pin["flash"]) * 0.6)
-	draw_colored_polygon(points, brass)
-	draw_rect(Rect2(Vector2(cx - width * 0.32, key_top + 2), Vector2(width * 0.16, key_len - tip - 2)), Color(1, 0.95, 0.75, 0.45))
-	points.append(points[0])
-	draw_polyline(points, BRASS_DARK, 1.5)
-	# The gap between them, marked so you can see it ride up to the line.
-	if not pin["set"]:
-		var near := clampf(1.0 - absf(driver_bottom - shear) / (unit * 0.35), 0.0, 1.0)
-		draw_line(Vector2(cx - width * 0.7, driver_bottom), Vector2(cx + width * 0.7, driver_bottom), Color(SHEAR, 0.25 + near * 0.6), 2.0)
-	if float(pin["flash"]) > 0.0:
-		var f := float(pin["flash"])
-		draw_arc(Vector2(cx, shear), width * (1.0 + (1.0 - f) * 2.5), 0.0, TAU, 32, Color(SET_GLOW, f * 0.8), 3.0)
-
-
-func _draw_spring(from: Vector2, to: Vector2, half_width: float) -> void:
-	var length := to.y - from.y
-	var coils := 9
-	var points := PackedVector2Array([from])
-	for k in coils * 2:
-		var t := (k + 0.5) / float(coils * 2)
-		var side := half_width if k % 2 == 0 else -half_width
-		points.append(Vector2(from.x + side, from.y + length * t))
-	points.append(to)
-	draw_polyline(points, Color(0.55, 0.56, 0.58), 2.0, true)
-
-
-## The shear line: where the plug meets the housing. Glows brightest over the
-## pin under the pick.
-func _draw_shear_line(layout: Dictionary) -> void:
-	var r: Rect2 = layout["rect"]
-	var y: float = layout["shear"]
-	draw_line(Vector2(r.position.x + 18.0, y), Vector2(r.end.x - 18.0, y), Color(SHEAR, 0.22), 2.0)
-	var width: float = layout["width"]
-	for i in _pins.size():
-		var cx := _pin_x(layout, i)
-		var set_pin: bool = _pins[i]["set"]
-		var color := SET_GLOW if set_pin else SHEAR
-		var strength := 1.0 if set_pin or i == _target else 0.4
-		for k in 3:
-			draw_line(Vector2(cx - width, y), Vector2(cx + width, y), Color(color, strength * (0.12 + 0.25 * (2 - k) / 2.0)), 2.0 + k * 4.0)
-		draw_line(Vector2(cx - width, y), Vector2(cx + width, y), Color(color, strength), 1.5)
-	draw_string(_font, Vector2(r.end.x + 14.0, y + 5.0), "SHEAR LINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(SHEAR, 0.55))
-
-
-func _draw_tools(layout: Dictionary) -> void:
-	var r: Rect2 = layout["rect"]
-	var unit: float = layout["unit"]
-	# Tension wrench: an L of flat steel in the bottom of the keyway.
-	var wrench_y: float = layout["rest"] + unit * 0.36
-	var bite := _target == _binding_pin() and _state == "play"
-	var wrench_color := STEEL_DARK.lerp(MenuStyle.AMBER, 0.5 if bite else 0.0)
-	draw_line(Vector2(r.position.x + 30.0, wrench_y), Vector2(r.position.x - 40.0, wrench_y), wrench_color, 7.0)
-	draw_line(Vector2(r.position.x - 40.0, wrench_y - 3.0), Vector2(r.position.x - 40.0, wrench_y + unit * 1.1), wrench_color, 7.0)
-
-	# The pick: grip outside the lock, shaft through the keyway, hook up under
-	# the key pin. It tilts as you lift and slides in fresh after a snap.
-	var pin := _current()
-	var lift := float(pin.get("lift", 0.0)) if not pin.get("set", false) else 0.0
-	var slide := (1.0 - ease(_pick_in, 0.4)) * r.size.x * 0.7
-	var tip_x := _pin_x(layout, _pick_x) - slide
-	var tip_y: float = layout["rest"] - lift * unit
-	var pivot := Vector2(r.position.x - 10.0 - slide, layout["rest"] + unit * 0.3)
-	var hook := Vector2(tip_x, tip_y + unit * 0.02)
-	var heel := Vector2(tip_x - unit * 0.16, tip_y + unit * 0.24)
-	var strain_color := STEEL.lerp(DANGER, clampf((_strain - 0.3) * 1.6, 0.0, 1.0))
-	var tremble := Vector2(0, sin(_time * 90.0) * _strain * 2.5) if _lifting else Vector2.ZERO
-	var handle_end := pivot + (pivot - heel).normalized() * r.size.x * 0.32
-	draw_line(handle_end, heel + tremble, Color(0, 0, 0, 0.5), 9.0)
-	draw_line(pivot, heel + tremble, strain_color, 5.0)
-	draw_line(heel + tremble, hook + tremble, strain_color, 5.0)
-	draw_circle(hook + tremble, 3.0, strain_color)
-	# Rag-wrapped grip.
-	var grip_dir := (handle_end - pivot).normalized()
-	var grip_start := pivot + grip_dir * r.size.x * 0.06
-	draw_line(grip_start, handle_end, Color(0.32, 0.1, 0.07), 16.0)
-	for k in 8:
-		var at := grip_start.lerp(handle_end, (k + 0.5) / 8.0)
-		var across := grip_dir.orthogonal() * 8.0
-		draw_line(at - across + grip_dir * 3.0, at + across - grip_dir * 3.0, Color(0.18, 0.05, 0.03), 2.0)
-
-
-func _draw_heading(r: Rect2) -> void:
-	var at := Vector2(r.position.x, r.position.y - 30.0)
-	draw_string(_bold, at, "PIN TUMBLER  ·  CUTAWAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(MenuStyle.AMBER, 0.75))
-	draw_line(at + Vector2(0, 10), at + Vector2(r.size.x, 10), Color(MenuStyle.AMBER_DIM, 0.35), 1.0)
-
-
-func _draw_unlocked(r: Rect2) -> void:
-	var t := minf(_state_time / 0.35, 1.0)
-	var grow := lerpf(1.6, 1.0, ease(t, 0.3))
-	var text := "UNLOCKED"
-	var font_size := int(64 * grow)
-	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var at := Vector2(r.get_center().x - width / 2.0, r.end.y + 90.0)
-	draw_string(_bold, at + Vector2(3, 4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0, 0, 0, 0.6 * t))
-	draw_string(_bold, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(SET_GLOW, t))
-
-
-func _won_glow() -> float:
-	return minf(_state_time / 0.5, 1.0) if _state == "won" else 0.0
-
-
-func _vertical_gradient(r: Rect2, top: Color, bottom: Color) -> void:
-	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
-		PackedColorArray([top, top, bottom, bottom]))
-
-
-## The lock seen from the front: a brass face with its keyway, turning when it opens.
-class LockFace:
-	extends Control
-
-	var angle := 0.0
-	var gold := 0.0
-
-	func _draw() -> void:
-		var centre := size / 2.0
-		var radius := minf(size.x, size.y) * 0.42
-		draw_circle(centre + Vector2(4, 6), radius + 8.0, Color(0, 0, 0, 0.45))
-		draw_circle(centre, radius + 8.0, Color(0.2, 0.2, 0.21))
-		draw_arc(centre, radius + 8.0, 0.0, TAU, 48, Color(0.4, 0.39, 0.37), 2.0)
-		var face := LockpickGame.BRASS.lerp(LockpickGame.SET_GLOW, gold * 0.7)
-		for i in 10:
-			var t := float(i) / 10.0
-			draw_circle(centre - Vector2(radius, radius) * 0.18 * t, radius * (1.0 - t * 0.55), face.lerp(Color(1, 0.95, 0.8), t * 0.35))
-		draw_arc(centre, radius, 0.0, TAU, 48, LockpickGame.BRASS_DARK, 3.0)
-		# Keyway, turned by `angle`.
-		draw_set_transform(centre, angle)
-		var slot := PackedVector2Array([Vector2(-4, -radius * 0.62), Vector2(4, -radius * 0.62), Vector2(4, radius * 0.1), Vector2(10, radius * 0.25), Vector2(4, radius * 0.4), Vector2(4, radius * 0.62), Vector2(-4, radius * 0.62)])
-		draw_colored_polygon(slot, Color(0.05, 0.035, 0.02))
-		draw_set_transform(Vector2.ZERO)
-		if gold > 0.0:
-			draw_arc(centre, radius + 14.0 + gold * 6.0, 0.0, TAU, 48, Color(LockpickGame.SET_GLOW, (1.0 - gold) * 0.8), 3.0)
+func _draw_unlocked() -> void:
+	var t := clampf((_state_time - 0.45) / 0.35, 0.0, 1.0)
+	if t <= 0.0:
+		return
+	var font_size := int(lerpf(76.0, 58.0, ease(t, 0.3)))
+	var at := Vector2(0.0, size.y - 138.0)
+	_front.draw_string(_bold, at + Vector2(3, 4), "UNLOCKED", HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, Color(0, 0, 0, 0.6 * t))
+	_front.draw_string(_bold, at, "UNLOCKED", HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, Color(SET_GLOW, t))
