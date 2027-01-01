@@ -273,7 +273,8 @@ Walls, floors and ceilings are all one shader, `kings_surface.gdshader`
 The ground floor, its shops and Floor 1 are built in the same finish: use
 `MegablockKit.old_concrete()`, `old_gallery()` (Floor 1) or `old_room()`
 (interiors behind a loading screen) for walls, floors and ceilings there.
-`gallery_iron.gd` rusts and bolts up the railings, ducts and pipes.
+`gallery_iron.gd` rusts and bolts up the railings, ducts and pipes. The boards
+over the railings are `kings_boards.gd` (see Floor 3).
 
 Anything flat against that concrete shows in front of it, because the shader
 draws the concrete a hair further off. Other surfaces still have to be kept
@@ -337,7 +338,21 @@ you until you hit one of them, or steal from the Kings in front of them; then
 that side's against you and the other likes you a bit more. Stray shots hurt.
 `war_fighter.gd` is one of them. Bullet holes, burns and blood are painted by
 `tools/world/war_paint.py` and thrown about by `WarDamage.ravage()`. From the
-ground you can see and hear it going on (`floor_three_fronts.gd`).
+other floors you can see and hear it going on, with nobody in it: tracers, flashes,
+sparks and smoke (`far_fire.gd`, in `floor_three_fronts.gd`), in the same rounds
+of fighting and quiet. It belongs to the block, so any floor built in place over
+it (`in_place()`), 5 and 6 included when they come, sees it without doing
+anything. To end the war as seen from there, set the flag `WarCrew.WAR_OVER`
+(`three_war_over`): it stops at once and is saved with the other flags. What
+WarCrew itself does about it is still to be built.
+
+    godot --headless --path . --script res://tools/world/check_far_fire.gd --fixed-fps 60
+
+The Boyz shoot down at the Kings as well, which is why the railings on Floors 1
+and 2 are boarded up to the slab, right round (`scripts/world/megablock/kings_boards.gd`):
+plywood, planks, flat doors and tin on scaffold poles, solid to people, bullets and the
+camera. Each side has slots and blown-out holes to see the fight through; which bay
+is which is `ROWS`.
 
     godot --headless --path . --script res://tools/world/check_floor_three.gd --fixed-fps 60      # or with only= or shots=, see the script
 

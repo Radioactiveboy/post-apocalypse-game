@@ -418,6 +418,11 @@ month: right now, the Kronos Kings.
   stop, for as long as it takes to drink one. Nobody remembers agreeing to it.
   **Pell**, a King, and **Ratch**, one of the Boyz, have both deserted to the
   same cupboard and play cards.
+- The Boyz can see down the shaft from three, so the Kings have **boarded up
+  the railings** on 1 and 2 with every sheet, plank and front door they could
+  find. They're proud of it. Most of what comes down stops in the wood, and
+  the gallery's dark for it. There are slots to look out of, and holes nobody
+  cut. Anyone in the block who looks up can see the fight.
 - The stair to **Floor 4**, on the west side, is the Boyz'. It goes home.
 - **Floor 4** *(details are placeholders)* is the **plant deck**: the block's
   heat, light, water and air. The Boyz have the north side, round the stair,

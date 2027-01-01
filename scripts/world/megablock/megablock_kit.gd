@@ -238,7 +238,7 @@ static func neon_sign(parent: Node3D, pos: Vector3, text: String, color: Color, 
 # --- Internals -------------------------------------------------------------
 
 ## A soft round dot, for particles.
-static func _soft_blot() -> GradientTexture2D:
+static func soft_blot() -> GradientTexture2D:
 	if not _materials.has("blot"):
 		var gradient := Gradient.new()
 		gradient.set_color(0, Color.WHITE)

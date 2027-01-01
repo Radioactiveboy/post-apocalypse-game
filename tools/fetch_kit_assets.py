@@ -28,7 +28,10 @@ TEXTURES = [
 	"painted_metal_shutter",    # cleaner roller shutter
 	"metal_grate_rusty",        # floor and vent grating
 	"container_side",           # corrugated cargo container
+	"plywood",                  # sheet timber (KingsBoards)
 ]
+# Shrunk like the small props: it's only ever seen on planks.
+SMALL_TEXTURES = {"plywood"}
 TEXTURE_MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "arm": "arm"}
 
 MODELS = [
@@ -158,7 +161,10 @@ def fetch_texture(asset: str) -> None:
 	files = json.loads(get(API + asset))
 	for key, short in TEXTURE_MAPS.items():
 		url = files[key][RES]["jpg"]["url"]
-		save(url, os.path.join(ROOT, "textures", asset, f"{asset}_{short}.jpg"))
+		path = os.path.join(ROOT, "textures", asset, f"{asset}_{short}.jpg")
+		save(url, path)
+		if asset in SMALL_TEXTURES:
+			shrink(path)
 
 
 def fetch_model(asset: str) -> None:
