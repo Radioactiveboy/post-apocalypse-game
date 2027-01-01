@@ -39,6 +39,8 @@ var _cells: Dictionary[Vector2i, int] = {}
 var _roots: Array[Node3D] = []
 ## [area, tile x, tile z] -> its batch.
 var _batches: Dictionary = {}
+## [vertical?, grid point] of every end of a door, and of every wall.
+var _ends: Dictionary[Array, Dictionary] = {}
 var _concrete: Material
 var _dark: Material
 
@@ -188,6 +190,12 @@ func _build_walls() -> void:
 		if run[2] == "wall":
 			for a in range(run[5] + 1, run[6] + 1):
 				through[_point(run, a)] = true
+	for run: Array in runs:
+		for a: int in [run[5], run[6] + 1]:
+			var key := [run[0], _point(run, a)]
+			if not _ends.has(key):
+				_ends[key] = {}
+			_ends[key][run[2]] = true
 	# Grid point -> [area, height].
 	var posts: Dictionary = {}
 	for run: Array in runs:
@@ -251,6 +259,12 @@ func _wall_piece(run: Array, from: float, to: float) -> void:
 	var shift := Vector3(skin / 2.0, 0.0, 0.0) if vertical else Vector3(0.0, 0.0, skin / 2.0)
 	batch.box_at(_concrete, Vector3(thick, top - bottom, length) if vertical else Vector3(length, top - bottom, thick), pos + shift)
 	if kind == "wall":
+		# Over the post beside a door too, as far as its frame.
+		var before := WALL if from < run[5] + OFFSET + WALL and _is_end(run, run[5], "door") else 0.0
+		var after := WALL if to > run[6] + 1 + OFFSET - WALL and _is_end(run, run[6] + 1, "door") else 0.0
+		length += before + after
+		mid += (after - before) / 2.0
+		pos += (Vector3.BACK if vertical else Vector3.RIGHT) * (after - before) / 2.0
 		_coat_faces(run, mid, length, thick, pos + shift)
 		# A dirty skirting band along the foot of it, both faces.
 		for s: float in [-1.0, 1.0]:
@@ -258,6 +272,10 @@ func _wall_piece(run: Array, from: float, to: float) -> void:
 			batch.box_at(_dark, Vector3(0.02, 0.4, length) if vertical else Vector3(length, 0.4, 0.02), Vector3(pos.x, 0.2, pos.z) + shift + off, false)
 	if kind != "door":
 		return
+	# The wall beside it finishes the post between; where there isn't one, this does.
+	for a: int in [run[5], run[6] + 1]:
+		if not _is_end(run, a, "wall"):
+			_coat_post(run, thick, (Vector3(line, 0.0, a + OFFSET) if vertical else Vector3(a + OFFSET, 0.0, line)) + shift)
 	# A steel frame round it, both faces, and a hazard strip on the head.
 	for s: float in [-1.0, 1.0]:
 		var off := Vector3(s * (WALL / 2.0 + 0.02), 0.0, 0.0) if vertical else Vector3(0.0, 0.0, s * (WALL / 2.0 + 0.02))
@@ -279,6 +297,28 @@ func _coat_faces(run: Array, mid: float, length: float, thick: float, pos: Vecto
 		var tall := height(room)
 		var face := Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), Vector3(pos.x, tall / 2.0, pos.z) + out * thick / 2.0)
 		FloorGrime.coat_wall(batch_at(room, face.origin + out * 0.3), Vector2(length, tall), face)
+
+
+## True if a run of `kind` in the same line as `run` ends at its point `a`.
+func _is_end(run: Array, a: int, kind: String) -> bool:
+	return (_ends.get([run[0], _point(run, a)], {}) as Dictionary).has(kind)
+
+
+## The same for a post beside a door, at `pos`, skirting and all.
+func _coat_post(run: Array, thick: float, pos: Vector3) -> void:
+	var vertical: bool = run[0]
+	var inward := floori((run[5] + run[6] + 1) / 2.0)
+	for s: int in [0, -1]:
+		var room: int = _cells.get(Vector2i(run[1] + s, inward) if vertical else Vector2i(inward, run[1] + s), -1)
+		if room == -1:
+			continue
+		var out := (Vector3.RIGHT if vertical else Vector3.BACK) * (1.0 if s == 0 else -1.0)
+		var tall := height(room)
+		var face := Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), pos + Vector3.UP * tall / 2.0 + out * thick / 2.0)
+		var batch := batch_at(room, face.origin + out * 0.3)
+		FloorGrime.coat_post(batch, Vector2(WALL, tall), face)
+		var foot := pos + Vector3.UP * 0.2 + out * (thick / 2.0 + 0.01)
+		batch.box_at(_dark, Vector3(0.02, 0.4, WALL) if vertical else Vector3(WALL, 0.4, 0.02), foot, false)
 
 
 ## True if there's a full wall on the `step` side of `cell`.
