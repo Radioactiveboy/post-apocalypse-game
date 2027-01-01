@@ -315,8 +315,7 @@ film goes with it. Everything's in `scripts/world/floor_three/`:
   residents' committee chamber where Jakob sits, Ma Spanner's workshop (she
   sells the guns), the armoury with the committee's chair wired up in it,
   bunks, and round the west side the stair to Floor 4
-  (`floor_four_stair.gd`), which you can climb to a shut door at the top
-  (`LEADS_TO` opens it).
+  (`floor_four_stair.gd`).
 - **The sides** (`east_rows.gd` and `west_rows.gd`, on `war_rows.gd`): seven
   flats to duck into, most with their fronts blown out, and behind them the
   maintenance tunnels. Those run from the Kings' back hall round to the Boyz'
@@ -341,6 +340,34 @@ that side's against you and the other likes you a bit more. Stray shots hurt.
 ground you can see and hear it going on (`floor_three_fronts.gd`).
 
     godot --headless --path . --script res://tools/world/check_floor_three.gd --fixed-fps 60      # or with only= or shots=, see the script
+
+## Floor 4: the plant deck
+
+Up the Boyz' stair. The north side is where Jakob's Boyz come from and still
+sleep. The rest is welded off, dark, and not empty. Everything's in
+`scripts/world/floor_four/`, put together by `scripts/world/floor_four.gd`:
+
+- **The Boyz' side** (`north_deck.gd`, `boyz_quarter.gd`): the mess and the lift
+  hall, bunks, a wash house, Jakob's, the little ones' and Nan Tallow's flats,
+  the control room, and the boiler hall, with the plate Peg minds. The lift
+  lobby, x -7.6..7.4, z -41.4..-44.4, is in the same place as on every floor.
+- **The run and the switchroom** (`switchroom.gd`), behind the lifts.
+- **The Rows** (`south_deck.gd`): hot bunks, the foreman's flat, a schoolroom.
+- **The air plant** (`east_deck.gd`): the fan, and the stair to Floor 5, which
+  is shut from above.
+- **The west side** (`west_deck.gd`): the pumps, a skybridge, and a door in
+  the weld that makes a short cut once it's open.
+
+`night_watch.gd` runs what happens there: the lights, the fan, the gas, what
+makes a noise and who hears it, and the things you see that aren't there.
+`night_shift.gd` is one of the night shift. They're blind and hunt by ear:
+creeping is nearly silent, walking isn't, and running brings them. They can
+be knocked down and they get up again. The job (**Night shift**, from Nan
+Tallow) is in `scripts/story/night_shift_quest.gd`. The writing on the walls
+is drawn by `tools/world/night_paint.py` and the sounds are made by
+`tools/audio/night_shift_sounds.py`.
+
+    godot --headless --path . --script res://tools/world/check_floor_four.gd --fixed-fps 60      # or with only= or shots=, see the script
 
 ## Saving and loading
 

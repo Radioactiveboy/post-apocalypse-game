@@ -11,7 +11,8 @@ extends Node
 ## Kronos Kings' gym on Floor 2, see KingsGym), "floor_two" (Floor 2:
 ## the gallery and the Kings' quarter, up their stair, see FloorTwo), "sabos"
 ## (the food shop on Floor 2, see Sabos), "floor_three" (the turf war up the
-## next stair, see FloorThree), "laundrette" (Fenn's Wash &
+## next stair, see FloorThree), "floor_four" (the plant deck above that, see
+## FloorFour), "laundrette" (Fenn's Wash &
 ## Fold on Floor 1, see Laundrette), "baseline_boozer" (the bar on the south
 ## concourse, see BaselineBoozer), "boozer_toilets" (out the back of it, see
 ## BoozerToilets), "underhive_sewers" (down the hole in those, see Sewers),
@@ -87,7 +88,10 @@ func travel(area: String) -> void:
 		FloorThree.AREA:
 			var floor_three := FloorThree.new()
 			floor_three.name = "FloorThree"
+			floor_three.from_stair4 = current == FloorFour.AREA
 			enter(area, floor_three, FloorThree.TITLE, FloorThree.SUBTITLE, _outside_floor_two(), "Back down the Kings' stair", RideScreen.climb() if current == FloorTwo.AREA else null)
+		FloorFour.AREA:
+			enter(area, FloorFour.new(), FloorFour.TITLE, FloorFour.SUBTITLE, _outside_floor_two(), "Back down the Kings' stair")
 		Laundrette.AREA:
 			var laundrette := Laundrette.new()
 			laundrette.name = "Laundrette"

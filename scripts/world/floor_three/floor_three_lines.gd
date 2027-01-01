@@ -71,7 +71,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"four": {
-			"text": "North-west corner, round the back of their bit. That's the stair they came down. I've seen it the once, over somebody's shoulder. They've welded a door across it. THEIR side. You think about that. I do.",
+			"text": "North-west corner, round the back of their bit. That's the stair they came down. I've seen it the once, over somebody's shoulder. The door's on a hinge. Half of them still sleep up there. Then Dent got a look round the back of it, and there's ANOTHER wall, and that one's welded. From the inside. You think about that. I do.",
 			"choices_from": "menu",
 		},
 		"middle": {
@@ -143,7 +143,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"four": {
-			"text": "...No. Next item. ...I said NEXT ITEM. You see that they weld it? I didn't order that weld. I told them to shut it. They went over it three times, in the dark, holding the torch for each other. Best work they ever did.",
+			"text": "You can go up. The families are up there, and number one wants feeding. Touch nothing with a dial on. ...And there's a wall. Next item. ...I said NEXT ITEM. I told them to shut it. They went over it three times, in the dark, holding the torch for each other. Best work they ever did.",
 			"choices_from": "menu",
 		},
 		"committee": {
@@ -209,7 +209,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"four": {
-			"text": "I had the pump room, dear, on the plant deck. I carried the toolbag down. It wanted both hands, so I couldn't cover my ears. That's all I've got to say about four, dear.",
+			"text": "I had the pump room, dear, on the plant deck. I carried the toolbag down. It wanted both hands, so I couldn't cover my ears. Go up and see Nan Tallow, if you must know. She stayed to listen.",
 			"choices_from": "menu",
 		},
 		"who": {
@@ -279,7 +279,7 @@ const CONVERSATIONS := {
 			"choices": [{"text": "I'll remember that.", "next": "bye_free"}],
 		},
 		"four_free": {
-			"text": "They paid their dues, and then they didn't. That was the winter before last. I sent a reminder. Then I sent a boy with a reminder. I've told myself he took a job up there.",
+			"text": "They paid their dues, and then they didn't. That was the winter before last. I sent a reminder. Then I sent a boy with a reminder. I've told myself he took a job up there. If you're ever past the school, there was a boy with a satchel.",
 			"choices": [{"text": "I'm sorry.", "next": "bye_free"}],
 		},
 		"who": {

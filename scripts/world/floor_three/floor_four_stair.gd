@@ -3,9 +3,9 @@ extends Node3D
 ## The stair from Floor 3 up to Floor 4, in from the west gallery and round
 ## from the back of the Boyz' rooms (BoyzFront's "Stair4"). Jakob's lot came
 ## down it. You go up to the half landing, round the post they keep there, and
-## back over your own head to the top, where there's a door and it's shut:
-## there's no Floor 4 yet, and WayUp is the door to it when there is. The top
-## landing is at Floor 4's height, and the door opens on its west gallery.
+## back over your own head to the top, where WayUp is the door to FloorFour. The
+## top landing is at Floor 4's height, and the door opens on its west gallery,
+## on the Boyz' side of the welding.
 ##
 ## Built like FloorThreeStair, in the west side's frame: +Z leads into the
 ## block, and y 0 is Floor 3.
@@ -26,10 +26,6 @@ const TOP_Y := LANDING_Y * 2.0
 const TOP_X := Vector2(-16.35, -14.2)
 const FRONT_Z := 21.4
 const DOOR_X := Vector2(-16.2, -14.2)
-## Where the top door goes: FloorFour.AREA once it can be opened, with no
-## SHUT. Empty, it stays shut.
-const LEADS_TO := ""
-const SHUT := "Plate, and somebody's been round the edge of it with a torch, three times over. There's a light on underneath. You knock, and somebody turns it off. Not yet, then."
 
 
 func _init() -> void:
@@ -142,8 +138,7 @@ func _way_up() -> void:
 	var door := AreaDoor.new()
 	door.name = "WayUp"
 	door.label = "Go through to Floor 4"
-	door.target = LEADS_TO
-	door.locked_message = SHUT if LEADS_TO == "" else ""
+	door.target = FloorFour.AREA
 	door.position = Vector3(x, TOP_Y, z + 0.6)
 	door.size = Vector3(1.8, 2.2, 1.2)
 	add_child(door)

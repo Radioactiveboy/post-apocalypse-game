@@ -37,9 +37,11 @@ builds anything, the player is restored next, and once the level is up
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`
-  (and `FloorThree`) does it for all its boxes and guards at once, from their own `save_state()`,
+  (like `FloorThree` and `FloorFour`) does it for all its boxes and guards at once, from their own `save_state()`,
   and `Sabos`, the shop up there, keeps its own in the same place. Gates
-  (`KingsGate`) are in there too, under their `state_key`.
+  (`KingsGate`) are in there too, under their `state_key`. On Floor 4 what's
+  switched on, opened or already happened is in `DialogueState` flags that
+  start `four_`; `NightWatch` puts the floor right from them.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 
 Men-ya's wall of masks is worked out from how many times you've been
