@@ -30,7 +30,7 @@ const THICK := 1.6
 ## What a mask that's made for dust is worth in it, for each part of a filter.
 const DUST_MASK := 0.45
 const CLEARS_IN := 9.0
-const SICKLY := Color(0.42, 0.5, 0.16)
+const SICKLY := Color(0.2, 0.23, 0.066)
 
 var watch: NightWatch
 ## 0 to 1, what's left in the filter that's in.
@@ -66,8 +66,8 @@ func _ready() -> void:
 	_player = get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as CharacterBody3D
 	if NightWatch.has("four_air"):
 		left = 0.0
-	_haze = _cloud("Haze", 46, 2.6, 0.075, Vector3(8.0, 1.5, 8.0), 9.0)
-	_creep = _cloud("Creep", 34, 2.2, 0.13, Vector3(7.0, 0.25, 7.0), 8.0)
+	_haze = _cloud("Haze", 46, 2.8, 0.16, Vector3(8.0, 1.5, 8.0), 9.0)
+	_creep = _cloud("Creep", 34, 2.4, 0.3, Vector3(7.0, 0.25, 7.0), 8.0)
 	_rasp = AudioStreamPlayer.new()
 	_rasp.name = "Rasp"
 	var stream := PlantKit.sound("mask_loop").duplicate() as AudioStreamOggVorbis
@@ -257,7 +257,7 @@ func _cloud(called: String, amount: int, size: float, alpha: float, extents: Vec
 	cloud.scale_amount_min = 0.7
 	cloud.scale_amount_max = 1.5
 	cloud.color_ramp = AtmosphereFx.fade_ramp(Color(SICKLY, alpha), 0.3, 0.6)
-	var material := AtmosphereFx.particle_material(AtmosphereFx.soft_dot())
+	var material := AtmosphereFx.particle_material(AtmosphereFx.soft_dot(), false)
 	# Not in your face, and not cut off square where it meets a wall.
 	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 	material.distance_fade_min_distance = 0.6

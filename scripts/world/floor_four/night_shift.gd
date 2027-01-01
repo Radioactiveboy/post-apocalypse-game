@@ -82,6 +82,7 @@ var _scuttle := 0.0
 var _crack := 1.0
 var _shout := 0.0
 var _scream_in := 0.0
+var _thrash := 0.0
 var _voice: AudioStreamPlayer3D
 var _reactions: Reactions
 var _player: Node3D
@@ -162,7 +163,10 @@ func _ready() -> void:
 ## How far down it gets, for what it's doing: 1 is on its hands.
 func _low() -> float:
 	match state:
-		State.SWING, State.AGONY, State.DOWN, State.DEAD, State.REEL:
+		State.AGONY:
+			# Up off the floor, and down again, and up.
+			return 1.0 if kind == "crawler" and fmod(_thrash + number * 0.37, 1.5) < 0.7 else 0.0
+		State.SWING, State.DOWN, State.DEAD, State.REEL:
 			return 0.0
 		State.RUSH:
 			return 1.0 if kind != "bloat" else 0.0
@@ -312,6 +316,8 @@ func _physics_process(delta: float) -> void:
 			_model.play_action_smooth("work", 0.5)
 	else:
 		wanted = _act(delta)
+	if state == State.DOWN:
+		return
 	wanted += _elbow_room() if wanted != Vector3.ZERO else Vector3.ZERO
 	velocity.x = move_toward(velocity.x, wanted.x, ACCELERATION * delta)
 	velocity.z = move_toward(velocity.z, wanted.z, ACCELERATION * delta)
@@ -330,7 +336,7 @@ func _hold_itself(delta: float) -> void:
 	_steps.process_mode = Node.PROCESS_MODE_DISABLED if _low() > 0.5 or state in [State.DOWN, State.AGONY, State.DEAD] else Node.PROCESS_MODE_INHERIT
 	_shout = maxf(_shout - delta, 0.0)
 	_pose.mouth = 1.0 if _shout > 0.0 or state == State.SWING else 0.45 if state == State.LISTEN else 0.12
-	_pose.nerves = 2.2 if state in [State.LISTEN, State.SEARCH, State.REEL] else 0.25 if _halted > 0.0 or state == State.STILL else 1.0
+	_pose.nerves = 3.5 if state == State.AGONY else 2.2 if state in [State.LISTEN, State.SEARCH, State.REEL] else 0.25 if _halted > 0.0 or state == State.STILL else 1.0
 	if state in [State.DOWN, State.AGONY, State.DEAD] or _halted > 0.0:
 		return
 	_crack -= delta
@@ -431,6 +437,7 @@ func _act(delta: float) -> Vector3:
 			if _left <= 0.0:
 				_get_up()
 		State.AGONY:
+			_thrash += delta
 			_scream_in -= delta
 			if _scream_in <= 0.0:
 				_scream_in = randf_range(SCREAM_GAP.x, SCREAM_GAP.y)
@@ -504,7 +511,7 @@ func _fall(hard: float) -> void:
 	_pose.agony = 0.0
 	_pose.limp = 1.0
 	_pose.mouth = 0.5
-	$Collision.set_deferred("disabled", true)
+	# (Reactions has the body till it's settled, and then takes its capsule away.)
 	_reactions.die(hard, _model.global_basis.z if number % 2 == 0 else -_model.global_basis.z)
 	PlantKit.once(self, "give_up", global_position + Vector3.UP, 0.0, 6.0, 0.7 * float(_is["voice"]))
 	get_tree().create_timer(0.7, false).timeout.connect(func() -> void:

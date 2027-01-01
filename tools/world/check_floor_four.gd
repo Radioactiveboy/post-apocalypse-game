@@ -386,6 +386,8 @@ func _check_quest() -> void:
 		if DialogueState.has_flag("four_quiet"):
 			break
 	_check(counts[-1] == _watch.shift.size() and range(1, counts.size()).all(func(k: int) -> bool: return counts[k] - counts[k - 1] <= 3), "then they drop, one by one %s" % [counts])
+	await _seconds(3.0)
+	_check(_watch.shift.all(func(s: NightShift) -> bool: return absf(s.global_position.y - FourthFloor.FLOOR_Y) < 0.5), "and lie on the floor they fell on")
 	_check(_watch.gas.left == 0.0, "the gas is gone")
 	health = _player.stats.health
 	await _use("TopDoor", _floor.east)

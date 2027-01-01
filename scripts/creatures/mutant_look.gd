@@ -56,7 +56,7 @@ static func _material(part: String, kind: String, tint: int) -> Material:
 		"skin":
 			var skin := DIR + SKIN[kind]
 			m.albedo_texture = load(skin + ".jpg")
-			m.albedo_color = [Color(1.0, 1.0, 1.0), Color(0.9, 0.97, 0.9), Color(1.0, 0.9, 0.88), Color(0.86, 0.88, 0.98)][tint]
+			m.albedo_color = [Color(0.68, 0.7, 0.64), Color(0.58, 0.66, 0.56), Color(0.7, 0.6, 0.57), Color(0.57, 0.6, 0.67)][tint]
 			m.normal_enabled = true
 			m.normal_texture = load(skin + "_normal.jpg")
 			m.normal_scale = 1.0
