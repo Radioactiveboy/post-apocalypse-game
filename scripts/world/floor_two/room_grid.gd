@@ -33,6 +33,8 @@ var areas: Array = []
 ## [rect round the wall it opens, kind]: "door" (steel frame and a lintel),
 ## "gate" (a plain lintel) or "open" (nothing in the way at all).
 var doors: Array = []
+## What the big pipe down a corridor() is made of, if it isn't the usual rust.
+var main_pipe: Material
 
 ## Cell -> area index.
 var _cells: Dictionary[Vector2i, int] = {}
@@ -350,16 +352,17 @@ func corridor(i: int) -> void:
 	var b := a + step * (length - 1.2)
 	var h := height(i)
 	var middle := batch_at(i, (a + b) / 2.0)
-	middle.rod(MegablockKit.rusted_metal(), 0.11, a + Vector3.UP * (h - 0.45), b + Vector3.UP * (h - 0.45))
+	middle.rod(main_pipe if main_pipe != null else MegablockKit.rusted_metal(), 0.11, a + Vector3.UP * (h - 0.45), b + Vector3.UP * (h - 0.45))
 	middle.rod(steel, 0.06, a + Vector3.UP * (h - 0.75), b + Vector3.UP * (h - 0.75))
 	var out := Vector3.BACK if along_x else Vector3.LEFT
 	var iron := FurnitureKit.black_iron()
 	var turn := Basis.IDENTITY if along_x else Basis(Vector3.UP, -PI / 2.0)
+	var main: Material = main_pipe if main_pipe != null else MegablockKit.rusted_metal()
 	# From the pipes' line to the wall's face.
 	var gap := 0.32 - WALL / 2.0
 	for end: Vector3 in [a, b]:
 		# Down to an elbow and back into the wall, rather than stopping in mid air.
-		for pipe: Array in [[h - 0.45, 0.11, MegablockKit.rusted_metal()], [h - 0.75, 0.06, steel]]:
+		for pipe: Array in [[h - 0.45, 0.11, main], [h - 0.75, 0.06, steel]]:
 			var at := end + Vector3.UP * (pipe[0] as float)
 			batch_at(i, end).rod(pipe[2], pipe[1], at, at - out * (gap + 0.05), true)
 			batch_at(i, end).box(iron, Vector3(pipe[1] * 3.0, pipe[1] * 3.0, 0.03), Transform3D(turn, at - out * (gap - 0.012)), false)

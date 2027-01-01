@@ -373,6 +373,12 @@ sleep. The rest is welded off, dark, and not empty. Everything's in
 - **The west side** (`west_deck.gd`): the pumps, a skybridge, and a door in
   the weld that makes a short cut once it's open.
 
+`plant_kit.gd` has the machines (boilers, switchgear, the fan and its belt,
+pumps, ducts, control desks) and `plant_fittings.gd` what's on the walls and
+under the roof, the tables, and what was left behind by whoever let the gas out.
+The check below measures every prop against the walls, roof, floor, doorways and
+each other (`only=fit`), so run it after moving anything.
+
 `night_watch.gd` runs what happens there: the lights, the fan, what makes a
 noise and who hears it, the things you see that aren't there, and the end of it,
 when the fan clears the gas and the night shift scream and drop one by one.

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Checks Floor 4 (FloorFour) in the real game scene: getting up there from
 ## Floor 3 and back, everyone's standing on a floor with room round them, the
+## nothing in a room goes through a wall, a roof or a doorway, the
 ## night shift can get to all their jobs and not to the Boyz, what they hear
 ## and what they don't, the whole of "Night shift" from Nan Tallow and back,
 ## and what's remembered. Exits with 1 if anything's wrong. With a real
@@ -96,7 +97,7 @@ func _run() -> void:
 		print("- stair")
 		await _check_stair()
 	await _go_up()
-	for part: Array in [["place", _check_place], ["ears", _check_ears], ["quest", _check_quest], ["doors", _check_doors], ["talk", _check_talk], ["memory", _check_memory]]:
+	for part: Array in [["place", _check_place], ["fit", _check_fit], ["ears", _check_ears], ["quest", _check_quest], ["doors", _check_doors], ["talk", _check_talk], ["memory", _check_memory]]:
 		if _wants(part[0]):
 			print("- ", part[0])
 			await part[1].call()
@@ -216,6 +217,74 @@ func _check_place() -> void:
 
 
 ## Everybody deaf, for looking about.
+## Every prop in every room: inside the walls, under the roof, on the floor,
+## out of the doorways, and not through the next thing.
+func _check_fit() -> void:
+	for called: String in [N, E, S, W]:
+		var q := _watch.grid(called)
+		for i in q.areas.size():
+			_check_room(q, i, "%s %s" % [called, q.areas[i][0]])
+
+
+func _check_room(q: RoomGrid, i: int, where: String) -> void:
+	var room := q.room_root(i)
+	var r := q.rect(i)
+	var half := RoomGrid.WALL / 2.0
+	var inside := r.grow(-half)
+	# The fronts are thicker than the walls.
+	if r.position.y < 21.5:
+		inside = Rect2(inside.position + Vector2(0.0, 0.09), inside.size - Vector2(0.0, 0.09))
+	var to_grid := q.global_transform.affine_inverse()
+	var solids: Array = []
+	for body: StaticBody3D in room.find_children("*", "StaticBody3D", true, false):
+		var top: Node = body
+		while top.get_parent() != room:
+			top = top.get_parent()
+		for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", false, false):
+			if shape.shape is BoxShape3D:
+				var size := (shape.shape as BoxShape3D).size
+				solids.append([top, to_grid * shape.global_transform * AABB(-size / 2.0, size)])
+	for prop: Node in room.get_children():
+		var named := String(prop.name)
+		if not prop is Node3D or ["Shell", "Strew", "Litter", "Decal", "Puddle"].any(func(w: String) -> bool: return w in named):
+			continue
+		var parts: Array[Node] = prop.find_children("*", "MeshInstance3D", true, false)
+		if prop is MeshInstance3D:
+			parts.append(prop)
+		var all := AABB()
+		for part: MeshInstance3D in parts:
+			if part.mesh == null:
+				continue
+			var to := to_grid * part.global_transform
+			for s in part.mesh.get_surface_count():
+				for v: Vector3 in part.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					all = all.expand(to * v) if all != AABB() else AABB(to * v, Vector3.ONE * 0.0001)
+		if all.size.y < 0.04 or (prop is MeshInstance3D and named.begins_with("@")):
+			continue
+		var flat := Rect2(all.position.x, all.position.z, all.size.x, all.size.z)
+		if not inside.grow(0.05).encloses(flat):
+			_check(false, "%s: %s is through a wall, at %s to %s" % [where, named, all.position, all.end])
+		if all.position.y < -0.06 or all.end.y > q.height(i) + 0.03:
+			_check(false, "%s: %s is through the floor or the roof, %.2f to %.2f" % [where, named, all.position.y, all.end.y])
+		for door: Array in q.doors:
+			var gap: Rect2 = door[0]
+			var way := gap.grow_individual(-0.25, 0.5, -0.25, 0.5) if gap.size.x > gap.size.y else gap.grow_individual(0.5, -0.25, 0.5, -0.25)
+			if all.position.y < 1.9 and way.intersects(flat):
+				_check(false, "%s: %s is in the doorway at %s" % [where, named, gap.get_center()])
+		var body := all.grow(-0.03)
+		if minf(body.size.x, minf(body.size.y, body.size.z)) <= 0.0 or named == "Rotor":
+			continue
+		for solid: Array in solids:
+			var box: AABB = solid[1]
+			# (Walls are long and thin, and a turned one's box is all of the room.)
+			if solid[0] == prop or (box.size.y > 2.5 and minf(box.size.x, box.size.z) < 0.45) or not body.intersects(box):
+				continue
+			var into := body.intersection(box).size
+			if into[into.min_axis_index()] > 0.06:
+				_check(false, "%s: %s is %.2f into %s at %s" % [where, named, into[into.min_axis_index()], (solid[0] as Node).name, body.get_center()])
+	_check(true, "%s: everything's where it can be" % where)
+
+
 func _hush() -> void:
 	for one in _watch.shift:
 		one.set_physics_process(false)
@@ -225,7 +294,11 @@ func _hush() -> void:
 func _check_ears() -> void:
 	await _map_ready()
 	_toughen()
+	# (Coughing's a noise.)
+	_watch.gas.set_process(false)
+	_watch.gas.set_physics_process(false)
 	var one: NightShift = _watch.shift.filter(func(s: NightShift) -> bool: return s.name == &"Fitter0")[0]
+	one.set_physics_process(true)
 	for other in _watch.shift:
 		if other != one:
 			other.set_physics_process(false)
@@ -242,7 +315,7 @@ func _check_ears() -> void:
 	await _physics(20)
 	work.call()
 	await _seconds(4.0)
-	_check(one.state == NightShift.State.WORK, "stood still a pace away, it goes on working")
+	_check(one.state == NightShift.State.WORK, "stood still a pace away, it goes on working (%s)" % NightShift.State.keys()[one.state])
 	_watch.noise(spot + Vector3(3.0, 0.0, 0.0), NightWatch.CREEP)
 	_check(one.state == NightShift.State.WORK, "it doesn't hear you creep three metres off")
 	_watch.noise(spot + Vector3(0.0, 0.0, 4.0), NightWatch.TREAD)
@@ -272,7 +345,7 @@ func _check_ears() -> void:
 	one.take_hit(500.0, _player, Vector3.RIGHT)
 	_check(one.state == NightShift.State.DOWN and not one.is_engaged(), "you can put one down")
 	await _seconds(NightShift.DOWN_FOR + 0.5)
-	_check(one.is_up() and not one.stats.dead, "and it gets up")
+	_check(one.is_up() and not one.stats.dead, "and it gets up (%s)" % NightShift.State.keys()[one.state])
 	var sleeper := _watch._enlist("Test", 30, [["east", 10.4, 24.4, 0.0]], true, true)
 	_watch.noise(_watch.at("east", 12.4, 24.4), NightWatch.CREEP)
 	_check(sleeper.state == NightShift.State.STILL, "you can creep past the ones in the Rows")
@@ -280,6 +353,8 @@ func _check_ears() -> void:
 	_check(sleeper.state == NightShift.State.RUSH, "and not walk")
 	_watch.shift.erase(sleeper)
 	sleeper.queue_free()
+	_watch.gas.set_process(true)
+	_watch.gas.set_physics_process(true)
 
 
 func _use(called: String, on: Node) -> void:
@@ -386,6 +461,8 @@ func _check_quest() -> void:
 		if DialogueState.has_flag("four_quiet"):
 			break
 	_check(counts[-1] == _watch.shift.size() and range(1, counts.size()).all(func(k: int) -> bool: return counts[k] - counts[k - 1] <= 3), "then they drop, one by one %s" % [counts])
+	await _seconds(3.0)
+	_check(_watch.shift.all(func(s: NightShift) -> bool: return absf(s.global_position.y - FourthFloor.FLOOR_Y) < 0.5), "and lie on the floor they fell on")
 	_check(_watch.gas.left == 0.0, "the gas is gone")
 	health = _player.stats.health
 	await _use("TopDoor", _floor.east)

@@ -34,8 +34,8 @@ const GLOOM_AMBIENT := 0.07
 const GLOOM_FOG := 0.08
 ## The gas on Floor 4 (PlantGas), at its thickest: its colour, where no light
 ## gets to it, and how much thicker the fog is for it.
-const GAS_FOG := Color(0.05, 0.062, 0.016)
-const GAS_THICKER := 0.05
+const GAS_FOG := Color(0.17, 0.195, 0.055)
+const GAS_THICKER := 0.075
 
 ## Preset used at start and when leaving a zone: "amber", "toxic", "neon"
 ## or "wasteland" (see AtmospherePreset).

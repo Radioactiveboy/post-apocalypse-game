@@ -288,6 +288,9 @@ func _check_climb() -> void:
 		(_player.get_node("Model") as Node3D).global_rotation.y = 0.0
 		await _physics(8)
 		_check(_player.focus_target() == door, "%s is in reach" % entry[1])
+		if door == stair.find_child("WayUp", true, false):
+			_check(door.locked_message == "" and door.target == FloorFour.AREA, "and it goes up to Floor 4")
+			continue
 		var said: Array[String] = []
 		var heard := func(text: String) -> void: said.append(text)
 		_player.connect("message", heard)

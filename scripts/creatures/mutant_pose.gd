@@ -160,7 +160,7 @@ func _shake(rate: float, k: float) -> float:
 
 
 func _fold(skeleton: Skeleton3D, by: float) -> void:
-	var over := lerpf(hunch + 0.05 * sin(_time * 1.3), -0.75, _agony) * by
+	var over := lerpf(hunch + 0.05 * sin(_time * 1.3), [-0.75, 0.9, -0.4][_number % 3] + 0.25 * sin(_time * 2.7), _agony) * by
 	var side := (0.12 if _kind == "bloat" else 0.05) * sin(_time * 0.7 + _number) * by
 	for k in 3:
 		var shake := _shake(31.0, k) * 0.12 * _agony
@@ -169,10 +169,11 @@ func _fold(skeleton: Skeleton3D, by: float) -> void:
 	for s in 2:
 		var arm := _bones[LIMBS[s][0]]
 		var out := -1.0 if s == 1 else 1.0
-		var raised := _agony * (1.9 + 0.35 * _shake(17.0, s))
+		# Some throw their arms up, and some have hold of their heads.
+		var raised := _agony * ((1.9 if _number % 3 != 1 else 1.15) + 0.35 * _shake(17.0, s) - 0.5 * (s if _number % 4 == 2 else 0))
 		_turn(skeleton, arm, Basis(Vector3.RIGHT, -over * 0.85 - raised) * Basis(Vector3.BACK, out * (0.05 * hunch * by + 0.35 * _agony)))
 		if _agony > 0.0:
-			_turn(skeleton, _bones[LIMBS[s][1]], Basis(Vector3.RIGHT, -_agony * (1.1 + 0.4 * _shake(13.0, s + 2.0))))
+			_turn(skeleton, _bones[LIMBS[s][1]], Basis(Vector3.RIGHT, -_agony * ((1.1 if _number % 3 != 1 else 2.1) + 0.4 * _shake(13.0, s + 2.0))))
 		elif _kind == "reacher":
 			_turn(skeleton, _bones[LIMBS[s][1]], Basis(Vector3.RIGHT, -0.3 * by))
 	_turn(skeleton, _bones["neck_01"], Basis(Vector3.RIGHT, -over * 0.35 - 0.3 * _agony + 0.15 * by))
