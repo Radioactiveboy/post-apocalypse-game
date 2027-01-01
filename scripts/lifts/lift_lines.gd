@@ -38,14 +38,14 @@ const PEOPLE: Array[Dictionary] = [
 		"face": {"seed": 6110, "race": "caucasian", "age": 0.7},
 		"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02"], "top": Color(1.0, 0.4, 0.34), "legs": Color(0.42, 0.4, 0.42), "hair": Color(1.2, 1.15, 1.1), "height": 0.91, "build": 0.9, "gear": [["hair_bun", Color(0.5, 0.48, 0.47)], ["scarf", Color(0.2, 0.34, 0.36)]]},
 		"voice": {"pitch": 182.0, "vowels": "eao", "rasp": 0.35, "rate": 1.35},
-		"post": Vector3(6.82, 0.0, 36.92), "look_at": Vector3(8.4, 0.0, 36.95), "acts": ["argue", "argue", "explain"], "stays": true,
+		"post": Vector3(6.2, 0.0, 36.72), "look_at": Vector3(8.4, 0.0, 36.95), "acts": ["argue", "argue", "explain"], "stays": true,
 	},
 	{
 		"id": "lift_jory", "name": "Jory Penn", "role": "Night-shift packer", "dialogue": "lift_jory", "idle": "Idle_Check_Watch",
 		"face": {"seed": 6111, "race": "african", "age": 0.24},
 		"look": {"outfit": ["male_worksuit01", "shoes02", "jujube_newsboy_cap"], "top": Color(0.5, 0.6, 0.72), "hat": Color(0.35, 0.34, 0.36), "hair": Color(0.3, 0.27, 0.25), "height": 1.0, "build": 0.93, "gear": [["satchel", Color(0.4, 0.26, 0.14)]]},
 		"voice": {"pitch": 138.0, "vowels": "aei", "rasp": 0.1, "rate": 1.5},
-		"post": Vector3(6.86, 0.0, 35.75), "look_at": Vector3(8.4, 0.0, 36.2), "acts": ["argue", "interact", "talk"],
+		"post": Vector3(6.25, 0.0, 35.6), "look_at": Vector3(8.4, 0.0, 36.2), "acts": ["argue", "interact", "talk"],
 	},
 	{
 		"id": "lift_deke", "name": "Deke Rowan", "role": "Pipefitter's mate", "dialogue": "lift_deke", "idle": "Idle",
@@ -83,10 +83,10 @@ const PEOPLE: Array[Dictionary] = [
 		"post": Vector3(4.7, 0.0, 38.6), "look_at": Vector3(8.0, 0.0, 37.0), "acts": ["talk"],
 	},
 	# Faces in the crowd. They've one thing to say, and they're saying it.
-	{"id": "lift_crowd_a", "spare": true, "seed": 771, "post": Vector3(6.8, 0.0, 38.45), "look_at": Vector3(8.4, 0.0, 37.0), "acts": ["argue", "interact"]},
-	{"id": "lift_crowd_b", "spare": true, "seed": 812, "post": Vector3(5.75, 0.0, 36.3), "look_at": Vector3(8.4, 0.0, 36.9), "acts": ["argue", "talk"]},
-	{"id": "lift_crowd_c", "spare": true, "seed": 853, "post": Vector3(5.6, 0.0, 37.55), "look_at": Vector3(8.4, 0.0, 36.9), "acts": ["argue", "explain"]},
-	{"id": "lift_crowd_e", "spare": true, "seed": 935, "post": Vector3(4.6, 0.0, 35.5), "look_at": Vector3(8.4, 0.0, 36.6), "acts": ["argue", "explain"]},
+	{"id": "lift_crowd_a", "spare": true, "seed": 771, "post": Vector3(6.2, 0.0, 38.5), "look_at": Vector3(8.4, 0.0, 37.0), "acts": ["argue", "interact"]},
+	{"id": "lift_crowd_b", "spare": true, "seed": 812, "post": Vector3(5.2, 0.0, 36.2), "look_at": Vector3(8.4, 0.0, 36.9), "acts": ["argue", "talk"]},
+	{"id": "lift_crowd_c", "spare": true, "seed": 853, "post": Vector3(5.1, 0.0, 37.5), "look_at": Vector3(8.4, 0.0, 36.9), "acts": ["argue", "explain"]},
+	{"id": "lift_crowd_e", "spare": true, "seed": 935, "post": Vector3(4.15, 0.0, 35.3), "look_at": Vector3(8.4, 0.0, 36.6), "acts": ["argue", "explain"]},
 	{"id": "lift_crowd_f", "spare": true, "seed": 977, "post": Vector3(4.1, 0.0, 42.75), "look_at": Vector3(4.3, 0.0, 44.4), "acts": ["interact", "argue"]},
 	{"id": "lift_crowd_g", "spare": true, "seed": 1018, "post": Vector3(-1.35, 0.0, 41.6), "look_at": Vector3(0.3, 0.0, 44.0), "acts": ["argue", "talk"]},
 	{"id": "lift_crowd_d", "spare": true, "seed": 894, "post": Vector3(-3.75, 0.0, 42.7), "look_at": Vector3(-4.5, 0.0, 44.4), "acts": ["kneel"], "hold": "kneel"},
@@ -115,6 +115,12 @@ const CRIES: Array[String] = [
 ]
 const AFTER_PA: Array[String] = [
 	"It said that YESTERDAY!", "What engineers? WHAT engineers?", "Stairs exist. I'll give them stairs exist.", "A technical matter! I'll give you a technical matter!",
+]
+## When you first walk into the office, in front of everyone.
+const LET_IN: Array = [
+	["lift_clerk", "Shut it! Shut it, shut it, SHUT it!"],
+	["lift_maud", "How did THEY get in?"],
+	["lift_clerk", "They've got an appointment, madam."],
 ]
 const AFTER_KNOCK: Array = [
 	["lift_brack", "There. You heard that. Tell me you heard that."],
@@ -150,6 +156,8 @@ const CONVERSATIONS := {
 				{"text": "The cargo lift's working.", "next": "cargo"},
 				{"text": "I need to get to Floor 15.", "next": "up"},
 				{"text": "Who's that behind the cabinet?", "next": "fell"},
+				{"text": "Let me in. I want to see that board.", "unless": "lift_office_code", "next": "let_in"},
+				{"text": "What was that code again?", "if": "lift_office_code", "unless": "lift_office_entered", "next": "code_again"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "I'll leave you to it.", "next": "bye"},
 			],
@@ -175,6 +183,22 @@ const CONVERSATIONS := {
 		"up": {
 			"text": "Then it's stairs, and there's only one that isn't bricked up. Out of here, left round the concourse, the stair hall off the east side. That's the first floor. After that it's the Kings' floor, and after that they're shooting. I'm not supposed to say shooting. There's a leaflet.",
 			"quest": ["get_home", "find_way_up"],
+			"choices_from": "menu",
+		},
+		"let_in": {
+			"text": "I can't open the door. If I open it for you, Mrs Ilkley's in here, and then it's all of them. It's a Digi-Lock. It's the only thing in this building that works.",
+			"choices": [
+				{"text": "You picked up that line and somebody was breathing. Don't you want to know who?", "if": "lift_line", "next": "code"},
+				{"text": "Fair enough.", "next": "menu"},
+			],
+		},
+		"code": {
+			"text": "...Everybody else who comes to this window asks me when. It's nought, four, one, nought. I changed it the morning after. I wanted something I wouldn't forget. Don't let her see you press it, and shut it BEHIND you.",
+			"set": "lift_office_code",
+			"choices_from": "menu",
+		},
+		"code_again": {
+			"text": "Nought, four, one, nought. Ten past four. Please don't say it so loud.",
 			"choices_from": "menu",
 		},
 		"fell": {
@@ -534,6 +558,8 @@ const NOTES := {
 	"lift_rumour": "They're saying something terrible happened to the Mechanicators on Floor 4, who work the lifts, and that's why nobody's got control of them any more. Deke Rowan's cousin Corrin is one of them. Nobody's had a word from any of them since ten past four in the morning, three nights ago. Dagbore call it a technical failure.",
 	"lift_promise": "I told Deke I'd look out for Corrin. One eyebrow.",
 	"lift_crates": "Agnes Coil, by the lifts, saw five or six men take crates up to Floor 4 the day before. They had masks, and the names had been scraped off.",
+	"lift_log": "The lift office's night log has crates going up in lift 3 the night before, by arrangement. Four men in masks. The sender's name had been scraped off. The superintendent asked, and was told it was paid for.",
+	"lift_line_heard": "I listened on the speaking line to Floor 4. It's open. Something turning over that won't catch, and then four knocks, right by the mouthpiece.",
 	"lift_smell": "There's a smell coming down the shaft. Sweet, like fruit on the turn.",
 }
 

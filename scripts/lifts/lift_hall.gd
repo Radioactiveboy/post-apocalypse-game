@@ -2,7 +2,7 @@ class_name LiftHall
 extends Node3D
 ## The lift hall at the north end of the ground floor: three passenger lifts
 ## across the back wall, under the shafts on the floors above (LiftCore), the
-## cargo lift in its cage (CargoLift), and the lift office let into the wall
+## cargo lift in its cage (CargoLift), and the lift office down the side
 ## (LiftOffice), which is where everyone's shouting (LiftCommotion).
 ##
 ## The lifts stopped three nights ago, when Floor Four stopped answering. Lift
@@ -421,9 +421,9 @@ func _overhead() -> void:
 		batch.rod(ServiceFittings.rusty(), 0.12 - 0.02 * k, Vector3(0.4 + 0.42 * k, 8.9 + 0.1 * k, 32.6), Vector3(0.4 + 0.42 * k, 8.9 + 0.1 * k, FRONT))
 	batch.build(self, "Overhead", false)
 	for spec: Array in [
-		[Vector3(-2.4, 9.3, 33.2), Vector3(7.6, 8.4, 41.8), 1.1],
+		[Vector3(-2.4, 9.3, 33.2), Vector3(7.6, 8.9, 41.8), 1.1],
 		[Vector3(-2.5, 9.2, 39.4), Vector3(6.9, 7.6, FRONT - 0.3), 0.9],
-		[Vector3(7.6, 7.6, 34.0), Vector3(-2.6, 9.0, 35.0), 1.3],
+		[Vector3(7.6, 9.1, 34.0), Vector3(-2.6, 9.0, 35.0), 1.3],
 	]:
 		MegablockKit.cable_run(self, spec[0], spec[1], spec[2], 4)
 	_hanging_sign(Vector3(1.9, 0.0, 33.6), "昇降機", "LIFTS", LiftKit.CYAN)
@@ -436,7 +436,7 @@ func _overhead() -> void:
 func _advert() -> void:
 	var root := Node3D.new()
 	root.name = "Advert"
-	root.position = Vector3(7.98, 5.75, 36.5)
+	root.position = Vector3(7.98, 7.35, 36.5)
 	root.rotation_degrees.y = -90.0
 	add_child(root)
 	var batch := MeshBatch.new()
@@ -512,7 +512,7 @@ func _lights() -> void:
 		[Vector3(2.6, 3.9, 41.6), Color(1.0, 0.22, 0.1), 5.0, 8.5, PracticalLight.Kind.STEADY],
 		[Vector3(-3.2, 3.9, 41.8), Color(1.0, 0.22, 0.1), 4.5, 7.5, PracticalLight.Kind.STEADY],
 		[Vector3(1.0, 6.4, 40.6), Color(0.25, 0.75, 1.0), 7.0, 12.0, PracticalLight.Kind.NEON],
-		[Vector3(4.6, 5.4, 36.2), Color(0.85, 0.3, 0.95), 4.5, 9.0, PracticalLight.Kind.STEADY],
+		[Vector3(4.6, 7.0, 36.2), Color(0.85, 0.3, 0.95), 2.8, 9.0, PracticalLight.Kind.STEADY],
 	]:
 		var light := OmniLight3D.new()
 		light.light_color = spec[1]

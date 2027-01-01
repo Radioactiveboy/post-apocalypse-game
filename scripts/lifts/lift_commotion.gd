@@ -8,7 +8,7 @@ extends Node3D
 ## The first day it's packed. At curfew they give up and go; from the next
 ## morning it's only the ones who won't let it lie, and they keep the same
 ## hours as the shops. The two in the office never leave: they'd have to open
-## the door. That the first day's over is a flag (DAY_DONE), so it's saved
+## the door (LiftOfficeDoor). That the first day's over is a flag (DAY_DONE), so it's saved
 ## with the rest; where people are isn't.
 ##
 ## Child of the level, in the north side's frame (LiftHall).
@@ -77,7 +77,7 @@ class Tannoy extends Node3D:
 func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
-	NpcInterior.add(self, AABB(Vector3(-7.6, -0.5, 32.4), Vector3(14.95, 3.0, 11.2)), Vector3(MOUTH.x, 0.0, MOUTH.z - 0.2), Vector3(MOUTH.x, 0.0, 33.3))
+	NpcInterior.add(self, AABB(Vector3(-7.6, -0.5, 32.4), Vector3(14.5, 3.0, 11.2)), Vector3(MOUTH.x, 0.0, MOUTH.z - 0.2), Vector3(MOUTH.x, 0.0, 33.3))
 	_crowd = Node3D.new()
 	_crowd.name = "Crowd"
 	_crowd.top_level = true
@@ -91,8 +91,8 @@ func _ready() -> void:
 	var loop := (load("res://assets/audio/boozer/pub_murmur.ogg") as AudioStream).duplicate() as AudioStream
 	(loop as AudioStreamOggVorbis).loop = true
 	_murmur.stream = loop
-	_staff(LiftLines.CLERK, LiftOffice.CLERK, Vector3(0.2, 0.0, 2.0), 2.0)
-	_staff(LiftLines.SUPERINTENDENT, LiftOffice.HIDING, Vector3(-1.0, 0.0, 1.0), 2.4)
+	_staff(LiftLines.CLERK, LiftOffice.CLERK, Vector3(0.2, 0.0, 2.0), 2.1)
+	_staff(LiftLines.SUPERINTENDENT, LiftOffice.HIDING, Vector3(0.5, 0.0, -2.6), 1.9)
 	for spec in LiftLines.PEOPLE:
 		if not (spec.get("spare", false) and OS.has_feature("web")):
 			_add(spec)
@@ -112,6 +112,9 @@ func _begin() -> void:
 		# A save from a later day, made before there was a flag for it.
 		if _clock.curfew:
 			DialogueState.set_flag(DAY_DONE)
+	var office := get_tree().current_scene.find_child("LiftOffice", true, false) as LiftOffice
+	if office:
+		office.door.opened.connect(_on_let_in)
 	for person in _people:
 		if _wanted(person):
 			_put(person, person.spec["post"])
@@ -446,6 +449,23 @@ func _sound(path: String, at: Vector3, volume_db: float) -> void:
 	emitter.stream = load(path)
 	emitter.finished.connect(emitter.queue_free)
 	emitter.play()
+
+
+## You've got into the office, and everybody saw.
+func _on_let_in() -> void:
+	if DialogueState.has_flag(LiftOfficeDoor.ENTERED_FLAG):
+		return
+	DialogueState.set_flag(LiftOfficeDoor.ENTERED_FLAG)
+	while _talking or _banging:
+		await _wait(0.5)
+	_talking = true
+	for line: Array in LiftLines.LET_IN:
+		var person := _find(line[0])
+		if person == null or _someone_talking():
+			break
+		_say(person, line[1])
+		await _wait(2.2)
+	_talking = false
 
 
 # --- The PA ----------------------------------------------------------------------
