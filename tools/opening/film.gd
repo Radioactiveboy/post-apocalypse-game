@@ -5,9 +5,9 @@ extends SceneTree
 ##
 ##     godot --path . --script res://tools/opening/film.gd -- shots=/tmp/film at=3,8.5,13
 ##     godot --path . --script res://tools/opening/film.gd -- set=orbit shots=/tmp/film at=30,40
-##     godot --path . --script res://tools/opening/film.gd --write-movie /tmp/film.avi --fixed-fps 30 -- from=0 to=92
+##     godot --path . --script res://tools/opening/film.gd --write-movie /tmp/film.avi --fixed-fps 30 -- from=0 to=132
 ##
-## `set` (foundry, orbit or ride) films that one without the game round it,
+## `set` (orbit, ride or wall) films that one without the game round it,
 ## which is a lot quicker. Also after `--`: "skip=<seconds>" skips it then, as E does; "size=1920x1080";
 ## "sound" with --write-movie for a video that's only good for its sound.
 
@@ -28,9 +28,9 @@ func _initialize() -> void:
 ## One place by itself, with no words or fades.
 func _one_set() -> void:
 	DirAccess.make_dir_recursive_absolute(_args["shots"])
-	var which: int = ["foundry", "orbit", "ride"].find(_args["set"])
+	var which: int = ["orbit", "ride", "wall"].find(_args["set"])
 	root.positional_shadow_atlas_size = 0
-	var stage: RideStage = [OpeningFoundry, OpeningOrbit, OpeningRide][which].new()
+	var stage: RideStage = [OpeningOrbit, OpeningRide, OpeningWall][which].new()
 	root.add_child(stage)
 	for at: String in String(_args["at"]).split(","):
 		for k in 12:
@@ -40,10 +40,6 @@ func _one_set() -> void:
 			var shot := OpeningScript.shot_at(float(at))
 			var row: Array = OpeningScript.SHOTS[shot]
 			stage.time = time - 1.0 / 12.0
-			if which == OpeningScript.Set.FOUNDRY:
-				var foundry := stage as OpeningFoundry
-				foundry.handset.screen = OpeningHandset.Screen.TALKING if time > OpeningScript.ANSWERED else OpeningHandset.Screen.RINGING
-				foundry.speaking = not OpeningScript.said(time).is_empty()
 			stage.move(int(row[2]) + clampf((time - float(row[0])) / (OpeningScript.shot_end(shot) - float(row[0])), 0.0, 0.9999), 1.0 / 12.0)
 			await process_frame
 		await RenderingServer.frame_post_draw
@@ -97,7 +93,7 @@ func _stills(film: OpeningFilm) -> void:
 
 func _through(film: OpeningFilm) -> void:
 	var from := float(_args.get("from", "0"))
-	var to := float(_args.get("to", "92"))
+	var to := float(_args.get("to", "132"))
 	if from > 0.0:
 		film.time = from
 		film._score.seek(from)

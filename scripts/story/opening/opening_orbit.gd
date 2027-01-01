@@ -17,6 +17,10 @@ const SMOG := 1.016
 ## How far the second shot's gone when it starts to fall.
 const DROPS := 0.70
 const SHIPS := 900
+## How far round from the Palace the Wall stands, and where the city starts
+## again outside it (radians). Nobody builds up against it.
+const WALL := 0.0625
+const WALL_OUT := 0.071
 ## How big the House's ships are to it: nothing like, or you'd never see them.
 const FLEET := 0.5
 
@@ -167,7 +171,7 @@ func _build_towers() -> void:
 		skins.append(Color(rng.randf(), jade, 0.0, 0.0))
 	# Round about, streets and all; then the rest of the world, bigger and fewer.
 	for k in 8500:
-		var angle := 0.064 + 0.36 * pow(rng.randf(), 0.8)
+		var angle := WALL_OUT + 0.36 * pow(rng.randf(), 0.8)
 		var tall := 0.16 + 1.15 * pow(rng.randf(), 3.0) * (1.25 - angle)
 		stand.call(angle, rng.randf() * TAU, rng.randf_range(0.10, 0.34), rng.randf_range(0.10, 0.34), tall, 0.0, 0.4)
 	# In clumps: a place has its own sort of height to it.
@@ -180,7 +184,7 @@ func _build_towers() -> void:
 			stand.call(angle + off.x, around + off.y / sin(angle), rng.randf_range(0.12, 0.42), rng.randf_range(0.12, 0.42), big * (0.16 + 1.15 * pow(rng.randf(), 2.6) * exp(-off.length() * 14.0)), 0.0, 0.4)
 	# The hives proper: you can see these ones from the moon.
 	for k in 150:
-		var angle := 0.085 + 1.5 * pow(rng.randf(), 1.5)
+		var angle := 0.105 + 1.48 * pow(rng.randf(), 1.5)
 		var around := rng.randf() * TAU
 		var wide := rng.randf_range(0.45, 1.0)
 		var tall := rng.randf_range(1.6, 4.2)
@@ -196,6 +200,7 @@ func _build_towers() -> void:
 			stand.call(ring[0], around, ring[3] * 0.5, ring[3] * 0.5, ring[2] * (1.4 if k % 2 == 0 else 0.8), 1.0, around)
 	for k in 420:
 		stand.call(rng.randf_range(0.009, 0.053), rng.randf() * TAU, rng.randf_range(0.08, 0.24), rng.randf_range(0.08, 0.24), rng.randf_range(0.12, 0.6), 1.0, 0.4)
+	_build_wall(spots, skins, rng)
 	_towers = _shader("towers")
 	_towers.set_shader_parameter("planet_ground", load(MAPS % "planet_ground"))
 	var box := BoxMesh.new()
@@ -213,6 +218,38 @@ func _build_towers() -> void:
 	city.multimesh = many
 	city.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(city)
+
+
+## The Wall round the Palace: a curtain as high as a hive, eight gates in it,
+## towers between them and buttresses between those.
+func _build_wall(spots: Array[Transform3D], skins: Array[Color], rng: RandomNumberGenerator) -> void:
+	var stand := func(angle: float, around: float, wide: float, deep: float, tall: float) -> void:
+		tall *= 1.25
+		var up := Vector3(sin(angle) * cos(around), sin(angle) * sin(around), cos(angle))
+		var along := Vector3(-sin(around), cos(around), 0.0)
+		spots.append(Transform3D(Basis(along * wide, up * tall, along.cross(up) * deep), up * RADIUS * 0.9985))
+		skins.append(Color(rng.randf(), 0.0, 1.0, tall / 8.0))
+	var gates := 8
+	var bays := gates * 24
+	var bay := TAU * sin(WALL) * RADIUS / bays
+	for k in bays:
+		var around := TAU * k / bays
+		# Stepped: a broad foot, the curtain, and a walk along the top.
+		stand.call(WALL, around, bay * 1.03, 0.62, 0.95)
+		stand.call(WALL, around, bay * 1.02, 0.42, 1.75)
+		stand.call(WALL + 0.0016, around, bay * 0.42, 0.14, 1.93)
+		stand.call(WALL - 0.0016, around, bay * 0.42, 0.14, 1.93)
+		if k % 24 == 0:
+			# A gate: two towers and what's over it.
+			for s: float in [-1.0, 1.0]:
+				for n in 3:
+					stand.call(WALL, around + s * 0.044, 0.38 - n * 0.1, 0.74 - n * 0.18, 2.35 + n * 0.4)
+			stand.call(WALL, around, 0.5, 0.60, 2.1)
+		elif k % 8 == 0:
+			for n in 2:
+				stand.call(WALL, around, 0.32 - n * 0.11, 0.64 - n * 0.22, 2.1 + n * 0.32)
+		else:
+			stand.call(WALL + 0.0026, around + PI / bays, 0.07, 0.34, 1.5)
 
 
 func _film(along: float, _delta: float) -> void:

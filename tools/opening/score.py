@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the opening film's music, assets/audio/opening/score.ogg, to the
-film's own clock (OpeningScript), and its odd sounds: the handset's call tone,
-call.ogg, and a hand on thick cloth, pat_*.ogg. It's in D minor, and it ends on
+film's own clock (OpeningScript), and the sound of a hand on thick cloth,
+pat_*.ogg. It's in D minor, and it ends on
 the title screen's tune: the instruments are tools/audio/menu_music.py's.
 
     pip install numpy scipy
@@ -21,10 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/audio"))
 from menu_music import SR, adsr, braam, hz, pluck, reverb_ir, riser, static_filter, supersaw, sweep_lowpass, tom  # noqa: E402
 
-LENGTH = 114.0
+LENGTH = 133.0
 RNG = np.random.default_rng(1322)
 # When each part of the film starts, as OpeningScript has it.
-CALL, RISE, ORBIT, RIDE, BILLIONS, TITLE, GATE = 11.0, 20.6, 27.4, 45.0, 73.0, 94.5, 100.9
+RISE, ORBIT, FLEET, RIDE, WALL, CALLS, BILLIONS, TITLE, GATE = 0.0, 8.4, 20.4, 27.9, 53.4, 71.8, 92.0, 113.5, 119.9
 DM, BB, GM, A, F, C = (50, 53, 57), (46, 50, 53), (43, 46, 50), (45, 49, 52), (41, 45, 48), (48, 52, 55)
 
 
@@ -103,24 +103,10 @@ def anvil(note):
 
 def score():
 	tape = Tape()
-	# --- The foundry: the works keep time.
-	tape.add(drone(26, 24.0, 4.0, 5.0), 0.0, 0.42, wet=0.2)
-	for k in range(6):
-		at = 1.2 + k * 1.714
-		tape.add(boom(0.5), at, 0.34 if k < 5 else 0.2, wet=0.35)
-		if k % 2:
-			tape.add(anvil(62), at + 0.857, 0.05, pan=0.35 if k % 4 == 1 else -0.35, wet=0.75)
-	for note in DM:
-		tape.add(strings(note, 8.0, 3.0, 3.0, 700), 3.4, 0.05, wet=0.5)
-	# --- Home: a handful of notes, the title tune's, on their own.
-	for at, note in ((0.7, 69), (2.1, 72), (2.85, 74), (4.6, 72), (5.4, 69), (7.0, 65), (8.0, 69)):
-		tape.add(bell(note), CALL + at, 0.13, pan=0.12 * np.sin(at * 3), wet=0.8)
-	for at, chord in ((0.3, DM), (4.4, BB)):
-		for note in chord:
-			tape.add(strings(note + 12, 5.6, 1.6, 1.8, 900), CALL + at, 0.055, wet=0.6)
 	# --- Up, and up.
 	tape.add(riser(ORBIT - RISE), RISE, 0.17, wet=0.5)
-	tape.add(drone(38, ORBIT - RISE + 0.6, 3.5, 0.5, 700), RISE, 0.26)
+	tape.add(drone(38, ORBIT - RISE + 0.6, 2.0, 0.5, 700), RISE, 0.28)
+	tape.add(boom(1.0), 0.4, 0.5, wet=0.5)
 	for k, note in enumerate((50, 57, 62, 65, 69)):
 		tape.add(strings(note, ORBIT - RISE - k * 1.1 + 0.3, 2.6, 0.4, 1400 + k * 300), RISE + k * 1.1, 0.10, pan=(-1) ** k * 0.4, wet=0.5)
 	for k in range(8):
@@ -129,35 +115,44 @@ def score():
 	# --- Ichiro Prime.
 	tape.add(boom(1.4), ORBIT, 0.8, wet=0.5)
 	tape.add(braam(50), ORBIT, 0.30, wet=0.5)
-	chords(tape, ORBIT, [DM, BB, GM, A], 4.4, 1.0)
-	tape.add(boom(1.0), ORBIT + 10.1, 0.42, wet=0.5)
+	chords(tape, ORBIT, [DM, BB, GM, A], 4.9, 1.0)
+	tape.add(boom(1.0), FLEET, 0.42, wet=0.5)
 	# The House gets brass.
-	for at, note, long in ((9.9, 50, 1.5), (11.2, 53, 1.2), (12.5, 57, 4.2)):
+	for at, note, long in ((-0.2, 50, 1.5), (1.1, 53, 1.2), (2.4, 57, 4.2)):
 		for low in (0, -12):
-			tape.add(brass(note + low, long + 0.8), ORBIT + at, 0.12, wet=0.55)
+			tape.add(brass(note + low, long + 0.8), FLEET + at, 0.12, wet=0.55)
 	# --- The road: wheels and lamps.
 	tape.add(boom(0.6), RIDE, 0.4, wet=0.4)
-	beat, bar = 0.2727, 4.0
-	for step in range(int((BILLIONS - RIDE - 0.6) / beat)):
-		at = RIDE + step * beat
-		chord = (DM, F, C, GM)[int(step * beat / bar) % 4]
-		fade = min(1.0, step / 8, (BILLIONS - 0.6 - at) / 2.0)
-		note = chord[(0, 2, 1, 2, 0, 1, 2, 1)[step % 8]] + 12 * (1 + (step % 8 in (3, 6)))
-		tape.add(pluck(note, 1.0 if step % 4 == 0 else 0.6, 0.25 + 0.3 * min(step / 100, 1)), at, 0.15 * fade, pan=0.45 * np.sin(step * 0.9), wet=0.45)
-		if step % 4 == 0:
-			tape.add(boom(0.25), at, 0.17 * fade, wet=0.1)
-	for k, chord in enumerate((DM, F, C, GM, DM, F, GM)):
-		for note in chord:
-			tape.add(strings(note, 5.0, 0.9, 1.1, 800), RIDE + k * bar, 0.08, wet=0.4)
-		tape.add(drone(chord[0] - 12 if chord[0] > 45 else chord[0], 4.8, 0.5, 0.8), RIDE + k * bar, 0.20, wet=0.15)
+	road(tape, RIDE, WALL - 0.3, (DM, F, C, GM, DM, F, GM))
 	# The works, and who they're for.
 	for k in range(4):
 		tape.add(boom(0.5), RIDE + 5.2 + k * 1.714, 0.3, wet=0.4)
 		tape.add(anvil(62), RIDE + 6.06 + k * 1.714, 0.045, pan=0.35 * (-1) ** k, wet=0.75)
 	for at, note, long in ((7.4, 50, 2.0), (9.9, 53, 2.2)):
 		tape.add(brass(note, long), RIDE + at, 0.07, wet=0.55)
-	for at, note in ((22.4, 69), (23.5, 72), (24.6, 74), (26.1, 69)):
-		tape.add(bell(note), RIDE + at, 0.11, wet=0.8)
+	# --- The Wall: nothing moves. Drums, low brass, and the Palace singing behind it.
+	tape.add(boom(1.6), WALL + 0.4, 0.8, wet=0.55)
+	for k, chord in enumerate((DM, DM, BB, GM, A)):
+		at = WALL + 0.2 + k * 3.65
+		tape.add(drone(chord[0] - 12 if chord[0] > 45 else chord[0], 4.6, 0.5, 1.0, 420), at, 0.34, wet=0.25)
+		for low in (0, -12):
+			tape.add(brass(chord[0] + low, 3.9), at, 0.085, wet=0.6)
+		for i, note in enumerate(chord):
+			tape.add(strings(note, 4.8, 1.0, 1.2, 900), at, 0.07, pan=(-0.5, 0.0, 0.5)[i], wet=0.5)
+			# It opens out once you can see over.
+			tape.add(voices(note + 12, 5.0), at, 0.05 + 0.10 * (k in (1, 2)), pan=(0.5, 0.0, -0.5)[i], wet=0.85)
+		for hit in (0.0, 0.55, 1.825):
+			tape.add(tom(36), at + hit, 0.26 if hit == 0.0 else 0.14, wet=0.55)
+	tape.add(boom(1.2), WALL + 9.6, 0.6, wet=0.55)
+	# --- Her calls: a handful of notes, the title tune's, on their own; and the road again.
+	for at, note in ((0.5, 69), (1.9, 72), (2.65, 74), (4.4, 72), (5.2, 69), (6.8, 65), (7.8, 69)):
+		tape.add(bell(note), CALLS + at, 0.12, pan=0.12 * np.sin(at * 3), wet=0.8)
+	for at, chord in ((0.2, DM), (4.3, BB)):
+		for note in chord:
+			tape.add(strings(note + 12, 5.6, 1.6, 1.8, 900), CALLS + at, 0.055, wet=0.6)
+	road(tape, CALLS + 8.0, BILLIONS - 0.6, (DM, F, GM))
+	for at, note in ((8.9, 69), (10.0, 72), (11.1, 74), (14.7, 69)):
+		tape.add(bell(note), CALLS + at, 0.11, wet=0.8)
 	# --- One of billions: nearly nothing, then everything.
 	chords(tape, BILLIONS, [DM, BB], 5.0, 0.55, low=False)
 	chords(tape, BILLIONS + 10.0, [GM, DM, A], 3.6, 1.0)
@@ -187,6 +182,26 @@ def score():
 	return out * 0.86 / np.max(np.abs(out))
 
 
+def road(tape, start, end, row):
+	"""Wheels over the joints in it, and a chord every four seconds."""
+	beat, bar = 0.2727, 4.0
+	for step in range(int((end - start) / beat)):
+		at = start + step * beat
+		chord = row[min(int(step * beat / bar), len(row) - 1)]
+		fade = min(1.0, step / 8, (end - at) / 2.0)
+		note = chord[(0, 2, 1, 2, 0, 1, 2, 1)[step % 8]] + 12 * (1 + (step % 8 in (3, 6)))
+		tape.add(pluck(note, 1.0 if step % 4 == 0 else 0.6, 0.25 + 0.3 * min(step / 100, 1)), at, 0.15 * fade, pan=0.45 * np.sin(step * 0.9), wet=0.45)
+		if step % 4 == 0:
+			tape.add(boom(0.25), at, 0.17 * fade, wet=0.1)
+	for k, chord in enumerate(row):
+		if k * bar > end - start:
+			break
+		long = min(4.8, end - start - k * bar + 0.8)
+		for note in chord:
+			tape.add(strings(note, long, 0.9, 1.1, 800), start + k * bar, 0.08, wet=0.4)
+		tape.add(drone(chord[0] - 12 if chord[0] > 45 else chord[0], long, 0.5, 0.8), start + k * bar, 0.20, wet=0.15)
+
+
 def chords(tape, at, row, each, much, low=True):
 	for k, chord in enumerate(row):
 		for i, note in enumerate(chord):
@@ -196,26 +211,6 @@ def chords(tape, at, row, each, much, low=True):
 		tape.add(voices(chord[2] + 24, each + 1.3, 2.0, 1.6, 0.7), at + k * each, 0.05 * much, wet=0.9)
 		if low:
 			tape.add(drone(chord[0] - 12, each + 0.7, 0.4, 0.9, 330), at + k * each, 0.30 * much, wet=0.2)
-
-
-def call():
-	"""The handset: two notes and a buzz, twice, and the line opening."""
-	x = np.zeros(int(2.3 * SR))
-	for at in (0.0, 0.95):
-		for k, note in enumerate((86, 81)):
-			n = int(0.24 * SR)
-			t = np.arange(n) / SR
-			tone = np.sign(np.sin(2 * np.pi * hz(note) * t)) * 0.25 + np.sin(2 * np.pi * hz(note) * t) * 0.6
-			start = int((at + k * 0.2) * SR)
-			x[start:start + n] += tone * np.minimum(t / 0.004, 1) * np.exp(-t / 0.13) * 0.5
-		n = int(0.42 * SR)
-		t = np.arange(n) / SR
-		start = int(at * SR)
-		x[start:start + n] += np.sign(np.sin(2 * np.pi * 148 * t)) * 0.10 * np.minimum(1, (0.42 - t) / 0.05)
-	n = int(0.35 * SR)
-	t = np.arange(n) / SR
-	x[-n:] += static_filter(RNG.standard_normal(n), "band", [900, 4200]) * np.exp(-t / 0.09) * 0.5
-	return static_filter(x, "band", [300, 6000]) * 0.7
 
 
 def pat(k):
@@ -239,5 +234,4 @@ def write(x, name, quality):
 if __name__ == "__main__":
 	for take in range(3):
 		write(pat(take), f"pat_{take + 1}", 4)
-	write(call(), "call", 4)
 	write(score(), "score", 5)

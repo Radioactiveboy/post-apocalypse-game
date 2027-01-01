@@ -4,8 +4,6 @@ extends Node3D
 ## scuffed brick in a brass frame with a bad tube for a screen
 ## (OpeningHandsetScreen). Its middle's at the node, its screen faces +Z.
 
-enum Screen { RINGING, TALKING }
-
 const SIZE := Vector3(0.082, 0.160, 0.022)
 const PANE := Vector2(0.068, 0.108)
 const PANE_Y := 0.013
@@ -17,7 +15,6 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
 uniform sampler2D picture : filter_linear_mipmap, repeat_disable;
 uniform float clock = 0.0;
-uniform float bad = 0.0;
 
 float hash(float n) {
 	return fract(sin(n * 91.345) * 47453.5);
@@ -29,7 +26,7 @@ void fragment() {
 	vec2 uv = p * 0.5 + 0.5;
 	float inside = step(abs(p.x), 1.0) * step(abs(p.y), 1.0);
 	// It loses its hold now and then.
-	float slip = step(0.93 - 0.1 * bad, hash(floor(clock * 13.0))) * step(0.6, hash(floor(uv.y * 24.0) + floor(clock * 13.0)));
+	float slip = step(0.93, hash(floor(clock * 13.0))) * step(0.6, hash(floor(uv.y * 24.0) + floor(clock * 13.0)));
 	uv.x += slip * 0.05 * (hash(floor(clock * 29.0)) - 0.5);
 	float split = 0.0025 + 0.006 * slip;
 	vec3 seen = vec3(texture(picture, uv + vec2(split, 0.0)).r, texture(picture, uv).g, texture(picture, uv - vec2(split, 0.0)).b);
@@ -43,10 +40,6 @@ void fragment() {
 	ALBEDO = OUTPUT_IS_SRGB ? pow(max(seen, vec3(0.0)), vec3(1.0 / 2.2)) : seen;
 }
 """
-
-var screen := Screen.RINGING
-## How loud whoever's on the line is, 0 to 1.
-var loud := 0.0
 
 var _time := 0.0
 var _view: SubViewport
@@ -119,17 +112,12 @@ func _build_case() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	var ringing := screen == Screen.RINGING
-	_picture.ringing = ringing
-	_picture.loud = loud
 	_picture.time = _time
-	_picture.open = 0.0 if ringing else _picture.open + delta
 	_picture.queue_redraw()
 	_tube.set_shader_parameter("clock", _time)
-	_tube.set_shader_parameter("bad", loud)
 	var on := 0.5 + 0.5 * sin(_time * 9.0)
-	_light.emission_energy_multiplier = 5.0 * (on if ringing else 1.0)
-	_glow.light_energy = 0.2 + 0.2 * on if ringing else 0.42 + 0.2 * loud
+	_light.emission_energy_multiplier = 5.0 * on
+	_glow.light_energy = 0.3 + 0.15 * on
 
 
 static func _put(x: float, y: float, z: float) -> Transform3D:

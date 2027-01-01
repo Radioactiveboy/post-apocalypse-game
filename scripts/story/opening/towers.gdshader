@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 // What stands up off Ichiro Prime (OpeningOrbit): every box is stood on the
 // planet by its transform and grows as tall as the city is thick there, which
-// it reads off the planet's own maps. INSTANCE_CUSTOM is (seed, jade, 0, 0).
+// it reads off the planet's own maps. INSTANCE_CUSTOM is
+// (seed, jade, wall, its height / 8), and what's the Wall is the same size from anywhere.
 
 uniform sampler2D planet_ground : filter_linear_mipmap, repeat_disable;
 uniform float planet_reach = 1.9548;
@@ -28,7 +29,7 @@ void vertex() {
 	vec3 ground = pow(textureLod(planet_ground, uv, 1.0).rgb, vec3(2.2));
 	float city = 1.0 - smoothstep(0.035, 0.085, dot(ground, vec3(0.33)));
 	part = INSTANCE_CUSTOM;
-	city = max(city, part.y);
+	city = max(city, max(part.y, part.z));
 	// The box stands on y 0 and goes up to 1.
 	VERTEX.y += 0.5;
 	float tall = length(MODEL_MATRIX[1].xyz);
@@ -36,10 +37,11 @@ void vertex() {
 	on_wall = VERTEX * vec3(wide.x, tall * city, wide.y);
 	// Seen from far enough off they're only the grain of it.
 	float off = distance(CAMERA_POSITION_WORLD, foot);
-	city *= mix(1.0, 0.62, smoothstep(45.0, 150.0, off));
-	on_wall.y *= mix(1.0, 0.62, smoothstep(45.0, 150.0, off));
+	float shrunk = smoothstep(45.0, 150.0, off) * (1.0 - part.z);
+	city *= mix(1.0, 0.62, shrunk);
+	on_wall.y *= mix(1.0, 0.62, shrunk);
 	VERTEX.y *= city;
-	VERTEX.xz *= step(0.12, city) * mix(1.0, 0.75, smoothstep(45.0, 150.0, off));
+	VERTEX.xz *= step(0.12, city) * mix(1.0, 0.75, shrunk);
 	up_way = d;
 	facing = normalize(mat3(MODEL_MATRIX) * (NORMAL / vec3(wide.x, tall, wide.y) / vec3(wide.x, tall, wide.y)));
 }
@@ -61,14 +63,16 @@ void fragment() {
 	// The Palace is black stone and jade, with gold along every edge.
 	vec3 court = mix(vec3(0.02, 0.085, 0.062), vec3(0.03, 0.035, 0.04), step(0.5, hash(vec2(part.x * 17.0, 8.0))));
 	skin = mix(skin, court, part.y);
+	// The Wall is black, and all of a piece.
+	skin = mix(skin, vec3(0.085, 0.07, 0.066), part.z);
 	// Tiers, and the seams between them.
 	float tier = fract(wall.y * 3.1 + part.x * 7.0);
 	skin *= 0.72 + 0.4 * hash(vec2(floor(wall.y * 3.1 + part.x * 7.0), part.x * 31.0));
 	skin *= roof ? 1.0 : 0.6 + 0.4 * smoothstep(0.0, 0.10, tier);
 	vec2 in_by = vec2(wide.x * 0.5 - abs(on_wall.x), wide.y * 0.5 - abs(on_wall.z));
-	float gilt = part.y * (roof ? step(min(in_by.x, in_by.y), wide.x * 0.11) : step(0.94, tier));
+	float gilt = max(part.y, part.z) * (roof ? step(min(in_by.x, in_by.y), wide.x * 0.11) : step(0.94, tier) * part.y);
 	skin = mix(skin, vec3(0.55, 0.34, 0.1), gilt);
-	skin *= roof && part.y < 0.5 ? 0.62 : 1.0;
+	skin *= roof && part.y < 0.5 && part.z < 0.5 ? 0.62 : 1.0;
 	// The street's in the dark.
 	float off_ground = smoothstep(0.0, 0.7, on_wall.y);
 	vec3 seen = skin * sunlight * max(dot(n, to_sun), 0.0) * 3.1 * (0.3 + 0.7 * off_ground);
@@ -79,8 +83,19 @@ void fragment() {
 	float lit = mix(0.17, step(0.66, hash(floor(grid) + part.x * 53.0)) * step(0.2, fract(grid.x)) * step(0.3, fract(grid.y)) * hash(floor(grid) + 5.0) * 1.7, fine);
 	vec3 lamp = mix(vec3(1.0, 0.6, 0.26), vec3(0.35, 1.0, 0.72), part.y);
 	float night = 1.0 - smoothstep(-0.05, 0.4, high);
+	lit *= 1.0 - part.z;
 	seen += roof ? lamp * night * 0.5 * hash(vec2(part.x * 61.0, 2.0)) * (1.0 - 0.6 * part.y) : lamp * lit * mix(0.28, 0.85, night) * (1.0 - 0.35 * part.y);
 	seen += vec3(0.1, 0.9, 0.5) * part.y * (roof ? 0.0 : 0.05) * (0.4 + 0.6 * exp(-on_wall.y * 0.9));
+	if (part.z > 0.5) {
+		// Ribbed from end to end, a lit gallery under the top of it, and
+		// braziers along the foot.
+		float rib = fract(across * 9.0);
+		seen *= roof ? 1.0 : 0.62 + 0.5 * smoothstep(0.1, 0.35, rib) * smoothstep(1.0, 0.7, rib);
+		float from_top = part.w * 8.0 - on_wall.y;
+		float gallery = roof ? 0.0 : smoothstep(0.05, 0.11, from_top) * smoothstep(0.30, 0.20, from_top);
+		seen += vec3(1.0, 0.52, 0.2) * gallery * mix(0.55, 1.5, night) * mix(1.0, step(0.25, fract(across * 14.0)), fine);
+		seen += vec3(1.0, 0.36, 0.12) * (roof ? 0.0 : 1.0) * exp(-on_wall.y * 2.2) * mix(0.10, 0.5, night);
+	}
 	// What comes up out of the streets.
 	seen += lamp * exp(-on_wall.y * 4.5) * mix(0.05, 0.26, night) * (roof ? 0.0 : 1.0);
 	// And the air between here and there.

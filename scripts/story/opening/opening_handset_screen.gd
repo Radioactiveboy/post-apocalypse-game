@@ -1,8 +1,9 @@
 class_name OpeningHandsetScreen
 extends Control
-## What's on the handset's screen (OpeningHandset): a call on a civic-issue
-## digi-device. The House's sun along the top, whoever's calling as the line
-## can manage them, what it's costing, and a reminder of who else is on.
+## What's on the handset's screen (OpeningHandset): the calls he's missed, on a
+## civic-issue digi-device. The House's sun along the top, whoever it was as
+## the line could manage them, what they said, what it's costing, and a
+## reminder of who else is on.
 
 const SIZE := Vector2(408, 648)
 const INK := Color(0.45, 1.0, 0.86)
@@ -31,11 +32,7 @@ const FACES: Array[String] = [
 	".#######+####+#########+",
 ]
 
-var ringing := true
-var loud := 0.0
 var time := 0.0
-## Seconds since it was answered.
-var open := 0.0
 
 
 func _init() -> void:
@@ -50,10 +47,7 @@ func _draw() -> void:
 	_header()
 	_portrait(Rect2(24, 84, 360, 262))
 	_who()
-	if ringing:
-		_answer()
-	else:
-		_wave(Rect2(24, 462, 360, 82))
+	_missed()
 	_footer()
 
 
@@ -87,14 +81,12 @@ func _portrait(box: Rect2) -> void:
 		var torn := 0.0
 		if absf(y - roll) < 1.3:
 			torn = 15.0 * sin(time * 31.0 + y)
-		if ringing and int(time * 11.0 + y * 3) % 7 == 0:
-			continue
 		for x in 24:
 			var lit := FACES[y][x]
 			if lit == ".":
 				continue
 			var shade := (0.95 if lit == "#" else 0.42) * (0.72 + 0.28 * sin(x * 12.9 + y * 78.2 + floorf(time * 9.0)))
-			shade *= 0.5 if ringing else 0.82 + 0.3 * loud
+			shade *= 0.85
 			draw_rect(Rect2(box.position + Vector2(x * cell.x + torn, y * cell.y), cell - Vector2(2, 3)), Color(INK, clampf(shade, 0.0, 1.0)))
 	# Corner brackets, and what it's got to say about them.
 	for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
@@ -111,29 +103,19 @@ func _who() -> void:
 	_words("MUM & DAD", Vector2(24, 394), 41, Color(0.88, 1.0, 0.96), 900, 1)
 	_words("HAPPY HEIGHTS", Vector2(25, 420), 18, INK, 700, 1)
 	_words("FLOOR 15", Vector2(25, 444), 18, INK, 700, 1)
-	_words("11 MISSED", Vector2(24, 444), 18, GOLD, 800, 1, 360)
 
 
-func _answer() -> void:
-	var on := 0.5 + 0.5 * sin(time * 9.0)
-	draw_rect(Rect2(24, 466, 360, 78), Color(GOLD, 0.12 + 0.7 * on))
-	draw_rect(Rect2(24, 466, 360, 78), GOLD, false, 3.0)
-	_words("INCOMING", Vector2(24, 517), 32, BACK if on > 0.45 else GOLD, 900, 4, 360, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-func _wave(box: Rect2) -> void:
-	var middle := box.get_center().y
-	draw_line(Vector2(box.position.x, middle), Vector2(box.end.x, middle), Color(DIM, 0.9), 2.0)
-	for k in 40:
-		var near := 1.0 - absf(k - 19.5) / 22.0
-		var tall := 3.0 + loud * 76.0 * near * absf(sin(time * (9.0 + (k % 7) * 1.9) + k * 2.3))
-		draw_rect(Rect2(box.position.x + k * 9.0 + 1.0, middle - tall / 2.0, 6.0, tall), INK if k % 5 else GOLD)
+func _missed() -> void:
+	var on := 0.5 + 0.5 * sin(time * 5.0)
+	draw_rect(Rect2(24, 462, 360, 52), Color(GOLD, 0.35 + 0.55 * on))
+	_words("11 MISSED CALLS", Vector2(24, 499), 30, BACK, 900, 2, 360, HORIZONTAL_ALIGNMENT_CENTER)
+	_words("COME HOME. WE NEED YOU.", Vector2(24, 543), 21, Color(0.88, 1.0, 0.96), 800, 1, 360, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _footer() -> void:
 	draw_line(Vector2(24, 560), Vector2(384, 560), DIM, 2.0)
-	_words("%02d:%02d" % [int(open) / 60, int(open) % 60] if not ringing else "--:--", Vector2(24, 590), 25, INK, 800)
-	_words("OWED  %.2f" % (4.0 + open * 0.07), Vector2(24, 590), 20, GOLD, 800, 1, 360)
+	_words("4 DAYS", Vector2(24, 590), 20, INK, 800)
+	_words("OWED  4.40", Vector2(24, 590), 20, GOLD, 800, 1, 360)
 	draw_rect(Rect2(0, 608, SIZE.x, 40), Color(CRIMSON, 0.75))
 	var font := MenuStyle.font(700, 1)
 	var wide := font.get_string_size(NOTICE, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x

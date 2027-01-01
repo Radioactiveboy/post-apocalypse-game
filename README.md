@@ -408,16 +408,16 @@ on to "Keep climbing to Floor 15", where it waits for the floors above.
 
 ### The opening film
 
-New Game plays a film first (`OpeningFilm`, `scripts/story/opening/`): the end
-of a shift at Foundry 9, a call from Mum, Ichiro Prime from orbit, the crew
-carrier back to Happy Heights, the title, and in through the transit gate to
+New Game plays a film first (`OpeningFilm`, `scripts/story/opening/`): up
+off Happy Heights and out to orbit over Ichiro Prime, the crew carrier home
+through Zone I-22 and past the Wall, the title, and in through the transit gate to
 where the game starts, with the carrier's driver telling you to get a move on.
 E or Esc skips it. Continuing or loading a save doesn't play it.
 
-It's filmed live from the game's own places: the foundry floor is
-`FoundryFloor` with the rest of the shift at it (`OpeningShift`), the road home
+It's filmed live, mostly from the game's own places: the road home
 is `CarrierRide`'s with the hive carrying on past it, and the last scene is the
-gate hall itself. The planet's towers are one mesh many times over, each as tall
+gate hall itself. The Wall round the Jade Palace is its own set (`OpeningWall`,
+one cube many times over, `wall.gdshader`), and stands in `OpeningOrbit` too. The planet's towers are one mesh many times over, each as tall
 as the city is thick where it stands (`towers.gdshader`), and the ships off it
 are in `OpeningShips` and, for the House's own, `OpeningFleet` (plated by `hull.gdshader`). `opening_script.gd` is the running order: every shot, fade,
 caption and line, in seconds. The planet's maps, the score and the voices are

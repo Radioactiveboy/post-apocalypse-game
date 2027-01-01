@@ -37,6 +37,12 @@ civic-issue digi-device; calls come out of wages, and the line is listened to.
 - **The inner city**, the Jade Palace, is virtually one building: a ceremonial city of the ruling
   elite and the corporations' boards, clean, guarded and mostly unseen by
   ordinary people.
+- **The Wall** goes all the way round it: seven hundred metres of black stone in
+  four steps, with a garrison living along the top of each, keeps on its towers
+  and the House's banners down them. There are eight gates, and they're shut.
+  Nobody builds up against it. People queue at the gates anyway. From outside
+  all you see of the Palace is its lamps over the top, and they never go out; no
+  one from Zone I-22 has ever seen the other side.
 - **The outer city** is the overwhelming majority of the planet: a huge
   warren of hives and stacked blocks, divided into **Sectors** and **Zones**.
   Each one is like its own city, or even its own country, with its own

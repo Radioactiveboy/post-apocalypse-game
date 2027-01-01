@@ -1,8 +1,8 @@
 class_name OpeningFilm
 extends CanvasLayer
-## The opening film, before a new game: the end of a shift at Foundry 9, a
-## call from home, Ichiro Prime from orbit, the carrier back to Happy
-## Heights, the title, and in through the transit gate to where the game
+## The opening film, before a new game: up off Happy Heights and out to orbit
+## over Ichiro Prime, the carrier home through Zone I-22 and past the Wall, the
+## secret, the title, and in through the transit gate to where the game
 ## starts. OpeningScript has the running order.
 ##
 ## Each place is a RideStage in a small world of its own, all built behind
@@ -24,8 +24,6 @@ const DRIFT := 0.12
 ## gets from one to the other (dB a second).
 const SCORE := -3.0
 const UNDER := -14.0
-## The same for the foundry's own din, under Mum: hers is a bad line.
-const DIN_UNDER := -12.0
 const DIPS := 24.0
 ## Over everything it's shot through: a dark edge, and the grain of the stock.
 const STOCK := """
@@ -67,7 +65,6 @@ var _stock: ColorRect
 var _shot := -1
 var _score: AudioStreamPlayer
 var _hum: AudioStreamPlayer
-var _ring: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
 var _said := {}
 var _hidden: Array[CanvasLayer] = []
@@ -132,7 +129,6 @@ func _ready() -> void:
 	_glow.height = 256
 	_score = _sound(load(OpeningScript.SOUNDS % "score"), &"Music", SCORE)
 	_hum = _sound(_looped("res://assets/audio/dagbore/carrier_loop.ogg"), &"SFX", -60.0)
-	_ring = _sound(load(OpeningScript.SOUNDS % "call"), &"SFX", -7.0)
 	for voice: Array in OpeningScript.VOICES:
 		_voices.append(_sound(load(OpeningScript.SOUNDS % voice[1]), &"Voices", 1.0))
 	_hall = OpeningHall.new()
@@ -147,7 +143,7 @@ func _ready() -> void:
 func _set_up() -> void:
 	_hall.bind(_player)
 	await get_tree().process_frame
-	for which: int in [OpeningScript.Set.FOUNDRY, OpeningScript.Set.RIDE, OpeningScript.Set.ORBIT]:
+	for which: int in [OpeningScript.Set.RIDE, OpeningScript.Set.ORBIT, OpeningScript.Set.WALL]:
 		if over:
 			return
 		_build(which)
@@ -176,17 +172,10 @@ func _build(which: int) -> void:
 	film.scaling_3d_scale = _game_view.scaling_3d_scale
 	film.positional_shadow_atlas_size = 0
 	view.add_child(film)
-	var stage: RideStage = [OpeningFoundry, OpeningOrbit, OpeningRide][which].new()
+	var stage: RideStage = [OpeningOrbit, OpeningRide, OpeningWall][which].new()
 	film.add_child(stage)
 	_views[which] = view
 	_stages[which] = stage
-	if which == OpeningScript.Set.FOUNDRY:
-		# On a bus of its own, so the whole place can be turned down at once.
-		AudioServer.add_bus()
-		AudioServer.set_bus_name(AudioServer.bus_count - 1, OpeningScript.DIN)
-		AudioServer.set_bus_send(AudioServer.bus_count - 1, &"SFX")
-		for sound: AudioStreamPlayer3D in stage.find_children("*", "AudioStreamPlayer3D", true, false):
-			sound.bus = OpeningScript.DIN
 
 
 ## Shows one place, and only that one's heard.
@@ -239,23 +228,11 @@ func _play(delta: float) -> void:
 		_hall.move(row[2], delta)
 	elif _stages.has(which):
 		var stage := _stages[which] as RideStage
-		if which == OpeningScript.Set.FOUNDRY:
-			_run_call(stage as OpeningFoundry)
 		stage.move(int(row[2]) + part, delta)
-	var riding: bool = which == OpeningScript.Set.RIDE and int(row[2]) > 0
+	var riding: bool = (which == OpeningScript.Set.RIDE and int(row[2]) > 0) or (which == OpeningScript.Set.WALL and int(row[2]) == 0)
 	_hum.volume_db = move_toward(_hum.volume_db, -13.0 if riding else -60.0, delta * (120.0 if riding else 50.0))
 	if riding and not _hum.playing:
 		_hum.play()
-
-
-func _run_call(foundry: OpeningFoundry) -> void:
-	if time >= OpeningScript.RINGS and not _said.has("ring"):
-		_said["ring"] = true
-		_ring.play()
-	foundry.handset.screen = OpeningHandset.Screen.TALKING if time >= OpeningScript.ANSWERED else OpeningHandset.Screen.RINGING
-	foundry.speaking = not OpeningScript.said(time).is_empty()
-	var din := AudioServer.get_bus_index(OpeningScript.DIN)
-	AudioServer.set_bus_volume_db(din, move_toward(AudioServer.get_bus_volume_db(din), DIN_UNDER if OpeningScript.talking(time + 0.35) else 0.0, DIPS * get_process_delta_time()))
 
 
 func _speak() -> void:
@@ -320,7 +297,7 @@ func _end(skipped: bool) -> void:
 	finished.emit()
 	# The score's tail, or as much as it takes to fade.
 	var tail := create_tween().set_parallel()
-	for sound: AudioStreamPlayer in [_score, _hum, _ring] + _voices:
+	for sound: AudioStreamPlayer in [_score, _hum] + _voices:
 		tail.tween_property(sound, "volume_db", -60.0, LETS_GO if skipped else 4.0)
 	await tail.finished
 	GameMusic.drown(get_tree(), 1.0)
@@ -328,9 +305,7 @@ func _end(skipped: bool) -> void:
 
 
 func _exit_tree() -> void:
-	var din := AudioServer.get_bus_index(OpeningScript.DIN)
-	if din > 0:
-		AudioServer.remove_bus(din)
+	OpeningFleet.forget()
 	if not over:
 		get_tree().paused = false
 		_game_view.disable_3d = false

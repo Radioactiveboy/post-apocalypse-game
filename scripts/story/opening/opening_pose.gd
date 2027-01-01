@@ -1,7 +1,7 @@
 class_name OpeningPose
 extends DrinkerPose
-## The survivor's hands, back and knees in the opening film: on a rake at the
-## ladle, round a handset, sat in the carrier. Each hand goes round whatever's
+## The survivor's hands, back and knees in the opening film: round a handset,
+## and sat in the carrier. Each hand goes round whatever's
 ## at its spot in the world, over whatever the animation's doing.
 
 ## Where the thing in each hand is, in world space, or INF to leave that hand be.
