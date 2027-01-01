@@ -109,8 +109,26 @@ static func coat_wall(batch: MeshBatch, size: Vector2, face: Transform3D, paint 
 	_coat(batch, size, face, WALLS[absi(roundi(line * 2.0)) % 2], CLEAR, paint, fronts)
 
 
+## coat_wall() for something narrow: a slice of the sheet, not all of it squeezed in.
+static func coat_post(batch: MeshBatch, size: Vector2, face: Transform3D) -> void:
+	var line := face.basis.z.dot(face.origin)
+	var part := Rect2(WALLS[absi(roundi(line * 2.0)) % 2], Vector2.ONE * HALF).grow(-INSET)
+	part.size.x *= minf(size.x / 5.0, 1.0)
+	batch.quad_from_sheet(finish(), size, face * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, CLEAR)), part)
+
+
 static func coat_floor(batch: MeshBatch, size: Vector2, at: Vector3, fronts := false) -> void:
 	_coat_flat(batch, size, at + Vector3.UP * CLEAR, FLOOR, -PI / 2.0, fronts)
+
+
+## The floor through an opening in a gallery's fronts, which are at z `face`
+## with the room's floor from `face` + 0.2: the gallery's coat carried on, and a
+## steel strip over the step up.
+static func threshold(batch: MeshBatch, gap: Vector2, face: float) -> void:
+	var mid := (gap.x + gap.y) / 2.0
+	var wide := gap.y - gap.x
+	coat_floor(batch, Vector2(wide, 0.2), Vector3(mid, 0.006, face + 0.1), true)
+	batch.box_at(iron(Color(0.44, 0.41, 0.37)), Vector3(wide, 0.06, 0.14), Vector3(mid, 0.006, face + 0.2), false)
 
 
 static func coat_ceiling(batch: MeshBatch, size: Vector2, at: Vector3, fronts := false) -> void:
