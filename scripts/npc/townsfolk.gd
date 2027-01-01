@@ -34,7 +34,7 @@ const LOITER_MIN_TRIP := 6.0
 const HOME_DOORS: Array[Vector3] = [
 	Vector3(0.0, 0.0, -31.0),
 	Vector3(31.0, 0.0, -4.0),
-	Vector3(-12.0, 0.0, -31.0),
+	Vector3(-14.05, 0.0, -31.0),
 	Vector3(-31.0, 0.0, -20.0),
 ]
 ## The mesh comes at least this near each of them (m).

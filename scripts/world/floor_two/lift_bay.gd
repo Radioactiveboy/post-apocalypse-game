@@ -100,7 +100,7 @@ static func _shaft(q: KingsQuarter, i: int, k: int) -> void:
 		batch.box_at(frame, Vector3(0.14, LiftCore.DOOR_HEIGHT, 0.26), Vector3(face, LiftCore.DOOR_HEIGHT / 2.0, z + s * (half + 0.11)), false)
 	batch.box_at(frame, Vector3(0.14, 0.36, LiftCore.DOORWAY + 0.48), Vector3(face, LiftCore.DOOR_HEIGHT + 0.16, z), false)
 	batch.box_at(MegablockKit.hazard_stripes(), Vector3(0.3, 0.03, LiftCore.DOORWAY), Vector3(x - 0.04, 0.03, z), false)
-	UnclaimedKit.words(q.room_root(i), str(k + 1), Vector3(face - 0.08, LiftCore.DOOR_HEIGHT + 0.16, z), -90.0, 0.21, SealedLifts.YELLOW, UnclaimedKit.STENCIL)
+	UnclaimedKit.words(q.room_root(i), str(k + 1), Vector3(face - 0.08, LiftCore.DOOR_HEIGHT + 0.16, z), -90.0, 0.21, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 	_shut(batch, k, Vector3(x - 0.02, 0.0, z), half)
 	batch.add_solid(Vector3(0.2, LiftCore.DOOR_HEIGHT, LiftCore.DOORWAY), Transform3D(Basis.IDENTITY, Vector3(x, LiftCore.DOOR_HEIGHT / 2.0, z)))
 	# The call plate, prised off.

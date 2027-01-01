@@ -38,7 +38,7 @@ const DEFS := {
 		"color": Color(0.36, 0.72, 0.7),
 		"start": 0,
 		"turf": "The hab floors, galleries and atrium of Happy Heights",
-		"about": "The ordinary people of the Heights: hab families, stall keepers, shaft workers' widows and old-timers who remember when the lifts worked. No guns and no gym, just a residents' association that still meets, each other, and long memories.",
+		"about": "The ordinary people of the Heights: hab families, stall keepers, shaft workers' widows and old-timers who remember when the lifts stopped at every floor. No guns and no gym, just a residents' association that still meets, each other, and long memories.",
 		"sways": "Trade fair, help your neighbours and keep trouble out of the atrium. Theft, bloodshed where the kids play and running errands for the gangs will be remembered.",
 		"views": {
 			"despised": {

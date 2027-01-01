@@ -267,7 +267,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"lifts": {
-			"text": "Three shafts, all the way up. They've been dead since before I was elected, and I've written every quarter. He put plates on them the first night. Not to stop anybody getting in, he told me. To stop hearing it.",
+			"text": "Three shafts, all the way up. This landing's been shut since before I was elected, and I've written every quarter. The cars went by regardless, until the other night. He's had plates on the doors since he got here. Not to stop anybody getting in, he told me. To stop hearing it.",
 			"choices_from": "menu",
 		},
 		"now": {

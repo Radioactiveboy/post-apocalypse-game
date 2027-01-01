@@ -20,6 +20,9 @@ extends RefCounted
 
 const CORRIDOR_START := Megablock.SHOP_FRONT + Shop.DEPTH + Shop.BACK_WALL
 const ALLEY_HALF := 1.6
+## How far off the middle of its slot the lift side's alley runs, up against
+## the next shop, to leave the lift office (LiftOffice) the room.
+const LIFT_ALLEY_SHIFT := 2.05
 const ROOM_KINDS: Array[String] = ["generator", "pumps", "squat", "storage"]
 
 const ROW_START := Megablock.OUTER + 0.6
@@ -183,7 +186,7 @@ func _wall_lamps(root: Node3D, side: int, run: Vector2) -> void:
 	var mouths: Array[float] = []
 	for key in Megablock.ALLEY_SLOTS:
 		if key.x == side:
-			mouths.append(-Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * (key.y + 0.5))
+			mouths.append(alley_x(key))
 	var batch := MeshBatch.new()
 	var x := run.x + 3.0
 	while x < run.y - 2.0:
@@ -222,23 +225,31 @@ func light_corridor(root: Node3D, xs: Array[float]) -> void:
 		ServiceFittings.link(root, tubes, light, glow, PracticalLight.Kind.FLUORESCENT)
 
 
+## Where the middle of an alley is along its side (a key from ALLEY_SLOTS).
+static func alley_x(key: Vector2i) -> float:
+	return -Megablock.SHOP_FRONT + Megablock.SLOT_WIDTH * (key.y + 0.5) + (LIFT_ALLEY_SHIFT if key.x == LiftCore.SIDE else 0.0)
+
+
 ## An alley through a shop slot from the concourse to the corridor, with a
-## turn into the corridor at its end. `cx` is the slot's centre.
-func build_alley(root: Node3D, side: int, cx: float) -> void:
+## turn into the corridor at its end. `slot_x` is the slot's centre.
+func build_alley(root: Node3D, side: int, slot_x: float) -> void:
+	var cx := slot_x + (LIFT_ALLEY_SHIFT if side == LiftCore.SIDE else 0.0)
 	var frame := Megablock.side_frame(side)
 	var batch := MeshBatch.new()
 	var wall := MegablockKit.old_concrete()
 	var front := Megablock.SHOP_FRONT
 	var h := Megablock.CEILING
-	var half := Shop.WIDTH / 2.0
+	# The slot's two edges.
+	var x0 := slot_x - Shop.WIDTH / 2.0
+	var x1 := slot_x + Shop.WIDTH / 2.0
 	var a := ALLEY_HALF
 	var fz := Shop.FRONT_WALL
 	var depth := CORRIDOR_START - front - fz
 	# The Residents' Association builds the near side of its own alley.
-	var corner := Residents.has_corner(side, cx)
+	var corner := Residents.has_corner(side, slot_x)
 	var head := Residents.ALLEY_OPEN if corner else 3.8
 	# Frontage either side of the opening, and a header over it.
-	for span: Vector2 in [Vector2(cx - half, cx - a), Vector2(cx + a, cx + half)]:
+	for span: Vector2 in [Vector2(x0, cx - a), Vector2(cx + a, x1)]:
 		if corner and span.y < cx:
 			continue
 		batch.box(wall, Vector3(span.y - span.x, h, fz), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, h / 2.0, front + fz / 2.0)))
@@ -246,13 +257,17 @@ func build_alley(root: Node3D, side: int, cx: float) -> void:
 	batch.box(MegablockKit.hazard_stripes(), Vector3(a * 2.0 + 0.3, 0.25, fz + 0.06), Transform3D(Basis.IDENTITY, Vector3(cx, 3.9, front + fz / 2.0)), false)
 	# This slot's own left dividing wall (the neighbour's right), the alley's
 	# side walls, and back walls closing the dead space either side.
-	if not corner:
-		batch.box(wall, Vector3(Shop.SIDE_WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(cx - half + Shop.SIDE_WALL / 2.0, h / 2.0, front + fz + depth / 2.0)))
+	if side == LiftCore.SIDE and is_equal_approx(x0, LiftOffice.WALL_X):
+		# The lift office is let into this one from the hall.
+		var open: Array[Vector3] = [Vector3(LiftOffice.FROM_Z, LiftOffice.TO_Z, LiftOffice.HEIGHT)]
+		_wall(batch, front + fz, front + fz + depth, x0 + Shop.SIDE_WALL / 2.0, Shop.SIDE_WALL, open, true)
+	elif not corner:
+		batch.box(wall, Vector3(Shop.SIDE_WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(x0 + Shop.SIDE_WALL / 2.0, h / 2.0, front + fz + depth / 2.0)))
 	for x: float in [cx - a - 0.15, cx + a + 0.15]:
 		if corner and x < cx:
 			continue
 		batch.box(wall, Vector3(0.3, h, depth), Transform3D(Basis.IDENTITY, Vector3(x, h / 2.0, front + fz + depth / 2.0)))
-	for span: Vector2 in [Vector2(cx - half, cx - a - 0.3), Vector2(cx + a + 0.3, cx + half)]:
+	for span: Vector2 in [Vector2(x0, cx - a - 0.3), Vector2(cx + a + 0.3, x1)]:
 		if corner and span.y < cx:
 			continue
 		batch.box(wall, Vector3(span.y - span.x, h, Shop.BACK_WALL), Transform3D(Basis.IDENTITY, Vector3((span.x + span.y) / 2.0, h / 2.0, CORRIDOR_START - Shop.BACK_WALL / 2.0)))
@@ -507,6 +522,9 @@ func build_corridor_wall(root: Node3D, side: int) -> void:
 		openings.append(Vector3(-TransitGate.OPENING.x, TransitGate.OPENING.x, TransitGate.OPENING.y))
 	if side == EmploymentCentre.SIDE:
 		openings.append(Vector3(CompanyOutlet.DOOR_X - DOOR_WIDTH / 2.0, CompanyOutlet.DOOR_X + DOOR_WIDTH / 2.0, DOOR_HEIGHT))
+	if side == LiftCore.SIDE:
+		for x in LiftCore.ACROSS:
+			openings.append(Vector3(x - LiftCore.DOORWAY / 2.0, x + LiftCore.DOORWAY / 2.0, LiftHall.DOOR_HEIGHT))
 	openings.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
 	_wall(batch, -Megablock.OUTER, Megablock.OUTER + 0.6, Megablock.OUTER + 0.3, 0.6, openings)
 	batch.build(root, "CorridorWall")

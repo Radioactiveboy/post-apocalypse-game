@@ -34,6 +34,8 @@ builds anything, the player is restored next, and once the level is up
   `Wounds.save_of()` and `load_onto()`. Blood on the floor isn't.
 - **How a body lies**: `Reactions.save_state()` and `load_state()`, in with the
   rest of whoever it is. Older saves without it use the old death pose.
+- **A back door or an office door** (`BoothDoor` and its kind, such as
+  `LiftOfficeDoor`) is kept in `Apartments.state` with the flats' doors.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`
@@ -48,7 +50,8 @@ Men-ya's wall of masks is worked out from how many times you've been
 (`MaskWall`), and which mask a shopkeeper was robbed by is in
 `DialogueState.words` (`Disguise`), so both come back with the flags.
 
-Not saved: where townsfolk are, who else is asleep in the pods, the curfew
+Not saved: where townsfolk are (nor the crowd in the lift hall, nor how far
+up the cargo lift is), who else is asleep in the pods, the curfew
 thugs (there are fresh ones each night), a raid on the sleep pods that's half
 way through (that it's happened, and what Dozer owes you, are), a guard on his
 way to or from his shift (who's on follows from the hour and who's alive; only

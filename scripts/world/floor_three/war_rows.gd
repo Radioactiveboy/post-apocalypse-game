@@ -103,7 +103,7 @@ func _number(i: int, number: String, pos: Vector3, rot: float) -> void:
 ## Stencilled on a tunnel wall, to say where it goes.
 func _way_sign(area: String, words: String, pos: Vector3, rot: float) -> void:
 	var out := Basis(Vector3.UP, deg_to_rad(rot)) * Vector3.BACK
-	UnclaimedKit.words(room_root(index_of(area)), words, pos + out * (face_off(pos, out) + 0.03), rot, 0.17, SealedLifts.YELLOW, UnclaimedKit.STENCIL)
+	UnclaimedKit.words(room_root(index_of(area)), words, pos + out * (face_off(pos, out) + 0.03), rot, 0.17, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 
 
 func _box(i: int, title: String, words: String, contents: Dictionary, at: Vector3, lock := 0) -> void:

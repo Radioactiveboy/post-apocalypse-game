@@ -61,7 +61,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Ozzo. Been running this stall since the lifts worked. Ozzo's Synth Noodle, best in the Heights. Only in the Heights, but still the best.",
+			"text": "Ozzo. Been running this stall since the lifts stopped at every floor. Ozzo's Synth Noodle, best in the Heights. Only in the Heights, but still the best.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -332,7 +332,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"lifts": {
-			"text": "Power's routed to the upper floors. The corp rerouted it when they pulled out, and nobody down here has the codes. Up there they've got light and heat. Down here we've got the shaft.",
+			"text": "Three nights ago, all at once. They say it's a fault in Floor Four's systems. There's nothing wrong with the systems. I've listened to those motors for thirty years. Somebody let go of them. Ask at the lift office, if you can get near the glass.",
 			"set": "asked_lifts",
 			"choices_from": "menu",
 		},
@@ -839,7 +839,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": ["{name}. Hab thirty-one, back when the lifts ran. Now I sleep wherever it's dry.", "{name}. Used to work the crystal docks. Now I work at not starving."],
+			"text": ["{name}. Hab thirty-one, back when I'd the rent. Now I sleep wherever it's dry.", "{name}. Used to work the crystal docks. Now I work at not starving."],
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -1590,7 +1590,7 @@ const BARKS := {
 
 
 static func get_conversation(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, SumiLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, FloorThreeLines.CONVERSATIONS, FloorFourLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS, SouthLines.CONVERSATIONS, SabosLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, SumiLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, FloorThreeLines.CONVERSATIONS, FloorFourLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS, SouthLines.CONVERSATIONS, SabosLines.CONVERSATIONS, LiftLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	if SweatboxLines.CONVERSATIONS.has(id):

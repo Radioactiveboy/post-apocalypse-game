@@ -31,6 +31,7 @@ func _ready() -> void:
 	_add_music()
 	_add_area_loader()
 	_add_atrium_events()
+	_add_lift_commotion()
 	_add_dagbore_shift()
 	_add_foundry_shift()
 	_add_tipsy()
@@ -123,6 +124,15 @@ func _add_atrium_events() -> void:
 	events.name = "AtriumEvents"
 	$Megablock.add_child(events)
 	events.bind($Player, $AreaLoader)
+
+
+## Everybody who can't get home, in the lift hall (LiftCommotion). Hidden
+## along with the level too.
+func _add_lift_commotion() -> void:
+	var commotion := LiftCommotion.new()
+	commotion.name = "LiftCommotion"
+	commotion.transform = Megablock.side_frame(LiftCore.SIDE)
+	$Megablock.add_child(commotion)
 
 
 ## Shifts for Dagbore, out through the transit gate (DagboreShift).
