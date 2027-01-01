@@ -96,7 +96,7 @@ func _run() -> void:
 		print("- stair")
 		await _check_stair()
 	await _go_up()
-	for part: Array in [["place", _check_place], ["ears", _check_ears], ["quest", _check_quest], ["talk", _check_talk], ["memory", _check_memory]]:
+	for part: Array in [["place", _check_place], ["ears", _check_ears], ["quest", _check_quest], ["doors", _check_doors], ["talk", _check_talk], ["memory", _check_memory]]:
 		if _wants(part[0]):
 			print("- ", part[0])
 			await part[1].call()
@@ -308,11 +308,27 @@ func _check_quest() -> void:
 	box._go("rules")
 	box.close()
 	_check(_stage() == "run", "she asks (%s)" % _stage())
+	_check(_player.inventory.count(PlantGas.MASK) == 1 and _player.inventory.count(PlantGas.FILTER) == 4, "and gives you a respirator and four filters")
 	await _use("TopDoor", _floor.east)
 	_check(not DialogueState.has_flag("four_stair"), "the top door's no use yet")
 	var health: float = _player.stats.health
 	await _seconds(1.5)
-	_check(_player.stats.health < health, "and the air on the stair hurts")
+	_check(_player.stats.health == health and _player.equipment.get_item("face") == PlantGas.MASK, "the respirator goes on by itself, and nothing gets in")
+	_watch.gas.charge = 0.001
+	await _seconds(0.5)
+	_check(_watch.gas._changing > 0.0 and _player.inventory.count(PlantGas.FILTER) == 3, "a dead filter's changed for the next")
+	await _seconds(PlantGas.CHANGE_TIME)
+	_check(_watch.gas.charge > 0.95, "and the next one's whole")
+	_player.equipment.unequip(_player.inventory, "face")
+	await _seconds(2.5)
+	_check(_player.stats.health < health, "without it, it hurts")
+	_player.inventory.remove(PlantGas.MASK, 1)
+	_stand(_watch.at("north", 15.4, 44.6) + Vector3.UP * 0.05)
+	_watch.hatch.handle().interact(_player)
+	_check(not _watch.hatch.is_open, "Peg won't let you in without a mask")
+	await _seconds(0.4)
+	await _use("FilterBox", _floor.north)
+	_check(_player.inventory.count(PlantGas.MASK) == 1 and _player.inventory.count(PlantGas.FILTER) == 4, "there's another in her box, and filters")
 	_stand(_watch.at("north", 15.4, 44.6) + Vector3.UP * 0.05)
 	_watch.hatch.handle().interact(_player)
 	await _seconds(1.5)
@@ -351,15 +367,31 @@ func _check_quest() -> void:
 	await _seconds(1.0)
 	_check(not _watch.figure.visible and DialogueState.has_flag("four_seen_seat"), "and so's the chair")
 	await _use("WatchBench", _floor.south)
-	_check(DialogueState.has_flag("four_watch"), "he's left his watch")
+	_check(DialogueState.has_flag("four_watch"), "he's left his clipboard, and a watch")
 	_hush()
 	for k in 4:
 		await _use("FanCrank", _floor.east)
 		await _seconds(1.7)
 	await _seconds(NightWatch.FAN_TIME)
-	_check(DialogueState.has_flag("four_air") and _stage() == "stair" and not _watch._gas.emitting, "three turns, the button, and it runs (%s)" % _stage())
+	_check(DialogueState.has_flag("four_air") and _stage() == "report", "three turns, the button, and it runs (%s)" % _stage())
+	await _seconds(NightWatch.TILL_SCREAMS + 2.0)
+	_check(_watch.shift.all(func(s: NightShift) -> bool: return s.state in [NightShift.State.AGONY, NightShift.State.DOWN]), "they all scream")
+	_check(not _watch.shift.any(func(s: NightShift) -> bool: return s.is_engaged()), "and forget about you")
+	for one in _watch.shift:
+		one.set_physics_process(true)
+	var counts: Array[int] = []
+	for k in 30:
+		await _seconds(2.5)
+		counts.append(_watch.shift.filter(func(s: NightShift) -> bool: return s.state == NightShift.State.DEAD).size())
+		if DialogueState.has_flag("four_quiet"):
+			break
+	_check(counts[-1] == _watch.shift.size() and range(1, counts.size()).all(func(k: int) -> bool: return counts[k] - counts[k - 1] <= 3), "then they drop, one by one %s" % [counts])
+	_check(_watch.gas.left == 0.0, "the gas is gone")
+	health = _player.stats.health
 	await _use("TopDoor", _floor.east)
-	_check(_stage() == "report", "somebody's holding the door to five (%s)" % _stage())
+	_player.equipment.unequip(_player.inventory, "face")
+	await _seconds(1.0)
+	_check(DialogueState.has_flag("four_stair") and _player.stats.health >= health, "you can go up to the door to five, and breathe")
 	_stand(_watch.at("west", -7.0, 20.3) + Vector3.UP * 0.05)
 	_floor.gallery.door.handle().interact(_player)
 	_check(not _floor.gallery.door.is_open, "the weld's door has no handle on the Boyz' side")
@@ -371,15 +403,52 @@ func _check_quest() -> void:
 	_check(DialogueState.has_flag("four_pump"), "the pumps start")
 	DialogueBox.open_for(tallow, _player)
 	await _frames(2)
-	_check(box._node == FloorFourLines.CONVERSATIONS["four_tallow"]["report"], "Nan Tallow wants to hear")
+	_check(box._node == FloorFourLines.CONVERSATIONS["four_tallow"]["report"], "Nan Tallow's heard them")
+	box._go("told")
 	box._go("watch")
-	box._go("sat")
+	box._go("next")
 	box.close()
-	_check(_player.quests.is_complete("night_shift"), "and that's that")
+	await _frames(2)
+	_check(_stage() == "tell", "she sends you to Ines (%s)" % _stage())
+	DialogueBox.open_for(_floor.crew.people.filter(func(p: BoozerPatron) -> bool: return p.npc_id == "four_dials")[0], _player)
+	await _frames(2)
+	_check(box._node == FloorFourLines.CONVERSATIONS["four_dials"]["news"], "who wants to hear it too")
+	box._go("lead_2")
+	box.close()
+	_check(_player.quests.is_complete("night_shift"), "and wants her lifts back")
 
 
 func _camera_away() -> void:
 	(_player._pivot as Node3D).rotation.y = PI
+
+
+## Walks the player through both doors to the dark side, and back.
+func _check_doors() -> void:
+	_toughen()
+	_hush()
+	DialogueState.set_flag("four_asked")
+	_player.inventory.add(PlantGas.MASK, 1)
+	for t: Array in [["out of the weld", "west", Vector3(-3.0, 0.1, 20.35), Vector3(-8.0, 0.1, 20.35)], ["back in at the weld", "west", Vector3(-7.5, 0.1, 20.35), Vector3(-2.8, 0.1, 20.35)], ["in at the hatch", "north", Vector3(15.4, 0.1, 43.6), Vector3(15.4, 0.1, 47.6)], ["out at the hatch", "north", Vector3(15.4, 0.1, 47.4), Vector3(15.4, 0.1, 42.6)]]:
+		var q := _watch.grid(t[1])
+		var door: PlantDoor = _watch.hatch if t[1] == "north" else _floor.gallery.door
+		_stand(q.to_global(t[2]))
+		await _seconds(1.0)
+		door.handle().interact(_player)
+		await _seconds(2.0)
+		var to := q.to_global(t[3])
+		var short := INF
+		_player.set_physics_process(false)
+		for k in 200:
+			var way := to - _player.global_position
+			way.y = 0.0
+			short = way.length()
+			if short < 0.15:
+				break
+			_player.velocity = way.normalized() * 2.5 + Vector3.DOWN
+			_player.move_and_slide()
+			await physics_frame
+		_player.set_physics_process(true)
+		_check(short < 0.2, "you can walk %s (%.1f m short)" % [t[0], short])
 
 
 func _check_talk() -> void:
@@ -395,6 +464,9 @@ func _check_memory() -> void:
 	var called := String(_floor.get_path_to(box))
 	box.contents = {"canned_food": 7}
 	box.searched = true
+	_watch.gas.charge = 0.4
+	var lay := _watch.shift[3].global_position
+	var fell := _watch.shift[3].state == NightShift.State.DEAD
 	await _leave()
 	_check((get_first_node_in_group(FloorFourFronts.GROUP) as Node3D).visible, "the likeness is back")
 	_check((current_scene.get_node("Atmosphere") as Atmosphere).gloom == 0.0 if current_scene.has_node("Atmosphere") else true, "and the daylight")
@@ -402,7 +474,9 @@ func _check_memory() -> void:
 	_check((_floor.get_node(called) as KingsStash).contents.get("canned_food", 0) == 7, "a box has in it what you left in it")
 	_check(_floor.south.risen.visible and not _floor.south.asleep.visible and _watch.shift.size() == NightWatch.SHIFT.size() + NightWatch.RISEN.size(), "the beds are still empty")
 	_check((get_nodes_in_group("plant_light") as Array).all(func(lamp: PlantLamp) -> bool: return lamp.is_on) and _watch._fan_speed > 5.0, "the lights are on and the fan's going")
-	_check(not _watch.shift.any(func(s: NightShift) -> bool: return s.state == NightShift.State.STILL), "and nobody's nose is to the wall")
+	_check(_watch.shift.all(func(s: NightShift) -> bool: return s.state == NightShift.State.DEAD), "and the night shift are all dead")
+	_check(not fell or _watch.shift[3].global_position.distance_to(lay) < 0.1, "where they fell")
+	_check(is_equal_approx(_watch.gas.charge, 0.4), "the filter's as spent as it was")
 
 
 # --- Pictures ------------------------------------------------------------------------

@@ -251,7 +251,7 @@ static func _control(q: NorthDeck) -> void:
 	FurnitureKit.terminal(room, Vector3(5.1, 0.0, 35.8), 90.0, Color(0.35, 0.95, 0.75), "HEAT     OK\nLIGHT    --\nAIR      --\nWATER    --\nCREW  41/41", true)
 	q.painted(i, "night_fault", Vector3(4.4, 2.0, 31.6), 1.9, 90.0)
 	q.painted(i, "night_heat", Vector3(10.6, 2.1, 30.4), 1.5, 0.0)
-	q.stash(i, "logbook drawer", "The plant log. It's all initials and pressures till one night in the spring, when it says AIR STOPPED 04:10, and under that, in the same neat hand, EVERYONE ASLEEP, LUCKY, and then the hand changes.", {"fuse_pack": 1, "imperial_kin": 6}, Vector3(5.2, 0.0, 33.4)).is_theirs = false
+	q.stash(i, "logbook drawer", "The plant log. It's all initials and pressures till three nights ago, when it says FAN OFF 04:10. LIFT DRIVE OFF 04:11. In the proper order, and signed for, in a name that isn't on the crew list. Under that, in a shaking hand, SWEET SMELL, and then nobody's written anything.", {"fuse_pack": 1, "imperial_kin": 6}, Vector3(5.2, 0.0, 33.4)).is_theirs = false
 	q.hook(i, "atmo_hum", Vector3(9.0, 1.4, 35.0), {"strength": 0.5})
 
 

@@ -1,8 +1,8 @@
 class_name EastDeck
 extends RoomGrid
 ## The east of Floor 4's dark side (FloorFour): the air hall, with the fan
-## that stopped one night in the spring, and the stair to Floor 5, which has
-## been full of whatever the fan used to take away ever since.
+## somebody stopped three nights ago, what they brought up here to do it with,
+## and the stair to Floor 5, where the gas is thickest.
 ##
 ## The east side's frame: +Z into the block, and +X is the world's north.
 

@@ -358,14 +358,28 @@ sleep. The rest is welded off, dark, and not empty. Everything's in
 - **The west side** (`west_deck.gd`): the pumps, a skybridge, and a door in
   the weld that makes a short cut once it's open.
 
-`night_watch.gd` runs what happens there: the lights, the fan, the gas, what
-makes a noise and who hears it, and the things you see that aren't there.
+`night_watch.gd` runs what happens there: the lights, the fan, what makes a
+noise and who hears it, the things you see that aren't there, and the end of it,
+when the fan clears the gas and the night shift scream and drop one by one.
+`plant_gas.gd` is the gas: how thick it is where, what it does to you, and the
+Boyz' respirator, whose filters last three or four minutes each and change
+themselves from your bag.
+
 `night_shift.gd` is one of the night shift. They're blind and hunt by ear:
-creeping is nearly silent, walking isn't, and running brings them. They can
-be knocked down and they get up again. The job (**Night shift**, from Nan
-Tallow) is in `scripts/story/night_shift_quest.gd`. The writing on the walls
-is drawn by `tools/world/night_paint.py` and the sounds are made by
-`tools/audio/night_shift_sounds.py`.
+creeping is nearly silent, walking isn't, and running brings them. They can be
+knocked down, and while there's gas they get up again. There are three kinds
+(`scripts/creatures/mutant_look.gd`): reachers, crawlers and bloats, sculpted
+and painted by `tools/character/mutants.py`. `mutant_pose.gd` bends whatever
+clip they're playing: folded over and twitching, or scuttling on hands and feet
+with each one placed where it lands. `python3 tools/character/mutants.py
+assets/characters` makes them again.
+
+The job (**Night shift**, from Nan Tallow) is in
+`scripts/story/night_shift_quest.gd`. The writing on the walls is drawn by
+`tools/world/night_paint.py`. The sounds are made by
+`tools/audio/night_shift_sounds.py` and `tools/audio/mutant_sounds.py`, the
+second from screams, shrieks and croaks generated with
+[ElevenLabs](https://elevenlabs.io) (`tools/audio/recordings/mutants`).
 
     godot --headless --path . --script res://tools/world/check_floor_four.gd --fixed-fps 60      # or with only= or shots=, see the script
 

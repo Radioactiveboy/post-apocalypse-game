@@ -244,15 +244,13 @@ static func telephone(batch: MeshBatch, at: Transform3D) -> void:
 	batch.rod(black, 0.008, at * Vector3(-0.1, 1.3, 0.06), at * Vector3(-0.06, 1.05, 0.05))
 
 
-## Somebody asleep under a blanket, head and all, unless they've one of the
-## night shift's masks on (`masked`).
-static func sleeper(batch: MeshBatch, at: Transform3D, blanket: Color, masked := false) -> void:
+## Somebody asleep under a blanket, head and all.
+static func sleeper(batch: MeshBatch, at: Transform3D, blanket: Color) -> void:
 	# [how far down the bed, half as wide, how high]: head, shoulders, hips, knees, feet.
 	var shape: Array = [[-0.98, 0.1, 0.0], [-0.8, 0.13, 0.2], [-0.62, 0.16, 0.15], [-0.45, 0.29, 0.25], [-0.1, 0.24, 0.2], [0.15, 0.25, 0.21], [0.5, 0.19, 0.18], [0.75, 0.13, 0.13], [0.9, 0.13, 0.2], [1.0, 0.1, 0.0]]
-	var from := -0.58 if masked else -0.98
 	var rows: Array[PackedVector3Array] = []
 	for n in 27:
-		var z := lerpf(from, 1.0, n / 26.0)
+		var z := lerpf(-0.98, 1.0, n / 26.0)
 		var k := 0
 		while k < shape.size() - 2 and z > float(shape[k + 1][0]):
 			k += 1
@@ -268,9 +266,53 @@ static func sleeper(batch: MeshBatch, at: Transform3D, blanket: Color, masked :=
 			row.append(Vector3(x, 0.055 + tall * over + fold, z))
 		rows.append(row)
 	batch.skin(FurnitureKit.cloth(blanket), rows, at)
-	if masked:
-		# Looking at the ceiling, if they could.
-		var iron := MegablockKit.flat(Color(0.13, 0.13, 0.14), 0.45, 0.7)
-		var up := at * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, 0.16, -0.76))
-		batch.bevel_box(iron, Vector3(0.24, 0.32, 0.2), up, 0.075, false)
-		batch.bevel_box(MegablockKit.flat(Color(0.01, 0.01, 0.012), 0.15), Vector3(0.15, 0.065, 0.02), up * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.04, 0.1)), 0.008, false)
+
+
+## The Boyz' respirator, off anybody's face: about as big as a head, looking
+## along +Z, its middle at the origin.
+static func mask_model() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Respirator"
+	var batch := MeshBatch.new()
+	var rubber := MegablockKit.flat(Color(0.05, 0.052, 0.046), 0.55)
+	var steel := FurnitureKit.bright_metal()
+	var face := SphereMesh.new()
+	face.radius = 0.5
+	face.height = 1.0
+	face.radial_segments = 28
+	face.rings = 16
+	var shell := MeshInstance3D.new()
+	shell.name = "Shell"
+	shell.mesh = face
+	shell.material_override = rubber
+	shell.scale = Vector3(0.23, 0.31, 0.2)
+	root.add_child(shell)
+	for s: float in [-1.0, 1.0]:
+		var eye := Transform3D(Basis(Vector3.UP, s * 0.35) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(s * 0.053, 0.045, 0.082))
+		batch.cylinder(steel, 0.04, 0.02, eye, true, false, 20)
+		batch.cylinder(MegablockKit.flat(Color(0.12, 0.16, 0.1), 0.06, 0.4), 0.033, 0.024, eye, true, false, 20)
+		batch.rod(rubber, 0.008, Vector3(s * 0.1, 0.06, 0.0), Vector3(s * 0.07, 0.1, -0.12))
+		batch.rod(rubber, 0.008, Vector3(s * 0.1, -0.05, 0.0), Vector3(s * 0.07, -0.02, -0.12))
+	var can := Transform3D(Basis(Vector3.RIGHT, PI / 2.0 + 0.45), Vector3(0.0, -0.1, 0.11))
+	_can(batch, can)
+	batch.build(root, "Mesh", false)
+	return root
+
+
+static func filter_model() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Filter"
+	var batch := MeshBatch.new()
+	_can(batch, Transform3D(Basis.from_scale(Vector3.ONE * 1.5), Vector3(0.0, 0.06, 0.0)))
+	batch.build(root, "Mesh", false)
+	return root
+
+
+## A charcoal filter, standing on its thread.
+static func _can(batch: MeshBatch, at: Transform3D) -> void:
+	var tin := FurnitureKit.paint(Color(0.36, 0.4, 0.24))
+	batch.cylinder(tin, 0.048, 0.07, at, true, false, 20)
+	batch.cylinder(FurnitureKit.bright_metal(), 0.05, 0.008, at * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.034, 0.0)), true, false, 20)
+	batch.cylinder(FurnitureKit.bright_metal(), 0.05, 0.008, at * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.034, 0.0)), true, false, 20)
+	batch.cylinder(MegablockKit.flat(Color(0.03, 0.03, 0.03)), 0.036, 0.004, at * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.039, 0.0)), true, false, 20)
+	batch.cylinder(FurnitureKit.paint(Color(0.6, 0.42, 0.08)), 0.0485, 0.012, at, true, false, 20)

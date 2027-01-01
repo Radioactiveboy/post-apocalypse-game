@@ -27,10 +27,13 @@ const BEDS: Array = [
 	["Dorm", 6.5, 37.2, 180.0], ["Dorm", 8.6, 37.2, 180.0], ["Dorm", 10.7, 37.2, 180.0], ["Dorm", 12.8, 37.2, 180.0], ["Dorm", 14.9, 37.2, 180.0], ["Dorm", 17.0, 37.2, 180.0],
 	["Dorm", 17.4, 32.4, -90.0], ["Dorm", 6.4, 33.6, 90.0],
 ]
+## Which of those get up again (NightWatch.RISEN). The rest won't.
+const RISERS: Array[int] = [1, 4, 6, 10]
 ## Little chairs in the school, in rows of four.
 const CHAIRS := Vector2i(4, 3)
 
-## Everybody asleep, and the same beds with nobody in them (NightWatch).
+## The beds somebody's going to get out of, and the same ones once they have
+## (NightWatch).
 var asleep: Node3D
 var risen: Node3D
 ## The school's chairs, which aren't always facing the same way.
@@ -112,6 +115,9 @@ func _beds() -> void:
 	risen.name = "Risen"
 	risen.visible = false
 	add_child(risen)
+	var still := Node3D.new()
+	still.name = "Still"
+	add_child(still)
 	var batches: Dictionary[String, Array] = {}
 	for k in BEDS.size():
 		var bed: Array = BEDS[k]
@@ -121,9 +127,11 @@ func _beds() -> void:
 		var tint: Color = BoyzFront.BLANKETS[k % 4].darkened(0.25)
 		FurnitureKit.bunk(room_root(i), at, bed[3], tint)
 		if not batches.has(area):
-			batches[area] = [MeshBatch.new(), MeshBatch.new()]
+			batches[area] = [MeshBatch.new(), MeshBatch.new(), MeshBatch.new()]
 		var on := Transform3D(Basis(Vector3.UP, deg_to_rad(float(bed[3]))), at + Vector3.UP * 0.5)
-		PlantKit.sleeper(batches[area][0], on, tint, true)
+		PlantKit.sleeper(batches[area][0 if k in RISERS else 2], on, tint)
+		if k not in RISERS:
+			continue
 		# Got up, and folded it back.
 		var empty: MeshBatch = batches[area][1]
 		for n in 3:
@@ -131,6 +139,7 @@ func _beds() -> void:
 	for area: String in batches:
 		(batches[area][0] as MeshBatch).build(asleep, area, false)
 		(batches[area][1] as MeshBatch).build(risen, area, false)
+		(batches[area][2] as MeshBatch).build(still, area, false)
 	for area: String in ["Bed1", "Bed2", "Bed3", "Dorm"]:
 		var i := index_of(area)
 		var r := rect(i)

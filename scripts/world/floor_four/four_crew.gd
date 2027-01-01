@@ -10,7 +10,7 @@ const BOYZ := WarFighter.BOYZ
 const REMARK_GAP := Vector2(6.0, 13.0)
 const REMARK_RANGE := 11.0
 const FAR := 48.0
-const IDLE_LINES: Array = ["Keep your voice down by the plate.", "Warm, though, isn't it?", "He's on three. We're resting. It's a rota.", "Did you hear... no. Nor did I.", "Number one's never been out. Not once. Ask anybody.", "You get used to the knocking. You don't, but you say it."]
+const IDLE_LINES: Array = ["Keep your voice down by the plate.", "Warm, though, isn't it?", "He's on three. We're resting. It's a rota.", "Did you hear... no. Nor did I.", "Number one's never been out. Not once. Ask anybody.", "Whoever stopped that fan knew how."]
 
 var floor_four: FloorFour
 var people: Array[BoozerPatron] = []
@@ -29,13 +29,13 @@ func _ready() -> void:
 		"look": {"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes02"], "top": Color(0.42, 0.34, 0.4), "legs": Color(0.3, 0.3, 0.3), "hair": Color(1.5, 1.5, 1.48), "height": 0.88, "build": 0.86, "gear": [["hair_bun", Color(0.58, 0.58, 0.6)], ["scarf", BoyzLook.VERDIGRIS], ["apron", Color(0.3, 0.26, 0.2)]]},
 		"face": {"seed": 7501, "race": "caucasian", "age": 0.98}, "voice": {"pitch": 166.0, "vowels": "eao", "rasp": 0.3, "rate": 0.85},
 		"examine": "Eighty if she's a day, in a good jumper and a works apron. There's a clean cup in front of the other chair. One ear's redder than the other, and there's a ring of rust on it, from the plate.",
-		"lines": ["Mind his chair, love.", "Ten past. It's always about ten past.", "That's not him. He knocks softer."],
+		"lines": ["Mind his chair, love.", "Ten past. It was ten past four.", "Forty-one. I can do them in order."],
 	}, Vector3(20.1, 0.0, 27.2), Vector3(19.4, 0.0, 29.0))
 	_person(north, {
 		"id": "four_peg", "name": "Peg", "role": "Minds the plate", "dialogue": "four_peg", "idle": "Idle_Arms_Crossed",
 		"look": BoyzLook.boy(5, {"height": 0.93, "hair": Color(0.6, 0.3, 0.14)}), "face": {"seed": 7511, "race": "african", "age": 0.18}, "voice": {"pitch": 176.0, "vowels": "eia", "rasp": 0.15, "rate": 1.15},
 		"examine": "Seventeen, maybe. She's got a bar across her knees as long as she is, and she's cut a cushion to go between her back and the door. She jumps when you cough.",
-		"lines": ["Shh. No. Nothing.", "I can tell which one it is by the feet.", "I said I'd wait. So I'm waiting."],
+		"lines": ["Shh. No. Nothing.", "I can tell how many it is by the hands.", "I said I'd wait. So I'm waiting."],
 	}, Vector3(17.5, 0.0, 44.3), Vector3(16.2, 0.0, 42.0))
 	_person(north, {
 		"id": "four_hobb", "name": "Hobb", "role": "Stoker", "dialogue": "four_hobb", "idle": "Warm_Hands",
@@ -48,14 +48,14 @@ func _ready() -> void:
 		"look": {"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "wdg_scruffy_beard"], "top": BoyzLook.CANVAS, "hair": Color(0.3, 0.2, 0.14), "height": 0.98, "build": 1.14, "gear": [["apron", Color(0.5, 0.46, 0.38)], ["beanie", BoyzLook.DARK_GREEN], ["goggles", Color(0.35, 0.8, 0.6)]]},
 		"face": {"seed": 7531, "race": "asian", "age": 0.5}, "voice": {"pitch": 104.0, "vowels": "aoe", "rasp": 0.3, "rate": 1.0},
 		"examine": "Stirring something grey with a length of copper pipe. Every so often he tastes it, thinks, and adds a bolt.",
-		"lines": ["It's stew. Don't ask it questions.", "There's always two bowls come back empty I never filled.", "Eat it while it's moving."],
+		"lines": ["It's stew. Don't ask it questions.", "Sixty bowls. Nineteen of us. I can't stop doing sixty.", "Eat it while it's moving."],
 	}, Vector3(-2.0, 0.0, 30.2), Vector3(-3.0, 0.0, 30.2))
 	_person(north, {
 		"id": "four_dials", "name": "Ines Vold", "role": "On the dials", "dialogue": "four_dials", "idle": "Idle_Wait",
 		"look": {"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"], "top": BoyzLook.ISSUE, "hair": Color(0.14, 0.1, 0.1), "height": 0.96, "build": 0.9, "gear": [["weld_mask_up", Color(0.75, 0.95, 0.88)], ["tool_belt", Color.WHITE]]},
 		"face": {"seed": 7541, "race": "asian", "age": 0.45}, "voice": {"pitch": 150.0, "vowels": "eai", "rasp": 0.1, "rate": 1.05},
 		"examine": "She's got a pencil behind each ear and hasn't blinked since you came in. She's watching a needle that's lying on its back.",
-		"lines": ["Heat, nominal. Light... don't ask.", "Forty-one out of forty-one. It still counts them.", "That needle moved. It did."],
+		"lines": ["Heat, nominal. Light... don't ask.", "All three cars. Same minute. Faults don't keep time.", "That needle moved. It did."],
 	}, Vector3(11.6, 0.0, 35.0), Vector3(12.8, 0.0, 34.6))
 	# The rest of them, off shift.
 	_resting("four_boy_0", 0, "Lean_Wall", Vector3(3.9, 0.0, 24.6), Vector3(0.0, 0.0, 24.6))
@@ -76,7 +76,7 @@ func _ready() -> void:
 		"look": {"outfit": ["toigo_fisherman_sweater", "cortu_cargo_pants", "shoes02"], "top": Color(0.3, 0.26, 0.34), "legs": Color(0.2, 0.2, 0.22), "hair": Color(0.9, 0.86, 0.8), "height": 0.95, "build": 0.84, "gear": [["scarf", Color(0.5, 0.2, 0.14)], ["beanie", Color(0.24, 0.24, 0.28)]]},
 		"face": {"seed": 7551, "race": "caucasian", "age": 0.7}, "voice": {"pitch": 128.0, "vowels": "iea", "rasp": 0.55, "rate": 0.8},
 		"examine": "Thin as a coat hanger, in three pairs of socks and no shoes. They haven't said anything above a whisper in so long that their mouth makes the shape of the word first.",
-		"lines": ["(Whispering.) Sit. Carpet.", "(Whispering.) Thirty-eight, thirty-nine, forty. Where's forty-one?", "(Whispering.) Socks. You want socks."],
+		"lines": ["(Whispering.) Sit. Carpet.", "(Whispering.) One on the ceiling. One on the ceiling. One on the ceiling.", "(Whispering.) Socks. You want socks."],
 	}, SouthDeck.WICK, Vector3(-13.6, 0.0, 31.0))
 
 
