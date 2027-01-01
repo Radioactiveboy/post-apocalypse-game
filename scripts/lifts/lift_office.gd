@@ -172,7 +172,7 @@ func _windows() -> void:
 			batch.cylinder(iron, 0.014, 0.054, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(x + cos(a * TAU / 8.0) * 0.08, 1.3 + sin(a * TAU / 8.0) * 0.08, 0.02)), true, false, 8)
 		batch.box_at(brass, Vector3(0.4, 0.05, 0.05), Vector3(x, SILL + 0.08, 0.03), false)
 		# What it's the window for.
-		batch.box_at(BoozerKit.lit_paper(AMBER if k != 3 else SIGNAL, 0.9), Vector3(wide - 0.06, 0.27, 0.02), Vector3(x, 2.68, 0.04), false)
+		batch.box_at(BoozerKit.lit_paper(AMBER if k != 3 else SIGNAL, 0.55), Vector3(wide - 0.06, 0.27, 0.02), Vector3(x, 2.68, 0.04), false)
 		LiftKit.lettering(self, WINDOWS[k][0], Vector3(x - wide * 0.27, 2.68, 0.054), 0.0, minf(0.19, 0.44 / String(WINDOWS[k][0]).length()), LiftKit.INK, false, false, true)
 		var small := _english(self, WINDOWS[k][1], Vector3(x + wide * 0.21, 2.68, 0.054), 0.0, 0.085, LiftKit.INK)
 		FurnitureKit.fit_label(small, Vector2(wide * 0.46, 0.2))
@@ -323,7 +323,7 @@ func _door() -> void:
 	door.rotation_degrees.y = 180.0
 	add_child(door)
 	var batch := MeshBatch.new()
-	batch.box_at(BoozerKit.lit_paper(AMBER, 0.9), Vector3(1.16, 0.3, 0.02), Vector3(DOOR_X, 2.62, 0.1), false)
+	batch.box_at(BoozerKit.lit_paper(AMBER, 0.55), Vector3(1.16, 0.3, 0.02), Vector3(DOOR_X, 2.62, 0.1), false)
 	batch.build(self, "DoorPanel", false)
 	LiftKit.lettering(self, "係員専用", Vector3(DOOR_X - 0.24, 2.62, 0.114), 0.0, 0.14, LiftKit.INK, false, false, true)
 	FurnitureKit.fit_label(_english(self, "STAFF", Vector3(DOOR_X + 0.3, 2.62, 0.114), 0.0, 0.12, LiftKit.INK), Vector2(0.44, 0.2))
