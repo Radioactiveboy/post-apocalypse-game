@@ -83,6 +83,13 @@ const PIECES := {
 	"jakob_limbs": {"protect": {BLUNT: 0.25, BLADE: 0.3, BITE: 0.35, BULLET: 0.25}, "covers": [HitZones.ARM, HitZones.HIPS, HitZones.LEG]},
 	"weight_belt": {"protect": {BLUNT: 0.25, BLADE: 0.3, BITE: 0.3, BULLET: 0.05}, "covers": [HitZones.BELLY, HitZones.KIDNEYS]},
 }
+## Of those and the items, what gives: a blow that one of them stops lands with
+## a slap and not a clang.
+const SOFT: Array[String] = [
+	"padded_vest", "quilted_jacket", "dagbore_jacket", "foreman_coat", "sashiko_coat", "stained_sweater", "knuckle_wraps", "work_gloves",
+	"foundry_gauntlets", "patched_trousers", "dagbore_trousers", "hobnail_boots", "pit_boots",
+	"headguard", "pad_tread", "shin_tread_l", "shin_tread_r", "weight_belt",
+]
 ## How good a piece is, by what it takes off the kinds of blow on average:
 ## each of these is up to the number after it.
 const GRADES := {"Flimsy": 0.12, "Rough": 0.22, "Decent": 0.32, "Good": 0.42, "First rate": 1.0}
@@ -127,6 +134,32 @@ static func of_person(who: Node, zone: String, kind: String) -> float:
 				# It may be the same thing as they can be stripped of.
 				share = maxf(share, float(PIECES[piece]["protect"].get(kind, 0.0)))
 	return share
+
+
+## Whether the best of what they've on over `zone` is padding (SOFT), not plate.
+static func is_soft(who: Node, zone: String) -> bool:
+	var worn := who.get("equipment") as Equipment
+	var body := who.get("_body") as Corpse
+	if worn == null and body:
+		worn = body.equipment
+	var best := ""
+	var most := 0.0
+	if worn:
+		for slot: String in Equipment.SLOTS:
+			var id := worn.get_item(slot)
+			if id != "" and zone in covers(id) and of_item(id, BLADE) > most:
+				most = of_item(id, BLADE)
+				best = id
+	var look: Variant = who.get("look")
+	if look is Dictionary:
+		var pieces: Array = (look as Dictionary).get("outfit", []).duplicate()
+		for gear: Array in (look as Dictionary).get("gear", []):
+			pieces.append(gear[0])
+		for piece: String in pieces:
+			if PIECES.has(piece) and zone in PIECES[piece]["covers"] and float(PIECES[piece]["protect"].get(BLADE, 0.0)) > most:
+				most = float(PIECES[piece]["protect"][BLADE])
+				best = piece
+	return best in SOFT
 
 
 ## Scale on the stamina that sprinting and jumping take; 1 with nothing heavy on.
