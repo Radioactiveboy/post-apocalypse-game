@@ -456,12 +456,13 @@ func _fire_at(who: Node3D, wild: float) -> void:
 		var line := way.rotated(side, deg_to_rad(wild if pellets == 1 else wild * 1.3) * sqrt(randf())).rotated(way, randf() * TAU).normalized()
 		var query := PhysicsRayQueryParameters3D.create(from, from + line * SHOT_REACH, Gun.HIT_MASK, [get_rid()])
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		CombatAudio.passing(self, from, hit.get("position", from + line * SHOT_REACH), pellets == 1)
 		if hit.is_empty():
 			continue
 		var struck := hit["collider"] as Node3D
 		var person := struck is CharacterBody3D
 		if k < 3:
-			fx.fly(muzzle(), hit["position"], hit["normal"], person)
+			fx.fly(muzzle(), hit, person, 1.0 if pellets == 1 else 0.4)
 		if person and struck.has_method("take_hit") and not _on_his_side(struck):
 			hurt[struck] = float(hurt.get(struck, 0.0)) + float(def["damage"]) * pellets / lines
 			at[struck] = hit["position"]

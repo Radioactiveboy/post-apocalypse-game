@@ -81,6 +81,7 @@ static func sheet_metal(tint: Color) -> StandardMaterial3D:
 		_corrugated = _make_corrugated()
 	var material := flat(tint, 0.85, 0.35)
 	material.albedo_texture = _corrugated
+	material.set_meta(Surfaces.IS, Surfaces.SHEET)
 	material.uv1_triplanar = true
 	material.uv1_scale = Vector3.ONE * 0.6
 	return material
@@ -92,6 +93,7 @@ static func wood(tint: Color) -> StandardMaterial3D:
 		_planks = _make_planks()
 	var material := flat(tint, 0.95)
 	material.albedo_texture = _planks
+	material.set_meta(Surfaces.IS, Surfaces.WOOD)
 	material.uv1_triplanar = true
 	material.uv1_scale = Vector3.ONE * 0.8
 	return material
@@ -124,6 +126,7 @@ static func _place(parent: Node3D, mesh: Mesh, shape: Shape3D, pos: Vector3, rot
 	body.add_child(instance)
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
+	collision.set_meta(Surfaces.STUFF, mesh.surface_get_material(0))
 	body.add_child(collision)
 	parent.add_child(body)
 	return body

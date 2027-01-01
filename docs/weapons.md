@@ -28,9 +28,9 @@ colour, and the warden's breastplate is RuneTech's plate vest in another:
   (a `BoneAttachment3D` on `hand_r`, offset by `Weapons.grip_in_hand()`), and
   turns on a `GripModifier` (`scripts/combat/grip_modifier.gd`) that closes the
   fingers round it, since the everyday movement clips leave them straight.
-- `scripts/combat/combat_sounds.gd`: `weapon_swing()` and `weapon_hit()`
-  synthesise a blade's whistle and wet slice, a pipe's hum and ringing crack,
-  and a heavy weapon's deep rush and crunch.
+- `scripts/combat/combat_sounds.gd`: `weapon_swing()` synthesises a blade's
+  whistle, a pipe's hum and a heavy weapon's deep rush; `weapon_hit()` is the
+  recorded blow that goes with each (see [Sounds](#sounds)).
 
 To tune a weapon, change its numbers in `Weapons.DEFS`. Keep `impact` and
 `length` in step with the clip (they're the times keyed in `animate.py`).
@@ -116,7 +116,8 @@ in the backpack.
   points it where you're looking, with the chest side-on behind a stock. The
   legs square up and step with it (the aim stance in docs/characters.md).
 - `gun_fx.gd`, `gun_sounds.gd` and `scripts/ui/gun_sight.gd`: the flash, tracers
-  and holes; the synthesised sounds; the crosshair and the ammunition plate.
+  and holes; what each gun sounds like, fired and loaded; the crosshair and the
+  ammunition plate.
 - The flashlight's beam passes over the player and whatever they hold
   (`CharacterModel.PLAYER_LAYER`), or the gun would burn out white and shade
   half the view. Its small "spill" light lights them instead: see
@@ -136,4 +137,30 @@ To check them, or see them held, aimed and fired:
 
 ```sh
 godot --headless --fixed-fps 60 --path . --script res://tools/weapons/guns_check.gd    # or with shots=, see the script
+```
+
+## Sounds
+
+Gunfire, rounds landing, reloads and blows are in `assets/audio/combat`, built by
+`tools/audio/gun_combat_sounds.py` mostly from recordings of the real thing. They're
+all CC0, so nothing needs a credit; the script lists where each pack is from.
+
+- `gun_sounds.gd` (`GunSounds`): each gun's shot up close and from across the
+  shaft ("sound" in `Guns.DEFS`), and the three stages of loading it ("works").
+  "drops" is the empty that lands by your feet.
+- `combat_audio.gd` (`CombatAudio`): plays everything else from a shared handful of
+  speakers. `bullet()` for a round in the world, `body()` for one in somebody
+  (flesh, head, padding or plate, by what `Armour` has there), `passing()` for one
+  that just missed your ear. `Wounds.strike()` and the guns call these; anything new
+  that deals its blows with `Wounds.strike()` gets them for nothing.
+- `surfaces.gd` (`Surfaces`): what a round hit: concrete, metal, sheet metal, wood,
+  glass or something soft. It goes by the material `MeshBatch`, `Scenery` and
+  `GrimeKit` leave on each collision shape. Where that guesses wrong, say so on the
+  body: `body.set_meta(Surfaces.IS, Surfaces.WOOD)`.
+
+To add a take, drop `<name>_<next number>.ogg` in the folder. To check it all, or
+record the game's own mix of it to listen to:
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tools/combat/sound_check.gd    # or with play=, see the script
 ```

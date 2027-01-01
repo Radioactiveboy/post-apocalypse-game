@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 	light.position.x = _rng.randf_range(-13.0, 15.0)
 	light.light_energy = 5.0
 	light.visible = true
-	_bang.stream = GunSounds.shot(["pistol", "smg", "pistol", "shotgun"][_rng.randi() % 4])
+	_bang.stream = GunSounds.shot(["pipe", "rattler", "pistol", "slam"][_rng.randi() % 4], INF)
 	_bang.pitch_scale = _rng.randf_range(0.8, 1.1)
 	_bang.global_position = light.global_position
 	_bang.play()

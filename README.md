@@ -377,8 +377,10 @@ middle of a fight.
 
 The music and UI sounds are synthesised by scripts in `tools/audio/` (needs
 `numpy`, `scipy` and `ffmpeg`), so they have no third-party licences
-(the exception is the Sweatbox's techno, `assets/audio/music/sweatbox_*`, which
-is CC0; `tools/audio/sweatbox_tracks.py` says where each track's from):
+(the exceptions are the Sweatbox's techno, `assets/audio/music/sweatbox_*`, which
+is CC0, and the gunfire and blows in `assets/audio/combat`, built from CC0
+recordings: `tools/audio/sweatbox_tracks.py` and `gun_combat_sounds.py` say where
+each is from):
 
 ```sh
 python3 tools/audio/menu_music.py assets/audio/music/hive_city_theme.ogg
