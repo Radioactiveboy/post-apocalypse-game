@@ -256,7 +256,7 @@ Everything behind the Floor 2 gallery that the Kings hold is in
 - **The lift bay** (`lift_bay.gd`), through the back wall of the barrack behind
   the bunks: three empty shafts right over the sealed ones on the ground floor.
   In front of it are sandbags, plate, a concrete barrier and a barred gate, and
-  Penny, who takes a 20 Kin toll for lifts that don't exist yet. Where the
+  Penny, who takes a 20 Kin toll for lifts that, to begin with, don't run. Where the
   lifts go on every floor is in `scripts/world/megablock/lift_core.gd`: keep
   that space clear when you build a floor.
 - **The south side** (`south_rows.gd`, `south_flats.gd`), either side of the
@@ -493,11 +493,38 @@ first floor moves it on to "Keep climbing to Floor 15", where it waits for the f
 | `lift_commotion.gd` | The crowd: who's here when, what they do, and the PA announcement |
 | `lift_lines.gd` | Who they are and what they say |
 | `lift_kit.gd` | Materials, lettering and signs |
+| `passenger_lift.gd` | Lift 1, which you can stand in: where it is, where it's going and its doors |
+| `lift_car.gd`, `lift_shaft.gd` | The car, and the shaft that goes past the window |
+| `lift_landing.gd` | Its doors on each floor, and what's in the way of them |
+| `lift_riders.gd`, `lift_rider.gd` | The people who get in and out |
+| `lift_stops.gd` | The floors, who holds each, and what it takes to stop there |
+| `machine_screen.gd` | What the lift's screens are drawn with: `lift_panel.gd` (pick a floor) and `power_board.gd` (pick who goes without) |
 
 The hall is full until the first curfew (the flag `lifts_first_day_done`).
 After that only the regulars come, by day. What they've told you about Floor 4
 goes in the journal as one lead, which grows with the flags `lift_rumour`,
 `lift_crates` and `lift_smell`.
+
+### Hold the doors
+
+Getting Lift 1 going, in three quests (`scripts/story/lift_quest.gd`), after
+*Night shift*:
+
+1. **The motor room** (`motor_room.gd`), on Floor 4 behind the lifts. Get the
+   key from Jakob (or off the hook), find it's no good, have Ma Spanner build a Digi-Deck,
+   and hack the lock. Then take the power from somebody (`lift_power.gd`).
+2. **Every floor wants something**: a queue on the ground, a toll on Floor 2,
+   and the plates off Floor 3.
+3. **Who signed for it**: what's in the cargo lift after curfew, whose badge it
+   is, and who you tell. Telling Jakob or the King ends the war on Floor 3.
+
+What people say is `lift_quest_lines.gd`, laid over their own conversations by
+`DialogueLibrary`. The cold deaths are `scripts/events/cold_night.gd`, and the
+company behind it is in `scripts/drax/`.
+
+Riding, `AreaLoader` loads the next floor while you're between two, with no
+loading screen. `tools/world/check_lift.gd` rides it to every floor and
+`tools/story/check_lift_quest.gd` plays the quests through.
 
 After writing new Japanese in `scripts/lifts`, run `tools/ui/lift_fonts.py`.
 `tools/lifts/check.gd` plays the lot through.

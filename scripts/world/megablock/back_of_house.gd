@@ -556,6 +556,10 @@ func build_back_rooms(root: Node3D, side: int) -> void:
 		_wall(batch, ROW_START, inner_end, block.x + 0.15, 0.3, none, true)
 		_wall(batch, ROW_START, inner_end, block.y - 0.15, 0.3, none, true)
 	for x in DIVIDERS:
+		if side == LiftCore.SIDE and absf(x) < 10.0:
+			# Thin, and let back: Lift 1 stands against it (LiftCar).
+			_wall(batch, ROW_START, inner_end, x + signf(x) * 0.08, 0.14, none, true)
+			continue
 		_wall(batch, ROW_START, inner_end, x, 0.3, none, true)
 	batch.build(root, "BackRooms")
 
