@@ -53,7 +53,7 @@ SIGNS = {
     "night_dont_run": ([("THEY CANT SEE", 1, "brush", RED), ("DONT RUN", 1.5, "brush", RED)], {}),
     "night_stand_still": ([("WHEN IT STOPS", .8, "brush", RED), ("YOU STOP", 1.3, "brush", RED)], {}),
     "night_register": ([("PRESENT 14", 1, "chalk", CHALK), ("GONE DOWN WITH MA 14", .7, "chalk", CHALK), ("LEFT 0", 1, "chalk", CHALK), ("GOOD", 1.3, "chalk", CHALK)], dict(wobble=.5)),
-    "night_awake": ([("STILL AWAKE", 1, "marker", BONE), ("DAY 31", .8, "marker", BONE)], dict(width=800)),
+    "night_awake": ([("STILL AWAKE", 1, "marker", BONE), ("DAY 3", .8, "marker", BONE)], dict(width=800)),
     "night_fixed": ([("FIXED", 1, "chalk", CHALK)], dict(width=512)),
 }
 
@@ -114,7 +114,98 @@ def night_tallies():
     k.layers("night_tallies", size, [(g.chalk(size, strokes, 6 * SS), CHALK)])
 
 
-ALL = {f.__name__: f for f in (night_scratches, night_hands, night_tallies)}
+def night_scraped():
+    """A maker's name on a case, which somebody's been at with a chisel. They
+    missed the middle of it, and the last of what's underneath."""
+    from PIL import ImageFont
+    w, h = 1024 * SS, 420 * SS
+    layer = Image.new("L", (w, h))
+    draw = ImageDraw.Draw(layer)
+    face = lambda size: ImageFont.load_default(size * SS)
+    draw.text((w / 2, h * .36), "DRAX INDUSTRIES", font=face(112), fill=255, anchor="mm", stroke_width=5 * SS)
+    draw.text((w / 2, h * .68), "FIELD TRIALS   LOT 7 OF 9", font=face(52), fill=230, anchor="mm", stroke_width=SS)
+    draw.rectangle((w * .05, h * .8, w * .95, h * .82), fill=230)
+    ink = np.asarray(layer, np.float32) / 255
+    # Scraped: everything but "AX IND", and "LOT 7".
+    gone = Image.new("L", (w, h))
+    draw = ImageDraw.Draw(gone)
+    for left, right, top, low in [(.03, .185, .2, .52), (.455, .985, .2, .52), (.1, .53, .58, .78), (.69, .92, .58, .78)]:
+        for _ in range(210):
+            x, y = random.uniform(left, right) * w, random.uniform(top, low) * h
+            long = random.uniform(.03, .075) * w
+            a = (max(x - long, left * w), y + random.uniform(-14, 14) * SS)
+            b = (min(x + long, right * w), y + random.uniform(-14, 14) * SS)
+            draw.line((*a, *b), fill=255, width=random.randint(5, 13) * SS)
+    gone = np.asarray(gone, np.float32) / 255
+    bare = gone * np.clip(.35 + g.noise((h, w), 5) * .7, 0, 1)
+    alpha = np.maximum(ink * (1 - gone) * np.clip(g.noise((h, w), 6) * 2.4, 0, 1), bare * .8)
+    rgb = np.where(gone[..., None] > .4, np.float32((118, 120, 122)), np.float32((206, 204, 196)))
+    war.put("night_scraped", rgb, alpha)
+
+
+def night_customs():
+    """The band a House puts round what it's let through without looking."""
+    from PIL import ImageFont
+    w, h = 1280 * SS, 200 * SS
+    sheet = Image.new("RGB", (w, h), (150, 28, 26))
+    draw = ImageDraw.Draw(sheet)
+    face = lambda size: ImageFont.load_default(size * SS)
+    bone = (214, 206, 186)
+    for y in (.08, .9):
+        draw.rectangle((0, h * y, w, h * (y + .025)), fill=bone)
+    c, r = h * .5, h * .3
+    draw.ellipse((c - r, c - r, c + r, c + r), outline=bone, width=7 * SS)
+    for k_ in range(3):
+        a = k_ * 2.094 - 1.571
+        draw.ellipse((c + np.cos(a) * r * .42 - r * .3, c + np.sin(a) * r * .42 - r * .3, c + np.cos(a) * r * .42 + r * .3, c + np.sin(a) * r * .42 + r * .3), fill=bone)
+    draw.text((h * .98, h * .36), "HOUSE TAKAHASHI  BONDED", font=face(62), fill=bone, anchor="lm", stroke_width=2 * SS)
+    draw.text((h * .98, h * .7), "PASSED UNOPENED", font=face(40), fill=bone, anchor="lm", stroke_width=SS)
+    rgb = np.asarray(sheet, np.float32)
+    grime = g.noise((h, w), 5)[..., None]
+    torn = np.ones((h, w), np.float32)
+    edge = (w * (.965 + .03 * g.noise((h, w), 4)[:, :1])).astype(int)
+    torn[np.arange(w)[None, :] > edge] = 0
+    war.put("night_customs", rgb * (.62 + .5 * grime), torn)
+
+
+def night_drawings():
+    """What the class did on the last afternoon: everybody, and the fan."""
+    w, h = 1100 * SS, 420 * SS
+    sheet = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(sheet)
+    crayons = [(150, 44, 34), (38, 92, 84), (176, 128, 36), (46, 62, 112), (60, 56, 52)]
+
+    def wobble(points, colour, wide):
+        points = [(x * SS + random.uniform(-2, 2) * SS, y * SS + random.uniform(-2, 2) * SS) for x, y in points]
+        draw.line(points, fill=colour + (235,), width=wide * SS, joint="curve")
+
+    for n in range(5):
+        x, y = 20 + n * 215, 40 + random.uniform(-18, 18)
+        pw, ph = 186, random.choice([250, 268])
+        draw.rectangle((x * SS, y * SS, (x + pw) * SS, (y + ph) * SS), fill=random.choice([(206, 198, 172, 255), (196, 186, 156, 255), (210, 206, 190, 255)]))
+        draw.ellipse(((x + pw / 2 - 5) * SS, (y + 6) * SS, (x + pw / 2 + 5) * SS, (y + 16) * SS), fill=(90, 84, 78, 255))
+        if n == 2:
+            # The fan, as big as the sun, with people under it.
+            for a in np.linspace(0, 2 * np.pi, 7)[:-1]:
+                wobble([(x + 93, y + 92), (x + 93 + 52 * np.cos(a), y + 92 + 52 * np.sin(a))], crayons[3], 7)
+            wobble([(x + 93 + 62 * np.cos(a), y + 92 + 62 * np.sin(a)) for a in np.linspace(0, 6.4, 26)], crayons[4], 5)
+        for who in range(2 if n != 2 else 4):
+            cx = x + (52 + who * 78 if n != 2 else 30 + who * 42)
+            cy, big = (y + 120, 1.0) if n != 2 else (y + 190, .5)
+            colour = random.choice(crayons[:4])
+            wobble([(cx + 17 * big * np.cos(a), cy + 17 * big * np.sin(a)) for a in np.linspace(0, 6.5, 14)], crayons[4], 4)
+            wobble([(cx, cy + 17 * big), (cx, cy + 66 * big)], colour, 9)
+            # (Arms. They go on a good deal longer than they should, in the last one.)
+            reach = 30 if n < 4 else 40
+            wobble([(cx - reach * big, cy + (34 if n < 4 else 104) * big), (cx, cy + 30 * big), (cx + reach * big, cy + (34 if n < 4 else 104) * big)], colour, 5)
+            for s in (-1, 1):
+                wobble([(cx, cy + 66 * big), (cx + s * 16 * big, cy + 108 * big)], crayons[4], 5)
+    pixels = np.asarray(sheet, np.float32)
+    stain = .7 + .4 * g.noise((h, w), 5)[..., None]
+    war.put("night_drawings", pixels[..., :3] * stain, pixels[..., 3] / 255)
+
+
+ALL = {f.__name__: f for f in (night_scratches, night_hands, night_tallies, night_scraped, night_customs, night_drawings)}
 ALL.update({name: (lambda n=name: war.notice(n, NOTICES[n][0], **NOTICES[n][1])) for name in NOTICES})
 ALL.update({name: (lambda n=name: k.sheet(n, SIGNS[n][0], **SIGNS[n][1])) for name in SIGNS})
 
