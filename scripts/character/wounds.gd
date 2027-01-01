@@ -146,23 +146,35 @@ static func strike(target: Node3D, damage: float, attacker: Node3D, direction: V
 		if zones.is_empty():
 			zones = {HitZones.at_point(target, at, direction): damage}
 		worst = zones.keys()[0]
-		var kind := Armour.kind_of(attacker)
+		var what := Armour.kind_of(attacker)
 		var whole := 0.0
 		var through := 0.0
 		for zone: String in zones:
-			var there: float = zones[zone] * HitZones.scale(zone, kind)
+			var there: float = zones[zone] * HitZones.scale(zone, what)
 			whole += there
 			# The player's own clothes are seen to in Player.take_hit().
-			through += there * (1.0 - (0.0 if target.get("equipment") is Equipment else Armour.of_person(target, zone, kind)))
-			if there > float(zones[worst]) * HitZones.scale(worst, kind):
+			through += there * (1.0 - (0.0 if target.get("equipment") is Equipment else Armour.of_person(target, zone, what)))
+			if there > float(zones[worst]) * HitZones.scale(worst, what):
 				worst = zone
 		damage = through
 		stopped = 1.0 - through / whole if whole > 0.0 else 0.0
+	var kind := Armour.kind_of(attacker)
+	# The player's own is taken off in Player.take_hit().
+	var took := Armour.at(target.get("equipment"), worst, kind) if target.get("equipment") is Equipment else stopped
+	# Rolled out from under it (Player.take_hit()).
+	var slipped: bool = target.is_in_group("player") and target.call("is_evading") and Defence.is_fighter(attacker)
 	Reactions.landing = at
 	HitZones.struck = worst
 	target.call("take_hit", damage, attacker, direction)
 	HitZones.struck = ""
 	Reactions.landing = Vector3.INF
+	if slipped:
+		if how in ["bullet", "shot"]:
+			CombatAudio.play(attacker, "whizz", at, 3.0, 20.0)
+	elif how in ["bullet", "shot"]:
+		CombatAudio.body(attacker, target, worst, took, at)
+	elif not guarded and took >= Armour.SHOWS and kind != Armour.BITE:
+		CombatAudio.clang(attacker, target, worst, kind, _what_with(attacker) != "fist", at)
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var lost := damage if is_nan(before) else before - _health_of(target)

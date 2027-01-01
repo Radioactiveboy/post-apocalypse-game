@@ -25,6 +25,8 @@ const CAMERA_IGNORES := "camera_ignores"
 ## Material -> SurfaceTool.
 var _tools: Dictionary = {}
 var _shapes: Array[CollisionShape3D] = []
+## What was drawn last: whatever's made solid next is made of it (Surfaces).
+var _last: Material
 ## Flat art painted or stuck on a wall (see mark_art).
 var _art: Array[Dictionary] = []
 
@@ -128,7 +130,7 @@ func cylinder(material: Material, radius: float, height: float, xform: Transform
 		var collision := CollisionShape3D.new()
 		collision.shape = shape
 		collision.transform = xform
-		_shapes.append(collision)
+		_keep(collision)
 
 
 ## A box with its edges and corners chamfered by `bevel` metres. The bevels
@@ -216,7 +218,7 @@ func prism(material: Material, profile: PackedVector2Array, depth: float, xform:
 		var collision := CollisionShape3D.new()
 		collision.shape = shape
 		collision.transform = xform
-		_shapes.append(collision)
+		_keep(collision)
 
 
 ## A round, hollow shape turned about `xform`'s Y axis: `profile` is
@@ -303,13 +305,20 @@ func rod(material: Material, radius: float, from: Vector3, to: Vector3, caps := 
 	cylinder(material, radius, length, Transform3D(basis, (from + to) / 2.0), caps)
 
 
-## A collision box with no visuals.
+## A collision box with no visuals. A round hitting it sounds as if it's
+## made of whatever was drawn just before.
 func add_solid(size: Vector3, xform: Transform3D) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	collision.transform = xform
+	_keep(collision)
+
+
+func _keep(collision: CollisionShape3D) -> void:
+	if _last:
+		collision.set_meta(Surfaces.STUFF, _last)
 	_shapes.append(collision)
 
 
@@ -340,6 +349,7 @@ func build(parent: Node3D, node_name: String, cast_shadows := true) -> MeshInsta
 	_tools.clear()
 	_shapes.clear()
 	_art.clear()
+	_last = null
 	return instance
 
 
@@ -348,6 +358,7 @@ func _tool(material: Material) -> SurfaceTool:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_tools[material] = st
+	_last = material
 	return _tools[material]
 
 
