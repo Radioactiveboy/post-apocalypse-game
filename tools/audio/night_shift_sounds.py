@@ -1,11 +1,8 @@
 """Renders Floor 4's sounds (scripts/world/floor_four): the plant, and the
-crew who never stopped working it.
+crew who never stopped working it. What they sound like is in
+mutant_sounds.py.
 
     tap_1..4       a spanner on a pipe, some way off down a hall
-    breath_loop    somebody breathing through a welding mask, loops
-    listen         it's stopped, and it's working out where you are
-    rush           it knows
-    give_up        and it doesn't any more
     swing          a big spanner coming round
     knock          three on a steel door, unhurried, from the other side
     bar_drop       the bar going across behind you
@@ -73,46 +70,6 @@ def breath(length: float, inward: bool) -> np.ndarray:
 	x *= np.where(np.linspace(0, 1, n) > 0.45, flutter, 1.0)
 	x += bandpass(x, 480, 900) * 0.8
 	return x / np.max(np.abs(x))
-
-
-def breath_loop() -> np.ndarray:
-	out = np.zeros(int(8.4 * SR))
-	for at, length, inward, gain in ((0.1, 1.5, True, 0.8), (1.9, 1.7, False, 1.0), (4.2, 1.2, True, 0.7), (5.7, 2.2, False, 0.9)):
-		place(out, breath(length, inward), at, gain)
-	return loop_room(out, 0.25, 0.05, 0.3, 300, 2600)
-
-
-def listen() -> np.ndarray:
-	"""A breath stopped halfway, a click, and a low rising note like a question."""
-	out = np.zeros(int(2.4 * SR))
-	place(out, breath(0.5, True)[: int(0.36 * SR)], 0.0, 0.8)
-	for k in range(7):
-		place(out, bandpass(noise(0.02), 700, 2600) * np.exp(-span(0.02) / 0.003), 0.55 + k * 0.085 + k * k * 0.004, 0.5)
-	x = voice(1.1, [(0, 58), (0.6, 64), (1.1, 92)], [(0, "oh"), (1.1, "er")], [(0, 0), (0.25, 0.8), (0.9, 0.7), (1.1, 0)], 0.5, [(0, 0.9), (1.1, 0.5)], 0.04)
-	place(out, x, 1.05, 0.55)
-	return room(out, 1.2, 0.3, 0.35, 150, 3000)
-
-
-def rush() -> np.ndarray:
-	"""Two throats out of tune with each other, and a pipe screaming."""
-	length = 1.7
-	t = span(length)
-	out = np.zeros(int(2.0 * SR))
-	for f, gain in ((1.0, 1.0), (1.47, 0.75), (0.51, 0.9)):
-		x = voice(length, [(0, 130 * f), (0.12, 330 * f), (0.8, 290 * f), (length, 120 * f)], [(0, "uh"), (0.15, "ae"), (1.1, "a"), (length, "er")], [(0, 0), (0.05, 1), (1.1, 0.9), (length, 0)], 0.8, [(0, 0.2), (0.7, 0.5), (length, 1.0)], 0.07)
-		place(out, x, RNG.uniform(0, 0.03), gain * 0.5)
-	screech = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.03 * np.sin(2 * np.pi * r * t))) / SR) for f, r in ((1710, 31), (1830, 27), (2590, 39)))
-	place(out, screech * np.exp(-t / 0.5) * np.minimum(t / 0.03, 1), 0.02, 0.1)
-	out = np.tanh(out * 2.2)
-	return room(out, 1.8, 0.4, 0.45, 180, 4500)
-
-
-def give_up() -> np.ndarray:
-	out = np.zeros(int(2.6 * SR))
-	place(out, breath(1.9, False), 0.0, 0.8)
-	x = voice(1.5, [(0, 84), (1.5, 52)], [(0, "uh"), (1.5, "oh")], [(0, 0), (0.2, 0.6), (1.5, 0)], 0.6, [(0, 0.5), (1.5, 1.0)], 0.04)
-	place(out, x, 0.15, 0.5)
-	return room(out, 1.0, 0.3, 0.3, 150, 2800)
 
 
 def swing() -> np.ndarray:
@@ -335,9 +292,9 @@ def heart() -> np.ndarray:
 	return lowpass(out, 190)
 
 
-LOOPS = {"breath_loop": (breath_loop, 0.7), "hum_loop": (hum_loop, 0.7), "fan_loop": (fan_loop, 0.85), "pump_loop": (pump_loop, 0.8), "dread_loop": (dread_loop, 0.85), "sleepers_loop": (sleepers_loop, 0.7), "heart": (heart, 0.85)}
+LOOPS = {"hum_loop": (hum_loop, 0.7), "fan_loop": (fan_loop, 0.85), "pump_loop": (pump_loop, 0.8), "dread_loop": (dread_loop, 0.85), "sleepers_loop": (sleepers_loop, 0.7), "heart": (heart, 0.85)}
 SHOTS = {
-	"listen": (listen, 0.8), "rush": (rush, 0.92), "give_up": (give_up, 0.7), "swing": (swing, 0.7), "knock": (knock, 0.9), "bar_drop": (bar_drop, 0.9),
+	"swing": (swing, 0.7), "knock": (knock, 0.9), "bar_drop": (bar_drop, 0.9),
 	"breaker": (breaker, 0.92), "lights_up": (lights_up, 0.9), "fan_crank": (fan_crank, 0.85), "fan_start": (fan_start, 0.9), "phone_ring": (phone_ring, 0.8),
 	"phone_voice": (phone_voice, 0.75), "hooter": (hooter, 0.85), "tannoy": (tannoy, 0.8), "drag": (drag, 0.8),
 }

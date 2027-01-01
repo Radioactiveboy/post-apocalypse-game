@@ -1,9 +1,10 @@
 class_name NightShift
 extends CharacterBody3D
-## One of the crew of the plant deck who were asleep when the air stopped, and
-## got up again. They're still on shift. Their masks are welded on, over the
-## eyes, so they see nothing at all; they hear everything, and anything that
-## isn't the work is a fault.
+## One of the forty-one who were on the plant deck when the gas came, and what
+## it's made of them (MutantLook, MutantPose). Skin's grown over where their
+## eyes were, so they see nothing at all; they hear everything. Some of them
+## still go round their old jobs, knocking on the pipes with what they've got
+## for hands.
 ##
 ## NightWatch tells them what there is to hear (hear()). Left alone, they go
 ## from one job to the next, tapping (State.WORK, WALK). A noise stops them
@@ -11,17 +12,24 @@ extends CharacterBody3D
 ## When there's nothing there they feel about for it (SEARCH), and go back.
 ## Keep still and they'll pass a hand's breadth away. Touch one, and it knows.
 ##
-## They can be knocked down. They get up.
+## They can be knocked down. While the gas is there they get up. Once the
+## fan's running they scream (agonise()), and then they don't (expire()).
 
-enum State { STILL, WORK, WALK, LISTEN, SEEK, SEARCH, RUSH, SWING, REEL, DOWN }
+enum State { STILL, WORK, WALK, LISTEN, SEEK, SEARCH, RUSH, SWING, REEL, DOWN, AGONY, DEAD }
 
-const WALK := 0.95
-const SEEK := 2.1
-const RUSH := 5.1
+## What each kind's like: how fast they walk, come looking and run, how hard
+## they hit and are to put down, and how deep their voice is.
+const KINDS: Dictionary[String, Dictionary] = {
+	"reacher": {"walk": 0.95, "seek": 2.1, "rush": 5.1, "damage": 27.0, "health": 1.0, "voice": 1.0},
+	"crawler": {"walk": 2.2, "seek": 2.7, "rush": 5.5, "damage": 22.0, "health": 0.75, "voice": 1.18},
+	"bloat": {"walk": 0.7, "seek": 1.5, "rush": 3.8, "damage": 36.0, "health": 1.7, "voice": 0.74},
+}
+## Crawlers go a bit at a time: how long they scuttle for, and then don't.
+const SCUTTLE := Vector2(0.35, 1.3)
+const FREEZE := Vector2(0.15, 1.5)
 const ACCELERATION := 9.0
 const LEVEL := 8
 const HEALTH_BUILD := 0.95
-const DAMAGE := 27.0
 ## What they swing, and how long you've got from hearing it.
 const WINDUP := 0.5
 const REACH := 1.75
@@ -40,11 +48,18 @@ const LOSE_AFTER := 3.2
 const TAP_GAP := Vector2(0.9, 1.9)
 ## Nobody's near enough to care what this one's doing.
 const FAR := 46.0
+## Or to see how it's holding itself.
+const SEEN := 34.0
+const SCREAM_GAP := Vector2(2.2, 4.0)
 const REPATH := 0.35
 
 ## The jobs, in order, in the world: [where, which way they face to do it].
 var jobs: Array = []
 var number := 0
+## "reacher", "crawler" or "bloat".
+var kind := "reacher"
+## (A crawler.) Goes about on its back.
+var flipped := false
 ## Stands where it was put, and hears nothing, till wake().
 var asleep := false
 ## Like that, but any noise wakes it.
@@ -58,9 +73,16 @@ var state := State.WORK
 var level := LEVEL
 var display_name := "Night shift"
 var faction := "night_shift"
-var look := {}
 
 var _model: CharacterModel
+var _pose: MutantPose
+var _is := {}
+var _steps: Footsteps
+var _scuttle := 0.0
+var _crack := 1.0
+var _shout := 0.0
+var _scream_in := 0.0
+var _voice: AudioStreamPlayer3D
 var _reactions: Reactions
 var _player: Node3D
 var _job := 0
@@ -85,7 +107,8 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | ThirdFloor.RAIL_LAYER
-	_max_health = EnemyLevel.health(level, HEALTH_BUILD)
+	_is = KINDS[kind]
+	_max_health = EnemyLevel.health(level, HEALTH_BUILD * float(_is["health"]))
 	stats = SurvivalStats.new()
 	stats.name = "Stats"
 	stats.has_needs = false
@@ -94,33 +117,39 @@ func _ready() -> void:
 	stats.died.connect(_on_floored)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.34
-	capsule.height = 1.8
+	capsule.height = 1.1 if kind == "crawler" else 1.8
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
 	collision.shape = capsule
-	collision.position.y = 0.9
+	collision.position.y = capsule.height / 2.0
 	add_child(collision)
 	_model = CharacterModel.new()
 	_model.name = "Model"
-	_model.model_path = Npc.MODEL_PATH
+	_model.own_bones = true
+	_model.model_path = MutantLook.path(kind)
 	_model.extra_clips_path = Npc.CLIPS_PATH
 	add_child(_model)
 	_model.add_clip_library("res://assets/characters/player_combat.glb", "combat")
-	look = shift_look(number)
-	NpcLook.apply(_model, look)
+	MutantLook.apply(_model, kind, number)
 	_model.use_clip("idle", "Idle_Weary")
-	_model.use_clip("walk", ["Walk_Stiff", "Walk_Limp", "Walk_Weary"][number % 3])
+	_model.use_clip("walk", "Walk_Weary" if kind == "bloat" else ["Walk_Stiff", "Walk_Limp"][number % 2])
 	_model.add_action("work", [["Fix_Hammer", "Fix_Screw"][number % 2]], true)
 	_model.add_action("swing", ["Punch_Haymaker"], false, true)
 	_model.scatter_phase()
 	_reactions = Reactions.on(self, _model)
-	_arm()
-	var steps := Footsteps.new()
-	steps.name = "Footsteps"
-	add_child(steps)
-	steps.bind(self, _model, 2.0)
+	_pose = MutantPose.new()
+	_pose.name = "MutantPose"
+	_model.get_skeleton().add_child(_pose)
+	_pose.setup(_model, kind, number)
+	_pose.flipped = flipped
+	_pose.snap_crawl(_low())
+	_pose.stepped.connect(_slap)
+	_steps = Footsteps.new()
+	_steps.name = "Footsteps"
+	add_child(_steps)
+	_steps.bind(self, _model, 2.0)
 	_breath = PlantKit.loop(self, "breath_loop", Vector3(0.0, 1.6, 0.0), -13.0, 2.2, 14.0)
-	_breath.pitch_scale = 0.84 + 0.05 * (number * 3 % 7)
+	_breath.pitch_scale = (0.84 + 0.05 * (number * 3 % 7)) * float(_is["voice"])
 	_breath.play(randf() * 3.0)
 	add_to_group(GameMusic.ENEMY_GROUP)
 	_player = get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
@@ -130,40 +159,25 @@ func _ready() -> void:
 		_start_work()
 
 
-## Works issue, gone grey, and a mask that isn't coming off.
-static func shift_look(k: int) -> Dictionary:
-	var ash := Color(0.3, 0.31, 0.31).lightened(0.03 * (k % 4))
-	var kit := {
-		"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"], "top": ash, "boots": Color(0.35, 0.34, 0.33), "wraps": Color(0.14, 0.12, 0.11), "bald": true,
-		"height": 0.98 + 0.022 * (k * 5 % 6), "build": 0.86 + 0.03 * (k * 3 % 5), "skin": Color(0.62, 0.66, 0.68),
-		"body": "wiry", "scars": k % 3,
-		"gear": [[["weld_plate", "weld_mask"][k % 2], Color(0.36, 0.34, 0.33)], ["tool_belt", Color(0.5, 0.5, 0.5)]],
-	}
-	if k % 3 == 0:
-		kit["gear"].append(["apron", Color(0.13, 0.11, 0.1)])
-	elif k % 3 == 1:
-		kit["gear"].append(["torch_rig", Color(0.4, 0.4, 0.4)])
-	kit["face"] = NpcCast.face_for({"seed": 7700 + k * 17, "race": BoyzLook.RACES[k % 3], "age": 0.4 + 0.1 * (k % 4)})
-	return kit
+## How far down it gets, for what it's doing: 1 is on its hands.
+func _low() -> float:
+	match state:
+		State.SWING, State.AGONY, State.DOWN, State.DEAD, State.REEL:
+			return 0.0
+		State.RUSH:
+			return 1.0 if kind != "bloat" else 0.0
+	return 1.0 if kind == "crawler" else 0.0
 
 
-## A length of pipe, which is what they tap with.
-func _arm() -> void:
-	var skeleton := _model.get_skeleton()
-	if skeleton == null:
-		return
-	var hand := BoneAttachment3D.new()
-	hand.name = "Held"
-	hand.bone_name = "hand_r"
-	skeleton.add_child(hand)
-	var tool := Weapons.make_model("scaffold_pole")
-	tool.transform = Weapons.grip_in_hand(skeleton, "r", Weapons.GRIP_TILT)
-	tool.scale *= 0.62
-	hand.add_child(tool)
-	var fingers := GripModifier.new()
-	fingers.name = "GripR"
-	skeleton.add_child(fingers)
-	fingers.setup(skeleton, "r")
+func _slap(at: Vector3, hand: bool) -> void:
+	var fast := clampf(Vector2(velocity.x, velocity.z).length() / 4.0, 0.0, 1.0)
+	PlantKit.once(self, "slap_%d" % randi_range(1, 5), at, lerpf(-17.0, -6.0, fast) - (0.0 if hand else 3.0), 5.0, randf_range(0.88, 1.14))
+
+
+func _say(called: String, takes: int, volume_db: float, unit: float) -> void:
+	if is_instance_valid(_voice):
+		_voice.queue_free()
+	_voice = PlantKit.once(self, "%s_%d" % [called, randi_range(1, takes)], global_position + Vector3.UP * 1.3, volume_db, unit, randf_range(0.93, 1.07) * float(_is["voice"]))
 
 
 # --- What they know ---------------------------------------------------------------------
@@ -176,7 +190,7 @@ func hear(at: Vector3, reach: float) -> void:
 		dozing = false
 		_rush()
 		return
-	if state in [State.STILL, State.DOWN, State.REEL] or _halted > 0.0:
+	if state in [State.STILL, State.DOWN, State.REEL, State.AGONY, State.DEAD] or _halted > 0.0:
 		return
 	var gap := global_position.distance_to(at)
 	var carries := reach * (float(quiet_at.call(global_position)) if quiet_at.is_valid() else 1.0)
@@ -211,17 +225,10 @@ func hear(at: Vector3, reach: float) -> void:
 
 ## The hooter: everybody stops where they are, and hears nothing else.
 func halt(seconds: float) -> void:
-	if state in [State.STILL, State.DOWN, State.REEL, State.SWING, State.RUSH]:
+	if state in [State.STILL, State.DOWN, State.REEL, State.SWING, State.RUSH, State.AGONY, State.DEAD]:
 		return
 	_halted = seconds
 	_model.end_action()
-
-
-## Let go of whatever it was and back to work (the fan's running).
-func settle() -> void:
-	if state in [State.STILL, State.DOWN]:
-		return
-	_start_walk()
 
 
 ## Stood at its job number `k`, as if it had been there all night.
@@ -242,7 +249,7 @@ func is_engaged() -> bool:
 
 
 func is_up() -> bool:
-	return state != State.DOWN
+	return state not in [State.DOWN, State.DEAD]
 
 
 
@@ -250,12 +257,11 @@ func _listen() -> void:
 	state = State.LISTEN
 	_left = randf_range(LISTEN_FOR.x, LISTEN_FOR.y)
 	_model.end_action()
-	PlantKit.once(self, "listen", global_position + Vector3.UP * 1.6, -5.0, 5.0, randf_range(0.9, 1.1))
+	_say("listen", 4, -2.0, 5.0)
 
 
 func _go_and_see() -> void:
 	state = State.SEEK
-	_model.use_clip("walk", "Walk_Stiff")
 
 
 func _rush() -> void:
@@ -263,7 +269,8 @@ func _rush() -> void:
 		return
 	state = State.RUSH
 	_model.end_action()
-	PlantKit.once(self, "rush", global_position + Vector3.UP * 1.6, 2.0, 9.0, randf_range(0.9, 1.08))
+	_say("rush", 4, 3.0, 9.0)
+	_shout = 1.3
 
 
 func _search() -> void:
@@ -290,9 +297,14 @@ func _start_walk() -> void:
 func _physics_process(delta: float) -> void:
 	_since_heard += delta
 	var near := _player != null and _player.global_position.distance_to(global_position) < FAR
-	_breath.stream_paused = not near or state == State.DOWN
+	_breath.stream_paused = not near or state in [State.DOWN, State.AGONY, State.DEAD]
+	var seen := near and _player.global_position.distance_to(global_position) < SEEN
+	if _model.visible != seen:
+		_model.visible = seen
+		_pose.active = seen
 	if not near and state in [State.STILL, State.WORK]:
 		return
+	_hold_itself(delta)
 	var wanted := Vector3.ZERO
 	if _halted > 0.0:
 		_halted -= delta
@@ -308,8 +320,26 @@ func _physics_process(delta: float) -> void:
 	velocity += push
 	move_and_slide()
 	velocity -= push
-	if state != State.DOWN:
-		_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), true, RUSH)
+	if state not in [State.DOWN, State.DEAD]:
+		_model.update_locomotion(Vector2(velocity.x, velocity.z).length(), true, _is["rush"])
+
+
+## What its bones are doing about it.
+func _hold_itself(delta: float) -> void:
+	_pose.crawl = _low()
+	_steps.process_mode = Node.PROCESS_MODE_DISABLED if _low() > 0.5 or state in [State.DOWN, State.AGONY, State.DEAD] else Node.PROCESS_MODE_INHERIT
+	_shout = maxf(_shout - delta, 0.0)
+	_pose.mouth = 1.0 if _shout > 0.0 or state == State.SWING else 0.45 if state == State.LISTEN else 0.12
+	_pose.nerves = 2.2 if state in [State.LISTEN, State.SEARCH, State.REEL] else 0.25 if _halted > 0.0 or state == State.STILL else 1.0
+	if state in [State.DOWN, State.AGONY, State.DEAD] or _halted > 0.0:
+		return
+	_crack -= delta
+	if _crack <= 0.0:
+		_crack = randf_range(1.6, 5.0) if state != State.WORK else randf_range(4.0, 11.0)
+		if randf() < 0.7:
+			PlantKit.once(self, "bones_%d" % randi_range(1, 3), global_position + Vector3.UP, -9.0, 4.0, randf_range(0.85, 1.15))
+		else:
+			PlantKit.once(self, "gurgle_%d" % randi_range(1, 2), global_position + Vector3.UP, -8.0, 4.0, randf_range(0.9, 1.1) * float(_is["voice"]))
 
 
 func _act(delta: float) -> Vector3:
@@ -334,7 +364,14 @@ func _act(delta: float) -> Vector3:
 			if _flat(_job_spot() - global_position).length() < 0.35:
 				_start_work()
 				return Vector3.ZERO
-			return _toward(_job_spot(), WALK, delta)
+			if kind == "crawler":
+				# A rush of it, and then stock still.
+				_scuttle -= delta
+				if _scuttle < 0.0:
+					if _scuttle > -FREEZE.x or randf() > delta / (FREEZE.y - FREEZE.x) * 2.0:
+						return Vector3.ZERO
+					_scuttle = randf_range(SCUTTLE.x, SCUTTLE.y)
+			return _toward(_job_spot(), _is["walk"], delta)
 		State.LISTEN:
 			# Turning the side of its head to it.
 			var way := _flat(_heard - global_position).normalized().rotated(Vector3.UP, 0.7 if number % 2 == 0 else -0.7)
@@ -347,7 +384,7 @@ func _act(delta: float) -> Vector3:
 			if _flat(_heard - global_position).length() < 0.8 or _stuck > 1.5:
 				_search()
 				return Vector3.ZERO
-			return _toward(_heard, SEEK, delta)
+			return _toward(_heard, _is["seek"], delta)
 		State.SEARCH:
 			# Feeling about: a turn one way, a turn the other.
 			_left -= delta
@@ -368,7 +405,7 @@ func _act(delta: float) -> Vector3:
 				else:
 					_search()
 				return Vector3.ZERO
-			return _toward(_heard, RUSH, delta)
+			return _toward(_heard, _is["rush"], delta)
 		State.SWING:
 			_left -= delta
 			var through := SWING_TIME - _left
@@ -393,6 +430,11 @@ func _act(delta: float) -> Vector3:
 			_left -= delta
 			if _left <= 0.0:
 				_get_up()
+		State.AGONY:
+			_scream_in -= delta
+			if _scream_in <= 0.0:
+				_scream_in = randf_range(SCREAM_GAP.x, SCREAM_GAP.y)
+				_say("scream", 4, 4.0, 11.0)
 	return Vector3.ZERO
 
 
@@ -414,7 +456,7 @@ func _strike() -> void:
 		return
 	_since_heard = 0.0
 	_heard = _player.global_position
-	Wounds.strike(_player, DAMAGE, self, gap.normalized(), "blunt")
+	Wounds.strike(_player, _is["damage"], self, gap.normalized(), "blunt")
 
 
 func _touching() -> bool:
@@ -431,7 +473,7 @@ func attack_kind() -> String:
 
 
 func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
-	if state == State.DOWN:
+	if state in [State.DOWN, State.AGONY, State.DEAD]:
 		return
 	asleep = false
 	stats.damage(damage)
@@ -453,10 +495,86 @@ func take_hit(damage: float, attacker: Node3D, direction: Vector3) -> void:
 func _on_floored() -> void:
 	state = State.DOWN
 	_left = DOWN_FOR
+	_fall(20.0)
+
+
+func _fall(hard: float) -> void:
 	velocity = Vector3.ZERO
+	_pose.crawl = 0.0
+	_pose.agony = 0.0
+	_pose.limp = 1.0
+	_pose.mouth = 0.5
 	$Collision.set_deferred("disabled", true)
-	_reactions.die(20.0, -_model.global_basis.z)
-	PlantKit.once(self, "give_up", global_position + Vector3.UP, 0.0, 6.0, 0.7)
+	_reactions.die(hard, _model.global_basis.z if number % 2 == 0 else -_model.global_basis.z)
+	PlantKit.once(self, "give_up", global_position + Vector3.UP, 0.0, 6.0, 0.7 * float(_is["voice"]))
+	get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
+		if is_inside_tree():
+			PlantKit.once(self, "drop_%d" % randi_range(1, 2), global_position, -1.0, 7.0))
+
+
+# --- The end of them ----------------------------------------------------------------------
+
+## The air's come on, and they can't be in it. Wherever they are and whatever
+## they're at, they scream.
+func agonise() -> void:
+	if state == State.DEAD:
+		return
+	if state == State.DOWN:
+		# Flat on its back already. It's spared the rest.
+		_left = INF
+		return
+	_halted = 0.0
+	asleep = false
+	_model.end_action()
+	state = State.AGONY
+	_pose.agony = 1.0
+	_scream_in = randf_range(0.0, 0.9)
+
+
+func expire() -> void:
+	if state == State.DEAD:
+		return
+	var already := state == State.DOWN
+	state = State.DEAD
+	remove_from_group(GameMusic.ENEMY_GROUP)
+	stats.health = 0.0
+	stats.dead = true
+	if is_instance_valid(_voice):
+		_voice.queue_free()
+	if not already:
+		_model.end_action()
+		_fall(26.0)
+	set_physics_process(false)
+	get_tree().create_timer(2.0, false).timeout.connect(func() -> void:
+		_pose.mouth = 0.55
+		if _steps:
+			_steps.process_mode = Node.PROCESS_MODE_DISABLED)
+	_breath.stop()
+
+
+func save_body() -> Dictionary:
+	return {"at": position, "way": _model.rotation.y, "fell": _reactions.save_state()}
+
+
+## Dead where `saved` says it fell, or where it worked.
+func lie_dead(saved: Dictionary) -> void:
+	state = State.DEAD
+	stats.health = 0.0
+	stats.dead = true
+	remove_from_group(GameMusic.ENEMY_GROUP)
+	_breath.stop()
+	_steps.process_mode = Node.PROCESS_MODE_DISABLED
+	$Collision.disabled = true
+	if saved.has("at"):
+		position = saved["at"]
+		_model.rotation.y = saved["way"]
+	_model.end_action()
+	_reactions.load_state(saved.get("fell", {}))
+	_pose.crawl = 0.0
+	_pose.snap_crawl(0.0)
+	_pose.limp = 1.0
+	_pose.mouth = 0.55
+	set_physics_process(false)
 
 
 ## Every time.
@@ -469,7 +587,9 @@ func _get_up() -> void:
 	$Collision.set_deferred("disabled", false)
 	_reactions.reset()
 	_model.end_action()
-	PlantKit.once(self, "listen", global_position + Vector3.UP * 0.6, 0.0, 6.0, 0.75)
+	_pose.limp = 0.0
+	PlantKit.once(self, "bones_%d" % randi_range(1, 3), global_position + Vector3.UP * 0.6, 2.0, 6.0, 0.8)
+	_say("listen", 4, 0.0, 6.0)
 	_search()
 
 
@@ -520,7 +640,7 @@ func _elbow_room() -> Vector3:
 	var push := Vector3.ZERO
 	for other in get_parent().get_children():
 		var one := other as NightShift
-		if one == null or one == self or one.state == State.DOWN:
+		if one == null or one == self or not one.is_up():
 			continue
 		var apart := _flat(global_position - one.global_position)
 		if apart.length() < 0.9 and apart.length() > 0.01:
@@ -529,7 +649,7 @@ func _elbow_room() -> Vector3:
 
 
 func _clear_to(at: Vector3) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.5, Vector3(at.x, global_position.y + 1.2, at.z), 1)
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * (0.8 if kind == "crawler" else 1.5), Vector3(at.x, global_position.y + 1.2, at.z), 1)
 	if _player != null:
 		query.exclude = [(_player as CollisionObject3D).get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()

@@ -25,6 +25,8 @@ const FUSE_GATE := Vector2(-18.6, -16.6)
 const WELD_X := -13.6
 ## The steel plate into the run, and its doorway.
 const HATCH := Vector3(15.4, 0.0, 45.1)
+## The box of filters by it.
+const FILTER_BOX := Vector3(13.9, 0.0, 44.2)
 
 
 func _init() -> void:

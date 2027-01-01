@@ -32,6 +32,10 @@ const OUTAGE_INDOORS := 0.3
 ## And of the ambient light and the fog's own colour in the thick of a gloom.
 const GLOOM_AMBIENT := 0.07
 const GLOOM_FOG := 0.08
+## The gas on Floor 4 (PlantGas), at its thickest: its colour, where no light
+## gets to it, and how much thicker the fog is for it.
+const GAS_FOG := Color(0.05, 0.062, 0.016)
+const GAS_THICKER := 0.05
 
 ## Preset used at start and when leaving a zone: "amber", "toxic", "neon"
 ## or "wasteland" (see AtmospherePreset).
@@ -54,6 +58,8 @@ var outage := 0.0
 ## How much darker than it ought to be it is where the player's stood, 0 to 1:
 ## only what's lit shows (the dark side of Floor 4, NightWatch).
 var gloom := 0.0
+## How much gas there is where the player's stood, 0 to 1 (PlantGas).
+var gas := 0.0
 ## Inside an interior (AreaLoader): no sun or sky light through the walls,
 ## thinner fog, and the night outside doesn't reach in.
 var indoors := false
@@ -160,6 +166,12 @@ func apply(preset: AtmospherePreset) -> void:
 		sun.light_energy *= 1.0 - gloom
 		sky_material.sky_energy_multiplier *= fog
 		sky_material.ground_energy_multiplier *= fog
+	if gas > 0.0:
+		environment.fog_light_color = environment.fog_light_color.lerp(GAS_FOG, minf(gas * 1.6, 1.0))
+		environment.fog_light_energy = 1.0
+		environment.fog_density += GAS_THICKER * gas
+		environment.volumetric_fog_density += 0.03 * gas
+		environment.volumetric_fog_albedo = environment.volumetric_fog_albedo.lerp(Color(0.5, 0.6, 0.2), gas)
 
 
 ## Sets how dark it is outdoors (0 day .. 1 night), see `night`.
@@ -192,6 +204,17 @@ func set_gloom(amount: float) -> void:
 	gloom = amount
 	if _tween and _tween.is_running():
 		return  # The blend picks it up on its next step.
+	apply(current)
+
+
+## Sets how much gas there is (0 none .. 1), see `gas`.
+func set_gas(amount: float) -> void:
+	amount = clampf(amount, 0.0, 1.0)
+	if is_equal_approx(amount, gas):
+		return
+	gas = amount
+	if _tween and _tween.is_running():
+		return
 	apply(current)
 
 

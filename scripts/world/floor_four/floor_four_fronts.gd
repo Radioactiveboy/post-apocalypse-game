@@ -27,6 +27,11 @@ func _ready() -> void:
 		elif side == WestDeck.SIDE:
 			_plate(batch, WestDeck.WELD_X)
 		batch.build(root, "Gaps", false)
+		# Only for looking at, and hidden is still solid: the plate in here has no
+		# door in it, and it'd be stood right behind the real one.
+		var solid := root.get_node_or_null("GapsCollision")
+		if solid:
+			solid.free()
 		for entry: Array in DarkGallery.MARKS[side]:
 			MegablockKit.wall_decal(root, entry[0], Vector3(entry[1], entry[2], FourthFloor.FACADE_Z - 0.014), RoomGrid.painted_size(entry[0], entry[3]), 180.0)
 		for node in root.find_children("Decal_*", "GeometryInstance3D", true, false):

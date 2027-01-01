@@ -49,6 +49,10 @@ static func build_visual(item_id: String) -> Node3D:
 		return GearVisuals.make_straw_hat()
 	if MaskKit.is_mask(item_id):
 		return MaskKit.make_pickup(item_id)
+	if item_id == PlantGas.MASK:
+		return PlantKit.mask_model()
+	if item_id == PlantGas.FILTER:
+		return PlantKit.filter_model()
 	if item_id == "miners_helmet":
 		return GearVisuals.make_miners_helmet()
 	if item_id == "porters_pack":

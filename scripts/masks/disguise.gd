@@ -17,7 +17,7 @@ extends RefCounted
 
 ## The conversation of each shop's keeper -> how its flags and actions start.
 const SHOPS := {"electrician": "electrics", "bun_seller": "food", "water_seller": "water", "rune_clerk": "runetech"}
-const CALLED := {"blank_mask": "blank white", "fox_mask": "fox", "demon_mask": "demon", "old_man_mask": "laughing old man", "fool_mask": "whistling fool"}
+const CALLED := {"blank_mask": "blank white", "fox_mask": "fox", "demon_mask": "demon", "old_man_mask": "laughing old man", "fool_mask": "whistling fool", "plant_respirator": "gas"}
 
 ## Set while a keeper's putting two and two together, so the mask doesn't help.
 static var _known := false
