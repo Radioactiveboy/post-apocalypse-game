@@ -168,7 +168,7 @@ func _busy_here(floor_id: String) -> bool:
 		"g":
 			return DialogueState.has_flag(LiftStops.QUEUE)
 		"3":
-			return DialogueState.has_flag(WarCrew.PEACE)
+			return DialogueState.has_flag(WarCrew.WAR_OVER)
 	return true
 
 

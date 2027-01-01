@@ -64,6 +64,9 @@ class UnseenScreen extends LoadingScreen:
 	func _ready() -> void:
 		pass
 
+	func _process(_delta: float) -> void:
+		pass
+
 	func show_card(_title: String, _subtitle: String, _line := "") -> void:
 		pass
 

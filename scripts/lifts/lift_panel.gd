@@ -11,10 +11,10 @@ extends MachineScreen
 
 const ROW := 47.0
 const LIST_X := 0.475
-const TOWER := Vector2(0.245, 0.865)
+const TOWER := Vector2(0.245, 0.815)
 const PLATE := Vector2(196.0, 88.0)
 const STOREYS := 17
-const STEP := 25.0
+const STEP := 22.5
 
 var lift: PassengerLift
 
@@ -186,12 +186,10 @@ func _paint_tower() -> void:
 		body = body.lerp(tint, chosen * (0.5 if open else 0.22))
 		body.a = 0.93
 		var edge := Color(tint, 0.85 if open else 0.3).lerp(Color(tint.lightened(0.45), 1.0), chosen)
-		if storey == 3 and not DialogueState.has_flag(WarCrew.PEACE) and sin(clock * 31.0) * sin(clock * 7.3) > 0.62:
+		if storey == 3 and not DialogueState.has_flag(WarCrew.WAR_OVER) and sin(clock * 31.0) * sin(clock * 7.3) > 0.62:
 			edge = Color(1.0, 0.85, 0.5)
 		_ring(at, 1.0 + 0.09 * chosen, 9.0, body, edge, storey, _lights_out(storey))
-		# The car, in the gap between this plate and the next.
-		if int(_car_storey() + 0.5) == storey:
-			_paint_car(foot, rise)
+	_paint_car(foot, rise)
 	# A figure for how tall it is.
 	var top := foot + Vector2(-PLATE.x - 34.0, -_height(STOREYS - 1.0) * rise)
 	face.draw_line(Vector2(top.x, foot.y), top, Color(JADE, 0.3), 1.0)
@@ -251,17 +249,32 @@ func _ring(at: Vector2, grow: float, thick: float, fill: Color, edge: Color, sto
 		face.draw_polyline(PackedVector2Array([outer[3] + down, outer[2] + down, outer[1] + down]), Color(edge, edge.a * 0.5), 1.0, true)
 
 
+## The car and the rails it runs on, up the outside of the stack where the
+## shafts are: the near corner.
 func _paint_car(foot: Vector2, rise: float) -> void:
-	var at := foot + Vector2(0.0, -_height(_car_storey()) * rise) + Vector2(PLATE.x * 0.36, -PLATE.y * 0.36)
-	var top := foot + Vector2(PLATE.x * 0.36, -PLATE.y * 0.36 - _height(STOREYS - 1.0) * rise - 20.0)
+	var rail := foot + Vector2(PLATE.x * 0.52, PLATE.y * 0.52 + 6.0)
+	var at := rail + Vector2(0.0, -_height(_car_storey()) * rise)
+	var top := rail + Vector2(0.0, -_height(STOREYS - 1.0) * rise)
+	for s: float in [-9.0, 9.0]:
+		face.draw_line(rail + Vector2(s, 4.0), top + Vector2(s, -8.0), Color(LAMP, 0.32), 1.0)
 	for k in 4:
-		face.draw_line(at, top, Color(LAMP, 0.05), 3.0 + k * 5.0)
-	face.draw_line(at, top, Color(LAMP, 0.8), 1.5)
+		face.draw_line(at, top, Color(LAMP, 0.05), 3.0 + k * 4.0)
+	face.draw_line(at, top, Color(LAMP, 0.75), 1.5)
+	# Where it'd be going.
+	var target := rail + Vector2(0.0, -_height(float(LiftStops.LIST[_picked]["storey"])) * rise)
+	if target.distance_to(at) > 8.0:
+		var tint := _tint(LiftStops.LIST[_picked])
+		face.draw_rect(Rect2(target - Vector2(9.0, 18.0), Vector2(18.0, 20.0)), Color(tint, 0.5 + 0.5 * sin(clock * 6.0)), false, 1.5)
+		var along := fmod(clock * 0.8, 1.0)
+		face.draw_circle(at.lerp(target, along) - Vector2(0.0, 8.0), 2.5, Color(1.0, 0.95, 0.8, 1.0 - along))
 	var beat := 0.75 + 0.25 * sin(clock * 5.0)
 	for k in 4:
-		face.draw_circle(at, 9.0 + k * 7.0, Color(LAMP, 0.1 * beat))
-	face.draw_rect(Rect2(at - Vector2(6.0, 15.0), Vector2(12.0, 17.0)), Color(1.0, 0.86, 0.6))
-	face.draw_rect(Rect2(at - Vector2(6.0, 15.0), Vector2(12.0, 17.0)), LAMP, false, 2.0)
+		face.draw_circle(at - Vector2(0.0, 8.0), 11.0 + k * 7.0, Color(LAMP, 0.09 * beat))
+	var body := Rect2(at - Vector2(8.0, 17.0), Vector2(16.0, 18.0))
+	face.draw_rect(body, Color(0.1, 0.06, 0.02))
+	face.draw_rect(body.grow(-3.0), Color(1.0, 0.86, 0.6))
+	face.draw_line(at - Vector2(0.0, 15.0), at, Color(0.3, 0.16, 0.04), 1.5)
+	face.draw_rect(body, LAMP, false, 2.0)
 
 
 func _paint_row(k: int) -> void:
@@ -272,14 +285,14 @@ func _paint_row(k: int) -> void:
 	var open := LiftStops.is_open(stop)
 	var tint := _tint(stop)
 	var on := _shown[k]
-	plate(rect, 9.0, Color(tint, 0.05 + 0.17 * on) if open else Color(0.5, 0.6, 0.55, 0.03 + 0.06 * on), Color(tint, (0.5 if open else 0.16) + 0.5 * on))
+	plate(rect, 9.0, Color(tint, 0.05 + 0.17 * on) if open else Color(0.5, 0.6, 0.55, 0.06 + 0.06 * on), Color(tint, (0.6 if open else 0.3) + 0.4 * on))
 	face.draw_rect(Rect2(rect.position + Vector2(0.0, 9.0), Vector2(3.0 + 3.0 * on, rect.size.y - 9.0)), Color(tint, (0.9 if open else 0.35)))
-	var ink := Color(tint.lightened(0.35), 1.0) if open else Color(0.6, 0.68, 0.64, 0.55 + 0.45 * on)
+	var ink := Color(tint.lightened(0.35), 1.0) if open else Color(0.6, 0.68, 0.64, 0.8 + 0.2 * on)
 	words_mid(stop["label"], rect.position + Vector2(33.0, 29.0), _led, 28, ink, 0.8 * on if open else 0.0)
-	words(String(stop["name"]).to_upper(), rect.position + Vector2(62.0, 18.0), _small, 12, PALE if open else Color(PALE, 0.5 + 0.4 * on))
+	words(String(stop["name"]).to_upper(), rect.position + Vector2(62.0, 18.0), _small, 12, PALE if open else Color(PALE, 0.72 + 0.28 * on))
 	var state := "YOU ARE HERE" if stop["id"] == lift.at else "OPEN" if open else "SHUT" if LiftStops.serves(stop) else "NO STOP" if stop["id"] in ["1"] else "NO ANSWER"
 	words(state, rect.position + Vector2(62.0, 32.0), _small, 9, LAMP if stop["id"] == lift.at else JADE if open else Color(ALARM, 0.75))
-	words_right(stop["kanji"], rect.position + Vector2(rect.size.x - 12.0, 27.0), _sign, 19, Color(ink, 0.35 + 0.65 * on))
+	words_right(stop["kanji"], rect.position + Vector2(rect.size.x - 12.0, 27.0), _sign, 19, Color(ink, 0.55 + 0.45 * on))
 
 
 ## From the floor in the stack to what it says about it.
