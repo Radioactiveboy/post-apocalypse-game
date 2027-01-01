@@ -103,6 +103,14 @@ To open a new shop to them, in the shop's own script:
 3. Add `my_counter` to `NpcRoutine.TASKS`, an errand to `NpcErrands.DEFS`, and
    the errand to people's days.
 
+## The lift hall
+
+`LiftCommotion` keeps its own people (`LiftLines.PEOPLE`), each with a post to
+stand at and a few things to do there, rather than giving them `NpcRoutine`s.
+They come and go when nobody's looking, or else walk in and out by the hall's
+mouth. `EXCHANGES` are said aloud in turn, and one isn't started unless
+everybody in it is there.
+
 ## Atrium events
 
 An event is a script in `scripts/events/` that extends `AtriumEvent`, plus a

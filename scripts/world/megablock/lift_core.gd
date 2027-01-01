@@ -3,8 +3,8 @@ extends RefCounted
 ## Where the block's three passenger lifts go, on every floor: straight up from
 ## the lift hall on the ground floor (LiftHall), where they've stopped. Floor 2
 ## has the bay in front of them (LiftBay), and other floors should leave SPACE
-## clear for theirs. The cargo lift (CargoLift) is a shaft of its own, from the
-## hall to Dagbore's bonded store above the ceiling, and goes nowhere else.
+## clear for theirs. The cargo lift (CargoLift) only goes
+## from the hall's floor to Dagbore's bonded store, under its ceiling.
 ##
 ## In the north side's frame (frame()): +Z leads away from the atrium.
 

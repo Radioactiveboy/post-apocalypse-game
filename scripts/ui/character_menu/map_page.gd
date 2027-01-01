@@ -249,7 +249,7 @@ class MapView:
 			var lift := Vector2(lerpf(lobby.position.x + 12, lobby.end.x - 12, i / 2.0), lobby.position.y + 6)
 			draw_rect(Rect2(lift - Vector2(6, 0), Vector2(12, 8)), Color(SEALED_COLOR, 0.5))
 		_label(lobby.get_center() + Vector2(0, 0), "HAB LIFTS 1-3", 9, Color(line, 0.9))
-		_label(lobby.get_center() + Vector2(0, 14), "SEALED", 9, SEALED_COLOR)
+		_label(lobby.get_center() + Vector2(0, 14), "OUT OF SERVICE", 9, SEALED_COLOR)
 
 		# Outer walls.
 		var outer := Rect2(to_map(Vector3(-Megablock.BACK_OUTER, 0, -Megablock.BACK_OUTER)), Vector2.ONE * Megablock.BACK_OUTER * 2.0 * _scale)

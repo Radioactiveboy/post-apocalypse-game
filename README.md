@@ -456,9 +456,30 @@ conversation or menu is closed. Every quest should end on such a stage.
 The first quest is **Get home** (`scripts/story/get_home_quest.gd`): back
 from a shift at the Dagbore foundry, the survivor heads for the family hab on
 Floor 15. It comes up a few seconds into the game and points at the hab
-lifts in the north lobby. They're welded shut (`SealedLifts`), and reading the
-order on them sends you to the east stair; reaching the first floor moves it
-on to "Keep climbing to Floor 15", where it waits for the floors above.
+lifts in the north lobby. They're out of service, and trying one,
+or being told so by somebody there, sends you to the east stair; reaching the
+first floor moves it on to "Keep climbing to Floor 15", where it waits for the floors above.
+
+## The lift hall
+
+`scripts/lifts/` is the north lobby and everyone in it:
+
+| File | What it does |
+| --- | --- |
+| `lift_hall.gd` | The three passenger lifts, under the shafts on the floors above (`LiftCore`), their board (`led_ticker.gd`) and the hall itself |
+| `cargo_lift.gd` | The caged cargo lift, which goes up and down by itself and won't take you |
+| `lift_office.gd` | The lift office, let into the side wall |
+| `lift_commotion.gd` | The crowd: who's here when, what they do, and the PA announcement |
+| `lift_lines.gd` | Who they are and what they say |
+| `lift_kit.gd` | Materials, lettering and signs |
+
+The hall is full until the first curfew (the flag `lifts_first_day_done`).
+After that only the regulars come, by day. What they've told you about Floor 4
+goes in the journal as one lead, which grows with the flags `lift_rumour`,
+`lift_crates` and `lift_smell`.
+
+After writing new Japanese in `scripts/lifts`, run `tools/ui/lift_fonts.py`.
+`tools/lifts/check.gd` plays the lot through.
 
 ## The Dagbore Employment Centre
 

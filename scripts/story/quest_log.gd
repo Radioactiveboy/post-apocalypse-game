@@ -40,7 +40,7 @@ const QUESTS := {
 				"id": "find_way_up",
 				"objective": "Find another way up to Floor 15",
 				"place": "Hab lift lobby, north side",
-				"text": "The lifts are gone. All three shafts plated over and welded, with an order pasted on the steel saying stairs exist. Fifteen floors up, and no way to get there that doesn't mean climbing.\n\nThere's a stair hall off the east concourse. If it isn't sealed, that's the way up.",
+				"text": "The lifts are out, all three of them, and have been for three nights. The lift office says it's a technical failure in Floor 4's systems. Half the block's stood outside shouting, because the only other way home goes through floors that belong to somebody. Fifteen of them, and no way to get there that doesn't mean climbing.\n\nThere's a stair hall off the east concourse. If it isn't sealed, that's the way up.",
 			},
 			{
 				"id": "keep_climbing",

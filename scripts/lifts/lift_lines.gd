@@ -14,6 +14,7 @@ extends RefCounted
 ##   "acts":  what they do there (Npc.ACTIONS), on and off
 ##   "hold":  one of those they never stop doing
 ##   "stays": still comes after the first day
+##   "lingers": and after there's a lift running again
 ##   "spare": left out on the web
 
 const CLERK := {
@@ -72,7 +73,7 @@ const PEOPLE: Array[Dictionary] = [
 		"face": {"seed": 6115, "race": "caucasian", "age": 0.9},
 		"look": {"outfit": ["toigo_fisherman_sweater", "joggers", "shoes02"], "top": Color(0.75, 0.65, 0.95), "legs": Color(0.34, 0.32, 0.34), "hair": Color(1.4, 1.35, 1.3), "height": 0.88, "build": 0.84, "gear": [["hair_bun", Color(0.56, 0.56, 0.58)], ["spectacles", Color(0.6, 0.45, 0.2)], ["scarf", Color(0.5, 0.24, 0.3)]]},
 		"voice": {"pitch": 172.0, "vowels": "aoe", "rasp": 0.5, "rate": 0.85, "wobble": 0.6},
-		"post": Vector3(-6.45, 0.0, 40.25), "look_at": Vector3(-2.0, 0.0, 41.5), "acts": ["sit_ground"], "hold": "sit_ground", "stays": true,
+		"post": Vector3(-6.45, 0.0, 40.25), "look_at": Vector3(-2.0, 0.0, 41.5), "acts": ["sit_ground"], "hold": "sit_ground", "stays": true, "lingers": true,
 	},
 	{
 		"id": "lift_nessa", "name": "Nessa", "role": "Floor 15 resident", "dialogue": "lift_nessa", "idle": "Idle",
@@ -85,6 +86,9 @@ const PEOPLE: Array[Dictionary] = [
 	{"id": "lift_crowd_a", "spare": true, "seed": 771, "post": Vector3(6.8, 0.0, 38.45), "look_at": Vector3(8.4, 0.0, 37.0), "acts": ["argue", "interact"]},
 	{"id": "lift_crowd_b", "spare": true, "seed": 812, "post": Vector3(5.75, 0.0, 36.3), "look_at": Vector3(8.4, 0.0, 36.9), "acts": ["argue", "talk"]},
 	{"id": "lift_crowd_c", "spare": true, "seed": 853, "post": Vector3(5.6, 0.0, 37.55), "look_at": Vector3(8.4, 0.0, 36.9), "acts": ["argue", "explain"]},
+	{"id": "lift_crowd_e", "spare": true, "seed": 935, "post": Vector3(4.6, 0.0, 35.5), "look_at": Vector3(8.4, 0.0, 36.6), "acts": ["argue", "explain"]},
+	{"id": "lift_crowd_f", "spare": true, "seed": 977, "post": Vector3(4.1, 0.0, 42.75), "look_at": Vector3(4.3, 0.0, 44.4), "acts": ["interact", "argue"]},
+	{"id": "lift_crowd_g", "spare": true, "seed": 1018, "post": Vector3(-1.35, 0.0, 41.6), "look_at": Vector3(0.3, 0.0, 44.0), "acts": ["argue", "talk"]},
 	{"id": "lift_crowd_d", "spare": true, "seed": 894, "post": Vector3(-3.75, 0.0, 42.7), "look_at": Vector3(-4.5, 0.0, 44.4), "acts": ["kneel"], "hold": "kneel"},
 ]
 
@@ -121,7 +125,7 @@ const AFTER_KNOCK: Array = [
 
 const CONVERSATIONS := {
 	"lift_clerk": {
-		"openings": [{"if": "lift_rumour", "unless": "lift_clerk_asked", "next": "asked_about"}],
+		"openings": [{"if": "lift_running", "next": "running"}, {"if": "lift_rumour", "unless": "lift_clerk_asked", "next": "asked_about"}],
 		"start": {
 			"text": "Lift office. All hab lifts are out of service owing to a technical failure in Floor Four's systems. Engineers have been informed. Please form a... oh, what's the use.",
 			"quest": ["get_home", "find_way_up"],
@@ -131,6 +135,7 @@ const CONVERSATIONS := {
 			"text": ["Still no. I'd have said. I'd have sung it.", "No change. I've looked at the board. It's red. It's all red.", "Please don't bang on the glass. Everyone bangs on the glass."],
 			"choices_from": "menu",
 		},
+		"running": {"text": ["One's going. ONE is going! I've told eleven people, and I didn't know nine of them.", "Lift one, in service. I've had it on the board all day. I keep looking at it.", "Mr Fell's come out of his meeting. He's told everybody he fixed it."]},
 		"asked_about": {
 			"text": "You've been talking to Deke Rowan. I can tell, it goes across people's faces. I can't discuss Floor Four. I'd LOVE to. I don't know anything.",
 			"set": "lift_clerk_asked",
@@ -164,7 +169,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"cargo": {
-			"text": "It's on Dagbore's own circuit. It goes to the bonded store and it comes back. I don't run it. Nobody runs it. It weighs you, and if you're alive it won't shut the gate. Somebody tried being in a crate. It knew.",
+			"text": "It's on Dagbore's own circuit. It goes to the bonded store and it comes back. There's a plant run above that, as far as Floor Four, for machinery. Hardly ever used, and it's been stuck since the same night. I don't run any of it. It weighs you, and if you're alive it won't shut the gate. Somebody tried being in a crate. It knew.",
 			"choices_from": "menu",
 		},
 		"up": {
@@ -429,6 +434,8 @@ const CONVERSATIONS := {
 		"bye": {"text": "One. Two. Three. Four."},
 	},
 	"lift_agnes": {
+		"openings": [{"if": "lift_running", "next": "running"}],
+		"running": {"text": ["There, now. Doors open, doors shut. I've seen four people I know and one I owe money.", "It sounds different, pet. Not worse. It used to hum when it went by Four."]},
 		"start": {
 			"text": "Sit down if you're stopping. You're making the place look untidy.",
 			"choices_from": "menu",

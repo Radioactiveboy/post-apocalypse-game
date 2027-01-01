@@ -14,6 +14,8 @@ extends Node3D
 ## Child of the level, in the north side's frame (LiftHall).
 
 const DAY_DONE := "lifts_first_day_done"
+## Set when there's a lift to take (the lift quest): nobody's left to shout.
+const LIFT_RUNNING := "lift_running"
 const NOTE_ID := "lift_rumour"
 const NOTE_ACTION := "lift_note"
 const GROUP := "lift_commotion"
@@ -75,7 +77,7 @@ class Tannoy extends Node3D:
 func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(DialogueBox.ACTION_GROUP)
-	NpcInterior.add(self, AABB(Vector3(-2.95, -0.5, 32.4), Vector3(10.3, 3.0, 11.2)), Vector3(MOUTH.x, 0.0, MOUTH.z - 0.2), Vector3(MOUTH.x, 0.0, 33.3))
+	NpcInterior.add(self, AABB(Vector3(-7.6, -0.5, 32.4), Vector3(14.95, 3.0, 11.2)), Vector3(MOUTH.x, 0.0, MOUTH.z - 0.2), Vector3(MOUTH.x, 0.0, 33.3))
 	_crowd = Node3D.new()
 	_crowd.name = "Crowd"
 	_crowd.top_level = true
@@ -180,6 +182,8 @@ func _wanted(person: Person) -> bool:
 		return true
 	if _clock and _clock.curfew:
 		return false
+	if DialogueState.has_flag(LIFT_RUNNING):
+		return person.spec.get("lingers", false)
 	return person.spec.get("stays", false) or not DialogueState.has_flag(DAY_DONE)
 
 
@@ -240,6 +244,8 @@ func _come_and_go(person: Person) -> void:
 		if person.state == "gone" and _unseen(post):
 			_put(person, post)
 			_hush_murmur()
+		elif person.state == "coming" and _unseen(post) and _unseen(to_local(person.npc.global_position)):
+			_put(person, post)
 		elif person.state == "going":
 			person.state = "coming"
 			person.npc.walk_to(global_transform * post)
@@ -447,7 +453,7 @@ func _sound(path: String, at: Vector3, volume_db: float) -> void:
 ## The announcement, a few seconds into the first day and every few minutes
 ## of it after. Later on the PA's own rotation mentions it enough.
 func _run_pa(delta: float) -> void:
-	if DialogueState.has_flag(DAY_DONE) or _still_filming():
+	if DialogueState.has_flag(DAY_DONE) or DialogueState.has_flag(LIFT_RUNNING) or _still_filming():
 		return
 	_pa_wait -= delta
 	if _pa_wait > 0.0:
