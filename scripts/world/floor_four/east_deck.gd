@@ -170,7 +170,7 @@ func _cases(i: int) -> void:
 		MegablockKit.wall_decal(room, "night_scraped", face, Vector2(0.62, 0.62 * 420.0 / 1024.0), rad_to_deg(float(spot[3])))
 	# The band off one of them, cut, on the floor.
 	var band := Transform3D(Basis(Vector3.UP, PI), Vector3(-2.9, 1.17, 26.25))
-	MegablockKit.wall_decal(room, "night_customs", Vector3(-2.87, 0.94, 26.226), Vector2(1.0, 1.0 * 200.0 / 1280.0), rad_to_deg(PI + 0.06))
+	MegablockKit.wall_decal(room, "night_customs", Vector3(-2.87, 1.0, 26.226), Vector2(1.0, 1.0 * 200.0 / 1280.0), rad_to_deg(PI + 0.06))
 	near.box(FloorGrime.soft(), Vector3(0.02, 0.6, 0.004), band * Transform3D(Basis.IDENTITY, Vector3(0.52, -0.3, 0.0)), false, Color(0.4, 0.07, 0.06))
 	var hall := index_of("Air")
 	var duct := batch_at(hall, Vector3(DUCT_X.x, 0.0, 31.0))

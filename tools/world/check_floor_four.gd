@@ -298,6 +298,7 @@ func _check_ears() -> void:
 	_watch.gas.set_process(false)
 	_watch.gas.set_physics_process(false)
 	var one: NightShift = _watch.shift.filter(func(s: NightShift) -> bool: return s.name == &"Fitter0")[0]
+	one.set_physics_process(true)
 	for other in _watch.shift:
 		if other != one:
 			other.set_physics_process(false)
@@ -352,6 +353,8 @@ func _check_ears() -> void:
 	_check(sleeper.state == NightShift.State.RUSH, "and not walk")
 	_watch.shift.erase(sleeper)
 	sleeper.queue_free()
+	_watch.gas.set_process(true)
+	_watch.gas.set_physics_process(true)
 
 
 func _use(called: String, on: Node) -> void:
