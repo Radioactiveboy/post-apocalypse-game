@@ -314,13 +314,24 @@ film goes with it. Everything's in `scripts/world/floor_three/`:
 - **The Boyz' front** (`boyz_front.gd`, north side): their line of bags, the
   residents' committee chamber where Jakob sits, Ma Spanner's workshop (she
   sells the guns), the armoury with the committee's chair wired up in it,
-  bunks, and round the west side the stair to Floor 4.
+  bunks, and round the west side the stair to Floor 4
+  (`floor_four_stair.gd`).
+- **The sides** (`east_rows.gd` and `west_rows.gd`, on `war_rows.gd`): seven
+  flats to duck into, most with their fronts blown out, and behind them the
+  maintenance tunnels. Those run from the Kings' back hall round to the Boyz'
+  rooms on both sides, so you can cross the floor without crossing the
+  gallery, with a cistern, boilers, a meter room, stores and people hiding off
+  them. In the south-east corner is a riser shaft with a ladder to Floor 4,
+  hatch shut (`HATCH_TO`).
 - **Space for the lifts**: x -6.6..6.6, z -41.4..-47.6 is kept clear on the
   north side, as on every floor.
 - **The gallery** (`war_gallery.gd`) is what they shoot across.
 
 `war_crew.gd` runs the war: a lull, a firefight, and most times a push, when
 two or three from each side meet hand to hand on the east or west gallery.
+Every two or three rounds somebody rings a bell for the kettle and there's a
+truce: about a minute and a half with no shooting at all, and a second bell ten
+seconds before it's over. The times are constants at the top.
 People die, get carried off and get replaced, so it never ends. Nobody minds
 you until you hit one of them, or steal from the Kings in front of them; then
 that side's against you and the other likes you a bit more. Stray shots hurt.

@@ -63,6 +63,8 @@ func _init() -> void:
 		[across_z(REDOUBT_BREACH.x, REDOUBT_BREACH.y, 21.4), "open"],
 		[across_z(FLAT_BREACH.x, FLAT_BREACH.y, 21.4), "open"],
 		[across_z(AID_DOOR.x, AID_DOOR.y, 21.4), "gate"],
+		[across_x(21.4, 32.4, 34.4), "door"],  # Maintenance, east (EastRows)
+		[across_x(-12.6, 32.4, 34.4), "door"],  # and west (WestRows)
 		[across_x(3.4, 23.4, 26.4), "gate"],
 		[across_x(-4.6, 24.4, 26.4), "door"],
 		[across_x(13.4, 23.4, 28.4), "open"],
@@ -210,20 +212,20 @@ func _sick_bay() -> void:
 func _back_hall() -> void:
 	var i := index_of("BackHall")
 	var room := room_root(i)
-	mark(i, "kings_crown", Vector3(-12.6, 1.7, 32.9), Vector2(1.6, 1.44), 90.0)
+	mark(i, "kings_crown", Vector3(-10.6, 1.7, 31.4), Vector2(1.6, 1.44), 0.0)
 	mark(i, "kings_tax", Vector3(6.4, 1.7, 34.4), Vector2(2.2, 1.4), 180.0)
 	painted(i, "boyz_bleed", Vector3(17.4, 1.8, 34.4), 2.2, 180.0)
 	BrutalistKit.sandbags(batch_at(i, Vector3(18.6, 0.0, 32.0)), Vector3(18.6, 0.0, 31.7), Vector3(18.6, 0.0, 32.9), 4)
 	GrimeKit.model(room, "vintage_suitcase", Vector3(11.8, 0.0, 31.9), 24.0)
 	GrimeKit.model(room, "trashbag", Vector3(-3.0, 0.0, 34.0), 24.0)
-	MegablockKit.rubbish_pile(room, Vector3(20.6, 0.0, 33.8), 0.7, 343)
-	# The far end's down.
+	MegablockKit.rubbish_pile(room, Vector3(19.6, 0.0, 32.0), 0.45, 343)
+	# The far end's half down, with a way past it to the maintenance run.
 	var batch := batch_at(i, Vector3(20.6, 0.0, 32.6))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 344
-	for k in 20:
-		var s := Vector3(rng.randf_range(0.4, 1.1), rng.randf_range(0.2, 0.5), rng.randf_range(0.4, 0.9))
-		batch.box(MegablockKit.concrete(), s, Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))), Vector3(20.6 + rng.randf_range(-0.5, 0.5), 0.15 + 0.11 * k, 32.9 + rng.randf_range(-1.1, 1.1))), k % 4 == 0)
+	for k in 12:
+		var s := Vector3(rng.randf_range(0.4, 0.9), rng.randf_range(0.2, 0.5), rng.randf_range(0.4, 0.9))
+		batch.box(MegablockKit.concrete(), s, Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))), Vector3(20.6 + rng.randf_range(-0.5, 0.5), 0.15 + 0.13 * k, 31.9 + rng.randf_range(-0.25, 0.25))), k % 4 == 0)
 
 
 ## x -9.6 .. -1.6, z 34.4 .. 41.4. Somebody threw something through it.

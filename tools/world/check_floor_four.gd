@@ -152,7 +152,7 @@ func _check_stair() -> void:
 		await process_frame
 	three = _loader().interior() as FloorThree
 	await _physics(20)
-	_check(three != null and _player.global_position.distance_to(three.arrival().origin) < 0.4 and absf(_player.global_position.y - ThirdFloor.FLOOR_Y - 2.0) < 0.3, "and down puts you on the half landing (%s)" % _player.global_position.snappedf(0.1))
+	_check(three != null and _player.global_position.distance_to(three.arrival().origin) < 0.4 and absf(_player.global_position.y - ThirdFloor.FLOOR_Y - 4.0) < 0.3, "and down puts you at the top of their stair (%s)" % _player.global_position.snappedf(0.1))
 
 
 func _map_ready() -> RID:
@@ -415,6 +415,8 @@ func _still(called: String, drawn := 4) -> void:
 
 
 func _take_shots() -> void:
+	for l: Node in _floor.north.find_children("*", "OmniLight3D", true, false):
+		print("DBG ", _floor.north.get_path_to(l), (l as OmniLight3D).light_energy, (l as OmniLight3D).is_visible_in_tree(), _floor.north.to_local((l as Node3D).global_position).snappedf(0.1), " fade ", (l as OmniLight3D).distance_fade_enabled, (l as OmniLight3D).omni_range)
 	for layer: Node in current_scene.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).visible = false
 	_camera = Camera3D.new()

@@ -21,7 +21,7 @@ extends RoomGrid
 
 const SIDE := 2
 const HEIGHT := 3.2
-const STAIR_HEIGHT := 5.6
+const STAIR_HEIGHT := 6.8
 ## The ways in, as x ranges of the fronts in their own side's frame, for
 ## ThirdFloor.FACADE_OPENINGS. The west side's local x is minus z here.
 const LINE_GATE := Vector2(-2.6, 1.4)
@@ -55,6 +55,9 @@ const DAMAGE: Array = [
 	["Flat3_17", 3, 6, 1], ["BackWay", 4, 0, 1], ["BackWayDown", 4, 1, 1], ["Stair4", 7, 1, 2], ["WestFlat", 9, 4, 3],
 ]
 
+## The way up to Floor 4.
+var stair: FloorFourStair
+
 
 func _init() -> void:
 	transform = Megablock.side_frame(SIDE) * Transform3D(Basis.IDENTITY, Vector3(0.0, ThirdFloor.FLOOR_Y, 0.0))
@@ -79,6 +82,8 @@ func _init() -> void:
 		[across_x(21.4, -STAIR_GATE.y, -STAIR_GATE.x), "gate"],
 		[across_x(21.4, -WEST_BREACH.y, -WEST_BREACH.x), "open"],
 		[across_z(-2.6, 1.4, 29.4), "gate"],
+		[across_x(-16.6, 25.4, 27.4), "door"],  # Maintenance, east (EastRows)
+		[across_x(25.4, 26.4, 28.4), "door"],  # and west (WestRows)
 		[across_x(7.4, 24.4, 26.4), "door"],
 		[across_x(-7.6, 23.4, 27.4), "open"],
 		[across_x(7.4, 31.4, 33.4), "door"],
@@ -103,9 +108,9 @@ func _ready() -> void:
 	_flat_17()
 	_back_way()
 	_west_flat()
-	var up := FloorFourStair.new()
-	up.name = "FloorFourStair"
-	room_root(index_of("Stair4")).add_child(up)
+	stair = FloorFourStair.new()
+	stair.name = "FloorFourStair"
+	room_root(index_of("Stair4")).add_child(stair)
 	for entry: Array in LAMPS:
 		lamp(index_of(entry[0]), Vector3(entry[1], HEIGHT - 0.1, entry[2]), entry[3], entry[4], 7.5, entry[5])
 	for k in DAMAGE.size():
@@ -316,10 +321,10 @@ func _bunks() -> void:
 	FurnitureKit.bunk(room, Vector3(-15.5, 0.0, 24.6), 90.0, BLANKETS[3])
 	GrimeKit.model(room, "trashbag", Vector3(-8.6, 0.0, 28.8), 20.0)
 	GrimeKit.model(room, "plastic_crate_03", Vector3(-9.9, 0.0, 28.6), 12.0)
-	painted(i, "boyz_bleed", Vector3(-16.6, 1.9, 27.0), 2.0, 90.0)
+	painted(i, "boyz_bleed", Vector3(-15.2, 1.9, 21.4), 2.0, 0.0)
 	painted(i, "boyz_tag", Vector3(-9.8, 2.1, 29.4), 2.0, 180.0)
-	stash(i, "kitbag", "A docker's kitbag with somebody else's name on it, under that somebody else's, and under that yours if you leave it long enough.", {"imperial_kin": 17, "shiv": 1, "ration_bar": 1}, Vector3(-13.0, 0.0, 26.0)).is_theirs = false
-	GrimeKit.model(room, "vintage_suitcase", Vector3(-13.0, 0.0, 26.0), 30.0)
+	stash(i, "kitbag", "A docker's kitbag with somebody else's name on it, under that somebody else's, and under that yours if you leave it long enough.", {"imperial_kin": 17, "shiv": 1, "ration_bar": 1}, Vector3(-13.6, 0.0, 24.4)).is_theirs = false
+	GrimeKit.model(room, "vintage_suitcase", Vector3(-13.6, 0.0, 24.4), 30.0)
 	hook(i, "atmo_dust", Vector3(-12.0, 1.6, 25.4), {"extents": world_extents(Vector3(4.3, 1.5, 3.8)), "strength": 1.8})
 
 
@@ -346,7 +351,7 @@ func _flat_17() -> void:
 func _back_way() -> void:
 	var i := index_of("BackWay")
 	mark(i, "boyz_mark", Vector3(21.0, 1.7, 26.4), Vector2(1.5, 1.5), 0.0)
-	GrimeKit.model(room_root(i), "trashbag", Vector3(24.8, 0.0, 28.8), 40.0)
+	GrimeKit.model(room_root(i), "trashbag", Vector3(20.0, 0.0, 28.8), 40.0)
 	var down := index_of("BackWayDown")
 	painted(down, "boyz_three", Vector3(25.4, 1.8, 22.0), 2.6, -90.0)
 	BrutalistKit.sandbags(batch_at(down, Vector3(23.2, 0.0, 18.2)), Vector3(22.7, 0.0, 18.2), Vector3(23.9, 0.0, 18.2), 4)
