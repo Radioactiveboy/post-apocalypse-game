@@ -195,6 +195,10 @@ func _check_place() -> void:
 	for called: String in ["north", "east", "south", "west"]:
 		var q := _watch.grid(called)
 		for i in q.areas.size():
+			# Locked, and the night shift's got no Digi-Deck. Going in's checked
+			# by tools/story/check_lift_quest.gd.
+			if q.areas[i][0] == "MotorRoom":
+				continue
 			var middle := q.rect(i).get_center()
 			var at := q.to_global(Vector3(middle.x, 0.0, middle.y))
 			_check_walk(map, home if _watch.is_boyz_side(at) else dark, at, "%s %s" % [called, q.areas[i][0]], 3.6)

@@ -267,7 +267,7 @@ func _on_thrown(_feed: String) -> void:
 func _fittings(q: NorthDeck, i: int) -> void:
 	var room := q.room_root(i)
 	GrimeKit.model(room, "tool_cart", Vector3(7.3, 0.0, 51.5), 20.0)
-	GrimeKit.model(room, "metal_stool_01", Vector3(13.2, 0.0, 51.3), 0.0)
+	GrimeKit.model(room, "metal_stool_01", Vector3(12.9, 0.0, 51.85), 0.0)
 	GrimeKit.model(room, "metal_office_desk", Vector3(12.7, 0.0, 51.0), 0.0)
 	LiftKit.plate(self, Vector3(7.9, 2.7, RECT.end.y - 0.17), 180.0, "触ルナ", "DO NOT TOUCH. DO NOT LEAN.", 1.3, LiftKit.VERMILION, LiftKit.CREAM)
 	LiftKit.plate(self, Vector3(12.0, 2.7, RECT.end.y - 0.17), 180.0, "機関士組合", "WOUND BY HAND. MIND THE HAND.", 1.3, LiftKit.GREEN, LiftKit.CREAM)

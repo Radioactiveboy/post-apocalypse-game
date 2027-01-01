@@ -272,7 +272,7 @@ func _shut_up() -> void:
 				for s: float in [-1.0, 1.0]:
 					for n in 3:
 						batch.cylinder(FurnitureKit.black_iron(), 0.03, 0.03, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(s * 1.14, 0.16 + row * 0.82 + n * 0.28, -0.4)), true, false, 6)
-			batch.add_solid(Vector3(2.5, 2.5, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.25, -0.36)))
+			batch.add_solid(Vector3(2.5, 2.5, 0.06), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.25, -0.31)))
 		"4":
 			for n in 15:
 				batch.box(FurnitureKit.bright_metal(), Vector3(0.09, 0.05, 0.03), Transform3D(Basis(Vector3.BACK, 0.9 if n % 2 == 0 else -0.5), Vector3(-0.55 + n * 0.078, 1.3 - sin(n * PI / 14.0) * 0.16, 0.24)), false)
