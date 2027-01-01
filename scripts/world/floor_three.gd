@@ -80,6 +80,7 @@ func _ready() -> void:
 	exit.position = kings.position + Vector3((ThreeWell.HIGH_X.x + ThreeWell.HIGH_X.y) / 2.0, 0.0, KingsFront.WELL.position.y)
 	exit.size = Vector3(ThreeWell.HIGH_X.y - ThreeWell.HIGH_X.x, 2.2, 1.2)
 	add_child(exit)
+	add_child(OutsideLamps.new())
 	for node in get_tree().get_nodes_in_group(SaveGame.GROUP):
 		if is_ancestor_of(node):
 			_keepers[node] = node.call("save_key")
