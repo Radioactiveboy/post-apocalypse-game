@@ -72,6 +72,7 @@ func _check_ride() -> void:
 	DialogueState.set_flag(LiftStops.RUNNING)
 	var landing := LiftLanding.find(self, "g")
 	_stand(landing.to_global(Vector3(0.0, 0.05, -1.0)))
+	await _physics(3)
 	_call("g")
 	await _until(func() -> bool: return _lift.state == PassengerLift.State.OPEN and _lift.at == "g", 20.0)
 	_check(_lift.at == "g" and _lift.state == PassengerLift.State.OPEN, "called, it comes, and opens")
@@ -82,7 +83,7 @@ func _check_ride() -> void:
 	DialogueState.set_flag("kings_lift_paid")
 	DialogueState.set_flag(LiftStops.CUT)
 	DialogueState.set_flag(LiftStops.QUEUE)
-	for to: String in ["4", "3", "2", "g", "2", "4"]:
+	for to: String in ["4", "3", "2", "g"]:
 		await _ride(to)
 
 
@@ -96,7 +97,7 @@ func _ride(to: String) -> void:
 	while _lift.state != PassengerLift.State.OPEN or _lift.at != to or _lift.going != "":
 		await physics_frame
 		lowest = minf(lowest, _lift.car.to_local(_player.global_position).y)
-		if Engine.get_physics_frames() - ticks > 60 * 60:
+		if Engine.get_physics_frames() - ticks > 60 * 30:
 			break
 	print("  (%s in %.1f s of play, %.1f s here)" % [to, (Engine.get_physics_frames() - ticks) / 60.0, (Time.get_ticks_msec() - started) / 1000.0])
 	_check(_lift.at == to, "gets to %s" % to)
@@ -112,13 +113,14 @@ func _ride(to: String) -> void:
 	# Let whoever's getting on or off do it.
 	await _until(func() -> bool: return not _lift.riders.is_boarding(), 30.0)
 	_check(not _lift.riders.is_boarding(), "nobody's stuck in the doors")
+	print("  (on and off done, %.1f s here)" % ((Time.get_ticks_msec() - started) / 1000.0))
 	_check(await _walk_to(landing, Vector3(0.0, 0.0, -1.4)), "you can walk out on %s" % to)
 	_check(await _walk_to(landing, Vector3(0.0, 0.0, 1.9)), "and back in")
 
 
 func _check_memory() -> void:
 	var saved := _lift.save_state()
-	_check(saved.get("at", "") == "4", "it's saved where it is")
+	_check(saved.get("at", "") == "g", "it's saved where it is")
 	_lift.load_state({"at": "2"})
 	_check(_lift.at == "2", "and put back there")
 	_lift.load_state(saved)

@@ -53,6 +53,8 @@ var _outside := Transform3D.IDENTITY
 var _leaving := ""
 ## The current interior is built in place, over the block (see enter()).
 var _in_place := false
+## How high up the player was, coming into it.
+var _came_in_at := 0.0
 ## The player's shut in the lift between floors (PassengerLift): areas change
 ## round them with no card up, and nobody moves them or holds them still.
 var _aboard := false
@@ -94,6 +96,7 @@ func board() -> void:
 
 func alight() -> void:
 	_aboard = false
+	_came_in_at = player.global_position.y
 	if player.has_method("refresh_prompt"):
 		player.call("refresh_prompt")
 
@@ -198,7 +201,9 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 		return
 	_busy = true
 	var card := _card_for(ride)
-	if not _aboard:
+	if _aboard:
+		ride = null
+	else:
 		player.set("input_locked", true)
 	_outside = outside
 	_leaving = leaving
@@ -223,6 +228,7 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	_set_indoor_atmosphere(not _in_place)
 	await card.progress(0.8 if ride == null else 0.12, 0.35)
 	var arrival: Transform3D = _interior.call("arrival")
+	_came_in_at = arrival.origin.y
 	_place_player(arrival)
 	# A couple of frames for the new area's shaders and lights.
 	for i in 3:
@@ -234,6 +240,9 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 
 ## The card to show: the ride, if there is one, or the usual one.
 func _card_for(ride: RideScreen) -> LoadingScreen:
+	if ride and _aboard:
+		ride.free()
+		return _unseen
 	if ride == null:
 		return _unseen if _aboard else _screen
 	ride.name = "RideScreen"
@@ -285,8 +294,7 @@ func _physics_process(_delta: float) -> void:
 ## The player's got out of the interior without using its door.
 func _is_outside() -> bool:
 	if _in_place:
-		var arrival: Transform3D = _interior.call("arrival")
-		return player.global_position.y < arrival.origin.y - DROP
+		return player.global_position.y < _came_in_at - DROP
 	return player.global_position.distance_to(_interior.global_position) > 200.0
 
 

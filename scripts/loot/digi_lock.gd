@@ -4,8 +4,8 @@ extends RefCounted
 ## LockPick.open_digital) needs to know: what they're called, and what it
 ## takes to have a go at one. The game itself is DigilockGame.
 
-## The equipment you need to be carrying. There's no such item in Items.DEFS
-## yet, so for now nobody has one: add it there under this id and every
+## The equipment you need to be carrying: what Ma Spanner makes you for the lift
+## motor room (LiftQuest), and it's kept for good. With it, every
 ## Digi-Lock in the game can be hacked.
 const TOOL := "digi_deck"
 

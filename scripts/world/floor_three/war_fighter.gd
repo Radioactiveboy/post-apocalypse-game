@@ -285,6 +285,8 @@ func _lurk() -> Vector3:
 			return Vector3.ZERO
 		if _flat(_going - global_position).length() < 1.0:
 			_going = Vector3.INF
+			if home == post:
+				lurk_facing = post_facing
 			return Vector3.ZERO
 		var heading := _path_direction(_going)
 		if heading != Vector3.ZERO:

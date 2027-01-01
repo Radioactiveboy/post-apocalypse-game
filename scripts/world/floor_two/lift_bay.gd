@@ -172,7 +172,7 @@ static func _dress_bay(q: KingsQuarter, i: int) -> void:
 	look.size = Vector3(1.2, 2.2, 2.4)
 	look.position = Vector3(43.6, 0.0, 0.0)
 	look.marker = Vector3(0.6, 1.3, 0.0)
-	look.use = func(player: Node) -> void: player.message.emit(NOTICE)
+	look.use = func(player: Node) -> void: player.message.emit(NOTICE if not DialogueState.has_flag(LiftStops.RUNNING) else "One shaft with a lift in it, which is one more than there was. The Kings' toll board has had a second nought painted on, and then painted out again.")
 	room.add_child(look)
 
 

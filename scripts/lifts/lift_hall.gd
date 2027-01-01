@@ -24,6 +24,7 @@ const MESSAGE := "HAB LIFTS 1-2-3 OUT OF SERVICE   全機運行停止   TECHNICA
 ## What the ladders of lamps between the lifts call at. The lifts run
 ## express from the ground to the floors over the fifth.
 const CALLS: Array[String] = ["48", "40", "36", "30", "24", "22", "15", "10", "6", "5", "4", "3", "2", "G"]
+const RUNNING_MESSAGE := "HAB LIFT 1 IN SERVICE   一号機運転中   GROUND - 2 - 3 - 4   MIND THE DOORS   HAB LIFTS 2-3 REMAIN OUT OF SERVICE   PLEASE TAKE A NUMBER   "
 const CAR_Y := 1.42
 ## Heard at the gap in lift 2's doors. Nobody knows what it means yet.
 const SMELL_FLAG := "lift_smell"
@@ -32,6 +33,31 @@ const TRIED := [
 	"You put your face to the gap. The car's hung up at head height, lights on, somebody's suitcase still in it. Under it the shaft goes up into the dark. There's no draught any more, and a smell coming down: sweet, like fruit on the turn.",
 	"Somebody's had a bar to these doors. There's no car behind them. The cables hang dead straight and don't hum. A long way up, something knocks twice on steel, and stops.",
 ]
+
+
+var _first_board: Array[Label3D] = []
+var _ticker: LedTicker
+var _was := ""
+
+
+## Lift 1's own board, and the long one, once there's something else to say.
+func _process(_delta: float) -> void:
+	if not DialogueState.has_flag(LiftStops.RUNNING):
+		return
+	var lift := PassengerLift.find(get_tree())
+	if lift == null:
+		return
+	var now := "here" if lift.is_at("g") else "coming" if lift.is_coming("g") else lift.shown_floor()
+	if now == _was:
+		return
+	if _was == "" and _ticker:
+		_ticker.message = RUNNING_MESSAGE
+		_ticker.modulate = Color(0.4, 1.0, 0.7)
+	_was = now
+	_first_board[0].text = {"here": "開 G", "coming": "到着中"}.get(now, "%s 階" % now)
+	_first_board[0].modulate = LiftKit.JADE
+	_first_board[1].text = {"here": "IN SERVICE", "coming": "COMING DOWN"}.get(now, "IN SERVICE")
+	_first_board[1].modulate = LiftKit.JADE
 
 
 func _ready() -> void:
@@ -128,9 +154,10 @@ func _portal(i: int) -> void:
 	batch.box_at(MegablockKit.glow(LiftKit.RED, 1.2), Vector3(2.3, 0.03, 0.02), Vector3(x, 3.1, FRONT - 0.665), false)
 	batch.build(self, "Portal%d" % (i + 1))
 	LiftKit.led(self, str(i + 1), Vector3(x + 0.86, 3.44, FRONT - 0.667), 180.0, 0.62, LiftKit.CYAN)
-	LiftKit.led(self, ["運行停止", "故障 1.4m", "空 EMPTY"][i], Vector3(x - 0.3, 3.5, FRONT - 0.667), 180.0, 0.3, LiftKit.RED)
-	LiftKit.led(self, ["OUT OF SERVICE", "CAR STUCK", "CAR NOT FOUND"][i], Vector3(x - 0.3, 3.24, FRONT - 0.667), 180.0, 0.14, Color(1.0, 0.55, 0.2))
+	var state := LiftKit.led(self, ["運行停止", "故障 1.4m", "空 EMPTY"][i], Vector3(x - 0.3, 3.5, FRONT - 0.667), 180.0, 0.3, LiftKit.RED)
+	var words := LiftKit.led(self, ["OUT OF SERVICE", "CAR STUCK", "CAR NOT FOUND"][i], Vector3(x - 0.3, 3.24, FRONT - 0.667), 180.0, 0.14, Color(1.0, 0.55, 0.2))
 	if i == 0:
+		_first_board = [state, words]
 		return
 	# Nobody gets past, however the doors are.
 	var block := MeshBatch.new()
@@ -302,6 +329,7 @@ func _board() -> void:
 	ticker.name = "Ticker"
 	ticker.fit(0.46, 12.0)
 	ticker.message = MESSAGE
+	_ticker = ticker
 	ticker.modulate = Color(1.0, 0.3, 0.1)
 	ticker.position = Vector3(6.0, BOARD_Y, FRONT - 0.72)
 	ticker.rotation_degrees.y = 180.0
@@ -414,6 +442,23 @@ func _bedding(pos: Vector3, rot: float, blanket: Color) -> void:
 
 
 func _notices() -> void:
+	# In plain sight the whole time: whose badge that is (DraxKit).
+	DraxKit.advert(self, Vector3(-7.58, 3.5, 40.6), 90.0, 1.5)
+	var advert := DagboreSpot.new()
+	advert.name = "DraxAdvert"
+	advert.verb = "Look at"
+	advert.label = "Advertisement"
+	advert.size = Vector3(1.6, 2.4, 2.0)
+	advert.marker = Vector3(-0.5, 2.2, 0.0)
+	advert.position = Vector3(-6.9, 0.0, 40.6)
+	advert.use = func(player: Node) -> void:
+		if DialogueState.has_flag(LiftQuest.TECH_FOUND):
+			var first := not DialogueState.has_flag(DraxKit.KNOWN)
+			DialogueState.set_flag(DraxKit.KNOWN)
+			player.emit_signal("message", "A drop, with horns. It's the same shape. It's been on this wall the whole time, lit up: DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI. The family in the picture are breathing in." if first else "DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI. They're still smiling.")
+		else:
+			player.emit_signal("message", "DRAX INDUSTRIES. BREATHE EASY. A smiling family in a very clean room, and a green badge. Somebody's drawn moustaches on the children.")
+	add_child(advert)
 	var z := FRONT - 0.535
 	for spec: Array in [
 		[Vector3(3.16, 1.75, z), 2.0, "御知らせ", "HAB LIFTS 1, 2, 3\nOUT OF SERVICE\n\nTECHNICAL FAULT\nFLOOR 4 SYSTEMS\n\nENGINEERS HAVE\nBEEN INFORMED"],

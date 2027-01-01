@@ -25,19 +25,18 @@ const GROUP := "war_crew"
 const KINGS := WarFighter.KINGS
 const BOYZ := WarFighter.BOYZ
 ## Flags. The chair of the floor committee's been let out of the Boyz' store.
-## Both sides have put the guns down for good: they know who it was did for
-## Floor 4, and it was neither of them (see docs/lore.md, Drax Industries).
-const WAR_OVER := "three_war_over"
 const FREED := "three_chair_freed"
 const TANNIS_DEAD := "tannis_dead"
 const JAKOB_DEAD := "jakob_dead"
 ## Somebody saw you let him out.
 const FREED_SEEN := "three_chair_seen"
-## The war's finished, for good. Set it and the shooting seen from the other
-## floors (FarFire) stops there and then, and stays stopped in the save.
+## The war's finished, for good: they've been told who it was did for Floor 4,
+## and it was neither of them (docs/lore.md, Drax Industries). Set it and they
+## stand down here, and the shooting seen from the other floors (FarFire)
+## stops there and then, and stays stopped in the save.
 const WAR_OVER := "three_war_over"
 
-enum Phase { LULL, FIREFIGHT, PUSH, TRUCE }
+enum Phase { LULL, FIREFIGHT, PUSH, TRUCE, PEACE }
 
 const LULL_TIME := Vector2(10.0, 16.0)
 ## How long a truce is, how many rounds of fighting come between, and how long
@@ -109,6 +108,13 @@ const BOY_SHOUTS: Array = ["Who turned your lights on? WE did!", "BOYZ!", "You'r
 
 const KING_TRUCE: Array = ["Kettle's on. Nobody say anything clever.", "You can hear the pipes when it stops.", "Two sugars. There isn't any. Two anyway.", "I can see one of them waving. Do I wave?", "Stretch. STRETCH. You'll seize up."]
 const BOY_TRUCE: Array = ["That's me break. That's a legal break.", "Who's got the biscuits? We had biscuits.", "Listen to that. That's a healthy boiler, that is.", "I don't mind them, when they're quiet.", "Put it down before it goes off. It's on its break too."]
+const KING_PEACE: Array = ["So it was never them. It was never US, either.", "A crate. All this for somebody's CRATE.", "He's showing me how the boiler works. I'm showing him squats.", "I shot at that one for three weeks. His name's Colin.", "King'll want to know who to hit, then.", "It's so quiet. Is it always this quiet?"]
+const BOY_PEACE: Array = ["We ran from a gas bottle with a badge on it. Best of the trade.", "Forty-one. I've got all the names.", "They're not bad, the Kings. They hold the ladder.", "I'll have those holes plugged by Friday. Which Friday? A Friday.", "Drax. I'll remember that. I'll have it TATTOOED.", "First thing anybody's asked me to mend in a month."]
+const CALL_PEACE: Array = ["STAND DOWN!", "It wasn't them! IT WASN'T THEM!", "That's it! That's the lot! Guns DOWN!"]
+## Round the kettle on the west gallery, once it's over: who comes from his
+## post, and where he stands by it.
+const KETTLE := Vector2(-19.3, 1.2)
+const ROUND_IT := {"KGateLeft": 0.3, "KReserve": 1.5, "KGateRight": 2.5, "BGateLeft": 3.6, "BGateRight": 4.6, "BWorkshop": 5.6}
 const CALL_TRUCE: Array = ["KETTLE!", "Hold it! HOLD IT! Kettle!", "That's the bell! Guns DOWN!"]
 const CALL_TIME: Array = ["That's TIME!", "Drink up! DRINK UP!", "Last mouthful! Get your heads down!"]
 
@@ -172,6 +178,8 @@ func _ready() -> void:
 		_enlist(post, BOYZ)
 	_add_leaders()
 	_add_people()
+	if DialogueState.has_flag(WAR_OVER):
+		_stand_down(true)
 
 
 func _exit_tree() -> void:
@@ -209,6 +217,8 @@ func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
 	_phase_left -= delta
+	if phase != Phase.PEACE and DialogueState.has_flag(WAR_OVER):
+		_stand_down(false)
 	match phase:
 		Phase.LULL:
 			if _phase_left <= 0.0:
@@ -265,7 +275,60 @@ func open_fire() -> void:
 
 ## Nobody's shooting at anybody.
 func is_quiet() -> bool:
-	return phase == Phase.LULL or phase == Phase.TRUCE
+	return phase == Phase.LULL or phase == Phase.TRUCE or phase == Phase.PEACE
+
+
+## It's over. Everybody puts it down for good, and some of each side go and
+## stand round the same kettle; `already` if that was a while ago.
+func _stand_down(already: bool) -> void:
+	cease_fire()
+	phase = Phase.PEACE
+	_pushing.clear()
+	_fought.clear()
+	var middle := Vector3(KETTLE.x, ThirdFloor.FLOOR_Y, KETTLE.y)
+	_put_kettle_on(middle)
+	for fighter in fighters:
+		_make_peace(fighter)
+		if fighter.is_named:
+			continue
+		var turn: float = ROUND_IT.get(("K" if fighter.faction == KINGS else "B") + String((fighter.get_meta("post") as Array)[0]), -1.0)
+		if turn < 0.0:
+			fighter.recall()
+			continue
+		var at := middle + Vector3(cos(turn), 0.0, sin(turn)) * 1.15
+		fighter.post = at
+		fighter.post_facing = (middle - at).normalized()
+		# Anybody too far off to be seen is asleep, and would never get there.
+		if already or not (_in_sight(fighter.global_position) or _in_sight(at)):
+			fighter.position = at
+			fighter.recall()
+		else:
+			fighter.advance(at)
+	if not already:
+		_ring(CALL_PEACE)
+
+
+func _make_peace(fighter: WarFighter) -> void:
+	if not fighter.is_named:
+		fighter.lines.assign(KING_PEACE if fighter.faction == KINGS else BOY_PEACE)
+
+
+## On an ammunition box, on a ring somebody's taken off a cooker.
+func _put_kettle_on(at: Vector3) -> void:
+	var batch := MeshBatch.new()
+	batch.bevel_box(GrimeMaterials.rusted_metal(Color(0.4, 0.46, 0.36)), Vector3(0.62, 0.34, 0.4), Transform3D(Basis(Vector3.UP, 0.4), Vector3(0.0, 0.17, 0.0)), 0.02)
+	batch.cylinder(FurnitureKit.black_iron(), 0.14, 0.05, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.365, 0.0)), true, false, 18)
+	batch.cylinder(MegablockKit.glow(Color(0.35, 0.6, 1.0), 3.0), 0.09, 0.012, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.395, 0.0)), true, false, 18)
+	batch.lathe(FurnitureKit.bright_metal(), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.13, 0.0), Vector2(0.135, 0.05), Vector2(0.1, 0.15), Vector2(0.045, 0.19), Vector2(0.0, 0.2)]), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.41, 0.0)))
+	batch.rod(FurnitureKit.bright_metal(), 0.014, Vector3(0.1, 0.48, 0.0), Vector3(0.2, 0.58, 0.0))
+	for k in 5:
+		var turn := k * 1.3
+		batch.cylinder(FurnitureKit.bright_metal(), 0.04, 0.09, Transform3D(Basis.IDENTITY, Vector3(cos(turn) * 0.46, 0.045, sin(turn) * 0.44)), true, false, 12)
+	var stove := Node3D.new()
+	stove.name = "Kettle"
+	stove.position = at
+	add_child(stove)
+	batch.build(stove, "Kettle")
 
 
 ## Everybody stops, for long enough to have a look round.
@@ -401,6 +464,9 @@ func _see_to_the_dead(step: float) -> void:
 			fighters.erase(fighter)
 			fighter.queue_free()
 			break
+	# Nobody else comes, once it's over.
+	if phase == Phase.PEACE:
+		return
 	for entry: Array in _empty:
 		entry[2] = float(entry[2]) - step
 		if float(entry[2]) > 0.0:
@@ -482,6 +548,16 @@ func _mind_the_boxes() -> void:
 				fighter.warn("That's OURS! Drop it!" if entry[2] == KINGS else "Thief! Oi! THIEF! I'm the thief here!")
 				fighter.provoke()
 				break
+
+
+## Something's gone off Jakob's wall: whoever saw it go has a view on it.
+func missed_something(player: Node3D) -> void:
+	for fighter in side_of(BOYZ):
+		if fighter.is_free() and fighter.sees_player() and fighter.global_position.distance_to(player.global_position) < CHAIR_SEEN:
+			fighter.warn("Oi! That's off the WALL! Put it back!")
+			if phase != Phase.PEACE:
+				fighter.provoke()
+			return
 
 
 ## Whose is whose, once everything's as it was left (FloorThree). The boxes
@@ -622,7 +698,7 @@ func _add_leaders() -> void:
 	jakob.health_build = 1.9
 	jakob.damage_build = 1.45
 	jakob.look = BoyzLook.jakob()
-	_name(jakob, "three_jakob", "Jakob", "Warlord of three", "three_jakob", JAKOB_DEAD, {"imperial_kin": 85, "final_notice": 1, "rivets": 24, "data_slate": 1})
+	_name(jakob, "three_jakob", "Jakob", "Warlord of three", "three_jakob", JAKOB_DEAD, {"imperial_kin": 85, "final_notice": 1, "rivets": 24, "data_slate": 1, MotorRoom.KEY: 1})
 	jakob.voice = {"pitch": 66.0, "vowels": "oau", "rasp": 0.65, "rate": 0.82}
 	jakob.body_description = "Jakob, with the boiler gone out. It takes a while to find the man in it. He's about fifty, with a burn down one side of his face and all ten fingers, and MECHANICATOR FIRST CLASS tattooed over his heart, with FIRST scratched out."
 	jakob.examine = "Black plate, an inch of it, riveted shut. There's a boiler on his back to carry the weight and half a saw blade let into his helmet, and something green burning behind the slits. He hasn't moved. The boiler's ticking."
