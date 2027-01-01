@@ -20,6 +20,7 @@ Re-download with `python3 tools/fetch_kit_assets.py` from the repository root.
 - [painted_metal_shutter](https://polyhaven.com/a/painted_metal_shutter)
 - [metal_grate_rusty](https://polyhaven.com/a/metal_grate_rusty)
 - [container_side](https://polyhaven.com/a/container_side)
+- [plywood](https://polyhaven.com/a/plywood)
 
 ## Models
 
