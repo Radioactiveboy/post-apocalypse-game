@@ -20,9 +20,9 @@ const RAIL_LAYER := 1 << 12
 ## Ways through the Floor 3 fronts, by side: x ranges in the side's frame.
 const FACADE_OPENINGS: Dictionary = {
 	0: [KingsFront.STAIR_GATE, KingsFront.REDOUBT_BREACH, KingsFront.FLAT_BREACH, KingsFront.AID_DOOR],
-	1: [],
+	1: EastRows.WAYS,
 	2: [BoyzFront.LINE_GATE, BoyzFront.LINE_BREACH, BoyzFront.WORKSHOP_DOOR, BoyzFront.BUNKS_BREACH],
-	3: [BoyzFront.STAIR_GATE, BoyzFront.WEST_BREACH],
+	3: [BoyzFront.STAIR_GATE, BoyzFront.WEST_BREACH] + WestRows.WAYS,
 }
 
 
