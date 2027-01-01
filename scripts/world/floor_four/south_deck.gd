@@ -123,7 +123,7 @@ func _beds() -> void:
 		if not batches.has(area):
 			batches[area] = [MeshBatch.new(), MeshBatch.new()]
 		var on := Transform3D(Basis(Vector3.UP, deg_to_rad(float(bed[3]))), at + Vector3.UP * 0.5)
-		PlantKit.sleeper(batches[area][0], on, tint)
+		PlantKit.sleeper(batches[area][0], on, tint, true)
 		# Got up, and folded it back.
 		var empty: MeshBatch = batches[area][1]
 		for n in 3:

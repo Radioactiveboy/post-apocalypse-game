@@ -18,6 +18,8 @@ extends Node3D
 ##
 ## Rebuilt on every visit from `state` and from the flags in NightWatch.
 
+## The rooms are past this, in any direction; the gallery's this side of it.
+const WALL_AT := 21.6
 const AREA := "floor_four"
 const TITLE := "Happy Heights  //  Floor 4"
 const SUBTITLE := "Plant deck"
@@ -35,6 +37,10 @@ var crew: FourCrew
 var watch: NightWatch
 
 var _keepers := {}
+## The block's lamps, and how far off each usually shows. Web only, where a set
+## number are drawn at once, walls or no walls (max_renderable_lights).
+var _outside: Dictionary[Light3D, Vector2] = {}
+var _indoors := false
 
 
 func _ready() -> void:
@@ -71,12 +77,47 @@ func _ready() -> void:
 		atmosphere.populate()
 
 
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_count_outside.call_deferred()
+	else:
+		set_process(false)
+
+
+func _count_outside() -> void:
+	for light: Node in get_parent().find_children("*", "Light3D", true, false):
+		if light is DirectionalLight3D or is_ancestor_of(light) or light.find_parent("Player") or not (light as Light3D).distance_fade_enabled:
+			continue
+		_outside[light as Light3D] = Vector2((light as Light3D).distance_fade_begin, (light as Light3D).distance_fade_length)
+
+
+## In a room there's nothing to see of the street, and its lamps would put
+## out the ones in here.
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var at := to_local(camera.global_position)
+	var inside := maxf(absf(at.x), absf(at.z)) > WALL_AT
+	if inside != _indoors:
+		_indoors = inside
+		_dim_outside()
+
+
+func _dim_outside() -> void:
+	for light: Light3D in _outside:
+		if is_instance_valid(light):
+			light.distance_fade_begin = minf(_outside[light].x, 10.0) if _indoors else _outside[light].x
+			light.distance_fade_length = 2.0 if _indoors else _outside[light].y
+
+
 func _add(node: Node3D, called: String) -> void:
 	node.name = called
 	add_child(node)
 
 
 func _exit_tree() -> void:
+	_indoors = false
+	_dim_outside()
 	remember()
 	get_tree().set_group(FloorFourFronts.GROUP, "visible", true)
 

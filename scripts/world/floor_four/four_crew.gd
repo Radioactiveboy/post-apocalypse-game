@@ -26,7 +26,7 @@ func _ready() -> void:
 	var north := floor_four.north
 	_person(north, {
 		"id": "four_tallow", "name": "Nan Tallow", "role": "Mechanicator", "dialogue": "four_tallow", "idle": "Idle_Old",
-		"look": {"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes02"], "top": Color(0.42, 0.34, 0.4), "legs": Color(0.3, 0.3, 0.3), "hair": Color(1.5, 1.5, 1.48), "height": 0.88, "build": 0.86, "gear": [["scarf", BoyzLook.VERDIGRIS], ["apron", Color(0.3, 0.26, 0.2)]]},
+		"look": {"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes02"], "top": Color(0.42, 0.34, 0.4), "legs": Color(0.3, 0.3, 0.3), "hair": Color(1.5, 1.5, 1.48), "height": 0.88, "build": 0.86, "gear": [["hair_bun", Color(0.58, 0.58, 0.6)], ["scarf", BoyzLook.VERDIGRIS], ["apron", Color(0.3, 0.26, 0.2)]]},
 		"face": {"seed": 7501, "race": "caucasian", "age": 0.98}, "voice": {"pitch": 166.0, "vowels": "eao", "rasp": 0.3, "rate": 0.85},
 		"examine": "Eighty if she's a day, in a good jumper and a works apron. There's a clean cup in front of the other chair. One ear's redder than the other, and there's a ring of rust on it, from the plate.",
 		"lines": ["Mind his chair, love.", "Ten past. It's always about ten past.", "That's not him. He knocks softer."],

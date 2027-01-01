@@ -244,10 +244,33 @@ static func telephone(batch: MeshBatch, at: Transform3D) -> void:
 	batch.rod(black, 0.008, at * Vector3(-0.1, 1.3, 0.06), at * Vector3(-0.06, 1.05, 0.05))
 
 
-## Somebody asleep under a blanket, all of them, head and all.
-static func sleeper(batch: MeshBatch, at: Transform3D, blanket: Color) -> void:
-	var cloth := FurnitureKit.cloth(blanket)
-	# Feet, legs, hips, chest, head: lumps under one sheet.
-	for lump: Array in [[0.82, 0.2, 0.17, 0.2], [0.45, 0.36, 0.16, 0.62], [0.02, 0.46, 0.21, 0.5], [-0.4, 0.5, 0.24, 0.5], [-0.78, 0.25, 0.22, 0.26]]:
-		batch.bevel_box(cloth, Vector3(lump[1], lump[2], lump[3]), at * Transform3D(Basis(Vector3.RIGHT, 0.03), Vector3(0.0, lump[2] / 2.0, lump[0])), lump[2] * 0.42, false)
-	batch.bevel_box(cloth, Vector3(0.74, 0.07, 1.86), at * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.03, 0.0)), 0.03, false)
+## Somebody asleep under a blanket, head and all, unless they've one of the
+## night shift's masks on (`masked`).
+static func sleeper(batch: MeshBatch, at: Transform3D, blanket: Color, masked := false) -> void:
+	# [how far down the bed, half as wide, how high]: head, shoulders, hips, knees, feet.
+	var shape: Array = [[-0.98, 0.1, 0.0], [-0.8, 0.13, 0.2], [-0.62, 0.16, 0.15], [-0.45, 0.29, 0.25], [-0.1, 0.24, 0.2], [0.15, 0.25, 0.21], [0.5, 0.19, 0.18], [0.75, 0.13, 0.13], [0.9, 0.13, 0.2], [1.0, 0.1, 0.0]]
+	var from := -0.58 if masked else -0.98
+	var rows: Array[PackedVector3Array] = []
+	for n in 27:
+		var z := lerpf(from, 1.0, n / 26.0)
+		var k := 0
+		while k < shape.size() - 2 and z > float(shape[k + 1][0]):
+			k += 1
+		var t := smoothstep(float(shape[k][0]), float(shape[k + 1][0]), z)
+		var wide := lerpf(shape[k][1], shape[k + 1][1], t)
+		var tall := lerpf(shape[k][2], shape[k + 1][2], t)
+		var row := PackedVector3Array()
+		for m in 17:
+			var x := lerpf(-0.47, 0.47, m / 16.0)
+			# Falls away in a slope either side, as a sheet does, in folds.
+			var over := exp(-pow(absf(x) / (wide * 1.25), 3.0))
+			var fold := 0.008 * sin(x * 31.0 + z * 9.0) + 0.006 * sin(z * 23.0 - x * 12.0)
+			row.append(Vector3(x, 0.055 + tall * over + fold, z))
+		rows.append(row)
+	batch.skin(FurnitureKit.cloth(blanket), rows, at)
+	if masked:
+		# Looking at the ceiling, if they could.
+		var iron := MegablockKit.flat(Color(0.13, 0.13, 0.14), 0.45, 0.7)
+		var up := at * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.0, 0.16, -0.76))
+		batch.bevel_box(iron, Vector3(0.24, 0.32, 0.2), up, 0.075, false)
+		batch.bevel_box(MegablockKit.flat(Color(0.01, 0.01, 0.012), 0.15), Vector3(0.15, 0.065, 0.02), up * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.04, 0.1)), 0.008, false)

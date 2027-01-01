@@ -28,6 +28,7 @@ const SHOTS: Array = [
 	["06-jakobs", N, Vector3(8.8, 1.9, 27.6), Vector3(6.6, 0.7, 22.4), ""],
 	["07-little-ones", N, Vector3(13.4, 1.9, 27.8), Vector3(13.2, 0.3, 22.4), ""],
 	["08-tallow", N, Vector3(17.2, 1.8, 27.6), Vector3(20.8, 0.9, 25.6), ""],
+	["08b-nan", N, Vector3(19.2, 1.65, 29.0), Vector3(20.1, 1.25, 27.2), ""],
 	["09-control", N, Vector3(5.4, 1.9, 31.2), Vector3(12.0, 1.0, 35.8), ""],
 	["10-heat", N, Vector3(15.6, 2.2, 31.6), Vector3(25.0, 1.6, 40.0), ""],
 	["11-hatch", N, Vector3(19.4, 1.8, 42.4), Vector3(15.6, 1.1, 45.6), ""],
@@ -44,6 +45,7 @@ const SHOTS: Array = [
 	["40-rows", S, Vector3(17.6, 1.6, 28.9), Vector3(-4.0, 1.0, 28.9), "torch"],
 	["41-beds", S, Vector3(8.8, 1.7, 26.6), Vector3(4.4, 0.6, 22.6), "torch"],
 	["42-dorm", S, Vector3(11.6, 1.7, 31.2), Vector3(11.0, 0.5, 37.4), "torch"],
+	["42b-sleeper", S, Vector3(9.6, 1.5, 34.9), Vector3(10.7, 0.5, 37.2), "torch"],
 	["43-foreman", S, Vector3(0.9, 1.6, 31.4), Vector3(1.8, 1.0, 35.4), "torch seat"],
 	["44-fall", S, Vector3(12.0, 1.7, 19.6), Vector3(5.0, 1.2, 19.6), "torch"],
 	["45-school", S, Vector3(-6.4, 1.7, 29.4), Vector3(-13.6, 0.7, 24.6), "torch"],
@@ -415,8 +417,6 @@ func _still(called: String, drawn := 4) -> void:
 
 
 func _take_shots() -> void:
-	for l: Node in _floor.north.find_children("*", "OmniLight3D", true, false):
-		print("DBG ", _floor.north.get_path_to(l), (l as OmniLight3D).light_energy, (l as OmniLight3D).is_visible_in_tree(), _floor.north.to_local((l as Node3D).global_position).snappedf(0.1), " fade ", (l as OmniLight3D).distance_fade_enabled, (l as OmniLight3D).omni_range)
 	for layer: Node in current_scene.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).visible = false
 	_camera = Camera3D.new()
