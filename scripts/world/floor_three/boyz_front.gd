@@ -90,6 +90,7 @@ func _init() -> void:
 		[across_x(-7.6, 32.4, 34.4), "door"],
 		[across_x(17.4, 27.4, 29.4), "door"],
 		[across_z(22.4, 25.4, 16.4), "gate"],
+		[across_z(2.4, 6.4, LiftCore.FRONT_Z), "open"],  # Lift 1 (LiftLanding walls it)
 	]
 
 
@@ -218,7 +219,9 @@ func _lift_lobby() -> void:
 	var face := LiftCore.FRONT_Z - RoomGrid.WALL / 2.0
 	var frame := MegablockKit.metal_panel(Color(0.34, 0.33, 0.3))
 	var plates: Array[Material] = [GrimeMaterials.rusted_metal(Color(0.5, 0.44, 0.4)), MegablockKit.metal_panel(Color(0.32, 0.35, 0.33))]
-	for k in LiftCore.ACROSS.size():
+	# Lift 1 has a landing of its own, behind plates of its own.
+	LiftLanding.place(self, "3", Transform3D(Basis.IDENTITY, Vector3(LiftCore.ACROSS[0], 0.0, LiftCore.FRONT_Z)), true)
+	for k in range(1, LiftCore.ACROSS.size()):
 		var x := LiftCore.ACROSS[k]
 		var batch := batch_at(i, Vector3(x, 0.0, face))
 		for s: float in [-1.0, 1.0]:

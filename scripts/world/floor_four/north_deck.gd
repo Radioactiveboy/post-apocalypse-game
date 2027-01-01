@@ -64,6 +64,7 @@ func _init() -> void:
 		[across_x(4.4, 38.4, 40.4), "door"],
 		[across_z(16.4, 19.4, 30.4), "gate"],
 		[across_z(14.4, 16.4, 45.4), "door"],
+		[across_z(2.4, 6.4, LiftCore.FRONT_Z), "open"],  # Lift 1 (LiftLanding walls it)
 		[across_z(-1.6, 0.4, 50.4), "gate"],
 		[across_z(-21.6, -19.6, 48.4), "door"],
 		[across_z(-21.6, -19.6, 30.4), "door"],

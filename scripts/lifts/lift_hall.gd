@@ -36,8 +36,11 @@ const TRIED := [
 
 func _ready() -> void:
 	for i in LiftCore.ACROSS.size():
-		_shaft(i)
 		_portal(i)
+		if i == 0:
+			_first_landing()
+			continue
+		_shaft(i)
 		_doors(i)
 		_spot(i)
 	_stuck_car()
@@ -127,10 +130,24 @@ func _portal(i: int) -> void:
 	LiftKit.led(self, str(i + 1), Vector3(x + 0.86, 3.44, FRONT - 0.667), 180.0, 0.62, LiftKit.CYAN)
 	LiftKit.led(self, ["運行停止", "故障 1.4m", "空 EMPTY"][i], Vector3(x - 0.3, 3.5, FRONT - 0.667), 180.0, 0.3, LiftKit.RED)
 	LiftKit.led(self, ["OUT OF SERVICE", "CAR STUCK", "CAR NOT FOUND"][i], Vector3(x - 0.3, 3.24, FRONT - 0.667), 180.0, 0.14, Color(1.0, 0.55, 0.2))
+	if i == 0:
+		return
 	# Nobody gets past, however the doors are.
 	var block := MeshBatch.new()
 	block.add_solid(Vector3(2.2, DOOR_HEIGHT, 0.3), Transform3D(Basis.IDENTITY, Vector3(x, DOOR_HEIGHT / 2.0, FRONT + 0.3)))
 	block.build(self, "Doorway%d" % (i + 1))
+
+
+## Lift 1's end of things here (LiftLanding): the one that can be mended.
+func _first_landing() -> void:
+	var landing := LiftLanding.new()
+	landing.name = "LiftLanding"
+	landing.floor_id = "g"
+	landing.bare = true
+	landing.tall = Megablock.CEILING
+	landing.deep = 0.3
+	landing.position = Vector3(LiftCore.ACROSS[0], 0.0, LiftCore.FRONT_Z)
+	add_child(landing)
 
 
 func _doors(i: int) -> void:
@@ -405,10 +422,6 @@ func _notices() -> void:
 		[Vector3(-3.17, 1.7, z), -5.0, "尋ね人", "MISSING\nSINCE THE LIFTS\n\nWENT UP TO ASK\nHAS NOT\nCOME DOWN"],
 	]:
 		LiftKit.notice(self, spec[0], 180.0, spec[1], spec[2], spec[3], Vector2(0.34, 0.48))
-	# Paint on the shut doors.
-	UnclaimedKit.words(self, "WHO'S", Vector3(5.07, 2.0, FRONT + 0.108), 180.0, 0.26, Color(0.62, 0.06, 0.04), UnclaimedKit.STENCIL)
-	UnclaimedKit.words(self, "UP THERE?", Vector3(3.95, 1.98, FRONT + 0.108), 180.0, 0.17, Color(0.62, 0.06, 0.04), UnclaimedKit.STENCIL)
-	UnclaimedKit.words(self, "MY KIDS\nARE ON 22", Vector3(5.06, 0.56, FRONT + 0.108), 180.0, 0.16, Color(0.6, 0.55, 0.42), UnclaimedKit.STENCIL)
 
 
 ## Cable trays and pipes across the ceiling, hung signs, and the picture of

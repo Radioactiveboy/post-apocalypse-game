@@ -32,6 +32,7 @@ func _ready() -> void:
 	_add_area_loader()
 	_add_atrium_events()
 	_add_lift_commotion()
+	_add_lift()
 	_add_dagbore_shift()
 	_add_foundry_shift()
 	_add_tipsy()
@@ -133,6 +134,15 @@ func _add_lift_commotion() -> void:
 	commotion.name = "LiftCommotion"
 	commotion.transform = Megablock.side_frame(LiftCore.SIDE)
 	$Megablock.add_child(commotion)
+
+
+## The one that runs, once it's been mended (PassengerLift). It goes between
+## areas, so it belongs to none of them.
+func _add_lift() -> void:
+	var lift := PassengerLift.new()
+	lift.name = "PassengerLift"
+	lift.bind($Player, $AreaLoader)
+	add_child(lift)
 
 
 ## Shifts for Dagbore, out through the transit gate (DagboreShift).

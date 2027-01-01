@@ -94,7 +94,9 @@ static func _lifts(q: NorthDeck) -> void:
 	var i := q.index_of("LiftLobby")
 	var face := LiftCore.FRONT_Z - RoomGrid.WALL / 2.0
 	var frame := MegablockKit.metal_panel(Color(0.34, 0.33, 0.3))
-	for k in LiftCore.ACROSS.size():
+	# Lift 1 has a landing of its own (LiftLanding), chain and all.
+	LiftLanding.place(q, "4", Transform3D(Basis.IDENTITY, Vector3(LiftCore.ACROSS[0], 0.0, LiftCore.FRONT_Z)), true)
+	for k in range(1, LiftCore.ACROSS.size()):
 		var x := LiftCore.ACROSS[k]
 		var batch := q.batch_at(i, Vector3(x, 0.0, face))
 		for s: float in [-1.0, 1.0]:

@@ -25,6 +25,9 @@ const GROUP := "war_crew"
 const KINGS := WarFighter.KINGS
 const BOYZ := WarFighter.BOYZ
 ## Flags. The chair of the floor committee's been let out of the Boyz' store.
+## Both sides have put the guns down for good: they know who it was did for
+## Floor 4, and it was neither of them (see docs/lore.md, Drax Industries).
+const PEACE := "three_peace"
 const FREED := "three_chair_freed"
 const TANNIS_DEAD := "tannis_dead"
 const JAKOB_DEAD := "jakob_dead"

@@ -21,6 +21,7 @@ const DAGBORE_PATH := "res://assets/weapons/dagbore.glb"
 const RETINTED := {
 	"tempered_pick": ["dagbore_pick", Color(0.62, 0.74, 1.05)],
 	"site_plate": ["plate_vest", Color(1.75, 1.05, 0.5)],
+	"drax_carbine": ["rune_smg", Color(2.1, 2.2, 2.0)],
 }
 const CLIPS_PATH := "res://assets/characters/weapon_clips.glb"
 const CLIP_LIBRARY := "weapons"
