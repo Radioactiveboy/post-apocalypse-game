@@ -1143,6 +1143,9 @@ func _build_kings_stair() -> void:
 	var war := FloorThreeFronts.new()
 	war.name = "FloorThreeFronts"
 	add_child(war)
+	var plant := FloorFourFronts.new()
+	plant.name = "FloorFourFronts"
+	add_child(plant)
 	var signs := FloorTwoSigns.new()
 	signs.name = "FloorTwoSigns"
 	add_child(signs)

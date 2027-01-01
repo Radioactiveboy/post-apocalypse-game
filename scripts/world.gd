@@ -197,6 +197,10 @@ func _add_first_quest() -> void:
 	below_baseline.name = "BelowBaselineQuest"
 	add_child(below_baseline)
 	below_baseline.bind(player.quests, tracker)
+	var night_shift := NightShiftQuest.new()
+	night_shift.name = "NightShiftQuest"
+	add_child(night_shift)
+	night_shift.bind(player.quests, tracker)
 
 
 func _add_level() -> void:

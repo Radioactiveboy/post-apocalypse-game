@@ -413,8 +413,19 @@ month: right now, the Kronos Kings.
 - **Floor 3** is a war. The Kings hold the south side, from the head of the
   stair; **Jakob's Boyz** hold the north, and the galleries between are
   nobody's. The people who lived there are in one back flat, or gone.
-- The stair to **Floor 4**, on the west side, is the Boyz' and is welded shut
-  from below. Jakob says nobody goes up. He doesn't say what comes down.
+- The stair to **Floor 4**, on the west side, is the Boyz'. It goes home.
+- **Floor 4** *(details are placeholders)* is the **plant deck**: the block's
+  heat, light, water and air. The Boyz have the north side, round the stair,
+  the boiler hall and the lifts. They've welded the gallery shut both ways and
+  nobody goes past it. In the spring, at ten past four in the morning, the
+  great fan stopped. Everybody asleep on the Rows, forty-one of them, got up
+  wrong and went to work. Jakob had the doors welded while they were still
+  knocking. They've their masks welded on now, so they can't see, and they
+  don't like noise. **Nan Tallow**, whose husband Emery was the night foreman,
+  held the torch. **Peg** minds the plate that lets you in, and **Wick** is the
+  only one in there who was awake.
+- The stair to **Floor 5** is on the east side of 4, past the fan. Somebody up
+  there holds the door shut.
 
 Shop and corporation names used in the level so far *(placeholders)*:
 Dagbore Industries (the corporation), Dag-Mart, Dag-Fuel, Synth Noodle,
@@ -451,9 +462,10 @@ Happy Heights, and that part is sewerways. It's where the Sub-Rats come from.
 ### Jakob's Boyz *(details are placeholders)*
 
 Ex-**Mechanicators**: the people who oversaw the technical running of the
-block, its heat, light, water and air, from the **plant deck** on Floor 4. (The
+block, its heat, light, water and air, from the **plant deck** on Floor 4, where most of
+them still sleep. (The
 maintenance men, like Hask Orlin, only fixed what they were told to.) The wages
-stopped, then the parts, then something else did. They came down with their
+stopped, then the parts, then the air. They came down with their
 tools and their families, asked Floor 3's residents' committee for a flat each,
 and shot it when it was put under "matters arising". They've run the floor
 since, from the committee's own chamber.

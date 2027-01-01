@@ -2,9 +2,9 @@ class_name FloorFourStair
 extends Node3D
 ## The stair from Floor 3 up to Floor 4, in from the west gallery and round
 ## from the back of the Boyz' rooms (BoyzFront's "Stair4"). Jakob's lot came
-## down it, and whatever they left up there, they've shut a door on it. You
-## can climb to the half landing and no further: there's no Floor 4 yet, and
-## WayUp is the door to it when there is.
+## down it, and the ones who aren't fighting still live at the top of it. The
+## plate on the half landing's on a hinge: WayUp is the door through it, to
+## FloorFour.
 ##
 ## Built like FloorThreeStair, in the west side's frame: +Z leads into the
 ## block, and y 0 is Floor 3.
@@ -19,7 +19,6 @@ const LANDING_Z := FOOT_Z + STEPS * TREAD
 const BACK_Z := 33.4
 const LANDING_Y := STEPS * RISE
 const BARRICADE_Z := LANDING_Z + 1.9
-const SHUT := "The door's plated on this side and hot to the touch. Somebody's welded it, and then gone over the weld. The Boyz came down from four and they don't mean to go back up. Not yet, then."
 
 
 func _init() -> void:
@@ -77,7 +76,7 @@ func _barricade() -> void:
 	var door := AreaDoor.new()
 	door.name = "WayUp"
 	door.label = "Climb to Floor 4"
-	door.locked_message = SHUT
+	door.target = FloorFour.AREA
 	door.position = Vector3(door_x, LANDING_Y, BARRICADE_Z - 0.7)
 	door.size = Vector3(2.4, 2.2, 1.2)
 	add_child(door)

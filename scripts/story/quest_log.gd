@@ -330,6 +330,56 @@ const QUESTS := {
 			},
 		],
 	},
+	# Across the dark side of Floor 4, to start the fan (NightShiftQuest, NightWatch).
+	"night_shift": {
+		"title": "Night shift",
+		"stages": [
+			{
+				"id": "run",
+				"objective": "Get through the plate in the boiler hall",
+				"place": "Boiler hall, Floor 4",
+				"text": "The stair to Floor 5 is full of bad air, and it'll stay that way till the big fan's running. The fan's on the other side of a weld, with forty-one of the crew who went to bed one night in the spring and got up wrong.\n\nPeg minds a plate at the back of the boiler hall. It lets into the run, behind the lifts. They can't see, Nan Tallow says. They can hear a shoelace. Crouch, go slow, and stop when they stop.",
+			},
+			{
+				"id": "light",
+				"objective": "Throw the three breakers in the switchroom",
+				"place": "Switchroom, Floor 4",
+				"text": "The bar's down behind me. The run goes along behind the lift shafts in the dark and comes out in the switchroom. Three breakers and the power's back.\n\nSomebody in there is working. I can hear tapping.",
+			},
+			{
+				"id": "crank",
+				"objective": "Find the fan's hand crank in 4-31",
+				"place": "The Rows, south side, Floor 4",
+				"text": "Light. I liked it better before I could see.\n\nThe fan needs turning over by hand before it'll start, and the crank hangs in the shift foreman's room: 4-31, on the Rows, round on the south side. That's where they slept.",
+			},
+			{
+				"id": "air",
+				"objective": "Turn the big fan over and start it",
+				"place": "Air hall, east side, Floor 4",
+				"text": "I've got the crank. All the beds on the Rows are empty now.\n\nThree turns and then the button. Every one of them will hear it, and it takes a while to get up to speed. Have somewhere to be.",
+			},
+			{
+				"id": "stair",
+				"objective": "Climb the stair to Floor 5",
+				"place": "East side, Floor 4",
+				"text": "It's running. They heard it, they all turned round, and they went back to work. The stair's clearing.",
+			},
+			{
+				"id": "report",
+				"objective": "Tell Nan Tallow the air's back on",
+				"place": "4-03, Floor 4",
+				"text": "Somebody on five's holding the door shut from their side. They knocked. Three, and a gap, and one.\n\nNan Tallow's in 4-03, on the Boyz' side. There's a door in the west weld with the bar on my side of it.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "There's air on Floor 4, and the stair to five is clear",
+				"rewards": ["Kin, for a holiday", "Jakob's Boyz standing"],
+				"place": "4-03, Floor 4",
+				"text": "She'd saved it up for a holiday. She keeps a cup out for him.\n\nThe fan's going, the Boyz can breathe, and the forty-one are still on shift. The door to five's shut, and somebody's leaning on it.",
+			},
+		],
+	},
 	# Down that hole: what's driving the Sub-Rats up (BelowBaselineQuest, Sewers).
 	"below_baseline": {
 		"title": "Below the Baseline",

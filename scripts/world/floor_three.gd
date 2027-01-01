@@ -30,6 +30,9 @@ var kings: KingsFront
 var boyz: BoyzFront
 var crew: WarCrew
 
+## Came down from Floor 4, rather than up from Floor 2.
+var from_stair4 := false
+
 var _keepers := {}
 
 
@@ -88,8 +91,13 @@ func loading_line() -> String:
 
 
 ## At the top of the stair, behind the Kings' last sandbags, facing the gate
-## and whatever's going on through it.
+## and whatever's going on through it; or on the half landing of the stair from
+## four, facing down it.
 func arrival() -> Transform3D:
+	if from_stair4:
+		var down := boyz.transform * Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO)
+		var spot := down * Vector3(-12.4, FloorFourStair.LANDING_Y + 0.1, FloorFourStair.LANDING_Z + 0.9)
+		return global_transform * Transform3D(Basis.looking_at(down.basis * Vector3.FORWARD), spot)
 	return global_transform * Transform3D(Basis.IDENTITY, Vector3(0.2, ThirdFloor.FLOOR_Y + 0.1, 24.7))
 
 
