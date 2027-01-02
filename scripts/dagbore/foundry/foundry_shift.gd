@@ -274,10 +274,10 @@ func stacked(castings: int) -> void:
 func _go_to(next: Step) -> void:
 	DialogueState.flags["foundry_step"] = next
 	_check_in = 0.0
-	AutoSave.request(get_tree())
 
 
 func _heat_over() -> void:
+	AutoSave.request(get_tree())
 	DialogueState.flags["foundry_sound"] = 0
 	DialogueState.flags["foundry_heat"] = number("foundry_heat") + 1
 	if number("foundry_stacked") >= QUOTA:

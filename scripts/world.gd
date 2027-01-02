@@ -48,12 +48,12 @@ func _ready() -> void:
 		add_child(restorer)
 
 
-## Saves by itself now and then (AutoSave).
+## Saves by itself at milestones, and on quitting (AutoSave).
 func _add_auto_save() -> void:
 	var saver := AutoSave.new()
 	saver.name = "AutoSave"
 	add_child(saver)
-	saver.bind($Player, $AreaLoader)
+	saver.bind($Player, $AreaLoader, _save.get("area", "megablock"))
 
 
 ## The time of day and the curfew (HiveClock).
