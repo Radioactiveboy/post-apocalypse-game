@@ -12,7 +12,7 @@ const MARKS: Array = [
 	[["night_rows", 8.3, 1.8, 1.6], ["night_let_us", -8.6, 1.6, 2.2], ["night_hush", 14.6, 1.7, 1.9], ["night_tallies", -15.2, 1.5, 2.2]],
 	[["night_air", 1.4, 1.9, 1.9], ["night_dont_run", 12.4, 1.6, 1.9], ["night_five", -9.6, 1.8, 1.8], ["night_scratches", 16.6, 1.2, 1.7]],
 	[["boyz_mark", 5.2, 1.8, 1.7], ["night_boyz_home", 11.6, 1.8, 2.8], ["night_ears", -6.4, 1.7, 1.7], ["night_sealed", -10.6, 1.8, 2.4], ["night_light", -15.2, 1.8, 1.8]],
-	[["boyz_tag", -10.4, 1.8, 2.8], ["night_plant", -7.3, 1.9, 1.6], ["night_water", 11.0, 1.8, 1.6], ["night_stand_still", 17.4, 1.6, 1.8]],
+	[["boyz_tag", -14.4, 1.8, 2.8], ["night_plant", -7.3, 1.9, 1.6], ["night_water", 11.0, 1.8, 1.6], ["night_stand_still", 17.4, 1.6, 1.8]],
 ]
 ## Where the Boyz' own lamps are, by side: x.
 const LIT: Dictionary = {2: [12.6, 3.2, -6.0], 3: [-15.0, -8.6]}

@@ -62,7 +62,7 @@ const PLACES := {
 	"plate_stand": {"at": Vector3(17.5, 0.0, 44.3), "look": Vector3(16.2, 0.0, 42.0), "hold": [""]},
 	"plate_sit": {"at": Vector3(17.2, 0.0, 44.6), "look": Vector3(16.2, 0.0, 42.0), "hold": ["sit_ground"]},
 	"plate_open": {"at": Vector3(15.4, 0.0, 44.1), "look": Vector3(15.4, 0.0, 45.2), "hold": [""]},
-	"stair_post": {"grid": "west", "at": Vector3(-15.2, 0.0, 19.9), "look": Vector3(-10.0, 0.0, 19.2), "hold": [""]},
+	"stair_post": {"grid": "west", "at": Vector3(-12.2, 0.0, 19.9), "look": Vector3(-8.0, 0.0, 19.2), "hold": [""]},
 	"stair_rail": {"grid": "west", "at": Vector3(-12.2, 0.0, 19.4), "look": Vector3(-12.2, 0.0, 10.0), "hold": [""]},
 	"bed_0": {"at": Vector3(-11.35, 0.0, 22.4), "bed": 90.0},
 	"bed_1": {"at": Vector3(-11.35, 0.0, 25.0), "bed": 90.0},

@@ -115,7 +115,7 @@ func loading_line() -> String:
 ## and whatever's going on through it. Or wherever you've come down from four.
 func arrival() -> Transform3D:
 	if from_stair4:
-		return boyz.stair.top()
+		return boyz.stair.arrival()
 	if from_riser:
 		return east.riser_foot()
 	return global_transform * Transform3D(Basis.IDENTITY, Vector3(0.2, ThirdFloor.FLOOR_Y + 0.1, 24.7))

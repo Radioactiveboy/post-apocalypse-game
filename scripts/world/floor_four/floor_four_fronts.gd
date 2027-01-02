@@ -21,7 +21,9 @@ func _ready() -> void:
 		var batch := MeshBatch.new()
 		for gap in FourthFloor.openings(side):
 			var lived_in := gap == NorthDeck.MESS_GATE and side == NorthDeck.SIDE or gap == WestDeck.STAIR_GATE and side == WestDeck.SIDE
-			_room(batch, gap, WARM * 0.5 if lived_in else Color(0.05, 0.012, 0.01))
+			# The landing of Floor 3's stair is right behind its one (FloorFourStair).
+			var deep := 0.03 if gap == WestDeck.STAIR_GATE and side == WestDeck.SIDE else DEEP
+			_room(batch, gap, WARM * 0.5 if lived_in else Color(0.05, 0.012, 0.01), deep)
 		if side == NorthDeck.SIDE:
 			_plate(batch, NorthDeck.WELD_X)
 		elif side == WestDeck.SIDE:
@@ -42,13 +44,13 @@ func _plate(batch: MeshBatch, x: float) -> void:
 	PlantKit.weld(batch, Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(x, 0.0, 0.0)), FourthFloor.EDGE_Z - 0.5, FourthFloor.FACADE_Z, FourthFloor.TALL, 441)
 
 
-func _room(batch: MeshBatch, gap: Vector2, glow: Color) -> void:
+func _room(batch: MeshBatch, gap: Vector2, glow: Color, deep: float) -> void:
 	var near := FourthFloor.FACADE_Z + SecondFloor.FACADE_THICKNESS
 	var mid := (gap.x + gap.y) / 2.0
 	var wide := gap.y - gap.x + 1.0
 	var tall := FourthFloor.TALL
 	var dark := MegablockKit.flat(Color(0.02, 0.018, 0.018))
-	batch.quad(MegablockKit.window_glow(), Vector2(wide, tall), Transform3D(Basis(Vector3.UP, PI), Vector3(mid, tall / 2.0, near + DEEP)), glow)
+	batch.quad(MegablockKit.window_glow(), Vector2(wide, tall), Transform3D(Basis(Vector3.UP, PI), Vector3(mid, tall / 2.0, near + deep)), glow)
 	for s: float in [-1.0, 1.0]:
-		batch.box_at(dark, Vector3(0.05, tall, DEEP), Vector3(mid + s * wide / 2.0, tall / 2.0, near + DEEP / 2.0), false)
-	batch.box_at(dark, Vector3(wide, 0.05, DEEP), Vector3(mid, tall, near + DEEP / 2.0), false)
+		batch.box_at(dark, Vector3(0.05, tall, deep), Vector3(mid + s * wide / 2.0, tall / 2.0, near + deep / 2.0), false)
+	batch.box_at(dark, Vector3(wide, 0.05, deep), Vector3(mid, tall, near + deep / 2.0), false)

@@ -21,7 +21,6 @@ extends RoomGrid
 
 const SIDE := 2
 const HEIGHT := 3.2
-const STAIR_HEIGHT := 6.8
 ## The ways in, as x ranges of the fronts in their own side's frame, for
 ## ThirdFloor.FACADE_OPENINGS. The west side's local x is minus z here.
 const LINE_GATE := Vector2(-2.6, 1.4)
@@ -52,7 +51,7 @@ const LAMPS: Array = [
 ## [area, lots of holes, burns, blood].
 const DAMAGE: Array = [
 	["Line", 18, 2, 4], ["Chamber", 9, 1, 3], ["LiftLobby", 2, 0, 0], ["Workshop", 5, 2, 1], ["Armoury", 2, 0, 1], ["Bunks", 12, 2, 3],
-	["Flat3_17", 3, 6, 1], ["BackWay", 4, 0, 1], ["BackWayDown", 4, 1, 1], ["Stair4", 7, 1, 2], ["WestFlat", 9, 4, 3],
+	["Flat3_17", 3, 6, 1], ["BackWay", 4, 0, 1], ["BackWayDown", 4, 1, 1], ["Stair4", 0, 0, 0], ["WestFlat", 9, 4, 3],
 ]
 
 ## The way up to Floor 4.
@@ -71,7 +70,7 @@ func _init() -> void:
 		["Flat3_17", "3-17", Rect2(-15.6, 29.4, 8.0, 8.0), HEIGHT],
 		["BackWay", "corridor", Rect2(17.4, 26.4, 8.0, 3.0), HEIGHT],
 		["BackWayDown", "corridor", Rect2(22.4, 16.4, 3.0, 10.0), HEIGHT],
-		["Stair4", "stair", Rect2(21.4, 8.4, 12.0, 8.0), STAIR_HEIGHT],
+		["Stair4", "stair", Rect2(21.4, 8.4, 10.0, 8.0), BlockStair.HEIGHT],
 		["WestFlat", "west", Rect2(21.4, -1.6, 8.0, 9.0), HEIGHT],
 	]
 	doors = [

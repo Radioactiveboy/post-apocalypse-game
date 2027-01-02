@@ -45,9 +45,9 @@ const SHOTS: Array = [
 	["31-bunks", B, Vector3(-8.4, 1.9, 28.6), Vector3(-14.6, 0.8, 23.0)],
 	["32-flat-17", B, Vector3(-8.2, 1.9, 36.6), Vector3(-14.4, 0.7, 31.4)],
 	["33-back-way", B, Vector3(18.0, 1.8, 28.4), Vector3(25.0, 1.3, 27.6)],
-	["34-stair-4", V, Vector3(-9.2, 1.9, 22.2), Vector3(-15.0, 2.6, 29.6)],
-	["35-stair-4-post", V, Vector3(-11.0, 3.6, 28.2), Vector3(-14.0, 2.9, 32.6)],
-	["35b-stair-4-door", V, Vector3(-15.3, 5.0, 26.9), Vector3(-15.25, 5.1, 21.6)],
+	["34-stair-4", V, Vector3(-11.9, 1.7, 21.9), Vector3(-13.0, 1.9, 29.6)],
+	["35-stair-4-half", V, Vector3(-13.6, 3.7, 30.8), Vector3(-10.4, 4.4, 24.0)],
+	["35b-stair-4-door", V, Vector3(-12.6, 5.8, 26.6), Vector3(-10.4, 5.1, 21.6)],
 	["36-west-flat", B, Vector3(28.6, 1.9, 6.6), Vector3(22.0, 0.8, 0.4)],
 	["40-west", W, Vector3(-20.4, 1.8, 15.4), Vector3(-19.0, 1.2, -8.0)],
 	["41-east", W, Vector3(20.4, 1.8, -15.4), Vector3(19.0, 1.2, 8.0)],
@@ -274,16 +274,16 @@ func _check_place() -> void:
 func _check_climb() -> void:
 	_quiet()
 	var stair := _floor.find_child("FloorFourStair", true, false) as FloorFourStair
-	_stand(stair.to_global(Vector3(-15.4, 0.1, 23.9)))
+	_stand(stair.to_global(Vector3(-4.0, 0.1, -1.6)))
 	_player.set_physics_process(false)
-	for spot: Vector3 in [Vector3(-12.6, 0.0, 23.8), Vector3(-12.6, 2.0, 28.9), Vector3(-14.0, 2.0, 29.1), Vector3(-14.0, 2.0, 31.5), Vector3(-15.5, 2.0, 31.3), Vector3(-15.5, 2.0, 28.9), Vector3(-15.5, 4.0, 24.8), Vector3(-15.3, 4.0, 22.5)]:
+	for spot: Vector3 in stair.way_up():
 		var short := await _walk_to(stair.to_global(spot))
 		if short > 0.35:
 			_check(false, "stuck on the way up, at %s going to %s" % [stair.to_local(_player.global_position).snappedf(0.01), spot])
 			break
 	_check(absf(_player.global_position.y - ThirdFloor.FLOOR_Y - 4.0) < 0.15, "you can walk to the top (%.2f m up)" % (_player.global_position.y - ThirdFloor.FLOOR_Y))
 	_player.set_physics_process(true)
-	for entry: Array in [[stair, "WayUp", stair.to_global(Vector3(-15.2, 4.05, 22.6)), Vector3.FORWARD], [_floor.east, "Hatch", _floor.east.to_global(Vector3(-31.6, 0.05, 32.4)), Vector3.BACK]]:
+	for entry: Array in [[stair, "WayUp", stair.to_global(stair.top() + Vector3.UP * 0.05), Vector3.FORWARD], [_floor.east, "Hatch", _floor.east.to_global(Vector3(-31.6, 0.05, 32.4)), Vector3.BACK]]:
 		var door := (entry[0] as Node).find_child(entry[1], true, false) as AreaDoor
 		_stand(entry[2])
 		(_player.get_node("Model") as Node3D).global_rotation.y = 0.0

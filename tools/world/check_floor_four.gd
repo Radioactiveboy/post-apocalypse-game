@@ -19,7 +19,7 @@ const E := "east"
 const S := "south"
 const W := "west"
 const SHOTS: Array = [
-	["00-arrival", W, Vector3(-15.1, 1.8, 23.6), Vector3(-15.0, 1.3, 18.0), ""],
+	["00-arrival", W, Vector3(-10.1, 1.8, 23.6), Vector3(-10.0, 1.3, 18.0), ""],
 	["01-gallery", W, Vector3(-17.0, 1.9, 20.6), Vector3(-4.0, 1.2, 19.2), ""],
 	["02-mess", N, Vector3(-2.8, 1.9, 22.4), Vector3(2.0, 0.9, 31.0), ""],
 	["03-lifts", N, Vector3(2.6, 1.9, 35.4), Vector3(-1.0, 1.3, 44.4), ""],
@@ -42,7 +42,10 @@ const SHOTS: Array = [
 	["30-gallery-east", E, Vector3(16.0, 1.7, 19.6), Vector3(0.0, 1.1, 19.9), "torch"],
 	["31-air", E, Vector3(1.0, 1.8, 28.0), Vector3(6.0, 2.6, 44.0), "torch"],
 	["32-fan", E, Vector3(2.4, 1.8, 39.0), Vector3(6.0, 2.8, 44.0), "air"],
-	["33-stair", E, Vector3(-12.6, 1.8, 22.6), Vector3(-13.8, 2.6, 32.0), "torch"],
+	["00b-stair-head", W, Vector3(-9.6, 1.7, 20.0), Vector3(-10.3, 1.2, 25.0), ""],
+	["33-stair", E, Vector3(-13.1, 1.7, 21.9), Vector3(-14.2, 1.9, 29.6), "torch"],
+	["33b-stair-half", E, Vector3(-14.8, 3.7, 30.8), Vector3(-11.6, 4.4, 24.0), "air"],
+	["33c-stair-door", E, Vector3(-13.8, 5.8, 26.6), Vector3(-11.6, 5.1, 21.6), "air"],
 	["40-rows", S, Vector3(17.6, 1.6, 28.9), Vector3(-4.0, 1.0, 28.9), "torch"],
 	["41-beds", S, Vector3(8.8, 1.7, 26.6), Vector3(4.4, 0.6, 22.6), "torch"],
 	["42-dorm", S, Vector3(11.6, 1.7, 31.2), Vector3(11.0, 0.5, 37.4), "torch"],
@@ -97,7 +100,7 @@ func _run() -> void:
 		print("- stair")
 		await _check_stair()
 	await _go_up()
-	for part: Array in [["place", _check_place], ["fit", _check_fit], ["ears", _check_ears], ["quest", _check_quest], ["doors", _check_doors], ["talk", _check_talk], ["people", _check_people], ["day", _check_day.bind([17.0, 20.6, 23.2])], ["night", _check_day.bind([6.6, 8.1, 13.2])], ["thanks", _check_thanks], ["memory", _check_memory]]:
+	for part: Array in [["place", _check_place], ["climb", _check_climb], ["fit", _check_fit], ["ears", _check_ears], ["quest", _check_quest], ["doors", _check_doors], ["talk", _check_talk], ["people", _check_people], ["day", _check_day.bind([17.0, 20.6, 23.2])], ["night", _check_day.bind([6.6, 8.1, 13.2])], ["thanks", _check_thanks], ["memory", _check_memory]]:
 		if _wants(part[0]):
 			print("- ", part[0])
 			await part[1].call()
@@ -137,6 +140,41 @@ func _leave() -> void:
 	await _frames(3)
 
 
+## Along `way` (points in the stair's frame) on foot.
+func _walk(stair: BlockStair, way: Array[Vector3]) -> void:
+	_player.set_physics_process(false)
+	for spot: Vector3 in way:
+		for k in 400:
+			if not is_instance_valid(stair):
+				break
+			var left := stair.to_global(spot) - _player.global_position
+			left.y = 0.0
+			if left.length() < 0.15:
+				break
+			_player.velocity = left.normalized() * 2.5 + Vector3.DOWN * (0.5 if _player.is_on_floor() else 4.0)
+			_player.move_and_slide()
+			await physics_frame
+	_player.set_physics_process(true)
+	await _physics(10)
+
+
+## Up to the doors to Floor 5, and back.
+func _check_climb() -> void:
+	_toughen()
+	var stair: BlockStair = _floor.east.stair
+	var way := stair.way_up()
+	_stand(stair.to_global(way[0] + Vector3.UP * 0.05))
+	await _walk(stair, way)
+	_check(_player.global_position.distance_to(stair.to_global(stair.top())) < 0.4, "you can walk up to the doors to five (%s)" % stair.to_local(_player.global_position).snappedf(0.1))
+	var spot := _floor.east.find_child("TopDoor", true, false)
+	(_player.get_node("Model") as Node3D).global_rotation.y = _floor.east.global_rotation.y + PI
+	await _physics(8)
+	_check(_player.focus_target() == spot, "and reach the wheel on them")
+	way.reverse()
+	await _walk(stair, way)
+	_check(_loader().current == FloorFour.AREA and absf(_player.global_position.y - FourthFloor.FLOOR_Y) < 0.2, "and back down")
+
+
 func _check_stair() -> void:
 	await _go(FloorThree.AREA)
 	var three := _loader().interior() as FloorThree
@@ -157,18 +195,9 @@ func _check_stair() -> void:
 	await _physics(20)
 	_check(three != null and _player.global_position.distance_to(three.arrival().origin) < 0.4 and absf(_player.global_position.y - ThirdFloor.FLOOR_Y - 4.0) < 0.3, "and down puts you at the top of their stair (%s)" % _player.global_position.snappedf(0.1))
 	# Down it on foot, which once left the floor behind (AreaLoader._is_outside).
-	_player.set_physics_process(false)
-	for spot: Vector3 in [Vector3(-15.5, 4.0, 24.8), Vector3(-15.5, 2.0, 28.9), Vector3(-15.5, 2.0, 31.3), Vector3(-14.0, 2.0, 31.5), Vector3(-14.0, 2.0, 29.1), Vector3(-12.6, 2.0, 28.9), Vector3(-12.6, 0.0, 23.8)]:
-		var to := three.boyz.stair.to_global(spot) if is_instance_valid(three) else _player.global_position
-		for k in 400:
-			var way := to - _player.global_position
-			way.y = 0.0
-			if way.length() < 0.15:
-				break
-			_player.velocity = way.normalized() * 2.5 + Vector3.DOWN * 4.0
-			_player.move_and_slide()
-			await physics_frame
-	_player.set_physics_process(true)
+	var way_down := three.boyz.stair.way_up()
+	way_down.reverse()
+	await _walk(three.boyz.stair, way_down)
 	await _physics(30)
 	_check(_loader().current == FloorThree.AREA and _player.is_on_floor() and absf(_player.global_position.y - ThirdFloor.FLOOR_Y) < 0.3, "and you can walk down it onto Floor 3 (in %s, %.1f m above its floor)" % [_loader().current, _player.global_position.y - ThirdFloor.FLOOR_Y])
 	# Fallen out of the world, or started from a save made on the way.
@@ -227,7 +256,7 @@ func _check_place() -> void:
 	for spot: Vector3 in [_watch.at("north", 15.4, 47.2), _watch.at("west", 2.4, 19.6)]:
 		_check_walk(map, dark, spot, "the far end of the dark", 1.0)
 	var over := NavigationServer3D.map_get_path(map, dark, home, true)
-	_check(over.is_empty() or over[-1].distance_to(home) > 8.0, "the night shift can't get to the Boyz")
+	_check(over.is_empty() or not _watch.is_boyz_side(over[-1]), "the night shift can't get to the Boyz")
 	for one in _watch.shift:
 		for job: Array in one.jobs:
 			_check_walk(map, dark, job[0], "%s's job" % one.name, 0.7)
@@ -272,7 +301,8 @@ func _check_room(q: RoomGrid, i: int, where: String) -> void:
 				solids.append([top, to_grid * shape.global_transform * AABB(-size / 2.0, size)])
 	for prop: Node in room.get_children():
 		var named := String(prop.name)
-		if not prop is Node3D or ["Shell", "Strew", "Litter", "Decal", "Puddle"].any(func(w: String) -> bool: return w in named):
+		# (A stair is the room.)
+		if not prop is Node3D or prop is BlockStair or ["Shell", "Strew", "Litter", "Decal", "Puddle"].any(func(w: String) -> bool: return w in named):
 			continue
 		var parts: Array[Node] = prop.find_children("*", "MeshInstance3D", true, false)
 		if prop is MeshInstance3D:
@@ -609,6 +639,9 @@ func _check_thanks() -> void:
 	_toughen()
 	_hush()
 	var crew := _floor.crew
+	# The quest's been done by now, if it was asked for.
+	for flag: String in ["four_air", "four_told_nan", "four_done", "four_cheered", LiftStops.RUNNING, "four_cheered_lift"]:
+		DialogueState.clear_flag(flag)
 	_stand(_watch.at("north", 3.9, 30.6) + Vector3.UP * 0.05)
 	_check(not crew._greet(), "nobody thanks you for nothing")
 	for flag: String in ["four_air", "four_told_nan"]:

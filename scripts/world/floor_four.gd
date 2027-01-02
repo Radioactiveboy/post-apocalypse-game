@@ -140,7 +140,7 @@ func loading_line() -> String:
 
 ## At the top of the stair from three, looking out at the gallery.
 func arrival() -> Transform3D:
-	var spot := west.transform * Vector3(-15.1, 0.1, 22.9)
+	var spot := west.transform * Vector3(WestDeck.STAIR_X, 0.1, 22.9)
 	return global_transform * Transform3D(Basis.looking_at(west.transform.basis * Vector3.FORWARD), spot)
 
 
