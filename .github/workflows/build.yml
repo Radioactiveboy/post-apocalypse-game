@@ -58,14 +58,16 @@ jobs:
         run: |
           set -o pipefail
           check() {
-            XDG_DATA_HOME="/tmp/data_$1" timeout 480 ~/godot/godot --headless --path . --script "res://tools/save/$1.gd" "${@:2}" 2>&1 | tee "/tmp/$1.log"
+            XDG_DATA_HOME="/tmp/data_$1" timeout 480 ~/godot/godot --headless --path . --script "res://tools/save/$2.gd" "${@:3}" 2>&1 | tee "/tmp/check_$1.log"
           }
-          check round_trip & round_trip=$!
-          check check_autosave --fixed-fps 20 & autosave=$!
+          check world round_trip -- part=world & world=$!
+          check items round_trip -- part=items & items=$!
+          check autosave check_autosave --fixed-fps 20 & autosave=$!
           failed=0
-          wait $round_trip || failed=1
+          wait $world || failed=1
+          wait $items || failed=1
           wait $autosave || failed=1
-          if grep -E "SCRIPT ERROR|Parse Error" /tmp/round_trip.log /tmp/check_autosave.log; then failed=1; fi
+          if grep -E "SCRIPT ERROR|Parse Error" /tmp/check_world.log /tmp/check_items.log /tmp/check_autosave.log; then failed=1; fi
           exit $failed
 
       - name: Export builds

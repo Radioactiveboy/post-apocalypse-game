@@ -112,8 +112,9 @@ and convert in `_upgrade()`.
 
 checks when the game saves by itself and what dying goes back to. CI runs it.
 
-    godot --headless --path . --script res://tools/save/round_trip.gd
+    godot --headless --path . --script res://tools/save/round_trip.gd [-- part=world or part=items]
 
-plays a run forward in code, saves, starts a new run, loads and compares. Then it
+plays a run forward in code, saves, starts a new run, loads and compares (CI runs
+its two parts side by side, as it's slow). Then it
 carries every item in `Items.DEFS` and a purse of Kin through a save, a slot
 to each packful, and loads the slots one after another. CI runs it too.

@@ -4,7 +4,10 @@ extends SceneTree
 ## sure nothing leaks into it, loads the save and compares. Exits with 1 if
 ## anything's different. Uses a slot of its own.
 ##
-##     godot --headless --path . --script res://tools/save/round_trip.gd
+##     godot --headless --path . --script res://tools/save/round_trip.gd [-- part=items]
+##
+## It's two that don't need each other, which CI runs side by side: `items`
+## (every item, in and out of every slot) and `world` (the rest).
 
 const SLOT := "round_trip_test"
 
@@ -27,6 +30,21 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var part := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("part="):
+			part = arg.trim_prefix("part=")
+	if part not in ["", "items", "world"]:
+		_check(false, "there's no part called %s" % part)
+	if part in ["", "world"]:
+		await _check_runs()
+	if part in ["", "items"]:
+		await _check_items()
+	print("Save round trip: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
+	quit(0 if _failed == 0 else 1)
+
+
+func _check_runs() -> void:
 	SaveGame.prepare_new()
 	var main := await _start()
 	_play(main)
@@ -134,7 +152,6 @@ func _run() -> void:
 
 	await _check_blocking(main)
 	await _check_dying(main)
-	await _check_items()
 	await _check_old_lifts()
 
 	# Files that aren't saves are turned away.
@@ -145,8 +162,6 @@ func _run() -> void:
 		_check(SaveGame.summary(SLOT).has("broken") and SaveGame.prepare(SLOT) != "", "turns away a damaged save")
 	SaveGame.delete(SLOT)
 	_check(SaveGame.summary(SLOT).is_empty(), "deletes")
-	print("Save round trip: %s" % ("OK" if _failed == 0 else "%d FAILED" % _failed))
-	quit(0 if _failed == 0 else 1)
 
 
 ## Only somebody fighting you stops you saving: not a guard on his way back to
