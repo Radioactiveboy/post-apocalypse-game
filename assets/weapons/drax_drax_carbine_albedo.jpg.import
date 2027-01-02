@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cujteh6wejeyb"
-path="res://.godot/imported/decal_drax_chest.png-1bfca7e67a2ee2873678c29d4b33808e.ctex"
+uid="uid://drghaaddsdp3f"
+path="res://.godot/imported/drax_drax_carbine_albedo.jpg-7ff359a8ad1e97e1dec1f8e9bb4b8f01.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "d2088755c1fe13e52e84479e8d1625ff"
 }
 
 [deps]
 
-source_file="res://assets/characters/armour/decal_drax_chest.png"
-dest_files=["res://.godot/imported/decal_drax_chest.png-1bfca7e67a2ee2873678c29d4b33808e.ctex"]
+source_file="res://assets/weapons/drax_drax_carbine_albedo.jpg"
+dest_files=["res://.godot/imported/drax_drax_carbine_albedo.jpg-7ff359a8ad1e97e1dec1f8e9bb4b8f01.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

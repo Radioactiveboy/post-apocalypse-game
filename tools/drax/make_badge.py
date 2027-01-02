@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Draws Drax Industries' mark and everything it's printed on: the badge, the
 name, its two adverts, the warning label off a cylinder, the clean patch left
-when somebody grinds a badge off, and the paint on its contractors' armour.
-Writes PNGs to assets/drax/ and assets/characters/armour/.
+when somebody grinds a badge off, and the lettering on its contractors' chests
+(DraxArmour). Writes to assets/drax/.
 
-The badge is one outline that means three things: a drop of something, a
-respirator, and a horned skull. Ground off a door, the outline is still there.
+The badge is a sealed cell with a leak: a hexagon, which is a benzene ring to
+a chemist, and three drops in it, and the third has got out through the bottom.
+From across a room it's somebody in a mask. Ground off a door, the outline is
+still there. In two colours the drop that's out is always the chlorine one.
 
     python3 tools/drax/make_badge.py
 """
@@ -17,7 +19,6 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/drax"
-ARMOUR = ROOT / "assets/characters/armour"
 ORBITRON = str(ROOT / "assets/fonts/Orbitron-Variable.ttf")
 INTER = "/usr/share/fonts/opentype/inter/Inter-%s.otf"
 BONE = (232, 236, 226)
@@ -32,39 +33,46 @@ def orbitron(size, weight=900):
     return font
 
 
-def curve(p0, p1, p2, p3, n=40):
-    return [tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3)) for t in (i / n for i in range(n + 1))]
+def hexagon(r):
+    return [(r * math.cos(math.radians(60 * k + 30)), r * math.sin(math.radians(60 * k + 30))) for k in range(6)]
 
 
-def mirror(half):
-    return half + [(-x, y) for x, y in reversed(half)]
+def drop(tip, end, wide, n=48):
+    """A drop from its point to the far side of its round end."""
+    (x0, y0), (x1, y1) = tip, end
+    long = math.hypot(x1 - x0, y1 - y0)
+    ux, uy = (x1 - x0) / long, (y1 - y0) / long
+    r = wide / 2
+    c = long - r
+    sweep = math.pi - math.acos(r / c)
+    points = [(0.0, 0.0)] + [(c + r * math.cos(t), r * math.sin(t)) for t in (-sweep + 2 * sweep * i / n for i in range(n + 1))]
+    return [(x0 + ux * p - uy * q, y0 + uy * p + ux * q) for p, q in points]
 
 
-def outline():
-    """Right half from the notch between the horns, round to the point."""
-    half = curve((0.0, -0.52), (0.2, -0.52), (0.36, -0.58), (0.5, -1.0))
-    half += curve((0.5, -1.0), (0.86, -0.72), (0.98, -0.3), (0.8, 0.12))
-    half += curve((0.8, 0.12), (0.66, 0.46), (0.24, 0.74), (0.0, 1.12))
-    return mirror(half)
+LEAK = ((0.0, -0.03), (0.0, 1.17), 0.56)
+GAP = ((0.0, -0.26), (0.0, 1.36), 0.8)
 
 
-def badge_mask(size, holes=True):
-    """The badge, white on black, filling a `size` square."""
+def badge_mask(size, holes=True, part=""):
+    """The badge, white on black, filling a `size` square: all of it, or only
+    its "cell" or its "leak". Without `holes` it's the outline, filled in."""
     big = size * 4
     img = Image.new("L", (big, big), 0)
     d = ImageDraw.Draw(img)
 
     def at(points):
-        return [(big / 2 + x * big * 0.445, big * 0.475 + y * big * 0.445) for x, y in points]
+        return [(big / 2 + x * big * 0.45, big * 0.462 + y * big * 0.45) for x, y in points]
 
-    d.polygon(at(outline()), fill=255)
-    if holes:
-        for s in (-1, 1):
-            # Eyes: slits, angled in.
-            d.polygon(at([(s * 0.14, -0.1), (s * 0.62, -0.36), (s * 0.66, -0.16), (s * 0.2, 0.1)]), fill=0)
-            d.polygon(at([(s * 0.2, 0.26), (s * 0.3, 0.2), (s * 0.3, 0.52), (s * 0.2, 0.63)]), fill=0)
-        # The middle bar of the grille.
-        d.polygon(at([(-0.05, 0.22), (0.05, 0.22), (0.05, 0.8), (0.0, 0.87), (-0.05, 0.8)]), fill=0)
+    if part != "leak":
+        d.polygon(at(hexagon(1.0)), fill=255)
+        if holes:
+            d.polygon(at(hexagon(0.77)), fill=0)
+            for a in (math.radians(210), math.radians(330)):
+                way = (math.cos(a), math.sin(a))
+                d.polygon(at(drop((way[0] * 0.1, way[1] * 0.1), (way[0] * 0.66, way[1] * 0.66), 0.46)), fill=255)
+            d.polygon(at(drop(*GAP)), fill=0)
+    if part != "cell":
+        d.polygon(at(drop(*LEAK)), fill=255)
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -89,6 +97,19 @@ def paste(img, mask, centre, color):
     img.alpha_composite(tinted(mask, color), (int(centre[0] - mask.width / 2), int(centre[1] - mask.height / 2)))
 
 
+def paste_badge(img, size, centre, cell, leak):
+    paste(img, badge_mask(size, part="cell"), centre, cell)
+    paste(img, badge_mask(size, part="leak"), centre, leak)
+
+
+def name_mask(size, spacing=0):
+    """DRAX, with a line ruled through it, like something on a form."""
+    mask = text_mask("DRAX", orbitron(size), spacing)
+    y = int(mask.height * 0.56)
+    ImageDraw.Draw(mask).rectangle([0, y, mask.width, y + max(2, round(mask.height * 0.07))], fill=0)
+    return mask
+
+
 def noise(w, h, cell):
     small = rng.random((h // cell + 2, w // cell + 2)) * 255
     return np.asarray(Image.fromarray(small.astype(np.uint8)).resize((w, h), Image.BICUBIC)) / 255.0
@@ -104,8 +125,8 @@ def worn(img, amount=0.16):
 
 def wordmark():
     img = Image.new("RGBA", (1024, 256), BONE + (0,))
-    paste(img, badge_mask(236), (122, 128), CHLORINE)
-    paste(img, text_mask("DRAX", orbitron(150), 14), (620, 92), BONE)
+    paste_badge(img, 244, (122, 128), BONE, CHLORINE)
+    paste(img, name_mask(150, 14), (620, 92), BONE)
     paste(img, text_mask("INDUSTRIES", orbitron(54, 600), 21), (620, 206), BONE)
     return img
 
@@ -138,7 +159,7 @@ def label():
     d = ImageDraw.Draw(img)
     d.rectangle([14, 14, 497, 369], outline=INK, width=6)
     paste(img, badge_mask(190), (118, 130), INK)
-    paste(img, text_mask("DRAX", orbitron(76), 6), (344, 82), INK)
+    paste(img, name_mask(76, 6), (344, 82), INK)
     d.text((226, 128), "PRODUCT 41", font=orbitron(34, 800), fill=INK)
     d.text((226, 170), "AEROSOL  /  TRIAL LOT", font=ImageFont.truetype(INTER % "Bold", 20), fill=INK)
     d.rectangle([30, 246, 482, 250], fill=INK)
@@ -165,7 +186,7 @@ def advert():
     halo = Image.new("L", (w, h), 0)
     ImageDraw.Draw(halo).ellipse([150, 120, 618, 588], fill=150)
     img.alpha_composite(tinted(halo.filter(ImageFilter.GaussianBlur(70)), CHLORINE))
-    paste(img, badge_mask(400), (w / 2, 350), BONE)
+    paste_badge(img, 400, (w / 2, 350), BONE, CHLORINE)
     # The family, and nobody's faces.
     ground = 920
     for x, tall, wide in ((250, 300, 86), (372, 270, 78), (478, 170, 56), (560, 130, 46)):
@@ -186,8 +207,8 @@ def hiring():
     img = Image.new("RGBA", (w, h), BONE + (255,))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w, 250], fill=INK)
-    paste(img, badge_mask(190), (130, 125), CHLORINE)
-    paste(img, text_mask("DRAX", orbitron(112), 10), (482, 104), BONE)
+    paste_badge(img, 200, (130, 125), BONE, CHLORINE)
+    paste(img, name_mask(112, 10), (482, 104), BONE)
     paste(img, text_mask("COMMUNITY HEALTH", orbitron(31, 600), 4), (482, 188), CHLORINE)
     paste(img, text_mask("PAID", orbitron(168), 4), (w / 2, 380), INK)
     paste(img, text_mask("TRIALS", orbitron(150), 2), (w / 2, 530), INK)
@@ -203,29 +224,26 @@ def hiring():
 
 
 def chest():
-    img = Image.new("RGBA", (1024, 512), INK + (0,))
-    paste(img, badge_mask(400), (230, 256), INK)
-    paste(img, text_mask("DRAX", orbitron(170), 12), (700, 210), INK)
-    paste(img, text_mask("FIELD ASSURANCE", orbitron(44, 800), 3), (700, 336), INK)
-    return worn(img, 0.06)
-
-
-def pauldron():
+    """Across one plate of a contractor's chest: the badge over the name."""
     img = Image.new("RGBA", (512, 512), INK + (0,))
-    paste(img, badge_mask(450), (256, 256), INK)
-    return worn(img, 0.06)
+    paste_badge(img, 300, (256, 158), INK, (118, 150, 16))
+    paste(img, name_mask(112, 8), (256, 372), INK)
+    paste(img, text_mask("FIELD ASSURANCE", orbitron(33, 800), 2), (256, 452), INK)
+    return worn(img, 0.05)
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     tinted(badge_mask(512), BONE).save(OUT / "badge.png")
+    both = Image.new("RGBA", (512, 512), BONE + (0,))
+    paste_badge(both, 512, (256, 256), BONE, CHLORINE)
+    both.save(OUT / "badge_two.png")
     wordmark().save(OUT / "wordmark.png")
     patch().save(OUT / "badge_ground_off.png")
     label().save(OUT / "label.png")
     advert().save(OUT / "advert.jpg", quality=90)
     hiring().save(OUT / "paid_trials.jpg", quality=90)
-    chest().save(ARMOUR / "decal_drax_chest.png")
-    pauldron().save(ARMOUR / "decal_drax_pauldron.png")
+    chest().save(OUT / "chest.png")
 
 
 if __name__ == "__main__":

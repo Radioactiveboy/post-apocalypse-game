@@ -52,7 +52,8 @@ builds anything, the player is restored next, and once the level is up
   `heating_mended` for when it's put right), `lift_queue`, `kings_lift_paid`
   and `lift_cut_three` (each floor letting it stop), `motor_*`, `tech_found`,
   `pell_told`, `drax_visit` and `drax_gone`, and `three_war_over`, which Floor
-  3 stands down from when it's built (`WarCrew`).
+  3 stands down from when it's built (`WarCrew`). Where Drax's people have got
+  to on their walk in isn't kept: load, and they're at the lifts (`DraxVisit`).
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 
 Men-ya's wall of masks is worked out from how many times you've been

@@ -521,7 +521,8 @@ Getting Lift 1 going, in three quests (`scripts/story/lift_quest.gd`), after
 
 What people say is `lift_quest_lines.gd`, laid over their own conversations by
 `DialogueLibrary`. The cold deaths are `scripts/events/cold_night.gd`, and the
-company behind it is in `scripts/drax/`.
+company behind it is in `scripts/drax/`: `DraxVisit` has them walk in from the
+transit gate, and `DraxArmour` is what the contractors wear.
 
 Riding, `AreaLoader` loads the next floor while you're between two, with no
 loading screen. `tools/world/check_lift.gd` rides it to every floor and

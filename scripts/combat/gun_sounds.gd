@@ -9,6 +9,8 @@ const SHOTS := {
 	"pipe": ["shot_pipe", "far_light"],
 	"smg": ["shot_smg", "far_light"],
 	"rattler": ["shot_rattler", "far_light"],
+	# Through a can: a flat slap, and gas let go after it.
+	"drax": ["shot_drax", "far_light"],
 	"shotgun": ["shot_shotgun", "far_heavy"],
 	"slam": ["shot_slam", "far_heavy"],
 	# A ram, not a cartridge: a thud and air, and the steel ringing after.
@@ -21,13 +23,14 @@ const FAR := 26.0
 const WORKS := {
 	"magazine": ["magazine_out", "magazine_in", "slide"],
 	"smg": ["smg_out", "smg_in", "smg_bolt"],
+	"drax": ["drax_out", "drax_in", "drax_bolt"],
 	"pipe": ["pipe_open", "pipe_load", "pipe_shut"],
 	"rivets": ["rivets_out", "rivets_in", "rivets_shut"],
 	"shells": ["", "shell", ""],
 }
 ## Seconds from the end of a reload that the last two start, so their click
 ## comes as the hands get there: [going in (from halfway), done].
-const LEADS := {"magazine": [0.15, 0.2], "smg": [0.18, 0.28], "pipe": [0.0, 0.22], "rivets": [0.19, 0.1], "shells": [0.5, 0.0]}
+const LEADS := {"magazine": [0.15, 0.2], "smg": [0.18, 0.28], "drax": [0.18, 0.28], "pipe": [0.0, 0.22], "rivets": [0.19, 0.1], "shells": [0.5, 0.0]}
 
 
 static func shot(kind: String, distance := 0.0) -> AudioStream:

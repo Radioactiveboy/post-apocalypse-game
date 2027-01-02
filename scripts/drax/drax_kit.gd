@@ -1,7 +1,7 @@
 class_name DraxKit
 extends RefCounted
 ## What Drax Industries puts its name on, and what it takes it off: the badge
-## (a horned drop; see tools/drax/make_badge.py), its adverts, its gas, and the
+## (a six-sided cell with a leak; see tools/drax/make_badge.py), its adverts, its gas, and the
 ## bright patch of ground steel in the badge's own outline left on anything
 ## it would rather you didn't trace.
 

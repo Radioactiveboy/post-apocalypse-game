@@ -351,7 +351,7 @@ const QUESTS := {
 				"id": "deck",
 				"objective": "Ask Ma Spanner for something to open a Digi-Lock",
 				"place": "Workshop, Floor 3",
-				"text": "The key doesn't fit, because the lock's been changed. There's a Digi-Lock in the door now, white and brand new, and somebody's ground the maker's badge off it. It's left a bright patch, a funny shape. Horns?\n\nMa Spanner on Floor 3 makes things. She'll want a circuit board and two copper coils. Arata Denki on the ground floor sells both.",
+				"text": "The key doesn't fit, because the lock's been changed. There's a Digi-Lock in the door now, white and brand new, and somebody's ground the maker's badge off it. It's left a bright patch, a funny shape. Six sides, and something hanging off the bottom?\n\nMa Spanner on Floor 3 makes things. She'll want a circuit board and two copper coils. Arata Denki on the ground floor sells both.",
 			},
 			{
 				"id": "hack",
@@ -425,7 +425,7 @@ const QUESTS := {
 				"id": "badge",
 				"objective": "Find out whose badge was ground off",
 				"place": "Happy Heights",
-				"text": "A technician in a sealed white suit, three days dead. The seal had gone at the neck. Empty gas bottles. A camera on a stand, pointed at nothing now. And a case, with a brochure in it.\n\nThere's a patch ground off everything they had with them, always the same shape: a drop, with horns. It was on the motor room lock too. They don't want anybody to see it. So somewhere they must be showing it off. Or I could ask a chemist: Doc Pell on two, or that man at Morami.",
+				"text": "A technician in a sealed white suit, three days dead. The seal had gone at the neck. Empty gas bottles. A camera on a stand, pointed at nothing now. And a case, with a brochure in it.\n\nThere's a patch ground off everything they had with them, always the same shape: six sides, with a drop hanging out of the bottom. It was on the motor room lock too. They don't want anybody to see it. So somewhere they must be showing it off. Or I could ask a chemist: Doc Pell on two, or that man at Morami.",
 			},
 			{
 				"id": "pell",

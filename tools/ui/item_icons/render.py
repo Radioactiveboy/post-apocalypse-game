@@ -2020,6 +2020,10 @@ def add_weapons() -> None:
     import boyz
     for item in boyz.ORDER:
         BUILDERS.setdefault(item, boyz.icon_builder(item))
+    # And what Drax's contractors carry.
+    import drax
+    for item in drax.ORDER:
+        BUILDERS.setdefault(item, drax.icon_builder(item))
     # And the tools at Dagbore's outlet.
     import dagbore
     for item in dagbore.ORDER:

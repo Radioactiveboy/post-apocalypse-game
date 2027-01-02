@@ -2,23 +2,24 @@ class_name CrewCarrier
 extends RefCounted
 ## Dagbore's crew carrier: a slab-sided armoured bus on six fat tyres that
 ## takes hands from the blocks to the depot. build() makes one standing on
-## `pos` with its nose toward -Z; `lamps` lights its headlights.
+## `pos` with its nose toward -Z; `lamps` lights its headlights. `drax` is the
+## same thing in white, with somebody else's badge on.
 
 const LENGTH := 7.2
 const WIDTH := 3.0
 const HEIGHT := 3.3
 
 
-static func build(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, lamps := true) -> Node3D:
+static func build(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, lamps := true, drax := false) -> Node3D:
 	var root := Node3D.new()
 	root.name = "CrewCarrier"
 	root.position = pos
 	root.rotation_degrees.y = rot_y_deg
 	parent.add_child(root)
-	var hull := MegablockKit.metal_panel(Color(0.36, 0.25, 0.15))
+	var hull := DraxKit.bone() if drax else MegablockKit.metal_panel(Color(0.36, 0.25, 0.15))
 	var plate := MegablockKit.metal_panel(Color(0.2, 0.19, 0.18))
 	var dark := MegablockKit.flat(Color(0.03, 0.03, 0.032), 0.35, 0.2)
-	var rust := MegablockKit.rusted_metal()
+	var rust := MegablockKit.flat(Color(0.05, 0.055, 0.05), 0.5, 0.3) if drax else MegablockKit.rusted_metal()
 	var rubber := GrimeMaterials.rubber()
 	var batch := MeshBatch.new()
 	var half := LENGTH / 2.0
@@ -71,12 +72,17 @@ static func build(parent: Node3D, pos: Vector3, rot_y_deg := 0.0, lamps := true)
 		batch.cylinder(plate, 0.24, 0.2, Transform3D(facing, Vector3(s * 1.08, 1.42, -half - 0.02)), true, false, 16)
 		batch.cylinder(lamp_glow, 0.19, 0.22, Transform3D(facing, Vector3(s * 1.08, 1.42, -half - 0.03)), true, false, 16)
 	batch.build(root, "Hull")
-	DagboreEmblem.relief(root, Vector3(0.0, 1.98, -half + 0.16), 0.36, 180.0)
+	if drax:
+		DraxKit.show(root, "badge_two.png", Vector3(0.0, 1.98, -half + 0.08), 180.0, Vector2(0.75, 0.75), 0.6)
+		for s: float in [-1.0, 1.0]:
+			DraxKit.show(root, "badge_two.png", Vector3(s * (WIDTH / 2.0 + 0.1), 2.0, -2.6), s * 90.0, Vector2(0.9, 0.9), 0.3)
+	else:
+		DagboreEmblem.relief(root, Vector3(0.0, 1.98, -half + 0.16), 0.36, 180.0)
 	var number := Label3D.new()
-	number.text = "DAGBORE  14"
+	number.text = "DRAX INDUSTRIES" if drax else "DAGBORE  14"
 	number.font_size = 64
 	number.pixel_size = 0.0052
-	number.modulate = Color(0.9, 0.72, 0.45)
+	number.modulate = Color(0.05, 0.06, 0.05) if drax else Color(0.9, 0.72, 0.45)
 	number.outline_size = 0
 	for s: float in [-1.0, 1.0]:
 		var side_number := number if s < 0.0 else number.duplicate() as Label3D

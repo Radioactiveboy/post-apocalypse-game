@@ -210,19 +210,55 @@ func _check_ground() -> void:
 	_player.global_position = Vector3(0.0, 0.1, 14.0)
 	await _seconds(1.5)
 	_check(not is_instance_valid(hall._rep), "nobody comes at night")
+	# The first time, and first thing in the morning, you can watch them come.
+	_player.global_position = Vector3(5.0, 0.1, 24.0)
 	clock.advance(32.5 - clock.hour)
-	await _seconds(2.0)
-	_check(is_instance_valid(hall._rep) and hall._squad.size() == 2, "in the morning there's a man in white, and two more")
-	await _seconds(2.0)
-	for one in hall._squad:
-		_check(one.is_inside_tree() and absf(one.global_position.y) < 0.3 and not one.is_engaged(), "stood there, and not at your throat (%s)" % one.global_position)
+	await _until(func() -> bool: return hall.stage == "gate", 5.0)
+	var blast := TransitGate.find(self)
+	_check(hall.stage == "gate" and blast._visitors.visible and not blast._carrier.visible and hall._squad.size() == 2, "in the morning the transit gate opens, and it's not Dagbore's carrier (%s)" % hall.stage)
+	_check(hall._rep.global_position.z > TransitGate.TRACK_Z, "there's a man in white on the far side of it, and two more")
+	await _until(func() -> bool: return hall.stage == "in" and hall._rep.global_position.z < 41.5, 15.0)
 	if _shots != "":
-		await _shot("12-drax", hall, Vector3(0.4, 1.7, 34.0), Vector3(1.1, 1.2, 38.2))
-		await _shot("12-drax-wide", hall, Vector3(-2.6, 2.3, 32.0), Vector3(2.0, 1.6, 41.0))
+		await _shot("12-gate", current_scene, Vector3(-1.6, 1.7, 35.0), Vector3(0.4, 1.5, 44.0))
+	var worst := 0.0
+	var began := Time.get_ticks_msec()
+	var marks := [22.0, 2.0, -18.0]
+	while hall.stage == "in" and Time.get_ticks_msec() - began < 200000:
+		await _physics(10)
+		for one in hall._squad:
+			worst = maxf(worst, one.global_position.distance_to(hall._rep.global_position))
+		if _shots != "" and not marks.is_empty() and hall._rep.global_position.z < float(marks[0]):
+			marks.pop_front()
+			var at := hall._rep.global_position
+			await _shot("12-walk-%d" % marks.size(), current_scene, at + Vector3(1.6, 1.6, -4.2), at + Vector3(0.0, 1.2, 0.4))
+	_check(hall.stage == "here", "they walk the length of the atrium to the lifts (%s)" % hall.stage)
+	_check(worst < 7.0, "and the two keep up with him (%.1f m at most)" % worst)
+	_check(not blast._lock.visible, "the gate's shut again")
+	await _seconds(6.0)
+	for one in hall._squad:
+		_check(one.is_inside_tree() and absf(one.global_position.y) < 0.3 and one.global_position.distance_to(hall._post(one)) < 0.4 and not one.is_engaged() and (-one._model.global_basis.z).dot(one.post_facing) > 0.9, "stood there with their backs to the lifts, and not at your throat (%s)" % one.global_position)
+	if _shots != "":
+		await _shot("13-drax", hall, Vector3(0.4, 1.7, 34.0), Vector3(1.1, 1.2, 38.2))
+		await _shot("13-drax-wide", hall, Vector3(-2.6, 2.3, 32.0), Vector3(2.0, 1.6, 41.0))
+	# Out at curfew, the way they came, and there already if you come down late.
+	_player.global_position = Vector3(5.0, 0.1, 24.0)
+	clock.advance(46.2 - clock.hour)
+	await _until(func() -> bool: return hall.stage == "out", 5.0)
+	_check(hall.stage == "out", "at curfew they go (%s)" % hall.stage)
+	hall._rep.global_position = Vector3(0.0, 0.05, 26.0)
+	await _until(func() -> bool: return hall.stage == "gate_out", 40.0)
+	_check(hall.stage == "gate_out", "back to the gate, which opens")
+	await _until(func() -> bool: return hall.stage == "away", 60.0)
+	_check(hall.stage == "away" and hall._squad.is_empty(), "and through it (%s)" % hall.stage)
+	clock.advance(36.0 - clock.hour)
+	_player.global_position = Vector3(0.0, 0.1, 14.0)
+	await _until(func() -> bool: return hall.stage == "here", 5.0)
+	_check(hall.stage == "here" and not blast._lock.visible, "by noon they've been there all morning (%s)" % hall.stage)
 	_say("drax_rep", "sold")
 	await _physics(30)
 	_check(_player.quests.is_complete("who_signed"), "somebody gets it, and that's that (%s)" % _stage("who_signed"))
 	_check(_player.inventory.count("drax_carbine") == 1, "and he's as good as his word")
+	_check(_player.relations.standing("drax") > 0, "which goes in the book, under friends (%d)" % _player.relations.standing("drax"))
 
 
 ## Upstairs there's no heating.
