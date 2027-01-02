@@ -25,10 +25,10 @@ signal nest_cleared
 
 const AREA := "underhive_sewers"
 const TITLE := "The Underhive"
-const SUBTITLE := "Sewerway B-417 // Under Happy Heights // -41 m"
+const SUBTITLE := "Sewerway B-417 // Under Happy Heights // -45 m"
 const LOADING_LINES: Array[String] = [
 	"Nothing down here is on the plans. The plans are down here.",
-	"Forty-one metres of rungs. Count them on the way back up.",
+	"It's a long way down. It's further on the way back up.",
 	"Everything the hive has ever poured away is still going somewhere.",
 ]
 const GROUP := "underhive_sewers"
@@ -522,12 +522,12 @@ func _dress_main() -> void:
 		batch.cylinder(SewerKit.iron(), 0.22, 0.1, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(x + 1.2, 3.0, FAR_WALL + 0.35)), true, false, 14)
 		batch.box_at(FurnitureKit.black_iron(), Vector3(0.06, 0.05, 0.5), Vector3(x + 5.0, 2.82, FAR_WALL + 0.25), false)
 		batch.build(self, "Pipes%d" % x, false)
-	# The old raise, up the near wall at the west end (the way Crew 41 come home).
+	# The old raise, up the near wall at the west end (the way Brannick's crew come home).
 	var raise := MeshBatch.new()
 	SewerKit.rungs(raise, Vector3(-28.2, 0.0, NEAR_WALL), Vector3.FORWARD, 2.5)
 	raise.cylinder(MegablockKit.flat(Color(0.006, 0.006, 0.007), 1.0), 0.55, 0.02, Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3(-28.2, 3.42, NEAR_WALL - 0.32)), true, false, 20)
 	raise.build(self, "Raise", false)
-	BoozerKit.text(self, "41", Vector3(-27.3, 1.62, NEAR_WALL - 0.012), 180.0, 190, Color(0.82, 0.8, 0.72))
+	BoozerKit.text(self, "HOME", Vector3(-27.3, 1.62, NEAR_WALL - 0.012), 180.0, 190, Color(0.82, 0.8, 0.72))
 	BoozerKit.text(self, "HOME >", Vector3(-26.95, 1.3, NEAR_WALL - 0.012), 180.0, 70, Color(0.82, 0.8, 0.72))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 417
@@ -979,7 +979,7 @@ func _add_notices() -> void:
 	var size := Vector3(1.5, 2.2, 1.2)
 	_notice("Try the door", "B-0000418. No handle this side, and it's warm. The one you came in by was 417. Whoever started counting didn't start here.", Vector3(7.5, 0.0, NEAR_WALL - 0.6), size)
 	_notice("Try the door", "B-0000419. It's been welded shut, neatly, all the way round. The weld's on the inside.", Vector3(-23.0, 0.0, NEAR_WALL - 0.6), size)
-	_notice("Look up the raise", "A round hole, rungs, and cold air coming down it. The dirt on them's fresh, from big boots, one careful pair after another. Somebody's chalked 41 on the wall and an arrow, for the ones behind.", Vector3(-28.2, 0.0, NEAR_WALL - 0.6), size)
+	_notice("Look up the raise", "A round hole, rungs, and cold air coming down it. The dirt on them's fresh, from big boots, one careful pair after another. Somebody's chalked an arrow on the wall, for the ones behind.", Vector3(-28.2, 0.0, NEAR_WALL - 0.6), size)
 	_notice("Look over the edge", "An old shaft, much older than the sewer. The rails go straight over. There are rungs a long way down, and lights that might be mushrooms, and past those it opens out into something with no walls at all. There's a door across from you, and no way to it. Not from up here.", cave(0.0, PIT.x - 1.3), Vector3(2.4, 2.2, 5.0))
 
 

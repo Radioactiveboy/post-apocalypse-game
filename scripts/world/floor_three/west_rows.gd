@@ -230,7 +230,7 @@ func _plant(i: int) -> void:
 	GrimeKit.model(room, "wooden_ladder_02", Vector3(-8.4, 0.0, 42.9), 0.0)
 	mark(i, "stencil_sector", Vector3(-14.6, 1.7, 39.2), Vector2(1.4, 0.9), 90.0)
 	MegablockKit.decal(room, "oil", Vector3(-9.4, 0.05, 39.8), Vector3(2.4, 0.0, 1.9), 30.0)
-	_box(i, "filter locker", "Forty filters, black as boots, and one in its wrapper with SAVE THIS ONE on it.", {"batteries": 2, "scrap": 2}, Vector3(-6.5, 0.0, 37.6))
+	_box(i, "filter locker", "A heap of filters, black as boots, and one in its wrapper with SAVE THIS ONE on it.", {"batteries": 2, "scrap": 2}, Vector3(-6.5, 0.0, 37.6))
 	MegablockKit.crate(room, Vector3(-6.5, 0.0, 37.6), 0.0, "military")
 	hook(i, "atmo_hum", at + Vector3.UP, {"strength": 0.9})
 

@@ -58,7 +58,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"runes": {
-			"text": "Focus groups. People feel eleven per cent safer near an old alphabet. The one over the door's just an R. Head Office paid forty thousand Kin for it. The one on the shotgun means 'giant', or possibly 'thorn'. Either way you wouldn't want it in your foot.",
+			"text": "Focus groups. People feel eleven per cent safer near an old alphabet. The one over the door's just an R. Head Office paid a fortune for it. The one on the shotgun means 'giant', or possibly 'thorn'. Either way you wouldn't want it in your foot.",
 			"choices_from": "menu",
 		},
 		"security": {

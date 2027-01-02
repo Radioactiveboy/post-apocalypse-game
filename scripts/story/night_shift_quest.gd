@@ -2,7 +2,7 @@ class_name NightShiftQuest
 extends Node
 ## Runs "Night shift" (QuestLog.QUESTS): across the dark side of Floor 4, to
 ## start the fan and clear the gas, and back to tell the Boyz what it did to
-## the forty-one. Nan Tallow's conversation (FloorFourLines "four_tallow")
+## the night crew. Nan Tallow's conversation (FloorFourLines "four_tallow")
 ## starts it, and Ines Vold's ("four_dials") ends it, with what she wants next:
 ## the lifts. What's been done is
 ## in NightWatch's flags, in any order; the stage is the first thing that

@@ -48,7 +48,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"trusted": {
-			"text": "The coat, for one. Put it on and see how fast a queue moves. And the blue pick. There's only the breastplate after that, and I've sold two of those in eleven years.",
+			"text": "The coat, for one. Put it on and see how fast a queue moves. And the blue pick. There's only the breastplate after that, and I've hardly sold one of those since I got here.",
 			"choices_from": "menu",
 		},
 		"honoured": {
@@ -64,7 +64,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Orrin Pell, Stores. Thirty years below, handing out lamps through a hatch. They brought me up here for my chest. It was going to be somewhere with a window. That's a poster.",
+			"text": "Orrin Pell, Stores. I was down below for years, handing out lamps through a hatch. They brought me up here for my chest. It was going to be somewhere with a window. That's a poster.",
 			"intro": true,
 			"choices_from": "menu",
 		},

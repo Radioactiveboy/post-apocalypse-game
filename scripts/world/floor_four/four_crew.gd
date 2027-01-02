@@ -15,7 +15,7 @@ const BOYZ := WarFighter.BOYZ
 const REMARK_GAP := Vector2(6.0, 13.0)
 const REMARK_RANGE := 11.0
 const FAR := 48.0
-const IDLE_LINES: Array = ["Keep your voice down by the plate.", "Warm, though, isn't it?", "He's on three. We're resting. It's a rota.", "Did you hear... no. Nor did I.", "Number one's never been out. Not once. Ask anybody.", "Whoever stopped that fan knew how."]
+const IDLE_LINES: Array = ["Keep your voice down by the plate.", "Warm, though, isn't it?", "He only went down to find a doctor. Listen to it now.", "Did you hear... no. Nor did I.", "Number one's never been out. Not once. Ask anybody.", "Whoever stopped that fan knew how."]
 ## The same people, with nothing behind the plate any more, and then with a lift.
 const QUIET_LINES: Array = ["You can talk, you know. Out loud. I keep forgetting.", "I slept. All the way through. I woke up because I'd slept.", "We start cutting the weld tomorrow. Properly. With everybody's names.", "It smells of nothing in here. Have you noticed? Nothing at all.", "I put my boots on the floor last night. Just dropped them. Nobody said a word."]
 const LIFT_LINES: Array = ["Ground to four in a minute. My knees have written you a letter.", "I rode it down, and I rode it up. I didn't want anything.", "Listen. That's her going past. That's OURS, that noise.", "There's people coming up to say hello. Nobody's come up to say hello in years.", "Jakob sent word up. He says well done. He's not said that before, we had to check."]
@@ -33,7 +33,7 @@ const GREETINGS := {
 	],
 	"four_cook": [
 		["You. Sit. Eat. I don't know what else to do for anybody."],
-		["I did nineteen bowls tonight. Nineteen! ...And one for you. So it's twenty.", "Nobody licked the bowls. I sat up to see."],
+		["I only cooked for the ones who are here tonight. First time. ...And there's a bowl for you. There'll always be a bowl for you.", "Nobody licked the bowls. I sat up to see."],
 		["I've had a delivery. By LIFT. There's an onion. A whole one. You're having some."],
 	],
 	"four_dials": [
@@ -54,7 +54,7 @@ const GREETINGS := {
 }
 ## And round the table: [who, what], in turn. Whoever's there.
 const TOASTS := {
-	"done": [["four_cook", "Quiet! Everybody. They're here."], ["four_hobb", "The forty-one."], ["four_boy_1", "The forty-one."], ["four_peg", "...And whoever goes in when nobody else will."], ["four_boy_2", "You've a seat at this table. That's yours. Nobody sits in it."]],
+	"done": [["four_cook", "Quiet! Everybody. They're here."], ["four_hobb", "To the night crew."], ["four_boy_1", "To the night crew."], ["four_peg", "...And whoever goes in when nobody else will."], ["four_boy_2", "You've a seat at this table. That's yours. Nobody sits in it."]],
 	"lift": [["four_cook", "Here they come! Cups! CUPS!"], ["four_boy_1", "Somebody mended the lift!"], ["four_hobb", "And the air, before that. Don't forget the air."], ["four_peg", "To going DOWN!"], ["four_boy_2", "And coming back up again!"]],
 }
 const TOAST_GAP := 2.6
@@ -90,7 +90,7 @@ func _ready() -> void:
 		"look": {"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes02"], "top": Color(0.42, 0.34, 0.4), "legs": Color(0.3, 0.3, 0.3), "hair": Color(1.5, 1.5, 1.48), "height": 0.88, "build": 0.86, "gear": [["hair_bun", Color(0.58, 0.58, 0.6)], ["scarf", BoyzLook.VERDIGRIS], ["apron", Color(0.3, 0.26, 0.2)]]},
 		"face": {"seed": 7501, "race": "caucasian", "age": 0.98}, "voice": {"pitch": 166.0, "vowels": "eao", "rasp": 0.3, "rate": 0.85},
 		"examine": "Eighty if she's a day, in a good jumper and a works apron. There's a clean cup in front of the other chair. One ear's redder than the other, and there's a ring of rust on it, from the plate.",
-		"lines": ["Mind his chair, love.", "Ten past. It was ten past four.", "Forty-one. I can do them in order."],
+		"lines": ["Mind his chair, love.", "He'd only gone for a lie down.", "I've not forgotten one of them. Not one."],
 	}, Vector3(20.1, 0.0, 27.2), Vector3(19.4, 0.0, 29.0))
 	_person(north, {
 		"id": "four_peg", "name": "Peg", "role": "Minds the plate", "dialogue": "four_peg", "idle": "Idle_Arms_Crossed",
@@ -109,7 +109,7 @@ func _ready() -> void:
 		"look": {"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short", "wdg_scruffy_beard"], "top": BoyzLook.CANVAS, "hair": Color(0.3, 0.2, 0.14), "height": 0.98, "build": 1.14, "gear": [["apron", Color(0.5, 0.46, 0.38)], ["beanie", BoyzLook.DARK_GREEN], ["goggles", Color(0.35, 0.8, 0.6)]]},
 		"face": {"seed": 7531, "race": "asian", "age": 0.5}, "voice": {"pitch": 104.0, "vowels": "aoe", "rasp": 0.3, "rate": 1.0},
 		"examine": "Stirring something grey with a length of copper pipe. Every so often he tastes it, thinks, and adds a bolt.",
-		"lines": ["It's stew. Don't ask it questions.", "Sixty bowls. Nineteen of us. I can't stop doing sixty.", "Eat it while it's moving."],
+		"lines": ["It's stew. Don't ask it questions.", "I've made too much again. I keep cooking for all of them, as if they'll walk in.", "Eat it while it's moving."],
 	}, Vector3(-2.0, 0.0, 30.2), Vector3(-3.0, 0.0, 30.2))
 	_person(north, {
 		"id": "four_dials", "name": "Ines Vold", "role": "On the dials", "dialogue": "four_dials", "idle": "Idle_Wait",

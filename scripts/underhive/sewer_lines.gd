@@ -30,7 +30,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "{name}. Flusher, first class. There were sixty of us, with a band. You go down with a rake and a lamp and you keep it moving. They stopped paying eleven years ago. Nobody came down to tell me, so I've not officially heard.",
+			"text": "{name}. Flusher, first class. There were sixty of us, with a band. You go down with a rake and a lamp and you keep it moving. They stopped paying us, years back. Nobody came down to tell me, so I've not officially heard.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -53,7 +53,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"down": {
-			"text": "I heard it go. Best sound there is. Eleven years since I heard her empty. Go on, then. Steps at the east end, along the bottom, and in at the culvert. Don't stand still in there.",
+			"text": "I heard it go. Best sound there is. I'd forgotten what that sounded like. I'm not crying. It's damp. Go on, then. Steps at the east end, along the bottom, and in at the culvert. Don't stand still in there.",
 			"choices_from": "menu",
 		},
 		"dead": {
@@ -72,7 +72,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"doors": {
-			"text": "They go up by one, whichever way you walk. I've done four hundred and nineteen of them. I went back the other way once to find number one. It wasn't there. There was a door, though.",
+			"text": "They go up by one, whichever way you walk. I've walked past more of them than I can count. I went back the other way once to find number one. It wasn't there. There was a door, though.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Keep it moving.", "Don't drink anything.", "Count the rungs. If it's more than last time, stop."]},

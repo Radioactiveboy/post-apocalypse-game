@@ -35,12 +35,12 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Orie Kasuga. Kasuga the tailor, that's me, and it was my mother, and hers. Forty years on this row. I've let out every waistband in the Heights, and since the rations changed I've been taking them all in again.",
+			"text": "Orie Kasuga. Kasuga the tailor, that's me, and it was my mother, and hers. I grew up under this table. I've let out every waistband in the Heights, and since the rations changed I've been taking them all in again.",
 			"intro": true,
 			"choices_from": "menu",
 		},
 		"cage": {
-			"text": "I was a hundred and sixty Kin behind with Dagbore. They came to repossess the shop, stock and contents. I said, let me finish this hem. The lad had a form, and the form had a box for contents, and I was in it. So he ticked me.",
+			"text": "I'd got behind with Dagbore. They came to repossess the shop, stock and contents. I said, let me finish this hem. The lad had a form, and the form had a box for contents, and I was in it. So he ticked me.",
 			"set": "tailor_asked",
 			"next": "cage_2",
 		},
@@ -79,7 +79,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"sweatshop": {
-			"text": "It is one, love. It didn't use to be. Dagbore put the meters on the machines and the board on the ceiling, and six hundred pieces a shift comes straight off what I owe. The interest goes straight back on. I sew at the front so there's something in here that isn't overalls.",
+			"text": "It is one, love. It didn't use to be. Dagbore put the meters on the machines and the board on the ceiling, and every piece we sew comes straight off what I owe. The interest goes straight back on. I sew at the front so there's something in here that isn't overalls.",
 			"set": "tailor_asked",
 			"choices_from": "menu",
 		},
@@ -99,7 +99,7 @@ const CONVERSATIONS := {
 
 		# The first time you speak to her with the gate open.
 		"thanks": {
-			"text": "I walked out to the front this morning and stood where you're standing. Forty years. I'd never seen my own sign from there. It's crooked. Here. I made this while I was contents. It ought to go to somebody who opens things.",
+			"text": "I walked out to the front this morning and stood where you're standing. All my life in here, and I'd never seen my own sign from there. It's crooked. Here. I made this while I was contents. It ought to go to somebody who opens things.",
 			"choices": [
 				{"text": "It's beautiful. Thank you.", "next": "thanks_2", "do": "tailor_thanks"},
 				{"text": "You don't owe me anything.", "next": "thanks_3", "do": "tailor_thanks"},

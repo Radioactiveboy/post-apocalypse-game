@@ -43,7 +43,7 @@ const DEFS := {
 		"sum": "Light, water pumps and door locks.\n148 homes, in the dark, with the landing doors bolted.",
 		"toll": "SECRECY", "level": 4,
 		"deed": "Put out the lights on Floor 6", "weight": -10,
-		"after": "On the board a hundred and forty-eight green lamps go out, left to right. It takes about a second. Nothing makes a noise.",
+		"after": "On the board all of Floor 6's green lamps go out, left to right. It takes about a second. Nothing makes a noise.",
 	},
 }
 

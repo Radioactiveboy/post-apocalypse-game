@@ -22,11 +22,11 @@ const ISSUE_CHANCE := 0.4
 
 const HANDS := {
 	"krail": {
-		"name": "Edda Krail", "site": "Deep Shaft 7", "kanji": "第七縦坑", "number": "38-17",
-		"status": "Roof fall, Crew 38. Recovered. Debt outstanding.", "tone": Color(0.42, 0.24, 0.08),
-		"story": "Thirty-six of Crew 38 came up, and she was one of the four who didn't. She was a long way from where she'd been told to dig, and she'd been digging up.",
+		"name": "Edda Krail", "site": "Deep Shaft 7", "kanji": "第七縦坑", "number": "6-17",
+		"status": "Roof fall, Crew 6. Recovered. Debt outstanding.", "tone": Color(0.42, 0.24, 0.08),
+		"story": "Most of her crew came up, and she was one of the few who didn't. She was a long way from where she'd been told to dig, and she'd been digging up.",
 		"items": {
-			"lamp_tag": {"name": "Lamp tag 38-17", "rarity": "common", "text": "It goes on the hook when you go down and comes off when you come up. Somebody else took this one off."},
+			"lamp_tag": {"name": "Lamp tag 6-17", "rarity": "common", "text": "It goes on the hook when you go down and comes off when you come up. Somebody else took this one off."},
 			"cap_lamp": {"name": "Cap lamp", "rarity": "common", "text": "The glass is cracked, but it still lights. It was on when they got to her. That's how they got to her."},
 			"chalk": {"name": "Stub of chalk", "rarity": "common", "text": "Worn flat on one side from writing on rock. Always the same short line, by the look of it. An arrow, maybe."},
 			"harmonica": {"name": "Harmonica", "rarity": "uncommon", "text": "Two reeds gone. She'd learnt to play round them."},

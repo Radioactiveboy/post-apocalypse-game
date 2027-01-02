@@ -409,7 +409,7 @@ func _dress_cage() -> void:
 	for spot: Array in [[-0.72, 0.86, 0.3], [0.72, 0.74, 0.3]]:
 		batch.bevel_box(dark, Vector3(spot[1], spot[2], 0.03), _put(spot[0], 2.6, -1.33), 0.01, false)
 	batch.build(_cage, "Fittings", false)
-	for spot: Array in [["40 HANDS OR\n3 TONNES. NOT BOTH.", -0.72, 0.78], ["KEEP HANDS IN\nIF YOU WANT THEM", 0.72, 0.66]]:
+	for spot: Array in [["32 HANDS OR\n3 TONNES. NOT BOTH.", -0.72, 0.78], ["KEEP HANDS IN\nIF YOU WANT THEM", 0.72, 0.66]]:
 		var notice := Label3D.new()
 		notice.text = spot[0]
 		notice.font = MenuStyle.font(800)

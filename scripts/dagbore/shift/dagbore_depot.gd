@@ -30,7 +30,7 @@ const BOSS_AT_CAGE := Vector3(-2.3, 0.0, -26.6)
 const BOSS_AT_FOUNDRY := Vector3(8.6, 0.0, -4.9)
 const FOUNDRY_DOOR := Vector3(HALF - 1.0, 0.0, -7.0)
 ## The other sites: [line id, z, what's on the door].
-const DOORS: Array = [["foundry", -7.0, "FOUNDRY 9"], ["haulage", -13.0, "CARGO SPINE"], ["slag", -19.0, "TIP 40"], ["watch", -25.0, "GATES & STORES"]]
+const DOORS: Array = [["foundry", -7.0, "FOUNDRY 9"], ["haulage", -13.0, "CARGO SPINE"], ["slag", -19.0, "EAST TIP"], ["watch", -25.0, "GATES & STORES"]]
 
 var boss: CrewBoss
 var stores: DagboreSpot
@@ -300,7 +300,7 @@ func _build_headframe() -> void:
 	_sign("DEEP SHAFT 7", Vector3(0.0, 4.35, CAGE_AT.z + 2.0), 0.0, 116)
 	var out := DagboreShift.shifts()
 	FurnitureKit.wall_screen(self, Vector3(-7.4, 3.2, -DEPTH + 0.06), 0.0, Vector2(4.6, 2.3), Color(1.0, 0.6, 0.22),
-		"DEEP SHAFT 7      DOWN   UP\nCREW 38 ........... 40   36\nCREW 39 ........... 40   31\nCREW 40 ........... 40   28\nCREW 41 ........... 40   --\nCREW %d ........... 01   %s" % [42 + out, "--"], 0.0032)
+		"DEEP SHAFT 7      DOWN   UP\nCREW 4 ............ 32   28\nCREW 5 ............ 32   23\nCREW 6 ............ 32   20\nBRANNICK'S ........ 32   --\nCREW %d ........... 01   %s" % [8 + out, "--"], 0.0032)
 	DagboreEmblem.relief(self, Vector3(7.4, 4.0, -DEPTH + 0.2), 1.7, 0.0, 0.03)
 	cage = DagboreSpot.new()
 	cage.name = "CageDown"

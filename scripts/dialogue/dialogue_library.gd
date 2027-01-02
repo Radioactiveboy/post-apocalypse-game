@@ -165,7 +165,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Wendel Crake. Proprietor, porter, laundry. I had a flat on nine with a window. Sold it for fifteen drawers. Best decision I ever made, I tell myself, about four every morning.",
+			"text": "Wendel Crake. Proprietor, porter, laundry. I had a flat on nine with a window. Sold it for a wall of drawers. Best decision I ever made, I tell myself, about four every morning.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -237,7 +237,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"paid": {
-			"text": "Look at that. Steady as you like. Pod four cried. Forty Kin, as agreed, and it's friend's rate on a drawer from now on. If you hear scratching... no. You know what, don't tell me.",
+			"text": "Look at that. Steady as you like. Somebody in there cried. Here's your money, as agreed, and it's friend's rate on a drawer from now on. If you hear scratching... no. You know what, don't tell me.",
 			"give": {"imperial_kin": 40},
 			"set": ["pods_paid", "pods_friend"],
 			"relation": {"heights_dwellers": 6},
@@ -332,7 +332,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"lifts": {
-			"text": "Three nights ago, all at once. They say it's a fault in Floor Four's systems. There's nothing wrong with the systems. I've listened to those motors for thirty years. Somebody let go of them. Ask at the lift office, if you can get near the glass.",
+			"text": "Three nights ago, all at once. They say it's a fault in Floor Four's systems. There's nothing wrong with the systems. I've gone to sleep to those motors all my life. Somebody let go of them. Ask at the lift office, if you can get near the glass.",
 			"set": "asked_lifts",
 			"choices_from": "menu",
 		},
@@ -757,7 +757,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"sleep": {
-			"text": "Fifteen beds in there and I've never been in one. Crake says I'd break the drawer. He's right.",
+			"text": "All those beds in there and I've never been in one. Crake says I'd break the drawer. He's right.",
 			"choices_from": "menu",
 		},
 		"shift": {
@@ -817,7 +817,7 @@ const CONVERSATIONS := {
 	},
 
 	"launderer_beaten": {
-		"start": {"text": ["You've got it. You've GOT it. Now get out of my shop.", "Tell Brask I'm paid up. Tell him that. Please.", "Forty years. Forty years, and a Kings' errand boy picks my lock..."]},
+		"start": {"text": ["You've got it. You've GOT it. Now get out of my shop.", "Tell Brask I'm paid up. Tell him that. Please.", "My whole life in this shop, and a Kings' errand boy picks my lock..."]},
 	},
 
 	"drifter": {
@@ -839,7 +839,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": ["{name}. Hab thirty-one, back when I'd the rent. Now I sleep wherever it's dry.", "{name}. Used to work the crystal docks. Now I work at not starving."],
+			"text": ["{name}. I'd a place of my own, back when I'd the rent. Now I sleep wherever it's dry.", "{name}. Used to work the crystal docks. Now I work at not starving."],
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -853,7 +853,7 @@ const CONVERSATIONS := {
 		"news": {
 			"text": [
 				"Somebody said the gate's opening next week. Somebody says that every week.",
-				"Heard a whole skybridge came down on floor forty. Didn't hear it land. That's the worrying bit.",
+				"Heard a whole skybridge came down, way up top. Didn't hear it land. That's the worrying bit.",
 				"Kronos is getting scarce. The Kings are twitchy when it runs low. Twitchy and big. Bad mix.",
 			],
 			"choices_from": "menu",
@@ -942,7 +942,7 @@ const CONVERSATIONS := {
 			"text": "Splendid. The black chair, across the room. Lie back, breathe out, and do not try to help.",
 		},
 		"who": {
-			"text": "Renji Seto, senior dispenser. Forty years with the company, and I have not aged a day of it. Staff discount.",
+			"text": "Renji Seto, senior dispenser. A lifetime with the company, and I have not aged a day of it. Staff discount.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -1048,7 +1048,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Clerk Vashti, Fourth Grade, Reception and Intake. Thirty-one years at this desk. I was promoted to it from the desk behind it.",
+			"text": "Clerk Vashti, Fourth Grade, Reception and Intake. I have been at this desk for most of my life. I was promoted to it from the desk behind it.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -1115,7 +1115,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Corvin Thrale, Intake. I've put eleven thousand people to work from this chair. I couldn't tell you a single name, but I'm told the numbers are very good.",
+			"text": "Corvin Thrale, Intake. I've put half this block to work from this chair. I couldn't tell you a single name, but I'm told the numbers are very good.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -1161,7 +1161,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"shaft": {
-			"text": "And back up. That's the half people get wrong. I counted forty in, most mornings. I never liked the other number, so I stopped saying it out loud.",
+			"text": "And back up. That's the half people get wrong. I'd count them all in, of a morning, and say hello. Then I'd count them out at night, and there'd be fewer. I stopped saying that bit out loud.",
 			"choices_from": "menu",
 		},
 		"shield": {
@@ -1169,7 +1169,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Site Warden Harrow. Nine years at the ore gate at Shaft 7, counting them in and counting them out. This is the quiet posting. They said I'd earned it.",
+			"text": "Site Warden Harrow. I did years on the ore gate at Shaft 7, counting them in and counting them out. This is the quiet posting. They said I'd earned it.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -1263,7 +1263,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"crew": {
-			"text": "Forty went down. Lamps are still lit at the face, so they can't have gone far. You find anything, a hat, a hand, you tell me first.",
+			"text": "A whole crew went down. Lamps are still lit at the face, so they can't have gone far. You find anything, a hat, a hand, you tell me first.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["I'll be here. So will the hole.", "Don't be long. It's you or somebody worse."]},
@@ -1303,7 +1303,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"roof": {
-			"text": "Weight. That, and the cutter shaking everything loose. The last ones came down the same night, all at once. I've been at this thirty years and rock isn't usually that punctual.",
+			"text": "Weight. That, and the cutter shaking everything loose. The last ones came down the same night, all at once. I've been at this since I was a boy, and rock isn't usually that punctual.",
 			"choices_from": "menu",
 		},
 		"deep": {
@@ -1337,7 +1337,7 @@ const CONVERSATIONS := {
 		"searched": {"text": "Boots off. No, both. There it is. That comes out of your packet, and I'll be writing it down. You're not the first. You're not even the first today."},
 		"paid": {"text": "Carrier's by the roll door. There'll be another drive tomorrow. There always is."},
 		"report": {
-			"text": "Drive's open, then. You were a long time at the face. Forty hands went down that hole. What did you find?",
+			"text": "Drive's open, then. You were a long time at the face. A lot of good hands went down that hole. What did you find?",
 			"choices": [
 				{"text": "Lamps. Rats. Nobody alive.", "next": "covered", "do": "shaft_cover"},
 				{"text": "They're alive. They're hiding behind the far fall.", "next": "reported", "do": "shaft_report"},
@@ -1351,12 +1351,12 @@ const CONVERSATIONS := {
 		},
 		"wait": {"text": "Take two. I'll be stood here looking at you."},
 		"covered": {
-			"text": "Nobody. Forty hands and not a boot. Funny sort of rat, that. I'll write forty in the column, then. Nobody ever comes back from the column. Here's your fifteen.",
+			"text": "Nobody. A whole crew, and not so much as a boot. Funny sort of rat, that. I'll write them all in the column, then. Nobody ever comes back from the column. Here's your fifteen.",
 			"next": "covered_after",
 		},
 		"covered_after": {"text": "If you should bump into any of them, being dead, tell them to stay it. Carrier's by the roll door."},
 		"reported": {
-			"text": "Behind the far fall. Well, well. That's forty, in your hand. The wardens will take a cutter down. You did the right thing. That's what we call it, anyway.",
+			"text": "Behind the far fall. Well, well. There's your money, in your hand. The wardens will take a cutter down. You did the right thing. That's what we call it, anyway.",
 			"next": "reported_after",
 		},
 		"reported_after": {"text": "There'll be eighteen a shift for you from now on. Try not to look at the cage when it comes up. Carrier's by the roll door."},
@@ -1380,9 +1380,9 @@ const CONVERSATIONS := {
 		},
 		"pick": {"text": "They're on the counter. Take one from the hatch and I'll write you down.", "choices_from": "menu"},
 		"apron": {"text": "On the counter. Leather, so it'll outlast you. That one was Sallow's spare. I've inked the name out. I didn't enjoy it.", "choices_from": "menu"},
-		"hook": {"text": "Brannick's. Signed it out for Crew 41 and signed nothing back in. He always wiped it down first. I notice that sort of thing.", "choices_from": "menu"},
+		"hook": {"text": "Brannick's. Signed it out the day his crew went down, and nothing's been signed back in. He always wiped it down first. I notice that sort of thing.", "choices_from": "menu"},
 		"crew": {
-			"text": "Forty lamps out. No lamps in. And the week before, they had every scrap of tinned food off my shelf and two jerrycans of water. For a sixteen-hour shift. I didn't put that in the book. I'm only telling you because you asked about the hook.",
+			"text": "Every lamp went out. Not one came back. And the week before, they had every scrap of tinned food off my shelf and two jerrycans of water. For a sixteen-hour shift. I didn't put that in the book. I'm only telling you because you asked about the hook.",
 			"choices_from": "menu",
 		},
 		"who": {"text": "Ambrose Pike, Stores. I've been down there once. I came up and asked if there was anything with a counter.", "intro": true, "choices_from": "menu"},
@@ -1396,12 +1396,12 @@ const CONVERSATIONS := {
 				{"text": "Good luck.", "next": "bye"},
 			],
 		},
-		"why": {"text": ["Because I can count. Forty down, and look at the board for how many up.", "My brother was on Crew 38. He's one of the thirty-six. He doesn't go near drains now."]},
+		"why": {"text": ["Because I'm not stupid. Look at the board. Look how many go down, and how many come up.", "My brother was on one of the crews before. He's one of the lucky ones. He came home. He doesn't go near drains now."]},
 		"bye": {"text": ["You too. You more than me.", "Mm."]},
 	},
 	"depot_guard": {
 		"start": {
-			"text": ["Hands go down with a lamp and a pick. No lamp, no pick, no cage.", "Cage takes forty. You'll have room to stretch."],
+			"text": ["Hands go down with a lamp and a pick. No lamp, no pick, no cage.", "Cage is built for a full crew. You'll have room to stretch."],
 			"choices": [
 				{"text": "Do you count them back up?", "next": "count"},
 				{"text": "Right.", "next": "bye"},
@@ -1413,7 +1413,7 @@ const CONVERSATIONS := {
 	"shaft_crew": {
 		"openings": [{"if": ["shaft_found"], "next": "found"}],
 		"start": {
-			"text": "You're not a warden. Wardens don't dig, they shout. Put the pick down a minute. Please. I'm Dov Brannick, and this is what's left of Crew 41.",
+			"text": "You're not a warden. Wardens don't dig, they shout. Put the pick down a minute. Please. I'm Dov Brannick, and this is what's left of my crew.",
 			"intro": true,
 			"set": "shaft_found",
 			"quest": ["shaft_seven", "answer"],
@@ -1421,7 +1421,7 @@ const CONVERSATIONS := {
 		},
 		"found": {"text": ["Still here. So are we, for now.", "Is he waiting up there? He'll be waiting."], "choices_from": "menu"},
 		"menu": {
-			"text": "Ask. We've had nobody new to talk to in eleven days.",
+			"text": "Ask. We've had nobody new to talk to since we came down here. I'm sick of the sound of Ferris.",
 			"choices": [
 				{"text": "Everyone thinks you're dead.", "next": "dead"},
 				{"text": "Where are the rest of you?", "next": "rest"},
@@ -1485,7 +1485,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Tull. Furnace line, twenty-two years. You're on days, aren't you? I've seen the back of your head.",
+			"text": "Tull. Furnace line. I was young when I started. You're on days, aren't you? I've seen the back of your head.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -1518,7 +1518,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Bram Oster. Hand number four-one-one-eight. They'll be calling it any minute.",
+			"text": "Bram Oster. I've got my number here. They'll be calling it any minute.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -1584,7 +1584,7 @@ const BARKS := {
 	"job_clerk": ["Window two is open.", "New hands this way.", "There is a place for you."],
 	"outlet_clerk": ["Tools, kit, clothing.", "Better hands get better kit.", "That one's foremen only."],
 	"job_docked": ["One shift. That's all I want back.", "That blind's painted on, I swear."],
-	"job_hurt": ["Four-one-one-eight. Any minute.", "The crate shifted."],
+	"job_hurt": ["They'll call me next. Any minute.", "The crate shifted."],
 	"job_hopeful": ["Is it moving? I think it's moving.", "Did they call a Wick?"],
 	"launderer": ["Three Kin a wash.", "Number two eats socks.", "Mind the wet floor."],
 	"drifter": ["Spare a can?", "Cold today. Always cold.", "Don't drink from the drains.", "Seen anything fall lately?"],

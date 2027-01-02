@@ -57,7 +57,7 @@ const DEFS := {
 	# On Floor 2: dearer than downstairs, for the Kings' cut of it (Sabos).
 	"sabos": {
 		"title": "Sabo's General Provisions",
-		"kicker": "Est. forty-three years. Protected premises",
+		"kicker": "Family shop. Protected premises",
 		"keeper": "Ilka",
 		"stock": {"canned_food": 8, "ration_bar": 6, "rice_ball": 6, "water": 6, "barley_tea": 4, "kaff_can": 5, "siphoned_water": 4},
 		"markup": 1.35,

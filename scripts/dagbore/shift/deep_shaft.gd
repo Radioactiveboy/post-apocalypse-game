@@ -1,7 +1,7 @@
 class_name DeepShaft
 extends MineWorkings
 ## The main drive of Deep Shaft 7, on a hand's first shift down it: the quest
-## "Forty hands". Dig out a fall, shut off a burst steam main, start the
+## "The lost crew". Dig out a fall, shut off a burst steam main, start the
 ## generator at the great chasm to light it and let the bridge down, blow a
 ## fall that's too big to dig, and dig the last. Then the power goes and
 ## Sub-Rats come out of the face; with them dead you can hear somebody
@@ -323,7 +323,7 @@ func _build_face() -> void:
 	glow.omni_range = 5.5
 	glow.position = at(-2.7, 101.6, 0.7)
 	add_child(glow)
-	_label("CREW 41  IN 40  OUT", rock.wall(97.5, -1.0, 1.7) * Vector3(0.0, 0.0, 0.3), 70.0, 40, Color(0.85, 0.8, 0.68))
+	_label("BRANNICK'S CREW  ALL IN  NONE OUT", rock.wall(97.5, -1.0, 1.7) * Vector3(0.0, 0.0, 0.3), 70.0, 28, Color(0.85, 0.8, 0.68))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	_drips(97.0, 107.0, 12, 2.5, rng)

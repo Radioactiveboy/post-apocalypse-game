@@ -89,7 +89,7 @@ const CONVERSATIONS := {
 				{"text": "The transit gate isn't welded shut.", "next": "tip_gate", "if": "shaft_told", "unless": "news_tip_gate"},
 				{"text": "The transit gate isn't welded shut. I've been to the foundry and back.", "next": "tip_gate", "if": "foundry_told", "unless": ["news_tip_gate", "shaft_told"]},
 				{"text": "I know whose main Nigori Mizu is on.", "next": "no_water", "if": "water_saw_pipe", "unless": "water_cut"},
-				{"text": "About Crew 41...", "next": "no_crew", "if": "shaft_covered"},
+				{"text": "About the missing Shaft 7 crew...", "next": "no_crew", "if": "shaft_covered"},
 				{"text": "I've got nothing. I just wanted to see your face light up.", "next": "nothing"},
 			],
 		},
@@ -106,7 +106,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"tip_osk": {
-			"text": "Forty-four years. And he sands it? ...Give me a minute. It's the ink. It gets in your eyes. Here.",
+			"text": "All those years in that flat. And he sands it? ...Give me a minute. It's the ink. It gets in your eyes. Here.",
 			"set": "news_tip_osk",
 			"give": {"imperial_kin": 5},
 			"choices_from": "menu",
@@ -128,7 +128,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"no_crew": {
-			"text": "Forty names. I typed them all, and I typed them dead, because that's what the company's got in its book. And if I happened to hear any different, I'd hear it from someone with the sense to keep their voice down. ...Thank you. That's not going out either.",
+			"text": "A whole crew's names. I typed them all, and I typed them dead, because that's what the company's got in its book. And if I happened to hear any different, I'd hear it from someone with the sense to keep their voice down. ...Thank you. That's not going out either.",
 			"choices_from": "menu",
 		},
 		"nothing": {

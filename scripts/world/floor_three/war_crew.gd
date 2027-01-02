@@ -101,15 +101,15 @@ const BOY_POSTS: Array = [
 ## Where whoever's next comes from: the back hall, and the armoury.
 const KINGS_BACK := Vector2(-3.0, 32.9)
 const BOYZ_BACK := Vector2(10.0, 34.6)
-const KING_REMARKS: Array = ["Hold the line. Which one's the line?", "Count 'em. Nine. No. Four.", "King says a week. It's always a week.", "Don't look over it. LISTEN over it.", "I miss the bench.", "They stopped. I hate it when they stop."]
-const BOY_REMARKS: Array = ["Is it loaded? Look down it. Is it?", "Jakob says two by Friday.", "Who's had me good spanner?", "That's not a rattle, that's a bearing.", "Twelve years I did that boiler. Not a thank you.", "Kings are easy. No moving parts."]
+const KING_REMARKS: Array = ["Hold the line. Which one's the line?", "Who've we got left? ...Is that it? Is that all of us?", "King says a week. It's always a week.", "Don't look over it. LISTEN over it.", "I miss the bench.", "They stopped. I hate it when they stop."]
+const BOY_REMARKS: Array = ["Is it loaded? Look down it. Is it?", "We only came down to ask.", "Who's had me good spanner?", "That's not a rattle, that's a bearing.", "Best years of my life, I gave that boiler. Not a thank you.", "Kings are easy. No moving parts."]
 const KING_SHOUTS: Array = ["Put the PIPE down!", "KINGS' THREE!", "Come and LIFT something!", "Eleventy of us up here! ELEVENTY!", "You shoot like you squat!"]
-const BOY_SHOUTS: Array = ["Who turned your lights on? WE did!", "BOYZ!", "You're all OUT OF ORDER!", "Tell your King we want TWO!", "Come and get SERVICED!"]
+const BOY_SHOUTS: Array = ["Who turned your lights on? WE did!", "BOYZ!", "You're all OUT OF ORDER!", "We ASKED you! We asked you NICELY!", "Come and get SERVICED!"]
 
 const KING_TRUCE: Array = ["Kettle's on. Nobody say anything clever.", "You can hear the pipes when it stops.", "Two sugars. There isn't any. Two anyway.", "I can see one of them waving. Do I wave?", "Stretch. STRETCH. You'll seize up."]
 const BOY_TRUCE: Array = ["That's me break. That's a legal break.", "Who's got the biscuits? We had biscuits.", "Listen to that. That's a healthy boiler, that is.", "I don't mind them, when they're quiet.", "Put it down before it goes off. It's on its break too."]
-const KING_PEACE: Array = ["So it was never them. It was never US, either.", "A crate. All this for somebody's CRATE.", "He's showing me how the boiler works. I'm showing him squats.", "I shot at that one for three weeks. His name's Colin.", "King'll want to know who to hit, then.", "It's so quiet. Is it always this quiet?"]
-const BOY_PEACE: Array = ["We ran from a gas bottle with a badge on it. Best of the trade.", "Forty-one. I've got all the names.", "They're not bad, the Kings. They hold the ladder.", "I'll have those holes plugged by Friday. Which Friday? A Friday.", "Drax. I'll remember that. I'll have it TATTOOED.", "First thing anybody's asked me to mend in a month."]
+const KING_PEACE: Array = ["So it was never them. It was never US, either.", "A crate. All this for somebody's CRATE.", "He's showing me how the boiler works. I'm showing him squats.", "I've been shooting at that one since I got here. His name's Colin.", "King'll want to know who to hit, then.", "It's so quiet. Is it always this quiet?"]
+const BOY_PEACE: Array = ["We ran from a gas bottle with a badge on it. Best of the trade.", "I knew every one of them on that deck. Every one.", "They're not bad, the Kings. They hold the ladder.", "I'll have those holes plugged by Friday. Which Friday? A Friday.", "Drax. I'll remember that. I'll have it TATTOOED.", "First thing anybody's asked me to mend in ages."]
 const CALL_PEACE: Array = ["STAND DOWN!", "It wasn't them! IT WASN'T THEM!", "That's it! That's the lot! Guns DOWN!"]
 ## Round the kettle on the west gallery, once it's over: who comes from his
 ## post, and where he stands by it.
@@ -750,15 +750,15 @@ func _add_people() -> void:
 		"look": {"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"], "top": Color(0.4, 0.5, 0.45), "hair": Color(1.5, 1.45, 1.4), "height": 0.9, "build": 0.98, "gear": [["goggles", Color(1.0, 0.7, 0.3)], ["apron", Color(0.22, 0.16, 0.1)], ["scarf", BoyzLook.VERDIGRIS]]},
 		"face": {"seed": 7031, "race": "caucasian", "age": 0.92}, "voice": {"pitch": 172.0, "vowels": "eai", "rasp": 0.35, "rate": 1.05},
 		"examine": "The oldest Mechanicator there is. Seventy at least, in an apron with a burn in it the shape of a trigger guard. She's listening to a length of pipe the way other people listen to a baby.",
-		"lines": ["Bang it. No, not on the BENCH.", "Two in ten. I'll have it down to one.", "Who's been putting pistol rounds in the kettle?"],
+		"lines": ["Bang it. No, not on the BENCH.", "That one'll go off in somebody's hand. Start again.", "Who's been putting pistol rounds in the kettle?"],
 	}, Vector3(12.3, 0.0, 27.1), Vector3(12.3, 0.0, 22.0))
 	# The committee's chair, in the armoury with a chain on him.
 	_chair = _person(boyz, {
 		"id": "three_chair", "name": "Orrin Vale", "role": "Prisoner", "dialogue": "three_chair", "idle": "Idle_Weary", "faction": "heights_dwellers",
 		"look": {"outfit": ["male_casualsuit05", "shoes03", "rehmanpolanski_beard_viking"], "top": Color(0.5, 0.46, 0.42), "hair": Color(1.4, 1.4, 1.45), "height": 0.95, "build": 0.92},
 		"face": {"seed": 7041, "race": "asian", "age": 0.85}, "voice": {"pitch": 110.0, "vowels": "eoa", "rasp": 0.25, "rate": 0.85},
-		"examine": "In a cardigan and one shoe, wired by the ankle to a gas main. The badge on his chest says CHAIR, FLOOR 3 RESIDENTS' COMMITTEE. He's polished it.",
-		"lines": ["Point of order.", "Is there a quorum? There's not a quorum.", "Forty years of minutes. They're lighting fires with them."],
+		"examine": "In a cardigan and one shoe, wired by the ankle to a gas main. The badge on his chest says CHAIR, RESIDENTS' COMMITTEE, 3 AND 4. He's polished it.",
+		"lines": ["Point of order.", "Is there a quorum? There's not a quorum.", "All my minutes. They're lighting FIRES with them."],
 	}, Vector3(8.7, 0.0, 30.6), Vector3(12.0, 0.0, 32.4))
 	if DialogueState.has_flag(FREED):
 		_seat_the_chair()
@@ -791,7 +791,7 @@ func _add_people() -> void:
 		"look": {"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03", "wdg_scruffy_beard"], "top": Color(0.6, 0.58, 0.5), "hair": Color(1.5, 1.5, 1.5), "height": 0.92, "build": 0.9},
 		"face": {"seed": 7081, "race": "caucasian", "age": 0.95}, "voice": {"pitch": 98.0, "vowels": "oua", "rasp": 0.4, "rate": 0.75},
 		"examine": "He's got a hand cupped to one ear and a pencil in the other. He's keeping score of something, in fives, down the edge of a newspaper.",
-		"lines": ["Shotgun. That's a shotgun.", "Two hundred and six since breakfast.", "Quieter than Tuesday."],
+		"lines": ["Shotgun. That's a shotgun.", "That's gunfire. You stop hearing it. That's the worst bit.", "Quieter than Tuesday."],
 	}, Vector3(14.85, 0.0, 38.85), Vector3(13.8, 0.0, 38.4))
 	_add_hiders()
 
@@ -803,14 +803,14 @@ func _add_hiders() -> void:
 		"look": {"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"], "top": Color(0.34, 0.42, 0.5), "hair": Color(1.3, 1.28, 1.25), "height": 0.9, "build": 0.95, "gear": [["scarf", Color(0.55, 0.2, 0.16)]]},
 		"face": {"seed": 7101, "race": "african", "age": 0.8}, "voice": {"pitch": 150.0, "vowels": "oea", "rasp": 0.2, "rate": 0.9},
 		"examine": "She's swept. There's a hole in her wall you could drive a cart through and a war on the other side of it, and she's swept up to the edge.",
-		"lines": ["Wipe your feet. I don't care what's on them.", "Thirty-one years. They can go round.", "That hole's new. I'm having that off the committee."],
+		"lines": ["Wipe your feet. I don't care what's on them.", "This is my home. They can go round.", "That hole's new. I'm having that off the committee."],
 	}, Vector3(-4.6, 0.0, 26.6), Vector3(-6.6, 0.0, 22.0))
 	_person(east, {
 		"id": "three_bram", "name": "Bram Teller", "role": "Hiding", "idle": "Idle_Weary", "faction": "heights_dwellers",
 		"look": {"outfit": ["male_worksuit01", "shoes03", "wdg_scruffy_beard"], "top": Color(0.36, 0.34, 0.28), "hair": Color(0.3, 0.24, 0.2), "height": 0.98, "build": 1.0},
 		"face": {"seed": 7111, "race": "caucasian", "age": 0.5}, "voice": {"pitch": 112.0, "vowels": "aoe", "rasp": 0.2, "rate": 0.95},
 		"examine": "He's got a torch in one hand and the other flat on the wall, feeling for the next one.",
-		"lines": ["That was the east side. That was us, last week.", "Use the tunnels. Nobody shoots at a pipe.", "When the bell goes, that's when you run for water."],
+		"lines": ["That was the east side. That was us, yesterday.", "Use the tunnels. Nobody shoots at a pipe.", "When the bell goes, that's when you run for water."],
 	}, Vector3(-9.2, 0.0, 32.6), Vector3(-11.0, 0.0, 30.6))
 	_person(east, {
 		"id": "three_sunniva", "name": "Sunniva Lind", "role": "Hiding", "idle": "Idle", "faction": "heights_dwellers", "seat": 0.46,
@@ -824,7 +824,7 @@ func _add_hiders() -> void:
 		"id": "three_pell", "name": "Pell", "role": "Was a King", "idle": "Idle", "faction": "heights_dwellers", "seat": 0.46,
 		"look": KingsLook.gym(5, {"height": 1.04, "build": 1.16}, false), "face": {"seed": 7131, "race": "african", "age": 0.3}, "voice": {"pitch": 84.0, "vowels": "aou", "rasp": 0.4, "rate": 0.9},
 		"examine": "He's turned his vest inside out. You can still see the crown through it.",
-		"lines": ["I went to find a toilet. That was nine days ago.", "Don't tell Tannis. Tell Tannis I was brave.", "He cheats. I don't mind it."],
+		"lines": ["I went to find a toilet. Then I just kept walking.", "Don't tell Tannis. Tell Tannis I was brave.", "He cheats. I don't mind it."],
 	}, Vector3(24.05, 0.0, 33.9), Vector3(25.0, 0.0, 33.6))
 	_person(west, {
 		"id": "three_ratch", "name": "Ratch", "role": "Was one of the Boyz", "idle": "Idle", "faction": "heights_dwellers", "seat": 0.46,

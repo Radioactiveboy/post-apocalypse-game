@@ -2,7 +2,7 @@ class_name HallRoom
 extends Node3D
 ## Inside the Hall of Names: two storeys of drawers either side, a projector
 ## in the middle of the floor (HallGhost), Ren Sogabe's bench, the fortune
-## machine, Crew 41's board and the shard, wired in under the loft where the
+## machine, Brannick's crew's board and the shard, wired in under the loft where the
 ## Sogabes live (HallLoft). Same space as the hall itself (HallOfNames), which
 ## runs it.
 
@@ -376,7 +376,7 @@ func _build_box(batch: MeshBatch) -> void:
 		HallKit.joss(batch, pan + Vector3(spot.x, 0.06, spot.y), _rng.randf_range(0.2, 0.3), i % 4 != 1)
 
 
-# --- Crew 41 -----------------------------------------------------------------------------
+# --- Brannick's crew -----------------------------------------------------------------------------
 
 func _build_crew_board(batch: MeshBatch) -> void:
 	var hazard := MegablockKit.hazard_stripes()
@@ -558,8 +558,8 @@ func _letter() -> void:
 	HallKit.sign_text(self, "TAKES COINS. TAKES ITS TIME.", MACHINE + Vector3(-0.305, 0.765, 0.0), -90.0, 0.034, Color(0.62, 0.55, 0.42), HallKit.TECH, false, false)
 	HallKit.sign_text(self, "奉納", BOX + Vector3(0.18, 0.33, -0.24), 180.0, 0.24, Color(0.5, 0.36, 0.16), HallKit.FONT, false, false)
 	HallKit.sign_text(self, "KIN", BOX + Vector3(-0.3, 0.46, -0.335), 180.0, 0.07, Color(1.0, 0.8, 0.5), HallKit.TECH)
-	HallKit.sign_text(self, "第四十一班", CREW_BOARD + Vector3(-0.095, 1.06, 0.42), -90.0, 0.165, Color(1.0, 0.62, 0.2), HallKit.DOTS)
-	HallKit.sign_text(self, "DAGBORE CREW 41", CREW_BOARD + Vector3(-0.095, 1.06, -0.47), -90.0, 0.085, Color(0.8, 0.5, 0.2), HallKit.TECH)
+	HallKit.sign_text(self, "第七班", CREW_BOARD + Vector3(-0.095, 1.06, 0.42), -90.0, 0.165, Color(1.0, 0.62, 0.2), HallKit.DOTS)
+	HallKit.sign_text(self, "BRANNICK'S CREW", CREW_BOARD + Vector3(-0.095, 1.06, -0.47), -90.0, 0.085, Color(0.8, 0.5, 0.2), HallKit.TECH)
 	HallKit.sign_text(self, "滞納", RACK + Vector3(0.165, 1.245, 0.4), 90.0, 0.24, HallKit.LATE, HallKit.BLOCK)
 	HallKit.sign_text(self, "IN ARREARS\nWIPED EVERY SECOND DAY", RACK + Vector3(0.165, 1.245, -0.26), 90.0, 0.075, Color(1.0, 0.55, 0.4), HallKit.TECH)
 	HallKit.sign_text(self, "KEEP SOMEBODY LIT  5 KIN\nWE DON'T DO REFUNDS.\nWE DO TRY.", DESK + Vector3(-0.32, 0.56, 0.0), -90.0, 0.062, Color(0.6, 0.55, 0.45), HallKit.TECH, false, false)

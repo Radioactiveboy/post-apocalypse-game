@@ -140,7 +140,7 @@ const QUESTS := {
 				"id": "collect",
 				"objective": "Tell Crake his lights are fixed",
 				"place": "Sleep pods, north concourse",
-				"text": "New cable in both places, and the junction box has stopped spitting. The pod lights should be steady.\n\nForty Kin, he said.",
+				"text": "New cable in both places, and the junction box has stopped spitting. The pod lights should be steady.\n\nTime to go and see Crake about my money.",
 			},
 			{
 				"id": "done",
@@ -148,19 +148,19 @@ const QUESTS := {
 				"objective": "Crake's lights are steady, and nothing's chewing on them",
 				"rewards": ["40 Kin", "Half-price sleep pods"],
 				"place": "Sleep pods, north concourse",
-				"text": "Crake paid up, forty Kin, and he'll let me have a pod for half price from now on.\n\nSub-Rats don't come this far up, he says. Something must have moved them.",
+				"text": "Crake paid up, and he'll let me have a pod for half price from now on.\n\nSub-Rats don't come this far up, he says. Something must have moved them.",
 			},
 		],
 	},
 	# The first shift for Dagbore (DagboreShift, DagboreDepot, DeepShaft).
 	"shaft_seven": {
-		"title": "Forty hands",
+		"title": "The lost crew",
 		"stages": [
 			{
 				"id": "report",
 				"objective": "Report to Vetch at the transit gate",
 				"place": "Transit gate, south side",
-				"text": "I've put my thumb to Dagbore's glass. Deep Shaft 7, fifteen Kin a shift. The board wants forty hands to replace forty hands and doesn't say what became of the first lot.\n\nA crew boss called Vetch is waiting at the transit gate. The one that's welded shut.",
+				"text": "I've put my thumb to Dagbore's glass. Deep Shaft 7, fifteen Kin a shift. The board wants a whole new crew for Shaft 7, and doesn't say what became of the last one.\n\nA crew boss called Vetch is waiting at the transit gate. The one that's welded shut.",
 			},
 			{
 				"id": "kit",
@@ -214,15 +214,15 @@ const QUESTS := {
 				"id": "answer",
 				"objective": "Go back up and decide what to tell Vetch",
 				"place": "Dagbore Depot 9",
-				"text": "They're alive. Dov Brannick and the last of Crew 41. Nothing ate them. They put down their lamps, pulled the roof in behind them and stopped working for Dagbore, and most of them have already gone up an old air raise and home.\n\nVetch will want to know what I found. If I say nothing they get away. If I tell him, he pays a bounty.",
+				"text": "They're alive. Dov Brannick and the last of his crew. Nothing ate them. They put down their lamps, pulled the roof in behind them and stopped working for Dagbore, and most of them have already gone up an old air raise and home.\n\nVetch will want to know what I found. If I say nothing they get away. If I tell him, he pays a bounty.",
 			},
 			{
 				"id": "covered",
 				"complete": true,
-				"objective": "As far as Dagbore know, Crew 41 is dead",
+				"objective": "As far as Dagbore know, the lost crew is dead",
 				"rewards": ["15 Kin", "Happy Heights Dwellers standing"],
 				"place": "Dagbore Depot 9",
-				"text": "I told Vetch there was nobody down there. He looked at me for a good while, wrote forty in a column and paid me.\n\nThey'll be up the raise and home by now. People in the Heights will hear who kept quiet. There's a shift for me at the gate whenever I want one.",
+				"text": "I told Vetch there was nobody down there. He looked at me for a good while, wrote the whole crew off in a column and paid me.\n\nThey'll be up the raise and home by now. People in the Heights will hear who kept quiet. There's a shift for me at the gate whenever I want one.",
 			},
 			{
 				"id": "reported",
@@ -230,7 +230,7 @@ const QUESTS := {
 				"objective": "Dagbore have their crew back",
 				"rewards": ["40 Kin", "Better pay at Shaft 7", "The Heights won't forget"],
 				"place": "Dagbore Depot 9",
-				"text": "I told Vetch where they were. He sent wardens down with a cutter and paid me forty Kin, and he shook my hand.\n\nCrew 41 is reassigned. He says there'll be more in my packet from now on. Those people had families in the Heights.",
+				"text": "I told Vetch where they were. He sent wardens down with a cutter and paid me for it, and he shook my hand.\n\nBrannick's crew have been reassigned. He says there'll be more in my packet from now on. Those people had families in the Heights.",
 			},
 		],
 	},
@@ -419,7 +419,7 @@ const QUESTS := {
 				"id": "meet",
 				"objective": "Meet the cargo lift after curfew",
 				"place": "Lift hall, ground floor",
-				"text": "Percy Lund in the lift office showed me a booking sheet. The night it all stopped, two people took the cargo lift up to Floor 4. \"Livestock inspection. 41 head.\" Dagbore's stamp, only it isn't.\n\nTwo went up and one came down. There's still a car booked out, with seventy-one kilos in it. Now it's got power, it'll come down by itself, after ten at night.",
+				"text": "Percy Lund in the lift office showed me a booking sheet. The night it all stopped, two people took the cargo lift up to Floor 4. \"Livestock inspection. 41 head.\" Dagbore's stamp, only it isn't.\n\nTwo went up and one came down. There's still a car booked out, with something in it about as heavy as a man. Now it's got power, it'll come down by itself, after ten at night.",
 			},
 			{
 				"id": "badge",
@@ -457,7 +457,7 @@ const QUESTS := {
 				"id": "run",
 				"objective": "Get through the plate in the boiler hall",
 				"place": "Boiler hall, Floor 4",
-				"text": "Three nights ago somebody stopped the big fan on Floor 4 and something got into the air. Forty-one of the night crew were the other side of it. Jakob's Boyz welded the deck shut with them still in there. They're not themselves, Nan Tallow says, and didn't say what they are.\n\nStart the fan and the gas clears. She's given me a respirator and four filters. Three or four minutes each. Peg minds a plate at the back of the boiler hall that lets into the run, behind the lifts. They can't see. They can hear a shoelace. Crouch, go slow, and stop when they stop.",
+				"text": "Three nights ago somebody stopped the big fan on Floor 4 and something got into the air. The whole night crew were the other side of it. Jakob's Boyz welded the deck shut with them still in there. They're not themselves, Nan Tallow says, and didn't say what they are.\n\nStart the fan and the gas clears. She's given me a respirator and four filters. Three or four minutes each. Peg minds a plate at the back of the boiler hall that lets into the run, behind the lifts. They can't see. They can hear a shoelace. Crouch, go slow, and stop when they stop.",
 			},
 			{
 				"id": "light",

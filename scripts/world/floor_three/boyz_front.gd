@@ -192,7 +192,7 @@ func _chamber() -> void:
 	painted(i, "boyz_running", Vector3(-5.2, 1.9, 29.4), 2.8, 0.0)
 	painted(i, "boyz_count", Vector3(7.4, 2.0, 39.6), 2.6, -90.0)
 	_boarded_hole(i)
-	stash(i, "chair's desk", "The top drawer has minutes in it, forty years of them, tied in ribbon. The bottom drawer has what the committee called contingency.", {"imperial_kin": 36, "kaff_can": 1}, Vector3(6.4, 0.0, 39.8), 2).is_theirs = false
+	stash(i, "chair's desk", "The top drawer has minutes in it, years and years of them, tied in ribbon. The bottom drawer has what the committee called contingency.", {"imperial_kin": 36, "kaff_can": 1}, Vector3(6.4, 0.0, 39.8), 2).is_theirs = false
 	hook(i, "atmo_dust", Vector3(0.0, 1.6, 35.4), {"extents": world_extents(Vector3(7.0, 1.5, 5.6)), "strength": 1.0})
 
 

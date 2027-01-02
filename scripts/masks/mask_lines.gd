@@ -62,7 +62,7 @@ const CONVERSATIONS := {
 		"wearers": {
 			"text": [
 				"Miners, for the dust. Lovers, for the neighbours. A tall woman from upstairs who says it's for the theatre. There's no theatre.",
-				"More than you'd think. Some of them go home in it. One man's been in the same fox eleven years, and his children think he's handsome.",
+				"More than you'd think. Some of them go home in it. One man's been in the same fox so long he's forgotten it's on, and his children think he's handsome.",
 			],
 			"choices_from": "menu",
 		},
