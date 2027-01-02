@@ -104,7 +104,7 @@ const DEFS := {
 		"color": Color(0.24, 0.66, 0.54),
 		"start": 0,
 		"turf": "The north and west of floor 3, and the stair above it. The rest of floor 4, and whoever was on it, is shut behind a welded door",
-		"about": "They were Mechanicators, who ran the block's heat, light and water from the plant deck on floor 4 until the wages stopped. A month ago they came down in welding masks behind Jakob, a warlord in black boiler plate, shot the floor 3 committee's deputy across the table and have been running the place since. Their mark is a masked skull under a saw blade, and they stencil it on everything, people included. The Kings want three back, the Boyz want two, and neither's got the bullets or the sense to stop.",
+		"about": "They were Mechanicators, who ran the block's heat, light and water from the plant deck on floor 4 until the wages stopped. They asked the residents' committee to pay them, and it ended in gunfights that left most of the committee dead and Jakob, in black boiler plate, in charge. A few weeks later something got into the air on floor 4. Jakob took a handful of them down to floor 3 to beg for help, and ran into the Kronos Kings, who were high and heard shouting. They've been fighting ever since. Their mark is a masked skull under a saw blade, and they stencil it on everything, people included.",
 		"sways": "They respect noise, spare rounds and anybody who's put a King on his back. They've time for a good tool, too. Shooting at them, letting their prisoner go or saying what's behind that door out loud will get you shot at, more or less in your direction.",
 		"views": {
 			"despised": {

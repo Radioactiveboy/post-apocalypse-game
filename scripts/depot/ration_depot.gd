@@ -289,7 +289,7 @@ func _add_people() -> void:
 		"face": NpcCast.face_for({"seed": 418, "race": "asian", "age": 0.97}),
 	})
 	toku.examine = "Eighty if he's a day. His coat's brushed and buttoned to the neck, for the hatch. He's holding a paper ticket by its edges, so as not to wear the number off: 0418."
-	toku.lines = ["Oh-four-one-eight. That's me.", "Any minute now.", "I thought I heard a shutter.", "Straight line, please. Somebody has to.", "Peaches. She got peaches."]
+	toku.lines = ["I'm next. I'm actually next.", "Any minute now.", "I thought I heard a shutter.", "Straight line, please. Somebody has to.", "Peaches. She got peaches."]
 	toku.seat = SEAT
 	toku.anchored = true
 	toku.home_look = TOKU + Vector3(0.5, 0.0, 3.0)

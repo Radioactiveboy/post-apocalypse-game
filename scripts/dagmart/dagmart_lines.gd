@@ -54,7 +54,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"home": {
-			"text": "The doors count you out. If there's nobody on the till they lock, and then there'd be people who couldn't get batteries. Also it's a forty Kin fine.",
+			"text": "The doors count you out. If there's nobody on the till they lock, and then there'd be people who couldn't get batteries. Also they fine me.",
 			"choices_from": "menu",
 		},
 		"sleep": {

@@ -28,7 +28,7 @@ var seconds := 12.0
 ## Metres at the start and end of a cage ride.
 var depth := Vector2(0.0, 11000.0)
 ## The words along the route, first stop to last (carrier, climb).
-var stops: Array[String] = ["HAPPY HEIGHTS", "CARGO SPINE", "TIP 40", "DEPOT 9"]
+var stops: Array[String] = ["HAPPY HEIGHTS", "CARGO SPINE", "EAST TIP", "DEPOT 9"]
 var lines := []
 var stage: RideStage
 
@@ -49,7 +49,7 @@ static func carrier(from_home: bool) -> RideScreen:
 	ride.seconds = 16.0
 	if not from_home:
 		ride.stops.reverse()
-	ride.lines = ["Nobody talks on the way out.", "Somebody has scratched a tally into the bench. It stops at nineteen.", "The heater works. That's the only nice thing anyone's said about it."] if from_home else ["Somebody's asleep on your shoulder. You let them.", "Half the seats are empty on the way back. You try not to count."]
+	ride.lines = ["Nobody talks on the way out.", "Somebody has scratched a tally into the bench. It just stops.", "The heater works. That's the only nice thing anyone's said about it."] if from_home else ["Somebody's asleep on your shoulder. You let them.", "Half the seats are empty on the way back. You try not to count."]
 	return ride
 
 

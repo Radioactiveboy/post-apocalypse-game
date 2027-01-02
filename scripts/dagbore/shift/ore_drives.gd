@@ -448,10 +448,10 @@ func _build_sign() -> void:
 	words.outline_size = 0
 	words.position = Vector3(0.0, 0.05, 0.045)
 	root.add_child(words)
-	# What became of Crew 41 is on the other wall.
+	# What became of Brannick's crew is on the other wall.
 	var other := rock.wall(6.4, -1.0, 1.75)
-	var chalk := "CREW 41\nREASSIGNED" if DagboreShift.flag("shaft_reported") else "41 DOWN\n41 GONE HOME"
-	_label(chalk, other.origin + other.basis.z * 0.35, 80.0, 46, Color(0.86, 0.82, 0.72))
+	var chalk := "BRANNICK'S CREW\nREASSIGNED" if DagboreShift.flag("shaft_reported") else "ALL OF US DOWN\nALL OF US GONE HOME"
+	_label(chalk, other.origin + other.basis.z * 0.35, 80.0, 36, Color(0.86, 0.82, 0.72))
 
 
 func _furnish_drives() -> void:

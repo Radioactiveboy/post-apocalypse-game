@@ -104,7 +104,7 @@ const EXCHANGES: Array = [
 	[["lift_deke", "My cousin's on shift up there. Nights. He's not been home either."], ["lift_tolly", "They'll be mending it, then."], ["lift_deke", "They'd have said something. You can't stop Mechanicators saying something."]],
 	[["lift_nessa", "The cargo lift works. Look at it. It's working NOW."], ["lift_clerk", "The cargo lift isn't for people."], ["lift_nessa", "It's got a MACHINE on it. With a BLANKET."]],
 	[["lift_agnes", "It was all three at once. You don't get all three at once."], ["lift_tolly", "It's a fault, Agnes. It said."], ["lift_agnes", "It said stairs exist, as well."]],
-	[["lift_jory", "How many of these tickets have you called?"], ["lift_clerk", "Thirty-one."], ["lift_jory", "I've got four thousand and six."]],
+	[["lift_jory", "How many of these tickets have you called?"], ["lift_clerk", "Thirty-one."], ["lift_jory", "I've got a ticket. Look at it. Look how many people are in front of me!"]],
 	[["lift_maud", "Your sign says Entrapments. There's a whole BLOCK entrapped."], ["lift_clerk", "You have to be inside one for that, madam. There's a form."]],
 ]
 
@@ -141,7 +141,7 @@ const CONVERSATIONS := {
 			"text": ["Still no. I'd have said. I'd have sung it.", "No change. I've looked at the board. It's red. It's all red.", "Please don't bang on the glass. Everyone bangs on the glass."],
 			"choices_from": "menu",
 		},
-		"running": {"text": ["One's going. ONE is going! I've told eleven people, and I didn't know nine of them.", "Lift one, in service. I've had it on the board all day. I keep looking at it.", "Mr Fell's come out of his meeting. He's told everybody he fixed it."]},
+		"running": {"text": ["One's going. ONE is going! I've told everybody! I've told people I don't even KNOW!", "Lift one, in service. I've had it on the board all day. I keep looking at it.", "Mr Fell's come out of his meeting. He's told everybody he fixed it."]},
 		"asked_about": {
 			"text": "You've been talking to Deke Rowan. I can tell, it goes across people's faces. I can't discuss Floor Four. I'd LOVE to. I don't know anything.",
 			"set": "lift_clerk_asked",
@@ -167,7 +167,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"when": {
-			"text": "Ten past four in the morning, three nights ago. One, two and three, all in the same second. I was looking at the board. It didn't flicker, it just went red from the top down. And then the fan stopped. I'd never heard it stop. I didn't know it was a noise until it wasn't.",
+			"text": "The middle of the night, three nights ago. All three lifts, in the same second. I was looking at the board. It didn't flicker, it just went red from the top down. And then the fan stopped. I'd never heard it stop. I didn't know it was a noise until it wasn't.",
 			"set": "lift_when",
 			"choices_from": "menu",
 		},
@@ -198,7 +198,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"code_again": {
-			"text": "Nought, four, one, nought. Ten past four. Please don't say it so loud.",
+			"text": "Ten past four in the morning. That's when they stopped. Please don't say it so loud.",
 			"choices_from": "menu",
 		},
 		"fell": {
@@ -206,7 +206,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "{name}. Doors and enquiries. I had eleven days left on my probation.",
+			"text": "{name}. Doors and enquiries. I'd nearly finished my probation. I was so close.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -264,7 +264,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"stairs": {
-			"text": "Through the Kings, you mean? They wanted twenty Kin off Mr Abara for looking at a landing. And then it's floor three, and that's two lots of idiots with guns, and then it's FOUR, and there's no stair past four anyone'll tell you about. I'm seventy-one. I'll stay and shout.",
+			"text": "Through the Kings, you mean? They wanted twenty Kin off Mr Abara for looking at a landing. And then it's floor three, and that's two lots of idiots with guns, and then it's FOUR, and there's no stair past four anyone'll tell you about. At my age! No. I'll stay and shout.",
 			"choices_from": "menu",
 		},
 		"waiting": {
@@ -280,11 +280,11 @@ const CONVERSATIONS := {
 	},
 	"lift_jory": {
 		"start": {
-			"text": "Have you got a ticket? I've got four thousand and six. He's on thirty-one. I've done the sum and I wish I hadn't.",
+			"text": "Have you got a ticket? I've got one. He's hardly started, and I'm thousands back. I tried working out how long that is, and I wish I hadn't.",
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Still four thousand and six.", "Shift starts in an hour. On the eleventh floor. I've told them I'm nearly there."],
+			"text": ["Still waiting. Still thousands in front of me. I could cry.", "Shift starts in an hour. On the eleventh floor. I've told them I'm nearly there."],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -346,7 +346,7 @@ const CONVERSATIONS := {
 			"next": "rumour_two",
 		},
 		"rumour_two": {
-			"text": "My cousin Corrin's on nights up there. Forty-odd of them on that deck. I've had no word, his girl's had no word. And Dagbore say 'technical failure' and won't look at you when they say it.",
+			"text": "My cousin Corrin's on nights up there. There's a whole crew of them on that deck. I've had no word, his girl's had no word. And Dagbore say 'technical failure' and won't look at you when they say it.",
 			"choices": [
 				{"text": "I'm heading up. I'll keep an eye out.", "next": "promise", "set": ["lift_rumour", "lift_promise"], "do": "lift_note"},
 				{"text": "It's only a rumour.", "next": "only", "set": "lift_rumour", "do": "lift_note"},
@@ -373,7 +373,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"smell": {
-			"text": "Like pear drops. Aye. I've fitted pipe for twenty years and I can tell you what's in one with my eyes shut. That isn't oil and it isn't coolant. It's not anything of THEIRS.",
+			"text": "Like pear drops. Aye. I've fitted pipe all my life and I can tell you what's in one with my eyes shut. That isn't oil and it isn't coolant. It's not anything of THEIRS.",
 			"choices_from": "menu",
 		},
 		"crates": {
@@ -511,7 +511,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "{name}. I had forty years in the laundry. I've smelt everything that comes off a person, and I've not smelt that.",
+			"text": "{name}. I worked in the laundry till my hands went. I've smelt everything that comes off a person, and I've never smelt that.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -523,7 +523,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["I keep thinking I'll just go. And then I think about the third floor.", "If you get there, knock on fifteen-forty. Tell them I'm fine. Say I look fine."],
+			"text": ["I keep thinking I'll just go. And then I think about the third floor.", "If you get there, knock at ours, along from yours. Tell them I'm fine. Say I look fine."],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -545,7 +545,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "{name}. Fifteen-forty. You had our parcel once.",
+			"text": "{name}. From along your landing. You had our parcel once.",
 			"intro": true,
 			"choices_from": "menu",
 		},

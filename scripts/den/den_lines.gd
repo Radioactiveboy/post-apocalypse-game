@@ -37,7 +37,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Suda. Mama Suda, if you want something. Nineteen years a Medicae orderly, in this room, on that floor. Then the Medicae went upstairs with the electricity and nobody told the patients. Somebody had to stay.",
+			"text": "Suda. Mama Suda, if you want something. I was a Medicae orderly, in this room, on that floor. Then the Medicae went upstairs with the electricity and nobody told the patients. Somebody had to stay.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -141,7 +141,7 @@ const CONVERSATIONS := {
 			{"if": "den_high", "next": "clear"},
 		],
 		"start": {
-			"text": ["Shh. It's raining upwards.", "You've no edges. Poor thing. Somebody's rubbed your edges off.", "Nine, ten, eleven... there were more of these yesterday. Fingers. There were more."],
+			"text": ["Shh. It's raining upwards.", "You've no edges. Poor thing. Somebody's rubbed your edges off.", "There were more of these yesterday. Fingers. I'm sure there were more."],
 			"choices_from": "menu",
 		},
 		"menu": {

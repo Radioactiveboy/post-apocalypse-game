@@ -316,7 +316,9 @@ film goes with it. Everything's in `scripts/world/floor_three/`:
   residents' committee chamber where Jakob sits, Ma Spanner's workshop (she
   sells the guns), the armoury with the committee's chair wired up in it,
   bunks, and round the west side the stair to Floor 4
-  (`floor_four_stair.gd`).
+  (`floor_four_stair.gd`). That and the one from 4 to 5 are
+  `scripts/world/block_stair.gd`: the Kings' stair from 1 to 2 over again, to
+  its sizes and in its finish.
 - **The sides** (`east_rows.gd` and `west_rows.gd`, on `war_rows.gd`): seven
   flats to duck into, most with their fronts blown out, and behind them the
   maintenance tunnels. Those run from the Kings' back hall round to the Boyz'
@@ -372,6 +374,10 @@ sleep. The rest is welded off, dark, and not empty. Everything's in
   is shut from above.
 - **The west side** (`west_deck.gd`): the pumps, a skybridge, and a door in
   the weld that makes a short cut once it's open.
+
+`four_crew.gd` is who lives on the Boyz' side and how they take to you, and
+`four_routine.gd` where each of them is at any hour: meals, shifts, cards, bed,
+and whose stool is whose.
 
 `plant_kit.gd` has the machines (boilers, switchgear, the fan and its belt,
 pumps, ducts, control desks) and `plant_fittings.gd` what's on the walls and
@@ -596,7 +602,7 @@ megablocks outside (`ride_walls.gdshader` gives them their windows and dirt,
 `RideClutter` bolts on the balconies, pipes and tanks) and the works in the cavern, `CarrierCabin` the inside of
 the carrier. E hurries them along.
 
-The first shift is the quest *Forty hands* (`shaft_seven`), in `DeepShaft`:
+The first shift is the quest *The lost crew* (`shaft_seven`), in `DeepShaft`:
 dig out a rockfall (`RockFall`: E to swing), shut off a burst steam main
 (`SteamLeak`), start the generator at the great chasm (`MineGenerator`) to
 bring up the floodlights and let the drawbridge down, and blow a fall that's
@@ -1115,7 +1121,7 @@ people say there is in `names_lines.gd`.
   your karma. It's broken: kick it and one comes out for nothing, but more
   likely a bad one. A bad one can be tied to the cables, which halves it.
 - **Names.** Once you've settled what to say at Foundry 9, Emric Sallow's
-  drawer can be lit. If you've met Crew 41, you can tell Ren, and Harl Quill,
+  drawer can be lit. If you've met Brannick's crew, you can tell Ren, and Harl Quill,
   whose boy is one of them.
 
 The fortune is your **luck** (`scripts/names/luck.gd`, `Luck`). It shows under

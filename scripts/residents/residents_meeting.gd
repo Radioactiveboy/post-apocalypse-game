@@ -57,7 +57,7 @@ const MEMBERS: Array[Dictionary] = [
 ## it, line by line, by whom ("chair" is Hanada, through the floor).
 const TOPICS := {
 	"bulb": {
-		"title": "The bulb on the stairs", "minute": "Carried over. Forty-first time.",
+		"title": "The bulb on the stairs", "minute": "Carried over. Again.",
 		"lines": [
 			["aso", "Item one. The bulb on the stairs."], ["tamsin", "It's one bulb. I'll buy the bulb."], ["aso", "You can't just buy it. It has to be requested."],
 			["tamsin", "Who do we request it from?"], ["aso", "Us."], ["babb", "I second the biscuits."], ["aso", "Carried over."],
@@ -88,7 +88,7 @@ const TOPICS := {
 	"notices": {
 		"title": "Notices, taken down", "minute": "More notices.",
 		"lines": [
-			["aso", "Thirty notices went up this week. Thirty came down."], ["babb", "That's a hundred per cent."], ["tamsin", "They've started reading them first. That's something."],
+			["aso", "I put notices up all week. Somebody took every one of them down."], ["babb", "Thorough, aren't they?"], ["tamsin", "They've started reading them first. That's something."],
 			["aso", "One came back with the spelling corrected."], ["chair", "*knock knock*"], ["aso", "The chair says he was always good at spelling."],
 		],
 	},

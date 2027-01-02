@@ -33,7 +33,7 @@ const PEOPLE: Array[Dictionary] = [
 		"look": {"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes02"], "hair": Color(0.3, 0.26, 0.3), "top": Color(0.2, 0.42, 0.42), "legs": Color(0.24, 0.24, 0.28), "height": 0.92, "build": 0.86, "body": {"slight": 0.8}, "gear": [["respirator", Color(0.3, 0.3, 0.32)]]},
 		"voice": {"pitch": 188.0, "vowels": "iea", "rasp": 0.1, "rate": 1.15},
 		"examine": "Quick, thin, and masked against the lint. There's a tally in marker pen up the side of her machine that doesn't match the one on the board.",
-		"lines": ["That's four hundred and thirteen. It says twelve. I've been counting.", "Lint's up again.", "Mind your thumbs, Dov."],
+		"lines": ["It's missed one. That's one I've sewn and it hasn't counted!", "Lint's up again.", "Mind your thumbs, Dov."],
 	},
 	{
 		"id": "tailor_ilya", "name": "Ilya Venn", "role": "Machinist", "face": {"seed": 85, "race": "caucasian", "age": 0.36},
@@ -54,7 +54,7 @@ const PEOPLE: Array[Dictionary] = [
 		"look": {"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes02"], "hair": Color(0.24, 0.22, 0.26), "top": Color(0.45, 0.42, 0.38), "legs": Color(0.3, 0.26, 0.24), "height": 0.96, "build": 0.94},
 		"voice": {"pitch": 140.0, "vowels": "aue", "rasp": 0.2, "rate": 1.0},
 		"examine": "Off shift for exactly as long as it takes to eat a bowl of noodles, and making it last.",
-		"lines": ["Eleven minutes. Ten.", "Keep it down. Teodor's asleep.", "Whose socks are on the line?"],
+		"lines": ["Nearly tea. Nearly tea.", "Keep it down. Teodor's asleep.", "Whose socks are on the line?"],
 	},
 	{
 		"id": "tailor_teodor", "name": "Teodor Bask", "role": "Asleep", "face": {"seed": 19, "race": "caucasian", "age": 0.58},
@@ -74,7 +74,7 @@ const CONVERSATIONS := {
 			{"text": "I'll leave you to it.", "next": "bye"},
 		]},
 		"long": {"text": "Since Orie's mother. I taught Orie buttonholes. She'll tell you she taught herself, and she'll tell you with me sat right behind her.", "choices_from": "menu"},
-		"quota": {"text": "Overalls. Six hundred a shift, for Dagbore, against what the shop owes. The interest is six hundred and ten. You needn't check it. I had Ilya check it.", "choices_from": "menu"},
+		"quota": {"text": "Overalls. Piles of them, for Dagbore, against what the shop owes. And every shift the interest comes to a bit more than we made. You needn't check it. I had Ilya check it.", "choices_from": "menu"},
 		"ours": {"text": "A coat. One coat, for one person, who's coming in to try it on. I'd forgotten they had arms in them.", "choices_from": "menu"},
 		"bye": {"text": ["Mind the cable.", "Pick your feet up. There's pins."]},
 	},
@@ -94,7 +94,7 @@ const CONVERSATIONS := {
 	},
 	"tailor_hana": {
 		"start": {"text": "Hana Okabe. If you're here about the count, it's wrong. If you're not here about the count, it's still wrong.", "intro": true, "choices_from": "menu"},
-		"again": {"text": ["Four hundred and something. Don't talk to me on a number.", "Quick, then. I'm between bobbins."], "choices_from": "menu"},
+		"again": {"text": ["Don't talk to me, I'll lose count.", "Quick, then. I'm between bobbins."], "choices_from": "menu"},
 		"menu": {"text": "Go on.", "choices": [
 			{"text": "What's wrong with the count?", "unless": FLAGS_FREE, "next": "count"},
 			{"text": "The board's changed.", "if": FLAGS_FREE, "next": "board"},
@@ -104,7 +104,7 @@ const CONVERSATIONS := {
 		"count": {"text": "The board drops one in every fifty. I thought it was a fault. Then I timed it. A fault doesn't stop for lunch when their clerk does.", "choices_from": "menu"},
 		"board": {"text": "I rewired it. It still counts, but it only counts for us. It's very rude if you hold the reset button. Please don't, Sumi reads it out.", "choices_from": "menu"},
 		"upstairs": {"text": "Six bunks, one ring to cook on and one window that isn't a window. Ilya snores. Dov prays. Rosa hums. I've a pair of earplugs I made out of shoulder pad.", "choices_from": "menu"},
-		"bye": {"text": ["Four hundred and. Oh, for pity's sake.", "Shut the gate. There's a draught, and it moves the lint."]},
+		"bye": {"text": ["And that's... oh, for pity's sake. I've lost it.", "Shut the gate. There's a draught, and it moves the lint."]},
 	},
 	"tailor_ilya": {
 		"start": {"text": "Ilya Venn. Fastest zip on the west side. That's a real thing, there's a certificate. I made the certificate.", "intro": true, "choices_from": "menu"},

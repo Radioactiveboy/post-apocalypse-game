@@ -110,14 +110,14 @@ func _tenants() -> void:
 		"look": {"outfit": ["toigo_basic_tucked_t-shirt", "toigo_wool_pants", "shoes03"], "top": Color(0.46, 0.5, 0.56), "hair": Color(0.55, 0.5, 0.48), "height": 0.92, "build": 0.9, "gear": [["hair_bun", Color(0.3, 0.27, 0.25)], ["apron", Color(0.34, 0.3, 0.26)]]},
 		"face": {"seed": 7101, "race": "caucasian", "age": 0.6}, "voice": {"pitch": 176.0, "vowels": "aei", "rasp": 0.15, "rate": 1.05},
 		"examine": "Pins in her collar and red thread on everything. Her eyes go to your seams before they go to your face.",
-		"lines": ["Forty rags by Friday. Forty.", "They only ever rip the left shoulder.", "Hold still. Oh. You're not a hem."],
+		"lines": ["Who needs this many rags by Friday? What are they DOING with them?", "They only ever rip the left shoulder.", "Hold still. Oh. You're not a hem."],
 	}, Vector3(18.9, 0.0, 23.75), Vector3(18.6, 0.0, 27.4))
 	_tenant({
 		"id": "south_hask", "name": "Hask Orlin", "role": "Maintenance", "dialogue": "south_hask", "idle": "Idle_Arms_Crossed",
 		"look": {"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "rehmanpolanski_moustache_viking"], "top": Color(0.4, 0.44, 0.5), "hair": Color(1.2, 1.15, 1.1), "height": 0.98, "build": 1.02, "gear": [["satchel", Color(0.3, 0.2, 0.12)]]},
 		"face": {"seed": 7112, "race": "african", "age": 0.75}, "voice": {"pitch": 102.0, "vowels": "oae", "rasp": 0.3, "rate": 0.9},
 		"examine": "Sixty-odd, with forearms like pipework and half a pencil behind each ear. He tilts his head now and then, listening to something in the wall.",
-		"lines": ["Hear that? That's pump two.", "Righty tighty, unless it's ours.", "Forty-one valves on this floor. I've met them all."],
+		"lines": ["Hear that? That's pump two.", "Righty tighty, unless it's ours.", "I know every valve on this floor. That one sulks."],
 	}, Vector3(10.9, 0.0, 33.0), Vector3(10.4, 0.0, 30.4))
 	_tenant({
 		"id": "south_pia", "name": "Pia", "role": "Tenant", "dialogue": "south_pia", "idle": "Idle_Hands_Behind",
@@ -131,7 +131,7 @@ func _tenants() -> void:
 		"look": {"outfit": ["male_worksuit01", "toigo_ankle_boots_male"], "top": Color(0.5, 0.36, 0.22), "hair": Color(0.4, 0.36, 0.34), "height": 1.0, "build": 0.98},
 		"face": {"seed": 7134, "race": "caucasian", "age": 0.4}, "voice": {"pitch": 110.0, "vowels": "aou", "rasp": 0.2, "rate": 0.9},
 		"examine": "Off a foundry shift and not all the way back from it. He's holding a spoon as though he's been told he'll need one.",
-		"lines": ["Twelve hours. Twelve.", "Is that soup or is that the bowl?", "They had the ceiling down again next door."],
+		"lines": ["My feet. Oh, my feet.", "Is that soup or is that the bowl?", "They had the ceiling down again next door."],
 	}, Vector3(23.62, 0.0, 33.0), Vector3(24.8, 0.0, 32.8))
 	_tenant({
 		"id": "south_etta", "name": "Etta Dray", "role": "Old tenant", "dialogue": "south_etta", "idle": "Idle_Hands_Behind",
@@ -146,7 +146,7 @@ func _tenants() -> void:
 			"look": {"height": 1.05, "build": 1.2, "outfit": ["toigo_fisherman_sweater", "joggers", "trainers"], "top": Color(0.36, 0.34, 0.3), "legs": KingsLook.CHARCOAL, "gear": [["face_rag", Color(0.3, 0.09, 0.07)]]},
 			"face": {"seed": 7156, "race": "african", "age": 0.3}, "voice": {"pitch": 88.0, "vowels": "aoe", "rasp": 0.4, "rate": 1.0},
 			"examine": "The size of a King, in a jumper that was knitted for somebody who wasn't. There's a rag tied over his shoulder, just where a port would be.",
-			"lines": ["That's just the boiler. It's just the boiler.", "Nobody comes down here.", "Eight, nine, ten... no. Eleven. It's eleven."],
+			"lines": ["That's just the boiler. It's just the boiler.", "Nobody comes down here.", "Is that all of them? I'm sure there was another one."],
 		}, Vector3(-2.4, 0.0, 40.3), Vector3(-2.6, 0.0, 36.4))
 	for k in 2:
 		_tenant({

@@ -17,13 +17,13 @@ extends Node3D
 ##    or bad for a day (Luck, which leans on karma). Bad ones can be tied to
 ##    its cables.
 ##  - Ren, Itsuki and Harl Quill (NamesLines): Emric Sallow can be lit, with
-##    his name on or without, and Crew 41's people can be told.
+##    his name on or without, and Brannick's crew's people can be told.
 ##
 ## It also keeps Luck's and the ledger's time by the hive's clock.
 ##
 ## DialogueState flags: "names_robbed" (you had the lid off), "names_squared"
 ## (you've paid it back), "names_sallow_wall" and "names_sallow_out" (Emric's
-## lit without his name, or with it), "names_crew_told" (Ren knows Crew 41 are
+## lit without his name, or with it), "names_crew_told" (Ren knows Brannick's crew are
 ## alive), "names_quill_told" (Harl knows Tam is), "names_core_taken" (you've
 ## had a core out) and "names_core_told" (Ren's had a word about it).
 
@@ -403,7 +403,7 @@ func dialogue_action(action: String, player: Node) -> String:
 			DialogueState.set_flag("names_sallow_out")
 		"names_crew_tell":
 			DialogueState.set_flag("names_crew_told")
-			karma.record("Told Ren Sogabe that Crew 41 are alive", 2)
+			karma.record("Told Ren Sogabe that the lost crew are alive", 2)
 		"names_quill_tell":
 			DialogueState.set_flag("names_quill_told")
 			karma.record("Told Harl Quill his boy's alive", 5)

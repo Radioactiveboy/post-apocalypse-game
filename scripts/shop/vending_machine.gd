@@ -49,7 +49,7 @@ func prompt_info() -> Dictionary:
 		tag = "ITEM IN TRAY"
 	elif jammed != "":
 		tag = "JAMMED"
-	return {"verb": "Use", "name": "Ration-Mat 40", "tag": tag, "tag_color": Color(0.4, 1.0, 0.55)}
+	return {"verb": "Use", "name": "Ration-Mat", "tag": tag, "tag_color": Color(0.4, 1.0, 0.55)}
 
 
 func marker_position() -> Vector3:
@@ -144,7 +144,7 @@ func _build_cabinet() -> void:
 	batch.box(MegablockKit.glow(Color(1.0, 0.72, 0.3), 1.8), Vector3(WIDTH - 0.1, 0.16, 0.02), Transform3D(Basis.IDENTITY, Vector3(0.0, HEIGHT - 0.08, front + 0.005)), false)
 	batch.build(self, "Cabinet")
 	var words := Label3D.new()
-	words.text = "RATION-MAT 40"
+	words.text = "RATION-MAT"
 	words.font_size = 48
 	words.pixel_size = 0.0035
 	words.modulate = Color(0.25, 0.08, 0.04)

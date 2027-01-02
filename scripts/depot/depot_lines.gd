@@ -34,7 +34,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Fumi. I had a hab on nineteen, and then I had a mattress on a landing, and now I have the best kitchen in the block. One pot. You'd be amazed how much of a kitchen is just the pot.",
+			"text": "Fumi. I had a hab upstairs, and then I had a mattress on a landing, and now I have the best kitchen in the block. One pot. You'd be amazed how much of a kitchen is just the pot.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -87,7 +87,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"ticket": {
-			"text": "Oh-four-one-eight. See? And look at the board. Oh-four-one-SEVEN. Forty years I've queued in this hive, and I have never once been next. I'm not getting up now.",
+			"text": "That's my ticket. See? And now look at the board. It's only the one BEFORE mine! All my life I've queued in this hive, and I have never once been next. I'm not getting up now.",
 			"intro": true,
 			"choices_from": "menu",
 		},

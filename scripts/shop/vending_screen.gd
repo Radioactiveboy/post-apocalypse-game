@@ -177,7 +177,7 @@ func _build() -> void:
 	header.add_theme_stylebox_override("panel", strip)
 	var header_row := HBoxContainer.new()
 	header.add_child(header_row)
-	var brand := MenuStyle.label("RATION-MAT 40", 24, Color(0.28, 0.07, 0.03), 900, 3)
+	var brand := MenuStyle.label("RATION-MAT", 24, Color(0.28, 0.07, 0.03), 900, 3)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_row.add_child(brand)
 	var motto := MenuStyle.label("SUSTENANCE FOR THE DUTIFUL\nLICENSED BY THE ADMINISTRATUM", 9, Color(0.35, 0.1, 0.04), 700, 2)

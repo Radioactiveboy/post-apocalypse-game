@@ -120,6 +120,11 @@ func _ride(to: String) -> void:
 	_check(not _lift.riders.is_boarding(), "nobody's stuck in the doors")
 	print("  (on and off done, %.1f s here)" % ((Time.get_ticks_msec() - started) / 1000.0))
 	_check(await _walk_to(landing, Vector3(0.0, 0.0, -1.4)), "you can walk out on %s" % to)
+	# The doors shut by themselves if the ones getting on and off took their
+	# time, so press the button, as you would.
+	await _until(func() -> bool: return not _lift._busy, 5.0)
+	_call(to)
+	await _until(func() -> bool: return _lift.state == PassengerLift.State.OPEN and not _lift._busy, 20.0)
 	_check(await _walk_to(landing, Vector3(0.0, 0.0, 1.9)), "and back in")
 
 

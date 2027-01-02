@@ -183,7 +183,7 @@ const KINDS := {
 		"lines": {
 			"break_in": ["Out! Get out of my booth!", "You picked my lock? MY lock?"],
 			"back": ["You again?! I'll have your teeth!", "Back for more, are you?"],
-			"cower": ["You've got it, you've got it all...", "Tell Brask I'm paid up. Tell him.", "Forty years I've run this place...", "My machines... my glass..."],
+			"cower": ["You've got it, you've got it all...", "Tell Brask I'm paid up. Tell him.", "My whole life's in this shop...", "My machines... my glass..."],
 			"near": ["Stay back! I paid!", "Enough! It's yours!", "Don't! I gave you it!"],
 			"bribe": [],
 			"fight": ["I've wrung out bigger rags than you!", "Come on then!", "Get out of my booth!", "I'll put you through the mangle!"],

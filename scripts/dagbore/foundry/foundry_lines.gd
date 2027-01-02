@@ -71,7 +71,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"last": {
-			"text": "Emric Sallow. He didn't clock off. Doesn't mean he's hurt. Means he didn't clock off. The ladle weighed eighty kilos heavy that night, and it passed inspection. If anything turns up, you bring it to me.",
+			"text": "Emric Sallow. He didn't clock off. Doesn't mean he's hurt. Means he didn't clock off. The ladle weighed heavy that night. About a man heavy. And it passed inspection. If anything turns up, you bring it to me.",
 			"choices_from": "menu",
 		},
 		"bull": {

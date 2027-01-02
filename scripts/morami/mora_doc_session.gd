@@ -28,7 +28,7 @@ const FINDINGS: Array[String] = [
 	"Bruising, assorted. Noted. Erased.",
 	"Old fracture, left hand. Set by an amateur. Reset.",
 	"Parasites: three. Removed: two. The third is load-bearing.",
-	"Lungs: forty percent hive dust. Within local norms.",
+	"Lungs: mostly hive dust. Within local norms.",
 	"Rust in the bloodstream. Yours, mostly.",
 	"Foreign object in shoulder. It is now a foreign object in a tray.",
 	"Tooth decay: extensive. Not included in this service.",
@@ -37,7 +37,7 @@ const FINDINGS: Array[String] = [
 	"Knuckles: repeatedly used. Resurfaced.",
 ]
 const VERDICTS: Array[String] = [
-	"Life expectancy: forty-one. Up from thirty-nine.",
+	"Life expectancy: short. Slightly less short than last time.",
 	"Patient is adequate. Next.",
 	"You are now three percent more alive. Morami thanks you.",
 	"Please do not operate machinery, or stairs, for one minute.",

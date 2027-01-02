@@ -8,7 +8,8 @@ extends RoomGrid
 
 const SIDE := 3
 const HEIGHT := 3.2
-const STAIR_GATE := Vector2(-16.6, -13.6)
+const STAIR_GATE := Vector2(-11.6, -8.6)
+const STAIR_X := (STAIR_GATE.x + STAIR_GATE.y) / 2.0
 const HOME_BREACH := Vector2(1.4, 3.4)
 const WATER_GATE := Vector2(12.4, 15.4)
 ## Where the weld crosses, and the door in it.
@@ -20,7 +21,7 @@ const PUMP := Vector3(13.0, 0.0, 30.6)
 func _init() -> void:
 	transform = Megablock.side_frame(SIDE) * Transform3D(Basis.IDENTITY, Vector3(0.0, FourthFloor.FLOOR_Y, 0.0))
 	areas = [
-		["StairHead", "stair", Rect2(-16.6, 21.4, 3.0, 4.0), HEIGHT],
+		["StairHead", "stair", Rect2(-11.6, 21.4, 3.0, 4.0), HEIGHT],
 		["Homes", "homes", Rect2(-3.6, 21.4, 12.0, 10.0), HEIGHT],
 		["WaterFront", "water", Rect2(9.4, 21.4, 11.0, 4.0), HEIGHT],
 		["Water", "water", Rect2(9.4, 25.4, 11.0, 16.0), 6.0],
@@ -46,37 +47,21 @@ func _ready() -> void:
 	finish()
 
 
+## Over the top of the stair from Floor 3, and the other side of its doors
+## (FloorFourStair).
 func _stair_head() -> void:
-	var batch := batch_at(0, Vector3(-15.1, 0.0, 24.0))
-	# The top of the flight, going down into the dark behind a half-open plate.
-	batch.box_at(MegablockKit.flat(Color(0.012, 0.012, 0.014)), Vector3(2.3, 2.3, 0.05), Vector3(-15.1, 1.15, 25.21), false)
-	var iron := FloorGrime.iron(Color(0.4, 0.38, 0.36))
-	for s: float in [-1.0, 1.0]:
-		batch.box_at(iron, Vector3(0.16, 2.46, 0.24), Vector3(-15.1 + s * 1.2, 1.23, 25.13), false)
-	batch.box_at(iron, Vector3(2.56, 0.18, 0.24), Vector3(-15.1, 2.38, 25.13), false)
-	batch.box_at(MegablockKit.hazard_stripes(), Vector3(2.24, 0.02, 0.2), Vector3(-15.1, 0.035, 25.05), false)
-	# The first few treads of it, before the light gives out, and the rail.
-	for k in 5:
-		var near := 1.0 - k * 0.17
-		batch.box_at(MegablockKit.flat(Color(0.2, 0.19, 0.17) * near * near), Vector3(2.16 - 0.16 * k, 0.03, 0.01), Vector3(-15.1, 0.08 + k * 0.105, 25.175), false)
-	for s: float in [-1.0, 1.0]:
-		batch.rod(FurnitureKit.bright_metal(), 0.022, Vector3(-15.1 + s * 0.98, 1.0, 24.75), Vector3(-15.1 + s * 0.98, 1.0, 25.18), true)
-		batch.rod(FurnitureKit.bright_metal(), 0.022, Vector3(-15.1 + s * 0.98, 1.0, 24.75), Vector3(-15.1 + s * 0.98, 0.0, 24.75), true)
-	# Its plate, on hinges, stood open against the wall.
-	var leaf := Transform3D(Basis(Vector3.UP, 1.36), Vector3(-16.17, 1.15, 24.42))
-	batch.bevel_box(PlantFittings.enamel(Color(0.2, 0.25, 0.23), 0.25), Vector3(1.15, 2.26, 0.07), leaf, 0.015, false)
-	for y: float in [-0.8, 0.0, 0.8]:
-		batch.box(iron, Vector3(1.08, 0.1, 0.03), leaf * Transform3D(Basis.IDENTITY, Vector3(0.0, y, 0.045)), false)
-	batch.box(FurnitureKit.bright_metal(), Vector3(0.05, 0.3, 0.06), leaf * Transform3D(Basis.IDENTITY, Vector3(0.45, 0.0, 0.08)), false)
-	BrutalistKit.sandbags(batch, Vector3(-14.2, 0.0, 22.2), Vector3(-14.2, 0.0, 23.4), 3)
-	lamp(0, Vector3(-15.1, HEIGHT - 0.1, 23.2), BoyzFront.GREEN, 1.2, 6.5, PracticalLight.Kind.STEADY, true)
-	painted(0, "boyz_four", Vector3(-16.41, 1.7, 23.4), 1.4, 90.0)
+	var batch := batch_at(0, Vector3(STAIR_X, 0.0, 24.0))
+	BlockStair.doors(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(STAIR_X, 0.0, 25.2)), Color(0.3, 0.33, 0.3))
+	batch.box_at(MegablockKit.hazard_stripes(), Vector3(2.0, 0.02, 0.3), Vector3(STAIR_X, 0.035, 24.98), false)
+	BrutalistKit.sandbags(batch, Vector3(STAIR_X + 0.9, 0.0, 22.2), Vector3(STAIR_X + 0.9, 0.0, 23.4), 3)
+	lamp(0, Vector3(STAIR_X, HEIGHT - 0.1, 23.2), BoyzFront.GREEN, 1.2, 6.5, PracticalLight.Kind.STEADY, true)
+	painted(0, "boyz_four", Vector3(STAIR_GATE.x, 1.7, 23.4), 1.4, 90.0)
 	var door := AreaDoor.new()
 	door.name = "WayDown"
 	door.label = "Down to Floor 3"
 	door.target = FloorThree.AREA
-	door.position = Vector3(-15.1, 0.0, 24.8)
-	door.size = Vector3(2.4, 2.2, 1.0)
+	door.position = Vector3(STAIR_X, 0.0, 24.7)
+	door.size = Vector3(2.0, 2.2, 1.0)
 	add_child(door)
 
 
