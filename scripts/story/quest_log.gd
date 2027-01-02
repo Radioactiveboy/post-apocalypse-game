@@ -34,7 +34,7 @@ const QUESTS := {
 				"id": "take_lift",
 				"objective": "Take the hab lifts up to Floor 15",
 				"place": "Hab lift lobby, north side",
-				"text": "Twelve hours on the line at the Dagbore foundry, and the walk back across the Sector took another two. Home's up on Floor 15, where the family will be waiting up.\n\nThe hab lifts are across the atrium, in the lobby on the north side. Up, wash the soot off, eat, sleep. Same as every night.",
+				"text": "Four days on the line at the Dagbore foundry, and eleven missed calls from Mum. They need me home. She didn't say what for. The carrier's put me down at the gate, and home's up on Floor 15.\n\nThe hab lifts are across the atrium, in the lobby on the north side. Straight up, no stopping.",
 			},
 			{
 				"id": "find_way_up",

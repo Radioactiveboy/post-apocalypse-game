@@ -476,12 +476,31 @@ moves to Completed, and `QuestComplete` (`scripts/ui/quest_complete.gd`)
 stamps a brass seal on screen with the name, outcome and rewards, once any
 conversation or menu is closed. Every quest should end on such a stage.
 
-The first quest is **Get home** (`scripts/story/get_home_quest.gd`): back
-from a shift at the Dagbore foundry, the survivor heads for the family hab on
-Floor 15. It comes up a few seconds into the game and points at the hab
+The first quest is **Get home** (`scripts/story/get_home_quest.gd`): called
+home from days on the line at the Dagbore foundry, the survivor heads for the
+family hab on Floor 15. It comes up a few seconds after the opening film and points at the hab
 lifts in the north lobby. They're out of service, and trying one,
 or being told so by somebody there, sends you to the east stair; reaching the
 first floor moves it on to "Keep climbing to Floor 15", where it waits for the floors above.
+
+### The opening film
+
+New Game plays a film first (`OpeningFilm`, `scripts/story/opening/`): up
+off Happy Heights and out to orbit over Ichiro Prime, the crew carrier home
+through Zone I-22 and past the Wall, the title, and in through the transit gate to
+where the game starts, with the carrier's driver telling you to get a move on.
+E or Esc skips it. Continuing or loading a save doesn't play it.
+
+It's filmed live, mostly from the game's own places: the road home
+is `CarrierRide`'s with the hive carrying on past it, and the last scene is the
+gate hall itself. The Wall round the Jade Palace is its own set (`OpeningWall`,
+one cube many times over, `wall.gdshader`), and stands in `OpeningOrbit` too. The planet's towers are one mesh many times over, each as tall
+as the city is thick where it stands (`towers.gdshader`), and the ships off it
+are in `OpeningShips` and, for the House's own, `OpeningFleet` (plated by `hull.gdshader`). `opening_script.gd` is the running order: every shot, fade,
+caption and line, in seconds. The planet's maps, the score and the voices are
+made by `tools/opening/` (`planet.py`, `score.py`, `voices.py`), and
+`tools/opening/film.gd` takes stills of any moment or writes it all out as a
+video.
 
 ## The lift hall
 

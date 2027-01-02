@@ -296,6 +296,7 @@ func _on_new_game() -> void:
 	if _starting:
 		return
 	SaveGame.prepare_new()
+	OpeningFilm.wanted = true
 	_start()
 
 
