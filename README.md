@@ -237,7 +237,7 @@ ground, too) and Brask's trial.
 
 ## Floor 1: the flats
 
-Twenty of the doors round the Floor 1 gallery open. The older ones are in
+Nineteen of the doors round the Floor 1 gallery open. The older ones are in
 `Apartments.UNITS`, and twelve more, right round the south, north and west
 sides, are in `FlatTenants.UNITS` (`scripts/apartments/flat_tenants.gd`);
 `Apartments.units()` is all of them. Each new one has a second room behind the
