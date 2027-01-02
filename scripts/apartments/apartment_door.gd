@@ -145,7 +145,7 @@ func _build_visuals() -> void:
 			batch.box(MegablockKit.flat(Color(0.7, 0.66, 0.55)), Vector3(0.42, 0.1, 0.02), Transform3D(Basis.IDENTITY, plate), false)
 			for end: float in [-0.198, 0.198]:
 				batch.cylinder(dark, 0.008, 0.008, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), plate + Vector3(end, 0.0, -0.012)))
-			_label(resident, plate + Vector3(0.0, 0.0, -0.013), 20, Color(0.12, 0.1, 0.08), 0.003, 0.38)
+			_label(resident, plate + Vector3(0.0, 0.0, -0.013), 20, Color(0.12, 0.1, 0.08), 0.003, 0.36)
 	# A caged bulb over the door, on a short bracket.
 	var bulb_material := MegablockKit.glow(Color(1.0, 0.78, 0.45), 2.6) if not is_sealed() else MegablockKit.flat(Color(0.15, 0.14, 0.12))
 	batch.rod(dark, 0.015, Vector3(0.0, 2.75, 0.0), Vector3(0.0, 2.75, -0.25))
