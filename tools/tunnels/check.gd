@@ -217,6 +217,7 @@ func _walk() -> void:
 	_life.props.refresh()
 	for night: bool in [true, false]:
 		DialogueState.clear_flag("tun_wen_home")
+		_life.routine_of("tun_wen").put_at("behind")
 		_clock.hour = 20.0 if night else 12.0
 		_stand(25.5, 26.4)
 		await _until(func() -> bool: return _life.watcher().is_there() and _life.watcher().place == ("watch_north" if night else "watch_east"), 60)
@@ -225,9 +226,7 @@ func _walk() -> void:
 		await _frames(10)
 		_check(_life.walking, "Wen won't come")
 		var bad := TunnelLife.WAYS_OUT[1] if night else TunnelLife.WAYS_OUT[0]
-		print("watcher at ", _life.to_local(_life.watcher().person.global_position), " ", _life.watcher().place, " ", _clock.hour, " Wen at ", _life.to_local(_life.person("tun_wen").global_position))
 		await _lead(bad)
-		print("you got to ", _life.to_local(_player.global_position), ", Wen ", _life.to_local(_life.person("tun_wen").global_position), " walking ", _life.walking)
 		_check(not DialogueState.has_flag("tun_wen_home") and not _life.walking, "he walked past the watcher (%s)" % ("night" if night else "day"))
 		_stand(25.5, 26.4)
 		await _frames(60)

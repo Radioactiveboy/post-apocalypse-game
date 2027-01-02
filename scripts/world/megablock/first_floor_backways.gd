@@ -94,10 +94,24 @@ const CORRIDOR_LAMPS: Array = [
 	["Bilge", 38.0, 33.4, Color(0.4, 1.0, 0.62), PracticalLight.Kind.FLUORESCENT],
 	["BilgeNorth", 43.4, 26.0, Color(0.4, 1.0, 0.62), PracticalLight.Kind.STEADY],
 	["BilgeNorth", 43.4, 13.5, Color(0.4, 1.0, 0.62), PracticalLight.Kind.FLUORESCENT],
-	["Sump", 51.4, 34.4, Color(0.34, 0.9, 0.72), PracticalLight.Kind.STEADY],
+	["Sump", 47.6, 33.4, Color(0.34, 0.9, 0.72), PracticalLight.Kind.FLUORESCENT],
+	["Sump", 53.6, 36.2, Color(0.34, 0.9, 0.72), PracticalLight.Kind.STEADY],
+	["Sump", 53.0, 30.0, Color(0.34, 0.9, 0.72), PracticalLight.Kind.STEADY],
 	["LiftWay", 31.9, -1.0, Color(1.0, 0.72, 0.42), PracticalLight.Kind.STEADY],
 	["LiftTurn", 37.9, -4.1, Color(0.85, 0.95, 0.85), PracticalLight.Kind.FLUORESCENT],
 ]
+
+## Which stretches share their lamps (_keep_light_in()). Those that share a row
+## but not a wall never see each other.
+const LIT_TOGETHER: Array = [
+	["TileStreet", "EastWayIn", "Sump"], ["Drip"], ["Flues"], ["Bilge", "BilgeNorth"],
+	["Lines", "Shelves", "Alley", "NorthWayIn", "LiftWay", "LiftTurn", "LiftLobby"],
+	["Laundry", "Shrine", "Behind", "BoilerRoom", "Den", "SweatRoom", "Still"],
+]
+const ROOMS := 5
+## The first of six (ResidentsHall has the one below).
+const LIGHT_LAYER := 1 << 14
+const ROUND_CORNER := 3.0
 
 var level: Megablock
 var _rng := RandomNumberGenerator.new()
@@ -188,9 +202,10 @@ func _ready() -> void:
 				TunnelLooks.behind_the_shrine(self, i)
 			"lobby":
 				FirstFloorLifts.dress(self, i)
+		TunnelRooms.dress(self, i, area[1])
 	_dead_end(_index_of("TileStreet"))
 	for lamp: Array in CORRIDOR_LAMPS:
-		_lamp(_index_of(lamp[0]), Vector3(lamp[1], Y + HEIGHT - 0.1, lamp[2]), lamp[3], 1.3, 7.0, lamp[4])
+		_lamp(_index_of(lamp[0]), Vector3(lamp[1], Y + HEIGHT - 0.1, lamp[2]), lamp[3], 2.3, 8.0, lamp[4])
 	for i in AREAS.size():
 		# Whoever keeps the shrine sweeps it.
 		if AREAS[i][1] != "shrine":
@@ -203,6 +218,77 @@ func _ready() -> void:
 	life.name = "TunnelLife"
 	life.ways = self
 	add_child(life)
+	_keep_light_in.call_deferred()
+
+
+## The web lights each mesh with eight lamps at most, walls or no walls, and the
+## ones it drops leave a place dark at night. So each stretch is on a render
+## layer of its own, and only its own lamps, and those just round an open corner,
+## light it.
+func _keep_light_in() -> void:
+	var all := 0
+	for names: Array in LIT_TOGETHER:
+		all |= LIGHT_LAYER << LIT_TOGETHER.find(names)
+	for light: Node in level.find_children("*", "Light3D", true, false):
+		if not light is DirectionalLight3D and not is_ancestor_of(light):
+			(light as Light3D).light_cull_mask &= ~all
+	for light: Node in find_children("*", "Light3D", true, false):
+		_lamp_reach(light as Light3D, all)
+	for root in _roots:
+		lit_from_here(root)
+	lit_from_here(life.props)
+	lit_from_here(life.market)
+
+
+## Puts everything under `root` on its stretch's layer (again, if it's moved).
+func lit_from_here(root: Node3D) -> void:
+	var inverse := global_transform.affine_inverse()
+	var all := 0
+	for k in LIT_TOGETHER.size():
+		all |= LIGHT_LAYER << k
+	for node: Node in [root] + root.find_children("*", "VisualInstance3D", true, false):
+		if node is Light3D:
+			_lamp_reach(node as Light3D, all)
+		elif node is GeometryInstance3D:
+			var part := node as GeometryInstance3D
+			var k := _lit_with(inverse * (part.global_transform * part.get_aabb().get_center()))
+			if k >= 0:
+				part.layers = LIGHT_LAYER << k
+
+
+func _lamp_reach(light: Light3D, all: int) -> void:
+	var at := global_transform.affine_inverse() * light.global_position
+	var home := _lit_with(at)
+	if home < 0:
+		return
+	var mask := LIGHT_LAYER << home
+	if home != ROOMS:
+		for i in AREAS.size():
+			var k := _lit_group(AREAS[i][0])
+			if k != ROOMS and k >= 0 and Vector2(at.x, at.z).distance_to(Vector2(at.x, at.z).clamp(_rect(i).position, _rect(i).end)) < ROUND_CORNER:
+				mask |= LIGHT_LAYER << k
+	light.light_cull_mask = light.light_cull_mask & ~all | mask
+
+
+## Which of LIT_TOGETHER a point (in here) is lit with: the nearest, as walls
+## have things on both sides of them.
+func _lit_with(at: Vector3) -> int:
+	var spot := Vector2(at.x, at.z)
+	var best := -1
+	var nearest := 2.5
+	for i in AREAS.size():
+		var away := spot.distance_to(spot.clamp(_rect(i).position, _rect(i).end))
+		if away < nearest:
+			nearest = away
+			best = _lit_group(AREAS[i][0])
+	return best
+
+
+static func _lit_group(area_name: String) -> int:
+	for k in LIT_TOGETHER.size():
+		if area_name in LIT_TOGETHER[k]:
+			return k
+	return -1
 
 
 ## The lamps down one of the corridors, in order.
@@ -513,7 +599,7 @@ func _dead_end(i: int) -> void:
 	var z := rect.get_center().y
 	batch.box(_dark, Vector3(0.1, 1.2, 1.4), Transform3D(Basis.IDENTITY, Vector3(x + 0.05, Y + 1.3, z)), false)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(0.05, 0.12, 1.4), Transform3D(Basis.IDENTITY, Vector3(x + 0.12, Y + 1.95, z)), false)
-	var label := _plate("REFUSE CHUTE 1-E\nDO NOT FEED BODIES", Vector3(x + 0.03, Y + 2.25, z), 90.0)
+	var label := _plate("REFUSE CHUTE 1-E\nDO NOT FEED BODIES", Vector3(x + 0.03, Y + 2.44, z), 90.0)
 	label.modulate = Color(0.9, 0.75, 0.5)
 	MegablockKit.rubbish_pile(_roots[i], Vector3(x + 1.0, Y, z + 1.6), 0.8, 77)
 
@@ -611,14 +697,12 @@ func _laundry(i: int) -> void:
 		for x: float in [r.position.x + WALL / 2.0, r.end.x - WALL / 2.0]:
 			batch.box(FurnitureKit.black_iron(), Vector3(0.12, 0.04, 0.04), Transform3D(Basis.IDENTITY, Vector3(x, hook_y, z)), false)
 		WashingLine.hang(batch, Vector3(r.position.x + 0.25, hook_y, z), Vector3(r.end.x - 0.25, hook_y, z), _rng, 0.07, 0.7)
-	MegablockKit.decal(root, "puddle", Vector3(r.get_center().x, Y + 0.03, back - 1.2), Vector3(5.0, 0.0, 1.6))
-	MegablockKit.decal(root, "puddle", Vector3(r.get_center().x - 1.0, Y + 0.03, r.get_center().y), Vector3(2.0, 0.0, 2.0), 30.0)
 	MegablockKit.wall_decal(root, "leak", Vector3(r.get_center().x + 1.0, Y + 2.0, r.end.y - WALL / 2.0 - 0.01), Vector2(2.4, 2.0), 180.0)
 	for k in 2:
 		_hook("atmo_drip", Vector3(r.position.x + 2.0 + k * 3.5, Y + HEIGHT - 0.2, back - 1.0))
 	FurnitureKit.wall_screen(root, Vector3(r.position.x + 5.6, Y + 1.8, r.position.y + WALL / 2.0), 0.0, Vector2(1.1, 0.6), Color(0.4, 0.85, 1.0), "WASH HOUSE 1\nONE TUB PER HAB\nNO DYES", 0.0018)
 	FurnitureKit.ceiling_fan(root, Vector3(r.get_center().x + 1.2, Y + HEIGHT, r.get_center().y + 0.4), 0.3)
-	FurnitureKit.pendant_lamp(root, Vector3(r.get_center().x - 1.2, Y + HEIGHT, r.get_center().y), 0.1, Color(0.95, 0.85, 0.65), 1.6, 7.5)
+	FurnitureKit.pendant_lamp(root, Vector3(r.get_center().x - 1.2, Y + HEIGHT, r.get_center().y), 0.1, Color(0.95, 0.85, 0.65), 3.4, 9.0)
 
 
 ## A back-room shrine: an altar against the west wall under a red lamp,
@@ -675,8 +759,8 @@ func _shrine(i: int) -> void:
 	_stash(i, "offering bowl", "A dented brass bowl at the foot of the altar, a few coins and chits left for the Shard.", {"imperial_kin": 12}, altar + Vector3(0.75, 0.0, 0.8))
 	_hook("atmo_crowd", Vector3(altar.x + 1.0, Y + 1.5, altar.z), {"strength": 0.15})
 	_hook("atmo_dust", Vector3(r.get_center().x, Y + 1.6, r.get_center().y), {"extents": Vector3(4.0, 1.5, 4.0), "strength": 0.8})
-	FurnitureKit.pendant_lamp(root, Vector3(altar.x + 1.4, Y + HEIGHT, altar.z), 0.1, Color(1.0, 0.25, 0.15), 1.6, 8.0)
-	_plate("SHRINE OF THE SHARD\nHE SEES THROUGH GLASS", Vector3(r.end.x - WALL / 2.0 - 0.02, Y + 2.7, 20.4), -90.0)
+	FurnitureKit.pendant_lamp(root, Vector3(altar.x + 1.4, Y + HEIGHT, altar.z), 0.1, Color(1.0, 0.25, 0.15), 2.2, 8.0)
+	_plate("SHRINE OF THE SHARD\nHE SEES THROUGH GLASS", Vector3(r.end.x - WALL / 2.0 - 0.02, Y + 2.86, 20.4), -90.0)
 
 
 ## The boiler room: a big riveted boiler on a plinth, pipes up into the
@@ -724,8 +808,8 @@ func _boiler_room(i: int) -> void:
 	_hook("atmo_hum", c + Vector3(0.0, 1.5, 0.0), {"strength": 1.0})
 	_hook("atmo_steam_vent", c + Vector3(1.0, 2.7, 0.9), {"direction": Vector3.UP, "strength": 0.5})
 	_hook("atmo_steam_vent", Vector3(r.position.x + 1.0, Y + HEIGHT - 0.3, c.z + 0.7), {"direction": Megablock.side_frame(SIDE).basis * Vector3.DOWN, "strength": 0.3})
-	FurnitureKit.pendant_lamp(root, Vector3(c.x - 3.0, Y + HEIGHT, r.get_center().y + 2.6), 0.1, Color(1.0, 0.55, 0.25), 1.6, 8.0)
-	_lamp(i, Vector3(c.x + 2.0, Y + HEIGHT - 0.1, r.position.y + 1.2), Color(0.85, 0.95, 0.85), 1.0, 6.0, PracticalLight.Kind.FLUORESCENT)
+	FurnitureKit.pendant_lamp(root, Vector3(c.x - 3.0, Y + HEIGHT, r.get_center().y + 2.6), 0.1, Color(1.0, 0.55, 0.25), 3.0, 9.0)
+	_lamp(i, Vector3(c.x + 2.0, Y + HEIGHT - 0.1, r.position.y + 1.2), Color(0.85, 0.95, 0.85), 2.0, 7.0, PracticalLight.Kind.FLUORESCENT)
 	_plate("BOILER 1-NE\nAUTHORISED CREW ONLY", Vector3(r.position.x + WALL / 2.0 + 0.02, Y + 2.7, 4.4), 90.0)
 
 
@@ -772,7 +856,7 @@ func _den(i: int) -> void:
 	MegablockKit.litter(root, fire, 3.5, 40, 1409)
 	_hook("atmo_crowd", fire + Vector3.UP * 1.5, {"strength": 0.2})
 	_hook("atmo_dust", Vector3(r.get_center().x, Y + 1.6, r.get_center().y), {"extents": Vector3(3.5, 1.5, 6.0), "strength": 0.7})
-	FurnitureKit.pendant_lamp(root, table + Vector3(1.2, HEIGHT, 1.0), 0.1, Color(1.0, 0.7, 0.4), 1.2, 7.0, PracticalLight.Kind.FLUORESCENT)
+	FurnitureKit.pendant_lamp(root, table + Vector3(1.2, HEIGHT, 1.0), 0.1, Color(1.0, 0.7, 0.4), 2.2, 8.5, PracticalLight.Kind.FLUORESCENT)
 
 
 ## A water still: tanks, a copper column, coiled pipes, a worktable, and
@@ -809,8 +893,7 @@ func _still(i: int) -> void:
 	FurnitureKit.wall_shelf(root, Vector3(r.position.x + 3.4, Y + 1.7, r.position.y + WALL / 2.0), 0.0, 1.4, true, 33)
 	_stash(i, "jerrycan crate", "A crate of jerrycans, most of them empty. A few still slosh.", {"water": 3}, Vector3(r.position.x + 2.6, Y, r.end.y - 1.2))
 	MegablockKit.crate(root, Vector3(r.position.x + 2.6, Y, r.end.y - 1.2), 10.0, "plastic")
-	MegablockKit.decal(root, "puddle", Vector3(r.get_center().x, Y + 0.03, r.get_center().y), Vector3(3.0, 0.0, 2.0), 50.0)
 	_hook("atmo_drip", column + Vector3(-0.9, HEIGHT - 0.2, 0.0))
 	_hook("atmo_hum", Vector3(r.end.x - 1.3, Y + 1.0, r.get_center().y), {"strength": 0.4})
-	FurnitureKit.pendant_lamp(root, Vector3(r.get_center().x - 0.5, Y + HEIGHT, r.get_center().y), 0.1, Color(0.55, 1.0, 0.7), 1.2, 7.0, PracticalLight.Kind.FLUORESCENT)
+	FurnitureKit.pendant_lamp(root, Vector3(r.get_center().x - 0.5, Y + HEIGHT, r.get_center().y), 0.1, Color(0.55, 1.0, 0.7), 2.6, 8.5, PracticalLight.Kind.FLUORESCENT)
 	FurnitureKit.wall_screen(root, Vector3(r.end.x - 2.6, Y + 2.3, r.position.y + WALL / 2.0), 0.0, Vector2(1.2, 0.6), Color(0.4, 1.0, 0.6), "RECLAIM STILL\nWATER IS LIFE IS KIN", 0.0018)

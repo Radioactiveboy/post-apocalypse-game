@@ -300,12 +300,14 @@ func _wheels() -> void:
 	batch.rod(MegablockKit.rusted_metal(), 0.07, _up(Vector3(27.6, 1.25, 10.68)), _up(Vector3(27.6, 3.1, 10.68)), true)
 	batch.cylinder(PlantFittings.dark(), 0.11, 0.12, _at(Vector3(25.4, 1.25, 10.68)) * Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3.ZERO), true)
 	TunnelLooks.wheel(batch, _at(Vector3(27.6, 1.25, 10.72)), 0.19)
+	batch.build(self, "SteamWheelPipes", false)
 	# On the Kings' side of the wall, and where it goes by the scribe's.
 	TunnelLooks.wheel(batch, _at(Vector3(41.85, 1.35, 43.62)), 0.19)
 	batch.rod(MegablockKit.metal_panel(Color(0.55, 0.34, 0.2)), 0.05, _up(Vector3(41.85, 2.62, 43.7)), _up(Vector3(41.85, 1.35, 43.62)), true)
+	batch.build(self, "KingsTapPipes", false)
 	batch.rod(MegablockKit.metal_panel(Color(0.55, 0.34, 0.2)), 0.05, _up(Vector3(41.85, 2.55, 18.6)), _up(Vector3(41.68, 1.3, 18.6)), true)
 	TunnelLooks.wheel(batch, _at(Vector3(41.66, 1.3, 18.6), 90.0), 0.17)
-	batch.build(self, "Wheels", false)
+	batch.build(self, "JunctionPipes", false)
 	UnclaimedKit.words(self, "NOT THIS ONE", _up(Vector3(41.565, 1.72, 18.6)), 90.0, 0.13, Color(0.8, 0.7, 0.45))
 	_wheel_spot = _spot("SteamWheel", "Close", "steam wheel", STEAM_WHEEL + Vector3(0.0, 0.0, 0.5), Vector3(1.0, 2.0, 0.9), Vector3(0.0, 1.25, -0.2), func(_who: Node) -> void:
 		life.did("tun_steam_shut")

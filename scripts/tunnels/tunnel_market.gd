@@ -42,8 +42,8 @@ func _ready() -> void:
 			var light := OmniLight3D.new()
 			light.name = "StallLamp"
 			light.light_color = [Color(1.0, 0.55, 0.22), Color(0.5, 0.9, 1.0), Color(1.0, 0.7, 0.4)][k / 2]
-			light.light_energy = 1.5
-			light.omni_range = 5.0
+			light.light_energy = 2.8
+			light.omni_range = 6.0
 			light.position = Vector3(0.0, 1.0, 0.2)
 			goods.add_child(light)
 			_lights.append(light)
@@ -66,6 +66,7 @@ func _lay_out() -> void:
 		var out := ((it["look"] as Vector2) - at).normalized()
 		_goods[k].position = Vector3(at.x + out.x * 0.95, TunnelLooks.Y + (TunnelLooks.BOARDS if venue.begins_with("sump") else 0.0), at.y + out.y * 0.95)
 		_goods[k].rotation.y = atan2(out.x, out.y)
+	life.ways.lit_from_here(self)
 
 
 func is_raided() -> bool:
