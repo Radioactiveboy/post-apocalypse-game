@@ -97,7 +97,7 @@ func _run() -> void:
 		print("- stair")
 		await _check_stair()
 	await _go_up()
-	for part: Array in [["place", _check_place], ["fit", _check_fit], ["ears", _check_ears], ["quest", _check_quest], ["doors", _check_doors], ["talk", _check_talk], ["memory", _check_memory]]:
+	for part: Array in [["place", _check_place], ["fit", _check_fit], ["ears", _check_ears], ["quest", _check_quest], ["doors", _check_doors], ["talk", _check_talk], ["people", _check_people], ["day", _check_day.bind([17.0, 20.6, 23.2])], ["night", _check_day.bind([6.6, 8.1, 13.2])], ["thanks", _check_thanks], ["memory", _check_memory]]:
 		if _wants(part[0]):
 			print("- ", part[0])
 			await part[1].call()
@@ -192,14 +192,14 @@ func _check_place() -> void:
 	_check(not (get_first_node_in_group(FloorFourFronts.GROUP) as Node3D).visible, "the likeness is put away")
 	var space := _floor.get_world_3d().direct_space_state
 	for person in _floor.crew.people:
+		if not person.anchored:
+			continue  # See "people".
 		var me := [person.get_rid()]
 		var at := person.global_position
 		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.9, at + Vector3.DOWN * 0.6)
 		ray.exclude = me
 		var hit := space.intersect_ray(ray)
-		_check(not hit.is_empty() and absf((hit["position"] as Vector3).y - at.y) < (0.6 if person.seat > 0.0 else 0.12), "%s is standing on something" % person.name)
-		if person.seat > 0.0:
-			continue
+		_check(not hit.is_empty() and absf((hit["position"] as Vector3).y - at.y) < 0.12, "%s is standing on something" % person.name)
 		var blocks := space.intersect_shape(_body(at, 0.26, 1.4, me), 4)
 		if not blocks.is_empty():
 			_check(false, "%s has room (%s, against %s)" % [person.name, _local(at), (blocks[0]["collider"] as Node).get_path()])
@@ -558,6 +558,94 @@ func _check_talk() -> void:
 	for id: String in FloorFourLines.CONVERSATIONS:
 		_talk_check(id)
 		_check(_floor.crew.people.any(func(p: BoozerPatron) -> bool: return p.dialogue_id == id), "somebody says %s" % id)
+
+
+## Everywhere they go in a day (FourRoutine): there's something to sit on where
+## they sit, room where they stand, and a way there. Then a day of it.
+func _check_people() -> void:
+	var map := await _map_ready()
+	var space := _floor.get_world_3d().direct_space_state
+	var crew := _floor.crew
+	var bodies := crew.people.map(func(p: BoozerPatron) -> RID: return p.get_rid())
+	bodies.append((_player as CharacterBody3D).get_rid())
+	var home := _floor.arrival().origin
+	for id: String in FourRoutine.PLACES:
+		var spec: Dictionary = FourRoutine.PLACES[id]
+		var q := _watch.grid(spec.get("grid", "north"))
+		var way_in := q.to_global(FourRoutine.way_in(id))
+		_check_walk(map, home, way_in, "%s can be walked to" % id, 0.45)
+		if spec.has("sit") or spec.has("bed"):
+			var at := q.to_global(spec["at"])
+			var top := _top_of(at)
+			var want := Vector2(0.44, 0.6) if spec.has("bed") else Vector2(0.38, 0.49)
+			_check(top >= want.x and top <= want.y, "%s has something under it (%.2f m)" % [id, top])
+		else:
+			var blocks := space.intersect_shape(_body(way_in, 0.2, 1.4, bodies), 2)
+			_check(blocks.is_empty(), "%s has room %s" % [id, blocks.map(func(b: Dictionary) -> String: return String((b["collider"] as Node).get_path()))])
+	for who: String in FourRoutine.PLANS:
+		_check(crew.routine_of(who) != null, "%s is somebody" % who)
+
+
+## Round the clock, watched, with time to get where they're going.
+func _check_day(hours: Array) -> void:
+	await _map_ready()
+	var crew := _floor.crew
+	_toughen()
+	_hush()
+	_stand(_watch.at("north", 3.9, 30.6) + Vector3.UP * 0.05)
+	var clock := HiveClock.find(self)
+	for hour: float in hours:
+		clock.hour = hour
+		await _seconds(45.0)
+		for routine in crew._routines:
+			var person := routine.person
+			_check(routine.is_settled() or routine.state == FourRoutine.State.GOING and (person.velocity.length() > 0.2 or routine._timer > FourRoutine.TRIP - 8.0), "%s at %s: %s (%s, %s)" % [person.npc_id, HiveClock.format(clock.hour), routine.place, FourRoutine.State.keys()[routine.state], _watch.grid("north").to_local(person.global_position).snappedf(0.1)])
+
+
+## They stop you to say so once you've cleared the air, and drink to you the
+## first time you're in the mess after telling Ines, and again with a lift.
+func _check_thanks() -> void:
+	await _map_ready()
+	_toughen()
+	_hush()
+	var crew := _floor.crew
+	_stand(_watch.at("north", 3.9, 30.6) + Vector3.UP * 0.05)
+	_check(not crew._greet(), "nobody thanks you for nothing")
+	for flag: String in ["four_air", "four_told_nan"]:
+		DialogueState.set_flag(flag)
+	var hobb := crew.routine_of("four_hobb")
+	hobb._put_at("stoke")
+	_stand(hobb.person.global_position + _floor.north.global_basis * Vector3(1.6, 0.05, 0.0))
+	await _physics(5)
+	_check(crew._greet() and hobb.state == FourRoutine.State.GREET, "going past, you're thanked")
+	await _seconds(6.0)
+	_check(hobb.state != FourRoutine.State.GREET, "and then they get on")
+	for kind: Array in [["four_done", "four_cheered"], [LiftStops.RUNNING, "four_cheered_lift"]]:
+		DialogueState.set_flag(kind[0])
+		_stand(_watch.at("north", 20.0, 29.4) + Vector3.UP * 0.05)
+		await _seconds(40.0)
+		_check(not DialogueState.has_flag(kind[1]), "they wait for you (%s)" % [crew._routines.map(func(r: FourRoutine) -> String: return r.place)])
+		_stand(_watch.at("north", 0.2, 23.0) + Vector3.UP * 0.05)
+		await _seconds(4.5)
+		_check(DialogueState.has_flag(kind[1]), "you walk in, and it starts")
+		_check(crew.people.filter(func(p: BoozerPatron) -> bool: return p.pose != null).size() >= 4, "cups up")
+		await _seconds(20.0)
+		_check(crew._toast == "" and crew.people.all(func(p: BoozerPatron) -> bool: return p.pose == null), "and down, and back to it")
+
+
+## How high the nearest thing under a spot is, drawn or solid.
+func _top_of(at: Vector3) -> float:
+	var top := 0.0
+	for node: Node in _floor.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not (mesh.global_transform * mesh.get_aabb()).grow(0.1).has_point(at + Vector3.UP * 0.4) or mesh.find_parent("Crew"):
+			continue
+		var faces := mesh.mesh.get_faces()
+		for k in range(0, faces.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(at + Vector3(0.02, 0.75, 0.03), Vector3.DOWN, mesh.global_transform * faces[k], mesh.global_transform * faces[k + 1], mesh.global_transform * faces[k + 2])
+			if hit != null:
+				top = maxf(top, (hit as Vector3).y - at.y)
+	return top
 
 
 func _check_memory() -> void:

@@ -74,6 +74,7 @@ func _ready() -> void:
 	get_tree().set_group(FloorFourFronts.GROUP, "visible", false)
 	# Once the collision's all in the tree.
 	watch.bake.call_deferred()
+	crew.begin.call_deferred()
 	var atmosphere := get_tree().get_first_node_in_group("atmosphere") as Atmosphere
 	if atmosphere:
 		atmosphere.populate()

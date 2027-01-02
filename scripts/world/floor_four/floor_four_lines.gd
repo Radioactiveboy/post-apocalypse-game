@@ -177,6 +177,8 @@ const CONVERSATIONS := {
 	# Peg, with her back against the plate.
 	"four_peg": {
 		"openings": [
+			{"if": "lift_running", "next": "lift"},
+			{"if": "four_done", "next": "found"},
 			{"if": "four_air", "next": "after"},
 			{"if": "four_asked", "next": "ready"},
 		],
@@ -219,6 +221,13 @@ const CONVERSATIONS := {
 			"text": ["I heard them. I'd my back to it. I felt it, in the plate. And I didn't open it then either.", "You can hear the fan through it, if you put your head just here. Just the fan."],
 			"choices": [{"text": "You can open it now.", "next": "no"}, {"text": "As you were.", "next": "bye"}],
 		},
+		"found": {
+			"text": ["I opened it. I went and found her. She was by the fan. She looked... she looked like somebody had put her down gently. That was you. So. Thank you.", "It's funny, not having my back to something. I keep looking round for the door."],
+			"choices": [{"text": "You waited for her. That counts.", "next": "counts"}, {"text": "Look after yourself.", "next": "bye"}],
+		},
+		"counts": {"text": "...Yeah. Yeah, all right. If you say it, I'll have it. You're the only one who's been on both sides."},
+		"lift": {"text": ["Ines says I can be on the lift. Doors. I'm good at doors. But these ones you OPEN for people.", "You want to go down? I'll hold it. I'll hold it as long as you like."], "choices": [{"text": "You'll be good at it.", "next": "counts_lift"}, {"text": "See you, Peg.", "next": "bye"}]},
+		"counts_lift": {"text": "I know! Nine times I've been. I've only got stuck once, and that was me, I'd sat down."},
 		"no": {"text": "I know. I'm going to. I'm going to go and find Corrie. In a minute."},
 		"who": {"text": "{name}. I'm the door.", "intro": true, "choices_from": "menu"},
 		"bye": {"text": "Quiet feet."},
@@ -226,6 +235,9 @@ const CONVERSATIONS := {
 
 	# Hobb, the stoker.
 	"four_hobb": {
+		"openings": [{"if": "lift_running", "next": "lift"}, {"if": "four_done", "next": "saved"}],
+		"saved": {"text": ["Here. Sit. No, there, that's the warm end, I keep it for people. You went in there and turned the air on, and nobody's knocked on my wall since. I'd give you something. I've only got coal.", "You again. Good. She likes you. I like you as well, but she's the one who matters."], "choices_from": "menu"},
+		"lift": {"text": ["I can hear the car go by behind her. Number one sulked about it for a day. She's come round. We both have. Thank you.", "They brought my coal up in the lift. In the LIFT. I carried that up four floors for eleven years. Come here. No, all right, a handshake."], "choices_from": "menu"},
 		"start": {
 			"text": "Evening. Mind your sleeve. This is number one. Number one, this is... somebody. She likes to be told.",
 			"choices_from": "menu",
@@ -252,6 +264,9 @@ const CONVERSATIONS := {
 
 	# Ladle, in the mess.
 	"four_cook": {
+		"openings": [{"if": "lift_running", "next": "lift"}, {"if": "four_done", "next": "saved"}],
+		"saved": {"text": ["Everybody budge up! This is who did the fan. What do you want? You can have anything. It's stew. But you can have the GOOD end of it.", "I put forty-one bowls out last night. One each. Nan said the names. Then we washed them, and put them away. ...You should have been there. Next time, you sit with us."], "choices_from": "menu"},
+		"lift": {"text": ["You! Do you know what came up in that lift this morning? Salt. I'd forgotten about salt. I cried in the pan, which was also salt.", "I've a cousin coming to dinner. From the docks. He's getting the lift. I've told him who mended it."], "choices_from": "menu"},
 		"start": {"text": "Bowl? There's no bowls. There's bowls. Sit. It's hot and it's wet and I can name nearly all of it.", "choices_from": "menu"},
 		"again": {"text": ["It's the same one. It's always been the same one. I just top it up.", "Sit! You're letting the cold in, just by looking like that."], "choices_from": "menu"},
 		"menu": {
