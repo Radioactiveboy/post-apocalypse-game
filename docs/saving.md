@@ -6,13 +6,28 @@
 | --- | --- |
 | `save_game.gd` | Reads and writes slots, gathers the run, clears it for a new one |
 | `save_restorer.gd` | Puts the world back after a load, behind a black screen |
-| `auto_save.gd` | Autosaves at quiet moments, and counts time played |
+| `auto_save.gd` | Autosaves at milestones, keeps your place on quitting, and counts time played |
 | `save_panel.gd` | The Save Game and Load Game window |
 
 A save is `user://saves/<slot>.sav`: a summary for the menus, then the run.
 Loading restarts `main.tscn`: `World` calls `SaveGame.begin_run()` before it
 builds anything, the player is restored next, and once the level is up
 `SaveRestorer` hands each saved thing its state back.
+
+## When it saves by itself
+
+- **Autosave** (`SaveGame.AUTO_SLOT`): milestones only. A quest moving on or
+  getting to another of `AutoSave.PLACES` does it; for anything else worth
+  coming back to after dying, call `AutoSave.request(get_tree())`. Not for
+  small steps: each one writes over the last milestone. It waits till nobody's
+  after you and your feet are on the floor. Loading a save, falling off a floor
+  and starting again after dying aren't milestones.
+- **Where you left off** (`SaveGame.LEFT_SLOT`): on quitting, and every five
+  minutes in case of a crash or a closed browser tab.
+- **Dying** goes back to `SaveGame.last_slot`, the last autosave or save of the
+  player's own, or the one they loaded; never to where they left off, unless
+  that's all there is.
+- A new run's first save to either moves the last run's to a `_previous` slot.
 
 ## Making something new get saved
 
@@ -76,6 +91,10 @@ loading. For a change that can't be handled that way, raise `SaveGame.VERSION`
 and convert in `_upgrade()`.
 
 ## Checking it
+
+    godot --headless --path . --script res://tools/save/check_autosave.gd --fixed-fps 20
+
+checks when the game saves by itself and what dying goes back to. CI runs it.
 
     godot --headless --path . --script res://tools/save/round_trip.gd
 

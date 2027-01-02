@@ -414,10 +414,12 @@ second from screams, shrieks and croaks generated with
 
 Esc, then Save Game or Load Game: five slots, each showing a picture, where
 you were, your level and when. You can't save dead or in the middle of a
-fight. The game also autosaves to a slot of its own when a quest moves on, on
-going into or out of a building, after a sleep in the pods, when you earn or
-spend Kin, when you close the game and every five minutes. Die, and
-you can start again with nothing or load this run's last save (L). Saves are in
+fight. The game also autosaves to a slot of its own at milestones: when a quest
+moves on, when you get to another floor, after a sleep and at the end of a
+shift. Quitting keeps your place in a separate slot, *Where you left off*
+(written every five minutes too, in case the game's cut short), which Continue
+picks up. Die, and you can start again with nothing or load your last save (L):
+the last autosave or save of your own, whichever you made or loaded last. Saves are in
 `user://saves` (in the browser, its own storage for the page). How it works,
 and how to make something new get saved, is in
 [docs/saving.md](docs/saving.md).

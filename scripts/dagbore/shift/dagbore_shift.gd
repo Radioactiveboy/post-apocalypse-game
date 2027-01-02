@@ -390,7 +390,6 @@ func ore_mined(seam: OreSeam) -> void:
 
 func shaft_event(event: int) -> void:
 	DialogueState.flags["shaft_events"] = int(DialogueState.flags.get("shaft_events", 0)) | event
-	AutoSave.request(get_tree())
 
 
 ## Dug somebody out. They've a piece of `gift` they don't want any more.
@@ -409,9 +408,9 @@ func _count(pieces: int, what: String) -> void:
 	if mined() >= QUOTA and before < QUOTA:
 		DialogueState.set_flag("shaft_done")
 		_player.message.emit("%s. That's the quota. Mine on for a bit extra, or take the cage up to Vetch" % what)
+		AutoSave.request(get_tree())
 	else:
 		_player.message.emit("%s. %d of %d" % [what, mined(), QUOTA] if mined() < QUOTA else what)
-	AutoSave.request(get_tree())
 
 
 # --- The carrier -------------------------------------------------------------------

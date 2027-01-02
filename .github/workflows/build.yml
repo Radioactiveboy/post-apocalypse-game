@@ -53,11 +53,20 @@ jobs:
           ~/godot/godot --headless --quit 2>&1 | tee /tmp/godot.log
           ! grep -E "SCRIPT ERROR|Parse Error" /tmp/godot.log
 
+      # Side by side, each with its own user:// so their saves don't mix.
       - name: Check saving and loading
         run: |
           set -o pipefail
-          timeout 480 ~/godot/godot --headless --path . --script res://tools/save/round_trip.gd 2>&1 | tee /tmp/save.log
-          ! grep -E "SCRIPT ERROR|Parse Error" /tmp/save.log
+          check() {
+            XDG_DATA_HOME="/tmp/data_$1" timeout 480 ~/godot/godot --headless --path . --script "res://tools/save/$1.gd" "${@:2}" 2>&1 | tee "/tmp/$1.log"
+          }
+          check round_trip & round_trip=$!
+          check check_autosave --fixed-fps 20 & autosave=$!
+          failed=0
+          wait $round_trip || failed=1
+          wait $autosave || failed=1
+          if grep -E "SCRIPT ERROR|Parse Error" /tmp/round_trip.log /tmp/check_autosave.log; then failed=1; fi
+          exit $failed
 
       - name: Export builds
         run: |
