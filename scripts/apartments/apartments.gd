@@ -1,7 +1,8 @@
 class_name Apartments
 extends RefCounted
-## The hab units off the first-floor gallery on the east side, the one the
-## east stair comes out on. Each has a door you can knock on, examine and,
+## The hab units off the first-floor gallery, right round it. The ones on the
+## east side, where the east stair comes out, and the first two on the south are
+## here; the rest are in FlatTenants, and units() is all of them. Each has a door you can knock on, examine and,
 ## for most, pick the lock of (ApartmentDoor, DoorMenu); inside is a bare
 ## one-room flat, loaded as its own area like the Wesland Working Terminus
 ## (ApartmentInterior, through AreaLoader.enter()).
@@ -17,7 +18,7 @@ const SIDE := EastStair.SIDE
 const FLOOR_Y := EastStair.GALLERY_Y
 const FACADE_Z := EastStair.FACADE_Z
 
-## One entry per door, west to east along the gallery. Keys:
+## One entry per door, west to east along the gallery (see units()). Keys:
 ##   id         number on the door, also the area name's suffix
 ##   side       which side of the gallery (Megablock.side_frame), SIDE if left out
 ##   x          door centre along the gallery (in that side's frame; these
@@ -129,8 +130,8 @@ const UNITS: Array[Dictionary] = [
 	},
 ]
 
-## What has happened to each unit, by id: unlocked, broken_in, knocks,
-## occupant ("home", "angry", "dead") and its stashes' contents and locks.
+## What has happened to each unit, by id: unlocked, broken_in, knocks, invited
+## (they opened the door to you), occupant ("home", "angry", "dead") and its stashes' contents and locks.
 static var state := {}
 static var _sounds := {}
 
@@ -140,14 +141,19 @@ static func side_of(entry: Dictionary) -> int:
 	return int(entry.get("side", SIDE))
 
 
+## Every flat with a door of its own, these and FlatTenants'.
+static func units() -> Array[Dictionary]:
+	return UNITS + FlatTenants.UNITS
+
+
 static func unit(id: String) -> Dictionary:
-	for entry: Dictionary in UNITS:
+	for entry: Dictionary in units():
 		if entry["id"] == id:
 			return entry
 	return {}
 
 
-## The unit's state, made from UNITS the first time it's asked for.
+## The unit's state, made from its entry the first time it's asked for.
 static func state_of(id: String) -> Dictionary:
 	if not state.has(id):
 		var entry := unit(id)
@@ -177,6 +183,13 @@ static func load_state(saved: Dictionary) -> void:
 		stashes.merge(old.get("stashes", {}), true)
 		fresh.merge(old, true)
 		fresh["stashes"] = stashes
+
+
+## They've let you in, and haven't had cause to regret it. Every door asks as it's
+## built, so this leaves a flat nobody's touched out of `state`.
+static func is_welcome(id: String) -> bool:
+	var now: Dictionary = state.get(id, {})
+	return now.get("invited", false) and now["occupant"] == "home"
 
 
 ## The name AreaLoader knows the unit's interior by.
@@ -238,7 +251,7 @@ static func build_doors(parent: Node3D) -> Node3D:
 	var row := Node3D.new()
 	row.name = "FirstFloorFlats"
 	parent.add_child(row)
-	for entry: Dictionary in UNITS:
+	for entry: Dictionary in units():
 		var door := ApartmentDoor.new()
 		door.name = "Door" + String(entry["id"]).replace("-", "_")
 		door.unit_id = entry["id"]

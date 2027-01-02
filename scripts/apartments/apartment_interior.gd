@@ -2,7 +2,7 @@ class_name ApartmentInterior
 extends Node3D
 ## Inside one of the first-floor flats (Apartments.UNITS), loaded as its own
 ## area through AreaLoader like the Wesland Working Terminus. A hab unit is
-## one bare room: a bunk behind a curtain, a table and a stool or two, a hot
+## one bare room, or two (FlatSideRooms): a bunk behind a curtain, a table and a stool or two, a hot
 ## plate on a shelf, a water drum, a locker. Whatever the tenant cares about
 ## (a shrine, a mirror, a set of weights) is the only colour in it.
 ##
@@ -25,6 +25,7 @@ const STASH_SPOTS := {
 	"footlocker": Vector3(-1.45, 0.0, -6.5),
 	"tin": Vector3(-0.2, 1.05, -6.75),
 	"crate": Vector3(2.4, 0.0, -1.3),
+	"case": Vector3(FlatSideRooms.LEFT + 0.5, 0.0, FlatSideRooms.FRONT - 0.55),
 }
 ## Where the tenant is when you walk in, what they're looking at, and where a
 ## frightened one backs off to (local).
@@ -52,7 +53,7 @@ var _wood: Material
 func _ready() -> void:
 	_unit = Apartments.unit(unit_id)
 	_room = _unit.get("room", {})
-	_wall = MegablockKit.metal_panel(Color(0.42, 0.44, 0.4))
+	_wall = MegablockKit.metal_panel(_room.get("wall", Color(0.42, 0.44, 0.4)))
 	_concrete = MegablockKit.old_room()
 	_dark = MegablockKit.metal_panel(Color(0.2, 0.2, 0.2))
 	_steel = MegablockKit.metal_panel(Color(0.45, 0.45, 0.43))
@@ -63,9 +64,12 @@ func _ready() -> void:
 	_build_table()
 	_build_extras()
 	_build_light()
+	if _room.has("side"):
+		FlatSideRooms.build(self, _room["side"], _wall)
 	_add_stashes()
 	_add_tenant()
-	Apartments.state_of(unit_id)["broken_in"] = true
+	if not Apartments.is_welcome(unit_id):
+		Apartments.state_of(unit_id)["broken_in"] = true
 	add_to_group("saved_interior")
 
 
@@ -98,12 +102,15 @@ func _build_shell() -> void:
 	batch.box(MegablockKit.old_room(), Vector3(HALF_WIDTH * 2.0, 0.4, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.2, mid)))
 	batch.box(_concrete, Vector3(HALF_WIDTH * 2.0, 0.3, DEPTH), Transform3D(Basis.IDENTITY, Vector3(0.0, HEIGHT + 0.15, mid)))
 	for side: float in [-1.0, 1.0]:
-		batch.box(_wall, Vector3(WALL, HEIGHT, DEPTH), Transform3D(Basis.IDENTITY, Vector3(side * (HALF_WIDTH + WALL / 2.0), HEIGHT / 2.0, mid)))
+		if side < 0.0 and _room.has("side"):
+			_wall_with_doorway(batch)
+		else:
+			batch.box(_wall, Vector3(WALL, HEIGHT, DEPTH), Transform3D(Basis.IDENTITY, Vector3(side * (HALF_WIDTH + WALL / 2.0), HEIGHT / 2.0, mid)))
+			# A dark skirting band, scuffed.
+			batch.box(_dark, Vector3(0.03, 0.25, DEPTH), Transform3D(Basis.IDENTITY, Vector3(side * (HALF_WIDTH - 0.015), 0.125, mid)), false)
 		# Front wall either side of the door.
 		var span := HALF_WIDTH - 0.6
 		batch.box(_wall, Vector3(span, HEIGHT, WALL), Transform3D(Basis.IDENTITY, Vector3(side * (0.6 + span / 2.0), HEIGHT / 2.0, WALL / 2.0)))
-		# A dark skirting band, scuffed.
-		batch.box(_dark, Vector3(0.03, 0.25, DEPTH), Transform3D(Basis.IDENTITY, Vector3(side * (HALF_WIDTH - 0.015), 0.125, mid)), false)
 	batch.box(_wall, Vector3(1.2, HEIGHT - 2.2, WALL), Transform3D(Basis.IDENTITY, Vector3(0.0, 2.2 + (HEIGHT - 2.2) / 2.0, WALL / 2.0)))
 	batch.box(_wall, Vector3(HALF_WIDTH * 2.0 + WALL * 2.0, HEIGHT, WALL), Transform3D(Basis.IDENTITY, Vector3(0.0, HEIGHT / 2.0, -DEPTH - WALL / 2.0)))
 	# The inside of the front door, its bolts and a chain.
@@ -128,7 +135,7 @@ func _build_shell() -> void:
 	batch.bevel_box(GrimeMaterials.floor_plate(), Vector3(1.3, 0.02, 0.7), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.01, -0.4)), 0.006, false)
 	batch.build(self, "Shell")
 	MegablockKit.decal(self, "dirt", Vector3(0.0, 0.0, -1.2), Vector3(1.6, 0.0, 1.4), 0.0)
-	MegablockKit.wall_decal(self, "dirt", Vector3(-HALF_WIDTH + 0.01, 1.0, -2.5), Vector2(1.8, 1.4), 90.0)
+	MegablockKit.wall_decal(self, "dirt", Vector3(-HALF_WIDTH + 0.01, 1.0, -2.1), Vector2(1.8, 1.4), 90.0)
 	# What the Block says on every wall, and a ration chit pinned by the door.
 	_sign("WORK  ·  OBEY  ·  ENDURE", Vector3(HALF_WIDTH - 0.02, 1.9, -3.4), -90.0, 30, Color(0.75, 0.68, 0.55))
 	var notice := MeshBatch.new()
@@ -142,6 +149,23 @@ func _build_shell() -> void:
 	exit.position = Vector3(0.0, 0.0, -0.6)
 	exit.size = Vector3(1.2, 2.2, 1.0)
 	add_child(exit)
+
+
+## The west wall, with the way through to the other room in it.
+func _wall_with_doorway(batch: MeshBatch) -> void:
+	var x := -HALF_WIDTH - WALL / 2.0
+	var door := FlatSideRooms.DOOR
+	for span: Vector2 in [Vector2(-DEPTH, door.x), Vector2(door.y, 0.0)]:
+		var length := span.y - span.x
+		var z := (span.x + span.y) / 2.0
+		batch.box(_wall, Vector3(WALL, HEIGHT, length), Transform3D(Basis.IDENTITY, Vector3(x, HEIGHT / 2.0, z)))
+		batch.box(_dark, Vector3(0.03, 0.25, length), Transform3D(Basis.IDENTITY, Vector3(-HALF_WIDTH + 0.015, 0.125, z)), false)
+	var top := FlatSideRooms.DOOR_HEIGHT
+	batch.box(_wall, Vector3(WALL, HEIGHT - top, door.y - door.x), Transform3D(Basis.IDENTITY, Vector3(x, (HEIGHT + top) / 2.0, (door.x + door.y) / 2.0)))
+	# Framed in angle iron, and no door: nobody has a door to spare.
+	for z: float in [door.x + 0.03, door.y - 0.03]:
+		batch.box(_dark, Vector3(WALL + 0.06, top, 0.06), Transform3D(Basis.IDENTITY, Vector3(x, top / 2.0, z)), false)
+	batch.box(_dark, Vector3(WALL + 0.06, 0.06, door.y - door.x), Transform3D(Basis.IDENTITY, Vector3(x, top - 0.03, (door.x + door.y) / 2.0)), false)
 
 
 ## A tube-frame bunk along the west wall behind a pleated curtain on a
@@ -396,6 +420,8 @@ func _add_stashes() -> void:
 				pos += Vector3(0.0, -0.3, 0.0)
 			"crate":
 				MegablockKit.crate(self, pos, 15.0, "cargo")
+			"case":
+				GrimeKit.model(self, "vintage_suitcase", pos, 75.0)
 		var stash := Stash.new()
 		stash.name = key.to_pascal_case()
 		stash.label = spec["label"]
@@ -408,6 +434,7 @@ func _add_stashes() -> void:
 		stash.picked = keep["picked"]
 		stash.position = pos
 		add_child(stash)
+		stash.taken.connect(_on_taken)
 		_stashes[key] = stash
 	if not batch.is_empty():
 		batch.build(self, "Stashes")
@@ -425,7 +452,10 @@ func _add_tenant() -> void:
 		MegablockKit.decal(self, "oil", Vector3(-0.4, 0.0, -4.2), Vector3(1.4, 0.0, 1.0), 30.0)
 		return
 	var again: bool = state["broken_in"]
-	var spots: Array = HOME_SPOTS[kind]
+	var spots: Array = HOME_SPOTS.get(kind, FlatTenants.HOME_SPOTS.get(kind, []))
+	var invited := Apartments.is_welcome(unit_id)
+	var been: bool = state.get("visited", false)
+	state["visited"] = true
 	occupant = Occupant.new()
 	occupant.name = "Tenant"
 	occupant.setup(kind, unit_id)
@@ -438,11 +468,20 @@ func _add_tenant() -> void:
 	get_tree().create_timer(AreaLoader.MIN_LOAD_TIME + 0.4).timeout.connect(func() -> void:
 		if is_instance_valid(occupant) and occupant.is_inside_tree():
 			var player := get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
-			if player and Crouch.is_crouching(player):
+			if invited:
+				occupant.welcome(been)
+			elif player and Crouch.is_crouching(player):
 				# Their back to the door: they haven't heard you.
 				occupant.creep_past(player, again, to_global(spots[0] + Vector3(0.0, 1.5, -4.0)))
 			elif player:
 				occupant.alarm(player, again))
+
+
+## Whoever's home may have something to say about that.
+func _on_taken() -> void:
+	var player := get_tree().get_first_node_in_group(Npc.PLAYER_GROUP) as Node3D
+	if is_instance_valid(occupant) and player:
+		occupant.robbed(player)
 
 
 func _sign(text: String, pos: Vector3, rot_y_deg: float, font_size: int, color: Color) -> void:

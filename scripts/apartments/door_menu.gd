@@ -6,7 +6,8 @@ extends CanvasLayer
 ##
 ## Knocking tells you who's home: whoever's inside answers through the door
 ## (their words appear under the menu, their voice mutters along), and gets
-## shorter with you each time. An empty flat answers with silence.
+## shorter with you each time. An empty flat answers with silence, and some
+## people just tell you to come in (FlatTenants' "welcome"), which unlocks it.
 ##
 ## Keys: W/S or arrows to move, E, Enter or Space to choose, 1 to 4 to choose
 ## directly, Esc to walk away.
@@ -203,6 +204,9 @@ func _show_menu() -> void:
 	if _door.is_sealed():
 		_status.text = "Welded shut"
 		_status.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	elif Apartments.is_welcome(_door.unit_id):
+		_status.text = ("%s  ·  " % resident.capitalize() if resident != "" else "") + "Open to you"
+		_status.add_theme_color_override("font_color", Color(0.55, 0.85, 0.55))
 	elif state["unlocked"]:
 		_status.text = ("%s  ·  " % resident.capitalize() if resident != "" else "") + "Lock picked"
 		_status.add_theme_color_override("font_color", Color(0.85, 0.75, 0.4))
@@ -319,9 +323,14 @@ func _do_knock() -> void:
 	_knock.play()
 	var entry := _door.unit()
 	var state := Apartments.state_of(_door.unit_id)
-	var lines: Array = entry["after"] if state["broken_in"] else entry["knock"]
+	var lines: Array = entry["after"] if state["broken_in"] or state["occupant"] == "angry" else entry["knock"]
 	var line: String = lines[mini(int(state["knocks"]), lines.size() - 1)]
 	state["knocks"] = int(state["knocks"]) + 1
+	if entry.get("welcome", false) and state["occupant"] == "home" and not state["broken_in"]:
+		state["unlocked"] = true
+		state["invited"] = true
+		_selected = 2
+		_show_menu()
 	var answered: bool = line != "" and state["occupant"] != "dead"
 	if state["occupant"] == "dead":
 		line = "Nothing. Nobody's going to answer this door again."
@@ -332,7 +341,7 @@ func _do_knock() -> void:
 	_examine.visible = true
 	if answered and line.begins_with("\""):
 		var kind: String = entry["occupant"]
-		var voice: Dictionary = Occupant.KINDS.get(kind, {}).get("voice", {})
+		var voice: Dictionary = Occupant.kind_of(kind).get("voice", {})
 		get_tree().create_timer(0.9).timeout.connect(func() -> void:
 			if is_instance_valid(_voice) and _voice.is_inside_tree():
 				DialogueVoice.babble(_voice, voice, clampi(line.length() / 4, 3, 12)))

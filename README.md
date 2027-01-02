@@ -235,6 +235,22 @@ on if you ask. These are all in `scripts/world/kings_gym/`.
 `tools/kings/check.gd` checks the gym (that everyone's feet are on the
 ground, too) and Brask's trial.
 
+## Floor 1: the flats
+
+Twenty of the doors round the Floor 1 gallery open. The older ones are in
+`Apartments.UNITS`, and twelve more, right round the south, north and west
+sides, are in `FlatTenants.UNITS` (`scripts/apartments/flat_tenants.gd`);
+`Apartments.units()` is all of them. Each new one has a second room behind the
+first (`FlatSideRooms`): a clock workshop, birds in cages, a clinic, a mushroom
+farm, an informer's files, a card room.
+
+A flat with `welcome` set belongs to someone who'll open the door if you knock.
+The door stays open to you and they'll talk (`FlatLines`). Take anything of
+theirs and they turn on you, and the door's locked again. The others are empty,
+or don't want company.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/apartments/check.gd      # or with shots=, see the script
+
 ## Floor 2: the Kings' quarter
 
 Everything behind the Floor 2 gallery that the Kings hold is in

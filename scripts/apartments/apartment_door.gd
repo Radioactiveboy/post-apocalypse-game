@@ -53,6 +53,8 @@ func prompt() -> String:
 func prompt_info() -> Dictionary:
 	if is_sealed():
 		return {"verb": "Door", "name": title(), "tag": "SEALED", "tag_color": Color(0.6, 0.58, 0.52)}
+	if Apartments.is_welcome(unit_id):
+		return {"verb": "Door", "name": title(), "tag": "OPEN", "tag_color": Color(0.5, 0.85, 0.5)}
 	if is_unlocked():
 		return {"verb": "Door", "name": title(), "tag": "UNLOCKED", "tag_color": Color(0.85, 0.75, 0.4)}
 	return {"verb": "Door", "name": title(), "tag": "LOCKED", "tag_color": Color(0.95, 0.32, 0.22)}
@@ -106,7 +108,7 @@ func _build_visuals() -> void:
 		_label("CONDEMNED", Vector3(0.0, 1.45, -0.18), 40, Color(0.9, 0.85, 0.75), 0.004)
 		_label("BY ORDER OF THE\nBLOCK WARDENS", Vector3(0.0, 1.2, -0.18), 20, Color(0.85, 0.8, 0.7), 0.004)
 	else:
-		var tint := Color(0.42, 0.4, 0.38)
+		var tint: Color = entry.get("paint", Color(0.42, 0.4, 0.38))
 		match unit_id:
 			"1-02":
 				tint = Color(0.38, 0.33, 0.3)
@@ -148,8 +150,8 @@ func _build_visuals() -> void:
 		var off := Vector3(cos(a), 0.0, sin(a)) * 0.075
 		batch.rod(dark, 0.006, Vector3(0.0, 2.74, -0.25) + off, Vector3(0.0, 2.58, -0.25) + off * 0.6)
 	batch.build(self, "Door", false)
-	if is_sealed():
-		return  # Its bulb's long gone.
+	if is_sealed() or (entry.has("paint") and entry["occupant"] == ""):
+		return  # Its bulb's long gone, or only glows: lights are dear on the web.
 	var light := OmniLight3D.new()
 	light.position = Vector3(0.0, 2.5, -0.5)
 	light.light_color = Color(1.0, 0.75, 0.45)

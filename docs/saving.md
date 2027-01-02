@@ -36,6 +36,8 @@ builds anything, the player is restored next, and once the level is up
   rest of whoever it is. Older saves without it use the old death pose.
 - **A back door or an office door** (`BoothDoor` and its kind, such as
   `LiftOfficeDoor`) is kept in `Apartments.state` with the flats' doors.
+- **Being let into a flat** is `invited` in that flat's `Apartments.state`, with
+  whether whoever lives there is angry or dead.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`

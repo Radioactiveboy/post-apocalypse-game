@@ -7,7 +7,7 @@ extends RefCounted
 ## SewerLines, Foundry 9's in FoundryLines, RuneTech's in
 ## RuneLines, the Dag-Mart's in DagMartLines, Dagbore's outlet's in OutletLines, the Residents'
 ## Association's in ResidentsLines, Floor 2's in FloorTwoLines, SouthLines and SabosLines, Floor 3's in FloorThreeLines, Kasuga the tailor's in TailorLines, the Hall of Names' in NamesLines, Isamu Kure's in MaskLines, Sumire Onda's in SumiLines).
-## Ration Depot 7's are in DepotLines, the Kings' Sweatbox's in SweatboxLines. An NPC's `dialogue_id` picks one.
+## Ration Depot 7's are in DepotLines, the Kings' Sweatbox's in SweatboxLines, the people in Floor 1's flats' in FlatLines. An NPC's `dialogue_id` picks one.
 ##
 ## A conversation is a set of nodes by name. It opens at "start", or at
 ## "again" once the player knows the speaker's name. An "openings" Array of
@@ -1600,7 +1600,7 @@ static func get_conversation(id: String) -> Dictionary:
 
 
 static func _lines_of(id: String) -> Dictionary:
-	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, SumiLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, FloorThreeLines.CONVERSATIONS, FloorFourLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS, SouthLines.CONVERSATIONS, SabosLines.CONVERSATIONS, LiftLines.CONVERSATIONS]:
+	for lines: Dictionary in [CONVERSATIONS, BoozerLines.CONVERSATIONS, ArataLines.CONVERSATIONS, SumiLines.CONVERSATIONS, FukuLines.CONVERSATIONS, DenLines.CONVERSATIONS, WaterLines.CONVERSATIONS, SewerLines.CONVERSATIONS, FoundryLines.CONVERSATIONS, RuneLines.CONVERSATIONS, DagMartLines.CONVERSATIONS, OutletLines.CONVERSATIONS, EventLines.CONVERSATIONS, FloorTwoLines.CONVERSATIONS, FloorThreeLines.CONVERSATIONS, FloorFourLines.CONVERSATIONS, NewsLines.CONVERSATIONS, NamesLines.CONVERSATIONS, TengokuLines.CONVERSATIONS, TailorLines.CONVERSATIONS, TailorCrew.CONVERSATIONS, GuardLines.CONVERSATIONS, ResidentsLines.CONVERSATIONS, MaskLines.CONVERSATIONS, SouthLines.CONVERSATIONS, SabosLines.CONVERSATIONS, LiftLines.CONVERSATIONS, FlatLines.CONVERSATIONS]:
 		if lines.has(id):
 			return lines[id]
 	if SweatboxLines.CONVERSATIONS.has(id):

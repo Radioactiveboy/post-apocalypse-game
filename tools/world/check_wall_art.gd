@@ -53,7 +53,7 @@ func _run() -> void:
 		if not interiors[i].has_method("in_place"):
 			interiors[i].position = Vector3(400.0 + i * 200.0, 0.0, 400.0)
 		_scene_root.add_child(interiors[i])
-	for unit in Apartments.UNITS:
+	for unit in Apartments.units():
 		var flat := ApartmentInterior.new()
 		flat.name = "Flat_" + String(unit["id"])
 		flat.unit_id = unit["id"]

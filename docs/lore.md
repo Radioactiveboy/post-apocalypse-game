@@ -419,6 +419,16 @@ month: right now, the Kronos Kings.
   *(placeholder)*. Fists only, nobody dies, and when a Rep's losing he reaches
   for a pin. Win and you're a Rep: the bottom rung, a red rag, and leave to
   fight in the pits.
+- Round the Floor 1 gallery, more of the **tenants** *(all placeholders)*. Some
+  open the door to a knock: **Joss Pellow** and a room of children's beds (1-10),
+  **Harker Cole**, who lost three sons and takes you for the youngest, Dav
+  (1-15), **Edda Finch**, who mends clocks (1-20), **Lowry Speck**, who keeps
+  birds (1-21), and **Sister Oda**, who runs a clinic out of her back room
+  (1-24). Some don't: **Rolf Dunmore**, who collects debts in furniture (1-14),
+  **Pim Vaunt**, who grows mushrooms (1-16), and **Nib**, who'd like to be a King
+  (1-28). Four are empty: **K. Drove**'s room of other people's coats (1-11), hot
+  beds let by the shift (1-17), **L. Pride**, who informs on the neighbours
+  (1-25), and a card room (1-30).
 - Round the Floor 2 gallery, six flats on the north side have been knocked
   into one **barrack**: Kings' bunks, a weights corner, a hole blown through
   the ceiling, and the block's Kronos junkies on mattresses by the breach.

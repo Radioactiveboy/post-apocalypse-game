@@ -96,6 +96,8 @@ const PLACES := {
 		[1, Vector3(-17.9, UP + 1.25, HALL), 180.0, "Flat 1-01, Tarko"], [1, Vector3(-13.9, UP + 1.25, HALL), 180.0, "Flat 1-02, Widow Sann"],
 		[1, Vector3(-9.9, UP + 1.25, HALL), 180.0, "Flat 1-03, D. Korven"], [1, Vector3(14.1, UP + 1.25, HALL), 180.0, "Flat 1-09, Scribe Prakk"],
 		[0, Vector3(-5.9, UP + 1.25, HALL), 180.0, "Flat 1-12, M. Orren"], [0, Vector3(6.1, UP + 1.25, HALL), 180.0, "Flat 1-13, Sgt. Hollan"],
+		[0, Vector3(-17.9, UP + 1.25, HALL), 180.0, "Flat 1-10, J. Pellow"], [0, Vector3(14.1, UP + 1.25, HALL), 180.0, "Flat 1-15, Cole"],
+		[2, Vector3(2.1, UP + 1.25, HALL), 180.0, "Flat 1-20, E. Finch"], [2, Vector3(6.1, UP + 1.25, HALL), 180.0, "Flat 1-21, L. Speck"],
 	],
 	"fuse": [
 		[1, Vector3(-4.0, 1.5, BACK), 0.0, "East corridor"], [2, Vector3(15.0, 1.5, BACK), 0.0, "North corridor"],
