@@ -249,6 +249,19 @@ month: right now, the Kronos Kings.
   sealed cargo doors. Most back rooms are locked plant rooms. A few have been
   taken over: a Kronos Kings den, a fab shop, a water reclamation room, bunks,
   a makeshift Shard chapel and a dead cold store.
+- The **Wesland landing** is halfway up the east stair, outside the Wesland
+  Working Terminus. *(Placeholder: the details, but not what the parents want.)*
+  - The **Civic Line** is the House's public telephones. They're listened to,
+    and say so on the box. Three of the four on the landing are dead.
+  - **Mum and Dad** are on number 1508, Floor 15, and rang eleven times while
+    the survivor was at Foundry Nine. They're shut in with a chair under the
+    door handle. Halloran next door went down for water the first night, as far
+    as Floor 10, and didn't come back. Floor 15 has bolted its own landing from
+    inside, so a lift goes straight past.
+  - **They have something to show the survivor.** It's in the flat, it's theirs,
+    it's been kept from them until now, and it can't be talked about on a line
+    that's listened to. *What it is hasn't been decided.*
+  - Unit **7-F**, across from the phones, is empty. Nobody says who had it.
 - **The Midnight** (真夜中) is the old free clinic across the service corridor
   from Arata Denki. The Medicae went upstairs and **Mama Suda**, an orderly
   there for nineteen years, stayed with the patients. Now it's a squat, and she

@@ -50,6 +50,26 @@ const QUESTS := {
 			},
 		],
 	},
+	# The first word with Mum and Dad, from the Wesland landing (RingHomeQuest, HomeCall).
+	"ring_home": {
+		"title": "Ring home",
+		"stages": [
+			{
+				"id": "ring",
+				"objective": "Ring Mum and Dad from the pay phones",
+				"place": "Wesland landing, east stair",
+				"text": "There's a row of pay phones on the landing outside the Wesland Terminus. Three of them are dead. The fourth one's lit.\n\nEleven missed calls. Home's 1508. It's two Kin, and I don't know what I'm going to say.",
+			},
+			{
+				"id": "done",
+				"complete": true,
+				"objective": "They're alive. They have something to show you",
+				"rewards": [],
+				"place": "Wesland landing, east stair",
+				"text": "They picked up. They're both alive, shut in the flat on Floor 15 with the furniture against the door, and frightened to death of me walking up through the block to get to them.\n\nThey want me to come anyway. There's something up there they have to show me. They wouldn't say what, not on that line, only that it's vital and it can't wait. I've never heard Dad sound like that.\n\nThe phone on the landing works. They said to ring.",
+			},
+		],
+	},
 	# Brask's first job for the Kronos Kings (KingsCutQuest, Laundrette).
 	"kings_cut": {
 		"title": "The Kings' cut",

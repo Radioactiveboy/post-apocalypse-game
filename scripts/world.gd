@@ -229,6 +229,10 @@ func _add_first_quest() -> void:
 	lift_quest.name = "LiftQuest"
 	add_child(lift_quest)
 	lift_quest.bind(player, player.quests, tracker)
+	var ring_home := RingHomeQuest.new()
+	ring_home.name = "RingHomeQuest"
+	add_child(ring_home)
+	ring_home.bind(player, player.quests, tracker)
 
 
 func _add_level() -> void:

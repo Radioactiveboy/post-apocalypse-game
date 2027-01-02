@@ -261,6 +261,8 @@ func build_alley(root: Node3D, side: int, slot_x: float) -> void:
 		# The lift office is let into this one from the hall.
 		var open: Array[Vector3] = [Vector3(LiftOffice.FROM_Z, LiftOffice.TO_Z, LiftOffice.HEIGHT)]
 		_wall(batch, front + fz, front + fz + depth, x0 + Shop.SIDE_WALL / 2.0, Shop.SIDE_WALL, open, true)
+	elif LandingUnit.opens_off(side, x0):
+		LandingUnit.wall(batch, wall, x0 + Shop.SIDE_WALL / 2.0, Shop.SIDE_WALL, front + fz, front + fz + depth, h)
 	elif not corner:
 		batch.box(wall, Vector3(Shop.SIDE_WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(x0 + Shop.SIDE_WALL / 2.0, h / 2.0, front + fz + depth / 2.0)))
 	for x: float in [cx - a - 0.15, cx + a + 0.15]:
