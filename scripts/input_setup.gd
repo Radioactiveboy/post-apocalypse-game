@@ -26,6 +26,9 @@ const KEY_ACTIONS := {
 	"character_menu": [KEY_U],
 	"inventory": [KEY_TAB, KEY_I],
 	"journal": [KEY_J],
+	"quests": [KEY_O],
+	# Makes the next quest under way the current one (QuestTracker).
+	"next_quest": [KEY_K],
 	"map": [KEY_M],
 	"menu_prev_tab": [KEY_Q],
 	"menu_next_tab": [KEY_E],

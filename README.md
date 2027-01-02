@@ -22,8 +22,8 @@ Esc pauses the game: Resume, Options, Quit to Title or Quit. E opens doors, talk
 opens the search menu on containers and bodies,
 1 eats, 2 drinks, 3 uses a first aid kit. F switches the flashlight on and off
 (or changes its batteries when they're flat). U opens the character menu
-(Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
-switch tabs). Left click punches: a jab first, and click again quickly
+(Tab or I opens it on the backpack, O on the quests, J on the journal, M on the
+map; Q and E switch tabs). K makes the next quest under way the current one. Left click punches: a jab first, and click again quickly
 to carry on into crosses, hooks, body shots, uppercuts and haymakers. Each punch costs stamina. Hold right click to block, Q rolls out of
 the way and C crouches (see [Blocking, dodging and
 crouching](#blocking-dodging-and-crouching)). With a gun in hand left click fires,
@@ -464,17 +464,28 @@ Font License, see `assets/fonts/OFL-Orbitron.txt`).
 Quests and their stages are in `scripts/story/quest_log.gd` (`QuestLog`,
 `player.quests`). `quests.set_stage(quest, stage)` moves one on (stages only
 go forward, so the world can report things freely); each stage's objective is
-the call to action on screen and its text is the quest's page in the journal.
+the call to action on screen and its text is the survivor's account of it.
 `QuestTracker` (`scripts/ui/quest_tracker.gd`) shows a banner and a brass
 sting when a quest starts or moves on, the objective in the top right, and a
 waypoint over where to go. Every stage needs a `hint` too: how to do it and
-where, in plain words. It's shown under the objective and at the top of the
-quest's journal page, where a button puts that quest on screen instead. When
+where, in plain words. It's shown under the objective on screen and on the
+Quests page. When
 the objective's in another area the waypoint is on the next door towards it, or
 the lift (`scripts/story/way_there.gd`; a new area goes in its tables).
 
+One quest at a time is the current one (`quests.current()`): the one on screen.
+That's whichever last moved on, until the player picks one on the Quests page or
+with K (`quests.track()`); then it stays until it's finished, and news of the
+others only gets a banner. The Quests page (O,
+`scripts/ui/character_menu/quests_page.gd`) has a card for each quest and lays
+out the one picked: its next step, what's done, choices, what's promised and who
+gave it. A new quest needs a line in `QuestLog.ABOUT` for that, and a picture in
+`assets/ui/quests/`, cropped from a screenshot of the place:
+
+    python3 tools/ui/quest_art.py /mnt/project-files
+
 A stage that's up to the player has `options`, each with who it is, and the
-`outcome` of choosing them. Those are listed in the tracker and the journal,
+`outcome` of choosing them. Those are listed in the tracker and on the Quests page,
 marked CHOOSE over the people themselves (`QuestTracker.set_choices()`), and
 shown under the reply that settles it, which names it with
 `"option": [quest, option]`.
@@ -492,8 +503,8 @@ notice, something said, or something you can't do.
 
 A stage marked `"complete": true` finishes the quest: its `objective` says
 what came of it and `rewards` lists what you got. The quest leaves the
-tracker (which goes back to whatever else is under way), its journal page
-moves to Completed, and `QuestComplete` (`scripts/ui/quest_complete.gd`)
+tracker (which goes back to whatever else is under way), its card moves to
+Finished, and `QuestComplete` (`scripts/ui/quest_complete.gd`)
 stamps a brass seal on screen with the name, outcome and rewards, once any
 conversation or menu is closed. Every quest should end on such a stage.
 
@@ -1400,9 +1411,10 @@ godot --headless --fixed-fps 60 --path . --script res://tools/underhive/check.gd
 
 ## Character menu
 
-U opens a full-screen character menu with five tabs: Inventory (the backpack
+U opens a full-screen character menu with seven tabs: Inventory (the backpack
 and an item inspector), Equipment (the character on the block's registry wall,
-gear slots, condition and the backpack), Journal (quests, leads and notes in
+gear slots, condition and the backpack), Skills, Quests (see [Quests](#quests)),
+Journal (evidence, leads and notes in
 the survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
 plan drawn from the level's layout, with your position) and Reputation (your
 standing with each faction, and your karma). The code is in `scripts/ui/character_menu/`.

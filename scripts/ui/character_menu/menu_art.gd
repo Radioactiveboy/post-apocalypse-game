@@ -12,6 +12,7 @@ const FRAME := preload("res://assets/ui/character_menu/frame.png")
 const ICONS := {
 	"inventory": preload("res://assets/ui/character_menu/icon_inventory.png"),
 	"equipment": preload("res://assets/ui/character_menu/icon_equipment.png"),
+	"quests": preload("res://assets/ui/character_menu/icon_quests.png"),
 	"journal": preload("res://assets/ui/character_menu/icon_journal.png"),
 	"map": preload("res://assets/ui/character_menu/icon_map.png"),
 	"relations": preload("res://assets/ui/character_menu/icon_relations.png"),

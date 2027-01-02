@@ -1,9 +1,9 @@
 class_name CharacterMenu
 extends CanvasLayer
 ## The character menu: one full-screen panel over painted hive-city art, with
-## tabs for the backpack, equipment, skills, journal, map and reputation. U opens and
-## closes it; Tab or I opens it on the backpack, J on the journal and M on the
-## map, and Q and E flip between tabs. Built in code; call bind() with the
+## tabs for the backpack, equipment, skills, quests, journal, map and reputation.
+## U opens and closes it; Tab or I opens it on the backpack, O on the quests, J on
+## the journal and M on the map, and Q and E flip between tabs. Built in code; call bind() with the
 ## player (see scripts/player.gd).
 
 signal opened_changed(open: bool)
@@ -12,19 +12,20 @@ signal use_requested(index: int)
 ## The player dropped a stack out of the backpack or off their body.
 signal drop_requested(kind: String, key: Variant)
 
-enum Page { INVENTORY, EQUIPMENT, SKILLS, JOURNAL, MAP, RELATIONS }
+enum Page { INVENTORY, EQUIPMENT, SKILLS, QUESTS, JOURNAL, MAP, RELATIONS }
 
 ## [title, icon, shortcut shown on the tab's tooltip, hint along the bottom].
 const PAGES := [
 	["Inventory", "inventory", "Tab / I", "Click an item for options  ·  Drag to move or stack  ·  Shift+click to split  ·  Right-click to use or wear"],
 	["Equipment", "equipment", "", "Click an item for options  ·  Drag gear onto the body  ·  Right-click to take it off  ·  Drag the figure to turn it"],
 	["Skills", "skills", "", "Earn experience to level up  ·  Click + to spend a skill point"],
-	["Journal", "journal", "J", "Where you're headed, leads to follow up and notes on what you've seen"],
+	["Quests", "quests", "O", "Double-click or Enter makes a quest your current one  ·  [K] switches as you play"],
+	["Journal", "journal", "J", "Evidence you've found, leads to follow up and notes on what you've seen"],
 	["Map", "map", "M", "Ground floor plan  ·  Open units are lit"],
 	["Reputation", "relations", "", "Factions: click one to see how they see you  ·  Karma: the weight of your good and bad deeds"],
 ]
 ## Actions that open the menu straight onto a page, or close it if that page is showing.
-const PAGE_ACTIONS := {"inventory": Page.INVENTORY, "journal": Page.JOURNAL, "map": Page.MAP}
+const PAGE_ACTIONS := {"inventory": Page.INVENTORY, "quests": Page.QUESTS, "journal": Page.JOURNAL, "map": Page.MAP}
 const LOCATION := "Happy Heights  ·  Zone I-22  ·  Sector 14"
 ## Block PA announcements that cycle along the bottom.
 const ANNOUNCEMENTS: Array[String] = [
@@ -43,6 +44,7 @@ var current_page := Page.INVENTORY
 var _root: Control
 var _gear: GearPages
 var _skills_page: SkillsPage
+var _quests_page: QuestsPage
 var _journal_page: JournalPage
 var _map_page: MapPage
 var _relations_page: RelationsPage
@@ -63,10 +65,11 @@ func _ready() -> void:
 	_gear.use_requested.connect(use_requested.emit)
 	_gear.drop_requested.connect(drop_requested.emit)
 	_skills_page = SkillsPage.new()
+	_quests_page = QuestsPage.new()
 	_journal_page = JournalPage.new()
 	_map_page = MapPage.new()
 	_relations_page = RelationsPage.new()
-	_pages = [_gear.inventory_page, _gear.equipment_page, _skills_page, _journal_page, _map_page, _relations_page]
+	_pages = [_gear.inventory_page, _gear.equipment_page, _skills_page, _quests_page, _journal_page, _map_page, _relations_page]
 
 	var root := DropZone.new()
 	root.menu = self
@@ -113,7 +116,8 @@ func bind(player: Node3D) -> void:
 	_gear.bind(player.inventory, player.equipment, player.stats, player.MODEL_PATH, player.flashlight)
 	_gear.show_ink(player.progression)
 	_skills_page.bind(player.progression, player.stats)
-	_journal_page.bind(player.journal, player.quests)
+	_quests_page.bind(player.quests)
+	_journal_page.bind(player.journal)
 	_map_page.set_tracked(player)
 	_relations_page.bind(player.relations, player.karma)
 
@@ -282,8 +286,8 @@ func _tab_button(page: Array) -> Button:
 	normal.corner_radius_bottom_left = 0
 	normal.corner_radius_bottom_right = 0
 	normal.border_width_top = 1
-	normal.content_margin_left = 18
-	normal.content_margin_right = 22
+	normal.content_margin_left = 13
+	normal.content_margin_right = 15
 	normal.content_margin_top = 9
 	normal.content_margin_bottom = 9
 	var hover := normal.duplicate() as StyleBoxFlat
@@ -300,7 +304,7 @@ func _tab_button(page: Array) -> Button:
 	button.add_theme_font_override("font", MenuStyle.font(700, 2))
 	button.add_theme_font_size_override("font_size", 13)
 	button.add_theme_constant_override("icon_max_width", 22)
-	button.add_theme_constant_override("h_separation", 10)
+	button.add_theme_constant_override("h_separation", 8)
 	button.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	button.add_theme_color_override("font_hover_color", UiStyle.TEXT)
 	button.add_theme_color_override("font_pressed_color", UiStyle.ACCENT)

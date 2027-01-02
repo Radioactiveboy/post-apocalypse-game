@@ -3,8 +3,10 @@ extends CanvasLayer
 ## The quest call to action on screen (see QuestLog):
 ## - a banner across the upper middle of the screen when a quest starts or
 ##   moves on, with a low brass sting;
-## - the current quest in the top right, under the Kin: its objective, how to
-##   do it and where, and, if it's somewhere else, which way to go first;
+## - the current quest (QuestLog.current()) in the top right, under the Kin: how
+##   far along it is, its objective, how to do it and where, and, if it's
+##   somewhere else, which way to go first. With others under way, K goes on to
+##   the next of them;
 ## - a waypoint diamond over where the objective is, with the distance, held
 ##   to the screen edge (with an arrow) when it's off screen. If it's in another
 ##   area the diamond's on the way there (WayThere);
@@ -39,8 +41,8 @@ const EDGE_MARGIN := 56.0
 var _player: Node3D
 var _quests: QuestLog
 var _quest_id := ""
-## Quests under way, the one last touched at the end.
-var _recent: Array[String] = []
+## Another quest that's just started or moved on: K goes there first.
+var _offered := ""
 ## Quest id -> where its objective is, in world space.
 var _waypoints := {}
 ## Quest id -> the area that's in, if it isn't the megablock.
@@ -54,6 +56,8 @@ var _complete: QuestComplete
 var _tracker: PanelContainer
 var _tracker_column: VBoxContainer
 var _tracker_title: Label
+var _tracker_bar: QuestsPage.Progress
+var _tracker_keys: Label
 var _tracker_objective: Label
 var _tracker_hint: Label
 var _tracker_way: Label
@@ -127,9 +131,17 @@ func bind(player: Node3D, quests: QuestLog) -> void:
 	_complete.bind(player)
 	quests.updated.connect(_on_updated)
 	quests.completed.connect(_on_completed)
-	quests.tracked.connect(_show_quest)
-	for id in quests.active():
-		_show_quest(id)
+	quests.tracked.connect(func(_id: String) -> void: _show_current())
+	_show_current()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("next_quest") and not event.is_echo() and _tracker.visible and _quests.active().size() > 1:
+		if _quests.is_active(_offered):
+			_quests.track(_offered)
+		else:
+			_quests.track_next()
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -281,23 +293,22 @@ func _place(marker: WaypointMarker, mark: Dictionary, camera: Camera3D, placed: 
 func _on_updated(quest_id: String, started: bool) -> void:
 	if _quests.is_complete(quest_id):
 		return
-	_show_quest(quest_id)
+	_show_current()
 	var kind := "NEW QUEST" if started else "QUEST UPDATED"
 	if not _quests.options(quest_id).is_empty():
 		kind = "YOUR CHOICE"
 	var place := _quests.place(quest_id)
-	_show_banner(kind, _quests.title(quest_id), _quests.objective(quest_id) + ("\n" + place if place != "" else ""))
+	var words := _quests.objective(quest_id) + ("\n" + place if place != "" else "")
+	if quest_id != _quest_id:
+		_offered = quest_id
+		words += "\n[K] switch to it. Your current quest is still %s" % _quests.title(_quest_id)
+	_show_banner(kind, _quests.title(quest_id), words)
 
 
 func _on_completed(quest_id: String) -> void:
-	_recent.erase(quest_id)
 	_waypoints.erase(quest_id)
 	_choices.erase(quest_id)
-	if _quest_id == quest_id:
-		if _recent.is_empty():
-			_quest_id = ""
-		else:
-			_show_quest(_recent[-1])
+	_show_current()
 	if _banner_tween:
 		_banner_tween.kill()
 	_banner.visible = false
@@ -306,10 +317,15 @@ func _on_completed(quest_id: String) -> void:
 	_complete.announce(_quests.title(quest_id), _quests.objective(quest_id), rewards)
 
 
-func _show_quest(quest_id: String) -> void:
-	_recent.erase(quest_id)
-	_recent.append(quest_id)
+func _show_current() -> void:
+	var quest_id := _quests.current()
 	_quest_id = quest_id
+	_offered = ""
+	if quest_id == "":
+		return
+	var others := _quests.active().size() - 1
+	_tracker_keys.text = "[O] ALL QUESTS" if others == 0 else "[K] NEXT OF %d QUESTS   [O] ALL" % (others + 1)
+	_tracker_bar.show_far(_quests.progress(quest_id))
 	_tracker_title.text = _quests.title(quest_id).to_upper()
 	_tracker_objective.text = _quests.objective(quest_id)
 	_tracker_hint.text = _quests.hint(quest_id)
@@ -320,7 +336,7 @@ func _show_quest(quest_id: String) -> void:
 	var options := _quests.options(quest_id)
 	_tracker_options.visible = not options.is_empty()
 	if _tracker_options.visible:
-		_tracker_options.add_child(MenuStyle.label("CHOOSE ONE   [J] DETAILS", 10, CHOOSE, 700, 2))
+		_tracker_options.add_child(MenuStyle.label("CHOOSE ONE   [O] DETAILS", 10, CHOOSE, 700, 2))
 	for option: Dictionary in options:
 		var line := UiStyle.label("%s: %s" % [option["who"], option["short"]], 13)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -343,6 +359,7 @@ func _show_banner(kind: String, title: String, objective: String) -> void:
 	var wide := _banner_title.get_theme_font("font").get_string_size(_banner_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, BANNER_TITLE).x
 	_banner_title.add_theme_font_size_override("font_size", mini(BANNER_TITLE, int(BANNER_TITLE * BANNER_WIDE / maxf(wide, 1.0))))
 	_banner_objective.text = objective
+	_banner.offset_bottom = 132.0 + 27.0 * maxi(objective.count("\n") - 1, 0)
 	if _banner_tween:
 		_banner_tween.kill()
 	_banner.visible = true
@@ -391,7 +408,11 @@ func _build_tracker(root: Control) -> void:
 	_tracker_column = column
 	_tracker_title = MenuStyle.label("", 12, BRASS, 700, 3)
 	_tracker_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_tracker_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tracker_title.custom_minimum_size.x = TEXT_WIDE
 	column.add_child(_tracker_title)
+	_tracker_bar = QuestsPage.Progress.new([0, 1], BRASS, 3.0)
+	column.add_child(_tracker_bar)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -422,6 +443,8 @@ func _build_tracker(root: Control) -> void:
 	_tracker_options.add_theme_constant_override("separation", 2)
 	_tracker_options.visible = false
 	column.add_child(_tracker_options)
+	_tracker_keys = MenuStyle.label("", 9, UiStyle.TEXT_DIM, 600, 1)
+	column.add_child(_tracker_keys)
 
 
 ## Across the upper middle: a dark band that fades out at the ends, the kind

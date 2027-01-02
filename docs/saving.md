@@ -72,7 +72,9 @@ builds anything, the player is restored next, and once the level is up
 - **Evidence** is the flag each piece goes with (`Evidence.DEFS`), and
   `evidence:` and its id once it's in the journal. A save from before that gets
   its pieces written up quietly when it's loaded.
-- **The quest on screen** is the last in `QuestLog`'s order, which is saved.
+- **The current quest**, if the player picked one, and the steps each quest has
+  been through are in `QuestLog.save_choice()`. Without that (an older save) it's
+  the last in `QuestLog`'s order, and every step up to now counts as done.
 
 Men-ya's wall of masks is worked out from how many times you've been
 (`MaskWall`), and which mask a shopkeeper was robbed by is in

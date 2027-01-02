@@ -930,7 +930,7 @@ func save_state(stand_at: Variant = null) -> Dictionary:
 	return {
 		"position": at, "yaw": yaw, "pitch": _boom.rotation.x, "facing": _model.rotation.y,
 		"stats": stats.save_state(), "inventory": inventory.save_state(), "equipment": equipment.save_state(),
-		"journal": journal.save_state(), "quests": quests.save_state(), "relations": relations.save_state(),
+		"journal": journal.save_state(), "quests": quests.save_state(), "quest_choice": quests.save_choice(), "relations": relations.save_state(),
 		"progression": progression.save_state(), "karma": karma.save_state(),
 		"flashlight": flashlight.save_state(), "gun": gun.save_state(), "defence_hinted": _defence_hinted,
 		"wounds": Wounds.save_of(self),
@@ -948,6 +948,7 @@ func load_state(state: Dictionary) -> void:
 	journal.load_state(state.get("journal", {}))
 	var last_written := journal.last_written
 	quests.load_state(state.get("quests", []))
+	quests.load_choice(state.get("quest_choice", {}))
 	journal.last_written = last_written
 	relations.load_state(state.get("relations", {}))
 	karma.load_state(state.get("karma", {}))

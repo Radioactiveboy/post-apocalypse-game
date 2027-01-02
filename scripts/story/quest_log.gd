@@ -18,6 +18,10 @@ extends RefCounted
 ## comes of it, for the screen, and the "outcome" in full, for the journal and
 ## the conversation itself. "person" and "area" are where QuestTracker's CHOOSE
 ## markers go; "if" and "unless" are flags (DialogueState).
+##
+## One quest at a time is the current one (current()), which is what's on
+## screen. That's whichever last moved on, until the player picks one (track()):
+## then it's theirs until it's finished.
 
 ## A quest started or moved on. `started` is true for a brand new quest.
 signal updated(quest_id: String, started: bool)
@@ -628,8 +632,31 @@ const QUESTS := {
 	},
 }
 
+## What the Quests page (QuestsPage) says about each, by id: whose quest it is
+## ("faction" for its colour, or "kind"), who gave it you, what they promised,
+## and "past", for steps that don't read right once they're behind you.
+const ABOUT := {
+	"get_home": {"kind": "Main story", "pay": "Your own bed", "past": {"take_lift": "Tried the hab lifts. They're out", "find_way_up": "Found another way up"}},
+	"kings_cut": {"faction": "kronos_kings", "from": "Brask", "pay": "Standing with the Kings"},
+	"kings_trial": {"faction": "kronos_kings", "from": "Brask", "pay": "A place in the gang"},
+	"bad_wiring": {"kind": "Odd job", "from": "Crake", "pay": "40 Kin"},
+	"shaft_seven": {"faction": "dagbore_industries", "from": "Vetch", "pay": "15 Kin a shift"},
+	"number_two_ladle": {"faction": "dagbore_industries", "from": "Vetch", "pay": "A shift's pay"},
+	"out_of_order": {"kind": "Odd job", "from": "Goro", "pay": "35 Kin"},
+	"motor_room": {"kind": "Main story", "from": "Ines Vold", "pay": "A working lift"},
+	"every_floor": {"kind": "Main story", "pay": "A lift that stops at every landing it can"},
+	"who_signed": {"kind": "Main story", "from": "Percy Lund", "pay": "The truth about Floor 4", "past": {"rep": "Decided who sees the proof"}},
+	"night_shift": {"kind": "Main story", "from": "Nan Tallow", "pay": "Clean air on Floor 4"},
+	"below_baseline": {"kind": "Odd job", "from": "Goro", "pay": "60 Kin"},
+}
+
 ## The journal the quests are written into, if any.
 var journal: Journal
+## The one the player's picked to be current, or "" to go with the latest.
+var chosen := ""
+## Quest id -> the ids of the stages it's been through, in order. A quest can
+## jump over some, and those never happened.
+var _been := {}
 ## Quest id -> index of its current stage, the one last touched at the end.
 var _stages := {}
 
@@ -639,6 +666,7 @@ func start(quest_id: String) -> void:
 	if _stages.has(quest_id) or not QUESTS.has(quest_id):
 		return
 	_stages[quest_id] = 0
+	_been[quest_id] = [stage(quest_id)]
 	_write(quest_id)
 	updated.emit(quest_id, true)
 
@@ -653,8 +681,11 @@ func set_stage(quest_id: String, stage_id: String) -> bool:
 	var started := not _stages.has(quest_id)
 	if not started and int(_stages[quest_id]) >= index:
 		return false
-	_stages.erase(quest_id)  # To the end: it's the one that's on screen now.
+	_stages.erase(quest_id)  # To the end: it's the latest.
 	_stages[quest_id] = index
+	(_been.get_or_add(quest_id, []) as Array).append(stage_id)
+	if chosen == quest_id and is_complete(quest_id):
+		chosen = ""
 	_write(quest_id)
 	updated.emit(quest_id, started)
 	if is_complete(quest_id):
@@ -719,18 +750,52 @@ static func option(quest_id: String, option_id: String) -> Dictionary:
 	return {}
 
 
-## Puts a quest on screen in place of whichever's there. It goes to the end of
-## the order, which is how it's remembered in saves.
+## Makes a quest the current one, and keeps it there until it's finished.
 func track(quest_id: String) -> void:
 	if not is_active(quest_id):
 		return
-	var at: int = _stages[quest_id]
-	_stages.erase(quest_id)
-	_stages[quest_id] = at
+	chosen = quest_id
 	tracked.emit(quest_id)
 
 
-## Quests under way, the one last touched (or tracked) at the end.
+## The quest to show on screen, or "" if there's nothing under way.
+func current() -> String:
+	if is_active(chosen):
+		return chosen
+	var going := active()
+	return "" if going.is_empty() else going[-1]
+
+
+## Moves the current quest on to the next one under way, in the order they're
+## written here, so going round and round sees all of them.
+func track_next() -> void:
+	var going := QUESTS.keys().filter(is_active)
+	if going.size() > 1:
+		track(going[(going.find(current()) + 1) % going.size()])
+
+
+## What's been done and what's to do, for the Quests page: each {"id", "text",
+## "done"}, the one it's on last. Nothing about what's still to come.
+func steps(quest_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not _stages.has(quest_id):
+		return result
+	var past: Dictionary = (ABOUT.get(quest_id, {}) as Dictionary).get("past", {})
+	for entry: Dictionary in QUESTS[quest_id]["stages"]:
+		var now: bool = entry["id"] == stage(quest_id)
+		if entry.get("complete", false) or not (now or entry["id"] in _been.get(quest_id, [])):
+			continue
+		result.append({"id": entry["id"], "text": entry["objective"] if now else past.get(entry["id"], entry["objective"]), "done": not now})
+	return result
+
+
+## How far through it is: [steps behind it, steps in all].
+func progress(quest_id: String) -> Array[int]:
+	var all := (QUESTS[quest_id]["stages"] as Array).filter(func(entry: Dictionary) -> bool: return not entry.get("complete", false)).size()
+	return [mini(int(_stages.get(quest_id, 0)), all), all]
+
+
+## Quests under way, the one last touched at the end.
 func active() -> Array[String]:
 	var ids: Array[String] = []
 	for id: String in _stages:
@@ -752,11 +817,30 @@ func save_state() -> Array:
 ## updated(), so no banners or experience).
 func load_state(state: Array) -> void:
 	_stages.clear()
+	_been.clear()
+	chosen = ""
 	for entry: Array in state:
 		var index := _stage_index(entry[0], entry[1])
 		if index >= 0:
 			_stages[entry[0]] = index
+			# Until load_choice() knows better: all of it, up to here.
+			_been[entry[0]] = (QUESTS[entry[0]]["stages"] as Array).slice(0, index + 1).map(func(each: Dictionary) -> String: return each["id"])
 			_write(entry[0])
+
+
+## The rest of it for saves, kept apart so old ones still load: which quest
+## the player picked, and the steps each has been through.
+func save_choice() -> Dictionary:
+	return {"chosen": chosen, "been": _been.duplicate(true)}
+
+
+## After load_state().
+func load_choice(state: Dictionary) -> void:
+	chosen = state.get("chosen", "") if is_active(state.get("chosen", "")) else ""
+	var been: Dictionary = state.get("been", {})
+	for id: String in been:
+		if _stages.has(id):
+			_been[id] = (been[id] as Array).duplicate()
 
 
 func _stage(quest_id: String) -> Dictionary:
