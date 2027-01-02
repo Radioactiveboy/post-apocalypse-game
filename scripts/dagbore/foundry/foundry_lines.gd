@@ -98,8 +98,8 @@ const CONVERSATIONS := {
 		"tally": {
 			"text": "Two heats, and you've been holding that fist shut since the second one. What was in the slag?",
 			"choices": [
-				{"text": "Slag.", "next": "kept", "do": "foundry_keep"},
-				{"text": "Sallow's tally. He went in the ladle.", "next": "handed", "do": "foundry_hand"},
+				{"text": "Slag.", "next": "kept", "do": "foundry_keep", "option": ["number_two_ladle", "keep"]},
+				{"text": "Sallow's tally. He went in the ladle.", "next": "handed", "do": "foundry_hand", "option": ["number_two_ladle", "hand"]},
 				{"text": "What happens if it's him?", "next": "happens"},
 				{"text": "Give me a minute.", "next": "wait"},
 			],

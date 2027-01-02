@@ -162,6 +162,11 @@ func is_busy() -> bool:
 	return _busy or _aboard
 
 
+## Shut in the lift: nothing covers the screen while the areas change.
+func is_aboard() -> bool:
+	return _aboard
+
+
 ## True if `node` is part of the interior the player is in.
 func is_inside(node: Node) -> bool:
 	return _interior != null and _interior.is_ancestor_of(node)

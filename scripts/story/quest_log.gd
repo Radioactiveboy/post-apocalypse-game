@@ -12,12 +12,24 @@ extends RefCounted
 ## journal entry moves to the Completed section, and completed fires, once,
 ## as it happens (QuestComplete puts the news on screen). Its objective is
 ## what came of it and its "rewards" are listed under that.
+##
+## Every other stage has a "hint": plainly, how to do it and where. One that's
+## up to you has "options", each with who (or what) it is, the "short" of what
+## comes of it, for the screen, and the "outcome" in full, for the journal and
+## the conversation itself. "person" and "area" are where QuestTracker's CHOOSE
+## markers go; "if" and "unless" are flags (DialogueState).
+##
+## One quest at a time is the current one (current()), which is what's on
+## screen. That's whichever last moved on, until the player picks one (track()):
+## then it's theirs until it's finished.
 
 ## A quest started or moved on. `started` is true for a brand new quest.
 signal updated(quest_id: String, started: bool)
 ## A save has been loaded and the world put back as it was: time to work
 ## out waypoints again, quietly. Nothing has started or moved on.
 signal restored
+## The player's asked to follow this one (track()).
+signal tracked(quest_id: String)
 ## A quest was finished, just after updated.
 signal completed(quest_id: String)
 
@@ -33,18 +45,21 @@ const QUESTS := {
 			{
 				"id": "take_lift",
 				"objective": "Take the hab lifts up to Floor 15",
+				"hint": "Cross the atrium to the lift hall and try the lift doors.",
 				"place": "Hab lift lobby, north side",
 				"text": "Twelve hours on the line at the Dagbore foundry, and the walk back across the Sector took another two. Home's up on Floor 15, where the family will be waiting up.\n\nThe hab lifts are across the atrium, in the lobby on the north side. Up, wash the soot off, eat, sleep. Same as every night.",
 			},
 			{
 				"id": "find_way_up",
 				"objective": "Find another way up to Floor 15",
+				"hint": "The stair starts at the archway on the east concourse.",
 				"place": "Hab lift lobby, north side",
 				"text": "The lifts are out, all three of them, and have been for three nights. The lift office says it's a technical failure in Floor 4's systems. Half the block's stood outside shouting, because the only other way home goes through floors that belong to somebody. Fifteen of them, and no way to get there that doesn't mean climbing.\n\nThere's a stair hall off the east concourse. If it isn't sealed, that's the way up.",
 			},
 			{
 				"id": "keep_climbing",
 				"objective": "Keep climbing to Floor 15",
+				"hint": "The Kings' stair is on the west side of the first-floor gallery and costs 20 Kin. Brick's stair goes on to Floor 3, and the Boyz' stair to Floor 4. Nobody above that is opening their doors yet.",
 				"place": "First floor gallery",
 				"text": "Made it off the ground floor. Fourteen more to go, and everything up to floor two is Kings country. Nobody down here agrees whose floor three is.\n\nKeep moving, keep your head down and find the next stair. The family's waiting.",
 			},
@@ -57,18 +72,21 @@ const QUESTS := {
 			{
 				"id": "collect",
 				"objective": "Collect the Kings' money from the laundrette on Floor 1",
+				"hint": "Talk to Fenn at his booth.",
 				"place": "Fenn's Wash & Fold, Floor 1, south gallery",
 				"text": "Brask, the Crown who runs the Kronos Kings' gym, has a job for me. Fenn keeps the laundrette on the first floor, south side, and owes the Kings three weeks. He says the machines ate it.\n\nGo and get it. Do this right and the Kings might start treating me like something better than a rat.",
 			},
 			{
 				"id": "break_in",
 				"objective": "Pick the lock on Fenn's booth and take the money",
+				"hint": "You need a lockpick for the booth door.",
 				"place": "Fenn's Wash & Fold, Floor 1, south gallery",
 				"text": "Fenn won't pay. He sits behind armoured glass with a deadlock on his booth door and laughs at me through the grille.\n\nA lock's only a lock. Pick it, go in, and take the Kings' money off him.",
 			},
 			{
 				"id": "return",
 				"objective": "Take the laundrette takings to Brask in the gym",
+				"hint": "Talk to Brask, on the throne under the scoreboard.",
 				"place": "Kronos Kings' gym, Floor 2",
 				"text": "Fenn's cash box: three weeks of dues and a tally slip with KINGS written across the bottom. He gave it up in the end.\n\nBrask is in the gym on Floor 2, up the Kings' stair.",
 			},
@@ -89,12 +107,14 @@ const QUESTS := {
 			{
 				"id": "fight",
 				"objective": "Beat Eleventy in the end pit",
+				"hint": "Talk to Eleventy by the end pit when you're ready. Fists only.",
 				"place": "Kronos Kings' gym, Floor 2",
 				"text": "Brask says there's a place in the Kronos Kings for me, if I can stand up in a pit. Until I've shown him that, I don't get to fight in them.\n\nSo it's a matched fight. A Rep called Eleventy, about my weight, in the end pit by Brask's dais. Fists only. Nobody dies and nobody stops until one of us can't get up. If it's me, I can go again.\n\nBrask says Eleventy reaches for a pin when he's losing. Hit him while it's in his hand and he'll drop it.",
 			},
 			{
 				"id": "report",
 				"objective": "See what Brask has to say",
+				"hint": "Talk to Brask, on the throne under the scoreboard.",
 				"place": "Kronos Kings' gym, Floor 2",
 				"text": "Eleventy went down and stayed down, and a room full of Kings shouted about it. I don't think they minded which of us it was. They seem to mind now.\n\nBrask saw all of it. He wants a word.",
 			},
@@ -115,30 +135,35 @@ const QUESTS := {
 			{
 				"id": "investigate",
 				"objective": "Find out what's wrong with the wiring behind the sleep pods",
+				"hint": "Go out of Crake's back shutter and across the service corridor. It's the first door.",
 				"place": "Maintenance bay, behind the sleep pods, north side",
 				"text": "Crake rents beds in drawers on the north concourse, and the lights in them won't stay on. He says it's the wiring in the maintenance bay behind the shop. He went to look, heard something scratching and came straight back in.\n\nForty Kin to sort it out. He's opened the back shutter: across the service corridor, first door.",
 			},
 			{
 				"id": "kill_rats",
 				"objective": "Kill the Sub-Rats chewing the cables",
+				"hint": "They hiss just before they jump.",
 				"place": "Maintenance bay, behind the sleep pods, north side",
 				"text": "Rats. Except rats are the size of a boot, and these are the size of a dog. Blue-grey, spines all down the back, a tail like a bundle of wire. Sub-Rats, up out of the sumps and eating Crake's cables.\n\nThey're fast. They hiss just before they jump.",
 			},
 			{
 				"id": "report",
 				"objective": "Tell Crake about the Sub-Rats",
+				"hint": "Talk to Crake at his counter. He may have new cable.",
 				"place": "Sleep pods, north concourse",
 				"text": "Both Sub-Rats are dead. The cable run's a mess: chewed clean through in two places. Killing them hasn't put the lights back on.\n\nCrake ought to know, and he might have something to mend it with.",
 			},
 			{
 				"id": "rewire",
 				"objective": "Replace the chewed cables in the maintenance bay",
+				"hint": "Fit a length of cable at each of the two breaks.",
 				"place": "Maintenance bay, behind the sleep pods, north side",
 				"text": "Crake dug out two lengths of armoured cable from the old cold plant. There are two places where the rats went right through. Pull the chewed bit, clip in the new one.",
 			},
 			{
 				"id": "collect",
 				"objective": "Tell Crake his lights are fixed",
+				"hint": "Talk to Crake at his counter for your 40 Kin.",
 				"place": "Sleep pods, north concourse",
 				"text": "New cable in both places, and the junction box has stopped spitting. The pod lights should be steady.\n\nForty Kin, he said.",
 			},
@@ -159,60 +184,74 @@ const QUESTS := {
 			{
 				"id": "report",
 				"objective": "Report to Vetch at the transit gate",
+				"hint": "Talk to Vetch and say you're ready.",
 				"place": "Transit gate, south side",
 				"text": "I've put my thumb to Dagbore's glass. Deep Shaft 7, fifteen Kin a shift. The board wants forty hands to replace forty hands and doesn't say what became of the first lot.\n\nA crew boss called Vetch is waiting at the transit gate. The one that's welded shut.",
 			},
 			{
 				"id": "kit",
 				"objective": "Draw a pick from the depot stores",
+				"hint": "The stores hatch is on the left.",
 				"place": "Dagbore Depot 9",
 				"text": "The gate was never welded. Dagbore open it when they want somebody, and shut it after.\n\nThis is Depot 9, where they sort hands into carriers and carriers into holes. Vetch is walking me to the stores for a lamp and a pick.",
 			},
 			{
 				"id": "cage",
 				"objective": "Take the cage down Deep Shaft 7",
+				"hint": "It's at the far end of the depot, under the big wheel.",
 				"place": "Dagbore Depot 9",
 				"text": "One pick, on credit. The cage is at the far end of the depot, under the big wheel. Eleven kilometres down.",
 			},
 			{
 				"id": "dig",
 				"objective": "Open up the main drive",
+				"hint": "Break the rockfalls with your pick. Steam in the way has a valve somewhere behind you.",
 				"place": "Deep Shaft 7",
 				"text": "Three falls between the cage and the face, Vetch says, and nothing running since the last crew went. Get the drive open, come back for my pay.\n\nNobody's said what brought the roof down.",
 			},
 			{
 				"id": "power",
 				"objective": "Start the generator at the chasm",
+				"hint": "Work the generator on this side of the chasm, then cross the bridge.",
 				"place": "Deep Shaft 7, the great chamber",
 				"text": "The steam's off. Past it the drive just stops being a drive. There's a hole in the floor with a glow at the bottom of it, and I can't see the roof.\n\nThere's a bridge, and it's up. There's a generator on this side.",
 			},
 			{
 				"id": "blast",
 				"objective": "Blow the great rockfall",
+				"hint": "Take a charge from the crate, set it on the fall, and get well back.",
 				"place": "Deep Shaft 7, past the chasm",
 				"text": "The lights are on and the bridge is down, and now I know how big it is in here I liked it better before.\n\nThe next fall's too big for a pick. There's a crate of cutting charges on this side of it. Set one, and be somewhere else.",
 			},
 			{
 				"id": "last_fall",
 				"objective": "Dig out the last rockfall",
+				"hint": "Break it with your pick.",
 				"place": "Deep Shaft 7, past the chasm",
 				"text": "One more between me and the face. This one's the right size for a person.",
 			},
 			{
 				"id": "rats",
 				"objective": "Kill the Sub-Rats in the dark",
+				"hint": "They hiss just before they jump.",
 				"place": "Deep Shaft 7, the face",
 				"text": "The last fall came down and the lights went with it. There's something at the face. Several somethings.\n\nThe crew's lamps are still on up there, standing in a row on the floor.",
 			},
 			{
 				"id": "tapping",
 				"objective": "Find out who's knocking behind the rock",
+				"hint": "Dig through the fall at the far end, past the face.",
 				"place": "Deep Shaft 7, past the face",
 				"text": "The rats are dead, and now that it's quiet I can hear it. Three knocks, a gap, three knocks. From behind the fall at the far end.\n\nRats don't count to three.",
 			},
 			{
 				"id": "answer",
 				"objective": "Go back up and decide what to tell Vetch",
+				"hint": "Ride the cage back up and talk to Vetch.",
+				"options": [
+					{"id": "cover", "who": "Say there's nobody down there", "short": "Crew 41 get away", "outcome": "Crew 41 get home. You're paid 15 Kin, and the Heights trust you more."},
+					{"id": "report", "who": "Say where Crew 41 are", "short": "Dagbore pay a bounty", "outcome": "Dagbore drag them back to work. You're paid 40 Kin and more each shift, and the Heights hold it against you."},
+				],
 				"place": "Dagbore Depot 9",
 				"text": "They're alive. Dov Brannick and the last of Crew 41. Nothing ate them. They put down their lamps, pulled the roof in behind them and stopped working for Dagbore, and most of them have already gone up an old air raise and home.\n\nVetch will want to know what I found. If I say nothing they get away. If I tell him, he pays a bounty.",
 			},
@@ -241,42 +280,53 @@ const QUESTS := {
 			{
 				"id": "report",
 				"objective": "Report to Vetch at the transit gate",
+				"hint": "Talk to Vetch and say you're ready.",
 				"place": "Transit gate, south side",
 				"text": "Dagbore have me down for the foundry line. Same foundry I've been walking to on day chits for years, except now they've got my thumb.\n\nThe card on the board said the last ladle hand is \"still with us, in a sense\". There's a crew boss called Vetch at the transit gate with a carrier.",
 			},
 			{
 				"id": "kit",
 				"objective": "Draw an apron from the depot stores",
+				"hint": "The stores hatch is across the hall.",
 				"place": "Dagbore Depot 9",
 				"text": "Depot 9, where hands get sorted. Mine's the door with the green lamp, but they won't let me through it without an apron. Stores first.",
 			},
 			{
 				"id": "door",
 				"objective": "Go through to Foundry 9",
+				"hint": "It's on the right-hand wall, under the green lamp.",
 				"place": "Dagbore Depot 9",
 				"text": "One leather apron, on credit, with somebody's name inked out in the collar. The foundry door's on the right-hand wall.",
 			},
 			{
 				"id": "first_heat",
 				"objective": "Work a heat on Number Two line",
+				"hint": "The lamp's lit over the next job: melt, skim, pour, stack.",
 				"place": "Foundry 9",
 				"text": "Melt it, skim it, pour it, stack it. That's a heat, and two of them's a shift. The lamp's lit over whichever job is next.\n\nBerta Kolvane runs the line. She says the ladle is mine now, and didn't say it like a present.",
 			},
 			{
 				"id": "breakout",
 				"objective": "Ram the breakout shut with the clay gun",
+				"hint": "The clay gun is beside the furnace. Keep off the glowing metal.",
 				"place": "Foundry 9, Number Two furnace",
 				"text": "The furnace wall's gone low down and there's metal all over the floor. There's a clay gun beside it. Ram the hole shut, and don't stand in it.",
 			},
 			{
 				"id": "second_heat",
 				"objective": "Work the second heat",
+				"hint": "The lamp's lit over the next job: melt, skim, pour, stack.",
 				"place": "Foundry 9",
 				"text": "The hole's plugged and the floor's still glowing. Nobody's stopped work. One more heat and that's the shift.",
 			},
 			{
 				"id": "tally",
 				"objective": "Decide what to tell Kolvane",
+				"hint": "Talk to Berta Kolvane.",
+				"options": [
+					{"id": "keep", "who": "Say it was slag", "short": "His mother gets no bill", "outcome": "He's only late, so his debt isn't passed on. His mother never hears, and the Heights trust you more."},
+					{"id": "hand", "who": "Hand over Sallow's tally", "short": "Dagbore pay you 12 Kin", "outcome": "Dagbore bill his mother for what he owed. You get 12 Kin and better pay, and the Heights hold it against you."},
+				],
 				"place": "Foundry 9",
 				"text": "There was a brass tally in the slag I raked off. SALLOW, E. No. 2 LADLE. The last ladle hand. He never clocked off because he never got out.\n\nIf Kolvane gets it he's dead on shift, and whatever he owed goes to his next of kin. If she doesn't, he's only late.",
 			},
@@ -305,18 +355,21 @@ const QUESTS := {
 			{
 				"id": "go_in",
 				"objective": "Go into the toilets at the back of the Baseline Boozer",
+				"hint": "It's the door on the back wall, left of the bar.",
 				"place": "The Baseline Boozer, south concourse",
 				"text": "Goro's toilets have been out of order for a while. The plumbing's the least of it. Something came up through the floor, two of them, and he's bolted the door and turned the jukebox up.\n\nThirty-five Kin to go in and clear them out. He's taken the bolt off. It's the door on the back wall, left of the bar.",
 			},
 			{
 				"id": "clear",
 				"objective": "Kill the two Sub-Rats in the toilets",
+				"hint": "They hiss just before they jump.",
 				"place": "The Baseline Boozer's toilets",
 				"text": "Sub-Rats. They've torn the floor open in the far corner and pulled half the wall down for bedding.\n\nThey're low and they're fast. They hiss just before they jump.",
 			},
 			{
 				"id": "report",
 				"objective": "Tell Goro his toilets are clear",
+				"hint": "Talk to Goro behind the bar for your 35 Kin.",
 				"place": "The Baseline Boozer, south concourse",
 				"text": "Two dead Sub-Rats on Goro's tiles. The hole they came up goes down a long way, further than a drain ought to.\n\nThirty-five Kin, he said.",
 			},
@@ -338,36 +391,42 @@ const QUESTS := {
 			{
 				"id": "key",
 				"objective": "Get the motor room key from Jakob",
+				"hint": "Ask Jakob for it, or take it off the nail board in his rooms. If he's dead, Nan Tallow on Floor 4 has it.",
 				"place": "The Boyz' front, Floor 3",
 				"text": "Ines Vold has been over the lifts with her ear. Lift one's sound. It only wants power, and the thing that gives it power is in the motor room, behind the shafts on Floor 4, and that's locked.\n\nShe thinks Jakob has the key and won't say so. He had the shafts plated over before he'd got his boots off. He's afraid of what might come down. I can ask him, or I can find where he keeps it.",
 			},
 			{
 				"id": "lock",
 				"objective": "Try the key in the motor room door",
+				"hint": "The door is in the gap behind the lift shafts.",
 				"place": "The run, Floor 4",
 				"text": "A long key on a green tag. MOTOR RM. The door's in the run, the two-metre gap behind the lift shafts.",
 			},
 			{
 				"id": "deck",
 				"objective": "Ask Ma Spanner for something to open a Digi-Lock",
+				"hint": "Bring her 1 circuit board and 2 copper coils. Arata Denki on the ground floor sells both.",
 				"place": "Workshop, Floor 3",
 				"text": "The key doesn't fit, because the lock's been changed. There's a Digi-Lock in the door now, white and brand new, and somebody's ground the maker's badge off it. It's left a bright patch, a funny shape. Horns?\n\nMa Spanner on Floor 3 makes things. She'll want a circuit board and two copper coils. Arata Denki on the ground floor sells both.",
 			},
 			{
 				"id": "hack",
 				"objective": "Hack the Digi-Lock on the motor room",
+				"hint": "Use the hacking deck on the white lock behind the lift shafts.",
 				"place": "The run, Floor 4",
 				"text": "It's the lid of a bread bin with a board in it, and it'll open any Digi-Lock there is. She's scratched MA'S on the back.",
 			},
 			{
 				"id": "power",
 				"objective": "Find the lift some power",
+				"hint": "Use the board on the end wall. It says who loses out before you throw anything.",
 				"place": "Motor room, Floor 4",
 				"text": "I'm in. The machine's beautiful. Whoever changed the lock took the feed out as well, neatly, and taped the ends.\n\nThere's a board on the end wall with three feeds on it that could be put to the lift instead. Somebody's on the end of every one of them.",
 			},
 			{
 				"id": "ride",
 				"objective": "Ride the lift",
+				"hint": "Step into lift one and pick a floor on its panel.",
 				"place": "Lift lobby, Floor 4",
 				"text": "I threw it. The wheel went round. Somewhere, somebody's lights went out, and nobody knows it was me.\n\nLift one's moving for the first time since that night. I ought to go and stand in it.",
 			},
@@ -387,18 +446,21 @@ const QUESTS := {
 			{
 				"id": "queue",
 				"objective": "Find somebody who can make the crowd queue",
+				"hint": "Talk to Kiku Hanada and tell her about the lift.",
 				"place": "Residents' Association, ground floor",
 				"text": "Everybody in the block wants to be in that lift, and it holds eight. Somebody's going to get hurt at those doors.\n\nIf anyone can make these people stand in a line, it's Kiku Hanada at the Residents' Association. She'll have a number for them.",
 			},
 			{
 				"id": "two",
 				"objective": "Pay the Kings' toll for the Floor 2 landing",
+				"hint": "Talk to the toll man at the gate behind the Kings' barrack. It's 20 Kin.",
 				"place": "Lift bay, Floor 2",
 				"text": "The Kings have put a gate across their landing, and a man with a tin. Twenty Kin, and it's open for good. Or be somebody they like.",
 			},
 			{
 				"id": "three",
 				"objective": "Cut open the landing on Floor 3",
+				"hint": "Use the cutter on the plated doors while nobody's shooting. The Boyz ring a bell for the kettle.",
 				"place": "Lift lobby, Floor 3",
 				"text": "Jakob had the doors on three plated over. The Boyz have a cutter. It takes a while and it lights you up like a shop window, so not while they're shooting. When they break for the kettle, or when they've stopped for good.",
 			},
@@ -418,25 +480,38 @@ const QUESTS := {
 			{
 				"id": "meet",
 				"objective": "Meet the cargo lift after curfew",
+				"hint": "Wait by the cargo lift after ten at night, and open its gate when it comes down.",
 				"place": "Lift hall, ground floor",
 				"text": "Percy Lund in the lift office showed me a booking sheet. The night it all stopped, two people took the cargo lift up to Floor 4. \"Livestock inspection. 41 head.\" Dagbore's stamp, only it isn't.\n\nTwo went up and one came down. There's still a car booked out, with seventy-one kilos in it. Now it's got power, it'll come down by itself, after ten at night.",
 			},
 			{
 				"id": "badge",
 				"objective": "Find out whose badge was ground off",
+				"hint": "Look at the lit advertisement in the lift hall, or ask a chemist.",
 				"place": "Happy Heights",
 				"text": "A technician in a sealed white suit, three days dead. The seal had gone at the neck. Empty gas bottles. A camera on a stand, pointed at nothing now. And a case, with a brochure in it.\n\nThere's a patch ground off everything they had with them, always the same shape: a drop, with horns. It was on the motor room lock too. They don't want anybody to see it. So somewhere they must be showing it off. Or I could ask a chemist: Doc Pell on two, or that man at Morami.",
 			},
 			{
 				"id": "pell",
 				"objective": "Ask a chemist what was in the bottles",
+				"hint": "Ask either of them: \"What was in these?\"",
 				"place": "Doc Pell, Floor 2, or Morami",
 				"text": "It was on a wall the whole time, lit up, with a smiling family on it. DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI.\n\nA chemist could tell me what they were supplying. Doc Pell, in the Kings' labs, or Renji Seto at Morami.",
 			},
 			{
 				"id": "rep",
 				"objective": "Decide who sees the proof",
-				"place": "Jakob or Tannis, Floor 3; Fude, Renji Seto or the man from Drax, ground floor",
+				"hint": "The first person you show it to settles it. Go near anybody marked CHOOSE to read what may come of it.",
+				"options": [
+					{"id": "jakob", "who": "Jakob", "where": "Floor 3, north side", "area": "floor_three", "person": "three_jakob", "unless": "jakob_dead", "short": "ends the war", "outcome": "The war on Floor 3 should stop. Jakob's Boyz will owe you most, and the Kings a little. The rest of the block isn't told."},
+					{"id": "nan", "who": "Nan Tallow", "where": "4-03, Floor 4", "area": "floor_four", "person": "four_tallow", "if": "jakob_dead", "short": "ends the war", "outcome": "She can call the Boyz off, so the war on Floor 3 should stop. The Boyz will owe you most. The rest of the block isn't told."},
+					{"id": "tannis", "who": "Tannis", "where": "Floor 3, south side", "area": "floor_three", "person": "three_tannis", "unless": "tannis_dead", "short": "ends the war", "outcome": "The war on Floor 3 should stop. The Kronos Kings will owe you most, and the Boyz a little. The rest of the block isn't told."},
+					{"id": "king", "who": "Maximus Vell", "where": "The Court, Floor 2", "area": "floor_two", "person": "kings_king", "short": "ends the war", "outcome": "The King can call his side off, so the war on Floor 3 should stop. The Kronos Kings will owe you most. He may forget why."},
+					{"id": "fude", "who": "Fude", "where": "Daily Tile, ground floor", "area": "megablock", "person": "fude", "short": "tells the whole block", "outcome": "Everybody in the block learns what Drax did, and the Heights trust you more. The war on Floor 3 goes on for now."},
+					{"id": "seto", "who": "Renji Seto", "where": "Morami, ground floor", "area": "megablock", "person": "seto", "short": "200 Kin, Morami's favour", "outcome": "Morami pay you 200 Kin and ruin Drax for their own ends. The block isn't told, and the war on Floor 3 goes on for now."},
+					{"id": "ashgrove", "who": "The man from Drax", "where": "Lift hall, by day", "area": "megablock", "person": "drax_rep", "short": "500 Kin, buries it", "outcome": "Drax pay you 500 Kin and a gun you can't buy, and take the only proof. Nobody else can ever be shown it, and it weighs on your Karma."},
+				],
+				"place": "Floors 2 and 3, and the ground floor",
 				"text": "It was a demonstration. Forty-one people, so that somebody could show a list of buyers how long it takes. House Takahashi's at the top. There's to be a second one, on a hab floor. The number's torn off.\n\nDrax will send somebody for that case. He'll be down by the lifts in the morning, and he'll have soldiers with him.\n\nI've the only copy. Jakob thinks he's fighting for a reason, and so does Tannis across from him. Either of them would stop if they read this. Fude would put it on every screen in the block. Morami would pay. So would Drax.",
 			},
 			{
@@ -456,24 +531,28 @@ const QUESTS := {
 			{
 				"id": "run",
 				"objective": "Get through the plate in the boiler hall",
+				"hint": "Talk to Peg by the plate, and put the respirator on first.",
 				"place": "Boiler hall, Floor 4",
 				"text": "Three nights ago somebody stopped the big fan on Floor 4 and something got into the air. Forty-one of the night crew were the other side of it. Jakob's Boyz welded the deck shut with them still in there. They're not themselves, Nan Tallow says, and didn't say what they are.\n\nStart the fan and the gas clears. She's given me a respirator and four filters. Three or four minutes each. Peg minds a plate at the back of the boiler hall that lets into the run, behind the lifts. They can't see. They can hear a shoelace. Crouch, go slow, and stop when they stop.",
 			},
 			{
 				"id": "light",
 				"objective": "Throw the three breakers in the switchroom",
+				"hint": "They hunt by sound. Crouch, go slow, and stop when they stop.",
 				"place": "Switchroom, Floor 4",
 				"text": "The bar's down behind me. The run goes along behind the lift shafts in the dark and comes out in the switchroom. Three breakers and the power's back.\n\nThere's something in there. I can hear tapping, and then I can hear it on the wall.",
 			},
 			{
 				"id": "crank",
 				"objective": "Find the fan's hand crank in 4-31",
+				"hint": "4-31 is the foreman's room, round on the south side.",
 				"place": "The Rows, south side, Floor 4",
 				"text": "Light. I liked it better before I could see.\n\nI've seen what they are now. They were people.\n\nThe fan's belt has to be wound on by hand before it'll start, and the crank hangs in the shift foreman's room: 4-31, on the Rows, round on the south side. That's where they slept.",
 			},
 			{
 				"id": "air",
 				"objective": "Wind on the fan belt and start the fan",
+				"hint": "Wind the belt on three turns, then press the button. Have somewhere to hide.",
 				"place": "Air hall, east side, Floor 4",
 				"text": "I've got the crank. All the beds on the Rows are empty now.\n\nThree turns and then the button. Every one of them will hear it, and it takes a while to get up to speed. Have somewhere to be.",
 			},
@@ -481,18 +560,21 @@ const QUESTS := {
 			{
 				"id": "stair",
 				"objective": "Tell Nan Tallow what happened",
+				"hint": "She's in 4-03, on the Boyz' side.",
 				"place": "4-03, Floor 4",
 				"text": "The fan's running. Nan Tallow ought to know.",
 			},
 			{
 				"id": "report",
 				"objective": "Tell Nan Tallow what happened",
+				"hint": "She's in 4-03, on the Boyz' side. The door in the west weld is the short way.",
 				"place": "4-03, Floor 4",
 				"text": "The belt caught, the gas went, and they screamed. All of them at once. Then they dropped, one after another, till there was only the fan.\n\nIt was the gas that was keeping them up. I didn't know. I don't think Nan Tallow did. She's in 4-03, on the Boyz' side. There's a door in the west weld with the bar on my side of it.",
 			},
 			{
 				"id": "tell",
 				"objective": "Tell Ines Vold the deck's clear",
+				"hint": "Ines is at the dials, along the row from Nan.",
 				"place": "Plant control, Floor 4",
 				"text": "I told her. She said it was a kindness with a terrible face on.\n\nSomebody did this. There were crates, with the marks scraped off. There was a man in a good suit, taking notes. Nobody'll say a name.\n\nIt was Ines on the dials who ran the lifts. She'll want to know she can get at them.",
 			},
@@ -513,24 +595,28 @@ const QUESTS := {
 			{
 				"id": "go_down",
 				"objective": "Climb down the hole in the Boozer's toilets",
+				"hint": "Use the hole in the far corner. Take the flashlight.",
 				"place": "The Baseline Boozer's toilets",
 				"text": "Something's knocking on Goro's plate, and it's had three of the bolts out from underneath. There's more Sub-Rats down there, and they all want to be up here.\n\nSixty Kin if I can make it stop. He's put a hinge on. There's rungs, a red light, and I don't know what else. I'll want the flashlight.",
 			},
 			{
 				"id": "sluices",
 				"objective": "Open both sluices and drain the main",
+				"hint": "One wheel is in the filter hall over the west bridge. The other is in the pump room over the east one.",
 				"place": "Sewerway B-417, the Underhive",
 				"text": "It's a sewer, big as a street, and it's full to the brim. There are steps going down into the water at the east end, and a way on at the bottom of them that I can't get to.\n\nThe wheels that let it out are off the far walkway: one in the filter hall, across the west bridge, and one in the pump room, across the east. Neither room's empty.",
 			},
 			{
 				"id": "nest",
 				"objective": "Go through the culvert and kill the brood mother",
+				"hint": "Go down the steps at the east end and through the culvert.",
 				"place": "The low culvert, Sewerway B-417",
 				"text": "The main's empty. That's what moved them: an old mineshaft broke through down there, the sluices jammed, and the water came up over their nest. So they climbed.\n\nThe steps at the east end go down to the bottom, and there's a culvert at the end of it. There's a big one in there. While she's breeding, they'll keep coming.",
 			},
 			{
 				"id": "report",
 				"objective": "Tell Goro it's stopped",
+				"hint": "Climb back up and talk to Goro for your 60 Kin.",
 				"place": "The Baseline Boozer, south concourse",
 				"text": "She's dead, and so are the ones that were with her. It's quiet down there now, apart from the water.\n\nPast the nest there's a shaft that goes a lot further down, and a door on the other side of it. I've looked over the edge. I'm going up to tell Goro.",
 			},
@@ -546,9 +632,32 @@ const QUESTS := {
 	},
 }
 
+## What the Quests page (QuestsPage) says about each, by id: whose quest it is
+## ("faction" for its colour, or "kind"), who gave it you, what they promised,
+## and "past", for steps that don't read right once they're behind you.
+const ABOUT := {
+	"get_home": {"kind": "Main story", "pay": "Your own bed", "past": {"take_lift": "Tried the hab lifts. They're out", "find_way_up": "Found another way up"}},
+	"kings_cut": {"faction": "kronos_kings", "from": "Brask", "pay": "Standing with the Kings"},
+	"kings_trial": {"faction": "kronos_kings", "from": "Brask", "pay": "A place in the gang"},
+	"bad_wiring": {"kind": "Odd job", "from": "Crake", "pay": "40 Kin"},
+	"shaft_seven": {"faction": "dagbore_industries", "from": "Vetch", "pay": "15 Kin a shift"},
+	"number_two_ladle": {"faction": "dagbore_industries", "from": "Vetch", "pay": "A shift's pay"},
+	"out_of_order": {"kind": "Odd job", "from": "Goro", "pay": "35 Kin"},
+	"motor_room": {"kind": "Main story", "from": "Ines Vold", "pay": "A working lift"},
+	"every_floor": {"kind": "Main story", "pay": "A lift that stops at every landing it can"},
+	"who_signed": {"kind": "Main story", "from": "Percy Lund", "pay": "The truth about Floor 4", "past": {"rep": "Decided who sees the proof"}},
+	"night_shift": {"kind": "Main story", "from": "Nan Tallow", "pay": "Clean air on Floor 4"},
+	"below_baseline": {"kind": "Odd job", "from": "Goro", "pay": "60 Kin"},
+}
+
 ## The journal the quests are written into, if any.
 var journal: Journal
-## Quest id -> index of its current stage, in the order they were started.
+## The one the player's picked to be current, or "" to go with the latest.
+var chosen := ""
+## Quest id -> the ids of the stages it's been through, in order. A quest can
+## jump over some, and those never happened.
+var _been := {}
+## Quest id -> index of its current stage, the one last touched at the end.
 var _stages := {}
 
 
@@ -557,6 +666,7 @@ func start(quest_id: String) -> void:
 	if _stages.has(quest_id) or not QUESTS.has(quest_id):
 		return
 	_stages[quest_id] = 0
+	_been[quest_id] = [stage(quest_id)]
 	_write(quest_id)
 	updated.emit(quest_id, true)
 
@@ -571,7 +681,11 @@ func set_stage(quest_id: String, stage_id: String) -> bool:
 	var started := not _stages.has(quest_id)
 	if not started and int(_stages[quest_id]) >= index:
 		return false
+	_stages.erase(quest_id)  # To the end: it's the latest.
 	_stages[quest_id] = index
+	(_been.get_or_add(quest_id, []) as Array).append(stage_id)
+	if chosen == quest_id and is_complete(quest_id):
+		chosen = ""
 	_write(quest_id)
 	updated.emit(quest_id, started)
 	if is_complete(quest_id):
@@ -611,7 +725,77 @@ func objective(quest_id: String) -> String:
 	return _stage(quest_id)["objective"]
 
 
-## Quests under way, oldest first.
+## How to do it, and where, in plain words.
+func hint(quest_id: String) -> String:
+	return _stage(quest_id).get("hint", "") if _stages.has(quest_id) else ""
+
+
+func place(quest_id: String) -> String:
+	return _stage(quest_id).get("place", "") if _stages.has(quest_id) else ""
+
+
+## What there is to choose between at the stage a quest is on, or [].
+func options(quest_id: String) -> Array:
+	if not _stages.has(quest_id):
+		return []
+	return (_stage(quest_id).get("options", []) as Array).filter(func(option: Dictionary) -> bool: return DialogueState.allows(option))
+
+
+## One of a quest's options by its id, whatever stage it's at (DialogueBox).
+static func option(quest_id: String, option_id: String) -> Dictionary:
+	for entry: Dictionary in QUESTS[quest_id]["stages"]:
+		for each: Dictionary in entry.get("options", []):
+			if each["id"] == option_id:
+				return each
+	return {}
+
+
+## Makes a quest the current one, and keeps it there until it's finished.
+func track(quest_id: String) -> void:
+	if not is_active(quest_id):
+		return
+	chosen = quest_id
+	tracked.emit(quest_id)
+
+
+## The quest to show on screen, or "" if there's nothing under way.
+func current() -> String:
+	if is_active(chosen):
+		return chosen
+	var going := active()
+	return "" if going.is_empty() else going[-1]
+
+
+## Moves the current quest on to the next one under way, in the order they're
+## written here, so going round and round sees all of them.
+func track_next() -> void:
+	var going := QUESTS.keys().filter(is_active)
+	if going.size() > 1:
+		track(going[(going.find(current()) + 1) % going.size()])
+
+
+## What's been done and what's to do, for the Quests page: each {"id", "text",
+## "done"}, the one it's on last. Nothing about what's still to come.
+func steps(quest_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not _stages.has(quest_id):
+		return result
+	var past: Dictionary = (ABOUT.get(quest_id, {}) as Dictionary).get("past", {})
+	for entry: Dictionary in QUESTS[quest_id]["stages"]:
+		var now: bool = entry["id"] == stage(quest_id)
+		if entry.get("complete", false) or not (now or entry["id"] in _been.get(quest_id, [])):
+			continue
+		result.append({"id": entry["id"], "text": entry["objective"] if now else past.get(entry["id"], entry["objective"]), "done": not now})
+	return result
+
+
+## How far through it is: [steps behind it, steps in all].
+func progress(quest_id: String) -> Array[int]:
+	var all := (QUESTS[quest_id]["stages"] as Array).filter(func(entry: Dictionary) -> bool: return not entry.get("complete", false)).size()
+	return [mini(int(_stages.get(quest_id, 0)), all), all]
+
+
+## Quests under way, the one last touched at the end.
 func active() -> Array[String]:
 	var ids: Array[String] = []
 	for id: String in _stages:
@@ -620,7 +804,7 @@ func active() -> Array[String]:
 	return ids
 
 
-## For saves: [quest id, stage id] in the order they were started. By stage
+## For saves: [quest id, stage id], the one last touched at the end. By stage
 ## id, so adding stages to a quest doesn't upset old saves.
 func save_state() -> Array:
 	var result: Array = []
@@ -633,11 +817,30 @@ func save_state() -> Array:
 ## updated(), so no banners or experience).
 func load_state(state: Array) -> void:
 	_stages.clear()
+	_been.clear()
+	chosen = ""
 	for entry: Array in state:
 		var index := _stage_index(entry[0], entry[1])
 		if index >= 0:
 			_stages[entry[0]] = index
+			# Until load_choice() knows better: all of it, up to here.
+			_been[entry[0]] = (QUESTS[entry[0]]["stages"] as Array).slice(0, index + 1).map(func(each: Dictionary) -> String: return each["id"])
 			_write(entry[0])
+
+
+## The rest of it for saves, kept apart so old ones still load: which quest
+## the player picked, and the steps each has been through.
+func save_choice() -> Dictionary:
+	return {"chosen": chosen, "been": _been.duplicate(true)}
+
+
+## After load_state().
+func load_choice(state: Dictionary) -> void:
+	chosen = state.get("chosen", "") if is_active(state.get("chosen", "")) else ""
+	var been: Dictionary = state.get("been", {})
+	for id: String in been:
+		if _stages.has(id):
+			_been[id] = (been[id] as Array).duplicate()
 
 
 func _stage(quest_id: String) -> Dictionary:
