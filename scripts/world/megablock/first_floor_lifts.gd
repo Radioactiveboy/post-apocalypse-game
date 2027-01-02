@@ -112,7 +112,7 @@ static func _remembered(batch: MeshBatch, lobby: Node3D) -> void:
 static func _signs(lobby: Node3D) -> void:
 	var spine := -FirstFloorBackways.GRID_OFFSET
 	# In the spine, and where the north way in meets it.
-	UnclaimedKit.words(lobby, "LIFTS  >", Vector3(spine - 5.2, 1.9, 30.4 + 0.17), 0.0, 0.34, LiftCore.YELLOW, UnclaimedKit.STENCIL)
+	UnclaimedKit.words(lobby, "LIFTS  >", Vector3(spine - 5.2, 1.9, 29.4 + 0.17), 0.0, 0.34, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 	UnclaimedKit.words(lobby, "<  LIFTS", Vector3(spine - 11.5, 1.75, 33.4 - 0.17), 180.0, 0.34, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 	UnclaimedKit.words(lobby, "GALLERY", Vector3(5.43, 1.9, 37.2), -90.0, 0.3, LiftCore.YELLOW, UnclaimedKit.STENCIL)
 
