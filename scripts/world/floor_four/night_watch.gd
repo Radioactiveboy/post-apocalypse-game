@@ -115,7 +115,7 @@ const FIGURES: Array = [
 	["four_seen_run", "four_run", "north", "Run", ["north", -20.6, 0.0, 49.4], 14.0],
 	["four_seen_bridge", "four_crank", "south", "EntryE", ["east", 18.0, 0.0, 19.6], 9.0],
 	["four_seen_air", "four_air", "east", "Air", ["east", 4.9, 0.0, 22.6], 8.0],
-	["four_seen_top", "four_air", "east", "Stair5", ["east", -13.6, 2.0, 32.6], 5.5],
+	["four_seen_top", "four_air", "east", "Stair5", ["east", -14.8, 2.0, 30.5], 5.5],
 	["four_seen_last", "four_quiet", "west", "WaterFront", ["west", 3.0, 0.0, 19.8], 6.5],
 ]
 const ALL_BREAKERS: Array[String] = ["four_breaker_0", "four_breaker_1", "four_breaker_2"]

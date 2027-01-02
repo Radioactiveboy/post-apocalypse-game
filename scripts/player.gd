@@ -972,6 +972,12 @@ func _load_last_save() -> void:
 		get_tree().change_scene_to_file(SaveGame.GAME_SCENE)
 
 
+## Put down at the gate as you are, out of wherever you've fallen (AreaLoader).
+func back_to_gate() -> void:
+	global_position = _spawn
+	velocity = Vector3.ZERO
+
+
 func _respawn() -> void:
 	inventory.clear()
 	equipment.clear()

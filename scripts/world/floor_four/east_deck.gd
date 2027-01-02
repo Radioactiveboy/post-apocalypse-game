@@ -16,18 +16,13 @@ const FAN := Vector3(5.4, 0.0, 44.0)
 const CRANK := Vector3(0.9, 0.0, 42.6)
 ## The ducts down either wall of the hall.
 const DUCT_X := Vector2(-4.88, 15.68)
-## How long the gas takes to clear off the stair, and where it hangs.
-const GAS := Rect2(-18.4, 24.4, 9.6, 8.8)
-const FLIGHT_X := Vector2(-15.6, -11.6)
-const FOOT_Z := 25.6
-const STEPS := 12
-const RISE := 1.0 / 6.0
-const TREAD := 0.3
-const LANDING_Z := FOOT_Z + STEPS * TREAD
-const LANDING_Y := STEPS * RISE
-## The door at the top of it, in front.
-const TOP := Vector3(-13.6, LANDING_Y, 32.2)
+## The stair: its middle, and the foot of its flights.
+const STAIR_X := (STAIR_GATE.x + STAIR_GATE.y) / 2.0
+const STAIR_FOOT_Z := 25.5
+## In front of the doors at the top of it.
+const TOP := Vector3(STAIR_X + (BlockStair.DOOR.x + BlockStair.DOOR.y) / 2.0, BlockStair.TOP_Y, 22.44)
 
+var stair: BlockStair
 var rotor: Node3D
 
 
@@ -36,7 +31,7 @@ func _init() -> void:
 	areas = [
 		["Plenum", "air", Rect2(-5.6, 21.4, 22.0, 6.0), HEIGHT],
 		["Air", "air", Rect2(-5.6, 27.4, 22.0, 18.0), 7.0],
-		["Stair5", "stair", Rect2(-18.6, 21.4, 10.0, 12.0), 5.6],
+		["Stair5", "stair", Rect2(-16.6, 21.4, 7.0, 10.0), BlockStair.HEIGHT],
 	]
 	doors = [
 		[across_z(AIR_GATE.x, AIR_GATE.y, 21.4), "gate"],
@@ -55,6 +50,8 @@ func _ready() -> void:
 		var r := rect(i).grow(-0.35)
 		FloorGrime.strew(self, i, r, int(r.get_area() * 0.3), 4700 + i)
 		PlantFittings.roof(self, i, 4720 + i, [], i == 0)
+	# (Not before the roof, which would hang it from up there, through the landing.)
+	PlantLamp.hang(self, index_of("Stair5"), Vector3(STAIR_X, 3.55, 23.7), "air", 1.0, 6.5)
 	finish()
 
 
@@ -225,39 +222,33 @@ func _filters(batch: MeshBatch, at: Vector3, wide: float, rng_seed: int) -> void
 	batch.add_solid(Vector3(wide, 2.2, 0.26), Transform3D(Basis.IDENTITY, at + Vector3.UP * 1.1))
 
 
-## x -18.6 .. -8.6, z 21.4 .. 33.4: up twelve steps to a door.
+## x -16.6 .. -9.6, z 21.4 .. 31.4: the block's own stair (BlockStair), up to a
+## pair of doors with a wheel on them.
 func _stair() -> void:
 	var i := index_of("Stair5")
-	var batch := batch_at(i, Vector3(-13.6, 0.0, 28.0))
-	var concrete := MegablockKit.concrete()
-	var wide := FLIGHT_X.y - FLIGHT_X.x
-	var x := (FLIGHT_X.x + FLIGHT_X.y) / 2.0
-	for k in STEPS:
-		var top := RISE * (k + 1)
-		batch.box_at(MegablockKit.concrete_floor(), Vector3(wide, top, TREAD), Vector3(x, top / 2.0, FOOT_Z + TREAD * (k + 0.5)), false)
-		batch.box_at(FurnitureKit.black_iron(), Vector3(wide, 0.03, 0.04), Vector3(x, top - 0.012, FOOT_Z + TREAD * k + 0.018), false)
-	var run := Vector2(STEPS * TREAD, LANDING_Y)
-	var tilt := Basis(Vector3.RIGHT, -atan2(run.y, run.x))
-	batch.add_solid(Vector3(wide, 0.3, run.length()), Transform3D(tilt, Vector3(x, LANDING_Y / 2.0, FOOT_Z + run.x / 2.0) - tilt.y * 0.15))
-	batch.box_at(concrete, Vector3(9.7, LANDING_Y, 33.25 - LANDING_Z), Vector3(-13.6, LANDING_Y / 2.0, (LANDING_Z + 33.25) / 2.0))
-	for s: float in [FLIGHT_X.x - 0.1, FLIGHT_X.y + 0.1]:
-		var profile := PackedVector2Array([Vector2(FOOT_Z - 0.1, 0.0), Vector2(LANDING_Z, 0.0), Vector2(LANDING_Z, LANDING_Y + 0.95), Vector2(FOOT_Z - 0.1, 0.95)])
-		batch.prism(concrete, profile, 0.2, Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(s, 0.0, 0.0)), false)
-		batch.add_solid(Vector3(0.2, LANDING_Y + 1.0, LANDING_Z - FOOT_Z), Transform3D(Basis.IDENTITY, Vector3(s, (LANDING_Y + 1.0) / 2.0, (FOOT_Z + LANDING_Z) / 2.0)))
-	# The door at the top: wheel, two bars, and not a scratch on this side.
-	batch.bevel_box(FloorGrime.iron(Color(0.36, 0.4, 0.38)), Vector3(2.4, 2.6, 0.16), Transform3D(Basis.IDENTITY, TOP + Vector3(0.0, 1.3, 0.95)), 0.03, false)
-	FoundryKit.hoop(batch, FurnitureKit.bright_metal(), 0.3, 0.03, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), TOP + Vector3(0.0, 1.35, 0.8)), 24)
-	for y: float in [0.6, 2.1]:
-		batch.box_at(FurnitureKit.black_iron(), Vector3(2.9, 0.14, 0.1), TOP + Vector3(0.0, y, 0.84), false)
-	PlantLamp.hang(self, i, Vector3(-13.6, 5.5, 24.2), "air", 1.2, 8.5)
-	PlantLamp.hang(self, i, Vector3(-13.6, 5.5, 31.0), "air", 1.3, 7.5)
-	# Handrails, and boxes up the near wall.
-	for s: float in [FLIGHT_X.x - 0.1, FLIGHT_X.y + 0.1]:
-		batch.rod(FurnitureKit.bright_metal(), 0.025, Vector3(s, 1.15, FOOT_Z), Vector3(s, LANDING_Y + 1.1, LANDING_Z), true)
-	for z: float in [23.4, 26.6]:
-		PlantFittings.conduit(batch, Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(-8.75, 0.0, z)), 1.5, 5.6, true)
-	PlantFittings.radiator(batch, Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-18.45, 0.0, 25.0)), 16)
-	painted(i, "night_five", Vector3(-10.1, LANDING_Y + 1.7, 33.4), 2.0, 180.0)
-	painted(i, "night_scratches", Vector3(-16.9, LANDING_Y + 1.3, 33.4), 1.4, 180.0)
-	GrimeKit.model(room_root(i), "trashbag", Vector3(-17.6, 0.0, 23.0), 0.0)
-	hook(i, "atmo_drip", Vector3(-17.4, 5.2, 26.4))
+	var room := room_root(i)
+	stair = BlockStair.new()
+	stair.name = "FloorFiveStair"
+	stair.position = Vector3(STAIR_X, 0.0, STAIR_FOOT_Z)
+	stair.room = Rect2(-16.45 - STAIR_X, 21.64 - STAIR_FOOT_Z, 6.7, 9.61)
+	stair.paint = Color(0.34, 0.38, 0.36)
+	stair.ground = FourthFloor.FLOOR_Y
+	room.add_child(stair)
+	# The wheel, two bars, and not a scratch on this side.
+	var batch := MeshBatch.new()
+	var at := TOP + Vector3(0.0, 0.0, -0.6)
+	FoundryKit.hoop(batch, FurnitureKit.bright_metal(), 0.3, 0.03, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at + Vector3(0.0, 1.3, 0.12)), 24)
+	for k in 3:
+		var spoke := Vector3.RIGHT.rotated(Vector3.BACK, 0.3 + k * PI / 3.0) * 0.3
+		batch.rod(FurnitureKit.bright_metal(), 0.018, at + Vector3(0.0, 1.3, 0.12) - spoke, at + Vector3(0.0, 1.3, 0.12) + spoke)
+	batch.rod(FurnitureKit.bright_metal(), 0.05, at + Vector3(0.0, 1.3, -0.1), at + Vector3(0.0, 1.3, 0.14), true)
+	for y: float in [0.72, 2.1]:
+		batch.box_at(FurnitureKit.black_iron(), Vector3(2.5, 0.14, 0.08), at + Vector3(0.0, y, 0.06), false)
+	batch.build(room, "TopDoors", false)
+	PlantLamp.hang(self, i, Vector3(STAIR_X - 1.6, 4.9, 30.0), "air", 1.3, 8.0)
+	PlantLamp.hang(self, i, Vector3(STAIR_X - 1.2, 6.8, 23.7), "air", 1.2, 7.5)
+	PlantFittings.radiator(batch_at(i, Vector3(STAIR_X, 0.0, 24.0)), Transform3D(Basis(Vector3.UP, PI), Vector3(STAIR_X + 1.7, 0.0, STAIR_FOOT_Z - 0.02)), 14)
+	painted(i, "night_five", Vector3(TOP.x, TOP.y + BlockStair.LINTEL + 0.54, 21.69), 1.1, 0.0)
+	painted(i, "night_scratches", Vector3(STAIR_X - 1.5, BlockStair.MID_Y + 1.3, 31.4), 1.4, 180.0)
+	GrimeKit.model(room, "trashbag", Vector3(STAIR_X + 2.5, 0.0, 22.6), 0.0)
+	hook(i, "atmo_drip", Vector3(STAIR_X - 2.4, 6.9, 28.0))

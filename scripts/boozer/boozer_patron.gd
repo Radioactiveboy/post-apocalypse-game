@@ -115,6 +115,39 @@ func raise_glass(seconds := 2.0) -> void:
 	_sipping.tween_property(pose, "sip", 0.0, 0.8)
 
 
+## Up with a glass to somebody, from empty hands and back to them.
+func drink_to(what: String, seconds: float) -> void:
+	var skeleton := model.get_skeleton()
+	if pose or skeleton == null:
+		return
+	var up := DrinkerPose.new()
+	up.name = "Toast"
+	up.character = model
+	up.lean = 0.0
+	up.drinking = true
+	up.held = 1.0
+	up.glass = BoozerKit.glass(what)
+	up.glass.top_level = true
+	up.influence = 0.0
+	add_child(up.glass)
+	skeleton.add_child(up)
+	pose = up
+	_sip_in = INF
+	_sipping = create_tween().set_trans(Tween.TRANS_SINE)
+	_sipping.tween_property(up, "influence", 1.0, 0.35)
+	_sipping.tween_property(up, "toast", 1.0, 0.45)
+	_sipping.tween_interval(seconds)
+	_sipping.tween_property(up, "toast", 0.0, 0.5)
+	_sipping.tween_property(up, "sip", 1.0, 0.8)
+	_sipping.tween_interval(SIP_TIME)
+	_sipping.tween_property(up, "sip", 0.0, 0.8)
+	_sipping.tween_property(up, "influence", 0.0, 0.4)
+	_sipping.tween_callback(func() -> void:
+		pose = null
+		up.glass.queue_free()
+		up.queue_free())
+
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if pose == null:

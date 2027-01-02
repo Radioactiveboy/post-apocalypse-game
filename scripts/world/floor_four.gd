@@ -74,6 +74,7 @@ func _ready() -> void:
 	get_tree().set_group(FloorFourFronts.GROUP, "visible", false)
 	# Once the collision's all in the tree.
 	watch.bake.call_deferred()
+	crew.begin.call_deferred()
 	var atmosphere := get_tree().get_first_node_in_group("atmosphere") as Atmosphere
 	if atmosphere:
 		atmosphere.populate()
@@ -128,13 +129,18 @@ func in_place() -> bool:
 	return true
 
 
+## The floor itself: well below it and you've got out (AreaLoader).
+func floor_y() -> float:
+	return FourthFloor.FLOOR_Y
+
+
 func loading_line() -> String:
 	return "Mind the noise"
 
 
 ## At the top of the stair from three, looking out at the gallery.
 func arrival() -> Transform3D:
-	var spot := west.transform * Vector3(-15.1, 0.1, 22.9)
+	var spot := west.transform * Vector3(WestDeck.STAIR_X, 0.1, 22.9)
 	return global_transform * Transform3D(Basis.looking_at(west.transform.basis * Vector3.FORWARD), spot)
 
 
