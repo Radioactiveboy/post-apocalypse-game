@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cetpx4k255kq6"
-path="res://.godot/imported/armour_drax_hood_normal.jpg-a1499bb929ce6abdae1cecaa6da3479b.ctex"
+uid="uid://hlkkklct88jv"
+path="res://.godot/imported/who_signed_seto.jpg-411a5ae3bb05ec14b68e5a1dcdc78cfa.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "65bbdf3590c233385d1cfee0586d01eb"
 }
 
 [deps]
 
-source_file="res://assets/drax/armour_drax_hood_normal.jpg"
-dest_files=["res://.godot/imported/armour_drax_hood_normal.jpg-a1499bb929ce6abdae1cecaa6da3479b.ctex"]
+source_file="res://assets/ui/choices/who_signed_seto.jpg"
+dest_files=["res://.godot/imported/who_signed_seto.jpg-411a5ae3bb05ec14b68e5a1dcdc78cfa.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://7bc12y3t41kr"
-path="res://.godot/imported/armour_drax_hood_albedo.jpg-e1a0a4d10d0dd26363de32281a7a033f.ctex"
+uid="uid://gcd1sdwkr6pe"
+path="res://.godot/imported/shaft_seven_report.jpg-960b84e2ca832c24c7eca746b9ac18ff.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "a3c8d2c5ece9eabc3457ca13a8048de0"
 }
 
 [deps]
 
-source_file="res://assets/drax/armour_drax_hood_albedo.jpg"
-dest_files=["res://.godot/imported/armour_drax_hood_albedo.jpg-e1a0a4d10d0dd26363de32281a7a033f.ctex"]
+source_file="res://assets/ui/choices/shaft_seven_report.jpg"
+dest_files=["res://.godot/imported/shaft_seven_report.jpg-960b84e2ca832c24c7eca746b9ac18ff.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

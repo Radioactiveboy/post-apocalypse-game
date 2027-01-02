@@ -124,15 +124,15 @@ experiment on people in their labs as a matter of course.
   on things.
 - **Contractors** are Drax's soldiers: bone-white ceramic plates strapped
   over a quilted black suit, chipped and grubby from use, a long rubberised
-  coat, gas bottles on the back, and a six-sided hood that makes the
-  badge of the wearer's whole head. They carry the **Assayer**, a white rifle
-  nobody sells. They don't talk.
+  coat, and gas bottles on the back. They wear no helmet and no mask: the gas
+  isn't for them. They carry the **Assayer**, a white rifle nobody sells. They
+  don't talk.
 - **They come in by the transit gate**, in a white carrier of their own, and
   walk through the atrium to the lifts in the morning. The PA tells hive
-  dwellers to steer clear of their party, to avoid repercussions. At curfew they go back
-  out the same way.
+  dwellers to steer clear of their party, to avoid repercussions. At curfew
+  they go back out the same way.
 - **Julian Ashgrove** is the sales representative who looks after the lower
-  hives: a white suit, good teeth, no mask. He signed for Floor 4 in the motor
+  hives: a white suit, good teeth, no gun. He signed for Floor 4 in the motor
   room's log. He's charming about it.
 
 What they did to Floor 4 is further down (**Floor 4**). The player finds out
@@ -522,6 +522,12 @@ month: right now, the Kronos Kings.
   people from upstairs come down to the fountain to get warm, and some of them
   die there, until it's mended *(not built)*. Without its power the Kings' lab
   makes no more Kronos *(what comes of that, and of Floor 6, isn't built)*.
+  It has to be one of those three because a drive takes one feed and wants 240
+  kilowatts down it, and the motor room's board only has three ways that big
+  that can be thrown. The great fan is bigger, and is all that keeps the gas
+  off; Lift 1's own feed was withdrawn by J. Ashgrove; the shops on the ground
+  floor are on Dagbore's meter, behind Dagbore's lock; the pumps and the stair
+  lights together wouldn't turn it over.
 - **The proof** is a Drax technician, dead in the cargo lift, with a case. Doc
   Pell worked for people like that once and knows what it is. Given to Jakob,
   or to the King, it ends the war on Floor 3: it was never the Kings. Both

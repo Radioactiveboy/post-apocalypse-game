@@ -137,7 +137,7 @@ func _check_motor() -> void:
 		await _shot("02-board", four.north, Vector3(12.0, 1.6, 52.4), Vector3(15.2, 1.4, 52.7))
 	var karma: int = _player.karma.balance()
 	var board := PowerBoard.open_for(_player)
-	board.thrown.connect(room._on_thrown)
+	board.thrown.connect(room._on_thrown.bind(_player))
 	await _seconds(1.5)
 	if _shots != "":
 		await _save("03-power-lab")
@@ -154,8 +154,16 @@ func _check_motor() -> void:
 		await _save("04-power-thrown")
 	_check(LiftPower.choice() == LiftPower.HEATING and DialogueState.has_flag(LiftStops.RUNNING), "throwing it runs the lift")
 	_check(_player.karma.balance() < karma, "and it's on your scales (%d, %d)" % [karma, _player.karma.balance()])
-	await _seconds(4.5)
-	_check(not _player.input_locked and not is_instance_valid(board), "the board lets go of you")
+	_check(_player.input_locked and not is_instance_valid(board), "you watch it start")
+	var health: float = _player.stats.health
+	if _shots != "":
+		for part: Array in [["04-power-cable", 0.8], ["04-power-machine", 2.5], ["04-power-cost", 5.0]]:
+			await _seconds(part[1])
+			await _save(part[0])
+	await _until(func() -> bool: return not _player.input_locked, 20.0)
+	_check(not _player.input_locked and _player.visible and not current_scene.has_node("PowerStart"), "and it lets go of you")
+	_check(_player.stats.health > health - 1.0, "no worse for it (%.1f, %.1f)" % [health, _player.stats.health])
+	_check(_player.get_viewport().get_camera_3d() == _player.find_children("*", "Camera3D", true, false)[0], "with your own eyes back")
 	await _physics(30)
 	_check(_stage("motor_room") == "ride", "now ride it (%s)" % _stage("motor_room"))
 	if _shots != "":

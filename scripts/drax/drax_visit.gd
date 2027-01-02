@@ -189,6 +189,7 @@ func _bring(at: Vector3, facing: Vector3) -> void:
 		var one := DraxContractor.new()
 		one.name = "DraxContractor%d" % k
 		one.set_meta("post", k)
+		one.be(k)
 		one.home = at
 		one.position = at
 		one.lurk_facing = facing.normalized()

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqyrun3vxteom"
-path="res://.godot/imported/armour_drax_hood_orm.jpg-91217167d01e0c4c825a5d20e23c5210.ctex"
+uid="uid://bqjteg2ya5t5n"
+path="res://.godot/imported/number_two_ladle_keep.jpg-5a09b9de583e74a04b2f87fd0fbd9e20.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "e6cdff09f458659513ab4c36a6c24e99"
 }
 
 [deps]
 
-source_file="res://assets/drax/armour_drax_hood_orm.jpg"
-dest_files=["res://.godot/imported/armour_drax_hood_orm.jpg-91217167d01e0c4c825a5d20e23c5210.ctex"]
+source_file="res://assets/ui/choices/number_two_ladle_keep.jpg"
+dest_files=["res://.godot/imported/number_two_ladle_keep.jpg-5a09b9de583e74a04b2f87fd0fbd9e20.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
