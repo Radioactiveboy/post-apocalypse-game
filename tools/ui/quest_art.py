@@ -25,6 +25,10 @@ SHOTS = {
     "every_floor": ("lift-hall/lift-hall.png", 0.0, 0.22, 1.0),
     "who_signed": ("lift-hall/cargo-lift.png", 0.0, 0.2, 1.0),
     "night_shift": ("floor-4/floor-4-rework.png", 0.003, 0.37, 0.327),
+    "three_knocks": ("floor-one-tunnels/shots/shrine.jpg", 0.12, 0.32, 0.88),
+    "do_not_feed": ("floor-one-tunnels/shots/tile.jpg", 0.0, 0.2, 1.0),
+    "the_whistle": ("floor-one-tunnels/shots/drip2.jpg", 0.0, 0.38, 1.0),
+    "nobody_on_shift": ("floor-one-tunnels/shots/boiler.jpg", 0.0, 0.2, 1.0),
     "below_baseline": ("underhive/02_main_flooded.jpg", 0.0, 0.25, 1.0),
 }
 
