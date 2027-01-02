@@ -465,7 +465,28 @@ go forward, so the world can report things freely); each stage's objective is
 the call to action on screen and its text is the quest's page in the journal.
 `QuestTracker` (`scripts/ui/quest_tracker.gd`) shows a banner and a brass
 sting when a quest starts or moves on, the objective in the top right, and a
-waypoint over where to go.
+waypoint over where to go. Every stage needs a `hint` too: how to do it and
+where, in plain words. It's shown under the objective and at the top of the
+quest's journal page, where a button puts that quest on screen instead. When
+the objective's in another area the waypoint is on the next door towards it, or
+the lift (`scripts/story/way_there.gd`; a new area goes in its tables).
+
+A stage that's up to the player has `options`, each with who it is, and the
+`outcome` of choosing them. Those are listed in the tracker and the journal,
+marked CHOOSE over the people themselves (`QuestTracker.set_choices()`), and
+shown under the reply that settles it, which names it with
+`"option": [quest, option]`.
+
+What's been found out about Floor 4 is in `scripts/story/evidence.gd`. Each
+piece goes with a flag: when that's set, a card says what was found and what it
+shows, and it's written up in the journal under Evidence.
+
+Anything else the game has to say goes out on `player.message`. `Notices`
+(`scripts/ui/notices.gd`) sorts it by its words: things changing hands are cards
+down the left, and the rest is a plate low in the middle, for something you
+notice, something said, or something you can't do.
+
+    godot --headless --path . --script res://tools/ui/check_guidance.gd --fixed-fps 60      # or with only= or shots=, see the script
 
 A stage marked `"complete": true` finishes the quest: its `objective` says
 what came of it and `rewards` lists what you got. The quest leaves the

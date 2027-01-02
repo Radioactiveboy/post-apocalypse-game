@@ -1,9 +1,15 @@
 class_name JournalPage
 extends HBoxContainer
 ## The character menu's Journal page: entries listed by section on the left,
-## the chosen one written out on a notebook page on the right.
+## the chosen one written out on a notebook page on the right. A quest under
+## way starts with its next step, anything there is to choose between and what
+## may come of each, and a button to follow it on screen (QuestLog.track()).
 
 var _journal: Journal
+var _quests: QuestLog
+## What to do next, over the writing.
+var _next: VBoxContainer
+var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _title: Label
 var _place: Label
@@ -53,8 +59,18 @@ func _init() -> void:
 	_body = UiStyle.label("", 16, MenuArt.INK)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_constant_override("line_spacing", 6)
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text.add_child(_body)
+	_next = VBoxContainer.new()
+	_next.add_theme_constant_override("separation", 4)
+	var written := VBoxContainer.new()
+	written.add_theme_constant_override("separation", 12)
+	written.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	written.add_child(_next)
+	written.add_child(_body)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(written)
+	text.add_child(_scroll)
 	page.add_child(text)
 
 	# A drop shadow under the page so it sits on the panel rather than in it.
@@ -73,8 +89,12 @@ func _init() -> void:
 	add_child(holder)
 
 
-func bind(journal: Journal) -> void:
+func bind(journal: Journal, quests: QuestLog) -> void:
 	_journal = journal
+	_quests = quests
+	visibility_changed.connect(func() -> void:
+		if visible:
+			_select(_selected_id))
 	_last_seen = journal.last_written
 	journal.changed.connect(_rebuild)
 	_rebuild()
@@ -147,7 +167,65 @@ func _select(id: String) -> void:
 			_title.text = entry["title"]
 			_place.text = entry["place"]
 			_body.text = entry["text"]
+			_write_next(id.trim_prefix("quest_") if id.begins_with("quest_") else "")
+			_scroll.scroll_vertical = 0
 			return
+	_write_next("")
 	_title.text = "Nothing written yet"
 	_place.text = ""
 	_body.text = ""
+
+
+## The plain part of a quest's page: "" for anything that isn't one.
+func _write_next(quest: String) -> void:
+	for child in _next.get_children():
+		_next.remove_child(child)
+		child.queue_free()
+	_next.visible = quest != "" and (_quests.is_active(quest) or quest == Evidence.CASE)
+	if not _next.visible:
+		return
+	if _quests.is_active(quest):
+		_next.add_child(_heading("Next step"))
+		_next.add_child(_ink(_quests.objective(quest), 17))
+		if _quests.hint(quest) != "":
+			_next.add_child(_ink(_quests.hint(quest), 14))
+		var options := _quests.options(quest)
+		if not options.is_empty():
+			_next.add_child(_heading("Choose one, and what may come of it"))
+		for option: Dictionary in options:
+			_next.add_child(_ink(String(option["who"]) + ("  (%s)" % option["where"] if option.has("where") else ""), 15))
+			_next.add_child(_ink(option["outcome"], 13, 16.0))
+		_next.add_child(_track_button(quest))
+	if quest == Evidence.CASE:
+		var found := Evidence.found()
+		_next.add_child(_heading("Evidence: %d of %d found" % [found.size(), Evidence.DEFS.size()]))
+		for id: String in found:
+			_next.add_child(_ink("%s. %s" % [Evidence.DEFS[id]["title"], Evidence.DEFS[id]["shows"]], 13, 16.0))
+
+
+func _heading(words: String) -> Label:
+	return MenuStyle.label(words.to_upper(), 11, Color(0.5, 0.2, 0.08), 800, 2)
+
+
+func _ink(words: String, size: int, indent := 0.0) -> Control:
+	var label := UiStyle.label(words, size, MenuArt.INK)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", int(indent))
+	margin.add_child(label)
+	return margin
+
+
+func _track_button(quest: String) -> Button:
+	var button := Button.new()
+	var on_screen: bool = _quests.active()[-1] == quest
+	button.text = "Following this on screen" if on_screen else "Follow this on screen"
+	button.disabled = on_screen
+	UiStyle.style_button(button)
+	button.add_theme_color_override("font_disabled_color", UiStyle.ACCENT)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.pressed.connect(func() -> void:
+		_quests.track(quest)
+		_write_next(quest))
+	return button

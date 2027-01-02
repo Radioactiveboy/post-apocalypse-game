@@ -37,6 +37,8 @@ const DEEDS := {
 	"proof_drax": ["Sold the proof back to Drax", -22],
 }
 const WEIGHED := "weighed:"
+## A CHOOSE marker's over their name (m).
+const OVERHEAD := 2.5
 
 var _player: Node
 var _quests: QuestLog
@@ -82,6 +84,8 @@ func _process(delta: float) -> void:
 			(_player.get("karma") as Karma).record(DEEDS[flag][0], DEEDS[flag][1])
 	for quest: String in STEPS:
 		_move_on(quest)
+	# People walk about, and come and go.
+	_point(SIGNED)
 
 
 static func stage_now(quest: String) -> String:
@@ -119,6 +123,7 @@ func _point_all() -> void:
 func _point(quest: String) -> void:
 	if _tracker == null or _loader == null or not _quests.is_active(quest):
 		return
+	_tracker.set_choices(quest, _any_of(quest))
 	var spot := _where(quest, _quests.stage(quest))
 	if spot.is_empty():
 		_tracker.set_waypoint(quest, null, _loader.current)
@@ -153,9 +158,42 @@ func _where(quest: String, stage: String) -> Array:
 			return [FloorThree.AREA, three.call(LiftCore.ACROSS[0], 44.0)]
 		[SIGNED, "meet"]:
 			return ["megablock", hall.call(CargoLift.CENTRE.x + 2.4, CargoLift.CENTRE.z)]
-		[SIGNED, "rep"]:
-			return ["megablock", hall.call(DraxVisit.REP.x, DraxVisit.REP.z)]
+		[SIGNED, "badge"]:
+			return ["megablock", hall.call(-7.4, 40.6)]
 	return []
+
+
+## Everybody it could be taken to, for QuestTracker.set_choices(): whoever sees
+## the proof, or either of the two chemists.
+func _any_of(quest: String) -> Array:
+	var from: Array = []
+	match [quest, _quests.stage(quest)]:
+		[SIGNED, "rep"]:
+			from = _quests.options(quest)
+		[SIGNED, "pell"]:
+			from = [{"who": "Doc Pell", "area": FloorTwo.AREA, "person": "kings_doc_pell"}, {"who": "Renji Seto", "area": "megablock", "person": "seto"}]
+	var result: Array = []
+	for each: Dictionary in from:
+		var choice := {"name": each["who"], "area": each["area"], "at": null}
+		if each.has("outcome"):
+			choice["outcome"] = each["outcome"]
+		if _loader.current == each["area"]:
+			var who := _find(each["person"])
+			if who:
+				choice["at"] = who.global_position + Vector3.UP * OVERHEAD
+			elif each["person"] == DraxRep.ID:
+				# Where he'll be, in the morning.
+				choice["at"] = Megablock.side_frame(LiftCore.SIDE) * (DraxVisit.REP + Vector3.UP * OVERHEAD)
+		result.append(choice)
+	return result
+
+
+## Anybody at all who's about, by who they are.
+func _find(id: String) -> Node3D:
+	for node in get_tree().get_nodes_in_group(Nameplates.GROUP):
+		if node.get("npc_id") == id:
+			return node as Node3D
+	return null
 
 
 func _person(id: String) -> Array:

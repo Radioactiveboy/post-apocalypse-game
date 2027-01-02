@@ -28,3 +28,14 @@ static func knows(npc_id: String) -> bool:
 
 static func meet(npc_id: String) -> void:
 	flags["met:" + npc_id] = true
+
+
+## Whether an entry's "if" and "unless" (a flag each, or several) let it be had:
+## a reply, an opening, one of a quest's options.
+static func allows(entry: Dictionary) -> bool:
+	return _flags_of(entry, "if").all(has_flag) and not _flags_of(entry, "unless").any(has_flag)
+
+
+static func _flags_of(entry: Dictionary, key: String) -> Array:
+	var wanted: Variant = entry.get(key, [])
+	return wanted if wanted is Array else [wanted]
