@@ -118,8 +118,8 @@ EVENT_LINES = {
 	],
 	# Drax Industries let in by the transit gate (DraxVisit).
 	"visitors": [
-		(WOMAN, "Attention. Transit Gate Fourteen South is opening, for visitors from Drax Industries. Residents will make way. Residents will breathe normally."),
-		(MAN, "Notice. Representatives of Drax Industries are now entering by the transit gate. Smile. Stand still. They are looking at you."),
+		(WOMAN, "Attention. A party from Drax Industries is arriving, by Transit Gate Fourteen South. Hive dwellers will steer clear of their party, to avoid repercussions."),
+		(MAN, "Notice. Drax Industries has arrived. Hive dwellers are to steer clear of their party. Do not approach them. Do not speak to them. There will be repercussions."),
 	],
 	# The lift hall, for as long as the lifts are out (LiftCommotion).
 	"lifts": [

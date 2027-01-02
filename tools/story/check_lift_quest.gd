@@ -212,12 +212,21 @@ func _check_ground() -> void:
 	_check(not is_instance_valid(hall._rep), "nobody comes at night")
 	# The first time, and first thing in the morning, you can watch them come.
 	_player.global_position = Vector3(5.0, 0.1, 24.0)
+	var called: Array[String] = []
+	var pa := get_first_node_in_group(PaSystem.GROUP) as PaSystem
+	pa.event_announced.connect(func(event: String, _take: int) -> void: called.append(event))
 	clock.advance(32.5 - clock.hour)
 	await _until(func() -> bool: return hall.stage == "gate", 5.0)
 	var blast := TransitGate.find(self)
 	_check(hall.stage == "gate" and blast._visitors.visible and not blast._carrier.visible and hall._squad.size() == 2, "in the morning the transit gate opens, and it's not Dagbore's carrier (%s)" % hall.stage)
 	_check(hall._rep.global_position.z > TransitGate.TRACK_Z, "there's a man in white on the far side of it, and two more")
 	await _until(func() -> bool: return hall.stage == "in" and hall._rep.global_position.z < 41.5, 15.0)
+	# Jumping the clock has it still saying good morning: cut that short.
+	if DraxVisit.PA_EVENT not in called and pa._pending == DraxVisit.PA_EVENT:
+		pa._player.stop()
+		pa._announce()
+	await _seconds(2.0)
+	_check(DraxVisit.PA_EVENT in called and OverheardLines.is_speaking(hall._tannoy), "the PA tells people to keep clear of them, in writing too (%s)" % [called])
 	if _shots != "":
 		await _shot("12-gate", current_scene, Vector3(-1.6, 1.7, 35.0), Vector3(0.4, 1.5, 44.0))
 	var worst := 0.0

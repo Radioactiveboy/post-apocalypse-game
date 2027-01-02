@@ -1,7 +1,7 @@
 class_name DraxContractor
 extends WarFighter
 ## One of Drax Industries' armed contractors ("Field Assurance"): bone-white
-## shell over a black suit, gas on his back, a six-sided hood that makes the
+## plate over a black suit, gas on his back, a six-sided hood that makes the
 ## company's badge of his whole head (DraxArmour), and a rifle nobody in the
 ## block can buy. He doesn't shout, and he doesn't hurry.
 ##
@@ -18,7 +18,7 @@ const LOOK := {
 	"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"],
 	"top": Color(0.09, 0.1, 0.1), "boots": Color(0.1, 0.1, 0.1), "wraps": Color(0.1, 0.1, 0.1), "skin": Color(0.07, 0.07, 0.07), "bald": true,
 }
-const EXAMINE := "White plate, without one scratch on it. Somebody's wiped it down since breakfast. The hood's got six sides, two green lights to see out of and a green glass drop where the mouth should be. It's the badge. He's wearing the badge. Something in it clicks when he breathes in. There's no number on him anywhere. He's turned his head to look at you, and then he's gone on looking."
+const EXAMINE := "White plate, buckled on over black quilting, and chipped along every edge. It's been worn to work. Somebody's wiped the name on the chest and not the rest. The hood's got six sides, two green lights to see out of and a green glass drop where the mouth should be. It's the badge. He's wearing the badge. Something in it clicks when he breathes in. There's no number on him anywhere. He's turned his head to look at you, and then he's gone on looking."
 
 ## How fast they walk (m/s).
 const ESCORT_PACE := 1.7

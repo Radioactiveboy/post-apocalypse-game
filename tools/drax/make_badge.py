@@ -2,7 +2,7 @@
 """Draws Drax Industries' mark and everything it's printed on: the badge, the
 name, its two adverts, the warning label off a cylinder, the clean patch left
 when somebody grinds a badge off, and the lettering on its contractors' chests
-(DraxArmour). Writes to assets/drax/.
+(armour.py). Writes to assets/drax/.
 
 The badge is a sealed cell with a leak: a hexagon, which is a benzene ring to
 a chemist, and three drops in it, and the third has got out through the bottom.

@@ -1,11 +1,11 @@
 class_name DraxVisit
 extends Node3D
 ## Drax Industries come about a lost case. Once somebody's told you what was in
-## it (LiftQuest.CHEMIST), the transit gate opens the next time it's shop hours
-## and the klaxon goes: there's a white carrier in the lock, and Julian
-## Ashgrove (DraxRep) gets down from it with two contractors (DraxContractor)
-## who don't say much. They walk the length of the atrium to the lifts and wait
-## there. At curfew they walk back out the way they came, and they're back in
+## it (LiftQuest.CHEMIST), the transit gate opens the next time it's shop hours,
+## the klaxon goes and the PA tells everybody to keep out of their way: there's
+## a white carrier in the lock, and Julian Ashgrove (DraxRep) gets down from it
+## with two contractors (DraxContractor) who don't say much. They walk the
+## length of the atrium to the lifts and wait there. At curfew they walk back out the way they came, and they're back in
 ## the morning, till he's got what he came for, or it's too late and he's told
 ## you so (GONE). Then he goes off up a service alley instead.
 ##
@@ -38,6 +38,12 @@ const AFTER_ALL_CLEAR := 0.15
 const WALK_TIMEOUT := 150.0
 ## What breaking a contractor does to how they think of you.
 const BROKEN := -15
+## What the PA says, by take (tools/audio/pa_announcements.py, "visitors").
+const PA_EVENT := "visitors"
+const PA_WORDS: Array[String] = [
+	"Attention. A party from Drax Industries is arriving, by Transit Gate 14 South. Hive dwellers will steer clear of their party, to avoid repercussions.",
+	"Notice. Drax Industries has arrived. Hive dwellers are to steer clear of their party. Do not approach them. Do not speak to them. There will be repercussions.",
+]
 
 ## "away", "gate" (waiting for it to open), "in", "here", "out" (to the gate,
 ## or the alley), "gate_out" or "off" (through it).
@@ -50,6 +56,31 @@ var _spoken := false
 var _down := {}
 var _timer := 0.0
 var _walking_for := 0.0
+var _tannoy: LiftCommotion.Tannoy
+
+
+func _ready() -> void:
+	_tannoy = LiftCommotion.Tannoy.new()
+	_tannoy.name = "Tannoy"
+	add_child(_tannoy)
+	_listen.call_deferred()
+
+
+func _listen() -> void:
+	var pa := get_tree().get_first_node_in_group(PaSystem.GROUP) as PaSystem
+	if pa:
+		pa.event_announced.connect(_on_announced)
+
+
+## In writing too, after the chime: it's a bad tannoy.
+func _on_announced(event: String, take: int) -> void:
+	if event != PA_EVENT or not is_visible_in_tree():
+		return
+	await get_tree().create_timer(1.6, false).timeout
+	var player := _player_node()
+	if player and is_inside_tree():
+		_tannoy.global_position = player.global_position
+		OverheardLines.hear(_tannoy, PA_WORDS[take - 1], 9.5)
 
 
 func _process(delta: float) -> void:
@@ -128,7 +159,7 @@ func _come() -> void:
 		_rep.add_collision_exception_with(gate.barrier)
 		_rep.stand(false)
 		_go("gate", TransitGate.UNBOLT_TIME + TransitGate.OPEN_TIME - 0.6)
-		PaSystem.announce_event(get_tree(), "visitors")
+		PaSystem.announce_event(get_tree(), PA_EVENT)
 		if first and _player_node():
 			_player_node().emit_signal("message", "A klaxon, from the south end. Somebody's opening the transit gate")
 	elif _unseen():

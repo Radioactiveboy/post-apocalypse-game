@@ -160,6 +160,9 @@ BAKE_DIR=/tmp/bake-jakob /tmp/bpyvenv/bin/python mechanicators.py jakob    # and
 /tmp/bpyvenv/bin/python mechanicators.py --preview /tmp/x.png jakob_helm   # only a picture
 ```
 
+Drax's contractors' armour (`DraxArmour`) is made the same way, by
+`tools/drax/armour.py`, into `assets/drax/armour.glb`.
+
 Who gets which scrap is `BoyzLook.SCRAP`: by chance, but the same every time
 the game's loaded.
 
