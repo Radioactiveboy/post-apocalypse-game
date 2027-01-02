@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dksppxcopguqg"
-path="res://.godot/imported/decal_drax_pauldron.png-d258fd4caf60ea54d7299628883c51f0.ctex"
+uid="uid://5bxp2j6la81l"
+path="res://.godot/imported/icon_quests.png-f3ebd894eee46495253f5271a6f395b7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/armour/decal_drax_pauldron.png"
-dest_files=["res://.godot/imported/decal_drax_pauldron.png-d258fd4caf60ea54d7299628883c51f0.ctex"]
+source_file="res://assets/ui/character_menu/icon_quests.png"
+dest_files=["res://.godot/imported/icon_quests.png-f3ebd894eee46495253f5271a6f395b7.ctex"]
 
 [params]
 

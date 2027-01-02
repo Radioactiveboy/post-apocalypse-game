@@ -16,6 +16,10 @@ extends Npc
 ## pockets and clothes (Corpse). Leave and come back and they remember you.
 ##
 ## Press the interact key on them for NpcActionMenu: examine, or fight.
+##
+## Somebody who let you in (FlatTenants) is a host: they stand about and talk
+## until you hit them or they see you help yourself (robbed()), and then take it
+## the way their temper does. After that the door's locked to you.
 
 signal health_changed(health: float, max_health: float)
 signal engaged_changed(engaged: bool)
@@ -183,7 +187,7 @@ const KINDS := {
 		"lines": {
 			"break_in": ["Out! Get out of my booth!", "You picked my lock? MY lock?"],
 			"back": ["You again?! I'll have your teeth!", "Back for more, are you?"],
-			"cower": ["You've got it, you've got it all...", "Tell Brask I'm paid up. Tell him.", "Forty years I've run this place...", "My machines... my glass..."],
+			"cower": ["You've got it, you've got it all...", "Tell Brask I'm paid up. Tell him.", "My whole life's in this shop...", "My machines... my glass..."],
 			"near": ["Stay back! I paid!", "Enough! It's yours!", "Don't! I gave you it!"],
 			"bribe": [],
 			"fight": ["I've wrung out bigger rags than you!", "Come on then!", "Get out of my booth!", "I'll put you through the mangle!"],
@@ -231,6 +235,11 @@ var _look_in := 0.0
 var _back := Vector3.ZERO
 
 
+## The KINDS entry for `occupant_kind`, here or in FlatTenants, or {}.
+static func kind_of(occupant_kind: String) -> Dictionary:
+	return KINDS.get(occupant_kind, FlatTenants.KINDS.get(occupant_kind, {}))
+
+
 func setup(occupant_kind: String, unit: String) -> void:
 	kind = occupant_kind
 	unit_id = unit
@@ -242,6 +251,9 @@ func setup(occupant_kind: String, unit: String) -> void:
 	display_name = _spec["name"]
 	role = _spec["role"]
 	voice = _spec["voice"]
+	faction = _spec.get("faction", faction)
+	if Apartments.is_welcome(unit):
+		dialogue_id = _spec.get("dialogue", "")
 	var dress: Dictionary = (_spec["look"] as Dictionary).duplicate(true)
 	dress["face"] = NpcCast.face_for(_spec["face"])
 	look = dress
@@ -250,12 +262,17 @@ func setup(occupant_kind: String, unit: String) -> void:
 
 ## The KINDS entry for `occupant_kind`; people who live elsewhere bring their own.
 func spec_for(occupant_kind: String) -> Dictionary:
-	return KINDS[occupant_kind]
+	return kind_of(occupant_kind)
 
 
 ## Notes how things stand ("angry" or "dead") for your next visit, and saves.
 func _remember(how: String) -> void:
-	Apartments.state_of(unit_id)["occupant"] = how
+	var state := Apartments.state_of(unit_id)
+	state["occupant"] = how
+	if state.get("invited", false):
+		# They locked it behind you; or there's nobody left to.
+		state["unlocked"] = how == "dead"
+		dialogue_id = ""
 
 
 ## Where to walk while nobody's fighting, as a velocity: nowhere.
@@ -284,10 +301,12 @@ func _ready() -> void:
 	_fists.bind(self, stats, model)
 	_reactions = Reactions.on(self, model)
 	_fists.damage_scale = EnemyLevel.damage(level, _spec["damage"])
-	_zone = NpcTalkZone.new()
-	_zone.name = "TalkZone"
-	_zone.npc = self
-	add_child(_zone)
+	_zone = get_node_or_null("TalkZone") as NpcTalkZone
+	if _zone == null:
+		_zone = NpcTalkZone.new()
+		_zone.name = "TalkZone"
+		_zone.npc = self
+		add_child(_zone)
 	_build_body()
 	add_to_group(GameMusic.ENEMY_GROUP)
 
@@ -352,11 +371,23 @@ func _notices(who: Node3D) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
-## You've just come through their door (`again`: and not for the first time).
-func alarm(intruder: Node3D, again: bool) -> void:
+## You've knocked, been asked in, and come in.
+func welcome(again: bool) -> void:
+	_say("again" if again else "welcome", 3.0)
+
+
+## You've taken something of theirs. They let it happen only if they didn't see.
+func robbed(thief: Node3D) -> void:
+	if mood == Mood.CALM and dialogue_id != "" and _notices(thief):
+		alarm(thief, false, "robbed")
+
+
+## You've just come through their door (`again`: and not for the first time), or
+## something else has set them off that they've a line for.
+func alarm(intruder: Node3D, again: bool, line := "") -> void:
 	_foe = intruder
 	_remember("angry")
-	_say("back" if again else "break_in", 3.0)
+	_say(line if line != "" else "back" if again else "break_in", 3.0)
 	if _spec["temper"] == "fight":
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
 			if mood == Mood.CALM:

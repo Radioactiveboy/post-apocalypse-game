@@ -98,7 +98,7 @@ const BUSY_LEAVE_LINES: Array[String] = [
 	"Good night for the vats.",
 ]
 const LEAVE_LINES: Array[String] = [
-	"Ninety kilos to the vats. Not bad.",
+	"That's a good haul for the vats.",
 	"Nothing to see. Go about your business.",
 	"Emperor provides, citizen.",
 ]

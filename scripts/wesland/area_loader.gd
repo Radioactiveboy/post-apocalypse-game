@@ -31,6 +31,9 @@ const INTERIOR_ORIGIN := Vector3(400.0, 0.0, 400.0)
 const MIN_LOAD_TIME := 1.1
 ## This far below an interior built in place (m) is out of it.
 const DROP := 2.0
+## Below this (world y) there's nothing to land on. Saves made on the way down
+## start here too.
+const VOID := -30.0
 ## The block itself, on the card for going back out to it.
 const BLOCK_TITLE := "Happy Heights Megablock 1"
 const BLOCK_ZONE := "Zone I-22"
@@ -53,8 +56,9 @@ var _outside := Transform3D.IDENTITY
 var _leaving := ""
 ## The current interior is built in place, over the block (see enter()).
 var _in_place := false
-## How high up the player was, coming into it.
-var _came_in_at := 0.0
+## Its floor (world y): floor_y(), for the ones built in place. Not where you
+## came in, which might be the top of a stair down to it.
+var _floor_at := 0.0
 ## The player's shut in the lift between floors (PassengerLift): areas change
 ## round them with no card up, and nobody moves them or holds them still.
 var _aboard := false
@@ -96,7 +100,6 @@ func board() -> void:
 
 func alight() -> void:
 	_aboard = false
-	_came_in_at = player.global_position.y
 	if player.has_method("refresh_prompt"):
 		player.call("refresh_prompt")
 
@@ -160,6 +163,11 @@ func travel(area: String) -> void:
 ## Moving between areas right now.
 func is_busy() -> bool:
 	return _busy or _aboard
+
+
+## Shut in the lift: nothing covers the screen while the areas change.
+func is_aboard() -> bool:
+	return _aboard
 
 
 ## True if `node` is part of the interior the player is in.
@@ -228,7 +236,7 @@ func enter(area: String, interior: Node3D, title: String, subtitle: String, outs
 	_set_indoor_atmosphere(not _in_place)
 	await card.progress(0.8 if ride == null else 0.12, 0.35)
 	var arrival: Transform3D = _interior.call("arrival")
-	_came_in_at = arrival.origin.y
+	_floor_at = _interior.call("floor_y") if _in_place else arrival.origin.y
 	_place_player(arrival)
 	# A couple of frames for the new area's shaders and lights.
 	for i in 3:
@@ -289,12 +297,15 @@ func _physics_process(_delta: float) -> void:
 		_leave_interior()
 		current = "megablock"
 		area_changed.emit(current)
+	if current == "megablock" and not _busy and player and player.global_position.y < VOID:
+		player.call("back_to_gate")
+		area_changed.emit(current)
 
 
 ## The player's got out of the interior without using its door.
 func _is_outside() -> bool:
 	if _in_place:
-		return player.global_position.y < _came_in_at - DROP
+		return player.global_position.y < _floor_at - DROP
 	return player.global_position.distance_to(_interior.global_position) > 200.0
 
 

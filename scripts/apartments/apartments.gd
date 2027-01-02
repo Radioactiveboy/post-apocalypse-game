@@ -1,7 +1,8 @@
 class_name Apartments
 extends RefCounted
-## The hab units off the first-floor gallery on the east side, the one the
-## east stair comes out on. Each has a door you can knock on, examine and,
+## The hab units off the first-floor gallery, right round it. The ones on the
+## east side, where the east stair comes out, and the first two on the south are
+## here; the rest are in FlatTenants, and units() is all of them. Each has a door you can knock on, examine and,
 ## for most, pick the lock of (ApartmentDoor, DoorMenu); inside is a bare
 ## one-room flat, loaded as its own area like the Wesland Working Terminus
 ## (ApartmentInterior, through AreaLoader.enter()).
@@ -17,7 +18,7 @@ const SIDE := EastStair.SIDE
 const FLOOR_Y := EastStair.GALLERY_Y
 const FACADE_Z := EastStair.FACADE_Z
 
-## One entry per door, west to east along the gallery. Keys:
+## One entry per door, west to east along the gallery (see units()). Keys:
 ##   id         number on the door, also the area name's suffix
 ##   side       which side of the gallery (Megablock.side_frame), SIDE if left out
 ##   x          door centre along the gallery (in that side's frame; these
@@ -97,7 +98,7 @@ const UNITS: Array[Dictionary] = [
 		"knock": ["Silence. A neat little sign on the door says AT THE TERMINUS 0600 TO 2000.", "Nothing. Not a sound in there."],
 		"after": ["Silence. The flat's as you left it."],
 		"occupant": "",
-		"room": {"tidy": true, "terminal": true, "sofa": true, "chalkboard": true, "screen": "ADMINISTRATUM IX\nARREARS / GALLERY 1\n> 1-08 OVERDUE 14\n> 1-12 OVERDUE 41\n> REFER: WARDENS\n> EMPEROR PROTECTS", "blanket": Color(0.22, 0.26, 0.36), "rug": Color(0.18, 0.2, 0.3)},
+		"room": {"tidy": true, "terminal": true, "sofa": true, "chalkboard": true, "screen": "ADMINISTRATUM IX\nARREARS / GALLERY 1\n> 1-08 OVERDUE 14\n> 1-12 OVERDUE 23\n> REFER: WARDENS\n> EMPEROR PROTECTS", "blanket": Color(0.22, 0.26, 0.36), "rug": Color(0.18, 0.2, 0.3)},
 		"stashes": {
 			"locker": {"label": "document locker", "description": "A grey Administratum document locker, every drawer labelled in a tiny neat hand. The bottom one is locked twice.", "contents": {"imperial_kin": 65, "medkit": 1, "water": 2}, "locked": true, "lock": 3},
 			"footlocker": {"label": "footlocker", "description": "A footlocker of spare robes folded with frightening precision. A ration book is tucked in the lid.", "contents": {"canned_food": 3, "imperial_kin": 12}, "locked": false, "lock": 1},
@@ -129,8 +130,8 @@ const UNITS: Array[Dictionary] = [
 	},
 ]
 
-## What has happened to each unit, by id: unlocked, broken_in, knocks,
-## occupant ("home", "angry", "dead") and its stashes' contents and locks.
+## What has happened to each unit, by id: unlocked, broken_in, knocks, invited
+## (they opened the door to you), occupant ("home", "angry", "dead") and its stashes' contents and locks.
 static var state := {}
 static var _sounds := {}
 
@@ -140,14 +141,19 @@ static func side_of(entry: Dictionary) -> int:
 	return int(entry.get("side", SIDE))
 
 
+## Every flat with a door of its own, these and FlatTenants'.
+static func units() -> Array[Dictionary]:
+	return UNITS + FlatTenants.UNITS
+
+
 static func unit(id: String) -> Dictionary:
-	for entry: Dictionary in UNITS:
+	for entry: Dictionary in units():
 		if entry["id"] == id:
 			return entry
 	return {}
 
 
-## The unit's state, made from UNITS the first time it's asked for.
+## The unit's state, made from its entry the first time it's asked for.
 static func state_of(id: String) -> Dictionary:
 	if not state.has(id):
 		var entry := unit(id)
@@ -177,6 +183,13 @@ static func load_state(saved: Dictionary) -> void:
 		stashes.merge(old.get("stashes", {}), true)
 		fresh.merge(old, true)
 		fresh["stashes"] = stashes
+
+
+## They've let you in, and haven't had cause to regret it. Every door asks as it's
+## built, so this leaves a flat nobody's touched out of `state`.
+static func is_welcome(id: String) -> bool:
+	var now: Dictionary = state.get(id, {})
+	return now.get("invited", false) and now["occupant"] == "home"
 
 
 ## The name AreaLoader knows the unit's interior by.
@@ -238,7 +251,7 @@ static func build_doors(parent: Node3D) -> Node3D:
 	var row := Node3D.new()
 	row.name = "FirstFloorFlats"
 	parent.add_child(row)
-	for entry: Dictionary in UNITS:
+	for entry: Dictionary in units():
 		var door := ApartmentDoor.new()
 		door.name = "Door" + String(entry["id"]).replace("-", "_")
 		door.unit_id = entry["id"]

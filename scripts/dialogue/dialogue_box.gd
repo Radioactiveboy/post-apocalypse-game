@@ -135,7 +135,7 @@ func start(npc: Node3D, player: Node) -> void:
 ## fit, else "again" for someone you know, else "start".
 func _opening() -> String:
 	for opening: Dictionary in _conversation.get("openings", []):
-		if _is_offered(opening):
+		if DialogueState.allows(opening):
 			return opening["next"]
 	return "again" if DialogueState.knows(_npc.npc_id) and _conversation.has("again") else "start"
 
@@ -240,21 +240,10 @@ func _available_choices() -> Array:
 	if not _node.has("choices") and _node.has("choices_from"):
 		source = _conversation.get(_node["choices_from"], {})
 	for choice: Dictionary in source.get("choices", []):
-		if not _is_offered(choice):
+		if not DialogueState.allows(choice):
 			continue
 		result.append([choice, _can_pay(choice.get("cost", {}))])
 	return result
-
-
-## True if the flags allow a choice (or an opening): its "if" and "unless".
-static func _is_offered(choice: Dictionary) -> bool:
-	return _flags_of(choice, "if").all(DialogueState.has_flag) and not _flags_of(choice, "unless").any(DialogueState.has_flag)
-
-
-## A choice's "if" or "unless": one flag or several.
-static func _flags_of(choice: Dictionary, key: String) -> Array:
-	var flags: Variant = choice.get(key, [])
-	return flags if flags is Array else [flags]
 
 
 func _process(delta: float) -> void:
@@ -316,10 +305,15 @@ func _show_choices() -> void:
 		var text: String = choice["text"]
 		if choice.has("cost"):
 			text += "  (%s)" % _cost_text(choice["cost"])
+		if choice.has("option"):
+			# One of a quest's ways out: what may come of it, before you say it.
+			text += "\nMay lead to: %s" % QuestLog.option(choice["option"][0], choice["option"][1])["outcome"]
 		var said := _was_said(choice)
 		if said:
 			text += "   - said"
 		_add_choice_button(i + 1, text, affordable, said, _pick.bind(i))
+	# A long reply's height isn't known till it's been laid out.
+	get_tree().process_frame.connect(_fit_scroll, CONNECT_ONE_SHOT)
 	_hint.text = "[Up/Down] [E] Reply   [Esc] Leave"
 	_fit_scroll()
 	# Start on the first reply not said yet.
@@ -578,6 +572,8 @@ func _add_choice_button(number: int, text: String, enabled: bool, said: bool, ac
 	var button := Button.new()
 	button.text = "%d.  %s" % [number, text]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.custom_minimum_size.x = WIDTH - 60.0
 	button.disabled = not enabled
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 17)

@@ -515,7 +515,7 @@ func _add_family() -> void:
 		"look": {"outfit": ["toigo_fisherman_sweater", "toigo_wool_pants", "shoes03", "rehmanpolanski_beard_viking"], "top": Color(0.4, 0.34, 0.26), "hair": Color(1.5, 1.48, 1.44), "height": 0.94, "build": 0.9},
 		"face": {"seed": 8312, "race": "caucasian", "age": 0.95}, "voice": {"pitch": 98.0, "vowels": "oua", "rasp": 0.4, "rate": 0.8},
 		"examine": "Hands like old rope, folded on nothing. He's facing the shop through the gap in the curtain, and his lips move when the till rings: he's still adding up.",
-		"lines": ["That's nine. No, eleven.", "Forty-three years on this gallery.", "Who's that? Is that a customer?"],
+		"lines": ["Where did I put that? It was in my hand.", "We used to have queues, you know. Right down the gallery.", "Who's that? Is that a customer?"],
 	}, Vector3(-2.5, 0.0, -6.55), Vector3(-2.7, 0.0, 0.0))
 	_person({
 		"id": "sabos_vesna", "name": "Vesna", "role": "Shelf stacker", "dialogue": "sabos_vesna", "idle": "Idle_Arms_Crossed",

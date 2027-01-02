@@ -68,17 +68,6 @@ const LIVERIES := {
 		],
 		"plates": PLATES, "horns": false,
 	},
-	# Bone white and chlorine, and never a mark on it: Drax's contractors
-	# (DraxContractor) are issued a clean set for every visit.
-	"drax": {
-		"plate": Color(2.0, 2.16, 2.2), "edge": Color(0.1, 0.11, 0.1), "sight": Color(0.77, 0.94, 0.14), "bulk": 1.25, "chipped": Color(0.62, 0.62, 0.6),
-		"decals": [
-			["decal_drax_chest.png", Vector3(0.0, 1.39, 0.2), Vector3(0.0, 0.0, 1.0), Vector2(0.32, 0.16)],
-			["decal_drax_pauldron.png", Vector3(0.27, 1.45, 0.02), Vector3(1.0, 0.4, 0.0), Vector2(0.15, 0.15)],
-			["decal_drax_pauldron.png", Vector3(-0.27, 1.45, 0.02), Vector3(-1.0, 0.4, 0.0), Vector2(0.15, 0.15)],
-		],
-		"plates": HEAVY_PLATES, "horns": false,
-	},
 	# Nobody's company: Jakob's, off Floor 3. Only the plates; what goes on his
 	# head, shoulders and back is MechanicatorGear's.
 	"jakob": {
@@ -277,8 +266,6 @@ static func _apply(model: CharacterModel) -> void:
 		_fix(skeleton, "pelvis", _belt())
 	if LIVERIES[_livery]["horns"]:
 		fittings.append(_horns())
-	if _livery == "drax":
-		fittings.append(_respirator())
 	# A short antenna off the left side.
 	fittings.append(_cylinder(steel, 0.003, 0.004, 0.15, Vector3(0.13, 1.83, -0.04), Vector3(-12.0, 0.0, -8.0)))
 	_fix(skeleton, "head", fittings)
@@ -1042,34 +1029,6 @@ static func _horns() -> Node3D:
 		if facet[3] == "horn":
 			batch.triangle(DagboreEmblem.horn_bronze(), facet[0], facet[1], facet[2], place)
 	batch.build(root, "Horn")
-	return root
-
-
-## What makes a Drax helmet the company's badge: two fins swept up off the
-## brow, a grille, and a filter either side of it.
-static func _respirator() -> Node3D:
-	var root := Node3D.new()
-	root.name = "Respirator"
-	var batch := MeshBatch.new()
-	var plate := _material("plate")
-	var dark := _material("dark")
-	var lamp := _glow(LIVERIES["drax"]["sight"], 2.4)
-	var fin := PackedVector2Array([Vector2(-0.06, -0.05), Vector2(0.055, -0.045), Vector2(0.03, 0.0), Vector2(-0.01, 0.045), Vector2(-0.075, 0.105), Vector2(-0.085, 0.03)])
-	for s: float in [-1.0, 1.0]:
-		# Its profile stands fore and aft; it leans out.
-		var stand := Basis(Vector3.BACK, -s * 0.5) * Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
-		batch.prism(plate, fin, 0.016, Transform3D(stand, SKULL + Vector3(s * 0.108, 0.045, 0.03)), false)
-		var out := Vector3(s * 0.62, -0.3, 0.72).normalized()
-		var side := out.cross(Vector3.UP).normalized()
-		var can := Basis(side, out, side.cross(out))
-		var at := SKULL + Vector3(s * 0.062, -0.125, 0.112)
-		batch.cylinder(dark, 0.034, 0.05, Transform3D(can, at), true, false, 16)
-		batch.cylinder(plate, 0.037, 0.014, Transform3D(can, at + out * 0.018), true, false, 16)
-		batch.cylinder(lamp, 0.014, 0.006, Transform3D(can, at + out * 0.027), true, false, 12)
-	batch.bevel_box(dark, Vector3(0.082, 0.1, 0.06), Transform3D(Basis(Vector3.RIGHT, 0.18), SKULL + Vector3(0.0, -0.125, 0.115)), 0.014, false)
-	for k in 3:
-		batch.box_at(plate, Vector3(0.011, 0.07, 0.012), SKULL + Vector3((k - 1) * 0.022, -0.125, 0.15), false)
-	batch.build(root, "Parts", false)
 	return root
 
 

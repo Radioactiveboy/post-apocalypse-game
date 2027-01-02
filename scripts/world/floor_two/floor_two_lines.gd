@@ -111,7 +111,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"inside": {
-			"text": "The Court. King's place. Used to be a distillery: corp made whisky in it for the top floors. Copper's still good. Now it does Kronos: four labs, three vats, two hundred pins a shift. Every pin on ground, one and two comes out of this gate.",
+			"text": "The Court. King's place. Used to be a distillery: corp made whisky in it for the top floors. Copper's still good. Now it does Kronos: labs, vats, trays and trays of pins every shift. Every pin on ground, one and two comes out of this gate.",
 			"choices_from": "menu",
 		},
 		"king": {
@@ -162,12 +162,12 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "Maximus Vell. Shaft foreman, when there was a shaft. Forty men a shift and I had every name, every kid, every bad back. Now I'm the King, and there's three floors of them, and I had the names this morning. I had them.",
+			"text": "Maximus Vell. Shaft foreman, when there was a shaft. I had every man's name, and his kids' names, and whose back was bad. Now I'm the King, and there's three floors of them, and I had the names this morning. I had them.",
 			"intro": true,
 			"choices_from": "menu",
 		},
 		"three": {
-			"text": "I did. Nice up there. Windows. Then somebody came down from four with... they came down. So I sit here, by the copper, and Tannis holds the stair. Ground's mine. One's mine. Two's mine. Three's mine. It just doesn't KNOW yet.",
+			"text": "I did. Nice up there. Windows. Then somebody came down from four, in masks, shouting. Tannis says it was \"please\". Nobody says please to me. So I sit here, by the copper, and Tannis holds the stair. Ground's mine. One's mine. Two's mine. Three's mine. It just doesn't KNOW yet.",
 			"choices_from": "menu",
 		},
 		"still": {
@@ -196,11 +196,11 @@ const CONVERSATIONS := {
 	# Doc Pell, who makes it.
 	"kings_two_pell": {
 		"start": {
-			"text": "Don't lean on that. Or that. If you've come to be sick, there's a bucket; if you've come for a pin, there's a table in the barrack; if you've come to talk, talk quietly, I'm at eighty-one degrees.",
+			"text": "Don't lean on that. Or that. If you've come to be sick, there's a bucket; if you've come for a pin, there's a table in the barrack; if you've come to talk, talk quietly, this is at a very delicate temperature.",
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Still here? So am I, regrettably.", "Quickly. Lab two's boiling again.", "Eighty-one. Eighty-one. What?"],
+			"text": ["Still here? So am I, regrettably.", "Quickly. Lab two's boiling again.", "Steady. Steady. What?"],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -216,12 +216,12 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Pell. Doctor of chemistry, which these gentlemen shorten. I ran a bench for the corporation for thirty-one years. I helped to write the first batch sheet for Kronos. You'll forgive me if I don't sign it.",
+			"text": "Pell. Doctor of chemistry, which these gentlemen shorten. I ran a bench for the corporation until I couldn't stand myself. I helped to write the first batch sheet for Kronos. You'll forgive me if I don't sign it.",
 			"intro": true,
 			"choices_from": "menu",
 		},
 		"recipe": {
-			"text": "Bone-grower meant for calves, a miners' stimulant nobody ever licensed, and copper that had whisky in it for sixty years. That last part isn't on the sheet. It's why ours works better. Don't tell the corporation.",
+			"text": "Bone-grower meant for calves, a miners' stimulant nobody ever licensed, and copper that had whisky in it for longer than I've been alive. That last part isn't on the sheet. It's why ours works better. Don't tell the corporation.",
 			"choices_from": "menu",
 		},
 		"why": {
@@ -287,10 +287,10 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"three": {
-			"text": "Costs more than it brings in, and has since the new year. Nine up, four down. I don't have a column for that. I've had to rule one.",
+			"text": "Costs more than it brings in, and has since the new year. Lads go up, and not all of them come down. I don't have a column for that. I've had to rule one.",
 			"choices_from": "menu",
 		},
-		"bye": {"text": "Forty-three, forty-four... close the... oh, there isn't one."},
+		"bye": {"text": "And close the door behind... oh. There isn't one."},
 	},
 
 	# Osk Tamm, who hasn't moved out.
@@ -326,7 +326,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"stay": {
-			"text": "Forty-four years. That's my window, that's my wife's shelf, and that's the mark on the wall where our lad was four foot two. I'm not leaving that to somebody called Ounce.",
+			"text": "I came here as a young man. That's my window, that's my wife's shelf, and that's the mark on the wall where our lad was four foot two. I'm not leaving that to somebody called Ounce.",
 			"choices_from": "menu",
 		},
 		"kings": {
@@ -343,7 +343,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"upstairs": {
-			"text": "Bangs. Shouting. Last week, singing, which I liked less. The Kings go up angry and come down quiet. Whoever's up there, it isn't anyone who used to live there.",
+			"text": "Bangs. Shouting. Last night, singing, which I liked less. The Kings go up angry and come down quiet. Whoever's up there, it isn't anyone who used to live there.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": "And you. Don't take anything they're giving away."},
@@ -435,7 +435,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"count": {
-			"text": "Twenty-eight. Was twenty-eight. Eight, nine, ten, eleventy... now it's more. That's good. That's a good day.",
+			"text": "It WAS twenty-eight. Eight, nine, ten, eleventy... now it's more. That's good. That's a good day.",
 			"choices_from": "menu",
 		},
 		"queue": {
@@ -470,7 +470,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"war": {
-			"text": "Us and Jakob's Boyz. They came down from four with guns made out of taps. They've got the north side and we've got the south, and there's a gallery in the middle nobody's got. Tannis has a list of who's gone up. There's a second list.",
+			"text": "Us and Jakob's Boyz. Came down from four one night, masks on, shouting the odds. Our lads were up there on the pins, and you don't shout at a lad on a pin. Now they've got the north side and we've got the south, and there's a gallery in the middle nobody's got. Tannis has a list of who's gone up. There's a second list.",
 			"choices": [
 				{"text": "I'm still going up. Shift the plate.", "next": "let_up"},
 				{"text": "Maybe later.", "next": "bye"},

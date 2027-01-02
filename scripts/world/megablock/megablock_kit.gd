@@ -95,8 +95,24 @@ static func window_glow() -> ShaderMaterial:
 shader_type spatial;
 render_mode unshaded;
 uniform float energy = 1.4;
+varying vec3 at;
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 void fragment() {
-	ALBEDO = COLOR.rgb * energy;
+	// A window (Tower marks them with an alpha of a half) has rag or sacking
+	// hung in it, more in some than others, a lamp somewhere behind, and years
+	// of grease. Its UVs are in metres from the top left. Anything else is a
+	// plain strip of light.
+	float along = at.x + at.z;
+	float room = fract(sin(dot(COLOR.rgb, vec3(91.7, 37.3, 61.1))) * 437.5);
+	float big = step(abs(COLOR.a - 0.5), 0.004);
+	float folds = 0.62 + 0.2 * sin(along * 34.0 + 2.0 * sin(along * 5.0)) + 0.08 * sin(along * 83.0);
+	float drawn = smoothstep(0.0, 0.05, abs(UV.x - mix(0.3, 1.1, room)) - mix(0.04, 0.22, fract(room * 7.0)));
+	float cloth = mix(1.0, folds * 0.5, drawn);
+	float lamp = mix(0.55, 1.0, smoothstep(1.1, 0.2, distance(UV, vec2(mix(0.4, 1.0, fract(room * 13.0)), 0.5))));
+	float grease = mix(1.0, 0.5, smoothstep(0.75, 1.1, UV.y + 0.06 * sin(along * 11.0)));
+	ALBEDO = COLOR.rgb * energy * mix(1.0, cloth * lamp * grease, big);
 }
 """
 		var material := ShaderMaterial.new()

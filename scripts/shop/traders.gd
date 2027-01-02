@@ -38,6 +38,72 @@ const DEFS := {
 		"broke": "No Kin, no noodles. Ozzo has a family. Somewhere.",
 		"closed": "Pot's off, shutter's down. Curfew. Come back at first shift.",
 	},
+	# In the service ways behind Floor 1's flats: two kitchens with a hole in the
+	# wall, the still, the Kings' rep, and the night market (TunnelFolk).
+	"tun_dilys": {
+		"title": "Dilys's hatch", "kicker": "Tile Street. Her own kitchen", "keeper": "Dilys",
+		"stock": {"noodle_bowl": -1, "steamed_bun": 6, "barley_tea": 5}, "markup": 1.0, "buys": ["food"], "rate": 0.5,
+		"greeting": "Hot bowls. Mind the drip. That's not mine, that's the ceiling.",
+		"bought": ["Bring me the bowl back. I know where you're standing.", "Eat it while it's looking at you.", "There you are, love."],
+		"sold": ["That'll go in the pot.", "Lovely. I won't ask."], "refuse": "Can I boil it? Then no, love.",
+		"broke": "No Kin, no bowl. ...Oh, go and stand by the heat, at least.", "closed": "Pan's off.",
+	},
+	"tun_sal": {
+		"title": "Things on sticks", "kicker": "Tile Street. Better than Dilys", "keeper": "Sal",
+		"stock": {"grilled_skewer": -1, "rice_ball": 6, "canned_food": 3}, "markup": 1.0, "buys": ["food", "scrap"], "rate": 0.5,
+		"greeting": "If it'll go on a stick, I've put it on a stick.",
+		"bought": ["Hold it by the wood end.", "Tell her you liked it. Loudly.", "Crispy!"],
+		"sold": ["I can get a stick through that.", "Good. Good."], "refuse": "Won't go on a stick.",
+		"broke": "Smelling's free.", "closed": "Fire's out.",
+	},
+	"tun_ito": {
+		"title": "The reclaim still", "kicker": "Clean water, near enough", "keeper": "Madam Ito",
+		"stock": {"water": -1, "recycled_water": 8}, "markup": 0.67, "buys": ["drink", "scrap"], "rate": 0.5,
+		"greeting": "Cheaper than downstairs. It's the same water. I'm just honest about where it's been.",
+		"bought": ["Small sips.", "Hold it up to the lamp. See? Nothing in it. Hardly.", "Bring back the bottle."],
+		"sold": ["Empties. Good. I never have enough empties.", "That will do."], "refuse": "I don't want that in my water.",
+		"broke": "Then open your mouth and stand in the Drip.", "closed": "The lamp's out.",
+	},
+	"tun_tibbs": {
+		"title": "Kronos, regional", "kicker": "Ask about our growth plans", "keeper": "Rep Tibbs",
+		"stock": {"kronos": 4, "overtime_can": 5, "knuckle_wraps": 2}, "markup": 1.1, "buys": ["narcotics"], "rate": 0.5,
+		"greeting": "There's a leaflet. There WAS a leaflet. Mott ate the leaflets.",
+		"bought": ["That's going on my sheet!", "You've made my week. That's not a figure of speech.", "Side effects? No comment. Never again."],
+		"sold": ["I can put that down as a return.", "Oh, good, stock."], "refuse": "I can't put that on the form.",
+		"broke": "I do understand. I really, really do.", "closed": "Out of hours.",
+	},
+	"tun_dolly": {
+		"title": "The night market", "kicker": "Hot food, and quick", "keeper": "Dolly Marsh",
+		"stock": {"noodle_bowl": -1, "steamed_bun": 8, "grilled_skewer": 6, "shochu": 3}, "markup": 0.9, "buys": ["food", "drink"], "rate": 0.6,
+		"greeting": "No names, no lamps, no change. What do you fancy?",
+		"bought": ["Get that inside you.", "Eat it like you might have to run.", "Bless you. Next!"],
+		"sold": ["That's tomorrow's soup.", "Ta, love."], "refuse": "I'm food. Try the lads.",
+		"broke": "You can owe me. ...No, you can't. I'm sorry. I can't.", "closed": "We're not here.",
+	},
+	"tun_harry": {
+		"title": "Left Harry's", "kicker": "Boots. All of them lefts", "keeper": "Left Harry",
+		"stock": {"hobnail_boots": 2, "pit_boots": 1, "work_gloves": 2, "straw_hat": 1}, "markup": 0.7, "buys": ["clothes"], "rate": 0.5,
+		"greeting": "Half price! Because they're half... because they're a bargain!",
+		"bought": ["You'll lean a bit. It's distinguished.", "Walk them in. Walk them round.", "No returns. I mean it, I've nowhere to put them."],
+		"sold": ["Is this a right? I don't touch rights. ...Go on.", "Lovely bit of sole."], "refuse": "You can't put a foot in that.",
+		"broke": "You could hop.", "closed": "Packed up.",
+	},
+	"tun_ruck": {
+		"title": "Ruck's blanket", "kicker": "Tools. Don't ask", "keeper": "Ruck",
+		"stock": {"lockpick": 8, "pry_bar": 1, "pipe_wrench": 1, "batteries": 5, "soldering_iron": 1, "copper_coil": 2}, "markup": 1.0, "buys": ["scrap", "goods", "weapons"], "rate": 0.55,
+		"greeting": "Don't ask.",
+		"bought": ["You didn't get it here.", "Look after it. Somebody did.", "Right."],
+		"sold": ["I didn't ask. See how easy that is?", "Fine.", "Right."], "refuse": "What would I do with that?",
+		"broke": "Then put it down.", "closed": "No.",
+	},
+	"tun_quill": {
+		"title": "Quill's tray", "kicker": "Something for everything", "keeper": "Quill",
+		"stock": {"bandage_roll": 4, "numbrel": 3, "vigoril": 2, "moramend": 1, "medkit": 1}, "markup": 0.9, "buys": ["medical", "narcotics"], "rate": 0.6,
+		"greeting": "What hurts? Point. No, higher. Is it THERE?",
+		"bought": ["Half. Start with half.", "Sit down first. Trust me.", "If it goes purple, that's normal. If it doesn't, come back."],
+		"sold": ["Ooh, I've not had one of these. I'll have one of these.", "I'll find it a good home."], "refuse": "You can't swallow that. I've tried.",
+		"broke": "I do a free one. It's called lying down.", "closed": "Surgery's closed.",
+	},
 	# Over the bar at the Baseline Boozer, and the man who sidles in (BoozerEvents).
 	"goro": {
 		"title": "The Baseline Boozer",
@@ -57,7 +123,7 @@ const DEFS := {
 	# On Floor 2: dearer than downstairs, for the Kings' cut of it (Sabos).
 	"sabos": {
 		"title": "Sabo's General Provisions",
-		"kicker": "Est. forty-three years. Protected premises",
+		"kicker": "Family shop. Protected premises",
 		"keeper": "Ilka",
 		"stock": {"canned_food": 8, "ration_bar": 6, "rice_ball": 6, "water": 6, "barley_tea": 4, "kaff_can": 5, "siphoned_water": 4},
 		"markup": 1.35,

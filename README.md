@@ -22,8 +22,8 @@ Esc pauses the game: Resume, Options, Quit to Title or Quit. E opens doors, talk
 opens the search menu on containers and bodies,
 1 eats, 2 drinks, 3 uses a first aid kit. F switches the flashlight on and off
 (or changes its batteries when they're flat). U opens the character menu
-(Tab or I opens it on the backpack, J on the journal, M on the map; Q and E
-switch tabs). Left click punches: a jab first, and click again quickly
+(Tab or I opens it on the backpack, O on the quests, J on the journal, M on the
+map; Q and E switch tabs). K makes the next quest under way the current one. Left click punches: a jab first, and click again quickly
 to carry on into crosses, hooks, body shots, uppercuts and haymakers. Each punch costs stamina. Hold right click to block, Q rolls out of
 the way and C crouches (see [Blocking, dodging and
 crouching](#blocking-dodging-and-crouching)). With a gun in hand left click fires,
@@ -235,6 +235,49 @@ on if you ask. These are all in `scripts/world/kings_gym/`.
 `tools/kings/check.gd` checks the gym (that everyone's feet are on the
 ground, too) and Brask's trial.
 
+## Floor 1: the flats
+
+Nineteen of the doors round the Floor 1 gallery open. The older ones are in
+`Apartments.UNITS`, and twelve more, right round the south, north and west
+sides, are in `FlatTenants.UNITS` (`scripts/apartments/flat_tenants.gd`);
+`Apartments.units()` is all of them. Each new one has a second room behind the
+first (`FlatSideRooms`): a clock workshop, birds in cages, a clinic, a mushroom
+farm, an informer's files, a card room. `FlatSqueeze` is what every flat has in
+common: the air duct under a low ceiling, the coin meter, the lens over the
+door, the damp, and everything anyone's ever owned stacked up the walls.
+
+A flat with `welcome` set belongs to someone who'll open the door if you knock.
+The door stays open to you and they'll talk (`FlatLines`). Take anything of
+theirs and they turn on you, and the door's locked again. The others are empty,
+or don't want company.
+
+    godot --headless --fixed-fps 60 --path . --script res://tools/apartments/check.gd      # or with shots=, see the script
+    godot --headless --path . --script res://tools/world/check_wall_art.gd -- flats      # signs that float or are hidden
+
+## Floor 1: the service ways
+
+Behind the flats, from the east and north doors off the gallery
+(`FirstFloorBackways` is the plan and the rooms). Each stretch has a look of its
+own (`scripts/tunnels/tunnel_looks.gd`): Tile Street, the Drip, the Flues, the
+Lines, the Shelves, the Bilge and the Sump, with a wash house, a boiler room, a
+shrine, a still and the Kings' den off them (`tunnel_rooms.gd` is what's piled
+in those).
+
+| File (`scripts/tunnels/`) | What it is |
+| --- | --- |
+| `tunnel_folk.gd` | Who lives and works there, where they can be, and the hours they keep |
+| `tunnel_routine.gd`, `tunnel_life.gd` | Getting them about, only while you're on the floor; what they say in passing; Wen's walk home |
+| `tunnel_market.gd` | The night market at the bottom of the Drip, and the patrol that clears it |
+| `tunnel_vermin.gd` | Rats, lamps failing one after another, and the steam leak |
+| `tunnel_props.gd` | The food hatches, the chute, the shrine's panel, the pipework you can turn |
+| `tunnel_quests.gd`, `tunnel_lines.gd` | *Three knocks*, *Do not feed bodies*, *The whistle* and *Nobody on shift*, and everything anyone says |
+
+The web lights each mesh with eight lamps at most, so each stretch is on a
+render layer that only its own lamps light (`FirstFloorBackways._keep_light_in()`).
+Anything added down there later needs `lit_from_here()`.
+
+    godot --headless --fixed-fps 60 --path . --script tools/tunnels/check.gd -- only=people      # or lines, market, quests, walk_night, walk_day
+
 ## Floor 2: the Kings' quarter
 
 Everything behind the Floor 2 gallery that the Kings hold is in
@@ -316,7 +359,9 @@ film goes with it. Everything's in `scripts/world/floor_three/`:
   residents' committee chamber where Jakob sits, Ma Spanner's workshop (she
   sells the guns), the armoury with the committee's chair wired up in it,
   bunks, and round the west side the stair to Floor 4
-  (`floor_four_stair.gd`).
+  (`floor_four_stair.gd`). That and the one from 4 to 5 are
+  `scripts/world/block_stair.gd`: the Kings' stair from 1 to 2 over again, to
+  its sizes and in its finish.
 - **The sides** (`east_rows.gd` and `west_rows.gd`, on `war_rows.gd`): seven
   flats to duck into, most with their fronts blown out, and behind them the
   maintenance tunnels. Those run from the Kings' back hall round to the Boyz'
@@ -372,6 +417,10 @@ sleep. The rest is welded off, dark, and not empty. Everything's in
   is shut from above.
 - **The west side** (`west_deck.gd`): the pumps, a skybridge, and a door in
   the weld that makes a short cut once it's open.
+
+`four_crew.gd` is who lives on the Boyz' side and how they take to you, and
+`four_routine.gd` where each of them is at any hour: meals, shifts, cards, bed,
+and whose stool is whose.
 
 `plant_kit.gd` has the machines (boilers, switchgear, the fan and its belt,
 pumps, ducts, control desks) and `plant_fittings.gd` what's on the walls and
@@ -464,15 +513,47 @@ Font License, see `assets/fonts/OFL-Orbitron.txt`).
 Quests and their stages are in `scripts/story/quest_log.gd` (`QuestLog`,
 `player.quests`). `quests.set_stage(quest, stage)` moves one on (stages only
 go forward, so the world can report things freely); each stage's objective is
-the call to action on screen and its text is the quest's page in the journal.
+the call to action on screen and its text is the survivor's account of it.
 `QuestTracker` (`scripts/ui/quest_tracker.gd`) shows a banner and a brass
 sting when a quest starts or moves on, the objective in the top right, and a
-waypoint over where to go.
+waypoint over where to go. Every stage needs a `hint` too: how to do it and
+where, in plain words. It's shown under the objective on screen and on the
+Quests page. When
+the objective's in another area the waypoint is on the next door towards it, or
+the lift (`scripts/story/way_there.gd`; a new area goes in its tables).
+
+One quest at a time is the current one (`quests.current()`): the one on screen.
+That's whichever last moved on, until the player picks one on the Quests page or
+with K (`quests.track()`); then it stays until it's finished, and news of the
+others only gets a banner. The Quests page (O,
+`scripts/ui/character_menu/quests_page.gd`) has a card for each quest and lays
+out the one picked: its next step, what's done, choices, what's promised and who
+gave it. A new quest needs a line in `QuestLog.ABOUT` for that, and a picture in
+`assets/ui/quests/`, cropped from a screenshot of the place:
+
+    python3 tools/ui/quest_art.py /mnt/project-files
+
+A stage that's up to the player has `options`, each with who it is, and the
+`outcome` of choosing them. Those are listed in the tracker and on the Quests page,
+marked CHOOSE over the people themselves (`QuestTracker.set_choices()`), and
+shown under the reply that settles it, which names it with
+`"option": [quest, option]`.
+
+What's been found out about Floor 4 is in `scripts/story/evidence.gd`. Each
+piece goes with a flag: when that's set, a card says what was found and what it
+shows, and it's written up in the journal under Evidence.
+
+Anything else the game has to say goes out on `player.message`. `Notices`
+(`scripts/ui/notices.gd`) sorts it by its words: things changing hands are cards
+down the left, and the rest is a plate low in the middle, for something you
+notice, something said, or something you can't do.
+
+    godot --headless --path . --script res://tools/ui/check_guidance.gd --fixed-fps 60      # or with only= or shots=, see the script
 
 A stage marked `"complete": true` finishes the quest: its `objective` says
 what came of it and `rewards` lists what you got. The quest leaves the
-tracker (which goes back to whatever else is under way), its journal page
-moves to Completed, and `QuestComplete` (`scripts/ui/quest_complete.gd`)
+tracker (which goes back to whatever else is under way), its card moves to
+Finished, and `QuestComplete` (`scripts/ui/quest_complete.gd`)
 stamps a brass seal on screen with the name, outcome and rewards, once any
 conversation or menu is closed. Every quest should end on such a stage.
 
@@ -498,6 +579,7 @@ first floor moves it on to "Keep climbing to Floor 15", where it waits for the f
 | `passenger_lift.gd` | Lift 1, which you can stand in: where it is, where it's going and its doors |
 | `lift_car.gd`, `lift_shaft.gd` | The car, and the shaft that goes past the window |
 | `lift_landing.gd` | Its doors on each floor, and what's in the way of them |
+| `world/megablock/first_floor_lifts.gd` | Floor 1's lobby, off the service corridors. `tools/world/check_lift_gaps.gd` looks for holes round every landing |
 | `lift_riders.gd`, `lift_rider.gd` | The people who get in and out |
 | `lift_stops.gd` | The floors, who holds each, and what it takes to stop there |
 | `machine_screen.gd` | What the lift's screens are drawn with: `lift_panel.gd` (pick a floor) and `power_board.gd` (pick who goes without) |
@@ -522,7 +604,8 @@ Getting Lift 1 going, in three quests (`scripts/story/lift_quest.gd`), after
 
 What people say is `lift_quest_lines.gd`, laid over their own conversations by
 `DialogueLibrary`. The cold deaths are `scripts/events/cold_night.gd`, and the
-company behind it is in `scripts/drax/`.
+company behind it is in `scripts/drax/`: `DraxVisit` has them walk in from the
+transit gate, and `DraxArmour` is what the contractors wear.
 
 Riding, `AreaLoader` loads the next floor while you're between two, with no
 loading screen. `tools/world/check_lift.gd` rides it to every floor and
@@ -596,7 +679,7 @@ megablocks outside (`ride_walls.gdshader` gives them their windows and dirt,
 `RideClutter` bolts on the balconies, pipes and tanks) and the works in the cavern, `CarrierCabin` the inside of
 the carrier. E hurries them along.
 
-The first shift is the quest *Forty hands* (`shaft_seven`), in `DeepShaft`:
+The first shift is the quest *The lost crew* (`shaft_seven`), in `DeepShaft`:
 dig out a rockfall (`RockFall`: E to swing), shut off a burst steam main
 (`SteamLeak`), start the generator at the great chasm (`MineGenerator`) to
 bring up the floodlights and let the drawbridge down, and blow a fall that's
@@ -1115,7 +1198,7 @@ people say there is in `names_lines.gd`.
   your karma. It's broken: kick it and one comes out for nothing, but more
   likely a bad one. A bad one can be tied to the cables, which halves it.
 - **Names.** Once you've settled what to say at Foundry 9, Emric Sallow's
-  drawer can be lit. If you've met Crew 41, you can tell Ren, and Harl Quill,
+  drawer can be lit. If you've met Brannick's crew, you can tell Ren, and Harl Quill,
   whose boy is one of them.
 
 The fortune is your **luck** (`scripts/names/luck.gd`, `Luck`). It shows under
@@ -1379,9 +1462,10 @@ godot --headless --fixed-fps 60 --path . --script res://tools/underhive/check.gd
 
 ## Character menu
 
-U opens a full-screen character menu with five tabs: Inventory (the backpack
+U opens a full-screen character menu with seven tabs: Inventory (the backpack
 and an item inspector), Equipment (the character on the block's registry wall,
-gear slots, condition and the backpack), Journal (quests, leads and notes in
+gear slots, condition and the backpack), Skills, Quests (see [Quests](#quests)),
+Journal (evidence, leads and notes in
 the survivor's own words, see `scripts/story/journal.gd`), Map (the ground floor
 plan drawn from the level's layout, with your position) and Reputation (your
 standing with each faction, and your karma). The code is in `scripts/ui/character_menu/`.

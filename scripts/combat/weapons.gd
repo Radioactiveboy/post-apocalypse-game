@@ -15,13 +15,14 @@ const MODELS_PATH := "res://assets/weapons/weapons.glb"
 ## What RuneTech sells: guns, ammunition, armour and the baton (tools/weapons/export_runetech.py).
 const RUNETECH_PATH := "res://assets/weapons/runetech.glb"
 const BOYZ_PATH := "res://assets/weapons/boyz.glb"
+## Drax's rifle (tools/weapons/drax.py).
+const DRAX_PATH := "res://assets/weapons/drax.glb"
 ## The tools from Dagbore's outlet (tools/weapons/export_dagbore.py).
 const DAGBORE_PATH := "res://assets/weapons/dagbore.glb"
 ## Things that are another's model in different metal: id -> [whose, tint].
 const RETINTED := {
 	"tempered_pick": ["dagbore_pick", Color(0.62, 0.74, 1.05)],
 	"site_plate": ["plate_vest", Color(1.75, 1.05, 0.5)],
-	"drax_carbine": ["rune_smg", Color(2.1, 2.2, 2.0)],
 }
 const CLIPS_PATH := "res://assets/characters/weapon_clips.glb"
 const CLIP_LIBRARY := "weapons"
@@ -206,7 +207,7 @@ static func step_speed(id: String, move: String, time: float) -> float:
 ## isn't one.
 static func mesh(id: String) -> Mesh:
 	if _meshes.is_empty():
-		for path: String in [MODELS_PATH, RUNETECH_PATH, DAGBORE_PATH, BOYZ_PATH]:
+		for path: String in [MODELS_PATH, RUNETECH_PATH, DAGBORE_PATH, BOYZ_PATH, DRAX_PATH]:
 			var scene := load(path) as PackedScene if ResourceLoader.exists(path) else null
 			if scene == null:
 				continue

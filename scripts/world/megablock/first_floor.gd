@@ -190,7 +190,7 @@ func _blocks_a_door(side: int, x: float) -> bool:
 	for gap in openings(side):
 		if x > gap.x - 1.2 and x < gap.y + 1.2:
 			return true
-	for entry: Dictionary in Apartments.UNITS:
+	for entry: Dictionary in Apartments.units():
 		if Apartments.side_of(entry) == side and absf(float(entry["x"]) - x) < 1.2:
 			return true
 	return false

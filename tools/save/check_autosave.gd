@@ -84,17 +84,23 @@ func _check_all() -> void:
 	_check(not await _autosaved(), "dying and starting again with nothing doesn't autosave")
 	_check(_loader.current == "megablock", "though they're back at the gate")
 
-	# Falling off a floor.
+	# Falling off a floor, till AreaLoader catches them and puts them at the gate.
 	await _go(FloorThree.AREA)
 	_check(await _autosaved(), "getting back up to Floor 3 autosaves")
 	_mark()
-	_player.global_position = Vector3(300.0, -5.0, 300.0)  # Nothing under it.
-	AutoSave.request(self)
-	_saver._left_in = A_WHILE
-	_check(not await _autosaved(), "falling out of the world doesn't autosave")
 	var left := _time(SaveGame.LEFT_SLOT)
-	AutoSave.save_now(self)
-	_check(_loader.current == "megablock" and _time(SaveGame.LEFT_SLOT) == left, "nor keep your place half way down")
+	_player.global_position = Vector3(300.0, 0.0, 300.0)  # Nothing under it.
+	AutoSave.request(self)
+	var fell_for := 0.0
+	while _player.global_position.y <= 0.0 and _player.global_position.x > 200.0 and fell_for < 20.0:
+		if _saver._in_air >= AutoSave.FALLING:
+			AutoSave.save_now(self)
+		await process_frame
+		fell_for += _player.get_process_delta_time()
+	_check(fell_for > AutoSave.DELAY and _time(SaveGame.AUTO_SLOT) == _marked, "falling out of the world doesn't autosave (%.1f s of it)" % fell_for)
+	_check(fell_for > AutoSave.FALLING and _time(SaveGame.LEFT_SLOT) == left, "nor keep your place half way down")
+	_saver._due_in = -1.0  # What was asked for above could be saved now.
+	_check(_loader.current == "megablock" and not await _autosaved(), "being put back at the gate isn't a milestone either")
 
 	# An older save of their own: dying goes back to that, not to an autosave
 	# from what they've thrown away by loading it.

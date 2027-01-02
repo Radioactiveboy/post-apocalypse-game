@@ -3,17 +3,14 @@ extends CanvasLayer
 ## Character card (headshot, health readout and survival gauges), the interact marker and death screen.
 ## Built in code; call bind() with the player's stats.
 
-## How wide a message gets before it takes another line.
-const MESSAGE_WIDE := 490.0
-
 var _stats: SurvivalStats
 var _card: CharacterCard
 var _marker: InteractMarker
-var _message_label: Label
+## What the game tells you as you go.
+var _notices: Notices
 var _death_screen: DeathScreen
 var _hurt_flash: ColorRect
 var _blood: BloodScreen
-var _message_time := 0.0
 ## While a stim (Kronos) lasts: its timer under the card and an amber pulse
 ## round the screen edge.
 var _stim_label: Label
@@ -41,15 +38,9 @@ func _ready() -> void:
 	_marker.name = "InteractMarker"
 	root.add_child(_marker)
 
-	_message_label = _make_label(18)
-	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE, 58)
-	_message_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Between the Bio-Monitor and the quest panel, on as many lines as it takes.
-	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_message_label.offset_left = -MESSAGE_WIDE / 2.0
-	_message_label.offset_right = MESSAGE_WIDE / 2.0
-	root.add_child(_message_label)
+	_notices = Notices.new()
+	_notices.name = "Notices"
+	root.add_child(_notices)
 
 	_stim_glow = ColorRect.new()
 	_stim_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -87,7 +78,7 @@ func _ready() -> void:
 	root.add_child(_hurt_flash)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	var stim := _stats != null and _stats.stim_left > 0.0
 	_stim_label.visible = stim
 	_stim_glow.visible = stim
@@ -99,10 +90,6 @@ func _process(delta: float) -> void:
 		var fade := clampf(_stats.stim_left / 10.0, 0.0, 1.0)
 		(_stim_glow.material as ShaderMaterial).set_shader_parameter("strength", (0.12 + beat * 0.16) * fade)
 	_show_boosts(stim)
-	if _message_time > 0.0:
-		_message_time -= delta
-		if _message_time <= 0.0:
-			_message_label.text = ""
 
 
 ## "NUMBREL  2:14", a line each, in the medicine's own colour.
@@ -151,10 +138,8 @@ func flash_hurt(damage: float) -> void:
 	tween.tween_property(_hurt_flash, "color:a", 0.0, 0.35).set_ease(Tween.EASE_OUT)
 
 
-func show_message(text: String, seconds: float = 2.5) -> void:
-	_message_label.text = text
-	# Long lines stay up long enough to read.
-	_message_time = maxf(seconds, text.length() / 20.0)
+func show_message(text: String, seconds: float = 0.0) -> void:
+	_notices.add(text, seconds)
 
 
 ## An amber glow creeping in from the screen's edges.

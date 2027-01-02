@@ -38,11 +38,12 @@ const DEFS := {
 		"interval": 0.9, "auto": false, "reload": 0.55, "by_shell": true, "pump": true, "spread": Vector2(3.2, 5.0), "bloom": 0.0, "kick": 3.4,
 		"muzzle": Vector3(0.0, 0.097, 0.61), "support": Vector3(0.0, 0.05, 0.33), "wraps": false, "stock": 0.36, "sound": "shotgun", "works": "shells", "drops": "hull",
 	},
-	# Drax's own, on its contractors and nobody's shelf.
+	# Drax's own (tools/weapons/drax.py), on its contractors and nobody's
+	# shelf: slower than an SMG, hits harder, and sits still while it does it.
 	"drax_carbine": {
-		"damage": 19.0, "pellets": 1, "range": 48.0, "ammo": "pistol_rounds", "magazine": 30,
-		"interval": 0.1, "auto": true, "reload": 1.8, "spread": Vector2(0.7, 3.0), "bloom": 0.35, "kick": 0.45,
-		"muzzle": Vector3(0.0, 0.09, 0.345), "support": Vector3(0.0, 0.062, 0.215), "wraps": false, "stock": 0.29, "sound": "smg", "works": "smg", "drops": "casing",
+		"damage": 24.0, "pellets": 1, "range": 62.0, "ammo": "pistol_rounds", "magazine": 24,
+		"interval": 0.13, "auto": true, "reload": 2.1, "spread": Vector2(0.45, 2.6), "bloom": 0.3, "kick": 0.5,
+		"muzzle": Vector3(0.0, 0.095, 0.47), "support": Vector3(0.0, 0.048, 0.235), "wraps": false, "stock": 0.35, "sound": "drax", "works": "drax", "drops": "casing",
 	},
 	# What Jakob's Boyz make on Floor 3 (tools/weapons/boyz.py): they hit as
 	# hard as the real thing, when they go off and where they point.

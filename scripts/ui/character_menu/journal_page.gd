@@ -1,9 +1,13 @@
 class_name JournalPage
 extends HBoxContainer
 ## The character menu's Journal page: entries listed by section on the left,
-## the chosen one written out on a notebook page on the right.
+## the chosen one written out on a notebook page on the right. Quests are kept in
+## the journal too, but they've a page of their own (QuestsPage).
+
+const QUEST := "quest_"
 
 var _journal: Journal
+var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _title: Label
 var _place: Label
@@ -53,8 +57,12 @@ func _init() -> void:
 	_body = UiStyle.label("", 16, MenuArt.INK)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_constant_override("line_spacing", 6)
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text.add_child(_body)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_body)
+	text.add_child(_scroll)
 	page.add_child(text)
 
 	# A drop shadow under the page so it sits on the panel rather than in it.
@@ -75,6 +83,9 @@ func _init() -> void:
 
 func bind(journal: Journal) -> void:
 	_journal = journal
+	visibility_changed.connect(func() -> void:
+		if visible:
+			_select(_selected_id))
 	_last_seen = journal.last_written
 	journal.changed.connect(_rebuild)
 	_rebuild()
@@ -84,12 +95,12 @@ func _rebuild() -> void:
 	for child in _list.get_children():
 		child.queue_free()
 	_buttons.clear()
-	if _journal.last_written != _last_seen:
+	if _journal.last_written != _last_seen and not _journal.last_written.begins_with(QUEST):
 		_last_seen = _journal.last_written
 		_selected_id = _last_seen
 	var first := ""
 	for category in Journal.CATEGORIES:
-		var entries := _journal.in_category(category)
+		var entries := _journal.in_category(category).filter(func(entry: Dictionary) -> bool: return not String(entry["id"]).begins_with(QUEST))
 		if entries.is_empty():
 			continue
 		var heading := MenuArt.heading_label(category, 12)
@@ -103,7 +114,7 @@ func _rebuild() -> void:
 			_list.add_child(_entry_button(entry))
 			if first == "":
 				first = entry["id"]
-	_select(_selected_id if _journal.has(_selected_id) else first)
+	_select(_selected_id if _buttons.has(_selected_id) else first)
 
 
 func _entry_button(entry: Dictionary) -> Button:
@@ -147,7 +158,9 @@ func _select(id: String) -> void:
 			_title.text = entry["title"]
 			_place.text = entry["place"]
 			_body.text = entry["text"]
+			_scroll.scroll_vertical = 0
 			return
 	_title.text = "Nothing written yet"
 	_place.text = ""
 	_body.text = ""
+

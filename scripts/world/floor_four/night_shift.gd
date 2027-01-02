@@ -1,6 +1,6 @@
 class_name NightShift
 extends CharacterBody3D
-## One of the forty-one who were on the plant deck when the gas came, and what
+## One of the night crew who were on the plant deck when the gas came, and what
 ## it's made of them (MutantLook, MutantPose). Skin's grown over where their
 ## eyes were, so they see nothing at all; they hear everything. Some of them
 ## still go round their old jobs, knocking on the pipes with what they've got

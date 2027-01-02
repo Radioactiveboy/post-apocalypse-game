@@ -57,7 +57,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"kings": {
-			"text": "I did. Every crown on this floor, for eleven years. Three spikes and a barbell. Then one of them brought me a boy of about twelve, and held him down. So I put my needles away. He asked me again, louder. I'd still got them put away.",
+			"text": "I did. Every crown on this floor was mine. Three spikes and a barbell. Then one of them brought me a boy of about twelve, and held him down. So I put my needles away. He asked me again, louder. I'd still got them put away.",
 			"next": "kings_after",
 		},
 		"kings_after": {
@@ -78,7 +78,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"dragon": {
-			"text": "Going up. Always going up, on a back. Veyrite for the eyes and the edges of the scales. It'll put eight parts in a hundred on your fists. Four pieces, and forty Kin for my hands. There's no taking it off.",
+			"text": "Going up. Always going up, on a back. Veyrite for the eyes and the edges of the scales. It'll put a bit more in your fists. Four pieces of it, and my fee. There's no taking it off.",
 			"choices": [
 				{"text": "Do it.", "next": "", "do": "sumi_dragon", "cost": {"veyrite": 4, "imperial_kin": 40}},
 				{"text": "Let me see the others.", "next": "designs"},
@@ -86,7 +86,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"carp": {
-			"text": "Swims up the falls, and at the top it's a dragon. This one's not at the top. That's why I like it. I wear it myself. You'll get your wind back a sixth quicker. Three beads of lachrym, forty Kin. There's no taking it off.",
+			"text": "Swims up the falls, and at the top it's a dragon. This one's not at the top. That's why I like it. I wear it myself. You'll get your wind back quicker. Three beads of lachrym, and my fee. There's no taking it off.",
 			"choices": [
 				{"text": "Do it.", "next": "", "do": "sumi_carp", "cost": {"lachrym": 3, "imperial_kin": 40}},
 				{"text": "Let me see the others.", "next": "designs"},
@@ -94,7 +94,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"tortoise": {
-			"text": "Nobody ever asks for the tortoise, and the tortoise doesn't mind. Ossium, for the shell. What hits you hits you five parts in a hundred softer. Three knuckles of it, and forty Kin. There's no taking it off.",
+			"text": "Nobody ever asks for the tortoise, and the tortoise doesn't mind. Ossium, for the shell. What hits you hits you that bit softer. Three knuckles of it, and my fee. There's no taking it off.",
 			"choices": [
 				{"text": "Do it.", "next": "", "do": "sumi_tortoise", "cost": {"ossium": 3, "imperial_kin": 40}},
 				{"text": "Let me see the others.", "next": "designs"},

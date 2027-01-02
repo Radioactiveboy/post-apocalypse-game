@@ -23,7 +23,7 @@ const TIERS: Array[Dictionary] = [
 const GROUPS: Array[String] = ["Residents", "Gangers", "Corpos"]
 
 ## Display order on the Reputation page.
-const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "jakobs_boyz", "local_thugs", "dagbore_industries", "morami_corporation"]
+const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "jakobs_boyz", "local_thugs", "dagbore_industries", "morami_corporation", "drax"]
 
 ## id -> what the page shows. "group" is one of GROUPS. "start" is the
 ## standing a new game begins at.
@@ -104,7 +104,7 @@ const DEFS := {
 		"color": Color(0.24, 0.66, 0.54),
 		"start": 0,
 		"turf": "The north and west of floor 3, and the stair above it. The rest of floor 4, and whoever was on it, is shut behind a welded door",
-		"about": "They were Mechanicators, who ran the block's heat, light and water from the plant deck on floor 4 until the wages stopped. A month ago they came down in welding masks behind Jakob, a warlord in black boiler plate, shot the floor 3 committee's deputy across the table and have been running the place since. Their mark is a masked skull under a saw blade, and they stencil it on everything, people included. The Kings want three back, the Boyz want two, and neither's got the bullets or the sense to stop.",
+		"about": "They were Mechanicators, who ran the block's heat, light and water from the plant deck on floor 4 until the wages stopped. They asked the residents' committee to pay them, and it ended in gunfights that left most of the committee dead and Jakob, in black boiler plate, in charge. A few weeks later something got into the air on floor 4. Jakob took a handful of them down to floor 3 to beg for help, and ran into the Kronos Kings, who were high and heard shouting. They've been fighting ever since. Their mark is a masked skull under a saw blade, and they stencil it on everything, people included.",
 		"sways": "They respect noise, spare rounds and anybody who's put a King on his back. They've time for a good tool, too. Shooting at them, letting their prisoner go or saying what's behind that door out loud will get you shot at, more or less in your direction.",
 		"views": {
 			"despised": {
@@ -225,6 +225,39 @@ const DEFS := {
 			"trusted": {
 				"quote": "The Emperor endures. So, with our help, can you.",
 				"text": "Morami considers you an asset worth keeping alive. Better serums than the shelves carry, a Mora-Doc that never makes you wait, and the faint, unsettling sense that they'd like to keep you for a very long time.",
+			},
+		},
+	},
+	"drax": {
+		"group": "Corpos",
+		"name": "Drax Industries",
+		"short": "Drax",
+		"art": "res://assets/ui/factions/drax.png",
+		"color": Color(0.78, 0.96, 0.2),
+		"start": -10,
+		"turf": "Nowhere in the Heights they'd put in writing. They come and go by the transit gate, and they've been seen on floors nobody let them onto",
+		"about": "A chemical weapons company, new to this end of the galaxy and in a hurry to be known. They sell guns to House Takahashi, which is the polite side of the business. The story goes that Drax looks at a Hiver and sees cattle, something to try the next one out on, and that people go into their labs for a day's pay and come out as a figure in a table. Their badge is a sealed cell with a leak in it. Their motto is \"Breathe easy. We've tested it.\"",
+		"sways": "They're very fond of people who mind their own business and sell them back what they've dropped. Showing anybody their paperwork won't be forgiven, and nor will breaking a contractor. Contractors are expensive.",
+		"views": {
+			"despised": {
+				"quote": "Recover the sample. Condition is not a concern.",
+				"text": "There's a sheet with your picture on it and a box at the bottom, already ticked. Anybody in white plate has been told what you're worth, and it's the same alive or otherwise.",
+			},
+			"hostile": {
+				"quote": "This one talks. Do make a note.",
+				"text": "You've cost them a customer, or a contractor, and they've worked out which hurt more. They're still smiling at you. It's a different smile.",
+			},
+			"neutral": {
+				"quote": "And what do we weigh? Roughly?",
+				"text": "You're livestock. Nobody at Drax wishes you any harm, in the way that nobody wishes harm to a tray of eggs. They'll be charming to you for exactly as long as it takes to write you down.",
+			},
+			"friendly": {
+				"quote": "Friend! Under friends. It's a very short page.",
+				"text": "You've been useful, and it's gone in the book. The contractors look past you now and not at you, and somebody's written DO NOT SAMPLE next to your name. In pencil.",
+			},
+			"trusted": {
+				"quote": "You should see the labs. No, really. As a guest.",
+				"text": "You're on the other side of the glass. They tell you which floor to stay off and on which night, and they never say why, and you've stopped asking. That's the part they like best about you.",
 			},
 		},
 	},

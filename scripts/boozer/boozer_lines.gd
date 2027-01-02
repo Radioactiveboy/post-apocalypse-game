@@ -41,7 +41,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"poured_sake": {
-			"text": ["Rice never saw a field. Grown in a vat on forty, brewed in a vat on nought. Drink it while it's hot.", "Two hands on the cup. We're not animals."],
+			"text": ["Rice never saw a field. Grown in a vat upstairs, brewed in a vat downstairs. Drink it while it's hot.", "Two hands on the cup. We're not animals."],
 			"choices_from": "menu",
 		},
 		"poured_shochu": {
@@ -61,7 +61,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "{name}. Twenty-six years on the freight docks, till a pallet came down on me. The Loaders' Union settled in barrels, not Kin. So I hung a lantern up and opened a bar.",
+			"text": "{name}. I was on the freight docks till a pallet came down on me. The Loaders' Union settled in barrels, not Kin. So I hung a lantern up and opened a bar.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -74,7 +74,7 @@ const CONVERSATIONS := {
 				"Water's gone up, so the draft's gone up. No it hasn't. I just like watching your face.",
 				"Kings come in at the end of the week with their hand out. I put money in it and they go away. That's what's called a business relationship.",
 				"That portrait by the door? Law says every licence hangs the Prince. Law doesn't say I have to dust him.",
-				"The Employment Centre took on forty for the foundries. Thirty-one came back. The nine are doing better, the poster says.",
+				"The Employment Centre took on a whole crowd for the foundries. Not all of them came home. The poster says they're doing better. Better than what?",
 				"Kenta, over there with the dice. Charming. Count your fingers after.",
 				"Tamaki swears he's seen the sky. Ask him about it when you've got an hour you don't want.",
 			],
@@ -85,7 +85,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"toilets": {
-			"text": "Officially, plumbing. Between us, something came up through the floor, and it's the size of a dog. Two of them. I shot the bolt and turned the jukebox up. That was nine days ago, and there's only so long a room full of drinkers can hold it.",
+			"text": "Officially, plumbing. Between us, something came up through the floor, and it's the size of a dog. Two of them. I shot the bolt and turned the jukebox up. That was last week, and there's only so long a room full of drinkers can hold it.",
 			"choices": [
 				{"text": "I'll clear them out. What's it worth?", "next": "toilets_job"},
 				{"text": "Can't you call someone?", "next": "toilets_call"},
@@ -118,7 +118,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"plate": {
-			"text": "You hear it too. Good, I thought it was the shochu. Ten bolts I put in that plate, and something's had three of them out. From underneath. There's more of them down there, and they're all trying to be up here.",
+			"text": "You hear it too. Good, I thought it was the shochu. I bolted that plate down myself, and something's been undoing the bolts. From underneath. There's more of them down there, and they're all trying to be up here.",
 			"choices": [
 				{"text": "I'll go down and see what's sending them.", "next": "plate_job"},
 				{"text": "What is down there?", "next": "plate_what"},
@@ -183,16 +183,16 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Old {name}, they say, but they said that when I was forty. I greased the lifts. All of them. When they went up they went up on my grease.",
+			"text": "Old {name}, they say, but they said that when I had all my own hair. I greased the lifts. All of them. When they went up they went up on my grease.",
 			"intro": true,
 			"choices_from": "menu",
 		},
 		"sky": {
-			"text": "Once. A panel blew off on two-hundred-and-something and there it was. You know what it looked like? A ceiling. But further. I've never been right since. It just kept being further.",
+			"text": "Once. A panel blew off, right up high, and there it was. You know what it looked like? A ceiling. But further. I've never been right since. It just kept being further.",
 			"choices_from": "menu",
 		},
 		"under": {
-			"text": "Goro says this is zero. Ha! There's stairs in the cellar going down. I went down eleven floors with a lamp. There's doors down there. With numbers on. Counting up.",
+			"text": "Goro says this is zero. Ha! There's stairs in the cellar going down. I went down and down, with a lamp, till I lost my nerve. There's doors down there. With numbers on. Counting up.",
 			"set": "tamaki_told_cellar",
 			"choices_from": "menu",
 		},
@@ -277,7 +277,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {"text": "{name}. Ladle crew, number six furnace. This lump's Odd. He's on the hammers, so you'll have to shout.", "intro": true, "choices_from": "menu"},
-		"foundry": {"text": "Hot. You sweat it all out in the first hour and then you're just cooking. There's a big brass bull on the wall. You're meant to touch it for luck. Nobody touches it. It's forty degrees too hot to touch.", "choices_from": "menu"},
+		"foundry": {"text": "Hot. You sweat it all out in the first hour and then you're just cooking. There's a big brass bull on the wall. You're meant to touch it for luck. Nobody touches it. You'd leave your hand on it.", "choices_from": "menu"},
 		"hiring": {"text": "Always. Ask yourself why it's always. The Employment Centre's round the west side: sign there, mind what you sign. Read the back of the form. Odd didn't read the back of the form.", "choices_from": "menu"},
 		"hand": {"text": "Splash. Three years back. They docked me for the metal. It was in my hand, see, so technically I'd removed it from the premises.", "choices_from": "menu"},
 		"bye": {"text": ["We are.", "One more and home. That's what I said three ago."]},
@@ -296,7 +296,7 @@ const CONVERSATIONS := {
 		},
 		"who": {"text": "{name}! It's short for something. I forget. IT WAS LONGER.", "intro": true, "choices_from": "menu"},
 		"hammers": {"text": "Eleven! No, it's quiet, I like it. I feel it in my feet when it's my round. Everyone starts looking at me and the floor goes still.", "choices_from": "menu"},
-		"form": {"text": "Forty years. On the back it says forty years. In little letters. Dorn reads me things now.", "choices_from": "menu"},
+		"form": {"text": "It's for long service. It says so on the back, in little letters. I can't read it any more. Dorn reads me things now.", "choices_from": "menu"},
 		"bye": {"text": ["YOU TOO.", "NO, IT'S DORN'S ROUND."]},
 	},
 	# A Wesland clerk who isn't here.
@@ -331,13 +331,13 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {"text": "{name}. That's Jun. We drive the ration haulers, him by day and me by night. This is the only hour we're both awake.", "intro": true, "choices_from": "menu"},
-		"score": {"text": "Me. Four hundred and six games to three hundred and ninety. He says he's counted different. He counts like he throws.", "choices_from": "menu"},
+		"score": {"text": "Me. By miles. He says he's counted different. He counts like he throws.", "choices_from": "menu"},
 		"fight": {"text": "Us? No. Couple of times a week. It's not a fight, it's a scoring dispute.", "choices_from": "menu"},
 		"bye": {"text": "Don't need it. HE needs it."},
 	},
 	"boozer_jun": {
 		"start": {"text": "Did you see that? That was in. Vosk'll say it was on the line. You saw it, it was in.", "choices_from": "menu"},
-		"again": {"text": ["You! You're a witness. Stand by the board.", "Four hundred to three-ninety-nine. To me. Don't ask him."], "choices_from": "menu"},
+		"again": {"text": ["You! You're a witness. Stand by the board.", "Me. Just. Don't ask him."], "choices_from": "menu"},
 		"menu": {
 			"text": "Make it quick, I'm in the zone.",
 			"choices": [

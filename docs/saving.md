@@ -51,6 +51,8 @@ builds anything, the player is restored next, and once the level is up
   rest of whoever it is. Older saves without it use the old death pose.
 - **A back door or an office door** (`BoothDoor` and its kind, such as
   `LiftOfficeDoor`) is kept in `Apartments.state` with the flats' doors.
+- **Being let into a flat** is `invited` in that flat's `Apartments.state`, with
+  whether whoever lives there is angry or dead.
 - **A new interior** opened with `AreaLoader.travel()` works as it is: loading
   goes back in through its door. Nodes in an interior aren't saved themselves
   (it's rebuilt on each visit), so keep what lasts in static state. `FloorTwo`
@@ -67,8 +69,22 @@ builds anything, the player is restored next, and once the level is up
   `heating_mended` for when it's put right), `lift_queue`, `kings_lift_paid`
   and `lift_cut_three` (each floor letting it stop), `motor_*`, `tech_found`,
   `pell_told`, `drax_visit` and `drax_gone`, and `three_war_over`, which Floor
-  3 stands down from when it's built (`WarCrew`).
+  3 stands down from when it's built (`WarCrew`). Where Drax's people have got
+  to on their walk in isn't kept: load, and they're at the lifts (`DraxVisit`).
+- **Floor 1's service ways** (`TunnelLife`) keep everything in `DialogueState`
+  flags that start `tun_`: what's been found and done in the four quests, who's
+  out or gone, `tun_steam_shut`, `tun_panel_off`, and where the market's been
+  sent (`tun_market_false`). Where everybody is follows from the hour
+  (`TunnelFolk`), so it isn't saved, nor is a raid on the market half way
+  through. Wen on his way out with you isn't either: load, and he's back behind
+  the shrine.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
+- **Evidence** is the flag each piece goes with (`Evidence.DEFS`), and
+  `evidence:` and its id once it's in the journal. A save from before that gets
+  its pieces written up quietly when it's loaded.
+- **The current quest**, if the player picked one, and the steps each quest has
+  been through are in `QuestLog.save_choice()`. Without that (an older save) it's
+  the last in `QuestLog`'s order, and every step up to now counts as done.
 
 Men-ya's wall of masks is worked out from how many times you've been
 (`MaskWall`), and which mask a shopkeeper was robbed by is in
@@ -96,8 +112,9 @@ and convert in `_upgrade()`.
 
 checks when the game saves by itself and what dying goes back to. CI runs it.
 
-    godot --headless --path . --script res://tools/save/round_trip.gd
+    godot --headless --path . --script res://tools/save/round_trip.gd [-- part=world or part=items]
 
-plays a run forward in code, saves, starts a new run, loads and compares. Then it
+plays a run forward in code, saves, starts a new run, loads and compares (CI runs
+its two parts side by side, as it's slow). Then it
 carries every item in `Items.DEFS` and a purse of Kin through a save, a slot
 to each packful, and loads the slots one after another. CI runs it too.

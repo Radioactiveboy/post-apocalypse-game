@@ -5,6 +5,9 @@ extends Area3D
 ## search it, look it over or, if it's locked, pick the lock.
 ## Bodies are Stashes too (see Corpse), with clothes to strip as well.
 
+## Something's been taken out of it.
+signal taken
+
 ## What it's called in prompts and menus ("footlocker", "gang stash").
 @export var label := "footlocker"
 ## Item id to amount.
@@ -132,6 +135,7 @@ func take(id: String, amount: int, inventory: Inventory) -> int:
 		contents[id] = int(contents[id]) - added
 		if contents[id] <= 0:
 			contents.erase(id)
+		taken.emit()
 	return added
 
 

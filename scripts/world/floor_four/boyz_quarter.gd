@@ -183,7 +183,7 @@ static func _bunks(q: NorthDeck) -> void:
 	FurnitureKit.rug(room, Vector3(-8.0, 0.0, 25.2), Vector2(3.4, 2.4), 4.0, Color(0.16, 0.3, 0.27), Color(0.55, 0.5, 0.4))
 	FurnitureKit.round_table(room, Vector3(-8.0, 0.0, 25.2), Color(0.34, 0.25, 0.16))
 	for at: Array in [[-8.9, 25.0, 80.0], [-7.2, 25.7, -60.0], [-8.1, 24.3, 10.0]]:
-		GrimeKit.model(room, "metal_stool_01", Vector3(at[0], 0.0, at[1]), at[2])
+		GrimeKit.model(room, "metal_stool_02", Vector3(at[0], 0.0, at[1]), at[2])
 	FurnitureKit.locker_bank(room, Vector3(-8.0, 0.0, 21.95), 0.0, 5, Color(0.3, 0.38, 0.35), 1)
 	GrimeKit.model(room, "wooden_crate_01", Vector3(-10.0, 0.0, 34.9), 180.0)
 	# The set, on its own table, and two seats saved.
@@ -335,7 +335,7 @@ static func _tallow(q: NorthDeck) -> void:
 		PlantFittings.mug(batch, Transform3D(Basis(Vector3.UP, x), Vector3(x, 0.53, 26.1)))
 	# His, with his coat still over it.
 	for spot: Array in [[21.5, 26.2, -90.0], [19.5, 26.5, 90.0]]:
-		GrimeKit.model(room, "chinese_stool", Vector3(spot[0], 0.0, spot[1]), spot[2])
+		GrimeKit.model(room, "wooden_stool_01", Vector3(spot[0], 0.0, spot[1]), spot[2])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 423
 	PlantFittings.coat(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(21.7, 1.85, 28.25)), Color(0.2, 0.27, 0.25), rng)
@@ -392,7 +392,7 @@ static func _control(q: NorthDeck) -> void:
 		chart.cylinder(MegablockKit.flat(Color(0.5, 0.47, 0.38), 0.4), 0.028, 0.014, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(bend, y, 30.595)), true, false, 10)
 	PlantFittings.conduit(q.batch_at(i, Vector3(13.0, 0.0, 31.0)), Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(13.25, 0.0, 31.1)), 1.5, NorthDeck.HEIGHT, true)
 	GrimeKit.model(room, "drawer_cabinet", Vector3(12.0, 0.0, 30.85), 0.0)
-	FurnitureKit.terminal(room, Vector3(5.2, 0.0, 35.8), 90.0, Color(0.35, 0.95, 0.75), "HEAT     OK\nLIGHT    --\nAIR      --\nWATER    --\nCREW  41/41", true)
+	FurnitureKit.terminal(room, Vector3(5.2, 0.0, 35.8), 90.0, Color(0.35, 0.95, 0.75), "HEAT     OK\nLIGHT    --\nAIR      --\nWATER    --\nCREW  ALL ON", true)
 	q.painted(i, "night_fault", Vector3(4.4, 1.8, 31.7), 1.7, 90.0)
 	q.painted(i, "night_heat", Vector3(10.35, 1.95, 30.4), 1.3, 0.0)
 	q.stash(i, "logbook drawer", "The plant log. It's all initials and pressures till three nights ago, when it says FAN OFF 04:10. LIFT DRIVE OFF 04:11. In the proper order, and signed for, in a name that isn't on the crew list. Under that, in a shaking hand, SWEET SMELL, and then nobody's written anything.", {"fuse_pack": 1, "imperial_kin": 6}, Vector3(5.2, 0.0, 33.4)).is_theirs = false

@@ -259,7 +259,7 @@ static func _etta(q: SouthRows, i: int) -> void:
 	GrimeKit.model(room, "wooden_lantern_01", Vector3(-16.85, 0.5, 22.05), 0.0, 0.6, false)
 	UnclaimedKit.candle(batch, Vector3(-16.35, 0.5, 22.1), 0.09)
 	GrimeKit.model(room, "hanging_picture_frame_01", Vector3(-15.4, 1.7, 21.72), 0.0, 1.0, false)
-	q.stash(i, "bookshelf", "Lift inspection logs, forty years of them, in order. Behind 0962 there's an envelope.", {"imperial_kin": 15}, Vector3(-14.5, 0.0, 26.6)).is_theirs = false
+	q.stash(i, "bookshelf", "Lift inspection logs, a whole career of them, in order. Behind 0962 there's an envelope.", {"imperial_kin": 15}, Vector3(-14.5, 0.0, 26.6)).is_theirs = false
 
 
 ## x -10.6 .. -5.6, z 21.4 .. 27.4; door on the -X side, z 23.4 .. 25.4.

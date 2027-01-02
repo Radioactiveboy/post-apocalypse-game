@@ -66,7 +66,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Thirty-one. Nine to go.", "Come in, come in. Don't sit on the red.", "You again. Has that sleeve always been like that?"],
+			"text": ["Don't make me stop. If I stop I'll look at the pile.", "Come in, come in. Don't sit on the red.", "You again. Has that sleeve always been like that?"],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -89,7 +89,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"next_door": {
-			"text": "Somebody on three put a gun to the floor and leaned on it. I was sat here. Sixteen, I counted. You could see the light come through, one at a time.",
+			"text": "Somebody on three put a gun to the floor and leaned on it. I was sat here. I just sat here. You could see the light come through the holes, one at a time.",
 			"choices_from": "menu",
 		},
 		"food": {
@@ -147,7 +147,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "{name}. Maintenance, floors one to four. There were eleven of us. It's a big floor for one.",
+			"text": "{name}. Maintenance, floors one to four. There used to be a whole gang of us. Now it's me. It's a big floor for one.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -176,7 +176,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"many": {
-			"text": "Nine. Three on, three off, three out. The beds never get cold. That's the good part. That's what we say is the good part.",
+			"text": "Too many. Some of us sleep, some of us work, and then we swap. The beds never get cold. That's the good part. That's what we say is the good part.",
 			"choices_from": "menu",
 		},
 		"cases": {
@@ -188,7 +188,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"kings": {
-			"text": "Nine times five Kin, Fridays. If you're short they take a thing. It goes across the hall with a tag on it, and you can visit it.",
+			"text": "So much a head, Fridays. If you're short they take a thing. It goes across the hall with a tag on it, and you can visit it.",
 			"choices_from": "menu",
 		},
 		"who": {
@@ -225,7 +225,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"lifts": {
-			"text": "My brother kept all three running for thirty-one years. Then this floor's doors wanted parts, and the parts wanted signing for, and nobody would sign. He went down with a torch to see what he could do. They shut this landing afterwards, so as not to have to look. The cars still went by. You could set a clock by them, until the other night.",
+			"text": "My brother kept all three running, all his life. Then this floor's doors wanted parts, and the parts wanted signing for, and nobody would sign. He went down with a torch to see what he could do. They shut this landing afterwards, so as not to have to look. The cars still went by. You could set a clock by them, until the other night.",
 			"choices_from": "menu",
 		},
 		"toll": {

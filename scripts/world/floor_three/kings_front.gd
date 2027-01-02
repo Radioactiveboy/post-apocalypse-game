@@ -264,7 +264,7 @@ func _stores() -> void:
 		MegablockKit.crate(room, Vector3(6.7, 0.62 * (k / 2), 35.4 + (k % 2) * 1.1), k * 7.0, ["cargo", "plastic"][k % 2])
 	BrutalistKit.sandbags(batch_at(i, Vector3(2.0, 0.0, 39.4)), Vector3(0.9, 0.0, 39.6), Vector3(2.6, 0.0, 39.6), 4)
 	painted(i, "kings_eat", Vector3(0.4, 2.0, 38.4), 1.5, 90.0)
-	stash(i, "ration crate", "What's left of what nine Kings brought up for a week. That was three weeks ago.", {"canned_food": 3, "water": 2}, Vector3(6.6, 0.0, 38.2))
+	stash(i, "ration crate", "It was meant to last the Kings a week. They ate most of it the first night, for morale.", {"canned_food": 3, "water": 2}, Vector3(6.6, 0.0, 38.2))
 	MegablockKit.crate(room, Vector3(6.6, 0.0, 38.2), 4.0, "military")
 
 

@@ -445,7 +445,7 @@ func _lost_property() -> void:
 	var stash := Stash.new()
 	stash.name = "LostProperty"
 	stash.label = "lost property"
-	stash.description = "Forty-nine drawers of passes, gloves, teeth and single shoes, each with a tag saying which car. Nobody's ever come back for any of it. They'd have had to take the lift."
+	stash.description = "Drawer after drawer of passes, gloves, teeth and single shoes, each with a tag saying which car. Nobody's ever come back for any of it. They'd have had to take the lift."
 	stash.contents = {"imperial_kin": 9, "lockpick": 1, "scrap": 2}
 	stash.position = Vector3(wall + 0.7, 0.3, -3.0)
 	add_child(stash)

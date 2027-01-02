@@ -6,7 +6,9 @@ extends SceneTree
 ##
 ##     godot --headless --path . --script res://tools/world/check_wall_art.gd
 ##
-## Add `-- all` to list everything checked. Exits with 1 if anything floats
+## Add `-- flats` for the block and the first-floor flats alone: with every
+## floor loaded as well the physics runs out of room and the flats, which are
+## last, all look as if they've no walls. Add `-- all` to list everything checked. Exits with 1 if anything floats
 ## or is buried, so run it after moving walls or adding signs.
 
 ## How far behind the art its wall may be, and how far in front of the art
@@ -47,13 +49,18 @@ func _run() -> void:
 	for i in 5:
 		await process_frame
 	var interiors: Array[Node3D] = [WeslandTerminus.new(), KingsGym.new(), Laundrette.new(), BaselineBoozer.new(), BoozerToilets.new(), Sewers.new(), Sabos.new(), FloorTwo.new(), FloorThree.new(), FloorFour.new()]
+	var flats_only := "flats" in OS.get_cmdline_user_args()
+	if flats_only:
+		for interior in interiors:
+			interior.free()
+		interiors.clear()
 	for i in interiors.size():
 		interiors[i].name = "Interior%d_%s" % [i, (interiors[i].get_script() as Script).get_global_name()]
 		# Floor 2 is built in place, over the block.
 		if not interiors[i].has_method("in_place"):
 			interiors[i].position = Vector3(400.0 + i * 200.0, 0.0, 400.0)
 		_scene_root.add_child(interiors[i])
-	for unit in Apartments.UNITS:
+	for unit: Dictionary in Apartments.units() if flats_only else ([] as Array[Dictionary]):
 		var flat := ApartmentInterior.new()
 		flat.name = "Flat_" + String(unit["id"])
 		flat.unit_id = unit["id"]
