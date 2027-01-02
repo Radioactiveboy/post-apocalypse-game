@@ -7,7 +7,7 @@ extends SceneTree
 
 ## Times as fast as it happens, for the parts with a lot of walking in.
 const HASTE := 2.5
-const PARTS: Array[String] = ["lines", "people", "market", "quests", "walk"]
+const PARTS: Array[String] = ["lines", "people", "market", "quests", "walk_night", "walk_day"]
 
 var _failed := 0
 var _life: TunnelLife
@@ -210,31 +210,38 @@ func _quests() -> void:
 
 # --- Wen's walk home ----------------------------------------------------------------------------------------------
 
-func _walk() -> void:
+func _walk_night() -> void:
+	await _walk(true)
+
+
+func _walk_day() -> void:
+	await _walk(false)
+
+
+func _walk(night: bool) -> void:
 	Engine.time_scale = HASTE
 	DialogueState.set_flag("tun_steam_shut")
 	DialogueState.set_flag("tun_panel_off")
 	_life.props.refresh()
-	for night: bool in [true, false]:
-		DialogueState.clear_flag("tun_wen_home")
-		_life.routine_of("tun_wen").put_at("behind")
-		_clock.hour = 20.0 if night else 12.0
-		_stand(25.5, 26.4)
-		await _until(func() -> bool: return _life.watcher().is_there() and _life.watcher().place == ("watch_north" if night else "watch_east"), 60)
-		# Straight past him first.
-		_life.dialogue_action("tun_walk", _player)
-		await _frames(10)
-		_check(_life.walking, "Wen won't come")
-		var bad := TunnelLife.WAYS_OUT[1] if night else TunnelLife.WAYS_OUT[0]
-		await _lead(bad)
-		_check(not DialogueState.has_flag("tun_wen_home") and not _life.walking, "he walked past the watcher (%s)" % ("night" if night else "day"))
-		_stand(25.5, 26.4)
-		await _frames(60)
-		_life.dialogue_action("tun_walk", _player)
-		await _frames(10)
-		_check(_life.clear_way() != bad, "sent the wrong way out")
-		await _lead(_life.clear_way())
-		_check(DialogueState.has_flag("tun_wen_home"), "Wen never got out (%s), he's at %s" % ["night" if night else "day", _life.to_local(_life.person("tun_wen").global_position)])
+	DialogueState.clear_flag("tun_wen_home")
+	_life.routine_of("tun_wen").put_at("behind")
+	_clock.hour = 20.0 if night else 12.0
+	_stand(25.5, 26.4)
+	await _until(func() -> bool: return _life.watcher().is_there() and _life.watcher().place == ("watch_north" if night else "watch_east"), 60)
+	# Straight past him first.
+	_life.dialogue_action("tun_walk", _player)
+	await _frames(10)
+	_check(_life.walking, "Wen won't come")
+	var bad := TunnelLife.WAYS_OUT[1] if night else TunnelLife.WAYS_OUT[0]
+	await _lead(bad)
+	_check(not DialogueState.has_flag("tun_wen_home") and not _life.walking, "he walked past the watcher (%s)" % ("night" if night else "day"))
+	_stand(25.5, 26.4)
+	await _frames(60)
+	_life.dialogue_action("tun_walk", _player)
+	await _frames(10)
+	_check(_life.clear_way() != bad, "sent the wrong way out")
+	await _lead(_life.clear_way())
+	_check(DialogueState.has_flag("tun_wen_home"), "Wen never got out (%s), he's at %s" % ["night" if night else "day", _life.to_local(_life.person("tun_wen").global_position)])
 
 
 ## Walks you there at a stroll along the floor's own paths, till it's settled.

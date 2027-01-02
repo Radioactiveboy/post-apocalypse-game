@@ -254,6 +254,30 @@ or don't want company.
     godot --headless --fixed-fps 60 --path . --script res://tools/apartments/check.gd      # or with shots=, see the script
     godot --headless --path . --script res://tools/world/check_wall_art.gd -- flats      # signs that float or are hidden
 
+## Floor 1: the service ways
+
+Behind the flats, from the east and north doors off the gallery
+(`FirstFloorBackways` is the plan and the rooms). Each stretch has a look of its
+own (`scripts/tunnels/tunnel_looks.gd`): Tile Street, the Drip, the Flues, the
+Lines, the Shelves, the Bilge and the Sump, with a wash house, a boiler room, a
+shrine, a still and the Kings' den off them (`tunnel_rooms.gd` is what's piled
+in those).
+
+| File (`scripts/tunnels/`) | What it is |
+| --- | --- |
+| `tunnel_folk.gd` | Who lives and works there, where they can be, and the hours they keep |
+| `tunnel_routine.gd`, `tunnel_life.gd` | Getting them about, only while you're on the floor; what they say in passing; Wen's walk home |
+| `tunnel_market.gd` | The night market at the bottom of the Drip, and the patrol that clears it |
+| `tunnel_vermin.gd` | Rats, lamps failing one after another, and the steam leak |
+| `tunnel_props.gd` | The food hatches, the chute, the shrine's panel, the pipework you can turn |
+| `tunnel_quests.gd`, `tunnel_lines.gd` | *Three knocks*, *Do not feed bodies*, *The whistle* and *Nobody on shift*, and everything anyone says |
+
+The web lights each mesh with eight lamps at most, so each stretch is on a
+render layer that only its own lamps light (`FirstFloorBackways._keep_light_in()`).
+Anything added down there later needs `lit_from_here()`.
+
+    godot --headless --fixed-fps 60 --path . --script tools/tunnels/check.gd -- only=people      # or lines, market, quests, walk_night, walk_day
+
 ## Floor 2: the Kings' quarter
 
 Everything behind the Floor 2 gallery that the Kings hold is in

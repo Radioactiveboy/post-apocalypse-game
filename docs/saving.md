@@ -71,6 +71,13 @@ builds anything, the player is restored next, and once the level is up
   `pell_told`, `drax_visit` and `drax_gone`, and `three_war_over`, which Floor
   3 stands down from when it's built (`WarCrew`). Where Drax's people have got
   to on their walk in isn't kept: load, and they're at the lifts (`DraxVisit`).
+- **Floor 1's service ways** (`TunnelLife`) keep everything in `DialogueState`
+  flags that start `tun_`: what's been found and done in the four quests, who's
+  out or gone, `tun_steam_shut`, `tun_panel_off`, and where the market's been
+  sent (`tun_market_false`). Where everybody is follows from the hour
+  (`TunnelFolk`), so it isn't saved, nor is a raid on the market half way
+  through. Wen on his way out with you isn't either: load, and he's back behind
+  the shrine.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 - **Evidence** is the flag each piece goes with (`Evidence.DEFS`), and
   `evidence:` and its id once it's in the journal. A save from before that gets

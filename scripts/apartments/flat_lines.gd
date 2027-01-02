@@ -75,7 +75,7 @@ const CONVERSATIONS := {
 	# Edda Finch, 1-20.
 	"flat_finch": {
 		"start": {"text": "If it's stopped, leave it on the side. If it's going, why are you here?", "choices_from": "menu"},
-		"again": {"text": ["You've been three thousand and some seconds. I wasn't counting. They were.", "Well? Is it broken, or are you?"], "choices_from": "menu"},
+		"again": {"text": ["You were gone ages. I wasn't counting. They were.", "Well? Is it broken, or are you?"], "choices_from": "menu"},
 		"menu": {
 			"text": "Yes?",
 			"choices": [
@@ -89,7 +89,7 @@ const CONVERSATIONS := {
 		"who": {"text": "Edda Finch. My father did the clock in the gate hall. It's a screen now. It's been wrong since the day they put it up, and I've written to them about it, annually.", "intro": true, "choices_from": "menu"},
 		"stopped": {"text": "You noticed. Most people don't. The ones on that wall run off the block's mains, and they all stopped together, at ten past four in the morning. The same night as the lifts. Everything I've wound by hand is perfectly all right. I'd leave them, if I were you. I have.", "choices_from": "menu"},
 		"need": {"text": "Everybody. There's no sun, there's no weather, the lights come on when somebody in an office says so. If you've your own clock, then it's ten to seven because it IS ten to seven, and not because you've been told.", "choices_from": "menu"},
-		"long": {"text": "Sixty-one years, two months and a Tuesday. There was a family in every one of these, once. You could tell the time by the frying.", "choices_from": "menu"},
+		"long": {"text": "All my life, pet, and I've a lot of it behind me. There was a family in every one of these, once. You could tell the time by the frying.", "choices_from": "menu"},
 		"bye": {"text": "You won't. Nobody can. That's rather the point of it."},
 	},
 

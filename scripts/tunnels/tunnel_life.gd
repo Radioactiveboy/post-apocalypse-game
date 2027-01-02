@@ -440,6 +440,8 @@ func _set_off() -> void:
 	routine.held = true
 	routine.person.stop_action()
 	routine.person.hurry = 1.15
+	# He'd sooner squeeze past people than be steered into a counter by them.
+	routine.person.agent.avoidance_mask = 0
 	tell("Walk Wen out to the landing. Stay out of the Dagbore man's sight: he's on Tile Street by day, and the north door by night.")
 	changed.emit()
 
@@ -500,6 +502,7 @@ func lose_wen(seen: bool) -> void:
 		return
 	routine.held = false
 	routine.person.hurry = 1.0
+	routine.person.agent.avoidance_mask = 1
 	routine.person.stop()
 	routine.put_at("behind")
 	if seen:
