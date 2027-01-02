@@ -194,8 +194,12 @@ func _shaft() -> void:
 	batch.box_at(dark, Vector3(SHAFT.x * 2.0, whole, 0.1), Vector3(0.0, mid, SHAFT.y + 0.05), false)
 	for y: float in [tall, -deep]:
 		batch.box_at(LiftKit.void_black(), Vector3(SHAFT.x * 2.0, 0.04, along), Vector3(0.0, y, near + along / 2.0), false)
-	# The sill, out to the car's.
-	batch.box_at(iron, Vector3(DOOR.x + 0.3, 0.12, 0.34), Vector3(0.0, -0.06, 0.3))
+	# The sill, from the lobby's floor right through the wall to the car's, a
+	# hair proud of both: the floors stop at the wall's middle, and whatever
+	# isn't covered here is a hole out of the world (check_lift_gaps.gd).
+	batch.box_at(iron, Vector3(DOOR.x + 0.7, 0.124, 0.66), Vector3(0.0, -0.058, 0.17))
+	# The track the doors hang from, which shuts the gap over them.
+	batch.box_at(iron, Vector3(DOOR.x + 0.3, 0.06, 0.32), Vector3(0.0, DOOR.y + 0.04, 0.35), false)
 	batch.box_at(FurnitureKit.bright_metal(), Vector3(DOOR.x, 0.012, 0.3), Vector3(0.0, 0.005, 0.3), false)
 	batch.box_at(dark, Vector3(SHAFT.x * 2.0, deep, 0.05), Vector3(0.0, -deep / 2.0 - 0.12, near), false)
 	batch.box_at(dark, Vector3(SHAFT.x * 2.0, maxf(tall - DOOR.y, 0.1), 0.05), Vector3(0.0, (tall + DOOR.y) / 2.0, near), false)
