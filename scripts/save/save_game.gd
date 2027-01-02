@@ -26,6 +26,11 @@ const GROUP := "saved"
 const AUTO_SLOT := "auto"
 ## Where the last run's autosave goes when a new run makes its first.
 const OLD_AUTO_SLOT := "auto_previous"
+## Where the player was when they quit, and the last run's (AutoSave).
+const LEFT_SLOT := "left_off"
+const OLD_LEFT_SLOT := "left_off_previous"
+## The ones the game writes by itself, in the order Load Game lists them.
+const OWN_SLOTS: Array[String] = [AUTO_SLOT, LEFT_SLOT, OLD_AUTO_SLOT, OLD_LEFT_SLOT]
 const SLOTS: Array[String] = ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5"]
 const THUMBNAIL := Vector2i(256, 144)
 
@@ -35,6 +40,9 @@ static var playtime := 0.0
 static var run_id := 0
 ## When this run was last saved (Time.get_ticks_msec()), or -1 for not yet.
 static var saved_at := -1
+## The slot dying goes back to: the last autosave or save of the player's own,
+## or the one they loaded if they haven't saved since. "" for none.
+static var last_slot := ""
 ## A save that's been read and is waiting for the game scene.
 static var _pending := {}
 
@@ -51,6 +59,10 @@ static func title_of(slot: String) -> String:
 			return "Autosave"
 		OLD_AUTO_SLOT:
 			return "Autosave, previous run"
+		LEFT_SLOT:
+			return "Where you left off"
+		OLD_LEFT_SLOT:
+			return "Where you left off, previous run"
 	return slot.capitalize()
 
 
@@ -70,7 +82,7 @@ static func has_saves() -> bool:
 static func latest_slot() -> String:
 	var best := ""
 	var best_time := -1.0
-	for slot: String in [AUTO_SLOT, OLD_AUTO_SLOT] + SLOTS:
+	for slot: String in OWN_SLOTS + SLOTS:
 		var info := summary(slot)
 		if info.is_empty() or info.has("broken"):
 			continue
@@ -80,18 +92,29 @@ static func latest_slot() -> String:
 	return best
 
 
-## The slot this run was last saved to that can be loaded, or "".
+## The save dying goes back to, or "": last_slot, or if that's gone the
+## newest of this run's. Where they left off only if there's nothing else, as
+## it's rewritten all the time.
 static func latest_of_run() -> String:
+	if last_slot != "" and _is_this_run(last_slot):
+		return last_slot
 	var best := ""
 	var best_time := -1.0
-	for slot: String in [AUTO_SLOT] + SLOTS:
-		var info := summary(slot)
-		if info.is_empty() or info.has("broken") or int(info.get("run", 0)) != run_id:
+	for slot: String in [AUTO_SLOT, OLD_AUTO_SLOT] + SLOTS:
+		if not _is_this_run(slot):
 			continue
+		var info := summary(slot)
 		if float(info.get("time", 0.0)) > best_time:
 			best_time = float(info.get("time", 0.0))
 			best = slot
+	if best == "" and _is_this_run(LEFT_SLOT):
+		return LEFT_SLOT
 	return best
+
+
+static func _is_this_run(slot: String) -> bool:
+	var info := summary(slot)
+	return not info.is_empty() and not info.has("broken") and int(info.get("run", 0)) == run_id
 
 
 static func delete(slot: String) -> void:
@@ -133,12 +156,15 @@ static func save(tree: SceneTree, slot: String, picture: Image = null) -> String
 	if reason != "":
 		return reason
 	if slot == AUTO_SLOT:
-		_keep_previous_run()
+		_keep_previous_run(AUTO_SLOT, OLD_AUTO_SLOT)
+	elif slot == LEFT_SLOT:
+		_keep_previous_run(LEFT_SLOT, OLD_LEFT_SLOT)
 	var player := _player(tree)
 	var clock := HiveClock.find(tree)
 	var info := {
 		"version": VERSION,
 		"run": run_id,
+		"last": last_slot,
 		"time": Time.get_unix_time_from_system(),
 		"place": _place(tree, player),
 		"level": (player.get("progression") as Progression).level,
@@ -151,6 +177,8 @@ static func save(tree: SceneTree, slot: String, picture: Image = null) -> String
 		push_warning("Couldn't save to %s: %s" % [slot, error_string(error)])
 		return "Couldn't write the save (%s)" % error_string(error).to_lower()
 	saved_at = Time.get_ticks_msec()
+	if slot != LEFT_SLOT:
+		last_slot = slot
 	return ""
 
 
@@ -265,6 +293,8 @@ static func prepare(slot: String) -> String:
 		return "That slot is empty"
 	if data.has("broken"):
 		return data["broken"]
+	# Where they left off isn't a save to die back to: what was then, is.
+	data["last"] = summary(slot).get("last", "") if slot in [LEFT_SLOT, OLD_LEFT_SLOT] else slot
 	_pending = data
 	return ""
 
@@ -279,6 +309,7 @@ static func begin_run() -> Dictionary:
 	_apply_statics(data.get("statics", {}))
 	playtime = float(data.get("playtime", 0.0))
 	run_id = int(data.get("run", randi()))
+	last_slot = data.get("last", "")
 	saved_at = Time.get_ticks_msec() if not data.is_empty() else -1
 	return data
 
@@ -361,12 +392,13 @@ static func _write(slot: String, info: Dictionary, data: Dictionary) -> Error:
 	return DirAccess.rename_absolute(temp, path_of(slot))
 
 
-## A new run's first autosave mustn't wipe out the last run's.
-static func _keep_previous_run() -> void:
-	var info := summary(AUTO_SLOT)
+## A new run's first autosave mustn't wipe out the last run's: that moves to
+## `old`.
+static func _keep_previous_run(slot: String, old: String) -> void:
+	var info := summary(slot)
 	if info.is_empty() or info.has("broken") or int(info.get("run", run_id)) == run_id:
 		return
-	DirAccess.rename_absolute(path_of(AUTO_SLOT), path_of(OLD_AUTO_SLOT))
+	DirAccess.rename_absolute(path_of(slot), path_of(old))
 
 
 # --- Helpers ----------------------------------------------------------------------------

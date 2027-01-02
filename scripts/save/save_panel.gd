@@ -94,12 +94,12 @@ func refresh(focus_slot := "") -> void:
 		child.queue_free()
 	var slots: Array[String] = []
 	if not saving:
-		slots = [SaveGame.AUTO_SLOT, SaveGame.OLD_AUTO_SLOT]
+		slots.append_array(SaveGame.OWN_SLOTS)
 	slots.append_array(SaveGame.SLOTS)
 	var focus: Button = null
 	for slot in slots:
 		var info := SaveGame.summary(slot)
-		if slot == SaveGame.OLD_AUTO_SLOT and info.is_empty():
+		if slot in SaveGame.OWN_SLOTS and slot != SaveGame.AUTO_SLOT and info.is_empty():
 			continue
 		var button := _add_row(slot, info)
 		if not button.disabled and (focus == null or slot == focus_slot):
