@@ -107,7 +107,8 @@ const EXTRA := {
 			"lq_proof": {
 				"text": "Read it to me. I don't want it handed to me, I want it read. ...\"Lot one. Plant deck. Forty-one head.\" Head. ...\"Result, excellent.\" Who's that? That's not a Kings' word. They can't SPELL excellent.",
 				"choices": [
-					{"text": "Drax Industries. They were selling it. To whoever paid most.", "next": "lq_proof_2"},
+					{"text": "Drax Industries. They were selling it. To whoever paid most.", "next": "lq_proof_2", "option": ["who_signed", "jakob"]},
+					{"text": "Not yet. I need to think.", "next": "menu"},
 				],
 			},
 			"lq_proof_2": {
@@ -139,8 +140,9 @@ const EXTRA := {
 			"lq_key_bye": {"text": "Mind your fingers in it. Em lost a nail in that door."},
 			"lq_proof": {
 				"text": "You've a face on you like a telegram. Sit. Not that... no. Sit there. Sit in Em's. Go on. Read it me.",
-				"choices": [{"text": "It was a company. Drax. They were showing it to buyers.", "next": "lq_proof_2"}],
+				"choices": [{"text": "It was a company. Drax. They were showing it to buyers.", "next": "lq_proof_2", "option": ["who_signed", "nan"]}, {"text": "Not yet. I need to think.", "next": "lq_proof_wait"}],
 			},
+			"lq_proof_wait": {"text": "Then think, love. It's waited this long. I'll be sat here."},
 			"lq_proof_2": {
 				"text": "Showing it. Like a man with a horse. ...And our lads have been down there a month, shooting at the Kings for it. I'll go down myself. They'll stop for me. I've wiped most of their noses. You give me your arm to the top of the stair, and I'll do the rest by shouting.",
 				"set": ["three_war_over", "proof_given", "proof_jakob"], "relation": {"jakobs_boyz": 14, "kronos_kings": 6, "drax": -30},
@@ -181,7 +183,7 @@ const EXTRA := {
 		"nodes": {
 			"lq_proof": {
 				"text": "Writing. Go on. Slow. ...So they came down here because they were RUNNING. They weren't taking three. They were getting out of four. And he shot the deputy, and I came up with nine, and... who's Drax?",
-				"choices": [{"text": "They make gas. It was a sales pitch.", "next": "lq_proof_2"}],
+				"choices": [{"text": "They make gas. It was a sales pitch.", "next": "lq_proof_2", "option": ["who_signed", "tannis"]}, {"text": "Not yet. I need to think.", "next": "menu"}],
 			},
 			"lq_proof_2": {
 				"text": "I've buried eleven lads over a sales pitch. ...Give me that flag. No, it's a pillowcase. Give me the pillowcase. I'm going to walk out there, and if he shoots me he shoots me. HOLD IT. Hold your fire! Anybody lets one off, I'll fold him up and post him home!",
@@ -202,7 +204,7 @@ const EXTRA := {
 		"nodes": {
 			"lq_proof": {
 				"text": "I like writing. Is there a picture? ...That's four. That's the big door on four. I remember four, it was WARM. Somebody did that on purpose? To warm people? And my Tannis has been fighting the warm people?",
-				"choices": [{"text": "For a month. They're as lost as you are.", "next": "lq_proof_2"}],
+				"choices": [{"text": "For a month. They're as lost as you are.", "next": "lq_proof_2", "option": ["who_signed", "king"]}, {"text": "Not yet. I need to think.", "next": "menu"}],
 			},
 			"lq_proof_2": {
 				"text": "Then stop. I'm the King. I say stop. Somebody run up and say I said stop. ...And then say who did it, and then say it again when I've had my pin, because I want to keep that one. I want to keep hold of that one.",
@@ -267,7 +269,7 @@ const EXTRA := {
 			"lq_proof": {
 				"text": "I see. House Takahashi. And a unit price. Oh, they've UNDERCUT... forgive me. This is appalling. The company would be very glad to take this off your hands, and see that it reaches the proper people. Competitors, chiefly. You would be doing a good thing, for which we should like to pay you.",
 				"choices": [
-					{"text": "Two hundred. And you ruin them.", "next": "lq_sold"},
+					{"text": "Two hundred. And you ruin them.", "next": "lq_sold", "option": ["who_signed", "seto"]},
 					{"text": "I'll think about it.", "next": "menu"},
 				],
 			},
@@ -284,7 +286,7 @@ const EXTRA := {
 			"lq_proof": {
 				"text": "They all say that. It's always a cat. ...Oh. Oh, this isn't a cat. \"Forty-one head.\" That's Floor 4. Everybody said it was a boiler. I PRINTED that it was a boiler. Who knows you've got this?",
 				"choices": [
-					{"text": "Put it on every screen in the place.", "next": "lq_print"},
+					{"text": "Put it on every screen in the place.", "next": "lq_print", "option": ["who_signed", "fude"]},
 					{"text": "Nobody. Give it back.", "next": "menu"},
 				],
 			},
@@ -412,7 +414,7 @@ const CONVERSATIONS := {
 		"case": {
 			"text": "You ARE good stock. Five hundred Kin. And one of these: you won't find it in a shop, and it won't find its way back to us. All I need's the case, and everything that was in it, and for you to have had a very dull week.",
 			"choices": [
-				{"text": "Give him the case.", "cost": {"drax_case": 1}, "next": "sold"},
+				{"text": "Give him the case.", "cost": {"drax_case": 1}, "next": "sold", "option": ["who_signed", "ashgrove"]},
 				{"text": "No.", "next": "refused"},
 				{"text": "Let me think.", "next": "menu"},
 			],

@@ -93,7 +93,8 @@ func _process(delta: float) -> void:
 	var box := get_tree().get_first_node_in_group(DialogueBox.GROUP) as DialogueBox
 	_root.visible = box == null or not box.is_open()
 	var view := _root.size
-	var bottom := view.y - BOTTOM_MARGIN
+	# Above whatever the game has to say (Notices).
+	var bottom := view.y - BOTTOM_MARGIN - Notices.room_taken(get_tree())
 	for i in range(_lines.size() - 1, -1, -1):
 		var line := _lines[i]
 		if not is_instance_valid(line.speaker) or not line.speaker.is_visible_in_tree():

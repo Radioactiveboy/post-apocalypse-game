@@ -113,7 +113,7 @@ func bind(player: Node3D) -> void:
 	_gear.bind(player.inventory, player.equipment, player.stats, player.MODEL_PATH, player.flashlight)
 	_gear.show_ink(player.progression)
 	_skills_page.bind(player.progression, player.stats)
-	_journal_page.bind(player.journal)
+	_journal_page.bind(player.journal, player.quests)
 	_map_page.set_tracked(player)
 	_relations_page.bind(player.relations, player.karma)
 

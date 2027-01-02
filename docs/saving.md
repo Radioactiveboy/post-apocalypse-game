@@ -57,6 +57,10 @@ builds anything, the player is restored next, and once the level is up
   3 stands down from when it's built (`WarCrew`). Where Drax's people have got
   to on their walk in isn't kept: load, and they're at the lifts (`DraxVisit`).
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
+- **Evidence** is the flag each piece goes with (`Evidence.DEFS`), and
+  `evidence:` and its id once it's in the journal. A save from before that gets
+  its pieces written up quietly when it's loaded.
+- **The quest on screen** is the last in `QuestLog`'s order, which is saved.
 
 Men-ya's wall of masks is worked out from how many times you've been
 (`MaskWall`), and which mask a shopkeeper was robbed by is in

@@ -17,6 +17,8 @@ extends RefCounted
 ##           "{name}" becomes the speaker's name.
 ##   "choices": the player's replies (below). With none, the line ends the
 ##           conversation, or goes on to "next".
+##   a choice's "option": [quest, option]: one of QuestLog's "options", whose
+##       outcome is shown under it.
 ##   "choices_from": use another node's choices (a shared "menu").
 ##   "next": node to go to after this line, when it has no choices.
 ##   "intro": true when the speaker says who they are; their name shows
@@ -1339,8 +1341,8 @@ const CONVERSATIONS := {
 		"report": {
 			"text": "Drive's open, then. You were a long time at the face. Forty hands went down that hole. What did you find?",
 			"choices": [
-				{"text": "Lamps. Rats. Nobody alive.", "next": "covered", "do": "shaft_cover"},
-				{"text": "They're alive. They're hiding behind the far fall.", "next": "reported", "do": "shaft_report"},
+				{"text": "Lamps. Rats. Nobody alive.", "next": "covered", "do": "shaft_cover", "option": ["shaft_seven", "cover"]},
+				{"text": "They're alive. They're hiding behind the far fall.", "next": "reported", "do": "shaft_report", "option": ["shaft_seven", "report"]},
 				{"text": "What happens to them, if they're alive?", "next": "happens"},
 				{"text": "Give me a minute.", "next": "wait"},
 			],
