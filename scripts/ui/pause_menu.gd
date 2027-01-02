@@ -368,7 +368,7 @@ func _on_slot_chosen(slot: String) -> void:
 	_leave_for(SaveGame.GAME_SCENE)
 
 
-## Asks once, saying when the run was last saved, then a second press within a few
+## Asks once, saying what's kept of the run, then a second press within a few
 ## seconds goes back to the title screen.
 func _on_quit_title() -> void:
 	if _leaving:
@@ -378,10 +378,13 @@ func _on_quit_title() -> void:
 		_quit_title.text = _quit_warning()
 		_confirm_left = CONFIRM_TIMEOUT
 		return
+	AutoSave.save_now(get_tree(), _picture)
 	_leave_for(TITLE_SCENE)
 
 
 func _quit_warning() -> String:
+	if AutoSave.can_save_now(get_tree()):
+		return "SURE? YOUR PLACE IS KEPT"
 	if SaveGame.saved_at < 0:
 		return "SURE? NOT SAVED"
 	var minutes := int((Time.get_ticks_msec() - SaveGame.saved_at) / 60000.0)
@@ -405,7 +408,7 @@ func _change_scene(scene: String) -> void:
 
 func _on_quit() -> void:
 	GameSettings.save()
-	AutoSave.save_now(get_tree())
+	AutoSave.save_now(get_tree(), _picture)
 	get_tree().quit()
 
 
