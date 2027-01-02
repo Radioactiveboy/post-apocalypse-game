@@ -6,7 +6,7 @@ extends SceneTree
 ##     godot --headless --fixed-fps 60 --path . --script res://tools/apartments/check.gd
 ##
 ## With a display, `-- shots=/some/folder` takes pictures instead (add
-## only=1-10,1-20 for some of them, or only=gallery for the doors). Keep
+## only=1-10,1-20 for some of them, or only=doors or gallery for the outside). Keep
 ## --fixed-fps 60: nothing's drawn except the frames that get saved.
 
 const LIMIT := 30.0
@@ -263,20 +263,36 @@ func _take_shots() -> void:
 				camera.global_position = frame * Vector3(x - away * 4.0, FirstFloor.FLOOR_Y + 1.7, 18.6)
 				camera.look_at(frame * Vector3(x + away * 2.0, FirstFloor.FLOOR_Y + 1.3, 20.6))
 				await _snap(camera, "gallery-%d-%d" % [side, int(x)])
-	for entry in FlatTenants.UNITS:
+	if "doors" in _only:
+		await _shoot_doors(camera)
+	for entry in Apartments.units():
 		var id: String = entry["id"]
-		if not _only.is_empty() and not id in _only:
+		if (not _only.is_empty() and not id in _only) or int(entry["lock"]) == 0:
 			continue
 		if entry.get("welcome", false):
 			_knock(id)
 		var flat := await _enter(id)
 		await _pause(0.4)
-		for view: Array in [["main", Vector3(2.3, 1.75, -0.5), Vector3(-1.2, 0.9, -5.0)], ["side", Vector3(-3.75, 1.75, -1.5), Vector3(-6.3, 0.95, -5.2)], ["back", Vector3(-4.1, 1.75, -5.9), Vector3(-6.0, 1.1, -1.4)]]:
-			_player.global_position = flat.to_global(Vector3(1.6, 0.1, -0.9) if view[0] != "main" else Vector3(-5.4, 0.1, -3.4))
+		var views: Array = [["main", Vector3(1.1, 1.7, -0.35), Vector3(-0.5, 1.05, -5.0)], ["side", Vector3(-3.1, 1.7, -2.0), Vector3(-5.0, 0.95, -5.6)], ["back", Vector3(-3.4, 1.7, -4.3), Vector3(-4.9, 1.2, -1.5)], ["door", Vector3(0.2, 1.7, -4.4), Vector3(-0.1, 1.3, 0.0)]]
+		if not (entry["room"] as Dictionary).has("side"):
+			views = [views[0], views[3]]
+		for view: Array in views:
+			_player.global_position = flat.to_global(Vector3(1.6, 0.1, -0.9) if view[0] != "main" else Vector3(-1.9, 0.1, -3.4))
 			camera.global_position = flat.to_global(view[1])
 			camera.look_at(flat.to_global(view[2]))
 			await _snap(camera, "%s-%s" % [id, view[0]])
 		await _leave()
+
+
+## Every door on the floor from across the gallery, name plate and all.
+func _shoot_doors(camera: Camera3D) -> void:
+	for entry in Apartments.units():
+		var frame := Megablock.side_frame(Apartments.side_of(entry))
+		var x: float = entry["x"]
+		_player.global_position = frame * Vector3(x, FirstFloor.FLOOR_Y + 0.1, 18.4)
+		camera.global_position = frame * Vector3(x + 0.3, FirstFloor.FLOOR_Y + 1.6, 18.5)
+		camera.look_at(frame * Vector3(x + 0.3, FirstFloor.FLOOR_Y + 1.5, 21.2))
+		await _snap(camera, "door-%s" % entry["id"])
 
 
 func _snap(camera: Camera3D, file: String) -> void:

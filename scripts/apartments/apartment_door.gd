@@ -103,7 +103,7 @@ func _build_visuals() -> void:
 		batch.box(plate, Vector3(1.5, 2.45, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, -0.14)), false)
 		for y: float in [0.05, 2.42]:
 			batch.box(MegablockKit.flat(Color(0.12, 0.1, 0.08), 0.6, 0.6), Vector3(1.52, 0.05, 0.07), Transform3D(Basis.IDENTITY, Vector3(0.0, y, -0.15)), false)
-		batch.box(MegablockKit.hazard_stripes(), Vector3(1.5, 0.16, 0.06), Transform3D(Basis(Vector3.BACK, 0.35), Vector3(0.0, 1.0, -0.17)), false)
+		batch.box(MegablockKit.hazard_stripes(), Vector3(1.5, 0.16, 0.06), Transform3D(Basis(Vector3.BACK, 0.12), Vector3(0.0, 0.62, -0.17)), false)
 		batch.quad(MegablockKit.flat(Color(0.75, 0.68, 0.35)), Vector2(0.3, 0.3), Transform3D(out, Vector3(0.38, 1.7, -0.17)))
 		_label("CONDEMNED", Vector3(0.0, 1.45, -0.18), 40, Color(0.9, 0.85, 0.75), 0.004)
 		_label("BY ORDER OF THE\nBLOCK WARDENS", Vector3(0.0, 1.2, -0.18), 20, Color(0.85, 0.8, 0.7), 0.004)
@@ -139,8 +139,13 @@ func _build_visuals() -> void:
 		_label(unit_id, Vector3(0.0, 1.95, -0.135), 40, Color(0.92, 0.82, 0.55), 0.0035)
 		var resident: String = entry["name"]
 		if resident != "":
-			batch.box(MegablockKit.flat(Color(0.7, 0.66, 0.55)), Vector3(0.42, 0.1, 0.02), Transform3D(Basis.IDENTITY, Vector3(-0.92, 1.45, -0.02)), false)
-			_label(resident, Vector3(-0.92, 1.45, -0.035), 20, Color(0.12, 0.1, 0.08), 0.003, 0.38)
+			# Over where the Residents' Association hangs its post boxes, which
+			# would hide it, and on the other side where a riser's in the way.
+			var plate := Vector3(0.95 if absf(float(entry["x"]) - 11.1) < 0.1 else -0.95, 1.66, -0.01)
+			batch.box(MegablockKit.flat(Color(0.7, 0.66, 0.55)), Vector3(0.42, 0.1, 0.02), Transform3D(Basis.IDENTITY, plate), false)
+			for end: float in [-0.198, 0.198]:
+				batch.cylinder(dark, 0.008, 0.008, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), plate + Vector3(end, 0.0, -0.012)))
+			_label(resident, plate + Vector3(0.0, 0.0, -0.013), 20, Color(0.12, 0.1, 0.08), 0.003, 0.36)
 	# A caged bulb over the door, on a short bracket.
 	var bulb_material := MegablockKit.glow(Color(1.0, 0.78, 0.45), 2.6) if not is_sealed() else MegablockKit.flat(Color(0.15, 0.14, 0.12))
 	batch.rod(dark, 0.015, Vector3(0.0, 2.75, 0.0), Vector3(0.0, 2.75, -0.25))

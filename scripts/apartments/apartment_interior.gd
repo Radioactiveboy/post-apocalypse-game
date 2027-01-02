@@ -15,24 +15,24 @@ extends Node3D
 ##   room   x -HALF_WIDTH .. HALF_WIDTH, z -DEPTH .. 0, ceiling HEIGHT
 ##   door   x -0.6 .. 0.6 in the front wall at z = 0
 
-const HALF_WIDTH := 3.2
+const HALF_WIDTH := 2.45
 const DEPTH := 7.0
-const HEIGHT := 2.8
+const HEIGHT := 2.35
 const WALL := 0.25
 ## Where the stashes stand (local), by their key in the unit's "stashes".
 const STASH_SPOTS := {
-	"locker": Vector3(2.75, 0.0, -5.2),
-	"footlocker": Vector3(-1.45, 0.0, -6.5),
+	"locker": Vector3(2.0, 0.0, -5.2),
+	"footlocker": Vector3(-0.95, 0.0, -6.5),
 	"tin": Vector3(-0.2, 1.05, -6.75),
-	"crate": Vector3(2.4, 0.0, -1.3),
+	"crate": Vector3(1.6, 0.0, -1.3),
 	"case": Vector3(FlatSideRooms.LEFT + 0.5, 0.0, FlatSideRooms.FRONT - 0.55),
 }
 ## Where the tenant is when you walk in, what they're looking at, and where a
 ## frightened one backs off to (local).
 const HOME_SPOTS := {
-	"widow": [Vector3(-0.2, 0.0, -5.6), Vector3(-0.2, 1.1, -7.0), Vector3(-2.55, 0.0, -3.9)],
-	"docker": [Vector3(0.9, 0.0, -2.6), Vector3(0.0, 1.5, 0.0), Vector3.INF],
-	"addict": [Vector3(-1.7, 0.0, -4.9), Vector3(-2.6, 0.3, -6.0), Vector3.INF],
+	"widow": [Vector3(-0.2, 0.0, -5.6), Vector3(-0.2, 1.1, -7.0), Vector3(-1.9, 0.0, -3.9)],
+	"docker": [Vector3(-0.9, 0.0, -2.6), Vector3(0.0, 1.5, 0.0), Vector3.INF],
+	"addict": [Vector3(-1.0, 0.0, -4.7), Vector3(-1.9, 0.3, -6.0), Vector3.INF],
 	"veteran": [Vector3(-0.2, 0.0, -3.0), Vector3(0.0, 1.5, 0.0), Vector3.INF],
 }
 
@@ -64,6 +64,7 @@ func _ready() -> void:
 	_build_table()
 	_build_extras()
 	_build_light()
+	FlatSqueeze.main_room(self, _unit, _wall)
 	if _room.has("side"):
 		FlatSideRooms.build(self, _room["side"], _wall)
 	_add_stashes()
@@ -118,12 +119,9 @@ func _build_shell() -> void:
 	batch.box(_dark, Vector3(0.25, 0.05, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.38, 1.05, -0.05)), false)
 	batch.box(_dark, Vector3(0.18, 0.05, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.38, 1.5, -0.05)), false)
 	batch.rod(_steel, 0.01, Vector3(0.48, 1.6, -0.05), Vector3(0.62, 1.48, -0.05))
-	# Pipes along the ceiling, a vent in the back wall.
-	batch.rod(MegablockKit.rusted_metal(), 0.06, Vector3(HALF_WIDTH - 0.2, HEIGHT - 0.2, 0.0), Vector3(HALF_WIDTH - 0.2, HEIGHT - 0.2, -DEPTH))
-	batch.rod(_steel, 0.035, Vector3(HALF_WIDTH - 0.4, HEIGHT - 0.15, 0.0), Vector3(HALF_WIDTH - 0.4, HEIGHT - 0.15, -DEPTH))
-	batch.box(_dark, Vector3(0.6, 0.4, 0.05), Transform3D(Basis.IDENTITY, Vector3(1.8, 2.2, -DEPTH + 0.02)), false)
+	batch.box(_dark, Vector3(0.6, 0.4, 0.05), Transform3D(Basis.IDENTITY, Vector3(1.2, 1.85, -DEPTH + 0.02)), false)
 	for k in 5:
-		batch.box(_steel, Vector3(0.56, 0.025, 0.03), Transform3D(Basis.IDENTITY, Vector3(1.8, 2.05 + k * 0.075, -DEPTH + 0.05)), false)
+		batch.box(_steel, Vector3(0.56, 0.025, 0.03), Transform3D(Basis.IDENTITY, Vector3(1.2, 1.7 + k * 0.075, -DEPTH + 0.05)), false)
 	# Structure: chamfered pilasters down the side walls, two beams across
 	# the ceiling, and a steel threshold plate inside the door.
 	var concrete := FurnitureKit.cast_concrete()
@@ -137,7 +135,7 @@ func _build_shell() -> void:
 	MegablockKit.decal(self, "dirt", Vector3(0.0, 0.0, -1.2), Vector3(1.6, 0.0, 1.4), 0.0)
 	MegablockKit.wall_decal(self, "dirt", Vector3(-HALF_WIDTH + 0.01, 1.0, -2.1), Vector2(1.8, 1.4), 90.0)
 	# What the Block says on every wall, and a ration chit pinned by the door.
-	_sign("WORK  ·  OBEY  ·  ENDURE", Vector3(HALF_WIDTH - 0.02, 1.9, -3.4), -90.0, 30, Color(0.75, 0.68, 0.55))
+	_sign("WORK  ·  OBEY  ·  ENDURE", Vector3(1.55, 1.72, -0.012), 180.0, 30, Color(0.75, 0.68, 0.55))
 	var notice := MeshBatch.new()
 	notice.quad(MegablockKit.flat(Color(0.82, 0.78, 0.66)), Vector2(0.22, 0.3), Transform3D(Basis.IDENTITY, Vector3(-0.9, 1.5, -0.01)))
 	notice.quad(MegablockKit.flat(Color(0.7, 0.64, 0.5)), Vector2(0.3, 0.2), Transform3D(Basis(Vector3.BACK, 0.1), Vector3(-1.25, 1.35, -0.012)))
@@ -268,7 +266,7 @@ func _build_kitchen() -> void:
 
 ## A welded table, a chair or a stool, a bowl.
 func _build_table() -> void:
-	var at := Vector3(0.6, 0.0, -3.6)
+	var at := Vector3(0.3, 0.0, -3.6)
 	FurnitureKit.steel_table(self, at, 0.0, Vector2(1.0, 0.7), Color(0.5, 0.42, 0.32))
 	var batch := MeshBatch.new()
 	batch.cylinder(MegablockKit.flat(Color(0.55, 0.5, 0.42)), 0.09, 0.05, Transform3D(Basis.IDENTITY, at + Vector3(0.2, 0.805, 0.05)), true, false, 16)
@@ -283,8 +281,10 @@ func _build_table() -> void:
 func _build_extras() -> void:
 	var batch := MeshBatch.new()
 	if _room.has("rug"):
-		var rug_color: Color = _room["rug"]
-		FurnitureKit.rug(self, Vector3(0.4, 0.0, -2.2), Vector2(1.6, 1.1), 4.0, rug_color, rug_color.lightened(0.35))
+		# Years of boots on it: whatever colour it was, it's mostly floor now.
+		var rug_color := (_room["rug"] as Color).lerp(Color(0.13, 0.11, 0.09), 0.55)
+		FurnitureKit.rug(self, Vector3(0.1, 0.0, -2.2), Vector2(1.6, 1.1), 4.0, rug_color, rug_color.lightened(0.12))
+		MegablockKit.decal(self, "dirt", Vector3(0.1, 0.022, -2.2), Vector3(1.5, 0.0, 1.0), 20.0)
 	if _room.get("shrine", false):
 		# A shelf of candles under a tin aquila and a picture of the Emperor.
 		var shelf := Vector3(-0.2, 1.0, -DEPTH + 0.18)
@@ -320,7 +320,7 @@ func _build_extras() -> void:
 		batch.box(_steel, Vector3(0.35, 0.12, 0.45), Transform3D(face, Vector3(-HALF_WIDTH + 0.2, 0.9, -2.2)))
 	if _room.get("weights", false):
 		# A bar with scrap-plate weights and a bench made of a crate.
-		var bar := Vector3(-1.0, 0.12, -1.8)
+		var bar := Vector3(-1.15, 0.12, -2.1)
 		batch.rod(_steel, 0.02, bar + Vector3(-0.7, 0.0, 0.0), bar + Vector3(0.7, 0.0, 0.0))
 		for side: float in [-1.0, 1.0]:
 			batch.cylinder(_dark, 0.12, 0.06, Transform3D(Basis(Vector3.BACK, PI / 2.0), bar + Vector3(side * 0.55, 0.0, 0.0)))
@@ -328,11 +328,11 @@ func _build_extras() -> void:
 	if _room.get("terminal", false):
 		# A shift terminal from the Terminus, still logged in.
 		var screen: String = _room.get("screen", "WESLAND TERMINUS\nSHIFT ROTA\n> TARKO J. LOADER 3\n> 0600-1700 D1-6\n> LATE: 3 DOCKED\n> EMPEROR PROTECTS")
-		FurnitureKit.terminal(self, Vector3(1.0, 0.0, -6.55), 0.0, Color(0.35, 1.0, 0.55), screen, true)
+		FurnitureKit.terminal(self, Vector3(0.9, 0.0, -6.55), 0.0, Color(0.35, 1.0, 0.55), screen, true)
 	if _room.get("tv", false):
 		# A set on the tool chest, angled at the weights bench.
-		GrimeKit.model(self, "metal_tool_chest", Vector3(-2.6, 0.0, -1.3), 90.0)
-		GrimeKit.model(self, "Television_01", Vector3(-2.6, 0.66, -1.3), 70.0, 0.75, false)
+		GrimeKit.model(self, "metal_tool_chest", Vector3(-HALF_WIDTH + 0.4, 0.0, -1.35), 90.0)
+		GrimeKit.model(self, "Television_01", Vector3(-HALF_WIDTH + 0.42, 0.66, -1.35), 70.0, 0.75, false)
 	var bottles: int = _room.get("bottles", 0)
 	for k in bottles:
 		var row := floori(k / 3.0)
@@ -345,7 +345,7 @@ func _build_extras() -> void:
 		FurnitureKit.wall_shelf(self, Vector3(-0.2, 1.05, -DEPTH), 0.0, 0.8, false)
 	if _room.get("banner", false):
 		# His old regiment's colours over the shelf, kept brushed.
-		FurnitureKit.banner(self, Vector3(-0.2, 2.5, -DEPTH + 0.06), 0.0, Color(0.2, 0.28, 0.16), Color(0.8, 0.65, 0.25), 0.8, 1.15, "214")
+		FurnitureKit.banner(self, Vector3(-0.2, 2.28, -DEPTH + 0.06), 0.0, Color(0.2, 0.28, 0.16), Color(0.8, 0.65, 0.25), 0.8, 1.15, "214")
 	if _room.get("rack", false):
 		# A rack of everything worth selling, and some things that aren't.
 		GrimeKit.model(self, "worn_metal_rack", Vector3(-HALF_WIDTH + 0.35, 0.0, -2.3), 90.0)
@@ -367,28 +367,24 @@ func _build_extras() -> void:
 	MegablockKit.litter(self, Vector3(0.5, 0.0, -4.0), 2.0 if mess < 10 else 2.6, mess, unit_id.hash())
 
 
-## An enamel shade on a flex in the middle of the ceiling.
+## A tube in a wire guard bolted to the ceiling, turned down to what the meter
+## allows. There's no room under it for anything that hangs.
 func _build_light() -> void:
-	var batch := MeshBatch.new()
-	var at := Vector3(0.3, HEIGHT - 0.55, -3.4)
-	# The HD enamel shade; its glass glows on its own.
-	var shade := GrimeKit.model(self, "hanging_industrial_lamp", at + Vector3(0.0, -0.05, 0.0), 0.0, 0.8, false)
-	var shade_top := GrimeKit.bounds_of(shade).end.y if shade else at.y
-	batch.rod(_dark, 0.008, at + Vector3(0.0, 0.55, 0.0), Vector3(at.x, shade_top, at.z))
-	batch.cylinder(_dark, 0.03, 0.05, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.53, 0.0)))
-	batch.build(self, "Flex", false)
+	var at := Vector3(0.1, HEIGHT, -3.0)
+	var tint: Color = FlatSqueeze.light_of(_unit)
+	FlatSqueeze.caged_tube(self, at, tint)
 	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.8, 0.55)
-	light.light_energy = 1.8
-	light.omni_range = 7.5
+	light.light_color = tint
+	light.light_energy = 1.45
+	light.omni_range = 6.5
 	light.shadow_enabled = true
-	light.position = at + Vector3(0.0, -0.25, 0.0)
+	light.position = at + Vector3(0.0, -0.3, 0.0)
 	var kind := PracticalLight.Kind.FLUORESCENT if _unit["occupant"] == "" else PracticalLight.Kind.STEADY
 	add_child(PracticalLight.make(light, kind))
 	# A little bounce off the floor so the corners aren't black.
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(0.6, 0.65, 0.7)
-	fill.light_energy = 0.35
+	fill.light_energy = 0.22
 	fill.omni_range = 6.0
 	fill.position = Vector3(0.0, 0.8, -1.4)
 	add_child(fill)

@@ -242,7 +242,9 @@ Nineteen of the doors round the Floor 1 gallery open. The older ones are in
 sides, are in `FlatTenants.UNITS` (`scripts/apartments/flat_tenants.gd`);
 `Apartments.units()` is all of them. Each new one has a second room behind the
 first (`FlatSideRooms`): a clock workshop, birds in cages, a clinic, a mushroom
-farm, an informer's files, a card room.
+farm, an informer's files, a card room. `FlatSqueeze` is what every flat has in
+common: the air duct under a low ceiling, the coin meter, the lens over the
+door, the damp, and everything anyone's ever owned stacked up the walls.
 
 A flat with `welcome` set belongs to someone who'll open the door if you knock.
 The door stays open to you and they'll talk (`FlatLines`). Take anything of
@@ -250,6 +252,7 @@ theirs and they turn on you, and the door's locked again. The others are empty,
 or don't want company.
 
     godot --headless --fixed-fps 60 --path . --script res://tools/apartments/check.gd      # or with shots=, see the script
+    godot --headless --path . --script res://tools/world/check_wall_art.gd -- flats      # signs that float or are hidden
 
 ## Floor 2: the Kings' quarter
 

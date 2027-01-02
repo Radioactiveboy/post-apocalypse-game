@@ -145,7 +145,7 @@ const UNITS: Array[Dictionary] = [
 		},
 	},
 	{
-		"id": "1-28", "side": 3, "x": 7.1, "name": "", "lock": 1, "paint": Color(0.44, 0.24, 0.14),
+		"id": "1-28", "side": 3, "x": 11.1, "name": "", "lock": 1, "paint": Color(0.44, 0.24, 0.14),
 		"examine": "NIB'S, it says, in spray paint, with a crown over it. The crown has four points. The Kings' has three. Somebody's tried to black one out with boot polish.\n\nIt's been kicked in and rehung at least twice, and the latch only reaches the frame if the door's lifted.",
 		"knock": ["\"Who's that? I'm a King, you know! I'm basically a King!\"", "\"I've got lads in here! Loads of lads! Say something, lads!\"", "\"...Yeah,\" says the same voice, lower."],
 		"after": ["\"I told Brask about you! I TOLD him!\"", "\"Lads! It's that one again! Lads?\""],
@@ -361,12 +361,12 @@ const KINDS := {
 ## Where each of them is when you walk in, what they're looking at, and where
 ## a frightened one backs off to, as ApartmentInterior.HOME_SPOTS.
 const HOME_SPOTS := {
-	"mother": [Vector3(1.55, 0.0, -2.9), Vector3(3.0, 1.1, -3.1), Vector3(0.2, 0.0, -5.9)],
-	"collector": [Vector3(-0.3, 0.0, -2.6), Vector3(0.0, 1.5, 0.0), Vector3.INF],
+	"mother": [Vector3(1.28, 0.0, -2.75), Vector3(3.0, 1.1, -3.1), Vector3(0.2, 0.0, -5.9)],
+	"collector": [Vector3(-0.65, 0.0, -2.5), Vector3(0.0, 1.5, 0.0), Vector3.INF],
 	"miner": [Vector3(-0.8, 0.0, -3.1), Vector3(0.0, 1.5, 0.0), Vector3(0.2, 0.0, -5.9)],
-	"grower": [Vector3(-1.9, 0.0, -3.6), Vector3(0.0, 1.5, -1.0), Vector3(-0.2, 0.0, -5.9)],
+	"grower": [Vector3(-1.5, 0.0, -3.6), Vector3(0.0, 1.5, -1.0), Vector3(-0.2, 0.0, -5.9)],
 	"clockmender": [Vector3(0.2, 0.0, -4.5), Vector3(0.6, 0.9, -3.6), Vector3(0.4, 0.0, -6.2)],
-	"birdkeeper": [Vector3(-1.9, 0.0, -3.4), Vector3(-4.5, 1.5, -3.8), Vector3(-0.4, 0.0, -5.9)],
+	"birdkeeper": [Vector3(-1.6, 0.0, -3.4), Vector3(-4.5, 1.5, -3.8), Vector3(-0.4, 0.0, -5.9)],
 	"nurse": [Vector3(-1.0, 0.0, -2.9), Vector3(0.0, 1.5, 0.0), Vector3.INF],
-	"spotter": [Vector3(-0.3, 0.0, -2.8), Vector3(0.0, 1.5, 0.0), Vector3.INF],
+	"spotter": [Vector3(-0.65, 0.0, -2.5), Vector3(0.0, 1.5, 0.0), Vector3.INF],
 }

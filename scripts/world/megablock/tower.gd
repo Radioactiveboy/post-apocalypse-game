@@ -202,6 +202,7 @@ func _build_units(target: MeshBatch, frame: Transform3D, y: float, dead: bool, g
 		var roll := _rng.randf()
 		if not dead and roll < 0.45:
 			var tint: Color = WINDOW_TINTS[_rng.randi() % WINDOW_TINTS.size()] * _rng.randf_range(0.5, 1.0)
+			tint.a = 0.5
 			batch.quad(MegablockKit.window_glow(), Vector2(1.4, 1.1), window_xform, tint)
 			# Bars over about half the lit ones.
 			if _rng.randf() < 0.5:
