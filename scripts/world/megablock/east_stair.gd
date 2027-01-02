@@ -10,7 +10,8 @@ extends Node3D
 ## turns back toward the atrium, up through the concourse ceiling, and a
 ## short passage at first-floor level comes out through the apartment
 ## fronts onto the gallery (balcony) round the atrium, which FirstFloor
-## makes walkable. A "guard_post" marker sits beside the Wesland door.
+## makes walkable. On the landing's side walls are pay phones (PayPhones) and
+## the way into an empty unit (LandingUnit). A "guard_post" marker sits beside the Wesland door.
 ##
 ## Built in the east side's frame (Megablock.side_frame(1)): local +Z looks
 ## out from the atrium, local X runs along the side. It takes shop slot
@@ -50,6 +51,8 @@ const CEILING_HOLE := Rect2(B_X.x, FRONT_Z + FRONT_WALL, B_X.y - B_X.x, 3.8)
 const PASSAGE_HEIGHT := 3.2
 const WESLAND_DOOR_X := (SLOT_X0 + SLOT_X1) / 2.0
 const WESLAND_DOOR_WIDTH := 2.2
+## The middle of the pay phones, along the wall on the -X side.
+const PHONES_Z := 41.25
 const SIDE_DOORS: Array = [[SLOT_X0 + 1.35, "ADMINISTRATUM RECORDS", "Sealed by order of the Administratum. A wax seal the size of your fist hangs off the bar."], [SLOT_X1 - 1.35, "MAINTENANCE 7E", "Locked. The keypad's been smashed in and someone's welded the frame shut."]]
 
 var _concrete: Material
@@ -69,6 +72,15 @@ func _ready() -> void:
 	_build_doors()
 	_build_passage()
 	_build_lights()
+	# On the landing's two other walls: pay phones, and a unit nobody has.
+	var phones := PayPhones.new()
+	phones.name = "PayPhones"
+	phones.position = Vector3(SLOT_X0 + WALL, LANDING_Y, PHONES_Z)
+	phones.rotation.y = PI / 2.0
+	add_child(phones)
+	var unit := LandingUnit.new()
+	unit.name = "LandingUnit"
+	add_child(unit)
 
 
 ## True if the shop row should leave this side and slot to the stair.
@@ -94,8 +106,8 @@ func _build_hall() -> void:
 		batch.box(_dark, Vector3(0.2, arch_top, FRONT_WALL + 0.1), Transform3D(Basis.IDENTITY, Vector3(x, arch_top / 2.0, fz)), false)
 	# Side walls, full depth from front wall to corridor.
 	var depth := BACK_Z - FRONT_Z - FRONT_WALL
-	for x: float in [SLOT_X0 + WALL / 2.0, SLOT_X1 - WALL / 2.0]:
-		batch.box(_concrete, Vector3(WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(x, h / 2.0, FRONT_Z + FRONT_WALL + depth / 2.0)))
+	batch.box(_concrete, Vector3(WALL, h, depth), Transform3D(Basis.IDENTITY, Vector3(SLOT_X0 + WALL / 2.0, h / 2.0, FRONT_Z + FRONT_WALL + depth / 2.0)))
+	LandingUnit.wall(batch, _concrete, SLOT_X1 - WALL / 2.0, WALL, FRONT_Z + FRONT_WALL, BACK_Z, h)
 	# Back wall: up to the landing bridge, and a lintel at the top.
 	var bz := BACK_Z - Shop.BACK_WALL / 2.0
 	batch.box(_concrete, Vector3(SLOT_X1 - SLOT_X0, LANDING_Y - 0.4, Shop.BACK_WALL), Transform3D(Basis.IDENTITY, Vector3(WESLAND_DOOR_X, (LANDING_Y - 0.4) / 2.0, bz)))

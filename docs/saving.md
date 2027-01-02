@@ -68,6 +68,11 @@ builds anything, the player is restored next, and once the level is up
   and `lift_cut_three` (each floor letting it stop), `motor_*`, `tech_found`,
   `pell_told`, `drax_visit` and `drax_gone`, and `three_war_over`, which Floor
   3 stands down from when it's built (`WarCrew`).
+- **Ringing home** (`HomeCall`) is all `DialogueState` flags that start `home_`:
+  `home_called` once Mum and Dad have said what they had to, `home_cut_off` if
+  they'd only picked up, `home_promised`, `home_told_*` for news they've had
+  and `home_asked_*` for what you've asked. Leave half way
+  through a call and they ring back.
 - **A quest's waypoint** should be worked out again on `QuestLog.restored`.
 
 Men-ya's wall of masks is worked out from how many times you've been

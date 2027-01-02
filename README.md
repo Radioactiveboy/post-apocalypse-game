@@ -531,6 +531,36 @@ loading screen. `tools/world/check_lift.gd` rides it to every floor and
 After writing new Japanese in `scripts/lifts`, run `tools/ui/lift_fonts.py`.
 `tools/lifts/check.gd` plays the lot through.
 
+## The Wesland landing
+
+Halfway up the east stair (`east_stair.gd`), outside the Wesland Terminus.
+
+On the right are **the pay phones** (`scripts/phones/`). Three are dead and say
+how; the fourth works, and reaching the landing starts the quest *Ring home*.
+
+| File | What's in it |
+| --- | --- |
+| `pay_phones.gd`, `pay_phone.gd` | The booths, and the one that works. It rings when there's news |
+| `phone_screen.gd` | Using it: the keypad, the directory, the call going up the block, and talking |
+| `home_call.gd` | Everything Mum and Dad say, and what you can say back |
+| `home_picture.gd`, `phone_line.gdshader` | The two of them, and the bad line they're on |
+| `phone_book.gd` | The other numbers, all recordings |
+| `phone_sounds.gd` | The bell, the tones and the hiss, synthesised |
+| `ring_home_quest.gd` | The quest |
+
+A call is 2 Kin, or goes on your wages if you haven't got it, so nobody's shut
+out of the story. In the first call the line goes and has to be found again on
+a dial, which can't be failed. What's said depends on whether Lift 1 is running
+when you ring. To have them ring about something else, add its flag to
+`HomeCall.NEWS`.
+
+On the left is **an empty unit** (`landing_unit.gd`): a front room, a counter
+and a back room, with nothing in them to take, for something to move into.
+
+`tools/phones/check.gd` goes through all of it, and `tools/phones/screens.gd`
+takes pictures of the phone's screen. After writing new Japanese in
+`scripts/phones`, run `tools/ui/phone_fonts.py`.
+
 ## The Dagbore Employment Centre
 
 Dagbore Industries' labour office takes a double unit on the west concourse
