@@ -101,6 +101,11 @@ Jakob's Boyz' three (`pipe_pistol`, `slam_gun`, `rattler`), Jakob's own
 `assets/weapons/boyz.glb`. A gun with `"misfire"` in `Guns.DEFS` sometimes
 only clicks, whoever's holding it.
 
+Drax's Assayer (`drax_carbine`), a white bullpup rifle carried by its
+contractors and not sold, is built by `tools/weapons/drax.py` and exported by
+`export_drax.py` to `assets/weapons/drax.glb`. Its sounds are
+`tools/audio/drax_sounds.py`, made from the SMG's.
+
 RuneTech's three: the T9 pistol, the Raido machine pistol and the Thurs
 shotgun. They're weapon-slot items like the rest, and rounds are ordinary items
 in the backpack.

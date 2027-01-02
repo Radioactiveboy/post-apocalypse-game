@@ -512,6 +512,7 @@ first floor moves it on to "Keep climbing to Floor 15", where it waits for the f
 | `passenger_lift.gd` | Lift 1, which you can stand in: where it is, where it's going and its doors |
 | `lift_car.gd`, `lift_shaft.gd` | The car, and the shaft that goes past the window |
 | `lift_landing.gd` | Its doors on each floor, and what's in the way of them |
+| `world/megablock/first_floor_lifts.gd` | Floor 1's lobby, off the service corridors. `tools/world/check_lift_gaps.gd` looks for holes round every landing |
 | `lift_riders.gd`, `lift_rider.gd` | The people who get in and out |
 | `lift_stops.gd` | The floors, who holds each, and what it takes to stop there |
 | `machine_screen.gd` | What the lift's screens are drawn with: `lift_panel.gd` (pick a floor) and `power_board.gd` (pick who goes without) |
@@ -536,7 +537,8 @@ Getting Lift 1 going, in three quests (`scripts/story/lift_quest.gd`), after
 
 What people say is `lift_quest_lines.gd`, laid over their own conversations by
 `DialogueLibrary`. The cold deaths are `scripts/events/cold_night.gd`, and the
-company behind it is in `scripts/drax/`.
+company behind it is in `scripts/drax/`: `DraxVisit` has them walk in from the
+transit gate, and `DraxArmour` is what the contractors wear.
 
 Riding, `AreaLoader` loads the next floor while you're between two, with no
 loading screen. `tools/world/check_lift.gd` rides it to every floor and

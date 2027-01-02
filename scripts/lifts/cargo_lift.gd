@@ -523,4 +523,4 @@ func _find_technician(player: Node) -> void:
 	DialogueState.set_flag(LiftQuest.TECH_FOUND)
 	LiftKit.sound(self, "gear_home", Vector3(HALF.x, 1.5, 0.0), 0.0, 20.0)
 	(player.inventory as Inventory).add("drax_case", 1)
-	player.message.emit("DEAD LOAD, 71 KG, says the plate, and for once the gate lets go. A technician in a sealed white suit, three days gone. The neck seal's split. Three empty bottles, a camera on a stand, and a white case. Every one of them has the same patch ground off it: a drop, with horns. You take the case.")
+	player.message.emit("DEAD LOAD, 71 KG, says the plate, and for once the gate lets go. A technician in a sealed white suit, three days gone. The neck seal's split. Three empty bottles, a camera on a stand, and a white case. Every one of them has the same patch ground off it: six sides, with a drop hanging out of the bottom. You take the case.")

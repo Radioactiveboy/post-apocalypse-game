@@ -15,7 +15,7 @@ const INSIDE := Vector3(-0.3, 0.05, 0.3)
 
 var _shots := ""
 var _only := ""
-var _to := "4,3,2,g"
+var _to := "1,4,3,2,g"
 var _failed := 0
 var _player: CharacterBody3D
 var _lift: PassengerLift

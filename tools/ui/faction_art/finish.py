@@ -16,7 +16,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 RAW = "/tmp/faction-art-raw"
 OUT = os.path.join(ROOT, "assets", "ui", "factions")
 FONT = os.path.join(ROOT, "assets", "fonts", "Orbitron-Variable.ttf")
-ORDER = ["heights_dwellers", "kronos_kings", "jakobs_boyz", "local_thugs", "dagbore_industries", "morami_corporation"]
+ORDER = ["heights_dwellers", "kronos_kings", "jakobs_boyz", "local_thugs", "dagbore_industries", "morami_corporation", "drax"]
 NAMES = {
     "heights_dwellers": "Happy Heights Dwellers",
     "kronos_kings": "Kronos Kings",
@@ -24,10 +24,11 @@ NAMES = {
     "local_thugs": "Local Thugs",
     "dagbore_industries": "Dagbore Industries",
     "morami_corporation": "Morami Corporation",
+    "drax": "Drax Industries",
 }
 ## The light behind each emblem: the sign's sodium lamp, the Kings' amber
-## Kronos glow, the Boyz' green paint, the thugs' red alley lamp, Dagbore's foundry fire and
-## Morami's jade.
+## Kronos glow, the Boyz' green paint, the thugs' red alley lamp, Dagbore's foundry fire,
+## Morami's jade and Drax's gas.
 GLOW = {
     "heights_dwellers": (150, 120, 70),
     "kronos_kings": (190, 110, 30),
@@ -35,6 +36,7 @@ GLOW = {
     "local_thugs": (150, 30, 24),
     "dagbore_industries": (160, 80, 30),
     "morami_corporation": (40, 140, 110),
+    "drax": (110, 140, 20),
 }
 SIZE = 512
 

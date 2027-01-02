@@ -107,12 +107,20 @@ They're new to the galaxy and out to make a name. People tell stories: that
 Drax views Hivers as little more than cattle to be tested on, and that they
 experiment on people in their labs as a matter of course.
 
-- **The mark** is a drop of something with horns, like a skull in a gas mask,
-  in chlorine green, bone white and black. They say it on posters: "BREATHE
-  EASY. WE'VE TESTED IT."
-- **Contractors** are Drax's soldiers: sealed bone-white plate with hazard
-  trim, a full respirator helmet with a green visor, and a Drax carbine. They
-  don't talk.
+- **The mark** is a sealed cell with a leak: a hexagon with three drops in it,
+  and the third has got out through the bottom, in chlorine green. From across
+  a room it's a face in a mask. They say it on posters: "BREATHE EASY. WE'VE
+  TESTED IT." It's drawn by `tools/drax/make_badge.py`; use `DraxKit` to put it
+  on things.
+- **Contractors** are Drax's soldiers: bone-white ceramic plates strapped
+  over a quilted black suit, chipped and grubby from use, a long rubberised
+  coat, gas bottles on the back, and a six-sided hood that makes the
+  badge of the wearer's whole head. They carry the **Assayer**, a white rifle
+  nobody sells. They don't talk.
+- **They come in by the transit gate**, in a white carrier of their own, and
+  walk through the atrium to the lifts in the morning. The PA tells hive
+  dwellers to steer clear of their party, to avoid repercussions. At curfew they go back
+  out the same way.
 - **Julian Ashgrove** is the sales representative who looks after the lower
   hives: a white suit, good teeth, no mask. He signed for Floor 4 in the motor
   room's log. He's charming about it.

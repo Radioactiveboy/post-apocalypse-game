@@ -23,7 +23,7 @@ const TIERS: Array[Dictionary] = [
 const GROUPS: Array[String] = ["Residents", "Gangers", "Corpos"]
 
 ## Display order on the Reputation page.
-const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "jakobs_boyz", "local_thugs", "dagbore_industries", "morami_corporation"]
+const ORDER: Array[String] = ["heights_dwellers", "kronos_kings", "jakobs_boyz", "local_thugs", "dagbore_industries", "morami_corporation", "drax"]
 
 ## id -> what the page shows. "group" is one of GROUPS. "start" is the
 ## standing a new game begins at.
@@ -225,6 +225,39 @@ const DEFS := {
 			"trusted": {
 				"quote": "The Emperor endures. So, with our help, can you.",
 				"text": "Morami considers you an asset worth keeping alive. Better serums than the shelves carry, a Mora-Doc that never makes you wait, and the faint, unsettling sense that they'd like to keep you for a very long time.",
+			},
+		},
+	},
+	"drax": {
+		"group": "Corpos",
+		"name": "Drax Industries",
+		"short": "Drax",
+		"art": "res://assets/ui/factions/drax.png",
+		"color": Color(0.78, 0.96, 0.2),
+		"start": -10,
+		"turf": "Nowhere in the Heights they'd put in writing. They come and go by the transit gate, and they've been seen on floors nobody let them onto",
+		"about": "A chemical weapons company, new to this end of the galaxy and in a hurry to be known. They sell guns to House Takahashi, which is the polite side of the business. The story goes that Drax looks at a Hiver and sees cattle, something to try the next one out on, and that people go into their labs for a day's pay and come out as a figure in a table. Their badge is a sealed cell with a leak in it. Their motto is \"Breathe easy. We've tested it.\"",
+		"sways": "They're very fond of people who mind their own business and sell them back what they've dropped. Showing anybody their paperwork won't be forgiven, and nor will breaking a contractor. Contractors are expensive.",
+		"views": {
+			"despised": {
+				"quote": "Recover the sample. Condition is not a concern.",
+				"text": "There's a sheet with your picture on it and a box at the bottom, already ticked. Anybody in a white hood has been told what you're worth, and it's the same alive or otherwise.",
+			},
+			"hostile": {
+				"quote": "This one talks. Do make a note.",
+				"text": "You've cost them a customer, or a contractor, and they've worked out which hurt more. They're still smiling at you. It's a different smile.",
+			},
+			"neutral": {
+				"quote": "And what do we weigh? Roughly?",
+				"text": "You're livestock. Nobody at Drax wishes you any harm, in the way that nobody wishes harm to a tray of eggs. They'll be charming to you for exactly as long as it takes to write you down.",
+			},
+			"friendly": {
+				"quote": "Friend! Under friends. It's a very short page.",
+				"text": "You've been useful, and it's gone in the book. The contractors look past you now and not at you, and somebody's written DO NOT SAMPLE next to your name. In pencil.",
+			},
+			"trusted": {
+				"quote": "You should see the labs. No, really. As a guest.",
+				"text": "You're on the other side of the glass. They tell you which floor to stay off and on which night, and they never say why, and you've stopped asking. That's the part they like best about you.",
 			},
 		},
 	},

@@ -112,7 +112,7 @@ const EXTRA := {
 			},
 			"lq_proof_2": {
 				"text": "So it was never a fault. And it was never them, downstairs. I've had forty men shooting at a floor full of weightlifters for a month, because I'd got to shoot at SOMETHING. ...Turn the boiler down. No, all the way down. I want to hear this. LADS. Stand down. It wasn't them. Stand DOWN.",
-				"set": ["three_war_over", "proof_given", "proof_jakob"], "relation": {"jakobs_boyz": 14, "kronos_kings": 6},
+				"set": ["three_war_over", "proof_given", "proof_jakob"], "relation": {"jakobs_boyz": 14, "kronos_kings": 6, "drax": -30},
 				"choices": [{"text": "What'll you do now?", "next": "lq_now"}],
 			},
 			"lq_now": {"text": "Mend this floor. I made most of the holes. And then I'm going to sit down with that piece of paper, and a pencil, and work out what it weighs. And then I'll want to know where they live."},
@@ -143,7 +143,7 @@ const EXTRA := {
 			},
 			"lq_proof_2": {
 				"text": "Showing it. Like a man with a horse. ...And our lads have been down there a month, shooting at the Kings for it. I'll go down myself. They'll stop for me. I've wiped most of their noses. You give me your arm to the top of the stair, and I'll do the rest by shouting.",
-				"set": ["three_war_over", "proof_given", "proof_jakob"], "relation": {"jakobs_boyz": 14, "kronos_kings": 6},
+				"set": ["three_war_over", "proof_given", "proof_jakob"], "relation": {"jakobs_boyz": 14, "kronos_kings": 6, "drax": -30},
 			},
 		},
 	},
@@ -185,7 +185,7 @@ const EXTRA := {
 			},
 			"lq_proof_2": {
 				"text": "I've buried eleven lads over a sales pitch. ...Give me that flag. No, it's a pillowcase. Give me the pillowcase. I'm going to walk out there, and if he shoots me he shoots me. HOLD IT. Hold your fire! Anybody lets one off, I'll fold him up and post him home!",
-				"set": ["three_war_over", "proof_given", "proof_kings"], "relation": {"kronos_kings": 14, "jakobs_boyz": 6},
+				"set": ["three_war_over", "proof_given", "proof_kings"], "relation": {"kronos_kings": 14, "jakobs_boyz": 6, "drax": -30},
 				"choices": [{"text": "And the King?", "next": "lq_king"}],
 			},
 			"lq_king": {"text": "I'll tell him. I'll tell him every morning till it stays in. He'll want to know who to hit. First time in a month I'll have an answer."},
@@ -206,7 +206,7 @@ const EXTRA := {
 			},
 			"lq_proof_2": {
 				"text": "Then stop. I'm the King. I say stop. Somebody run up and say I said stop. ...And then say who did it, and then say it again when I've had my pin, because I want to keep that one. I want to keep hold of that one.",
-				"set": ["three_war_over", "proof_given", "proof_kings"], "relation": {"kronos_kings": 14, "jakobs_boyz": 6},
+				"set": ["three_war_over", "proof_given", "proof_kings"], "relation": {"kronos_kings": 14, "jakobs_boyz": 6, "drax": -30},
 			},
 		},
 	},
@@ -273,7 +273,7 @@ const EXTRA := {
 			},
 			"lq_sold": {
 				"text": "We do so enjoy ruining people. It's very nearly the same as justice, and it's on time. There. Two hundred. By the end of the quarter, they will not be able to buy a test tube.",
-				"set": ["proof_given", "proof_morami"], "give": {"imperial_kin": 200}, "relation": {"morami_corporation": 12},
+				"set": ["proof_given", "proof_morami"], "give": {"imperial_kin": 200}, "relation": {"morami_corporation": 12, "drax": -30},
 			},
 		},
 	},
@@ -290,7 +290,7 @@ const EXTRA := {
 			},
 			"lq_print": {
 				"text": "They'll sue. No. They won't sue, will they, they'll send somebody round. ...Forty-one names. I'll need all the names. I'll run them down the side, so it can't be folded off. First edition tomorrow. I won't say who brought it. I'll say, a person of ordinary height.",
-				"set": ["proof_given", "proof_fude"], "relation": {"heights_dwellers": 12},
+				"set": ["proof_given", "proof_fude"], "relation": {"heights_dwellers": 12, "drax": -30},
 			},
 		},
 	},
@@ -419,7 +419,7 @@ const CONVERSATIONS := {
 		},
 		"sold": {
 			"text": "There. That didn't hurt a bit. I shall remember you. I'll put you down in the book, under friends. It's a very short page. Do look after that chest.",
-			"set": ["proof_given", "proof_drax"], "give": {"imperial_kin": 500, "drax_carbine": 1, "pistol_rounds": 30}, "relation": {"heights_dwellers": -4},
+			"set": ["proof_given", "proof_drax"], "give": {"imperial_kin": 500, "drax_carbine": 1, "pistol_rounds": 30}, "relation": {"heights_dwellers": -4, "drax": 24},
 		},
 		"refused": {
 			"text": "Ah. A person of principle. I did have one of those on the form. Well, I'm about till curfew. After that it stops being my department, and it starts being theirs.",

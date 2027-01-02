@@ -290,7 +290,7 @@ func _paint_row(k: int) -> void:
 	var ink := Color(tint.lightened(0.35), 1.0) if open else Color(0.6, 0.68, 0.64, 0.8 + 0.2 * on)
 	words_mid(stop["label"], rect.position + Vector2(33.0, 29.0), _led, 28, ink, 0.8 * on if open else 0.0)
 	words(String(stop["name"]).to_upper(), rect.position + Vector2(62.0, 18.0), _small, 12, PALE if open else Color(PALE, 0.72 + 0.28 * on))
-	var state := "YOU ARE HERE" if stop["id"] == lift.at else "OPEN" if open else "SHUT" if LiftStops.serves(stop) else "NO STOP" if stop["id"] in ["1"] else "NO ANSWER"
+	var state := "YOU ARE HERE" if stop["id"] == lift.at else "OPEN" if open else "SHUT" if LiftStops.serves(stop) else "NO ANSWER"
 	words(state, rect.position + Vector2(62.0, 32.0), _small, 9, LAMP if stop["id"] == lift.at else JADE if open else Color(ALARM, 0.75))
 	words_right(stop["kanji"], rect.position + Vector2(rect.size.x - 12.0, 27.0), _sign, 19, Color(ink, 0.55 + 0.45 * on))
 

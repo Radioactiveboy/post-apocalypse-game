@@ -116,6 +116,11 @@ EVENT_LINES = {
 	"gathering": [
 		(WOMAN, "Unlicensed gathering detected in the atrium. More than five residents constitute a riot. Disperse."),
 	],
+	# Drax Industries let in by the transit gate (DraxVisit).
+	"visitors": [
+		(WOMAN, "Attention. A party from Drax Industries is arriving, by Transit Gate Fourteen South. Hive dwellers will steer clear of their party, to avoid repercussions."),
+		(MAN, "Notice. Drax Industries has arrived. Hive dwellers are to steer clear of their party. Do not approach them. Do not speak to them. There will be repercussions."),
+	],
 	# The lift hall, for as long as the lifts are out (LiftCommotion).
 	"lifts": [
 		(MAN, "Attention, residents. Hab lifts one, two and three are out of service, due to a technical failure in the systems on Floor Four. Engineers have been informed."),

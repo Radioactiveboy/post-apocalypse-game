@@ -22,6 +22,9 @@ var tall := 3.6
 var deep := 3.4
 ## Whether the wall round the doorway's to be built too (a RoomGrid floor).
 var walled := false
+## The hole that's been left for it, edge to edge, and what the wall's made of.
+var hole := Vector2(-2.0, 1.8)
+var wall_look: Material
 ## Nothing but the shaft and the doors: somebody else has done the surround.
 var bare := false
 
@@ -194,8 +197,14 @@ func _shaft() -> void:
 	batch.box_at(dark, Vector3(SHAFT.x * 2.0, whole, 0.1), Vector3(0.0, mid, SHAFT.y + 0.05), false)
 	for y: float in [tall, -deep]:
 		batch.box_at(LiftKit.void_black(), Vector3(SHAFT.x * 2.0, 0.04, along), Vector3(0.0, y, near + along / 2.0), false)
-	# The sill, out to the car's.
-	batch.box_at(iron, Vector3(DOOR.x + 0.3, 0.12, 0.34), Vector3(0.0, -0.06, 0.3))
+	# The sill, from the lobby's floor right through the wall to the car's, a
+	# hair proud of both: the floors stop at the wall's middle, and whatever
+	# isn't covered here is a hole out of the world (check_lift_gaps.gd).
+	# What's stood on is level with them, so nobody trips.
+	batch.box_at(iron, Vector3(DOOR.x + 0.7, 0.124, 0.66), Vector3(0.0, -0.058, 0.17), false)
+	batch.add_solid(Vector3(DOOR.x + 0.7, 0.12, 0.66), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.06, 0.17)))
+	# The track the doors hang from, which shuts the gap over them.
+	batch.box_at(iron, Vector3(DOOR.x + 0.3, 0.06, 0.32), Vector3(0.0, DOOR.y + 0.04, 0.35), false)
 	batch.box_at(FurnitureKit.bright_metal(), Vector3(DOOR.x, 0.012, 0.3), Vector3(0.0, 0.005, 0.3), false)
 	batch.box_at(dark, Vector3(SHAFT.x * 2.0, deep, 0.05), Vector3(0.0, -deep / 2.0 - 0.12, near), false)
 	batch.box_at(dark, Vector3(SHAFT.x * 2.0, maxf(tall - DOOR.y, 0.1), 0.05), Vector3(0.0, (tall + DOOR.y) / 2.0, near), false)
@@ -213,10 +222,10 @@ func _shaft() -> void:
 ## The lobby's own back wall, round the doorway.
 func _wall() -> void:
 	var batch := MeshBatch.new()
-	var concrete := MegablockKit.concrete()
+	var concrete := wall_look if wall_look else MegablockKit.concrete()
 	var high := NorthDeck.HEIGHT + RoomGrid.ROOF
-	# The hole RoomGrid has left: 2.1 to the left of the middle, 1.9 to the right.
-	for span: Vector2 in [Vector2(-2.0, -DOOR.x / 2.0), Vector2(DOOR.x / 2.0, 1.8)]:
+	# Out to the posts at either side of the hole.
+	for span: Vector2 in [Vector2(hole.x, -DOOR.x / 2.0), Vector2(DOOR.x / 2.0, hole.y)]:
 		batch.box_at(concrete, Vector3(span.y - span.x, high, RoomGrid.WALL), Vector3((span.x + span.y) / 2.0, high / 2.0, 0.0))
 	batch.box_at(concrete, Vector3(DOOR.x, high - DOOR.y, RoomGrid.WALL), Vector3(0.0, (high + DOOR.y) / 2.0, 0.0))
 	batch.build(self, "Wall")
@@ -285,6 +294,13 @@ func _shut_up() -> void:
 				batch.box_at(iron, Vector3(DOOR.x, 0.07, 0.03), Vector3(0.0, y, 0.09), false)
 			BrutalistKit.crown_tag(batch, Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 1.5, 0.07)), 0.6)
 			batch.add_solid(Vector3(DOOR.x, DOOR.y, 0.1), Transform3D(Basis.IDENTITY, Vector3(0.0, DOOR.y / 2.0, 0.12)))
+		"1":
+			# The residents have been round with tape, and then with paper.
+			for k in 3:
+				batch.box(MegablockKit.hazard_stripes(), Vector3(2.5, 0.07, 0.006), Transform3D(Basis(Vector3.BACK, [0.34, -0.28, 0.05][k]), Vector3(0.0, 1.0 + 0.32 * k, 0.1 + 0.01 * k)), false)
+			for n in 5:
+				batch.box(MegablockKit.flat(Color(0.74, 0.7, 0.6).darkened(0.06 * n), 0.95), Vector3(0.2, 0.28, 0.004), Transform3D(Basis(Vector3.BACK, 0.07 * (n % 3 - 1)), Vector3(-0.78 + 0.38 * n, 1.62 + 0.11 * (n % 2), 0.255)), false)
+			UnclaimedKit.words(_shut, "NO LIFT\nMIND THE OLD ONES\nON THE STAIRS", Vector3(0.55, 0.62, 0.26), 180.0, 0.12, Color(0.6, 0.55, 0.42), UnclaimedKit.STENCIL)
 		"g":
 			UnclaimedKit.words(_shut, "WHO'S", Vector3(0.57, 2.0, 0.26), 180.0, 0.26, Color(0.62, 0.06, 0.04), UnclaimedKit.STENCIL)
 			UnclaimedKit.words(_shut, "UP THERE?", Vector3(-0.55, 1.98, 0.26), 180.0, 0.17, Color(0.62, 0.06, 0.04), UnclaimedKit.STENCIL)

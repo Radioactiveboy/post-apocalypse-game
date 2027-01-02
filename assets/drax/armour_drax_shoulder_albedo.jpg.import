@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dksppxcopguqg"
-path="res://.godot/imported/decal_drax_pauldron.png-d258fd4caf60ea54d7299628883c51f0.ctex"
+uid="uid://cyrmc6wyb7tur"
+path="res://.godot/imported/armour_drax_shoulder_albedo.jpg-ff499c72b0f036d91d2324384abd17d4.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "a8dac120a0b45fe7dbcea28fc8421f9e"
 }
 
 [deps]
 
-source_file="res://assets/characters/armour/decal_drax_pauldron.png"
-dest_files=["res://.godot/imported/decal_drax_pauldron.png-d258fd4caf60ea54d7299628883c51f0.ctex"]
+source_file="res://assets/drax/armour_drax_shoulder_albedo.jpg"
+dest_files=["res://.godot/imported/armour_drax_shoulder_albedo.jpg-ff499c72b0f036d91d2324384abd17d4.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

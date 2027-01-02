@@ -20,6 +20,9 @@ extends Node3D
 ##   x 30.4 .. 33.4  z  4.4 .. 27.4   the spine, behind the north flats
 ##   x  6.4 ..  9.4  z 21.4 .. 27.4   the way in from the east gallery
 ##   x 21.4 .. 30.4  z 10.4 .. 13.4   the way in from the north gallery
+##   x 30.4 .. 33.4  z -5.6 ..  4.4   the spine carried on, to the lifts
+##   x 33.4 .. 41.4  z -5.6 .. -2.6   and round the corner, to Lift 1's doors
+##   x 41.4 .. 44.4  z -6.6 ..  6.4   the lift lobby (FirstFloorLifts)
 ##   and rooms off them, kept a metre or more apart from each other.
 
 const SIDE := 1
@@ -48,9 +51,12 @@ const AREAS: Array = [
 	["CrawlB", "corridor", Rect2(35.4, 25.4, 3.0, 8.0)],
 	["Laundry", "laundry", Rect2(10.4, 30.4, 8.0, 7.0)],
 	["Shrine", "shrine", Rect2(22.4, 15.4, 8.0, 10.0)],
-	["BoilerRoom", "boiler", Rect2(33.4, 0.4, 9.0, 10.0)],
+	["BoilerRoom", "boiler", Rect2(33.4, 0.4, 8.0, 10.0)],
 	["Den", "den", Rect2(24.4, 41.4, 12.0, 7.0)],
 	["Still", "still", Rect2(34.4, 33.4, 8.0, 7.0)],
+	["LiftWay", "corridor", Rect2(30.4, -5.6, 3.0, 10.0)],
+	["LiftTurn", "corridor", Rect2(33.4, -5.6, 8.0, 3.0)],
+	["LiftLobby", "lobby", Rect2(41.4, -6.6, 3.0, 13.0)],
 ]
 ## Lamps along the corridors: [area, x, z, colour, kind].
 const CORRIDOR_LAMPS: Array = [
@@ -64,6 +70,8 @@ const CORRIDOR_LAMPS: Array = [
 	["TwistB", 23.0, 35.9, Color(1.0, 0.6, 0.35), PracticalLight.Kind.STEADY],
 	["TwistC", 28.9, 39.0, Color(1.0, 0.3, 0.2), PracticalLight.Kind.FLUORESCENT],
 	["CrawlB", 36.9, 27.0, Color(0.4, 1.0, 0.6), PracticalLight.Kind.FLUORESCENT],
+	["LiftWay", 31.9, -1.0, Color(1.0, 0.72, 0.42), PracticalLight.Kind.STEADY],
+	["LiftTurn", 37.9, -4.1, Color(0.85, 0.95, 0.85), PracticalLight.Kind.FLUORESCENT],
 ]
 
 var level: Megablock
@@ -90,6 +98,8 @@ static func _doors() -> Array:
 		[_door_across_x(33.4, 6.4, 8.4), true],  # Spine -> boiler room
 		[_door_across_z(27.4, 30.4, 41.4), true],  # TwistC -> den
 		[_door_across_z(35.4, 37.4, 33.4), true],  # CrawlB -> still
+		[_door_across_x(41.4, -5.6, -2.6), true],  # LiftTurn -> the lift lobby
+		[_door_across_x(LiftCore.FRONT_Z, -6.6, -2.6), false],  # Lift 1 (LiftLanding walls it)
 	]
 
 
@@ -138,6 +148,8 @@ func _ready() -> void:
 				_den(i)
 			"still":
 				_still(i)
+			"lobby":
+				FirstFloorLifts.dress(self, i)
 	_dead_end(_index_of("Run"))
 	for lamp: Array in CORRIDOR_LAMPS:
 		_lamp(_index_of(lamp[0]), Vector3(lamp[1], Y + HEIGHT - 0.1, lamp[2]), lamp[3], 1.3, 7.0, lamp[4])
@@ -571,7 +583,7 @@ func _boiler_room(i: int) -> void:
 	var r := _rect(i)
 	var batch := _batches[i]
 	var root := _roots[i]
-	var c := Vector3(r.get_center().x + 1.2, Y, r.get_center().y - 0.6)
+	var c := Vector3(r.get_center().x + 0.7, Y, r.get_center().y - 0.6)
 	batch.bevel_box(FurnitureKit.cast_concrete(), Vector3(5.6, 0.4, 3.0), Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.2, 0.0)), 0.06)
 	batch.box(MegablockKit.hazard_stripes(), Vector3(5.7, 0.12, 3.1), Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.3, 0.0)), false)
 	# The boiler lies along X, banded and riveted, on two cradles.
