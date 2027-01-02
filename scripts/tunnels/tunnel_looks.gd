@@ -54,7 +54,7 @@ static func floor_of(stretch: String) -> Material:
 		"SweatRoom":
 			return BoozerKit.tiles(Color(0.34, 0.16, 0.12), 0.15)
 		"Flues":
-			return _grating()
+			return grating()
 	return MegablockKit.old_gallery()
 
 
@@ -81,7 +81,7 @@ static var _pool: StandardMaterial3D
 
 
 ## The same grating as everywhere, sixty years dirtier.
-static func _grating() -> StandardMaterial3D:
+static func grating() -> StandardMaterial3D:
 	if _grate == null:
 		_grate = MegablockKit.floor_grate().duplicate() as StandardMaterial3D
 		_grate.albedo_color = Color(0.2, 0.18, 0.17)
@@ -281,6 +281,8 @@ static func _shelves(w: FirstFloorBackways, i: int) -> void:
 	var board := Scenery.wood(Color(0.4, 0.3, 0.2))
 	var k := 0
 	for cut: Array in FirstFloorBackways.ALCOVES:
+		if cut[0] != "Shelves":
+			continue
 		var r: Rect2 = cut[1]
 		var south := r.position.y > 45.0
 		var x := r.get_center().x
@@ -465,7 +467,7 @@ static func _drip(w: FirstFloorBackways, i: int) -> void:
 		GrimeKit.model(root, "plastic_jerrycan", Vector3(c.x + 1.0 + k * 0.42, Y, c.y + 0.9 + 0.1 * (k % 2)), 90.0 + k * 13.0, 1.0, false)
 	# The gutters it gets away by.
 	for spot: Array in [[Vector3(10.6, 0.02, 0.35), Vector3(27.4, 0.03, 38.2)], [Vector3(0.35, 0.02, 9.6), Vector3(22.6, 0.03, 33.0)]]:
-		batch.box(_grating(), spot[0], Transform3D(Basis.IDENTITY, (spot[1] as Vector3) + Vector3.UP * Y), false)
+		batch.box(grating(), spot[0], Transform3D(Basis.IDENTITY, (spot[1] as Vector3) + Vector3.UP * Y), false)
 	for spot: Array in [[25.2, 31.6, 1.5], [30.0, 35.4, 1.2], [24.4, 36.4, 0.9], [29.8, 29.8, 1.1], [26.3, 32.5, 0.8]]:
 		pool(batch, Vector3(spot[0], 0.0, spot[1]), spot[2])
 	words(w, i, "THE DRIP", Vector3(25.0, 2.55, 27.57), 0.0, 0.62, Color(0.6, 0.86, 0.9), UnclaimedKit.BRUSH)
@@ -533,7 +535,7 @@ static func behind_the_shrine(w: FirstFloorBackways, i: int) -> void:
 	UnclaimedKit.candle(batch, Vector3(21.9, Y, 26.1), 0.06)
 	# The way he came up: an old air raise, with the grating pushed off it.
 	batch.box(PlantFittings.dark(), Vector3(0.9, 0.012, 0.9), _at(27.6, 0.03, 26.7), false)
-	batch.box(_grating(), Vector3(0.95, 0.03, 0.95), _at(27.5, 0.06, 26.15, 20.0), false)
+	batch.box(grating(), Vector3(0.95, 0.03, 0.95), _at(27.5, 0.06, 26.15, 20.0), false)
 	var light := OmniLight3D.new()
 	light.name = "Candle"
 	light.light_color = Color(1.0, 0.6, 0.28)

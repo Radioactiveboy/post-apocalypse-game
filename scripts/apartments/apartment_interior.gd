@@ -69,6 +69,7 @@ func _ready() -> void:
 		FlatSideRooms.build(self, _room["side"], _wall)
 	_add_stashes()
 	_add_tenant()
+	TunnelFolk.lodger(self, unit_id)
 	if not Apartments.is_welcome(unit_id):
 		Apartments.state_of(unit_id)["broken_in"] = true
 	add_to_group("saved_interior")

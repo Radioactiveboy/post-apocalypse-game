@@ -229,6 +229,10 @@ func _add_first_quest() -> void:
 	lift_quest.name = "LiftQuest"
 	add_child(lift_quest)
 	lift_quest.bind(player, player.quests, tracker)
+	var tunnel_quests := TunnelQuests.new()
+	tunnel_quests.name = "TunnelQuests"
+	add_child(tunnel_quests)
+	tunnel_quests.bind(player, player.quests, tracker)
 	var evidence := Evidence.new()
 	evidence.name = "Evidence"
 	add_child(evidence)

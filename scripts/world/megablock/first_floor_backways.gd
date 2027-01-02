@@ -72,6 +72,7 @@ const AREAS: Array = [
 const ALCOVES: Array = [
 	["Shelves", Rect2(7.4, 47.4, 2.0, 1.0)], ["Shelves", Rect2(10.4, 47.4, 2.0, 1.0)], ["Shelves", Rect2(13.4, 47.4, 2.0, 1.0)],
 	["Shelves", Rect2(16.4, 47.4, 2.0, 1.0)], ["Shelves", Rect2(19.4, 47.4, 2.0, 1.0)], ["Shelves", Rect2(22.4, 47.4, 2.0, 1.0)],
+	["TileStreet", Rect2(11.4, 25.4, 2.0, 2.0)], ["TileStreet", Rect2(14.4, 25.4, 2.0, 2.0)], ["TileStreet", Rect2(17.4, 25.4, 2.0, 2.0)],
 	["Shelves", Rect2(10.4, 42.4, 2.0, 1.0)], ["Shelves", Rect2(13.4, 42.4, 2.0, 1.0)], ["Shelves", Rect2(16.4, 42.4, 2.0, 1.0)], ["Shelves", Rect2(19.4, 42.4, 2.0, 1.0)],
 ]
 ## Lamps along the corridors: [area, x, z, colour, kind].
@@ -105,6 +106,9 @@ var _cells: Dictionary[Vector2i, int] = {}
 ## Area index -> its batch.
 var _batches: Array[MeshBatch] = []
 var _roots: Array[Node3D] = []
+## Area index -> its lamps, in order along it.
+var _lamps: Dictionary[int, Array] = {}
+var life: TunnelLife
 var _steel: Material
 var _dark: Material
 var _rust: Material
@@ -195,6 +199,17 @@ func _ready() -> void:
 			if not wet:
 				FloorGrime.strew_under(_roots[i], swept, int(swept.get_area() * (0.25 if AREAS[i][0] == "TileStreet" else 0.6)), 3180 + i, Y, 14.0)
 		_batches[i].build(_roots[i], "Shell", false)
+	life = TunnelLife.new()
+	life.name = "TunnelLife"
+	life.ways = self
+	add_child(life)
+
+
+## The lamps down one of the corridors, in order.
+func lamps_of(area_name: String) -> Array[Light3D]:
+	var found: Array[Light3D] = []
+	found.assign(_lamps.get(_index_of(area_name), []))
+	return found
 
 
 func _index_of(area_name: String) -> int:
@@ -231,10 +246,12 @@ func _shell(i: int, rect: Rect2) -> void:
 	var center := Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	var floor_material: Material = MegablockKit.old_gallery()
 	match AREAS[i][1] as String:
-		"laundry", "still":
-			floor_material = MegablockKit.metal_panel(Color(0.3, 0.32, 0.3))
+		"laundry":
+			floor_material = BoozerKit.tiles(Color(0.2, 0.25, 0.26), 0.2)
+		"still":
+			floor_material = TunnelLooks.finish_of("Still")
 		"boiler":
-			floor_material = MegablockKit.floor_grate()
+			floor_material = TunnelLooks.grating()
 		_:
 			floor_material = TunnelLooks.floor_of(AREAS[i][0])
 	batch.box(floor_material, Vector3(rect.size.x, 0.02, rect.size.y), Transform3D(Basis.IDENTITY, center + Vector3(0.0, Y + 0.012, 0.0)), false)
@@ -394,7 +411,7 @@ func _corridor(i: int) -> void:
 	# A gutter grate down the middle of the floor.
 	var center := Vector3(rect.get_center().x, Y, rect.get_center().y)
 	var gutter := Vector3(length - 1.0, 0.02, 0.5) if along_x else Vector3(0.5, 0.02, length - 1.0)
-	batch.box(MegablockKit.floor_grate(), gutter, Transform3D(Basis.IDENTITY, center + Vector3(0.0, 0.034, 0.0)), false)
+	batch.box(TunnelLooks.grating(), gutter, Transform3D(Basis.IDENTITY, center + Vector3(0.0, 0.034, 0.0)), false)
 	batch.box(MegablockKit.flat(Color(0.02, 0.02, 0.02)), gutter + Vector3(0.0, -0.01, 0.0), Transform3D(Basis.IDENTITY, center + Vector3(0.0, 0.026, 0.0)), false)
 	MegablockKit.litter(root, center, minf(length / 2.0, 4.0), int(length * 2.0), 1300 + i)
 	MegablockKit.decal(root, ["puddle", "dirt", "oil"][i % 3], center + Vector3(_rng.randf_range(-1.0, 1.0), 0.03, 0.0), Vector3(1.8, 0.0, 1.4), _rng.randf() * 360.0)
@@ -504,7 +521,8 @@ func _dead_end(i: int) -> void:
 ## A lamp under the roof, with the practical-light flicker.
 func _lamp(i: int, pos: Vector3, color: Color, energy: float, light_range: float, kind: PracticalLight.Kind) -> void:
 	var batch := _batches[i]
-	var bulb := MegablockKit.glow(color, 2.5)
+	# Each its own, so that it goes dark when its light does.
+	var bulb := MegablockKit.glow(color, 2.5).duplicate() as StandardMaterial3D
 	batch.box(_dark, Vector3(0.9, 0.08, 0.25), Transform3D(Basis.IDENTITY, pos + Vector3.UP * 0.02), false)
 	batch.box(bulb, Vector3(0.8, 0.05, 0.12), Transform3D(Basis.IDENTITY, pos - Vector3.UP * 0.04), false)
 	var light := OmniLight3D.new()
@@ -513,7 +531,10 @@ func _lamp(i: int, pos: Vector3, color: Color, energy: float, light_range: float
 	light.light_energy = energy
 	light.omni_range = light_range
 	light.position = pos - Vector3.UP * 0.3
-	_roots[i].add_child(PracticalLight.make(light, kind))
+	_roots[i].add_child(PracticalLight.make(light, kind, bulb))
+	if not _lamps.has(i):
+		_lamps[i] = []
+	_lamps[i].append(light)
 
 
 ## A label on a wall; `rot_y_deg` turns it from facing +Z.
