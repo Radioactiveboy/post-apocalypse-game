@@ -50,6 +50,8 @@ func _ready() -> void:
 		var r := rect(i).grow(-0.35)
 		FloorGrime.strew(self, i, r, int(r.get_area() * 0.3), 4700 + i)
 		PlantFittings.roof(self, i, 4720 + i, [], i == 0)
+	# (Not before the roof, which would hang it from up there, through the landing.)
+	PlantLamp.hang(self, index_of("Stair5"), Vector3(STAIR_X, 3.55, 23.7), "air", 1.0, 6.5)
 	finish()
 
 
@@ -243,7 +245,6 @@ func _stair() -> void:
 	for y: float in [0.72, 2.1]:
 		batch.box_at(FurnitureKit.black_iron(), Vector3(2.5, 0.14, 0.08), at + Vector3(0.0, y, 0.06), false)
 	batch.build(room, "TopDoors", false)
-	PlantLamp.hang(self, i, Vector3(STAIR_X, 3.55, 23.7), "air", 1.0, 6.5)
 	PlantLamp.hang(self, i, Vector3(STAIR_X - 1.6, 4.9, 30.0), "air", 1.3, 8.0)
 	PlantLamp.hang(self, i, Vector3(STAIR_X - 1.2, 6.8, 23.7), "air", 1.2, 7.5)
 	PlantFittings.radiator(batch_at(i, Vector3(STAIR_X, 0.0, 24.0)), Transform3D(Basis(Vector3.UP, PI), Vector3(STAIR_X + 1.7, 0.0, STAIR_FOOT_Z - 0.02)), 14)
