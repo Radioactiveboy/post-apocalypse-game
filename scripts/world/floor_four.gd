@@ -128,6 +128,11 @@ func in_place() -> bool:
 	return true
 
 
+## The floor itself: well below it and you've got out (AreaLoader).
+func floor_y() -> float:
+	return FourthFloor.FLOOR_Y
+
+
 func loading_line() -> String:
 	return "Mind the noise"
 

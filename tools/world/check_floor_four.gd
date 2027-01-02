@@ -156,6 +156,28 @@ func _check_stair() -> void:
 	three = _loader().interior() as FloorThree
 	await _physics(20)
 	_check(three != null and _player.global_position.distance_to(three.arrival().origin) < 0.4 and absf(_player.global_position.y - ThirdFloor.FLOOR_Y - 4.0) < 0.3, "and down puts you at the top of their stair (%s)" % _player.global_position.snappedf(0.1))
+	# Down it on foot, which once left the floor behind (AreaLoader._is_outside).
+	_player.set_physics_process(false)
+	for spot: Vector3 in [Vector3(-15.5, 4.0, 24.8), Vector3(-15.5, 2.0, 28.9), Vector3(-15.5, 2.0, 31.3), Vector3(-14.0, 2.0, 31.5), Vector3(-14.0, 2.0, 29.1), Vector3(-12.6, 2.0, 28.9), Vector3(-12.6, 0.0, 23.8)]:
+		var to := three.boyz.stair.to_global(spot) if is_instance_valid(three) else _player.global_position
+		for k in 400:
+			var way := to - _player.global_position
+			way.y = 0.0
+			if way.length() < 0.15:
+				break
+			_player.velocity = way.normalized() * 2.5 + Vector3.DOWN * 4.0
+			_player.move_and_slide()
+			await physics_frame
+	_player.set_physics_process(true)
+	await _physics(30)
+	_check(_loader().current == FloorThree.AREA and _player.is_on_floor() and absf(_player.global_position.y - ThirdFloor.FLOOR_Y) < 0.3, "and you can walk down it onto Floor 3 (in %s, %.1f m above its floor)" % [_loader().current, _player.global_position.y - ThirdFloor.FLOOR_Y])
+	# Fallen out of the world, or started from a save made on the way.
+	_leave()
+	while _loader().is_busy():
+		await process_frame
+	_player.global_position = Vector3(-300.0, AreaLoader.VOID - 1.0, 0.0)
+	await _physics(60)
+	_check(_player.is_on_floor() and _player.global_position.y > -1.0, "and if you ever do fall out of the world, you're put back at the gate (%s)" % _player.global_position.snappedf(0.1))
 
 
 func _map_ready() -> RID:
