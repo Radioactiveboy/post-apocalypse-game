@@ -2,14 +2,15 @@ extends SceneTree
 ## Checks what tells the player what's going on: that messages are sorted into
 ## the right sort of notice (Notices), every quest stage says what to do next
 ## (QuestLog), evidence is announced and written down once (Evidence), and the
-## CHOOSE markers are on the right people (QuestTracker). Exits with 1 if
+## CHOOSE markers are on the right people (QuestTracker), and the current quest is
+## the one the player picked (QuestLog, QuestsPage). Exits with 1 if
 ## anything's wrong. With a real renderer it can save pictures too:
 ##
 ##     godot --headless --path . --script res://tools/ui/check_guidance.gd --fixed-fps 60
 ##     godot --path . --script res://tools/ui/check_guidance.gd --fixed-fps 60 -- shots=/tmp/guidance
 ##     (and again with --rendering-method gl_compatibility)
 ##
-## "only=" picks a part (notices, evidence, choices, floors): they don't depend on
+## "only=" picks a part (notices, evidence, choices, quests, floors): they don't depend on
 ## each other, so they can be run side by side.
 
 var _shots := ""
@@ -42,7 +43,7 @@ func _run() -> void:
 		RenderingServer.render_loop_enabled = false
 	await _seconds(0.5)
 	_player.quests.set_stage("get_home", "keep_climbing")
-	for part: Array in [["notices", _check_notices], ["evidence", _check_evidence], ["choices", _check_choices], ["floors", _check_floors]]:
+	for part: Array in [["notices", _check_notices], ["evidence", _check_evidence], ["choices", _check_choices], ["quests", _check_quests], ["floors", _check_floors]]:
 		if _only == "" or _only == part[0]:
 			print("- ", part[0])
 			await part[1].call()
@@ -64,6 +65,7 @@ func _check_sorting() -> void:
 
 func _check_stages() -> void:
 	for quest: String in QuestLog.QUESTS:
+		_check(QuestLog.ABOUT.has(quest) and ResourceLoader.exists(QuestsPage.ART % quest), "%s has its card" % quest)
 		for stage: Dictionary in QuestLog.QUESTS[quest]["stages"]:
 			_check(stage.get("complete", false) or stage.get("hint", "") != "", "%s/%s says how" % [quest, stage["id"]])
 			for option: Dictionary in stage.get("options", []):
@@ -150,16 +152,70 @@ func _check_choices() -> void:
 	box.close()
 	var menu := current_scene.find_children("*", "CharacterMenu", true, false)[0] as CharacterMenu
 	menu.toggle()
-	menu.show_page(CharacterMenu.Page.JOURNAL)
-	menu._journal_page._select("quest_who_signed")
+	menu.show_page(CharacterMenu.Page.QUESTS)
 	await _seconds(0.5)
-	await _save("07-journal")
+	_check(menu._quests_page._selected == "who_signed", "the quests page opens on the current one")
+	await _save("07-quests")
+	menu.show_page(CharacterMenu.Page.JOURNAL)
 	menu._journal_page._select("evidence_case")
 	await _seconds(0.2)
 	await _save("08-journal-evidence")
-	_player.quests.track("get_home")
-	_check(_player.quests.active()[-1] == "get_home" and tracker._quest_id == "get_home", "another can be followed instead")
+	_check(menu._journal_page._buttons.keys().all(func(id: String) -> bool: return not id.begins_with("quest_")), "and the journal leaves quests to it")
 	menu.toggle()
+
+
+func _check_quests() -> void:
+	var quests: QuestLog = _player.quests
+	var tracker := current_scene.get_node("QuestTracker") as QuestTracker
+	var menu := current_scene.find_children("*", "CharacterMenu", true, false)[0] as CharacterMenu
+	quests.chosen = ""  # Nothing picked, whatever the other parts did.
+	quests.start("bad_wiring")
+	quests.start("shaft_seven")
+	quests.set_stage("shaft_seven", "dig")
+	quests.start("kings_cut")
+	quests.set_stage("out_of_order", "report")
+	quests.set_stage("out_of_order", "done")
+	_check(tracker._quest_id == "kings_cut", "until one's picked it's the latest to move on (%s)" % tracker._quest_id)
+	menu.toggle()
+	menu.show_page(CharacterMenu.Page.QUESTS)
+	var page := menu._quests_page
+	_check(page._cards.size() == quests.active().size() and page._cards.keys()[0] == "kings_cut", "every one under way has a card, the current one first")
+	page._select("shaft_seven")
+	await _seconds(0.5)
+	await _save("11-quests-page")
+	_check(quests.current() == "kings_cut", "reading one doesn't change it")
+	page._unhandled_key_input(_key(KEY_ENTER))
+	_check(quests.current() == "shaft_seven" and tracker._quest_id == "shaft_seven", "Enter makes it current")
+	_check(quests.steps("shaft_seven").map(func(step: Dictionary) -> String: return step["id"]) == ["report", "dig"], "steps that were jumped over aren't ticked off")
+	await _seconds(0.2)
+	await _save("12-picked")
+	page._show_finished(true)
+	await _seconds(0.2)
+	_check(page._cards.keys() == ["out_of_order"], "finished ones are kept apart")
+	await _save("13-finished")
+	menu.toggle()
+	quests.set_stage("bad_wiring", "kill_rats")
+	_check(tracker._quest_id == "shaft_seven", "and it stays when another moves on")
+	# As it comes back from a save, and from one made before there was a choice.
+	var later := QuestLog.new()
+	later.load_state(quests.save_state())
+	_check(later.current() == "bad_wiring" and later.steps("shaft_seven").size() == 4, "an old save goes with the latest")
+	later.load_choice(quests.save_choice())
+	_check(later.current() == "shaft_seven" and later.steps("shaft_seven").size() == 2, "a new one remembers")
+	await _seconds(4.0)
+	await _save("14-banner")
+	await _seconds(8.0)
+	await _save("15-tracker")
+	tracker._unhandled_key_input(_key(KEY_K))
+	_check(quests.current() == "bad_wiring", "K goes to the one that just moved on")
+	var seen := {}
+	for k in quests.active().size():
+		tracker._unhandled_key_input(_key(KEY_K))
+		seen[quests.current()] = true
+	_check(seen.size() == quests.active().size(), "and then round all of them")
+	quests.track("bad_wiring")
+	quests.set_stage("bad_wiring", "done")
+	_check(quests.chosen == "" and tracker._quest_id == quests.current() and quests.current() != "bad_wiring", "finishing it goes back to the latest")
 
 
 func _check_floors() -> void:
@@ -175,6 +231,7 @@ func _check_floors() -> void:
 	_check("Jakob" in named and "Tannis" in named and named.size() == 3, "on Floor 3 it's them, and the way down to the rest")
 	await _save("09-floor-three")
 	_player.quests.set_stage("every_floor", "queue")
+	_player.quests.track("every_floor")
 	await _seconds(8.0)
 	_check(tracker._tracker_way.visible and tracker._marks.size() == 1, "a quest downstairs says which way (%s)" % tracker._tracker_way.text)
 	await _save("10-way-there")
@@ -184,6 +241,13 @@ func _check_floors() -> void:
 
 
 # --- Helpers ------------------------------------------------------------------------------
+
+func _key(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = true
+	return event
+
 
 func _check(ok: bool, what: String) -> void:
 	if not ok:
