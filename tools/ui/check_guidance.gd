@@ -168,6 +168,7 @@ func _check_quests() -> void:
 	var quests: QuestLog = _player.quests
 	var tracker := current_scene.get_node("QuestTracker") as QuestTracker
 	var menu := current_scene.find_children("*", "CharacterMenu", true, false)[0] as CharacterMenu
+	quests.chosen = ""  # Nothing picked, whatever the other parts did.
 	quests.start("bad_wiring")
 	quests.start("shaft_seven")
 	quests.set_stage("shaft_seven", "dig")
@@ -230,6 +231,7 @@ func _check_floors() -> void:
 	_check("Jakob" in named and "Tannis" in named and named.size() == 3, "on Floor 3 it's them, and the way down to the rest")
 	await _save("09-floor-three")
 	_player.quests.set_stage("every_floor", "queue")
+	_player.quests.track("every_floor")
 	await _seconds(8.0)
 	_check(tracker._tracker_way.visible and tracker._marks.size() == 1, "a quest downstairs says which way (%s)" % tracker._tracker_way.text)
 	await _save("10-way-there")
