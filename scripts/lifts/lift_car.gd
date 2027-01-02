@@ -150,6 +150,8 @@ func _shell() -> void:
 	var batch := MeshBatch.new()
 	var iron := LiftKit.dark()
 	batch.box_at(iron, Vector3(HALF.x * 2.0 + 0.16, 0.16, HALF.y * 2.0 + 0.3), Vector3(0.0, -0.08, -0.02))
+	# Its lip, proud of the floor slab it lands beside on the ground floor.
+	batch.box_at(iron, Vector3(DOOR.x + 0.3, 0.006, 0.16), Vector3(0.0, 0.003, -HALF.y - 0.07), false)
 	for s: float in [-1.0, 1.0]:
 		batch.box_at(iron, Vector3(0.08, TALL, HALF.y * 2.0), Vector3(s * (HALF.x + 0.04), TALL / 2.0, 0.0))
 		# The frame it hangs in, out in the shaft.

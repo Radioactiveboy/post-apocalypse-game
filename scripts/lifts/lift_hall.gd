@@ -455,7 +455,7 @@ func _notices() -> void:
 		if DialogueState.has_flag(LiftQuest.TECH_FOUND):
 			var first := not DialogueState.has_flag(DraxKit.KNOWN)
 			DialogueState.set_flag(DraxKit.KNOWN)
-			player.emit_signal("message", "A drop, with horns. It's the same shape. It's been on this wall the whole time, lit up: DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI. The family in the picture are breathing in." if first else "DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI. They're still smiling.")
+			player.emit_signal("message", "Six sides, and a drop hanging out of the bottom. It's the same shape. It's been on this wall the whole time, lit up: DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI. The family in the picture are breathing in." if first else "DRAX INDUSTRIES. PROUD SUPPLIERS TO HOUSE TAKAHASHI. They're still smiling.")
 		else:
 			player.emit_signal("message", "DRAX INDUSTRIES. BREATHE EASY. A smiling family in a very clean room, and a green badge. Somebody's drawn moustaches on the children.")
 	add_child(advert)

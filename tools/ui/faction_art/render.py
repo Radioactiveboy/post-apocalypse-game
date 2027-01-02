@@ -528,7 +528,64 @@ def build_jakobs_boyz(paths):
     return parts + gun, dict(azimuth=-12, elevation=8)
 
 
+# --- Drax Industries ----------------------------------------------------------
+
+def build_drax_industries(paths):
+    """The badge (tools/drax/make_badge.py) as they'd screw it to a door: a
+    white cell on black rubber, two dark drops in it, and the third, in glass,
+    let out through the bottom."""
+    R = 0.155
+    source = open(os.path.join(HERE, "..", "..", "drax", "make_badge.py")).read()
+    shapes = {"math": math}
+    for part in ("hexagon", "drop"):  # The same outlines, without the drawing libraries.
+        at = source.index("def %s(" % part)
+        exec(source[at:source.index("\n\n\n", at)], shapes)
+    bone = Mat("Bone")
+    bone.feed("Base Color", bone.mix(bone.mask(bone.noise(60, 5), 0.45, 0.9), (0.8, 0.84, 0.79), (0.68, 0.73, 0.67)))
+    bone.set(Roughness=0.22, Coat_Weight=0.7, Coat_Roughness=0.08)
+    rubber = Mat("Rubber").set(Base_Color=(0.01, 0.012, 0.011, 1), Roughness=0.55)
+    ink = Mat("Ink").set(Base_Color=(0.006, 0.008, 0.007, 1), Roughness=0.42, Coat_Weight=0.25, Coat_Roughness=0.3)
+    steel = Mat("Steel").set(Base_Color=(0.5, 0.52, 0.5, 1), Metallic=1.0, Roughness=0.3)
+    gas = Mat("Chlorine").set(Base_Color=(0.3, 0.72, 0.0, 1), Roughness=0.08, Coat_Weight=1.0, Emission_Color=(0.36, 0.9, 0.0, 1), Emission_Strength=0.35)
+
+    def at(points, size=1.0):
+        out = [(x * R * size, -y * R * size + 0.03) for x, y in points]
+        area = sum(out[i][0] * out[(i + 1) % len(out)][1] - out[(i + 1) % len(out)][0] * out[i][1] for i in range(len(out)))
+        return out if area > 0 else out[::-1]
+
+    parts = [prism("Back", at(shapes["hexagon"](1.16)), 0.014, rubber.mat, -0.014, 0.004),
+             prism("Well", at(shapes["hexagon"](0.8)), 0.003, bone.mat, 0.0, 0.0)]
+    # The wall of the cell, open at the bottom corner.
+    corner = shapes["hexagon"](1.0)
+    for k in range(6):
+        (ax, ay), (bx, by) = corner[k], corner[(k + 1) % 6]
+        if k in (0, 1):
+            near, far = ((ax, ay), (bx, by)) if k == 0 else ((bx, by), (ax, ay))
+            bx, by = near[0] + (far[0] - near[0]) * 0.56, near[1] + (far[1] - near[1]) * 0.56
+            ax, ay = near
+        parts.append(prism("Wall%d" % k, at([(ax, ay), (bx, by), (bx * 0.77, by * 0.77), (ax * 0.77, ay * 0.77)]), 0.022, ink.mat, 0.0, 0.0025))
+    for a in (math.radians(210), math.radians(330)):
+        way = (math.cos(a), math.sin(a))
+        parts.append(prism("Light", at(shapes["drop"]((way[0] * 0.1, way[1] * 0.1), (way[0] * 0.66, way[1] * 0.66), 0.46)), 0.008, ink.mat, 0.002, 0.002))
+    parts.append(prism("Leak", at(shapes["drop"]((0.0, -0.03), (0.0, 1.17), 0.56)), 0.026, gas.mat, 0.002, 0.007))
+    # Six screws nobody's been given the key for.
+    for x, y in at(shapes["hexagon"](1.07)):
+        screw = base.lathe("Screw", [(0.0, 0.0), (0.0065, 0.0), (0.0065, 0.003), (0.0045, 0.0045), (0.0, 0.0045)], 6)
+        screw.location = (x, y, 0.0)
+        assign(screw, steel.mat)
+        parts.append(screw)
+    glow = bpy.data.lights.new("GasGlow", "POINT")
+    glow.energy = 0.5
+    glow.color = (0.7, 1.0, 0.1)
+    lamp = bpy.data.objects.new("GasGlow", glow)
+    bpy.context.scene.collection.objects.link(lamp)
+    lamp.location = (0.0, -0.1, 0.08)
+    pivot("DraxPivot", parts + [lamp], (80, 0, 0))
+    return parts, dict(azimuth=-12, elevation=8)
+
+
 BUILDERS = {
+    "drax": build_drax_industries,
     "jakobs_boyz": build_jakobs_boyz,
     "heights_dwellers": build_heights_dwellers,
     "kronos_kings": build_kronos_kings,

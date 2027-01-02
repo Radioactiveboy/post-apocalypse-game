@@ -22,7 +22,7 @@ const CAR_Z := 46.3
 ## "storey" is how many floors up it is.
 const LIST: Array[Dictionary] = [
 	{"id": "g", "label": "G", "storey": 0, "area": "megablock", "name": "Ground", "kanji": "地上", "who": "Atrium, concourses, lift hall", "held": "Dagbore Lifts Ltd", "color": Color(1.0, 0.72, 0.34), "note": "Mind the queue."},
-	{"id": "1", "label": "1", "storey": 1, "name": "First floor", "kanji": "一階", "who": "Hab gallery", "held": "Heights dwellers", "color": Color(0.36, 0.8, 0.76), "why": "No landing. The hall below is two floors tall. Use the east stair from G."},
+	{"id": "1", "label": "1", "storey": 1, "area": "megablock", "name": "First floor", "kanji": "一階", "who": "Hab gallery", "held": "Heights dwellers", "color": Color(0.36, 0.8, 0.76), "note": "Shoes off in the corridor, please."},
 	{"id": "2", "label": "2", "storey": 2, "area": "floor_two", "name": "Kings' Two", "kanji": "二階", "who": "Lift bay, behind the barrack", "held": "Kronos Kings", "color": Color(1.0, 0.5, 0.2), "need": "kings_lift_paid", "why": "Gate shut at the landing. See the toll man on Floor 2. Bring twenty.", "note": "Smile. Nod. Don't lift anything."},
 	{"id": "3", "label": "3", "storey": 3, "area": "floor_three", "name": "The Front", "kanji": "三階", "who": "Lift lobby, north side", "held": "Jakob's Boyz", "color": Color(0.36, 0.86, 0.68), "need": CUT, "why": "Landing plated over from outside. Cut it open from the lobby on Floor 3.", "note": "Keep low when the doors open."},
 	{"id": "4", "label": "4", "storey": 4, "area": "floor_four", "name": "Plant deck", "kanji": "四階", "who": "Lift lobby, north side", "held": "The Mechanicators", "color": Color(0.32, 1.0, 0.62), "note": "The motor room is behind you."},
@@ -52,6 +52,8 @@ static func is_open(stop: Dictionary) -> bool:
 
 static func floor_y(id: String) -> float:
 	match id:
+		"1":
+			return FirstFloor.FLOOR_Y
 		"2":
 			return SecondFloor.FLOOR_Y
 		"3":

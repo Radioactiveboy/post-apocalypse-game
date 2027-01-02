@@ -3,7 +3,8 @@ extends Node3D
 ## The transit gate's blast doors, at the back of the gate hall: two steel
 ## leaves on a track that slide apart into the wall. Everyone in the Heights
 ## says they're welded; only the crown bead is, for show. Dagbore opens them
-## for its crew carrier (DagboreShift) and for nothing else.
+## for its crew carrier (DagboreShift), and for whoever's paid to have them
+## opened: let_visitors() is Drax Industries' way in and out (DraxVisit).
 ##
 ## Behind them is the outer lock: a bare concrete bay with the carrier
 ## waiting nose-in. It's only drawn while the leaves are apart. In world
@@ -31,6 +32,10 @@ var barrier: StaticBody3D
 
 var _leaves: Array[Node3D] = []
 var _lock: Node3D
+var _carrier: Node3D
+## Drax's own, built the first time it's needed.
+var _visitors: Node3D
+var _for_visitors := false
 var _sound: AudioStreamPlayer3D
 var _horn: AudioStreamPlayer3D
 var _tween: Tween
@@ -71,6 +76,7 @@ func sound_horn() -> void:
 
 ## Drags the leaves apart. Await it.
 func open() -> void:
+	_dress(false)
 	_lock.visible = true
 	_sound.stream = load(SOUNDS % "gate_open")
 	_sound.play()
@@ -91,6 +97,34 @@ func set_open(on: bool) -> void:
 		_tween.kill()
 	_lock.visible = on
 	_put(TRAVEL if on else 0.0)
+	_dress(false)
+
+
+## Opens for somebody who isn't Dagbore's, with their carrier in the lock.
+## False if the gate's in use. They've OPEN_TIME + UNBOLT_TIME to wait.
+func let_visitors() -> bool:
+	if _lock.visible or (_tween and _tween.is_running()):
+		return false
+	_horn.play()
+	open()
+	_dress(true)
+	return true
+
+
+## Shuts it behind them, unless Dagbore's wanted it since.
+func visitors_done() -> void:
+	if _for_visitors:
+		close()
+
+
+func _dress(visitors: bool) -> void:
+	_for_visitors = visitors
+	if visitors and _visitors == null:
+		_visitors = CrewCarrier.build(_lock, CARRIER, 0.0, true, true)
+	_carrier.visible = not visitors
+	if _visitors:
+		_visitors.visible = visitors
+
 
 
 func _slide(to: float, seconds: float, wait: float) -> void:
@@ -169,7 +203,7 @@ func _build_lock() -> void:
 	stencil.position = Vector3(0.0, 7.95, 46.56)
 	stencil.rotation.y = PI
 	_lock.add_child(stencil)
-	CrewCarrier.build(_lock, CARRIER)
+	_carrier = CrewCarrier.build(_lock, CARRIER)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.6, 0.3)
 	glow.light_energy = 2.4
