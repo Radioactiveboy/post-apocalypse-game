@@ -9,10 +9,10 @@ extends RefCounted
 ##   doorway  z DOOR.x .. DOOR.y in the wall at x RIGHT
 ## Whatever has a "case" stash keeps the corner by LEFT and FRONT clear for it.
 
-const LEFT := -7.45
-const RIGHT := -3.45
+const LEFT := -6.0
+const RIGHT := -2.7
 const BACK := -6.5
-const FRONT := -1.0
+const FRONT := -1.5
 const HEIGHT := ApartmentInterior.HEIGHT
 const WALL := ApartmentInterior.WALL
 const DOOR := Vector2(-4.2, -3.2)
@@ -55,6 +55,7 @@ static func build(flat: Node3D, kind: String, wall: Material) -> void:
 			_cards(room, batch)
 	if not batch.is_empty():
 		batch.build(room, "Things")
+	FlatSqueeze.side_room(room, kind)
 
 
 static func _shell(room: Node3D, wall: Material) -> void:
@@ -72,12 +73,19 @@ static func _shell(room: Node3D, wall: Material) -> void:
 		batch.box_at(dark, Vector3(wide, 0.25, 0.03), Vector3(MIDDLE.x, 0.125, z), false)
 	batch.box_at(dark, Vector3(0.03, 0.25, deep), Vector3(LEFT + 0.015, 0.125, MIDDLE.z), false)
 	batch.bevel_box(FurnitureKit.cast_concrete(), Vector3(wide, 0.24, 0.28), Transform3D(Basis.IDENTITY, Vector3(MIDDLE.x, HEIGHT - 0.12, MIDDLE.z)), 0.03, false)
-	batch.rod(MegablockKit.rusted_metal(), 0.05, Vector3(LEFT + 0.18, HEIGHT - 0.3, BACK), Vector3(LEFT + 0.18, HEIGHT - 0.3, FRONT))
+	batch.rod(FlatSqueeze.rust(), 0.05, Vector3(LEFT + 0.18, HEIGHT - 0.3, BACK), Vector3(LEFT + 0.18, HEIGHT - 0.3, FRONT))
 	batch.build(room, "Shell")
 
 
 static func _lamp(room: Node3D, x: float, z: float, color := WARM, energy := 1.4, kind := PracticalLight.Kind.STEADY) -> void:
-	FurnitureKit.pendant_lamp(room, Vector3(x, HEIGHT, z), 0.05, color, energy, 5.5, kind)
+	FlatSqueeze.caged_tube(room, Vector3(x, HEIGHT, z), color)
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = 5.0
+	light.shadow_enabled = true
+	light.position = Vector3(x, HEIGHT - 0.3, z)
+	room.add_child(PracticalLight.make(light, kind))
 
 
 static func _words(room: Node3D, text: String, pos: Vector3, rot: float, size: float, color: Color, font := UnclaimedKit.TYPED) -> void:
@@ -105,9 +113,9 @@ static func _kids(room: Node3D, batch: MeshBatch) -> void:
 	_lamp(room, MIDDLE.x, -3.4)
 	FurnitureKit.bunk(room, Vector3(LEFT + 0.6, 0.0, BACK + 1.2), 0.0, Color(0.5, 0.36, 0.14), true)
 	FurnitureKit.bunk(room, Vector3(RIGHT - 0.6, 0.0, BACK + 1.2), 0.0, Color(0.2, 0.34, 0.42), true)
-	FurnitureKit.rug(room, Vector3(MIDDLE.x, 0.0, -3.2), Vector2(2.0, 1.5), 12.0, Color(0.44, 0.24, 0.12), Color(0.24, 0.4, 0.38))
+	FurnitureKit.rug(room, Vector3(MIDDLE.x, 0.0, -3.2), Vector2(2.0, 1.5), 12.0, Color(0.27, 0.16, 0.1), Color(0.2, 0.25, 0.22))
 	# Tuck's drawing of the whole block, floor by floor, with a tree on top.
-	var at := Vector3(MIDDLE.x, 0.0, BACK + 0.008)
+	var at := Vector3(MIDDLE.x, -0.15, BACK + 0.008)
 	var chalk: Array[Color] = [Color(0.86, 0.84, 0.76), Color(0.86, 0.62, 0.3), Color(0.46, 0.68, 0.74), Color(0.8, 0.42, 0.38)]
 	for side: float in [-0.42, 0.42]:
 		batch.box_at(MegablockKit.flat(chalk[0]), Vector3(0.018, 1.5, 0.004), at + Vector3(side, 1.15, 0.0), false)
@@ -123,16 +131,16 @@ static func _kids(room: Node3D, batch: MeshBatch) -> void:
 	# Smaller works, on ration paper, along the front wall.
 	for k in 7:
 		var tone := chalk[(k * 2 + 1) % 4]
-		var spot := Vector3(LEFT + 0.7 + k * 0.42, 1.25 + 0.16 * ((k * 2) % 3), FRONT - 0.008)
+		var spot := Vector3(LEFT + 0.4 + k * 0.4, 1.25 + 0.16 * ((k * 2) % 3), FRONT - 0.008)
 		batch.box(MegablockKit.flat(Color(0.74, 0.7, 0.58)), Vector3(0.28, 0.22, 0.004), Transform3D(Basis(Vector3.BACK, 0.06 * (k % 3 - 1)), spot), false)
 		batch.box_at(MegablockKit.flat(tone), Vector3(0.1, 0.08, 0.004), spot + Vector3(-0.03, -0.02, -0.003), false)
 		batch.box_at(MegablockKit.flat(tone.darkened(0.4)), Vector3(0.16, 0.01, 0.004), spot + Vector3(0.0, -0.07, -0.003), false)
 	# A castle of boxes, and a hoop of wheel.
-	GrimeKit.model(room, "cardboard_box_01", Vector3(LEFT + 0.6, 0.0, -2.9), 10.0)
-	GrimeKit.model(room, "cardboard_box_01", Vector3(LEFT + 0.62, 0.0, -2.2), -14.0)
-	GrimeKit.model(room, "wooden_bucket_01", Vector3(LEFT + 0.65, 0.0, -1.5), 0.0)
-	GrimeKit.model(room, "folding_wooden_stool", Vector3(RIGHT - 0.6, 0.0, -1.6), 30.0)
-	GrimeKit.model(room, "wicker_basket_01", Vector3(MIDDLE.x + 0.3, 0.0, -1.5), 50.0)
+	GrimeKit.model(room, "cardboard_box_01", Vector3(LEFT + 0.5, 0.0, -3.2), 10.0)
+	GrimeKit.model(room, "cardboard_box_01", Vector3(LEFT + 0.52, 0.0, -2.55), -14.0)
+	GrimeKit.model(room, "wooden_bucket_01", Vector3(LEFT + 0.5, 0.0, -1.95), 0.0)
+	GrimeKit.model(room, "folding_wooden_stool", Vector3(RIGHT - 0.5, 0.0, -1.95), 30.0)
+	GrimeKit.model(room, "wicker_basket_01", Vector3(MIDDLE.x + 0.3, 0.0, -1.85), 50.0)
 	for k in 5:
 		batch.cylinder(MegablockKit.flat(chalk[k % 4], 0.5), 0.035, 0.07, Transform3D(Basis.IDENTITY, Vector3(MIDDLE.x - 0.5 + 0.17 * k, 0.05, -3.1 + 0.12 * (k % 2))), true)
 
@@ -142,20 +150,20 @@ static func _wardrobe(room: Node3D, batch: MeshBatch) -> void:
 	_lamp(room, MIDDLE.x, -3.6, WARM, 1.5)
 	var pole := FurnitureKit.bright_metal()
 	for row in 2:
-		var x := LEFT + 0.75 + row * 1.55
-		batch.rod(pole, 0.02, Vector3(x, 2.35, BACK), Vector3(x, 2.35, -2.6))
-		batch.rod(pole, 0.014, Vector3(x, 2.35, -2.6), Vector3(x, HEIGHT, -2.6))
+		var x := LEFT + 0.6 + row * 1.3
+		batch.rod(pole, 0.02, Vector3(x, 2.2, BACK), Vector3(x, 2.2, -2.6))
+		batch.rod(pole, 0.014, Vector3(x, 2.2, -2.6), Vector3(x, HEIGHT, -2.6))
 		for k in 7:
 			var coat := MeshInstance3D.new()
 			coat.mesh = UnclaimedKit.clothes(k + row * 3)
-			coat.position = Vector3(x, 2.33, BACK + 0.45 + k * 0.5)
+			coat.position = Vector3(x, 2.18, BACK + 0.45 + k * 0.5)
 			coat.rotation.y = PI / 2.0 + 0.12 * ((k * 2) % 3 - 1)
 			room.add_child(coat)
-			batch.box(MegablockKit.flat([Color(0.8, 0.72, 0.4), Color(0.72, 0.5, 0.48), Color(0.5, 0.66, 0.7)][k % 3]), Vector3(0.006, 0.12, 0.08), Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(x + 0.17, 1.72, coat.position.z + 0.08)), false)
+			batch.box(MegablockKit.flat([Color(0.8, 0.72, 0.4), Color(0.72, 0.5, 0.48), Color(0.5, 0.66, 0.7)][k % 3]), Vector3(0.006, 0.12, 0.08), Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(x + 0.17, 1.57, coat.position.z + 0.08)), false)
 	for k in 3:
-		GrimeKit.model(room, "wicker_basket_01", Vector3(RIGHT - 0.45, 0.0, BACK + 0.5 + k * 0.72), k * 40.0)
+		GrimeKit.model(room, "wicker_basket_01", Vector3(RIGHT - 0.35, 0.0, BACK + 0.5 + k * 0.72), k * 40.0)
 		for j in 4:
-			batch.bevel_box(FurnitureKit.cloth([Color(0.6, 0.56, 0.5), Color(0.3, 0.2, 0.2), Color(0.22, 0.3, 0.36), Color(0.5, 0.42, 0.24)][(j + k) % 4]), Vector3(0.26, 0.06, 0.2), Transform3D(Basis(Vector3.UP, j * 0.7), Vector3(RIGHT - 0.45, 0.24 + j * 0.05, BACK + 0.5 + k * 0.72)), 0.02, false)
+			batch.bevel_box(FurnitureKit.cloth([Color(0.6, 0.56, 0.5), Color(0.3, 0.2, 0.2), Color(0.22, 0.3, 0.36), Color(0.5, 0.42, 0.24)][(j + k) % 4]), Vector3(0.26, 0.06, 0.2), Transform3D(Basis(Vector3.UP, j * 0.7), Vector3(RIGHT - 0.35, 0.24 + j * 0.05, BACK + 0.5 + k * 0.72)), 0.02, false)
 	GrimeKit.model(room, "ornate_mirror_01", Vector3(MIDDLE.x + 0.4, 0.0, FRONT - 0.2), 180.0)
 	_words(room, "MINE", Vector3(RIGHT - 0.01, 1.7, BACK + 1.2), -90.0, 0.2, Color(0.7, 0.2, 0.16), UnclaimedKit.BRUSH)
 
@@ -164,19 +172,19 @@ static func _wardrobe(room: Node3D, batch: MeshBatch) -> void:
 static func _store(room: Node3D, batch: MeshBatch) -> void:
 	_lamp(room, MIDDLE.x + 0.4, -3.6, COLD, 1.3, PracticalLight.Kind.FLUORESCENT)
 	for thing: Array in [
-		["sofa_02", LEFT + 0.6, -4.3, 90.0], ["vintage_wooden_drawer_01", LEFT + 0.55, BACK + 0.5, 0.0], ["Television_01", LEFT + 1.6, BACK + 0.45, 10.0],
-		["wooden_bookshelf_worn", RIGHT - 1.3, BACK + 0.3, 0.0], ["painted_wooden_bench", LEFT + 0.5, -2.7, 90.0], ["SchoolChair_01", RIGHT - 0.5, BACK + 0.7, 200.0],
-		["SchoolChair_01", RIGHT - 0.55, BACK + 1.3, 260.0], ["ceramic_vase_01", RIGHT - 0.4, -1.4, 0.0], ["wooden_lantern_01", RIGHT - 0.9, -1.4, 20.0], ["wicker_basket_01", RIGHT - 1.5, -1.4, 0.0],
+		["sofa_02", LEFT + 0.6, -4.55, 90.0], ["vintage_wooden_drawer_01", LEFT + 0.55, BACK + 0.5, 0.0], ["Television_01", LEFT + 1.3, BACK + 0.4, 10.0],
+		["wooden_bookshelf_worn", RIGHT - 1.0, BACK + 0.3, 0.0], ["painted_wooden_bench", LEFT + 0.5, -2.95, 90.0], ["SchoolChair_01", RIGHT - 0.45, BACK + 1.0, 200.0],
+		["SchoolChair_01", RIGHT - 0.5, BACK + 1.6, 260.0], ["ceramic_vase_01", RIGHT - 0.4, FRONT - 0.3, 0.0], ["wooden_lantern_01", RIGHT - 0.9, FRONT - 0.3, 20.0], ["wicker_basket_01", RIGHT - 1.5, FRONT - 0.3, 0.0],
 	]:
 		GrimeKit.model(room, thing[0], Vector3(thing[1], 0.0, thing[2]), thing[3])
 	# A tag on each of them, facing whoever's come to ask for it back.
 	var n := 0
-	for at: Vector3 in [Vector3(LEFT + 1.05, 0.62, -4.0), Vector3(LEFT + 0.6, 0.72, BACK + 0.85), Vector3(RIGHT - 1.3, 1.1, BACK + 0.56), Vector3(LEFT + 0.78, 0.5, -2.6)]:
+	for at: Vector3 in [Vector3(LEFT + 1.05, 0.62, -4.25), Vector3(LEFT + 0.6, 0.72, BACK + 1.07), Vector3(RIGHT - 1.0, 1.1, BACK + 0.56), Vector3(LEFT + 0.78, 0.5, -2.85)]:
 		var turn := 90.0 if n % 3 == 0 else 0.0
 		batch.box(MegablockKit.flat(Color(0.8, 0.74, 0.54)), Vector3(0.2, 0.13, 0.006), Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), at), false)
 		_words(room, ["1-17  22", "1-20  41", "1-02  9", "1-10  60"][n], at + Basis(Vector3.UP, deg_to_rad(turn)) * Vector3(0.0, 0.0, 0.006), turn, 0.045, Color(0.5, 0.08, 0.06))
 		n += 1
-	_words(room, "THURSDAY", Vector3(LEFT + 1.15, 1.95, BACK + 0.01), 0.0, 0.26, Color(0.62, 0.58, 0.5), UnclaimedKit.STENCIL)
+	_words(room, "THURSDAY", Vector3(LEFT + 0.82, 1.6, BACK + 0.01), 0.0, 0.26, Color(0.62, 0.58, 0.5), UnclaimedKit.STENCIL)
 
 
 ## Three beds, made, and nobody's slept in them.
@@ -184,7 +192,7 @@ static func _sons(room: Node3D, batch: MeshBatch) -> void:
 	_lamp(room, MIDDLE.x, -2.9, WARM, 1.1)
 	var names: Array[String] = ["TED", "WIL", "DAV"]
 	for k in 3:
-		var x := LEFT + 0.65 + k * 1.35
+		var x := LEFT + 0.55 + k * 1.1
 		FurnitureKit.bunk(room, Vector3(x, 0.0, BACK + 1.15), 0.0, Color(0.26, 0.32, 0.4))
 		_words(room, names[k], Vector3(x, 1.35, BACK + 0.01), 0.0, 0.13, Color(0.72, 0.68, 0.58), UnclaimedKit.STENCIL)
 		# A hook for each, a helmet on it, and boots under the bed's foot.
@@ -198,8 +206,11 @@ static func _sons(room: Node3D, batch: MeshBatch) -> void:
 	# The lamp he keeps in, on a table by itself.
 	GrimeKit.model(room, "small_wooden_table_01", Vector3(MIDDLE.x, 0.0, FRONT - 0.45), 0.0)
 	GrimeKit.model(room, "wooden_lantern_01", Vector3(MIDDLE.x, 0.5, FRONT - 0.45), 0.0, 0.6, false)
-	FurnitureKit.rug(room, Vector3(MIDDLE.x, 0.0, -2.8), Vector2(2.4, 1.0), 0.0, Color(0.2, 0.22, 0.28), Color(0.5, 0.46, 0.38))
-	GrimeKit.model(room, "hanging_picture_frame_01", Vector3(LEFT + 0.06, 1.6, -2.4), 90.0, 1.0, false)
+	FurnitureKit.rug(room, Vector3(MIDDLE.x, 0.0, -2.8), Vector2(2.4, 1.0), 0.0, Color(0.13, 0.14, 0.17), Color(0.25, 0.23, 0.2))
+	# The three of them, off their Dagbore passes, in one frame.
+	batch.box_at(Scenery.wood(Color(0.3, 0.21, 0.14)), Vector3(0.03, 0.46, 0.96), Vector3(LEFT + 0.016, 1.5, -2.7), false)
+	for k in 3:
+		batch.quad_from_sheet(UnclaimedKit.portraits(), Vector2(0.26, 0.35), Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(LEFT + 0.034, 1.5, -2.41 - k * 0.29)), UnclaimedKit.photo_uv([1, 4, 9][k]))
 
 
 # --- North -------------------------------------------------------------------
@@ -212,7 +223,7 @@ static func _grow(room: Node3D, batch: MeshBatch) -> void:
 	var soil := MegablockKit.flat(Color(0.11, 0.075, 0.05), 1.0)
 	var caps: Array[Material] = [MegablockKit.flat(Color(0.78, 0.7, 0.58), 0.7), MegablockKit.flat(Color(0.6, 0.42, 0.28), 0.6), MegablockKit.flat(Color(0.7, 0.62, 0.72), 0.6)]
 	var stalk := MegablockKit.flat(Color(0.8, 0.77, 0.68), 0.8)
-	for rack: Array in [[Vector3(LEFT + 0.3, 0.0, -4.9), 2.8, true], [Vector3(LEFT + 0.3, 0.0, -2.1), 1.9, true], [Vector3(MIDDLE.x + 0.45, 0.0, BACK + 0.28), 2.6, false]]:
+	for rack: Array in [[Vector3(LEFT + 0.28, 0.0, -5.0), 2.7, true], [Vector3(LEFT + 0.28, 0.0, -2.55), 1.7, true], [Vector3(MIDDLE.x + 0.4, 0.0, BACK + 0.28), 2.2, false]]:
 		var at: Vector3 = rack[0]
 		var width: float = rack[1]
 		var turn := Basis(Vector3.UP, PI / 2.0) if rack[2] else Basis.IDENTITY
@@ -238,9 +249,9 @@ static func _grow(room: Node3D, batch: MeshBatch) -> void:
 	# Where the water and the power come from, which isn't his meter.
 	GrimeKit.model(room, "plastic_jerrycan", Vector3(RIGHT - 0.4, 0.0, BACK + 1.1), 20.0)
 	GrimeKit.model(room, "plastic_jerrycan", Vector3(RIGHT - 0.42, 0.0, BACK + 1.5), -15.0)
-	GrimeKit.model(room, "wooden_bucket_02", Vector3(RIGHT - 0.5, 0.0, -2.4), 0.0)
+	GrimeKit.model(room, "wooden_bucket_02", Vector3(RIGHT - 0.4, 0.0, -2.2), 0.0)
 	GrimeKit.model(room, "utility_box_01", Vector3(MIDDLE.x + 0.6, 1.3, FRONT - 0.12), 180.0, 1.0, false)
-	MegablockKit.cable_run(room, Vector3(MIDDLE.x + 0.6, 1.5, FRONT - 0.1), Vector3(LEFT + 0.3, 2.3, -2.9), 0.25, 3)
+	MegablockKit.cable_run(room, Vector3(MIDDLE.x + 0.6, 1.5, FRONT - 0.1), Vector3(LEFT + 0.3, 2.2, -2.9), 0.25, 3)
 	MegablockKit.decal(room, "puddle", Vector3(MIDDLE.x + 0.3, 0.0, -3.6), Vector3(1.8, 0.0, 1.5), 30.0)
 	MegablockKit.decal(room, "dirt", Vector3(MIDDLE.x - 0.5, 0.0, -4.8), Vector3(2.0, 0.0, 1.8), 80.0)
 
@@ -250,15 +261,15 @@ static func _beds(room: Node3D, batch: MeshBatch) -> void:
 	_lamp(room, MIDDLE.x, -3.7, WARM, 0.9, PracticalLight.Kind.FLUORESCENT)
 	var blankets: Array[Color] = [Color(0.34, 0.33, 0.28), Color(0.28, 0.3, 0.34), Color(0.4, 0.3, 0.22)]
 	for k in 3:
-		var x := LEFT + 0.6 + k * 1.4
+		var x := LEFT + 0.55 + k * 1.1
 		FurnitureKit.bunk(room, Vector3(x, 0.0, BACK + 1.15), 0.0, blankets[k], true)
 		if k < 2:
-			FurnitureKit.curtain(room, Vector3(x + 0.7, 2.2, BACK), Vector3(x + 0.7, 2.2, BACK + 1.9), 1.9, Color(0.4, 0.36, 0.3))
+			FurnitureKit.curtain(room, Vector3(x + 0.55, 2.2, BACK), Vector3(x + 0.55, 2.2, BACK + 1.9), 1.9, Color(0.4, 0.36, 0.3))
 		_words(room, "%d  %d" % [k * 2 + 1, k * 2 + 2], Vector3(x, 2.15, BACK + 0.01), 0.0, 0.14, Color(0.74, 0.68, 0.52), UnclaimedKit.STENCIL)
 	# The rules, and who's on which shift.
 	batch.box_at(MegablockKit.flat(Color(0.1, 0.13, 0.12)), Vector3(1.5, 0.9, 0.02), Vector3(MIDDLE.x, 1.6, FRONT - 0.01), false)
 	_words(room, "0600  1  2  3\n1400  4  5  6\n2200  ALL CHANGE\nYOUR BED IS YOURS\nUNTIL IT ISN'T", Vector3(MIDDLE.x, 1.6, FRONT - 0.025), 180.0, 0.11, Color(0.78, 0.76, 0.68))
-	GrimeKit.model(room, "painted_wooden_bench", Vector3(LEFT + 0.45, 0.0, -2.3), 90.0)
+	GrimeKit.model(room, "painted_wooden_bench", Vector3(LEFT + 0.42, 0.0, -2.6), 90.0)
 	for k in 4:
 		for side: float in [-0.07, 0.07]:
 			batch.bevel_box(MegablockKit.flat([Color(0.16, 0.11, 0.07), Color(0.1, 0.1, 0.1)][k % 2]), Vector3(0.1, 0.13, 0.27), Transform3D(Basis(Vector3.UP, 0.1 * (k % 3)), Vector3(RIGHT - 1.7 + k * 0.38 + side, 0.065, FRONT - 0.25)), 0.03, false)
@@ -280,7 +291,7 @@ static func _workshop(room: Node3D, batch: MeshBatch) -> void:
 		batch.cylinder(brass, 0.02 + 0.012 * (k % 4), 0.01, Transform3D(Basis.IDENTITY, Vector3(MIDDLE.x - 1.0 + 0.11 * k, 0.887, BACK + 0.3 + 0.09 * ((k * 2) % 3))), true, false, 12)
 	for k in 9:
 		_clock(batch, Vector3(MIDDLE.x - 1.5 + (k % 5) * 0.52 + (0.26 if k > 4 else 0.0), 1.55 + 0.5 * floorf(k / 5.0), BACK), 0.0, 0.17 + 0.02 * (k % 3), 4.0 + 10.0 / 60.0)
-	_words(room, "04:10", Vector3(MIDDLE.x + 1.45, 2.1, BACK + 0.01), 0.0, 0.12, Color(0.72, 0.66, 0.5))
+	_words(room, "04:10", Vector3(MIDDLE.x + 1.3, 2.1, BACK + 0.01), 0.0, 0.12, Color(0.72, 0.66, 0.5))
 	# The wound ones, down the far wall.
 	for k in 7:
 		_clock(batch, Vector3(LEFT, 1.3 + 0.45 * (k % 2), BACK + 1.1 + k * 0.45), 90.0, 0.13 + 0.03 * ((k * 2) % 3), fmod(7.0 + k * 0.021, 12.0))
@@ -291,7 +302,7 @@ static func _workshop(room: Node3D, batch: MeshBatch) -> void:
 			batch.bevel_box([wood, FurnitureKit.black_iron(), brass][(shelf + k) % 3], Vector3(0.2, 0.2 + 0.05 * ((k + shelf) % 3), 0.26), Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.1 + 0.025 * ((k + shelf) % 3), 0.0)), 0.02, false)
 			batch.cylinder(MegablockKit.flat(Color(0.82, 0.78, 0.66), 0.5), 0.075, 0.01, Transform3D(Basis(Vector3.BACK, PI / 2.0), at + Vector3(-0.103, 0.11, 0.0)), true, false, 14)
 	GrimeKit.model(room, "metal_tool_chest", Vector3(RIGHT - 0.5, 0.0, FRONT - 0.45), 180.0)
-	FurnitureKit.rug(room, Vector3(MIDDLE.x, 0.0, -3.5), Vector2(1.9, 1.3), 90.0, Color(0.3, 0.1, 0.09), Color(0.62, 0.48, 0.26))
+	FurnitureKit.rug(room, Vector3(MIDDLE.x, 0.0, -3.5), Vector2(1.9, 1.3), 90.0, Color(0.17, 0.08, 0.07), Color(0.3, 0.23, 0.14))
 
 
 ## A dial on a wall at `pos`, facing `rot` (0 is +Z), reading `hours`.
@@ -317,7 +328,7 @@ static func _aviary(room: Node3D, batch: MeshBatch) -> void:
 	rng.seed = 121
 	var wire := FurnitureKit.bright_metal()
 	var wood := Scenery.wood(Color(0.46, 0.34, 0.22))
-	for cage: Array in [[Vector3(LEFT + 0.45, 0.0, -5.3), Vector3(0.8, 2.3, 2.2)], [Vector3(LEFT + 0.45, 0.0, -2.5), Vector3(0.8, 2.3, 2.6)], [Vector3(MIDDLE.x + 0.7, 0.0, BACK + 0.45), Vector3(2.3, 1.9, 0.8)]]:
+	for cage: Array in [[Vector3(LEFT + 0.42, 0.0, -5.35), Vector3(0.8, 2.25, 2.2)], [Vector3(LEFT + 0.42, 0.0, -2.9), Vector3(0.8, 2.25, 2.5)], [Vector3(MIDDLE.x + 0.48, 0.0, BACK + 0.45), Vector3(2.0, 2.0, 0.8)]]:
 		var at: Vector3 = cage[0]
 		var size: Vector3 = cage[1]
 		batch.box_at(wood, Vector3(size.x, 0.35, size.z), at + Vector3(0.0, 0.175, 0.0), false)
@@ -347,11 +358,11 @@ static func _aviary(room: Node3D, batch: MeshBatch) -> void:
 			for k in 3:
 				_bird(batch, a.lerp(b, clampf(0.2 + k * 0.3 + rng.randf_range(-0.1, 0.1), 0.08, 0.92)), rng)
 	# The net, down the wall, the handle of a broom and then another broom.
-	batch.rod(wood, 0.016, Vector3(RIGHT - 0.12, 0.0, -2.5), Vector3(RIGHT - 0.1, 2.5, -1.4))
+	batch.rod(wood, 0.016, Vector3(RIGHT - 0.12, 0.0, -2.5), Vector3(RIGHT - 0.1, 2.1, -1.95))
 	for k in 10:
 		var a := TAU * k / 10.0
 		var b := TAU * (k + 1) / 10.0
-		batch.rod(wire, 0.008, Vector3(RIGHT - 0.1, 2.3 + sin(a) * 0.2, -1.3 + cos(a) * 0.2), Vector3(RIGHT - 0.1, 2.3 + sin(b) * 0.2, -1.3 + cos(b) * 0.2))
+		batch.rod(wire, 0.008, Vector3(RIGHT - 0.1, 2.05 + sin(a) * 0.2, -1.8 + cos(a) * 0.2), Vector3(RIGHT - 0.1, 2.05 + sin(b) * 0.2, -1.8 + cos(b) * 0.2))
 	GrimeKit.model(room, "wooden_bucket_01", Vector3(RIGHT - 0.5, 0.0, -2.0), 0.0)
 	GrimeKit.model(room, "potted_plant_04", Vector3(MIDDLE.x + 0.5, 0.0, FRONT - 0.4), 0.0)
 	for k in 26:
@@ -374,20 +385,20 @@ static func _bird(batch: MeshBatch, at: Vector3, rng: RandomNumberGenerator) -> 
 static func _clinic(room: Node3D, batch: MeshBatch) -> void:
 	_lamp(room, MIDDLE.x + 0.1, -3.5, COLD, 1.7)
 	for k in 2:
-		var x := LEFT + 0.65 + k * 1.75
+		var x := LEFT + 0.55 + k * 1.5
 		FurnitureKit.bunk(room, Vector3(x, 0.0, BACK + 1.15), 0.0, Color(0.6, 0.6, 0.55))
-		FurnitureKit.curtain(room, Vector3(x + 0.85, 2.2, BACK), Vector3(x + 0.85, 2.2, BACK + 2.2), 1.9, Color(0.62, 0.66, 0.6))
+		FurnitureKit.curtain(room, Vector3(x + 0.72, 2.2, BACK), Vector3(x + 0.72, 2.2, BACK + 2.2), 1.9, Color(0.62, 0.66, 0.6))
 	# The table, steel, with straps, and a bucket under the end that drains.
-	FurnitureKit.steel_table(room, Vector3(MIDDLE.x + 0.2, 0.0, -2.1), 0.0, Vector2(1.9, 0.75), Color(0.66, 0.68, 0.66))
+	FurnitureKit.steel_table(room, Vector3(MIDDLE.x + 0.2, 0.0, -2.25), 0.0, Vector2(1.7, 0.75), Color(0.66, 0.68, 0.66))
 	for x: float in [-0.45, 0.5]:
-		batch.box_at(FurnitureKit.cloth(Color(0.3, 0.2, 0.12)), Vector3(0.06, 0.012, 0.79), Vector3(MIDDLE.x + 0.2 + x, 0.79, -2.1), false)
-	batch.box_at(FurnitureKit.cloth(Color(0.66, 0.66, 0.6)), Vector3(0.36, 0.06, 0.4), Vector3(MIDDLE.x + 0.95, 0.81, -2.1), false)
-	GrimeKit.model(room, "wooden_bucket_02", Vector3(MIDDLE.x - 0.85, 0.0, -2.1), 0.0)
-	GrimeKit.model(room, "tool_cart", Vector3(LEFT + 0.5, 0.0, -2.9), 90.0)
-	GrimeKit.model(room, "painted_wooden_cabinet", Vector3(LEFT + 0.35, 0.0, -1.7), 90.0)
+		batch.box_at(FurnitureKit.cloth(Color(0.3, 0.2, 0.12)), Vector3(0.06, 0.012, 0.79), Vector3(MIDDLE.x + 0.2 + x, 0.79, -2.25), false)
+	batch.box_at(FurnitureKit.cloth(Color(0.66, 0.66, 0.6)), Vector3(0.36, 0.06, 0.4), Vector3(MIDDLE.x + 0.85, 0.81, -2.25), false)
+	GrimeKit.model(room, "wooden_bucket_02", Vector3(MIDDLE.x - 0.85, 0.0, -2.4), 0.0)
+	GrimeKit.model(room, "tool_cart", Vector3(LEFT + 0.45, 0.0, -3.3), 90.0)
+	GrimeKit.model(room, "painted_wooden_cabinet", Vector3(LEFT + 0.33, 0.0, -2.0), 90.0)
 	FurnitureKit.wall_shelf(room, Vector3(MIDDLE.x + 0.2, 1.6, FRONT), 180.0, 1.5, true, 124)
-	GrimeKit.model(room, "bleach_bottle", Vector3(RIGHT - 0.3, 0.0, -1.35), 0.0)
-	GrimeKit.model(room, "bleach_bottle", Vector3(RIGHT - 0.5, 0.0, -1.25), 40.0)
+	GrimeKit.model(room, "bleach_bottle", Vector3(RIGHT - 0.3, 0.0, FRONT - 0.2), 0.0)
+	GrimeKit.model(room, "bleach_bottle", Vector3(RIGHT - 0.5, 0.0, FRONT - 0.15), 40.0)
 	batch.box_at(MegablockKit.flat(Color(0.62, 0.12, 0.1)), Vector3(0.5, 0.14, 0.008), Vector3(MIDDLE.x - 1.35, 1.75, FRONT - 0.005), false)
 	batch.box_at(MegablockKit.flat(Color(0.62, 0.12, 0.1)), Vector3(0.14, 0.5, 0.01), Vector3(MIDDLE.x - 1.35, 1.75, FRONT - 0.005), false)
 	MegablockKit.decal(room, "dirt", Vector3(MIDDLE.x - 0.6, 0.0, -2.3), Vector3(1.2, 0.0, 1.0), 20.0)
@@ -423,8 +434,8 @@ static func _files(room: Node3D, batch: MeshBatch) -> void:
 	for pair: Vector2i in [Vector2i(2, 9), Vector2i(2, 4), Vector2i(7, 9), Vector2i(7, 0), Vector2i(4, 7), Vector2i(3, 0), Vector2i(8, 1)]:
 		batch.rod(string, 0.004, spots[pair.x] + Vector3(0.0, 0.13, -0.014), spots[pair.y] + Vector3(0.0, 0.13, -0.014))
 	GrimeKit.model(room, "binder_notebook", Vector3(MIDDLE.x + 0.9, 0.76, BACK + 0.6), 10.0, 1.0, false)
-	GrimeKit.model(room, "cardboard_box_01", Vector3(RIGHT - 0.5, 0.0, -2.3), 5.0)
-	GrimeKit.model(room, "cardboard_box_01", Vector3(RIGHT - 0.5, 0.0, -1.55), 88.0)
+	GrimeKit.model(room, "cardboard_box_01", Vector3(RIGHT - 0.4, 0.0, -2.55), 5.0)
+	GrimeKit.model(room, "cardboard_box_01", Vector3(RIGHT - 0.4, 0.0, -1.95), 88.0)
 
 
 ## A palace of strength, built by somebody who can't lift it.
@@ -441,33 +452,33 @@ static func _gym(room: Node3D, batch: MeshBatch) -> void:
 		batch.cylinder(MegablockKit.flat(Color(0.4, 0.3, 0.19)), 0.235, 0.012, Transform3D(Basis(Vector3.BACK, PI / 2.0), bar + Vector3(side * 0.87, 0.0, 0.0)), true, false, 18)
 		_words(room, "200", bar + Vector3(side * 0.88, 0.1, 0.0), 90.0 * side, 0.1, Color(0.9, 0.86, 0.78), UnclaimedKit.STENCIL)
 	for k in 3:
-		batch.cylinder(iron, 0.07, 0.05, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(LEFT + 0.5 + k * 0.32, 0.07, -1.5)), true, false, 12)
-	FurnitureKit.banner(room, Vector3(LEFT + 0.06, 2.45, -4.0), 90.0, Color(0.42, 0.07, 0.05), Color(0.85, 0.62, 0.2), 1.1, 1.7, "KK")
+		batch.cylinder(iron, 0.07, 0.05, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(LEFT + 0.5 + k * 0.32, 0.07, FRONT - 0.3)), true, false, 12)
+	FurnitureKit.banner(room, Vector3(LEFT + 0.06, 1.95, -4.0), 90.0, Color(0.3, 0.06, 0.05), Color(0.6, 0.44, 0.16), 1.0, 1.4, "KK")
 	MegablockKit.wall_decal(room, "graffiti_1", Vector3(MIDDLE.x, 1.5, BACK + 0.012), Vector2(2.6, 1.4), 0.0)
 	GrimeKit.model(room, "ornate_mirror_01", Vector3(MIDDLE.x - 0.6, 0.0, FRONT - 0.2), 180.0)
 	GrimeKit.model(room, "metal_trash_can", Vector3(RIGHT - 0.4, 0.0, BACK + 0.5), 0.0)
-	GrimeKit.model(room, "metal_stool_01", Vector3(RIGHT - 0.5, 0.0, -1.5), 0.0)
+	GrimeKit.model(room, "metal_stool_01", Vector3(RIGHT - 0.4, 0.0, FRONT - 0.4), 0.0)
 	MegablockKit.litter(room, Vector3(MIDDLE.x, 0.0, -2.6), 1.3, 14, 128)
 
 
 ## Green cloth, one low light and six chairs that don't match.
 static func _cards(room: Node3D, batch: MeshBatch) -> void:
-	FurnitureKit.pendant_lamp(room, Vector3(MIDDLE.x + 0.1, HEIGHT, -4.3), 0.75, Color(1.0, 0.82, 0.5), 1.9, 4.8)
+	FurnitureKit.pendant_lamp(room, Vector3(MIDDLE.x + 0.1, HEIGHT, -4.3), 0.25, Color(1.0, 0.82, 0.5), 1.9, 4.8)
 	var table := Vector3(MIDDLE.x + 0.1, 0.0, -4.3)
-	FurnitureKit.round_table(room, table, Color(0.1, 0.3, 0.18), 0.85)
+	FurnitureKit.round_table(room, table, Color(0.1, 0.3, 0.18), 0.72)
 	var chairs: Array[String] = ["SchoolChair_01", "wooden_stool_01", "plastic_monobloc_chair_01", "metal_stool_02", "SchoolChair_01", "metal_stool_01"]
 	for k in chairs.size():
 		var a := TAU * k / 6.0 + 0.5
 		var out := Vector3(sin(a), 0.0, cos(a))
-		GrimeKit.model(room, chairs[k], table + out * 1.15, rad_to_deg(a) + 180.0)
+		GrimeKit.model(room, chairs[k], table + out * 1.0, rad_to_deg(a) + 180.0)
 		# A hand face down in front of each, and what they've got left.
-		var hand := table + out * 0.58 + Vector3(0.0, 0.775, 0.0)
+		var hand := table + out * 0.48 + Vector3(0.0, 0.775, 0.0)
 		for j in 3:
 			batch.box(MegablockKit.flat(Color(0.5, 0.1, 0.1), 0.5), Vector3(0.06, 0.002, 0.09), Transform3D(Basis(Vector3.UP, a + 0.25 * (j - 1)), hand + Vector3(0.035 * (j - 1), 0.002 * j, 0.0)), false)
 		for j in 1 + (k * 5) % 7:
 			batch.cylinder(MegablockKit.flat([Color(0.7, 0.55, 0.22), Color(0.58, 0.6, 0.6)][k % 2], 0.4, 0.6), 0.016, 0.007, Transform3D(Basis.IDENTITY, hand - out * 0.13 + Vector3(0.0, 0.004 + j * 0.008, 0.0)), true, false, 10)
-	GrimeKit.model(room, "chinese_cabinet", Vector3(LEFT + 0.35, 0.0, BACK + 0.55), 90.0)
+	GrimeKit.model(room, "chinese_cabinet", Vector3(LEFT + 0.3, 0.0, BACK + 0.55), 90.0, 0.78)
 	GrimeKit.model(room, "standing_chalkboard_01", Vector3(RIGHT - 0.5, 0.0, FRONT - 0.5), 200.0)
 	GrimeKit.model(room, "metal_trash_can", Vector3(RIGHT - 0.4, 0.0, BACK + 0.45), 0.0)
 	_words(room, "NO NAMES\nNO CREDIT\nNO CRYING", Vector3(MIDDLE.x, 1.75, BACK + 0.01), 0.0, 0.2, Color(0.74, 0.62, 0.34), UnclaimedKit.STENCIL)
-	FurnitureKit.curtain(room, Vector3(MIDDLE.x - 0.8, 2.4, FRONT - 0.06), Vector3(MIDDLE.x + 1.6, 2.4, FRONT - 0.06), 2.2, Color(0.28, 0.08, 0.08))
+	FurnitureKit.curtain(room, Vector3(MIDDLE.x - 0.8, 2.25, FRONT - 0.06), Vector3(MIDDLE.x + 1.6, 2.25, FRONT - 0.06), 2.1, Color(0.28, 0.08, 0.08))
