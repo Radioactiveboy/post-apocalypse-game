@@ -502,6 +502,12 @@ month: right now, the Kronos Kings.
   people from upstairs come down to the fountain to get warm, and some of them
   die there, until it's mended *(not built)*. Without its power the Kings' lab
   makes no more Kronos *(what comes of that, and of Floor 6, isn't built)*.
+  It has to be one of those three because a drive takes one feed and wants 240
+  kilowatts down it, and the motor room's board only has three ways that big
+  that can be thrown. The great fan is bigger, and is all that keeps the gas
+  off; Lift 1's own feed was withdrawn by J. Ashgrove; the shops on the ground
+  floor are on Dagbore's meter, behind Dagbore's lock; the pumps and the stair
+  lights together wouldn't turn it over.
 - **The proof** is a Drax technician, dead in the cargo lift, with a case. Doc
   Pell worked for people like that once and knows what it is. Given to Jakob,
   or to the King, it ends the war on Floor 3: it was never the Kings. Both
