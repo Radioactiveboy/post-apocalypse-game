@@ -114,15 +114,15 @@ experiment on people in their labs as a matter of course.
   on things.
 - **Contractors** are Drax's soldiers: bone-white ceramic plates strapped
   over a quilted black suit, chipped and grubby from use, a long rubberised
-  coat, gas bottles on the back, and a six-sided hood that makes the
-  badge of the wearer's whole head. They carry the **Assayer**, a white rifle
-  nobody sells. They don't talk.
+  coat, and gas bottles on the back. They wear no helmet and no mask: the gas
+  isn't for them. They carry the **Assayer**, a white rifle nobody sells. They
+  don't talk.
 - **They come in by the transit gate**, in a white carrier of their own, and
   walk through the atrium to the lifts in the morning. The PA tells hive
-  dwellers to steer clear of their party, to avoid repercussions. At curfew they go back
-  out the same way.
+  dwellers to steer clear of their party, to avoid repercussions. At curfew
+  they go back out the same way.
 - **Julian Ashgrove** is the sales representative who looks after the lower
-  hives: a white suit, good teeth, no mask. He signed for Floor 4 in the motor
+  hives: a white suit, good teeth, no gun. He signed for Floor 4 in the motor
   room's log. He's charming about it.
 
 What they did to Floor 4 is further down (**Floor 4**). The player finds out

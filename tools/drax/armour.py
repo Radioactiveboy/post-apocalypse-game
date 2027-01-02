@@ -1,7 +1,7 @@
 """What Drax Industries' contractors wear, built in Blender and baked, one mesh
 a piece: ceramic plates painted bone over a quilted black suit, webbing and
 buckles holding it on, a rubberised coat off the belt, two gas bottles on a
-frame, and the six-sided hood that makes the badge of them. New kit that's been
+frame, and a padded collar with nothing on top of it. New kit that's been
 worn to work: chipped to the composite on the edges, dirty where nobody wipes.
 
     /tmp/bpyvenv/bin/python tools/drax/armour.py [piece ...]
@@ -35,11 +35,10 @@ from mechanicators import steps, sup  # noqa: E402
 
 OUT = os.path.join(ROOT, "assets", "drax", "armour.glb")
 ART = os.path.join(ROOT, "assets", "drax", "%s.png")
-SIZE = {"drax_chest": 2048, "drax_pack": 1024, "drax_belt": 1024, "drax_hood": 1024, "drax_shoulder": 1024, "drax_forearm": 1024, "drax_tail": 1024, "drax_shin": 1024}
+SIZE = {"drax_chest": 2048, "drax_pack": 1024, "drax_belt": 1024, "drax_shoulder": 1024, "drax_forearm": 1024, "drax_tail": 1024, "drax_shin": 1024}
 
 SHOULDER, ELBOW, WRIST = Vector((.206, 1.496, .02)), Vector((.386, 1.29, .022)), Vector((.525, 1.157, .22))
 HIP, KNEE, ANKLE = Vector((.115, 1.006, -.004)), Vector((.157, .538, .031)), Vector((.205, .077, .013))
-HOOD, HOOD_SIZE = Vector((0, 1.742, 0)), .144
 UP = Vector((0, 1, 0))
 
 
@@ -385,9 +384,22 @@ def build_chest():
             return p + Vector((u * .019, 0, 0)) + (p - Vector((p.x, 1.42, 0))).normalized() * out
         parts.append(sheet("Brace", over, [-1, 0, 1], steps(0, 3.999, 16), .007, strap, .003, .0015))
         parts.append(block(over(0, .55, .011), (.046, .03, .008), metal, (1, 0, 0), way[1] - way[0], .002))
-    # A padded collar the hood turns in, and the seal on top of it.
-    for low, high, out, mat, bulge in ((1.545, 1.583, .016, under, .008), (1.583, 1.6, .012, black, .002), (1.596, 1.606, .016, green(), .001)):
-        parts.append(sheet("Collar", lambda u, t, o, a=low, b=high, w=out, f=bulge: trunk(u, 1.56, o + w + f * math.sin(math.pi * t)) + Vector((0, a + (b - a) * t - 1.56, 0)), steps(-180, 172, 44), steps(0, 1, 4), .012, mat, 0, .002, True))
+    # A padded collar, in two rolls and a lip, up off the shoulders to his
+    # neck, and a knitted one inside it.
+    def neck(u, y, out=0.0):
+        a, t = math.radians(u), (y - 1.545) / .07
+        way = Vector((math.sin(a), 0, math.cos(a)))
+        at = trunk(u, 1.545).lerp(Vector((way.x * .082, 0, way.z * .09 + .017)), min(max(t, 0), 1) ** .8) + way * out
+        return Vector((at.x, y, at.z))
+    for low, high, out, mat, bulge in ((1.54, 1.576, .012, under, .009), (1.576, 1.608, .01, under, .008), (1.606, 1.615, .011, green(), .001)):
+        parts.append(sheet("Collar", lambda u, t, o, a=low, b=high, w=out, f=bulge: neck(u, a + (b - a) * t, o + w + f * math.sin(math.pi * t)), steps(-180, 172, 44), steps(0, 1, 5), .011, mat, 0, .002, True))
+    for u in (-90, 90, 180):
+        parts.append(block(neck(u, 1.592, .021), (.03, .026, .006), black, neck(u + 4, 1.592) - neck(u - 4, 1.592), UP, .002))
+
+    def knit(u, t, out):
+        a = math.radians(u)
+        return Vector((math.sin(a) * (.07 + out), 1.57 + .058 * t, math.cos(a) * (.074 + out) + .022)) + Vector((math.sin(a), 0, math.cos(a))) * .0012 * math.cos(math.radians(u * 30))
+    parts.append(sheet("Knit", knit, steps(-180, 177, 119), steps(0, 1, 6), .004, suit(), 0, .0012, True))
     return parts
 
 
@@ -479,71 +491,6 @@ def build_belt():
     return parts
 
 
-def build_hood():
-    plate, dark, metal, seal, under, paint, dim = white("HoodWhite"), dark_plate("HoodDark"), steel(), rubber(), suit(), green(), glass()
-
-    def six(z, size, n=6):
-        """Round the hexagon, its sides a little full, n points to a side."""
-        ring = []
-        for k in range(6):
-            a, b = (Vector((math.cos(math.radians(60 * j + 30)), math.sin(math.radians(60 * j + 30)), 0)) for j in (k, k + 1))
-            for i in range(n):
-                p = a.lerp(b, i / n)
-                p *= 1 + .035 * math.sin(math.pi * i / n)
-                ring.append(HOOD + Vector((p.x * HOOD_SIZE * size, p.y * HOOD_SIZE * size, z)))
-        return ring
-
-    def tube(name, rows, material, bevel=.006, limit=24, back=False, front=False):
-        rings = [six(z, s) for z, s in rows]
-        n = len(rings[0])
-        faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rings) - 1) for i in range(n)]
-        if back:
-            faces.append(tuple(range(n)))
-        if front:
-            faces.append(tuple(range((len(rings) - 1) * n, len(rings) * n)))
-        return solid(name, [p for ring in rings for p in ring], faces, material, bevel, 3, limit)
-    # The shell, in two halves with a seam, domed behind.
-    parts = [tube("Shell", [(-.142, .3), (-.136, .5), (-.118, .72), (-.086, .9), (-.04, .985), (.014, 1.0), (.017, .955)], plate, .007, 24, True),
-             tube("Band", [(.006, .965), (.03, .965)], seal, 0),
-             tube("Face", [(.022, .955), (.025, 1.005), (.13, 1.01), (.176, .965), (.196, .9), (.2, .84), (.196, .76), (.176, .745)], plate, .006),
-             tube("Gasket", [(.19, .775), (.194, .745), (.188, .7), (.176, .69)], seal, .002),
-             tube("Glass", [(.172, .72), (.181, .6), (.186, .3)], dim, 0, 24, False, True)]
-    # Screws round the face, a rail down each side, and a lamp nobody's lit.
-    for k in range(6):
-        a = math.radians(60 * k + 60)
-        way = Vector((math.cos(a), math.sin(a), 0))
-        for side in (-.26, .26):
-            b = a + side
-            p = Vector((math.cos(b), math.sin(b), 0)) * HOOD_SIZE * .865 * math.cos(math.radians(30)) / math.cos(side) * 1.02
-            parts.append(shop.rivet(g(HOOD + p + Vector((0, 0, .1955))), g((way.x * .3, way.y * .3, 1)), metal, .0045))
-    for s in (-1, 1):
-        for k, angle in enumerate((0,)):
-            at = HOOD + Vector((s * HOOD_SIZE * .895, 0, .085))
-            parts.append(block(at, (.05, .1, .012), dark, (0, 0, -s), UP, .004))
-            parts += [block(at + Vector((s * .006, y, 0)), (.04, .012, .006), seal, (0, 0, -s), UP, .002) for y in (-.03, 0, .03)]
-        # Where the eyes sit. DraxArmour puts the lights in.
-        away = Vector((math.cos(math.pi / 6) * s, math.sin(math.pi / 6), 0))
-        tip = HOOD + away * .2 * HOOD_SIZE + Vector((0, 0, .181))
-        turn = Matrix.Rotation(math.atan2(away.x, -away.y), 3, "Z")
-        outline = [(turn @ Vector((x, y, 0))) for x, y in drop(.06, .081)]
-        parts.append(pressed("Socket", [(p.x, p.y) for p in outline], tip - away * .007, .009, metal, .0025))
-    # What he breathes through: the drop that got out.
-    parts.append(pressed("Mask", drop(.112, .215), HOOD + Vector((0, .032, .168)), .046, seal, .011))
-    parts.append(pressed("Drop", drop(.08, .18), HOOD + Vector((0, .008, .206)), .022, paint, .008))
-    nose = HOOD + Vector((0, -.131, .222))
-    ahead = Vector((0, -.12, 1)).normalized()
-    parts.append(drum(nose, nose + ahead * .03, [(.034, 0), (.034, .5), (.031, .8), (.0265, 1), (.0265, .8), (0, .8)], dark, 24))
-    for k in range(-2, 3):
-        half = math.sqrt(max(.0255 ** 2 - (k * .0095) ** 2, 1e-5))
-        parts.append(rod(nose + ahead * .028 + Vector((-half, k * .0095, 0)), nose + ahead * .028 + Vector((half, k * .0095, 0)), .0022, metal, 6))
-    for s in (-1, 1):
-        cheek = HOOD + Vector((s * .05, -.108, .188))
-        parts.append(drum(cheek, cheek + Vector((s * .02, -.012, .012)), [(0, 0), (.021, 0), (.023, .2), (.023, .75), (.019, 1), (0, 1)], dark, 18))
-    # The neck of it, tucked down into the collar.
-    parts.append(sheet("Neck", lambda u, t, o: trunk(u, 1.56, o - .012 + .005 * math.sin(t * 9)) + Vector((0, .018 + .07 * t, 0)), steps(-180, 172, 32), steps(0, 1, 8), .004, under, 0, 0, True))
-    return parts
-
-
 def build_shoulder():
     plate, dark, strap, metal, under = white("ShoulderWhite"), dark_plate("ShoulderDark"), webbing(), steel(), suit()
     out = Vector((.75, .66, 0))
@@ -578,6 +525,8 @@ def build_forearm():
              sheet("Sleeve", lambda p, t, o: arm(p, t, o - .004 + .004 * abs(math.sin(t * 24))), steps(-180, 168, 30), steps(-.1, .95, 26), .003, under, 0, 0, True),
              sheet("Cuff", arm, steps(-180, 168, 30), [.86, .88, .93, .95], .006, rubber(), .003, .002, True)]
     parts.append(ball(ELBOW, .0515, under))
+    # His glove goes up inside the cuff.
+    parts.append(ball(WRIST + (WRIST - ELBOW) * .03, .0385, rubber("DraxGaiter")))
     for t in (.24, .62):
         parts.append(sheet("Strap", lambda p, v, o, t=t: arm(p, t + v, o), steps(96, 264, 16), [-.04, .04], .003, strap, .006, .0008))
         parts += buckle(arm, 150, t, dark, .011, (.026, .022))
@@ -631,7 +580,7 @@ def build_shin():
     return parts
 
 
-BUILDERS = {"drax_chest": build_chest, "drax_pack": build_pack, "drax_ribs": build_ribs, "drax_waist": build_waist, "drax_belt": build_belt, "drax_hood": build_hood,
+BUILDERS = {"drax_chest": build_chest, "drax_pack": build_pack, "drax_ribs": build_ribs, "drax_waist": build_waist, "drax_belt": build_belt, 
             "drax_shoulder": build_shoulder, "drax_forearm": build_forearm, "drax_tail": build_tail, "drax_shin": build_shin}
 
 

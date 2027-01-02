@@ -1,7 +1,7 @@
 class_name DraxRep
 extends BoozerPatron
 ## Julian Ashgrove, who looks after Drax Industries' customers in the lower
-## hives: charming, spotless, and not wearing a mask. What he says is
+## hives: charming, spotless, and not armed. What he says is
 ## DraxLines "drax_rep"; who he brings with him is DraxVisit's business.
 
 signal led

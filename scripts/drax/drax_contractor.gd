@@ -1,9 +1,8 @@
 class_name DraxContractor
 extends WarFighter
 ## One of Drax Industries' armed contractors ("Field Assurance"): bone-white
-## plate over a black suit, gas on his back, a six-sided hood that makes the
-## company's badge of his whole head (DraxArmour), and a rifle nobody in the
-## block can buy. He doesn't shout, and he doesn't hurry.
+## plate over a black suit (DraxArmour), gas on his back and no mask on, and a
+## rifle nobody in the block can buy. He doesn't shout, and he doesn't hurry.
 ##
 ## They come with the sales rep (DraxVisit) and stand where they're put. Hit
 ## one and the rest turn round. They're good: they can be beaten, and it'll
@@ -15,10 +14,16 @@ const GUN := "drax_carbine"
 const LEVEL_OF := 18
 const LOOK := {
 	"height": 1.07, "build": 1.16, "body": BodyShape.NONE,
-	"outfit": ["male_worksuit01", "toigo_ankle_boots_male", "toigo_gloves_short"],
-	"top": Color(0.09, 0.1, 0.1), "boots": Color(0.1, 0.1, 0.1), "wraps": Color(0.1, 0.1, 0.1), "skin": Color(0.07, 0.07, 0.07), "bald": true,
+	"outfit": ["male_worksuit01", "toigo_fisherman_sweater", "toigo_ankle_boots_male", "toigo_gloves_short"],
+	"top": Color(0.09, 0.1, 0.1), "boots": Color(0.1, 0.1, 0.1), "wraps": Color(0.1, 0.1, 0.1),
 }
-const EXAMINE := "White plate, buckled on over black quilting, and chipped along every edge. It's been worn to work. Somebody's wiped the name on the chest and not the rest. The hood's got six sides, two green lights to see out of and a green glass drop where the mouth should be. It's the badge. He's wearing the badge. Something in it clicks when he breathes in. There's no number on him anywhere. He's turned his head to look at you, and then he's gone on looking."
+## The two who come with the rep, by where they stand (DraxVisit.GUARDS): the
+## same two every time.
+const MEN: Array[Dictionary] = [
+	{"hair": Color(0.35, 0.26, 0.19), "face": {"seed": 5209, "race": "caucasian", "age": 0.3}},
+	{"bald": true, "face": {"seed": 5342, "race": "asian", "age": 0.5}},
+]
+const EXAMINE := "White plate, buckled on over black quilting, and chipped along every edge. It's been worn to work. Somebody's wiped the name on the chest and not the rest. There are two bottles of gas on his back, and he hasn't brought a mask. So it isn't for him. There's no name on him anywhere but theirs. He's turned his head to look at you, and then he's gone on looking."
 
 ## How fast they walk (m/s).
 const ESCORT_PACE := 1.7
@@ -44,9 +49,9 @@ func _init() -> void:
 	nameplate_detail = "Field Assurance"
 	examine = EXAMINE
 	look = LOOK.duplicate(true)
-	voice_pitch = 0.72
-	voice = {"pitch": 84.0, "vowels": "aeo", "rasp": 0.7, "rate": 0.9}
-	body_description = "A Drax contractor. The hood's still clicking, slower. Under it it's just somebody about your age. There's a tag round his neck with a number on it and, where the name goes, PROPERTY OF."
+	voice_pitch = 0.84
+	voice = {"pitch": 96.0, "vowels": "aeo", "rasp": 0.3, "rate": 0.9}
+	body_description = "A Drax contractor. Without the rifle he's just somebody about your age. There's a tag round his neck with a number on it and, where the name goes, PROPERTY OF."
 	loot = {"imperial_kin": 45, GUN: 1, "pistol_rounds": 24}
 	ambush_lines = ["Asset is hostile.", "Begin assurance.", "Contact. One. Local."]
 	hurt_lines = ["Noted.", "Suit breach.", "Contact."]
@@ -58,7 +63,16 @@ func _init() -> void:
 	give_up_lines = ["Asset has left the area.", "Let it run. We have the address."]
 
 
+## Which of MEN he is. Say so before he's in the tree.
+func be(who: int) -> void:
+	var man := MEN[who % MEN.size()].duplicate(true)
+	man["face"] = NpcCast.face_for(man["face"])
+	look.merge(man, true)
+
+
 func _ready() -> void:
+	if not look.has("face"):
+		be(0)
 	fx = WarFx.new()
 	fx.name = "Fx"
 	add_child(fx)

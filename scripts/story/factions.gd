@@ -241,7 +241,7 @@ const DEFS := {
 		"views": {
 			"despised": {
 				"quote": "Recover the sample. Condition is not a concern.",
-				"text": "There's a sheet with your picture on it and a box at the bottom, already ticked. Anybody in a white hood has been told what you're worth, and it's the same alive or otherwise.",
+				"text": "There's a sheet with your picture on it and a box at the bottom, already ticked. Anybody in white plate has been told what you're worth, and it's the same alive or otherwise.",
 			},
 			"hostile": {
 				"quote": "This one talks. Do make a note.",
