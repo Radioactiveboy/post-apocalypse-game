@@ -43,7 +43,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"cut": {
-			"text": "Forty a week in the tin, and a shelf. It was a corner of a shelf. Then he said it looked untidy, being just a corner.",
+			"text": "Money in the tin every week, and a shelf. It was a corner of a shelf. Then he said it looked untidy, being just a corner.",
 			"choices_from": "menu",
 		},
 		"dear": {
@@ -51,7 +51,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"supply": {
-			"text": "Up their stair, past their gate, and they weigh it. A sack leaves the ground floor at twenty kilos. It's fourteen by the time it's a sack in here. The stairs are very hard on potatoes.",
+			"text": "Up their stair, past their gate, and they weigh it. A sack leaves the ground floor full. It's not full by the time it gets here. The stairs are very hard on potatoes.",
 			"choices_from": "menu",
 		},
 		"who": {
@@ -82,7 +82,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"long": {
-			"text": "Forty-three years. My wife painted the front. She did the S twice, and you can still see it if the light's kind. It isn't.",
+			"text": "All my life, this shop. My wife painted the front. She did the S twice, and you can still see it if the light's kind. It isn't.",
 			"choices_from": "menu",
 		},
 		"before": {
@@ -98,7 +98,7 @@ const CONVERSATIONS := {
 			"intro": true,
 			"choices_from": "menu",
 		},
-		"bye": {"text": "Eleven, twelve... Tell her the scale's off. Tell her it's always been off. In our favour!"},
+		"bye": {"text": "Tell her the scale's off. Tell her it's always been off. In our favour!"},
 	},
 
 	"sabos_vesna": {
@@ -153,7 +153,7 @@ const CONVERSATIONS := {
 			"text": "What?",
 			"choices": [
 				{"text": "What are you protecting them from?", "next": "from"},
-				{"text": "Here's forty. That's their week.", "next": "paid", "cost": {"imperial_kin": 40}, "set": "sabos_week_paid", "do": "sabos_week", "unless": "sabos_week_paid"},
+				{"text": "Here. Give them this, and tell them to leave you alone this week.", "next": "paid", "cost": {"imperial_kin": 40}, "set": "sabos_week_paid", "do": "sabos_week", "unless": "sabos_week_paid"},
 				{"text": "What's the red shelf?", "next": "shelf"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "Carry on.", "next": "bye"},

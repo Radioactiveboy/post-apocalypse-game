@@ -32,8 +32,8 @@ const CONVERSATIONS := {
 				{"text": "Emric Sallow. He's not late.", "next": "sallow", "if": ["foundry_tally", "foundry_kept"], "unless": ["names_sallow_wall", "names_sallow_out"]},
 				{"text": "Have you got a drawer for Emric Sallow?", "next": "sallow_known", "if": ["foundry_tally", "foundry_handed"], "unless": ["names_sallow_out"]},
 				{"text": "Put Emric's face back on.", "next": "sallow_turned", "do": "names_sallow_turn", "if": ["names_sallow_wall"]},
-				{"text": "Crew 41 aren't dead.", "next": "crew", "if": ["shaft_found"], "unless": ["shaft_reported", "names_crew_told"]},
-				{"text": "What happens to Crew 41's board now?", "next": "crew_taken", "if": ["shaft_reported"]},
+				{"text": "Brannick's crew aren't dead.", "next": "crew", "if": ["shaft_found"], "unless": ["shaft_reported", "names_crew_told"]},
+				{"text": "What happens to the crew's board now?", "next": "crew_taken", "if": ["shaft_reported"]},
 				{"text": "I'll let you work.", "next": "bye"},
 			],
 		},
@@ -67,7 +67,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"shard": {
-			"text": "A bit of the Tree. It was here first, so it gets the good shelf. Everything's plugged into it. I didn't plug it into anything. Brother Aske says it's remembering them. I say it's a hundred and ten volts.",
+			"text": "A bit of the Tree. It was here first, so it gets the good shelf. Everything's plugged into it. I didn't plug it into anything. Brother Aske says it's remembering them. I say it's the wiring.",
 			"choices_from": "menu",
 		},
 		"core_back": {
@@ -86,7 +86,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"sallow_wall": {
-			"text": "There. NO SIGNAL. That's a faulty drawer to Dagbore, and four hundred Kin she doesn't owe. I'll tell her which one it is. If she puts her ear to it, he still asks about the soup.",
+			"text": "There. NO SIGNAL. That's a faulty drawer to Dagbore, and a debt his mum doesn't have to pay. I'll tell her which one it is. If she puts her ear to it, he still asks about the soup.",
 			"choices_from": "menu",
 		},
 		"sallow_out": {
@@ -105,9 +105,9 @@ const CONVERSATIONS := {
 		"sallow_wait_known": {"text": "No. Well, he isn't going anywhere.", "choices_from": "menu"},
 		"sallow_turned": {"text": "If you're sure. She did say she was tired of talking to a fault.", "choices_from": "menu"},
 
-		# Crew 41, who buried their own way in and are walking home from Shaft 7.
+		# Brannick's crew, who buried their own way in and are walking home from Shaft 7.
 		"crew": {
-			"text": "Forty drawers. That board took me nine days. ...How many are walking about?",
+			"text": "They're alive? I made a drawer for every one of them. I cried over that board. ...How many are walking about?",
 			"choices": [
 				{"text": "Nearly all of them. They're going home a few at a time.", "next": "crew_four", "do": "names_crew_tell"},
 				{"text": "Forget I said it.", "next": "crew_forget"},
@@ -135,7 +135,7 @@ const CONVERSATIONS := {
 		"prove": {"text": "I don't need to. Ask the machine what sort of day you're having."},
 		"robbed_bye": {"text": "The way out's the same as the way in. It is for everybody."},
 		"squared": {
-			"text": "Eighteen. You counted it, then. Go and light something. They don't hold a grudge for long. They've only got nine seconds.",
+			"text": "It's all here. Every last Kin of it. Go and light something. They don't hold a grudge for long. They've only got nine seconds.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Mind how you go. I mean that professionally.", "Go carefully. I'm nearly out of drawers.", "Come back on your feet."]},
@@ -174,7 +174,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"live": {
-			"text": "It's warm. The racks never go off. Ren sleeps like a plank and I've got four thousand people downstairs who can't interrupt. I've had worse flatmates. I've had Ren's brother.",
+			"text": "It's warm. The racks never go off. Ren sleeps like a plank and I've got a whole hall of people downstairs who can't interrupt. I've had worse flatmates. I've had Ren's brother.",
 			"choices_from": "menu",
 		},
 		"know": {
@@ -192,7 +192,7 @@ const CONVERSATIONS := {
 		"bye": {"text": ["Duck. Everyone forgets the pipe.", "Tell Ren the soup's on. Ren won't hear me, I'm always talking.", "Night. That's to you. They get their own."]},
 	},
 
-	# Harl Quill, at Crew 41's board, whose boy Tam is one of the four.
+	# Harl Quill, at Brannick's crew's board, whose boy Tam is one of the four.
 	"name_mourner": {
 		"openings": [
 			{"if": ["shaft_reported"], "next": "reported"},
@@ -217,7 +217,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Harl Quill. Thirty years on the lifts. I told him, don't go down the pit, son, there's no future in it. I meant it as a joke.",
+			"text": "Harl Quill. I was on the lifts. I told him, don't go down the pit, son, there's no future in it. I meant it as a joke.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -259,12 +259,12 @@ const BARKS := {
 const UNPAID: Array[Array] = [
 	[22, "Yutaka Ishikawa", "Hello? Is it going? Mum, I folded a double on my own today. Nobody held the other end. Hello?"],
 	[29, "T. Voss", "This is Voss, on the winder. There's a noise up top. I'm just going to have a look. Put the kettle on."],
-	[4, "Mitsu Ito", "Forty years I've packed those bars. I'll tell you what's in them. Come closer. No, closer."],
+	[4, "Mitsu Ito", "All my life I've packed those bars. I'll tell you what's in them. Come closer. No, closer."],
 	[28, "R. Okoro", "Whoever's got my long ladder, keep it. Whoever's got my short ladder, I know who you are."],
 	[0, "Shoichi Tanaka", "They say I can't sing. This is for the lads on Seven. Ahem. ...No, you've put me off now."],
 	[31, "K. Adeyemi", "The fern's under pump two. It likes the steam. Half a cup, no more. And talk to it, it's not proud."],
 	[19, "Fumi Mori", "I've done the west side. If anyone's looking for me I'll be doing it again, because look at it."],
-	[26, "A. Holland", "Twenty-six years in the crane. Do you want to know the secret? Don't look at anything. Anything at all."],
+	[26, "A. Holland", "I drove the crane. Do you want to know the secret? Don't look at anything. Anything at all."],
 	[13, "Susumu Matsumoto", "All quiet. All... quiet. ...What? I was resting them. My eyes. All quiet."],
 	[32, "P. Grell", "I owe Tommo a pint, I owe Big Sana two, I owe the Boozer eleven. Write that down. No, don't write it down."],
 	[1, "Hana Sato", "There's plenty. Sit. You've not eaten, I can tell. There's always plenty, I only say there isn't."],

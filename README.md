@@ -668,7 +668,7 @@ megablocks outside (`ride_walls.gdshader` gives them their windows and dirt,
 `RideClutter` bolts on the balconies, pipes and tanks) and the works in the cavern, `CarrierCabin` the inside of
 the carrier. E hurries them along.
 
-The first shift is the quest *Forty hands* (`shaft_seven`), in `DeepShaft`:
+The first shift is the quest *The lost crew* (`shaft_seven`), in `DeepShaft`:
 dig out a rockfall (`RockFall`: E to swing), shut off a burst steam main
 (`SteamLeak`), start the generator at the great chasm (`MineGenerator`) to
 bring up the floodlights and let the drawbridge down, and blow a fall that's
@@ -1187,7 +1187,7 @@ people say there is in `names_lines.gd`.
   your karma. It's broken: kick it and one comes out for nothing, but more
   likely a bad one. A bad one can be tied to the cables, which halves it.
 - **Names.** Once you've settled what to say at Foundry 9, Emric Sallow's
-  drawer can be lit. If you've met Crew 41, you can tell Ren, and Harl Quill,
+  drawer can be lit. If you've met Brannick's crew, you can tell Ren, and Harl Quill,
   whose boy is one of them.
 
 The fortune is your **luck** (`scripts/names/luck.gd`, `Luck`). It shows under

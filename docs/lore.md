@@ -12,6 +12,16 @@ maintains it any more. Everything is old, patched, filthy and too big for the
 people living in it. Light comes from sodium lamps, failing fluorescents and
 corporate advertising, rarely from the sky. Violence is ordinary.
 
+### How people talk
+
+- They talk like people: short, plain and warm, or frightened, or fed up. What
+  they feel comes first.
+- They don't count. Say "the whole night crew", "years ago", "most of them".
+  Keep numbers for what you need to know: a price, a floor, a flat, how many of
+  something to bring.
+- A line said in passing has to make sense to somebody who's heard nothing else.
+- No number turns up all over the block. Forty and forty-one used to.
+
 ## The planet
 
 **Ichiro Prime** is a *Hive World*: almost the whole habitable surface is
@@ -188,9 +198,9 @@ month: right now, the Kronos Kings.
   that everyone will tell you are welded. They aren't: Dagbore opens them for
   its crew carrier. Beyond the outer lock the carriers run along the cargo
   spine to **Dagbore Depot 9**, where hands are sorted and sent on.
-- **Deep Shaft 7** goes down eleven kilometres from Depot 9. Crews of forty go
+- **Deep Shaft 7** goes down eleven kilometres from Depot 9. Full crews go
   down and fewer come up. **Rurik Vetch** runs them; **Ambrose Pike** keeps the
-  stores. **Crew 41**, under **Dov Brannick**, came back as nobody at all: they
+  stores. **Dov Brannick's crew** came back as nobody at all: they
   brought the roof in behind them, left their lamps lit at the face and have
   been going home a few at a time up an old air raise that comes out in the
   sumps under the Heights. Three knocks on rock means men alive.
@@ -305,7 +315,7 @@ month: right now, the Kronos Kings.
   Brannick; Tomas Vey of Foundry 9; Bartho Renn, who drove the cargo spine;
   Kiyo Nishida, a slag picker; Lorne Stack of Site Watch, who wrote things
   down; and Anselm Dray, who kept this block's lifts running until he went
-  down the shaft. None of them are off Crew 41, whose things were never found.
+  down the shaft. None of them are off Brannick's crew, whose things were never found.
 - Between the pawnbroker and the Boozer is **Nigori Mizu** ("cloudy water"),
   in what used to be Water Credits, an exchange that sold paper promising you
   water. Genzo Shimizu sells the water: recycled out of gutters, baths and
@@ -343,7 +353,7 @@ month: right now, the Kronos Kings.
   people carry: handhelds made of old slates, two Kin a day in the slot.
   Its serial comes under the shutter at night, in pencil, on real paper,
   always damp, and nobody knows who writes it. Fude won't put out whose main
-  Nigori Mizu is on, nor what really became of Crew 41 *(all placeholder)*.
+  Nigori Mizu is on, nor what really became of Brannick's crew *(all placeholder)*.
 - The **Zone I-22 Administration** governs the Zone, in the sense that it says
   so. Nobody in the Heights has met anyone from it. It has a gold badge with
   廿二, twenty-two, on it, and a **newsreel** that comes in on every television
@@ -369,7 +379,7 @@ month: right now, the Kronos Kings.
   used to paint shop signs, runs the desk, and **Itsuki** splices the
   recordings upstairs, where they live among the servers. A fortune from the
   machine by the door is good for a day, and people swear the decent ones go to
-  decent people. Crew 41 have a board of forty drawers, and **Harl Quill**,
+  decent people. Brannick's crew have a board of drawers, and **Harl Quill**,
   retired from the lifts, stands in front of it most days for his boy Tam, who
   set the wedges *(placeholder)*.
 - Next door to RuneTech is the **Sumi-ba**, the ink place. Sumire Onda tattoos by
@@ -490,7 +500,7 @@ month: right now, the Kronos Kings.
   nobody goes past it. Three nights before you come home, at ten past four in
   the morning, somebody switched off the great fan, the air and the lift drive,
   in the proper order, signed for it, and let a gas into the deck. It smelt of
-  pear drops. The night crew was forty-one. Eleven died in their beds. The
+  pear drops. Nobody on the night crew got out. Some died in their beds. The
   rest changed: skin like wax grown over their eyes, limbs too long or too
   many, and most of them down on their hands. They hunt by ear and can't be
   killed while there's gas to breathe. Jakob had the doors welded while they
@@ -538,14 +548,14 @@ Happy Heights, and that part is sewerways. It's where the Sub-Rats come from.
   through at the far end of the main and jammed both sluices. The main filled
   until the water reached their nest, so they climbed. Once it's drained and
   the Brood Mother is dead, only strays come up.
-- **Nezu** *(placeholder)* is the last of the **flushers**, sixty of whom once
+- **Nezu** *(placeholder)* is the last of the **flushers**, who once
   kept the sewers moving, and had a band. They stopped being paid eleven years
   ago. Nobody came down to say so.
 - **The numbered doors** go up by one whichever way you walk *(placeholder)*.
   Nezu went back once to find number one, and it wasn't there.
 - **The raise** *(placeholder)* is a ladder up out of the main. Miners off
-  Dagbore's books use it at night, two or three at a time. It's chalked with a
-  41, and an arrow for home.
+  Dagbore's books use it at night, two or three at a time. It's chalked
+  HOME, with an arrow.
 - **The shaft** past the nest goes down further than anyone's rope. Something
   calls from the bottom of it. Nezu says it's the wind, and that there's no
   wind down there *(placeholder)*.
@@ -557,11 +567,27 @@ Happy Heights, and that part is sewerways. It's where the Sub-Rats come from.
 Ex-**Mechanicators**: the people who oversaw the technical running of the
 block, its heat, light, water and air, from the **plant deck** on Floor 4, where most of
 them still sleep. (The
-maintenance men, like Hask Orlin, only fixed what they were told to.) The wages
-stopped, then the parts. They came down with their
-tools and their families, asked Floor 3's residents' committee for a flat each,
-and shot it when it was put under "matters arising". They've run the floor
-since, from the committee's own chamber.
+maintenance men, like Hask Orlin, only fixed what they were told to.) How they
+came to be fighting on Floor 3, in order:
+
+1. **The committee.** The Residents' Committee ran Floors 3 and 4 and met on 4.
+   The wages stopped, then the parts. The Mechanicators asked to be paid and
+   were put under "matters arising". Jakob said he'd turn the heat off, and
+   Deputy Lunt sent men with guns. It went on for days, in the corridors on 4,
+   and most of the committee died in it. Jakob came out on top. He let the
+   chair, Orrin Vale, go home to 3, and Vale had the stair plated over.
+2. **The gas.** A few weeks later Drax let its gas into the plant deck (see
+   Floor 4), and the lifts stopped.
+3. **Down to 3.** The same night Jakob took a small band down the stair to look
+   for help: a doctor, clean air, anybody who'd know what it was. Vale heard
+   them knock and didn't open the door, so they cut it. On the other side were
+   the Kings, up on a collection and full of Kronos. Jakob said please. Somebody
+   threw a bench and somebody's gun went off, and nobody knows which was first.
+4. **The war** is three days old when the player gets there. Jakob thinks the
+   help he needs is somewhere below the Kings, and half thinks they did it. They
+   think he came to take their floor.
+
+People up here say "the night it happened" and "a few weeks", not dates.
 
 - **Look:** ragtag works gear. Faded boilersuits, hide aprons, welding masks
   with teeth painted on or cut out of plate, gas bottles and cutting torches,
@@ -573,7 +599,10 @@ since, from the committee's own chamber.
 - **Jakob**, Mechanicator First Class, struck off, is a warlord: an inch of
   black boiler plate, shot, dented and patched, a boiler on his back to carry it, and a riveted helmet
   with half a saw blade let into the crown. He talks slowly, about people as if
-  they were plant. To him the war's maintenance. He wants Floor 2 next.
+  they were plant. He calls the war maintenance, because he knows
+  how to do maintenance. He never wanted to be in charge, and he gave the order
+  to weld the deck shut. He isn't taking floors. He's trying to get past the
+  Kings to somebody who can help.
 - **Final Notice** is his gun: a rivet gun for hanging girders. It's the only
   one they have that always goes off.
 - **Ma Spanner**, seventy at least, had the pump room. She makes the rest of
@@ -581,7 +610,9 @@ since, from the committee's own chamber.
   go off. The point, says Jakob, is that nobody knows which two. She'll sell to
   anyone.
 - **Orrin Vale** was chair of the committee for forty years, and is what's
-  left of it. They keep him wired to a gas main in the armoury.
+  left of it. He knows the Mechanicators were right, and that he should have
+  opened the door. They keep him wired to a gas main in the armoury, for the
+  rent book and the water rota.
 - Their mark is a **skull in a welder's mask**, under half a saw blade and over
   two pipe wrenches. They cut it as a stencil, like the block's own plant
   labels, and their graffiti reads like safety notices: BLEED KINGS BEFORE

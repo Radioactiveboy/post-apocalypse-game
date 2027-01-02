@@ -7,7 +7,7 @@ extends Node
 ## the stores, ride the cage down, do the work, and come back up to Vetch for
 ## your pay.
 ##
-## The first shift is the quest "Forty hands" (QuestLog "shaft_seven"), in
+## The first shift is the quest "The lost crew" (QuestLog "shaft_seven"), in
 ## DeepShaft: the last crew aren't dead, they've walked off and walled
 ## themselves in, and what you tell Vetch about it is up to you. After that
 ## it's a job of work, as often as you like, in a different set of OreDrives

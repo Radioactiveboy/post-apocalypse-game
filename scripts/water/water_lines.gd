@@ -32,7 +32,7 @@ const DRINKER := {
 const LINES := {
 	"burst": ["Not the joint! NOT THE JOINT!", "The valve! Red wheel, on the wall! RED WHEEL!"],
 	"burst_fixed": "Good hands! Good, wet hands! Here, the boiled stuff. You've earned it.",
-	"burst_alone": ["Don't get up. I'll do it. I'm only seventy-one.", "There. That's a week's stock, that floor. ...Somebody find me a sponge and a bottle."],
+	"burst_alone": ["Don't get up. I'll do it. It's only my back.", "There. That's a week's stock, that floor. ...Somebody find me a sponge and a bottle."],
 	"red": ["Hm. That's not a good colour.", "It's rust! It's only rust! Probably rust! Iron's good for you!", "I can't sell that. Two on the counter, no charge. Tell nobody they were red."],
 	"red_after": "There, see? Back to brown. Brown's how you know it's working.",
 	"drinker_asks": "One of the cheap ones, Shimizu. The cloudy.",
@@ -90,7 +90,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"sign": {
-			"text": "Nigori mizu. Cloudy water. My wife said nobody would buy from an honest sign. She's been wrong about that for thirty years, and she's never let it bother her.",
+			"text": "Nigori mizu. Cloudy water. My wife said nobody would buy from an honest sign. She's been wrong about that since we were married, and she's never let it bother her.",
 			"choices_from": "menu",
 		},
 		"source": {
@@ -153,7 +153,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"emptied": {
-			"text": "...The pressure's gone. It does that. Take it. Twenty-eight Kin, for a whole day of wet feet. I hope you're thirsty for the rest of your life.",
+			"text": "...The pressure's gone. It does that. Take it. It's all there, a whole day of wet feet. I hope you're thirsty for the rest of your life.",
 		},
 		"out": {"text": "And don't drip on the curtain!"},
 
@@ -224,7 +224,7 @@ const CONVERSATIONS := {
 				{"text": "I only came in for a drink.", "next": "shrugged", "do": "water_event_shrug"},
 			],
 		},
-		"snitched": {"text": "Does it. How very obliging of it. Forty, as promised. The Corporation thanks you, and so do its shareholders, who will live to see it matter."},
+		"snitched": {"text": "Does it. How very obliging of it. Your money, as promised. The Corporation thanks you, and so do its shareholders, who will live to see it matter."},
 		"covered": {"text": "Drips. Four hundred litres of drips. ...I see. You'll forgive me if I don't try the water."},
 		"shrugged": {"text": "You came in HERE for a drink. Then I'm afraid you have my sympathy, and nothing else."},
 	},

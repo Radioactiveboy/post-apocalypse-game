@@ -17,7 +17,7 @@ const APART := 1.75
 const CIRCLING := 0.32
 const CORNER := 1.75
 const LANDS := 0.45
-const TIRED: Array[String] = ["That's a hundred. Or four.", "My go. My go next.", "I wasn't ready.", "You hit like my nan. She's massive.", "Is it bleeding? Is it meant to?", "Again. Again again."]
+const TIRED: Array[String] = ["That's a hundred! ...Is it?", "My go. My go next.", "I wasn't ready.", "You hit like my nan. She's massive.", "Is it bleeding? Is it meant to?", "Again. Again again."]
 
 var a: PitBoxer
 var b: PitBoxer

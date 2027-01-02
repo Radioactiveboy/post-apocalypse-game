@@ -40,7 +40,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "{name}. Chairwoman. Also treasurer, secretary, and whoever does the bins. I'm eighty-one. There was an election once. I didn't stand. Nobody else sat down quickly enough.",
+			"text": "{name}. Chairwoman. Also treasurer, secretary, and whoever does the bins. I'm far too old for it. There was an election once. I didn't stand. Nobody else sat down quickly enough.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -54,16 +54,16 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"son": {
-			"text": "Masao. He went up to Floor 6 to look at a fuse. Thirty years in March. I change the slip when it goes yellow. People say, Kiku, you could take it down. And I say, there's a rule. You need his signature.",
+			"text": "Masao. He went up to Floor 6 to look at a fuse. That was a very long time ago, love. I change the slip when it goes yellow. People say, Kiku, you could take it down. And I say, there's a rule. You need his signature.",
 			"set": "heard_hanada_son",
 			"choices_from": "menu",
 		},
 		"keys": {
-			"text": "Eighty-four hooks, nine keys. The Kings came round to borrow one, and they borrowed the lot. That's when we shut window three. It's a nice window. I dust it.",
+			"text": "All those hooks, and hardly a key left. The Kings came round to borrow one, and they borrowed the lot. That's when we shut window three. It's a nice window. I dust it.",
 			"choices_from": "menu",
 		},
 		"upstairs": {
-			"text": ["The hall. Through the arch, up the stairs, shoes off. The members meet at six every evening. There were six hundred of us once. There's three now, and me. I stay on the counter and vote through the floor. I've a broom for it."],
+			"text": ["The hall. Through the arch, up the stairs, shoes off. The members meet at six every evening. It used to be standing room only. There's three of them now, and me. I stay on the counter and vote through the floor. I've a broom for it."],
 			"set": "heard_residents_hall",
 			"choices": [
 				{"text": "Can anybody go up?", "next": "upstairs_open"},
@@ -188,7 +188,7 @@ const CONVERSATIONS := {
 			"text": ["Noted. I've stamped it NOTED. You'd be surprised how far that goes. It goes to that shelf.", "Oh, I agree. I'll put it in the book. We'll have an answer by tomorrow. It won't be a good one.", "Yes. I've one of those from every year since I started. I could do you a graph."],
 			"choices_from": "menu",
 		},
-		"ledger": {"text": "Volume forty-one. Lick your finger for the corners."},
+		"ledger": {"text": "It's a big book. Lick your finger for the corners."},
 		"bye": {"text": ["Go carefully, dear. That's not a rule, it's just advice.", "Shut the door. Oh, it doesn't. Never mind.", "Bye bye, dear. Next! No? Next!"]},
 	},
 
@@ -213,7 +213,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"number": {
-			"text": "Six. She's on four thousand and something. So it's got to go all the way round, and then it's me. I've worked it out. It's a Tuesday.",
+			"text": "It says six. She's on four thousand and something! So it's got to go all the way round to the start, and THEN it's me. I've brought sandwiches.",
 			"choices_from": "menu",
 		},
 		"barrel": {
@@ -226,7 +226,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"her": {
-			"text": "Mrs Hanada? She came up to see the fire. Eighty-one, five flights, with a kettle. Put it out with the kettle. Then she fined me. That's what I call an office.",
+			"text": "Mrs Hanada? She came up to see the fire. At her age! All those stairs, with a kettle. Put it out with the kettle. Then she fined me. That's what I call an office.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Six. Remember that. If anybody asks.", "Mind the ticket machine. It gets people's hopes up."]},
@@ -253,7 +253,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "{name}. Minutes. Twenty-six years. I've got every word anybody's ever said in this room, in boxes, under the gym. The gym's on top of it now. That's how I know it's safe.",
+			"text": "{name}. I take the minutes. I've got every word anybody's ever said in this room, in boxes, under the gym. The gym's on top of it now. That's how I know it's safe.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -266,7 +266,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"decide": {
-			"text": "In the year of the rent strike we decided eleven things in one evening. I still have the pen.",
+			"text": "In the year of the rent strike we decided everything in one evening. I still have the pen.",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["\"...the stranger then withdrew.\"", "Noted."]},
@@ -300,7 +300,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"strike": {
-			"text": "Six hundred of us sat on the stairs and didn't pay. Three days. I did the sandwiches. And they gave in! Nobody tells you what to do after they give in.",
+			"text": "Hundreds of us sat on the stairs and didn't pay. Three days. I did the sandwiches. And they gave in! Nobody tells you what to do after they give in.",
 			"set": "heard_rent_strike",
 			"choices_from": "menu",
 		},
@@ -316,7 +316,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["You came back. That's a twenty-five per cent rise in attendance.", "Any other business? Please have some other business.", "Go on. I've been waiting for item nine since Tuesday."],
+			"text": ["You came back! Nobody ever comes back!", "Any other business? Please have some other business.", "Go on. I've been waiting for item nine since Tuesday."],
 			"choices_from": "menu",
 		},
 		"menu": {

@@ -27,13 +27,25 @@ const CONVERSATIONS := {
 				{"text": "What's behind the weld?", "next": "weld"},
 				{"text": "Is there a way up to Floor 5?", "next": "five"},
 				{"text": "I could go in and start the fan.", "if": "four_told", "next": "offer"},
+				{"text": "What happened with the committee?", "next": "committee"},
 				{"text": "Who's Em?", "next": "em"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "I'll leave you be.", "next": "bye"},
 			],
 		},
+		"committee": {
+			"text": "They'd a nice room with a carpet, and we'd our coats on indoors. Em went in with Jakob to ask for the wages, and they laughed at his hands. Then it was shooting. In our corridor, love, where the little ones play. And when it was done they all cheered Jakob, and carried him about, and then he came in here and was sick in my sink. A few weeks it was quiet, after. I thought, well, that's the worst over.",
+			"choices": [
+				{"text": "Why did he go down to three?", "next": "went_down"},
+				{"text": "Something else.", "next": "menu"},
+			],
+		},
+		"went_down": {
+			"text": "For help. The night it happened. He thought there'd be a doctor, or somebody'd know what it was. I said, take that plate off, you'll frighten them to death. He said, what if they don't listen, Nan? So he kept it on. ...And there were the Kings. I've sat here and thought about it. If he'd gone down in his shirt.",
+			"choices_from": "menu",
+		},
 		"weld": {
-			"text": "The rest of us. Forty-one, the whole night crew. Three nights ago, ten past four, the big fan stopped, and so did all three cars. Then there was a smell down the grilles, sweet, like pear drops. Whoever was on shift started screaming. Whoever was in bed on the Rows slept right through, and that was worse. Because then they woke up.",
+			"text": "The rest of us. Everybody on nights. Husbands, mostly, and somebody's girl, and two lads who only swapped shifts for the money. Three nights ago, gone four in the morning, the big fan stopped, and so did the lifts. Then there was a smell down the grilles, sweet, like pear drops. Whoever was on shift started screaming. Whoever was in bed on the Rows slept right through, and that was worse. Because then they woke up.",
 			"set": "four_told",
 			"choices": [
 				{"text": "Woke up how?", "next": "changed"},
@@ -67,7 +79,7 @@ const CONVERSATIONS := {
 		"mask": {
 			"text": "Here. That's Em's spare. He'd want it used. It's good rubber, and there's four filters, and you get three or four minutes out of each. Less if you run. When it starts to tick, it's nearly done, so have the next one where your hand is. Out on the gallery it's thinner. There's more filters about in there, if you look where a fitter would look.",
 			"choices": [
-				{"text": "And the forty-one?", "next": "rules"},
+				{"text": "And the night crew?", "next": "rules"},
 			],
 		},
 		"rules": {
@@ -97,28 +109,28 @@ const CONVERSATIONS := {
 			"choices": [{"text": "Right.", "next": "bye"}],
 		},
 		"report": {
-			"text": "It moved the curtain. First clean air through that grille in three nights. And I'd got up to put the kettle on, and then I heard them. We all heard them. Right through the plate. ...And then we didn't. Tell it me straight, love. I'm eighty-one.",
+			"text": "It moved the curtain. First clean air through that grille since it happened. And I'd got up to put the kettle on, and then I heard them. We all heard them. Right through the plate. ...And then we didn't. Tell it me straight, love. I'm too old to be spared.",
 			"choices": [
 				{"text": "The gas was all that was keeping them up. When it went, they died. All of them.", "next": "told"},
 				{"text": "It's over for them. They're lying down.", "next": "told_soft"},
 			],
 		},
 		"told": {
-			"text": "All of them. ...Corrie, and Pell's two boys, and Dunmow who sang. I said their names over last night, to see if I could still do forty-one. I could. ...And I gave you the mask, and sent you in to do it. No. Don't. It was a kindness. It's only got a terrible face on.",
+			"text": "All of them. ...Corrie, and Pell's two boys, and Dunmow who sang. I said all their names over last night, out loud, in case I'd started forgetting. I haven't. ...And I gave you the mask, and sent you in to do it. No. Don't. It was a kindness. It's only got a terrible face on.",
 			"choices": [
 				{"text": "I found this in 4-31. It's Em's.", "if": "four_watch", "next": "watch"},
 				{"text": "I couldn't tell which was Em.", "next": "no_watch"},
 			],
 		},
 		"told_soft": {
-			"text": "Lying down. ...He never would, you know. Forty years, I never got him to lie down when he was tired. ...You're kind. You needn't be. I heard it. I'll be hearing it. I gave you the mask, and sent you in to do it, and it was the right thing, and I'll thank you not to let me forget that.",
+			"text": "Lying down. ...He never would, you know. All the years we were married, I never once got him to lie down when he was tired. ...You're kind. You needn't be. I heard it. I'll be hearing it. I gave you the mask, and sent you in to do it, and it was the right thing, and I'll thank you not to let me forget that.",
 			"choices": [
 				{"text": "I found this in 4-31. It's Em's.", "if": "four_watch", "next": "watch"},
 				{"text": "I couldn't tell which was Em.", "next": "no_watch"},
 			],
 		},
 		"watch": {
-			"text": "Ten past four. He slept in it. I used to say, what do you need to know the time for, you're asleep. ...It's in a bag. It's got a number on it. Who puts a number on a man's watch? And this, this is somebody's sums. Forty-one, and eleven, and fifteen. \"The client will be pleased.\" Somebody sat in my Em's chair and wrote that down. While they were...",
+			"text": "Oh. Oh, that's his. He slept in it. I used to say, what do you need to know the time for, you're asleep. ...It's in a bag. It's got a number on it. Who puts a number on a man's watch? And this, this is somebody's sums. So many dead. So many still walking about. Like they were doing the stock. \"The client will be pleased.\" Somebody sat in my Em's chair and wrote that down. While they were...",
 			"set": "four_watch_given",
 			"choices": [
 				{"text": "Somebody did this to them.", "next": "who_did"},
@@ -133,7 +145,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who_did": {
-			"text": "There were crates came up, the day before. No marks on, or there had been, and somebody'd had a scraper to them. Men with better masks than ours. We thought it was filters. ...There's talk. There's always talk. Some new firm that wants its name known, and thinks of us down here as so many head of cattle. I don't know what they're called, love. Nobody'll say it twice. I'd only be guessing, and I'll not put a guess on forty-one people.",
+			"text": "There were crates came up, the day before. No marks on, or there had been, and somebody'd had a scraper to them. Men with better masks than ours. We thought it was filters. ...There's talk. There's always talk. Some new firm that wants its name known, and thinks of us down here as so many head of cattle. I don't know what they're called, love. Nobody'll say it twice. I'd only be guessing, and they deserve better than a guess.",
 			"choices": [
 				{"text": "What happens now?", "next": "next"},
 			],
@@ -153,21 +165,21 @@ const CONVERSATIONS := {
 			],
 		},
 		"after": {
-			"text": ["I sat in his chair last night. Just to see. It's a terrible chair.", "It's very quiet, isn't it? I keep listening. You get so you miss it.", "Thirty-eight, thirty-nine... I do them in the order they'd come in for their tea."],
+			"text": ["I sat in his chair last night. Just to see. It's a terrible chair.", "It's very quiet, isn't it? I keep listening. You get so you miss it.", "Corrie, and Dunmow, and the Pell boys... I say them in the order they'd come in for their tea."],
 			"choices": [
 				{"text": "I've brought you his watch.", "if": "four_watch", "unless": "four_watch_given", "next": "late_watch", "set": "four_watch_given"},
 				{"text": "Who do you think did it?", "next": "who_again"},
 				{"text": "Look after yourself.", "next": "bye"},
 			],
 		},
-		"late_watch": {"text": "Ten past four. ...You went back in for that? For me? And it's got a number on. ...Put it on the saucer, love. By his cup. We'll take the number off."},
+		"late_watch": {"text": "That's Em's watch. ...You went back in for that? For me? And it's got a number on. ...Put it on the saucer, love. By his cup. We'll take the number off."},
 		"who_again": {"text": "Somebody who wanted to see what'd happen. That's the worst of it. Not cross with us. Not after anything. Just had a look, and wrote it down, and went home."},
 		"em": {
 			"text": "My husband. Foreman on nights, and proud as a cat about it. He'd come off shift and sit in that chair, no, he'd stand by that chair, and tell me every bolt. He was having a lie down in 4-31 when the air stopped. I'd told him to. He looked tired.",
 			"choices_from": "menu",
 		},
 		"who": {
-			"text": "{name}. Fifty-one years a Mechanicator. I taught Jakob to lag a pipe. He cried when he burned his thumb. He was thirty.",
+			"text": "{name}. I was a Mechanicator before most of this lot were born. I taught Jakob to lag a pipe. He burned his thumb and he cried. Grown man. Don't tell him I told you.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -237,7 +249,7 @@ const CONVERSATIONS := {
 	"four_hobb": {
 		"openings": [{"if": "lift_running", "next": "lift"}, {"if": "four_done", "next": "saved"}],
 		"saved": {"text": ["Here. Sit. No, there, that's the warm end, I keep it for people. You went in there and turned the air on, and nobody's knocked on my wall since. I'd give you something. I've only got coal.", "You again. Good. She likes you. I like you as well, but she's the one who matters."], "choices_from": "menu"},
-		"lift": {"text": ["I can hear the car go by behind her. Number one sulked about it for a day. She's come round. We both have. Thank you.", "They brought my coal up in the lift. In the LIFT. I carried that up four floors for eleven years. Come here. No, all right, a handshake."], "choices_from": "menu"},
+		"lift": {"text": ["I can hear the car go by behind her. Number one sulked about it for a day. She's come round. We both have. Thank you.", "They brought my coal up in the lift. In the LIFT. I've carried that up on my back since I was a lad. Come here. No, all right, a handshake."], "choices_from": "menu"},
 		"start": {
 			"text": "Evening. Mind your sleeve. This is number one. Number one, this is... somebody. She likes to be told.",
 			"choices_from": "menu",
@@ -265,7 +277,7 @@ const CONVERSATIONS := {
 	# Ladle, in the mess.
 	"four_cook": {
 		"openings": [{"if": "lift_running", "next": "lift"}, {"if": "four_done", "next": "saved"}],
-		"saved": {"text": ["Everybody budge up! This is who did the fan. What do you want? You can have anything. It's stew. But you can have the GOOD end of it.", "I put forty-one bowls out last night. One each. Nan said the names. Then we washed them, and put them away. ...You should have been there. Next time, you sit with us."], "choices_from": "menu"},
+		"saved": {"text": ["Everybody budge up! This is who did the fan. What do you want? You can have anything. It's stew. But you can have the GOOD end of it.", "I put a bowl out for every one of them last night. Nan said the names. Nobody ate. Then we washed them, and put them away. ...You should have been there. Next time, you sit with us."], "choices_from": "menu"},
 		"lift": {"text": ["You! Do you know what came up in that lift this morning? Salt. I'd forgotten about salt. I cried in the pan, which was also salt.", "I've a cousin coming to dinner. From the docks. He's getting the lift. I've told him who mended it."], "choices_from": "menu"},
 		"start": {"text": "Bowl? There's no bowls. There's bowls. Sit. It's hot and it's wet and I can name nearly all of it.", "choices_from": "menu"},
 		"again": {"text": ["It's the same one. It's always been the same one. I just top it up.", "Sit! You're letting the cold in, just by looking like that."], "choices_from": "menu"},
@@ -274,7 +286,7 @@ const CONVERSATIONS := {
 			"choices": [
 				{"text": "I'll have a bowl.", "unless": "four_fed", "next": "fed", "set": "four_fed"},
 				{"text": "What's in it?", "next": "stew"},
-				{"text": "Who do you cook for?", "next": "forty"},
+				{"text": "Who do you cook for?", "next": "bowls"},
 				{"text": "What are people saying about it?", "next": "rumour"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "I'm full.", "next": "bye"},
@@ -283,7 +295,7 @@ const CONVERSATIONS := {
 		"fed": {"text": "There. And one in a tin for later. Don't look at it in daylight. We've not got daylight, so that works out.", "give": {"canned_food": 1, "water": 1}, "relation": {"jakobs_boyz": 1}, "choices_from": "menu"},
 		"stew": {"text": "Turnip. Kelp. The idea of a goat. A bolt, for the iron. You take the bolt OUT, I'm not an animal.", "choices_from": "menu"},
 		"rumour": {"text": "People say all sorts. My cousin's on the docks. He says there's a new firm throwing money about, off-world, guns or chemicals or both, and already got a great House buying off them. He says you don't take a job in their sheds, because you don't come home from the sheds. He says they've a word for us lot down here. \"Stock.\" Like soup. ...I'm not saying it's them. I'm saying it's soup.", "choices_from": "menu"},
-		"forty": {"text": "There's nineteen of us up here tonight. I do sixty bowls. It's habit. Three nights now. I leave them on the side, by the gate. In the morning there's two empty. Licked. I've never told anybody that. Why did I tell you that?", "choices_from": "menu"},
+		"bowls": {"text": "Everybody. Still. I know half of them aren't coming, and I put their dinner out anyway, because the night I don't is the night I've given up on them. I leave it on the side, by the gate. And in the morning there's a couple of bowls been emptied. Licked clean. I've never told anybody that. Why did I tell you that?", "choices_from": "menu"},
 		"who": {"text": "{name}. Because of the ladle. It broke. I kept the name.", "intro": true, "choices_from": "menu"},
 		"bye": {"text": "Bowl back on the side. Washed, if you like."},
 	},
@@ -309,7 +321,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"signed": {
-			"text": "Nothing broke. I've read the log forty times. Ten past four, somebody walked up to the big fan, and switched it off. In the proper order. Then the lift drive, in the proper order. And signed for it. It isn't any of our names. It isn't a name I know at all.",
+			"text": "Nothing broke. I've read that log till I can see it with my eyes shut. Just gone four, somebody walked up to the big fan, and switched it off. In the proper order. Then the lift drive, in the proper order. And signed for it. It isn't any of our names. It isn't a name I know at all.",
 			"choices": [{"text": "And the lifts? What would it take?", "next": "lead"}],
 		},
 		"lead": {
@@ -330,22 +342,22 @@ const CONVERSATIONS := {
 			],
 		},
 		"signed_again": {"text": "I've the page here. Neat hand. Proper order. Whoever it was had read the manual, and I WROTE the manual, and there are two copies. I'd like to know who had the other one.", "choices_from": "list"},
-		"start": {"text": "Don't touch. Don't lean. Don't ask me if that one's meant to be lying down. This desk ran fifteen floors. Now it runs a boiler and my nerves.", "choices_from": "menu"},
-		"again": {"text": ["Heat, nominal. That's the list. That's the whole list.", "It's still counting them. Forty-one of forty-one. Nobody's clocked off."], "choices_from": "menu"},
+		"start": {"text": "Don't touch. Don't lean. Don't ask me if that one's meant to be lying down. This desk used to run half the block. Now it runs a boiler and my nerves.", "choices_from": "menu"},
+		"again": {"text": ["Heat, nominal. That's the list. That's the whole list.", "It still says they're all at work. Every one of them. Nobody's clocked off."], "choices_from": "menu"},
 		"air": {"text": ["AIR says OK. And then the noise. ...Go and tell Nan. She should have it first. Then come back and tell me.", "Every needle on that row stood up at once. I cheered. And then I heard what was under it. Go and see Nan Tallow."], "choices_from": "menu"},
 		"menu": {
 			"text": "Quickly. It might move.",
 			"choices": [
-				{"text": "What does the screen mean, forty-one of forty-one?", "next": "count"},
+				{"text": "Why does the screen say everybody's still at work?", "next": "count"},
 				{"text": "Could the lifts work again?", "next": "lifts"},
 				{"text": "What stopped the air?", "next": "stopped"},
 				{"text": "Who are you?", "next": "who"},
 				{"text": "I'll leave you to watch it.", "next": "bye"},
 			],
 		},
-		"count": {"text": "Crew on deck. Forty-one clocked on, three nights ago, and nobody's ever clocked off. So it's still counting. It thinks they're doing a very long shift. ...I could turn it off. I keep not turning it off.", "choices_from": "menu"},
+		"count": {"text": "Because nobody told it. They all clocked on, that night, and not one of them's clocked off. So it thinks they're doing a very long shift. ...I could turn it off. I get as far as the switch. And then I think, well, that's them gone, then, isn't it. So I leave it.", "choices_from": "menu"},
 		"lifts": {"text": "From here? Yes, that's the annoying thing. The shafts are behind you, and the drive's on this deck. But it's the far side of that weld, in that muck, with them. And there's a key to the motor room nobody'll own up to. All three cars stopped the same minute as the fan. That's not a fault. Faults don't keep time.", "choices_from": "menu"},
-		"stopped": {"text": "Nothing broke. I've read the log forty times. Ten past four, somebody walked up to the big fan, and switched it off. In the proper order. And signed for it. It isn't any of our names.", "choices_from": "menu"},
+		"stopped": {"text": "Nothing broke. I've read that log till I can see it with my eyes shut. Just gone four, somebody walked up to the big fan, and switched it off. In the proper order. And signed for it. It isn't any of our names.", "choices_from": "menu"},
 		"who": {"text": "{name}. Plant control, nights. It's always nights.", "intro": true, "choices_from": "menu"},
 		"bye": {"text": "Don't let the door bang."},
 	},

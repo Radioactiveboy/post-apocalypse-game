@@ -136,7 +136,7 @@ static func _light(q: NorthDeck) -> void:
 	q.painted(i, "night_fault", Vector3(-36.6, 2.3, 39.4), 3.2, 90.0)
 	q.painted(i, "night_fixed", Vector3(-14.6, 1.6, 37.6), 1.1, -90.0)
 	q.mark(i, "den_tally", Vector3(-14.6, 1.5, 45.6), Vector2(2.6, 0.85), -90.0)
-	q.stash(i, "shift desk", "The night book. Forty-one names and a column for how they slept. Every line of it says WELL.", {"fuse_pack": 1, "imperial_kin": 11, "batteries": 1}, Vector3(-24.0, 0.0, 31.4)).is_theirs = false
+	q.stash(i, "shift desk", "The night book. The whole night crew's names, and a column for how they slept. Every line of it says WELL.", {"fuse_pack": 1, "imperial_kin": 11, "batteries": 1}, Vector3(-24.0, 0.0, 31.4)).is_theirs = false
 	q.hook(i, "atmo_drip", Vector3(-27.0, 5.0, 38.6))
 	q.hook(i, "atmo_dust", Vector3(-25.6, 2.2, 39.4), {"extents": q.world_extents(Vector3(10.0, 2.2, 8.5)), "strength": 1.4})
 

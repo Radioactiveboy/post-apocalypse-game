@@ -98,7 +98,7 @@ const UNITS: Array[Dictionary] = [
 		"knock": ["Silence. A neat little sign on the door says AT THE TERMINUS 0600 TO 2000.", "Nothing. Not a sound in there."],
 		"after": ["Silence. The flat's as you left it."],
 		"occupant": "",
-		"room": {"tidy": true, "terminal": true, "sofa": true, "chalkboard": true, "screen": "ADMINISTRATUM IX\nARREARS / GALLERY 1\n> 1-08 OVERDUE 14\n> 1-12 OVERDUE 41\n> REFER: WARDENS\n> EMPEROR PROTECTS", "blanket": Color(0.22, 0.26, 0.36), "rug": Color(0.18, 0.2, 0.3)},
+		"room": {"tidy": true, "terminal": true, "sofa": true, "chalkboard": true, "screen": "ADMINISTRATUM IX\nARREARS / GALLERY 1\n> 1-08 OVERDUE 14\n> 1-12 OVERDUE 23\n> REFER: WARDENS\n> EMPEROR PROTECTS", "blanket": Color(0.22, 0.26, 0.36), "rug": Color(0.18, 0.2, 0.3)},
 		"stashes": {
 			"locker": {"label": "document locker", "description": "A grey Administratum document locker, every drawer labelled in a tiny neat hand. The bottom one is locked twice.", "contents": {"imperial_kin": 65, "medkit": 1, "water": 2}, "locked": true, "lock": 3},
 			"footlocker": {"label": "footlocker", "description": "A footlocker of spare robes folded with frightening precision. A ration book is tucked in the lid.", "contents": {"canned_food": 3, "imperial_kin": 12}, "locked": false, "lock": 1},

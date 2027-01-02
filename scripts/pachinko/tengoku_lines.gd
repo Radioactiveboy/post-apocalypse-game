@@ -17,7 +17,7 @@ const REGULARS: Array[Dictionary] = [
 			"height": 0.91, "build": 0.86,
 		},
 		"voice": {"pitch": 112.0, "vowels": "aoe", "rasp": 0.45, "rate": 0.8, "wobble": 0.5},
-		"lines": ["There she goes... no.", "Steady. Steady. Let it breathe.", "Forty-one. It wants forty-one today.", "Eight. Eight's a good number.", "I felt that one.", "Down the left. Down the LEFT."],
+		"lines": ["There she goes... no.", "Steady. Steady. Let it breathe.", "A bit more. She likes it a bit harder today.", "Eight. Eight's a good number.", "I felt that one.", "Down the left. Down the LEFT."],
 	},
 	{
 		# Straight off nights, and straight in here.
@@ -30,7 +30,7 @@ const REGULARS: Array[Dictionary] = [
 			"gear": [["headband", Color(0.62, 0.5, 0.35)]],
 		},
 		"voice": {"pitch": 104.0, "vowels": "aou", "rasp": 0.3, "rate": 1.05},
-		"lines": ["Last tray. This is the last tray.", "Come ON, you purple swine.", "One in a hundred and twenty. I've had two hundred.", "It's due. It's owed.", "I heard it thunder. Did you hear it?", "Rent's not till Thirdday."],
+		"lines": ["Last tray. This is the last tray.", "Come ON, you purple swine.", "It's DUE. It's been due all day.", "It's due. It's owed.", "I heard it thunder. Did you hear it?", "Rent's not till Thirdday."],
 	},
 	{
 		# Only once the shutters are down: he's missed the last lift on purpose.
@@ -42,13 +42,13 @@ const REGULARS: Array[Dictionary] = [
 			"height": 0.97, "build": 0.92,
 		},
 		"voice": {"pitch": 126.0, "vowels": "eia", "rasp": 0.05, "rate": 0.95},
-		"lines": ["Statistically, soon.", "I'm in a meeting. If anyone asks.", "Remarkable machine. Quite broken.", "They think I'm on forty."],
+		"lines": ["Statistically, soon.", "I'm in a meeting. If anyone asks.", "Remarkable machine. Quite broken.", "They think I'm upstairs."],
 	},
 ]
 
 ## What the minder says to nobody much (TengokuMinder), and to anyone going by
 ## with a heavy tray.
-const MINDER_IDLE: Array[String] = ["In or out. In's better.", "Forty-one lamps. Or forty.", "No thumping the glass.", "Eyes on your own tray.", "Nobody's robbed it yet. That's me, that is."]
+const MINDER_IDLE: Array[String] = ["In or out. In's better.", "There's a lamp out. I'm sure there's a lamp out.", "No thumping the glass.", "Eyes on your own tray.", "Nobody's robbed it yet. That's me, that is."]
 const MINDER_FLUSH: Array[String] = ["Doing well. I'm standing here. Relax.", "That's a lot of balls, that.", "Nobody'll touch you on this step."]
 ## The same from Shim, who has the small hours.
 const RELIEF_IDLE: Array[String] = ["Left foot first. Over the step. Left.", "Number four's looking at me.", "Don't whistle.", "It's always quiet just before. Before what, though."]
@@ -150,7 +150,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Left foot?", "You again. Was that lucky last time, or not?", "Shh. I'm on four hundred and six."],
+			"text": ["Left foot?", "You again. Was that lucky last time, or not?", "Shh. I'm counting. You've made me lose it."],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -273,7 +273,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Hachi. It means eight. Eleven years I sat at number eight in the Dragon Palace, up on nineteen, till they shut it. Then this place opens and there's a number eight, empty, waiting. I brought my own cushion.",
+			"text": "Hachi. It means eight. I sat at number eight in the Dragon Palace, upstairs, every day till they shut it. Then this place opens and there's a number eight, empty, waiting. I brought my own cushion.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -282,7 +282,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"trick": {
-			"text": "The dial. Everyone turns it up like they're angry with it. Forty or so. Every machine's own spring is its own spring, so you nudge it a hair, and watch, and nudge it. Balls want to come down the left and roll in along the pins. When it goes mad, then you turn it up. Then you can be angry.",
+			"text": "The dial. Everyone turns it up like they're angry with it. Leave it low. Every machine's own spring is its own spring, so you nudge it a hair, and watch, and nudge it. Balls want to come down the left and roll in along the pins. When it goes mad, then you turn it up. Then you can be angry.",
 			"choices_from": "menu",
 		},
 		"won": {
@@ -353,7 +353,7 @@ const CONVERSATIONS := {
 			],
 		},
 		"who": {
-			"text": "Isobe. Accounts, Morami Corporation, forty-first floor. I work out how long people have left, and what it would cost them to have a little more. One does need a hobby.",
+			"text": "Isobe. Accounts, Morami Corporation, upstairs. I work out how long people have left, and what it would cost them to have a little more. One does need a hobby.",
 			"intro": true,
 			"choices_from": "menu",
 		},
@@ -362,7 +362,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"odds": {
-			"text": "I've done the sums, naturally. On an average machine, played well, ninety-six balls back for every hundred. On the day's best, a shade over a hundred and three. The old gentleman at eight knows which that is. I asked how. He said, \"tink.\"",
+			"text": "I've done the sums, naturally. On most machines you lose, slowly. On the day's best one you win, slowly. The old gentleman at eight knows which that is. I asked how. He said, \"tink.\"",
 			"choices_from": "menu",
 		},
 		"bye": {"text": ["Much obliged.", "Likewise, I'm sure."]},

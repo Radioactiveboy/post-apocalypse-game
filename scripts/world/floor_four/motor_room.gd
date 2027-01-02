@@ -284,6 +284,6 @@ func _fittings(q: NorthDeck, i: int) -> void:
 	book.label = "Motor room log"
 	book.use = func(player: Node) -> void:
 		DialogueState.set_flag("motor_log")
-		player.message.emit("Forty years of the same six names. Then the last line, in a neat hand: 04:10. MAIN FAN ISOLATED. 04:10. LIFT DRIVE ISOLATED, FEED WITHDRAWN. RELEASE NOMINAL. J. ASHGROVE. It's got a full stop after it. Nobody up here uses full stops.")
+		player.message.emit("Year after year of the same few names. Then the last line, in a neat hand: 04:10. MAIN FAN ISOLATED. 04:10. LIFT DRIVE ISOLATED, FEED WITHDRAWN. RELEASE NOMINAL. J. ASHGROVE. It's got a full stop after it. Nobody up here uses full stops.")
 	add_child(book)
 	q.hook(i, "atmo_dust", Vector3(11.0, 1.8, 53.6), {"extents": q.world_extents(Vector3(4.0, 1.6, 3.0)), "strength": 1.0})

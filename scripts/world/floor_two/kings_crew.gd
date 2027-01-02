@@ -121,7 +121,7 @@ const GUARD_LINES := {
 	BARRACK: ["Kings' floor. Walk small.", "You lift, bro?", "Nobody touch my bunk.", "Whose turn is it on the bench? Mine. It's mine.", "Skinny on the floor."],
 	HALLS: ["Rents are due.", "Keep walking.", "Seen Tannis? Nobody's seen Tannis.", "Doors stay open. King's rule.", "Don't lean on the boards. They're busy."],
 	LANDING: ["You're on two now. Two's ours.", "Court's across the way. Don't go in the Court.", "Bunks are straight round. Wipe your feet. Joke. Don't.", "Toll's downstairs. Up here you just behave.", "Boards are up. Jakob can't shoot wood. Well, he can. That's all he can shoot."],
-	STAIR: ["Hear that? That's three.", "Hold it. Hold it... nah. Pipes.", "They were on the landing again last night.", "King says a week. King said a week last week."],
+	STAIR: ["Hear that? That's three.", "Hold it. Hold it... nah. Pipes.", "They were on the landing again last night.", "King says it'll be done by tomorrow. He said that yesterday."],
 	LIFTS: ["Lift's twenty.", "No lift yet. Still twenty.", "I heard it move. Did you hear it move?", "Nobody goes round the barrier. AROUND it. Not round it.", "First one out of that lift gets the pole."],
 	SOUTH: ["Rents Friday. It's always Friday.", "That door's held. So's that one.", "Sabo's is protected. By me. From me.", "Tenants' side. Don't get comfy.", "Keep your face out of the looking hole. It's for looking.", "Something's knocking in the pipes. I don't do pipes."],
 }
@@ -545,7 +545,7 @@ func _add_cooks() -> void:
 			"face": {"seed": 6501 + k * 7, "age": 0.3 + 0.15 * k},
 			"voice": {"pitch": 128.0 + k * 14.0, "vowels": "eia", "rasp": 0.25, "rate": 1.1},
 			"examine": "A cook in a rubber apron, eyes on the flask. The back of the respirator's been signed by everybody who wore it before.",
-			"lines": ["That was eleven days' work in that flask.", "Is it the fuse? Tell me it's the fuse.", "King's going to want somebody's arms for this.", "It sets, when it's cold. We'll have to CHIP it out."] if KingsLabs.is_dark() else ["Two more degrees. Two.", "Don't bump the bench. Please don't bump the bench.", "That's cloudy. Doc? It's cloudy.", "Mask on or get out."],
+			"lines": ["That was all my work in that flask. All of it!", "Is it the fuse? Tell me it's the fuse.", "King's going to want somebody's arms for this.", "It sets, when it's cold. We'll have to CHIP it out."] if KingsLabs.is_dark() else ["Just a bit warmer. Just a BIT.", "Don't bump the bench. Please don't bump the bench.", "That's cloudy. Doc? It's cloudy.", "Mask on or get out."],
 		}, at, at + Vector3(2.0, 0.0, 0.1))
 		_give_bed(cook as KingsHand, k)
 	var pell: Vector3 = bench.call(3)
@@ -631,7 +631,7 @@ func _add_residents() -> void:
 		"face": {"seed": 6601, "race": "asian", "age": 0.45},
 		"voice": {"pitch": 164.0, "vowels": "eia", "rasp": 0.05, "rate": 1.15},
 		"examine": "Small, neat and dry in a room built for people twice the size. The ledger's in ink. Every other number on this floor is a guess, and Tally knows by how much.",
-		"lines": ["Forty-one. Forty-two. No, that's a button.", "There is no such number as eleventy.", "Late, late, paid, late."],
+		"lines": ["Kin, Kin, Kin... no, that's a button.", "There is no such number as eleventy.", "Late, late, paid, late."],
 	}, Vector3(36.1, 0.0, 19.4), Vector3(32.0, 0.0, 19.4))
 	_person({
 		"id": "floor_two_osk", "name": "Osk Tamm", "role": "Old tenant", "dialogue": "kings_two_osk", "faction": "heights_dwellers", "idle": "Idle_Hands_Behind",
@@ -639,7 +639,7 @@ func _add_residents() -> void:
 		"face": {"seed": 6611, "race": "caucasian", "age": 0.95},
 		"voice": {"pitch": 104.0, "vowels": "oua", "rasp": 0.35, "rate": 0.8},
 		"examine": "Eighty if he's a day, in a jumper that's more darn than jumper. His floor's swept. It's the only one up here that is.",
-		"lines": ["Mind the rug.", "They've had the door off again.", "Forty-four years. Same window."],
+		"lines": ["Mind the rug.", "They've had the door off again.", "I like my window. They can't have my window."],
 	}, Vector3(24.3, 0.0, 19.0), Vector3(27.0, 0.0, 19.4))
 	_person({
 		"id": "kings_mess_cook", "role": "Kings' cook", "idle": "Idle_Hands_On_Hips",
@@ -651,7 +651,7 @@ func _add_residents() -> void:
 
 
 func _add_off_shift() -> void:
-	var chat: Array = ["Racked eleventy this morning.", "Spot me later?", "King looked right at me. Right AT me.", "Tannis went up with nine. Four came down.", "You eating that?"]
+	var chat: Array = ["Racked eleventy this morning.", "Spot me later?", "King looked right at me. Right AT me.", "I knew those lads who went up with Tannis. I KNEW them.", "You eating that?"]
 	# The ones who mind the sleep pods and Tengoku, and aren't at it, have seats at the cards.
 	var resting := PodGuard.off_shift(get_tree())
 	# Round the fire, at the cards and on the sofa by the set.

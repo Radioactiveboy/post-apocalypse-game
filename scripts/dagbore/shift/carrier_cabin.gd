@@ -240,7 +240,7 @@ func _build_bulkhead() -> void:
 	batch.build(self, "Bulkhead", false)
 	DagboreEmblem.relief(self, Vector3(-1.1, 2.42, BULKHEAD + 0.05), 0.3, 0.0, 0.0)
 	_words("NEXT  %s" % next_stop, Vector3(0.0, CEILING - 0.24, BULKHEAD + 0.125), 0.0, Vector2(1.08, 0.15), Color(1.0, 0.55, 0.14) * 1.8)
-	_words("40 HANDS SEATED\n60 STANDING", Vector3(1.12, 2.62, BULKHEAD + 0.05), 0.0, Vector2(0.62, 0.22), Color(0.85, 0.78, 0.62))
+	_words("32 HANDS SEATED\n60 STANDING", Vector3(1.12, 2.62, BULKHEAD + 0.05), 0.0, Vector2(0.62, 0.22), Color(0.85, 0.78, 0.62))
 	_words("DO NOT SPEAK\nTO THE DRIVER", Vector3(1.12, 2.25, BULKHEAD + 0.05), 0.0, Vector2(0.62, 0.22), Color(0.92, 0.58, 0.16))
 	# Somebody's tally. It stops at nineteen.
 	var tally := MeshBatch.new()

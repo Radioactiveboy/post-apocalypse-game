@@ -290,7 +290,7 @@ func _still_menu(player: Node) -> void:
 		"on_choose": func(id: String) -> Variant:
 			match id:
 				"look":
-					return "Light tubes with their ends sawn off, a pressure pot, a gas burner and about forty metres of Medicae drip line. Violet dust collects in the pan at the end, a grain at a time.\n\nOne good kick would finish it. You'd breathe in most of what's in it."
+					return "Light tubes with their ends sawn off, a pressure pot, a gas burner and yards and yards of Medicae drip line. Violet dust collects in the pan at the end, a grain at a time.\n\nOne good kick would finish it. You'd breathe in most of what's in it."
 				"skim":
 					_skim(player)
 				"smash":
@@ -424,7 +424,7 @@ func _add_people() -> void:
 		"face": NpcCast.face_for({"seed": 5521, "race": "asian", "age": 0.8}),
 	}
 	keeper.examine = "Sixty or so, in Medicae overalls that have been washed until the badge came off. Her mask has a violet bloom where she breathes. She moves round the still as if it were a patient, and round the patients as if they were furniture she's fond of."
-	keeper.lines = ["Breathe, Oren. In. There's a good lad.", "Who's moved my tongs?", "Slowly. It isn't going anywhere, and neither are you.", "Nineteen years on this floor. The floor's worse, I'm about the same."]
+	keeper.lines = ["Breathe, Oren. In. There's a good lad.", "Who's moved my tongs?", "Slowly. It isn't going anywhere, and neither are you.", "I've been on this floor so long it's started to look like me."]
 	keeper.home_look = STILL
 	_place(keeper, Vector3(-3.0, 0.0, 2.45))
 	keeper.settle()
@@ -444,7 +444,7 @@ func _add_people() -> void:
 		"face": NpcCast.face_for({"seed": 2718, "race": "african", "age": 0.25}),
 	}
 	dreamer.examine = "She's smiling at a spot a hand's breadth in front of your face. Her pupils have gone the colour of the dust. Whatever she's watching, it's going well."
-	dreamer.lines = ["Ooh. That one had corners.", "It's snowing up.", "Shh. The wall's thinking.", "Eleven. No. Eleven."]
+	dreamer.lines = ["Ooh. That one had corners.", "It's snowing up.", "Shh. The wall's thinking.", "My hands. Are these my hands?"]
 	dreamer.seat = 0.4
 	dreamer.home_look = SOFA + Vector3(-0.4, 0.0, -3.0)
 	dreamer.anchored = true

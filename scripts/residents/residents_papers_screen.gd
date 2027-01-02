@@ -65,7 +65,7 @@ func _build_missing() -> void:
 
 
 func _build_complaints() -> void:
-	var stack := ResidentsBoardScreen.shell(frame, "苦情帳", "COMPLAINTS, VOL. 41")
+	var stack := ResidentsBoardScreen.shell(frame, "苦情帳", "COMPLAINTS, VOL. 26")
 	var page := PanelContainer.new()
 	page.add_theme_stylebox_override("panel", ResidentsBoardScreen.paper(0, false, 30.0))
 	stack.add_child(page)

@@ -230,7 +230,7 @@ const ATRIUM := [
 		"voice": {"pitch": 176.0, "vowels": "iea", "rasp": 0.08, "rate": 1.2},
 	},
 	{
-		# In front of Crew 41's board, most of the day and most of the night.
+		# In front of Brannick's crew's board, most of the day and most of the night.
 		"id": "quill", "idle": "Idle", "name": "Harl Quill", "role": "Lift hand, retired", "dialogue": "name_mourner", "post": "names_board",
 		"face": {"seed": 77, "race": "caucasian", "age": 0.9},
 		"look": {

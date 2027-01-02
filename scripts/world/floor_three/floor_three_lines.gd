@@ -51,15 +51,15 @@ const CONVERSATIONS := {
 			],
 		},
 		"happened": {
-			"text": "Three ran itself. Had a committee. Paid the King his cut on a Tuesday with a RECEIPT. Then one night the plate comes off the stair from four and forty of these come down in welding masks with bits of plumbing going bang. Shot the deputy across the table. By the time I got up here there was a green skull on everything, and half of it was wet.",
+			"text": "Three ran itself. Paid the King his cut, and you got a RECEIPT. Then one night the plate comes off the stair from four, and there's men in welding masks, and a thing like a boiler with legs, shouting. We'd lads up here on the collection, pinned up to the eyeballs. Somebody threw a bench. Somebody's pipe went off. I've asked and asked, and nobody can tell me which was first.",
 			"choices_from": "menu",
 		},
 		"boyz": {
-			"text": "Jakob's Boyz. With a Z. I've seen it written, it's a Z. They were Mechanicators. They did the heat and the lights, and you never saw one, you just stopped being cold. Now they've got the masks down and it's us they're taking apart. And HIM. I put a pole across him, a good one. He wrote it down.",
+			"text": "Jakob's Boyz. With a Z. I've seen it written, it's a Z. They were Mechanicators. They did the heat and the lights, and you never saw one, you just stopped being cold. Then they fell out with the committee, up on four, and shot the lot of them. So when they came through that door in masks, nobody thought they'd come to ASK for something. ...One of my lads swears the big one was shouting \"help\". You hear all sorts, on a pin.",
 			"choices_from": "menu",
 		},
 		"nine": {
-			"text": "Nine. Then six, then four. Then the King sent me some Reps up in the night, and I had nine again, and I was that pleased. That was Sunday. I don't count out loud now. I put it on the wall and I don't look at the wall.",
+			"text": "Not enough. I came up with a full crew, and I kept losing them. Then the King sent me some lads up in the night, and I was that pleased. They'd gone by breakfast. I don't say it out loud now. I chalk it on the wall, and I don't look at the wall.",
 			"choices_from": "menu",
 		},
 		"guns": {
@@ -99,11 +99,11 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["You. Still running, I see.", "Speak up. The boiler's hungry.", "Don't lean on that. That's where the deputy sat."],
+			"text": ["You. Still running, I see.", "Speak up. The boiler's hungry.", "Don't lean on that. That's Lunt's chair. I've not let anybody sit in it."],
 			"choices_from": "menu",
 		},
 		"tannis_down": {
-			"text": "Tannis is down? You did that? ...A month I've put rivets in that one. I'd got to respect the workmanship. Here. Take it, it's wages. I always paid my lads, even when nobody paid me. Meeting's adjourned. LOAD UP!",
+			"text": "Tannis is down? You did that? ...Every night I've put rivets in that one. I'd got to respect the workmanship. Here. Take it, it's wages. I always paid my lads, even when nobody paid me. Meeting's adjourned. LOAD UP!",
 			"set": "jakob_told_tannis",
 			"give": {"imperial_kin": 60},
 			"relation": {"jakobs_boyz": 12},
@@ -122,7 +122,7 @@ const CONVERSATIONS := {
 		"menu": {
 			"text": "Any other business?",
 			"choices": [
-				{"text": "What do you want with this floor?", "next": "want"},
+				{"text": "Why did you come down here?", "next": "want"},
 				{"text": "What's a Mechanicator?", "next": "from"},
 				{"text": "What's on Floor 4?", "next": "four"},
 				{"text": "What happened to the committee?", "next": "committee"},
@@ -135,11 +135,11 @@ const CONVERSATIONS := {
 			],
 		},
 		"want": {
-			"text": "Down. There's two under this, and there's a still in two, and a stair to one, and a door at the bottom with weather in it. Everybody in this block wants to go UP. They've never asked the men who worked there.",
+			"text": "For help. Go on, laugh. We'd people up there who couldn't breathe, and I couldn't mend it. Me. So I took a handful of lads and went down that stair to find a doctor, or clean air, or just somebody who'd KNOW. And there were the Kings, off their heads on that amber muck. I said please. I've not said please since I was a boy. They threw a bench at me. ...There's still help down there, somewhere. They're just stood in front of it.",
 			"choices_from": "menu",
 		},
 		"from": {
-			"text": "It's who you never thanked. Heat, light, water, air. We ran the lot off the plant deck on four, us and our fathers. Then the wages stopped, and we kept it running. Then the parts stopped, and we kept it running. Then something else stopped. So we picked up our tools and came down.",
+			"text": "It's who you never thanked. Heat, light, water, air. We ran the lot off the plant deck on four, us and our fathers. Then the wages stopped, and we kept it running. Then the parts stopped, and we kept it running. Then one night something stopped that I couldn't get running again. ...Next item.",
 			"choices_from": "menu",
 		},
 		"four": {
@@ -147,7 +147,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"committee": {
-			"text": "We kept this floor warm for thirty years. We came down that stair with our families and our tools, and they put us under \"matters arising\". Asked us to wait outside while they voted on whether we were residents. So I voted. It's a show of hands. Mine had this in it.",
+			"text": "They sat up on four, in the warm, and we kept it warm. No wages. No parts. Little ones asleep in their coats. I went in with my cap in my hand, and they put us under \"matters arising\". So I said, then I'll turn the heat off. And they sent men with guns to put us out of our beds. ...It went on for days. And when it stopped, I was the one still stood up. Everybody cheered. I never wanted the chair. I wanted VALVES.",
 			"choices_from": "menu",
 		},
 		"armour": {
@@ -155,11 +155,11 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"guns": {
-			"text": "They are. One in ten goes off backwards. I've told them, that's a tolerance. You don't need forty good guns. You need forty men in masks, and the other fella not knowing which kind he's looking at. Mine works. Ask Ma, next door, she'll sell you one that might.",
+			"text": "They are. Now and then one goes off backwards. I've told them, that's a tolerance. You don't need good guns. You need a lot of men in masks, and the other fella not knowing who's got the one that works. Mine works. Ask Ma, next door, she'll sell you one that might.",
 			"choices_from": "menu",
 		},
 		"kings": {
-			"text": "Nothing. I don't hate a blockage. They're stood on what I want, and they're too thick to be told. So you clear it, a bit at a time, from this end. They think it's a war. It's maintenance.",
+			"text": "I came down here begging, and they laughed, and then they broke a lad's back. He was carrying the flask. ...And somebody did that to my floor. I don't know who. But I know who was glad. So they're a blockage, and you clear a blockage, a bit at a time. They think it's a war. It's maintenance. It's got to be maintenance. I know how to do maintenance.",
 			"choices_from": "menu",
 		},
 		"lifts": {
@@ -181,7 +181,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"again": {
-			"text": ["Still ten? You're not using it, then.", "Mind the kettle. It isn't a kettle now.", "Shout up, dear, I've been stood next to these for a month."],
+			"text": ["Still ten? You're not using it, then.", "Mind the kettle. It isn't a kettle now.", "Shout up, dear, I've been stood next to these going off."],
 			"choices_from": "menu",
 		},
 		"menu": {
@@ -201,15 +201,15 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"often": {
-			"text": "Two in ten don't go. One in ten goes when it likes. I keep a list of who's lost what, and I make the grips to fit what's left. That's what they call aftercare.",
+			"text": "Some don't go off. Some go off when they feel like it. I keep a list of who's lost what, and I make the grips to fit what's left. That's what they call aftercare.",
 			"choices_from": "menu",
 		},
 		"why": {
-			"text": "Forty years a Mechanicator, fitting valves so this place wouldn't leak. Forty years, not one letter. I make one pistol out of a towel rail and a boy cries and calls me Ma. You tell me which you'd do.",
+			"text": "My whole life a Mechanicator, fitting valves so this place wouldn't leak. And not one thank you. Not a card. I make one pistol out of a towel rail and a boy cries and calls me Ma. You tell me which you'd do.",
 			"choices_from": "menu",
 		},
 		"four": {
-			"text": "I had the pump room, dear, on the plant deck. I carried the toolbag down. It wanted both hands, so I couldn't cover my ears. Go up and see Nan Tallow, if you must know. She stayed to listen.",
+			"text": "I had the pump room, dear, on the plant deck. Jakob said we'd be an hour. Pop down, find somebody kind, and come back up with a doctor. I did a flask. ...I carried the toolbag. It wanted both hands, so I couldn't cover my ears. Go up and see Nan Tallow, if you must know. She stayed to listen.",
 			"choices_from": "menu",
 		},
 		"who": {
@@ -234,7 +234,7 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"free": {
-			"text": ["Ms Sand has given me a stool and a cup of something brown. I consider this floor to be in session.", "There were eleven of us on the committee. I'm calling it a sub-committee until I hear otherwise.", "I've seconded you. It was unanimous. It was me."],
+			"text": ["Ms Sand has given me a stool and a cup of something brown. I consider this floor to be in session.", "There used to be a whole table of us on the committee. There's me, now. I'm calling it a sub-committee until I hear otherwise.", "I've seconded you. It was unanimous. It was me."],
 			"choices": [
 				{"text": "What will you do now?", "next": "now"},
 				{"text": "What do you know about the lifts?", "next": "lifts_free"},
@@ -247,6 +247,7 @@ const CONVERSATIONS := {
 			"choices": [
 				{"text": "Hold still. I'll cut the wire.", "next": "freed", "do": "three_free_chair"},
 				{"text": "What do they want you for?", "next": "forms"},
+				{"text": "What happened between you and Jakob?", "next": "on_four"},
 				{"text": "What happened, the night they came?", "next": "night"},
 				{"text": "What are the lifts plated over for?", "next": "lifts"},
 				{"text": "Who are you?", "next": "who"},
@@ -262,8 +263,12 @@ const CONVERSATIONS := {
 			"text": "He wants the forms. He's not a stupid man. He's worked out that anyone can shoot a floor, but if you've got the rent book and the water rota, people do what you say and thank you for the receipt. I've told him they're in triplicate. It's the only threat I had.",
 			"choices_from": "menu",
 		},
+		"on_four": {
+			"text": "They wanted paying. And they were RIGHT. That's what keeps me awake. There wasn't any money, and I was too ashamed to say so, so I put them under matters arising. He said he'd turn the heat off. And Lunt said we couldn't have that, and sent some lads in with guns. I was in the chair. I could have said no. By the end of the week there was only me left, under the table, and Jakob bent down, and looked at me, and he said, \"Go home, Orrin.\"",
+			"choices": [{"text": "And the night they came down here?", "next": "night"}, {"text": "Something else.", "next": "menu"}],
+		},
 		"night": {
-			"text": "They knocked. People forget that. They came down off four in their boilersuits, children with them, and they knocked. The people who'd kept us warm. And I said the committee would consider it under matters arising. I've had a month in here to consider it. We should have opened the door.",
+			"text": "They knocked. People forget that. I'd come home from four and had that stair plated over, and I thought, well, that's the end of it. Then a few weeks on, in the middle of the night, there's knocking. It was Jakob. I'd never heard him say please. He said they'd people dying, and would I open the door. And all I could see was poor Lunt. So I sat there in the dark with my coat on, and I didn't make a sound. ...I should have opened the door.",
 			"choices_from": "menu",
 		},
 		"lifts": {
@@ -271,19 +276,19 @@ const CONVERSATIONS := {
 			"choices_from": "menu",
 		},
 		"now": {
-			"text": "Reopen the minutes. Bury Deputy Lunt properly. Then write to both of those gangs, giving them twenty-eight days. Somebody has to be the first person up here to behave as though it's a floor.",
+			"text": "Reopen the minutes. Bury Deputy Lunt properly. Then write to both of those gangs, and give them notice. Somebody has to be the first person up here to behave as though it's a floor.",
 			"choices": [{"text": "Good luck with that.", "next": "bye_free"}],
 		},
 		"lifts_free": {
-			"text": "There's nothing wrong with the shafts. It's the cars, and the counterweights, and whoever's got the key to the motor room. If anybody ever gets them going, this floor's stop is just behind my chair. I've kept that bit of carpet clear for forty years.",
+			"text": "There's nothing wrong with the shafts. It's the cars, and the counterweights, and whoever's got the key to the motor room. If anybody ever gets them going, this floor's stop is just behind my chair. I've kept that bit of carpet clear all the years I've sat here. People laughed.",
 			"choices": [{"text": "I'll remember that.", "next": "bye_free"}],
 		},
 		"four_free": {
-			"text": "They paid their dues, and then they didn't. That was the winter before last. I sent a reminder. Then I sent a boy with a reminder. I've told myself he took a job up there. If you're ever past the school, there was a boy with a satchel.",
+			"text": "I sat up there every week for years, and I couldn't have told you one of their names. I knew who was behind with their dues. When it got bad I sent a boy up with a reminder. A REMINDER. I've told myself he took a job up there. If you're ever past the school, there was a boy with a satchel.",
 			"choices": [{"text": "I'm sorry.", "next": "bye_free"}],
 		},
 		"who": {
-			"text": "{name}. Chair, Floor 3 Residents' Committee, seven terms, four of them contested. It's on the badge.",
+			"text": "{name}. Chair, Residents' Committee, Three and Four, re-elected every time. It's on the badge.",
 			"intro": true,
 			"choices_from": "menu",
 		},

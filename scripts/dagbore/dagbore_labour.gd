@@ -43,7 +43,7 @@ const LINES: Array[Dictionary] = [
 		"loss": "Backs and knees.",
 	},
 	{
-		"id": "slag", "name": "SLAG RECLAMATION", "place": "Tip 40", "shift": "10 HOURS", "pay": 7, "hazard": 4, "vacancies": 356,
+		"id": "slag", "name": "SLAG RECLAMATION", "place": "East Tip", "shift": "10 HOURS", "pay": 7, "hazard": 4, "vacancies": 356,
 		"text": "Walk the tips behind the foundries and pick out anything that shines. Short shifts, on medical advice. Masks are available for hire.",
 		"loss": "Lungs, over time.",
 	},
@@ -94,8 +94,8 @@ const BOARDS := {
 		"notices": [
 			{
 				"title": "CUTTING CREW, SHAFT 7", "paper": Color(0.86, 0.78, 0.58), "from": "Shaft Office, Deep Shaft 7",
-				"text": "FORTY HANDS WANTED AT ONCE to replace forty hands.\n\nSixteen-hour shift. Fifteen Kin. Bring your own boots if you have a preference about boots.\n\nThe crew before you left the face in good order. Their lamps are still on.",
-				"lead": ["Leads", "The crew before", "Dagbore Employment Centre", "A card on the Dagbore board wants forty hands for Shaft 7, \"to replace forty hands.\" It says the last crew left the face in good order and their lamps are still on.\n\nIt doesn't say where the crew went."],
+				"text": "A FULL CREW WANTED AT ONCE to replace a full crew.\n\nSixteen-hour shift. Fifteen Kin. Bring your own boots if you have a preference about boots.\n\nThe crew before you left the face in good order. Their lamps are still on.",
+				"lead": ["Leads", "The crew before", "Dagbore Employment Centre", "A card on the Dagbore board wants a full crew for Shaft 7, \"to replace a full crew.\" It says the last crew left the face in good order and their lamps are still on.\n\nIt doesn't say where the crew went."],
 			},
 			{
 				"title": "NIGHT HAULIERS", "paper": Color(0.74, 0.72, 0.66), "from": "Cargo Spine Dispatch",
@@ -103,7 +103,7 @@ const BOARDS := {
 				"lead": ["Leads", "Warm crates", "Dagbore Employment Centre", "Dagbore's paying double for hauliers to shift loads with no manifest through curfew. \"If a crate is warm, ride at the other end of the wagon.\"\n\nSomebody ought to look in one of those crates."],
 			},
 			{
-				"title": "SLAG PICKERS", "paper": Color(0.80, 0.70, 0.62), "from": "Reclamation, Tip 40",
+				"title": "SLAG PICKERS", "paper": Color(0.80, 0.70, 0.62), "from": "Reclamation, East Tip",
 				"text": "Small hands an advantage. Seven Kin a shift, plus a tenth of anything you declare.\n\nPickers are reminded that swallowing is not declaring.",
 			},
 			{

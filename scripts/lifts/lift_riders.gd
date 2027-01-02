@@ -19,7 +19,7 @@ const SOMEBODY := 0.75
 const TWO := 0.4
 
 const LINES := {
-	"any": ["Is this going up? ...It's going.", "I'd forgotten it had a window.", "Don't look down. I looked down.", "Four days of stairs. FOUR DAYS.", "Who mended it, then? Somebody must've.", "Hold the... oh. Thank you.", "I keep thinking it'll stop.", "You can hear the whole block, going by."],
+	"any": ["Is this going up? ...It's going.", "I'd forgotten it had a window.", "Don't look down. I looked down.", "All those stairs. I thought I'd DIE on those stairs.", "Who mended it, then? Somebody must've.", "Hold the... oh. Thank you.", "I keep thinking it'll stop.", "You can hear the whole block, going by."],
 	"heating": ["It's perishing out there.", "They found Mrs Aldous this morning. In her coat.", "Lift's working. Heating's not. Funny, that.", "My breath's freezing on the glass."],
 	"kings_lab": ["Lights are out behind the gym. The Kings are going spare.", "Have you seen the Kings today? They're... smaller.", "No Kronos on two. It's gone very quiet."],
 	"floor_six": ["I rang my sister on six. It just rings.", "Six is dark. You can see it from the gallery. Nobody's saying why.", "Somebody said you can hear six shouting, going past. I couldn't."],

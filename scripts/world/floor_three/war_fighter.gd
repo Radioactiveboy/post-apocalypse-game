@@ -98,7 +98,7 @@ func make_king(with: String) -> void:
 	role = "Kronos King"
 	nameplate_detail = "Holding three"
 	body_description = "One of the Kings who came up to take three back. Thinner than the ones downstairs. There's a tally in biro up his forearm, and it's days, not reps."
-	examine = "A King, a bit less of one than he was a month ago. He's stopped flinching at bangs and started flinching at quiet."
+	examine = "A King, a bit less of one than he was when he came up. He's stopped flinching at bangs and started flinching at quiet."
 	voice_pitch = 0.74
 	loot = {"imperial_kin": 8, "bandage_roll": 1} if with == "" else {"imperial_kin": 6, _ammo(with): 5, with: 1}
 	ambush_lines = ["KINGS!", "Get off my FLOOR!", "For two! For the bench!", "Come here, pipe boy!"]
